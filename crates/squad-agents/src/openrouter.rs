@@ -29,6 +29,10 @@ use std::{
 use tokio::time::{Instant, sleep_until};
 use tokio_util::sync::CancellationToken;
 
+use squad_protocol::free_quota::{
+    is_daily_identifier as daily_resource_in_message, is_daily_limit_source as daily_limit_source,
+};
+
 const MAX_JSON_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 fn oversized_json() -> TransportError {
     TransportError::ProviderResponse {
@@ -476,11 +480,7 @@ impl TransportError {
                     | EmptyResponseKind::ReasoningOnly
                     | EmptyResponseKind::Truncated
                     | EmptyResponseKind::ReasoningTruncated
-            ) | Self::Network
-                | Self::Disconnected
-                | Self::FirstTokenTimeout { .. }
-                | Self::IdleTimeout
-                | Self::Http(429 | 500..=599)
+            ) | Self::Http(429 | 500..=599)
                 | Self::HttpMessage {
                     status: 429 | 500..=599,
                     ..
@@ -606,6 +606,27 @@ impl OpenRouterClient {
         let status = response.status().as_u16();
         let received_ms = chrono::Utc::now().timestamp_millis();
         let retry_after = retry_delay(response.headers(), status);
+        // Remaining/reset headers describe ordinary throttles too. Only an
+        // explicit daily-allowance identity authorizes the daily pause path;
+        // never persist arbitrary provider header names or values.
+        let header_daily_allowance = response
+            .headers()
+            .get("x-ratelimit-limit-source")
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(daily_limit_source)
+            || response
+                .headers()
+                .get("x-ratelimit-resource")
+                .and_then(|value| value.to_str().ok())
+                .is_some_and(|value| {
+                    let value = value.trim();
+                    // The resource header is one identifier, unlike prose in
+                    // an error body. The shared matcher owns the closed list.
+                    value
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+                        && daily_resource_in_message(value)
+                });
         let quota_reset = response
             .headers()
             .get("x-ratelimit-reset")
@@ -625,19 +646,33 @@ impl OpenRouterClient {
         let mut value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
         // Retain only the numeric quota facts; never persist arbitrary headers.
         if status == 429
-            && (value
-                .pointer("/error/message")
-                .and_then(Value::as_str)
-                .is_some_and(|s| s.contains("free-models-per-day"))
+            && (header_daily_allowance
+                || value
+                    .pointer("/error/message")
+                    .and_then(Value::as_str)
+                    .is_some_and(daily_resource_in_message)
                 || value
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
-                    == Some("openrouter_free_tier_daily"))
+                    .is_some_and(daily_limit_source))
         {
+            // HTTP allowance identity can accompany a scalar, array or plain
+            // error string. Normalize the JSON containers before indexing them;
+            // the bounded raw response remains the provider diagnostic.
+            if !value.is_object() {
+                value = json!({"error":{"message":raw.as_ref()}});
+            }
+            if !value["error"].is_object() {
+                let message = value["error"].as_str().unwrap_or(raw.as_ref()).to_owned();
+                value["error"] = json!({"message":message});
+            }
             if !value["error"]["metadata"].is_object() {
                 value["error"]["metadata"] = json!({});
             }
             let meta = &mut value["error"]["metadata"];
+            if header_daily_allowance {
+                meta["limit_source"] = json!("openrouter_free_tier_daily");
+            }
             let ignored = squad_protocol::free_quota::has_implausible_reset(meta, received_ms)
                 || quota_reset.is_some_and(|reset| {
                     reset
@@ -1175,6 +1210,7 @@ impl OpenRouterClient {
             let mut visible = false;
             let mut reasoning = false;
             let mut refusal = false;
+            let mut model_declined = false;
             let mut tool_call = false;
             let mut empty_kind = EmptyResponseKind::NoContent;
             let mut redactor = credentials::TextRedactor::new(self.credential());
@@ -1210,6 +1246,11 @@ impl OpenRouterClient {
                             };
                             Err(TransportError::EmptyResponse(kind))?;
                         }
+                        // Preserve a structured refusal independently of the finish reason:
+                        // filtering and a model declining require different user choices.
+                        if model_declined {
+                            yield StreamEvent::ResponseMetadata { fields: std::collections::BTreeMap::from([("modelDeclined".into(), Value::Bool(true))]) };
+                        }
                         yield StreamEvent::Complete { attempt };
                         return;
                     }
@@ -1243,7 +1284,8 @@ impl OpenRouterClient {
                             if let Some(delta) = delta {
                                 reasoning |= delta.get("reasoning").is_some_and(nonempty)
                                     || delta.get("reasoning_details").is_some_and(nonempty);
-                                refusal |= delta.get("refusal").is_some_and(nonempty);
+                                model_declined |= delta.get("refusal").is_some_and(nonempty);
+                                refusal |= model_declined;
                                 tool_call |= delta.get("tool_calls").is_some_and(nonempty)
                                     || delta.get("function_call").is_some_and(nonempty);
                                 if let Some(content) = delta.get("content") {
@@ -1833,6 +1875,182 @@ mod setup_quota_header_tests {
         );
     }
     #[tokio::test]
+    async fn uppercase_daily_wording_keeps_exact_header_only_reset_without_remaining() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(429)
+                    .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                    .set_body_json(json!({"error":{"code":429,"message":"FREE-MODELS-PER-DAY"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client =
+            priced_test_client(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(
+            error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains(&format!("[free-quota-reset-ms={reset}]")),
+            "preserve the provider's twelve-hour reset exactly; a fallback one-hour check loses known data"
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review4_daily_allowance_identified_only_in_http_headers_preserves_exact_reset() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        for (header, identity) in [
+            ("x-ratelimit-limit-source", "OPENROUTER_FREE_TIER_DAILY"),
+            ("x-ratelimit-resource", "FREE-MODELS-PER-DAY"),
+        ] {
+            let server = MockServer::builder()
+                .listener(std::net::TcpListener::bind("127.0.0.1:0").unwrap())
+                .start()
+                .await;
+            let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+            Mock::given(method("POST"))
+                .and(path("/api/v1/chat/completions"))
+                .respond_with(
+                    ResponseTemplate::new(429)
+                        .insert_header(header, identity)
+                        .insert_header("x-ratelimit-remaining", "0")
+                        .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                        .set_body_json(
+                            json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                        ),
+                )
+                .expect(1)
+                .mount(&server)
+                .await;
+            let client =
+                priced_test_client(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+            let error = client
+                .ping("fixture/free", 16, None, Duration::from_secs(2))
+                .await
+                .unwrap_err();
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted),
+                "HTTP daily identity must not require body identity"
+            );
+            assert!(
+                error
+                    .provider_reason()
+                    .unwrap_or_default()
+                    .contains(&format!("[free-quota-reset-ms={reset}]")),
+                "preserve exact original HTTP reset"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unit_review4_generic_http_throttle_headers_do_not_invent_a_daily_allowance() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::builder()
+            .listener(std::net::TcpListener::bind("127.0.0.1:0").unwrap())
+            .start()
+            .await;
+        let reset = chrono::Utc::now().timestamp_millis() + 30_000;
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(429)
+                    .insert_header("x-ratelimit-remaining", "0")
+                    .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                    .set_body_json(json!({"error":{"code":429,"message":"Rate limit exceeded"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = priced_test_client(
+            &format!("{}/api/v1/", server.uri()),
+            "review4-ordinary-throttle",
+        )
+        .unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.failure_kind(), Some(ProviderFailureKind::RateLimited));
+        assert!(
+            !error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains("[free-quota-reset-ms=")
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review4_header_only_daily_nonobject_bodies_preserve_reset_without_panicking() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        for body in [
+            json!("Rate limit exceeded"),
+            json!(["Rate limit exceeded"]),
+            json!({"error":"Rate limit exceeded"}),
+            Value::Null,
+        ] {
+            let server = MockServer::builder()
+                .listener(std::net::TcpListener::bind("127.0.0.1:0").unwrap())
+                .start()
+                .await;
+            let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+            Mock::given(method("POST"))
+                .and(path("/error"))
+                .respond_with(
+                    ResponseTemplate::new(429)
+                        .insert_header("x-ratelimit-limit-source", "openrouter_free_tier_daily")
+                        .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                        .set_body_json(body),
+                )
+                .expect(1)
+                .mount(&server)
+                .await;
+            let client =
+                priced_test_client(&format!("{}/api/v1/", server.uri()), "fake-key").unwrap();
+            let response = reqwest::Client::new()
+                .post(format!("{}/error", server.uri()))
+                .send()
+                .await
+                .unwrap();
+            let error = client.http_error(response).await;
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert!(
+                error
+                    .provider_reason()
+                    .unwrap()
+                    .contains(&format!("[free-quota-reset-ms={reset}]"))
+            );
+        }
+    }
+
+    #[tokio::test]
     async fn metadata_daily_quota_preserves_reset_without_the_named_provider_message() {
         use wiremock::{
             Mock, MockServer, ResponseTemplate,
@@ -1907,5 +2125,256 @@ mod fit_reply_property_tests {
             ]);
             prop_assert_eq!(answer_text(&content), raw);
         }
+    }
+}
+
+#[cfg(test)]
+mod uncertain_stream_retry_tests {
+    use super::*;
+    #[test]
+    fn unit_review4_incomplete_streams_are_not_retryable_but_known_terminal_responses_are() {
+        for error in [
+            TransportError::Network,
+            TransportError::Disconnected,
+            TransportError::FirstTokenTimeout { seconds: 1 },
+            TransportError::IdleTimeout,
+            TransportError::Deadline,
+            TransportError::Cancelled,
+            TransportError::MalformedEvent,
+        ] {
+            assert!(!error.retryable(), "{error:?} has no saved provider result");
+        }
+        assert!(
+            TransportError::Http(500).retryable(),
+            "a definitive rejection is a local result"
+        );
+        assert!(
+            TransportError::EmptyResponse(EmptyResponseKind::NoContent).retryable(),
+            "a completely received empty terminal response is a local result"
+        );
+    }
+}
+
+#[cfg(test)]
+mod exact_daily_identity_tests {
+    use super::*;
+
+    async fn http_rejection(header: Option<(&str, &str)>, body: Value) -> TransportError {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::builder()
+            .listener(std::net::TcpListener::bind("127.0.0.1:0").unwrap())
+            .start()
+            .await;
+        let reset = chrono::Utc::now().timestamp_millis() + 12 * 60 * 60 * 1000;
+        let mut response = ResponseTemplate::new(429)
+            .insert_header("x-ratelimit-remaining", "0")
+            .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+            .set_body_json(body);
+        if let Some((name, value)) = header {
+            response = response.insert_header(name, value);
+        }
+        Mock::given(method("POST"))
+            .and(path("/error"))
+            .respond_with(response)
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let response = reqwest::Client::new()
+            .post(format!("{}/error", server.uri()))
+            .send()
+            .await
+            .unwrap();
+        let error = client.http_error(response).await;
+        server.verify().await;
+        error
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_header_is_daily() {
+        let error = http_rejection(
+            Some((
+                "x-ratelimit-resource",
+                "  FREE-MODELS-PER-DAY-HIGH-BALANCE  ",
+            )),
+            json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_body_is_daily() {
+        let error = http_rejection(None,
+            json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance. "}}),
+        ).await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_resource_cousins_remain_ordinary() {
+        for resource in [
+            "free-models-per-min",
+            "free-models-per-day-high-balance-per-minute",
+            "free-models-per-day-high-balance2",
+            "not-free-models-per-day-high-balance",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    Some(("x-ratelimit-resource", resource)),
+                    json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                )
+                .await,
+            );
+            assert_ordinary(http_rejection(None,json!({"error":{"code":429,"message":format!("Rate limit exceeded: {resource}.")}})).await);
+        }
+    }
+
+    fn assert_ordinary(error: TransportError) {
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::RateLimited),
+            "a different resource is not the account's daily free allowance"
+        );
+        assert_eq!(error.free_quota_reset_ms(), None);
+        assert!(
+            !error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains("[free-quota-reset-ms="),
+            "ordinary throttle must not receive a daily reset control marker"
+        );
+        let raw: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+        let saved: squad_protocol::ErrorPayload = serde_json::from_value(json!({
+            "code":"RATE_LIMITED", "text":"Provider rate limit", "retryable":false,
+            "providerStatus":429, "providerMessage":raw.to_string(),
+        }))
+        .unwrap();
+        assert!(
+            !squad_protocol::free_quota::is_allowance_refusal(&saved),
+            "an ordinary transport refusal must not become a saved daily pause"
+        );
+        assert_ne!(
+            raw.pointer("/error/metadata/limit_source"),
+            Some(&json!("openrouter_free_tier_daily")),
+            "no canonical daily source may be synthesized for a substring cousin"
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_prefixed_daily_resource_header_is_an_ordinary_throttle() {
+        assert_ordinary(
+            http_rejection(
+                Some(("x-ratelimit-resource", "not-free-models-per-day")),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await,
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_suffixed_daily_resource_header_is_an_ordinary_throttle() {
+        assert_ordinary(
+            http_rejection(
+                Some(("x-ratelimit-resource", "free-models-per-day-per-minute")),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await,
+        );
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_body_identifier_requires_a_whole_resource_token() {
+        for resource in [
+            "not-free-models-per-day",
+            "free-models-per-day-per-minute",
+            "free-models-per-day_extra",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    None,
+                    json!({"error":{"code":429,
+                "message":format!("Rate limit exceeded: {resource}.")}}),
+                )
+                .await,
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_limit_source_requires_an_exact_identifier() {
+        for source in [
+            "not-openrouter_free_tier_daily",
+            "openrouter_free_tier_daily_per_minute",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    Some(("x-ratelimit-limit-source", source)),
+                    json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                )
+                .await,
+            );
+            assert_ordinary(
+                http_rejection(
+                    None,
+                    json!({"error":{"code":429,
+                "message":"Rate limit exceeded","metadata":{"limit_source":source}}}),
+                )
+                .await,
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unit_review5_daily_identity_fields_trim_and_ignore_ascii_case() {
+        for (name, identity) in [
+            ("x-ratelimit-resource", "  FrEe-MoDeLs-PeR-DaY  "),
+            ("x-ratelimit-limit-source", "  OpEnRoUtEr_FrEe_TiEr_DaIlY  "),
+        ] {
+            let error = http_rejection(
+                Some((name, identity)),
+                json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+            )
+            .await;
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::FreeQuotaExhausted)
+            );
+            assert!(error.free_quota_reset_ms().is_some());
+        }
+        let error = http_rejection(
+            None,
+            json!({"error":{"code":429,"message":"Rate limit exceeded",
+            "metadata":{"limit_source":"  OpEnRoUtEr_FrEe_TiEr_DaIlY  "}}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+        let error = http_rejection(
+            None,
+            json!({"error":{"code":429,
+            "message":"Rate limit exceeded: FREE-MODELS-PER-DAY."}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
     }
 }

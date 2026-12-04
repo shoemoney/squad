@@ -1000,6 +1000,171 @@ impl Respond for PausedMember {
         }
     }
 }
+// Test-only graceful shutdown/reopen control, not a native hard kill.
+fn restart_contract_rows(config: &SquadConfig, sql: &str) -> Vec<String> {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q = db.prepare(sql).unwrap();
+    let width = q.column_count();
+    q.query_map([], |r| {
+        Ok((0..width)
+            .map(|i| match r.get_ref(i).unwrap() {
+                rusqlite::types::ValueRef::Text(v) => String::from_utf8_lossy(v).into_owned(),
+                v => format!("{v:?}"),
+            })
+            .collect::<Vec<_>>()
+            .join("|"))
+    })
+    .unwrap()
+    .collect::<Result<Vec<_>, _>>()
+    .unwrap()
+}
+async fn stop_reopened_unknown(
+    config: &SquadConfig,
+    room: &RoomHandle,
+    attempts: &[String],
+    work: &[String],
+) -> bool {
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut q=db.prepare("SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1 ORDER BY work_id").unwrap();
+    let unknown = q
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    if unknown.is_empty() {
+        return false;
+    }
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts,
+        "reopen must not admit another physical attempt"
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work,
+        "reopen must not allocate a replacement"
+    );
+    for (id, raw) in &unknown {
+        let error: ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(
+            error.code,
+            ErrorCode::WORK_CANCELLED,
+            "preserve the shutdown cause"
+        );
+        let menu = error
+            .recovery
+            .expect("unknown result needs labelled choices");
+        assert_eq!(menu.details["automaticResubmission"], false);
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.selected && o.label.contains("recommended") && !o.key.is_empty())
+        );
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+        );
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?", [id], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1,
+            "first interrupted request is sent once"
+        );
+        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
+        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
+    }
+    let holds = restart_contract_rows(
+        config,
+        "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id",
+    );
+    let pending = restart_contract_rows(
+        config,
+        "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
+    );
+    drop(q);
+    drop(db);
+    let result = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        })
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    assert!(
+        db.query_row(
+            "SELECT active=0 AND lower(json_extract(state_json,'$.state'))='stopped' FROM contests",
+            [],
+            |r| r.get::<_, bool>(0)
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN('queued','running') AND runnable=1",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0,
+        "release unused plan pool only"
+    );
+    for (id, raw) in unknown {
+        assert_eq!(
+            db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+            raw,
+            "Stop retains original uncertainty"
+        );
+    }
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id"
+        ),
+        holds,
+        "Stop retains unknown holds"
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt"
+        ),
+        pending
+    );
+    assert_eq!(
+        restart_contract_rows(
+            config,
+            "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt"
+        ),
+        attempts
+    );
+    assert_eq!(
+        restart_contract_rows(config, "SELECT work_id FROM work ORDER BY work_id"),
+        work
+    );
+    true
+}
+
 #[tokio::test]
 async fn recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources() {
     let f = Fixture::new().await;
@@ -1022,8 +1187,36 @@ async fn recovery_mid_ballot_keeps_accepted_ballots_and_selected_sources() {
         .query_row("SELECT setup_json FROM survey_sources", [], |r| r.get(0))
         .unwrap();
     room.shutdown().await.unwrap();
+    let calls_before = f.fake.captured_bodies().await.len();
+    let attempts_before = restart_contract_rows(
+        &f.config,
+        "SELECT work_id,attempt,started_at,model FROM attempts ORDER BY work_id,attempt",
+    );
+    let work_before = restart_contract_rows(&f.config, "SELECT work_id FROM work ORDER BY work_id");
     let room = f.open(OpenMode::Interactive).await;
-    f.wait(|| f.count("survey.report") == 1).await;
+    let stopped_unknown =
+        stop_reopened_unknown(&f.config, &room, &attempts_before, &work_before).await;
+    if stopped_unknown {
+        assert_eq!(
+            f.fake.captured_bodies().await.len(),
+            calls_before,
+            "reopen and Stop send no replacement request"
+        );
+    }
+    if stopped_unknown {
+        assert_eq!(
+            f.count("survey.report"),
+            0,
+            "unknown final ballot cannot produce a report"
+        );
+        assert_eq!(
+            f.count("survey.vote"),
+            5,
+            "retain accepted ballots without inventing a sixth vote"
+        );
+    } else {
+        f.wait(|| f.count("survey.report") == 1).await;
+    }
     assert_eq!(
         f.db()
             .query_row("SELECT claim_id FROM survey_claims", [], |r| r

@@ -6,10 +6,6 @@
 //! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
-/// Shared classification for rendering retained tournament entries.
-pub use squad_agents::agents::tournament::{
-    is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
-};
 use squad_protocol::{
     CommittedEnvelope, ContestId, ContestKind, DebateTurnOutcome, EnvelopePayload, Target,
     WorkStatus,

@@ -223,7 +223,7 @@ async fn actual_http_fragmentation_and_broken_chunked_body() {
 }
 
 #[tokio::test]
-async fn ordinary_retry_replaces_partial_output_and_is_bounded() {
+async fn ordinary_stream_loss_never_retries_and_terminal_response_retries_stay_bounded() {
     let fake = fake::FakeOpenRouter::start().await;
     fake.completions(vec![
         fake::disconnected(),
@@ -237,12 +237,24 @@ async fn ordinary_retry_replaces_partial_output_and_is_bounded() {
         .collect::<Vec<_>>()
         .await;
     assert_eq!(visible(&events, 1), "partial");
-    assert_eq!(visible(&events, 2), "replacement");
-    assert!(complete(&events, 2));
-    assert_eq!(fake.captured_bodies().await.len(), 2);
+    assert_eq!(visible(&events, 2), "");
+    assert!(!complete(&events, 1) && !complete(&events, 2));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        StreamEvent::AttemptFailed {
+            attempt: 1,
+            error: TransportError::Disconnected
+        }
+    )));
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptStarted { attempt: 2, .. }))
+    );
     assert_eq!(
-        fake.captured_bodies().await[0],
-        fake.captured_bodies().await[1]
+        fake.captured_bodies().await.len(),
+        1,
+        "a possible paid request with no terminal result is never automatically sent again"
     );
     let fake = fake::FakeOpenRouter::start().await;
     fake.completions(vec![

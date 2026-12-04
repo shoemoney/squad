@@ -393,16 +393,21 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
                 render: std::sync::Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
-                })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+            // Native execution renders its frozen request before sizing and
+            // admitting it. Starting here would freeze input=None, then discard
+            // the priced Started grant and attempt a conflicting second start.
+            assert!(grant.price_ceiling.is_none());
+            let ordinal = grant.work.attempt;
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                0
+            );
             squad_core::runtime::trace::execute(
                 &context,
                 &grant,
@@ -413,6 +418,17 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
             )
             .await
             .unwrap();
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                1,
+                "native renderer admits this physical ordinal once"
+            );
         }
     }
     panic!("owned script did not finish")

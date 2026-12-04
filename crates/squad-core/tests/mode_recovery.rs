@@ -1,18 +1,18 @@
-//! M8.P11.L1.T3 / M9.P4.L1.T3: crash and recover each new mode at its assignment,
-//! artifact, barrier, execution, human-step, save and next-work boundaries.
+//! M8.P11.L1.T3 / M9.P4.L1.T3: graceful shutdown/reopen recovery at each mode's
+//! assignment, artifact, barrier, execution, human-step, save and next-work boundaries.
+//! This harness calls RoomHandle::shutdown; it is not a native hard-kill test.
 //!
 //! Every mode's own workflow file (its fixture and scripted provider) is included
 //! whole, so the provider script is exactly the one the mode's workflow tests use.
 //! A gate in front of that script serves the first `k` provider calls and then leaves
 //! every later request hanging. Once `k` calls are served the room is shut down mid
-//! flight, reopened over the same data directory and run to its terminal state.
-//!
-//! Against a control run of the same mode the recovered run must: reach the same
-//! terminal state; leave every immutable row written before the crash (events, frozen
-//! private maps, step assignments, artifacts, frozen inputs, executions) byte for byte
-//! unchanged, so no private draw is redrawn; keep every attempt that completed before
-//! the crash exactly once; and complete the same multiset of work kinds with a
-//! balanced ledger.
+//! flight and reopened over the same data directory. A started request without a
+//! committed local result stays unknown and is never resent automatically: its
+//! immutable evidence and possible-charge hold remain, with a labelled way out.
+//! The test explicitly chooses Stop and verifies its fences. Provably unstarted or
+//! human checkpoints still reach the control terminal/completed-work multiset.
+//! Every path preserves prior immutable rows and completed attempt identities,
+//! with a balanced ledger; unknown recovery does not invent a missing answer.
 // Each included workflow file loads the shared fake provider module on its own.
 #![allow(clippy::duplicate_mod)]
 use squad_agents::openrouter::OpenRouterClient;
@@ -180,6 +180,23 @@ fn terminal(config: &SquadConfig) -> bool {
         && scalar(config, "SELECT COUNT(*) FROM contests WHERE active=1") == 0
 }
 
+fn terminal_states(config: &SquadConfig) -> Vec<String> {
+    let database = db(config);
+    let mut query=database.prepare("SELECT kind,json_extract(state_json,'$.state'),COALESCE(json_extract(state_json,'$.terminalReason'),'') FROM contests ORDER BY rowid").unwrap();
+    query
+        .query_map([], |row| {
+            Ok(format!(
+                "{}|{}|{}",
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?
+            ))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap()
+}
+
 async fn open(rig: &Rig) -> RoomHandle {
     RoomHandle::open_with_client(
         rig.config.clone(),
@@ -205,7 +222,8 @@ async fn answer(rig: &Rig, room: &RoomHandle, text: Option<&str>) {
 }
 
 async fn crash(room: RoomHandle) {
-    // A real crash leaves no goodbye; the shutdown only stops this process's tasks.
+    // This is intentional graceful cancellation, not SIGKILL. Native hard-kill
+    // coverage lives in crosscheck_room.rs and interrupted_start_recovery.rs.
     let _ = squad_test_support::timeout(
         Duration::from_secs(8),
         "mode_recovery.rs::crash",
@@ -227,7 +245,7 @@ fn assert_ledger(config: &SquadConfig, label: &str) {
     };
     let actual = scalar(
         config,
-        "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts",
     );
     let held = scalar(
         config,
@@ -261,6 +279,10 @@ struct Outcome {
     after: Snapshot,
     /// Completed attempts per work item at the end.
     completed_per_work: BTreeMap<String, i64>,
+    /// Unknown starts retain a pre-existing Failed outcome or require explicit Stop.
+    stopped_after_unknown: bool,
+    /// Some modes already failed locally before the person chooses Stop.
+    unknown_terminal_before_stop: Option<Vec<String>>,
 }
 
 async fn execute(
@@ -306,6 +328,9 @@ async fn execute(
     let mut crash_at = crash_at;
     let mut before = None;
     let mut answered = BTreeSet::new();
+    let mut reopen_guard: Option<(usize, Rows, Rows)> = None;
+    let mut stopped_after_unknown = false;
+    let mut unknown_terminal_before_stop = None;
     loop {
         deadline.check((
             label,
@@ -355,10 +380,230 @@ async fn execute(
         if due || human_crash {
             before = Some(snapshot(&rig.config));
             crash(room).await;
+            // Capture the post-shutdown send/physical-attempt boundary before
+            // reopening. Recovery may settle the existing row, never buy another.
+            let saved_db = db(&rig.config);
+            reopen_guard = Some((
+                state.seen.load(SeqCst),
+                rows(
+                    &saved_db,
+                    "SELECT work_id,attempt,started_at,model FROM attempts",
+                ),
+                rows(&saved_db, "SELECT work_id FROM work"),
+            ));
+            drop(saved_db);
             state.limit.store(usize::MAX, SeqCst);
             crash_at = None;
             room = open(&rig).await;
             continue;
+        }
+        let unknown = rows(
+            &db(&rig.config),
+            "SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1",
+        );
+        if !unknown.is_empty()
+            && let Some((calls, attempts, work)) = &reopen_guard
+        {
+            let saved_db = db(&rig.config);
+            assert_eq!(
+                state.seen.load(SeqCst),
+                *calls,
+                "{label}: reopening an unknown result sent another POST"
+            );
+            assert_eq!(
+                rows(
+                    &saved_db,
+                    "SELECT work_id,attempt,started_at,model FROM attempts"
+                ),
+                *attempts,
+                "{label}: reopening an unknown result admitted another physical attempt"
+            );
+            assert_eq!(
+                rows(&saved_db, "SELECT work_id FROM work"),
+                *work,
+                "{label}: reopening an unknown result allocated a replacement"
+            );
+            let unknown_attempts: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1", [], |row|row.get(0)).unwrap();
+            assert_eq!(
+                unknown_attempts,
+                unknown.len() as i64,
+                "{label}: each interrupted happy-path request has exactly one original physical attempt"
+            );
+            let held_unknown: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1 AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND EXISTS(SELECT 1 FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt AND r.amount_micros>0)", [], |r| r.get(0)).unwrap();
+            assert_eq!(
+                held_unknown,
+                unknown.len() as i64,
+                "{label}: each unknown paid request retains its possible-charge hold"
+            );
+            let mut q = saved_db.prepare("SELECT error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1").unwrap();
+            let errors = q
+                .query_map([], |r| r.get::<_, String>(0))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            drop(q);
+            for raw in errors {
+                let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+                let work_id = error
+                    .work_id
+                    .expect("unknown result has its original work identity");
+                let original: String=saved_db.query_row("SELECT payload FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.providerMetadata.resultUnknown')=1 ORDER BY seq DESC LIMIT 1",[work_id.to_string()],|row|row.get(0)).unwrap();
+                let original: UsageRecord = serde_json::from_str(&original).unwrap();
+                let original_code: ErrorCode =
+                    serde_json::from_value(original.provider_metadata["resultUnknownCode"].clone())
+                        .unwrap();
+                assert_eq!(
+                    error.code, original_code,
+                    "{label}: reopening changed the committed transport cause"
+                );
+                assert_eq!(
+                    error.provider_message.as_deref(),
+                    original.provider_metadata["resultUnknownCause"].as_str(),
+                    "{label}: reopening changed the original provider diagnostic"
+                );
+                let menu = error
+                    .recovery
+                    .expect("unknown result offers labelled recovery");
+                assert!(
+                    menu.options.iter().any(|option| option.selected
+                        && option.label.contains("recommended")
+                        && !option.key.is_empty()),
+                    "{label}: missing selected safe option"
+                );
+                assert!(
+                    menu.options
+                        .iter()
+                        .any(|option| option.draft.as_deref() == Some("/stop")
+                            && option.action == RecoveryAction::Submit),
+                    "{label}: missing explicit Stop way out"
+                );
+                assert_eq!(menu.details["automaticResubmission"], false);
+                let work_id = error
+                    .work_id
+                    .expect("unknown result identifies the held request");
+                assert!(saved_db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.recovery.details.resultUnknown')=1)", [work_id.to_string()], |row| row.get::<_, bool>(0)).unwrap(), "{label}: the labelled unknown result was not published to the person");
+            }
+            let unknown_errors_before = rows(
+                &saved_db,
+                "SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1",
+            );
+            let unresolved_before = rows(
+                &saved_db,
+                "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1",
+            );
+            let unknown_holds_before = rows(
+                &saved_db,
+                "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)",
+            );
+            drop(saved_db);
+            let was_terminal = terminal(&rig.config);
+            let pending_before_stop = scalar(
+                &rig.config,
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            );
+            let before_stop = if was_terminal {
+                Some(terminal_states(&rig.config))
+            } else {
+                None
+            };
+            let result = room
+                .submit(Request::Stop {
+                    request_id: EventId::new(),
+                    target: None,
+                })
+                .await;
+            if let Some(states) = before_stop {
+                let affected_states: Vec<String> = {
+                    let database = db(&rig.config);
+                    let mut query=database.prepare("SELECT DISTINCT json_extract(c.state_json,'$.state') FROM work w JOIN contests c USING(contest_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1").unwrap();
+                    query
+                        .query_map([], |row| row.get::<_, String>(0))
+                        .unwrap()
+                        .collect::<Result<Vec<_>, _>>()
+                        .unwrap()
+                };
+                assert!(
+                    !affected_states.is_empty()
+                        && affected_states
+                            .iter()
+                            .all(|state| state.eq_ignore_ascii_case("failed")),
+                    "{label}: the unknown run must already be Failed, never successful: {affected_states:?}"
+                );
+                if pending_before_stop == 0 {
+                    assert!(
+                        matches!(&result,RequestResult::Internal(InternalResult::Text{text}) if text.starts_with("Nothing is running.")),
+                        "{label}: Stop of the already failed run must be an explicit no-op: {result:?}"
+                    );
+                } else {
+                    assert!(
+                        matches!(result, RequestResult::Accepted { .. }),
+                        "{label}: Stop must fence remaining pending work: {result:?}"
+                    );
+                }
+                assert_eq!(
+                    terminal_states(&rig.config),
+                    states,
+                    "{label}: Stop must retain the original Failed outcome and cause"
+                );
+                unknown_terminal_before_stop = Some(states);
+            } else {
+                assert!(
+                    matches!(result, RequestResult::Accepted { .. }),
+                    "{label}: explicit Stop refused: {result:?}"
+                );
+            }
+            assert!(
+                terminal(&rig.config),
+                "{label}: explicit Stop did not terminate the saved run"
+            );
+            let saved_db = db(&rig.config);
+            assert_eq!(
+                rows(
+                    &saved_db,
+                    "SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1"
+                ),
+                unknown_errors_before,
+                "{label}: Stop must retain every original cause field exactly"
+            );
+            assert_eq!(
+                rows(
+                    &saved_db,
+                    "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1"
+                ),
+                unresolved_before,
+                "{label}: Stop rewrote unresolved charges"
+            );
+            assert_eq!(
+                rows(
+                    &saved_db,
+                    "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)"
+                ),
+                unknown_holds_before,
+                "{label}: Stop forgave an unknown charge"
+            );
+            assert_eq!(
+                scalar(
+                    &rig.config,
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running') AND runnable=1"
+                ),
+                0,
+                "{label}: Stop left executable pending work"
+            );
+            assert_eq!(
+                state.seen.load(SeqCst),
+                *calls,
+                "{label}: Stop sent another POST"
+            );
+            assert_eq!(
+                scalar(
+                    &rig.config,
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL"
+                ),
+                0,
+                "{label}: Stop retained an unused plan reservation"
+            );
+            stopped_after_unknown = true;
+            break;
         }
         if terminal(&rig.config) {
             break;
@@ -423,6 +668,8 @@ async fn execute(
         before,
         after: snapshot(&rig.config),
         completed_per_work,
+        stopped_after_unknown,
+        unknown_terminal_before_stop,
     }
 }
 
@@ -489,11 +736,31 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
             .before
             .as_ref()
             .unwrap_or_else(|| panic!("{label}: the crash point was never reached"));
-        assert_eq!(run.terminal, control.terminal, "{label}: different outcome");
-        assert_eq!(
-            run.kinds, control.kinds,
-            "{label}: different completed work"
-        );
+        if let Some(prior) = &run.unknown_terminal_before_stop {
+            assert!(run.stopped_after_unknown);
+            assert_eq!(
+                &run.terminal, prior,
+                "{label}: the original locally Failed outcome must survive explicit Stop"
+            );
+        } else if run.stopped_after_unknown {
+            assert!(
+                run.terminal.iter().all(|state| state
+                    .split('|')
+                    .nth(1)
+                    .is_some_and(|state| state.eq_ignore_ascii_case("stopped"))),
+                "{label}: explicit Stop must leave terminal Stopped, got {:?}",
+                run.terminal
+            );
+        } else {
+            assert_eq!(
+                run.terminal, control.terminal,
+                "{label}: different outcome at a safe checkpoint"
+            );
+            assert_eq!(
+                run.kinds, control.kinds,
+                "{label}: different completed work at a safe checkpoint"
+            );
+        }
         assert!(
             !before.tables["events"].is_empty(),
             "{label}: the snapshot saw no events"
@@ -527,8 +794,8 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
             "{label}: a work item completed more than once: {:?}",
             run.completed_per_work
         );
-        // No accepted call is replayed: at most the calls in flight at the crash are
-        // asked for again on top of what the uninterrupted run needed.
+        // Safe recovery keeps the existing bounded control; unknown recovery
+        // additionally proved zero POST/attempt/replacement growth above.
         assert!(
             run.served <= control.served + 12,
             "{label}: {} provider calls against {} in the control run",

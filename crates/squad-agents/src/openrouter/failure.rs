@@ -56,11 +56,11 @@ impl ProviderFailureKind {
     pub(super) fn classify(status: Option<u16>, error: &Value, message: &str) -> Self {
         let message = message.to_ascii_lowercase();
         if status == Some(429)
-            && (message.contains("free-models-per-day")
+            && (super::daily_resource_in_message(&message)
                 || error
                     .pointer("/metadata/limit_source")
                     .and_then(Value::as_str)
-                    == Some("openrouter_free_tier_daily"))
+                    .is_some_and(super::daily_limit_source))
         {
             return Self::FreeQuotaExhausted;
         }

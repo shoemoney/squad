@@ -74,6 +74,36 @@ fn map_error(_: StoreError) -> ReaderError {
         message: "Store unavailable".into(),
     }
 }
+
+/// Physical recovery executions share the original logical elimination stage.
+struct TournamentRounds {
+    contest: ContestId,
+    rounds: std::collections::BTreeMap<u32, u32>,
+}
+impl TournamentRounds {
+    fn load(db: &rusqlite::Connection, contest: ContestId) -> Result<Self, ReaderError> {
+        let raw: Option<String> = db.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.rounds'",
+            [contest.to_string()], |row| row.get(0),
+        ).optional().map_err(|error| map_error(error.into()))?;
+        let rounds: std::collections::BTreeMap<u32, u32> = raw
+            .map(|raw| serde_json::from_str(&raw))
+            .transpose()
+            .map_err(|_| ReaderError::Forbidden)?
+            .unwrap_or_default();
+        if rounds
+            .iter()
+            .any(|(physical, logical)| *physical == 0 || *logical == 0)
+        {
+            return Err(ReaderError::Forbidden);
+        }
+        Ok(Self { contest, rounds })
+    }
+    fn follows(&self, contest: ContestId, source: u32, target: u32) -> bool {
+        let logical = |round| self.rounds.get(&round).copied().unwrap_or(round);
+        self.contest == contest && logical(source).checked_add(1) == Some(logical(target))
+    }
+}
 fn owned(
     db: &rusqlite::Connection,
     owner: &ExecutorKey,
@@ -175,6 +205,8 @@ impl HistoryReader for ScopedReaders {
                         Some(_) => return Err(ReaderError::Forbidden),
                         None => i64::MAX,
                     };
+                    let rounds = TournamentRounds::load(db, work.contest_id.ok_or(ReaderError::Forbidden)?)?;
+                    let round = work.round.ok_or(ReaderError::Forbidden)?;
                     history.retain(|entry| {
                         let HistoryMetadata::Attributed {
                             origin_event_id,
@@ -192,8 +224,7 @@ impl HistoryReader for ScopedReaders {
                         };
                         match source.content {
                             EnvelopePayload::TournamentResult(r) => {
-                                Some(r.contest_id) == work.contest_id
-                                    && r.round.checked_add(1).is_some_and(|next| Some(next) == work.round)
+                                rounds.follows(r.contest_id, r.round, round)
                             }
                             EnvelopePayload::TournamentEntry(e) => {
                                 Some(e.contest_id) == work.contest_id
@@ -394,6 +425,84 @@ impl WorkReader for ScopedReaders {
                 crate::judge_repairs::get(db, id, attempt, *case).map_err(map_error)
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tournament_recovery_round_tests {
+    use super::*;
+    use rusqlite::params;
+
+    fn saved(map: Option<serde_json::Value>, foreign: bool) -> (Store, ContestId, ContestId) {
+        let store = Store::open(":memory:").unwrap();
+        let contest = ContestId::new();
+        let other = ContestId::new();
+        let id = EventId::new();
+        store.commit(id, "fixture".into(), id.to_string(), move |tx, group| {
+            for contest in [contest, other] {
+                tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',1,1,'{}',0)", [contest.to_string()])?;
+            }
+            if let Some(map) = map {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'tournament.recovery.rounds',?)", params![if foreign { other } else { contest }.to_string(), map.to_string()])?;
+            }
+            group.push(tx, ProducerEnvelope {
+                base: EnvelopeBase { version: 1, id, room_id: MainRoom::Main, correlation_id: id, causation_id: None, sender: Actor::System, recipients: vec![Recipient::Me], created_at: group.accepted_at },
+                content: EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Saved round mapping").unwrap(), work_id: None, debate_id: None, case_id: None, contest_id: Some(contest) }),
+            })?;
+            Ok(group.accepted(id))
+        }).unwrap();
+        (store, contest, other)
+    }
+
+    #[test]
+    fn no_map_preserves_old_round_feedback_scope() {
+        let (store, contest, other) = saved(None, false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 1, 2));
+                assert!(!rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(other, 1, 2));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn one_recovery_jump_retains_original_prior_feedback() {
+        let (store, contest, _) = saved(Some(serde_json::json!({"3":2})), false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(contest, 2, 3));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn two_recovery_jumps_retain_recovered_prior_feedback() {
+        let (store, contest, _) = saved(Some(serde_json::json!({"3":1,"4":2,"5":2})), false);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(rounds.follows(contest, 3, 5));
+                assert!(!rounds.follows(contest, 4, 5));
+                Ok(())
+            })
+            .unwrap();
+    }
+    #[test]
+    fn another_contests_mapping_cannot_expand_feedback_scope() {
+        let (store, contest, other) = saved(Some(serde_json::json!({"3":2})), true);
+        store
+            .call(move |db| {
+                let rounds = TournamentRounds::load(db, contest).unwrap();
+                assert!(!rounds.follows(contest, 1, 3));
+                assert!(!rounds.follows(other, 1, 3));
+                assert!(rounds.follows(contest, 1, 2));
+                Ok(())
+            })
+            .unwrap();
     }
 }
 

@@ -16,6 +16,7 @@ use squad_core::room::RoomHandle;
 // Preserve the mode-recovery harness's local test-attribute shim in nested fixtures.
 use squad_protocol::*;
 use std::{collections::BTreeMap, time::Duration};
+use tokio as quota_test_runtime;
 use tokio::test as prd_async_test;
 use wiremock::{
     Mock, Request as HttpRequest, Respond, ResponseTemplate,

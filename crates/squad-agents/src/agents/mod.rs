@@ -573,6 +573,12 @@ pub(super) async fn stream_attempt_observed(
             // This guard proves finish exists through the accounting awaits;
             // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
+                // Persist only visible answer material, never reasoning. Accounting
+                // alone is not a saved result and must not authorize a reminder.
+                account.record.provider_metadata.insert(
+                    "providerResult".into(),
+                    serde_json::json!({"content":content,"finishReason":finish}),
+                );
                 account.finish(UsageOutcome::Completed, chrono::Utc::now());
                 account.submit(context.submit.as_ref()).await?;
                 if !cancel.is_cancelled() {
@@ -644,7 +650,54 @@ pub(super) async fn stream_attempt_observed(
         )
         .await;
     }
-    if !transport_started {
+    // An interrupted transmitted stream is not a local provider result, even
+    // when an ID, token usage or provisional text arrived before disconnect.
+    let known_unsent = !transport_started || matches!(error, TransportError::RequestNotSent);
+    let result_unknown = transport_started
+        && !known_unsent
+        && matches!(
+            error,
+            TransportError::Network
+                | TransportError::Disconnected
+                | TransportError::MalformedEvent
+                | TransportError::FirstTokenTimeout { .. }
+                | TransportError::IdleTimeout
+                | TransportError::Deadline
+                | TransportError::Cancelled
+        );
+    if result_unknown {
+        account
+            .record
+            .provider_metadata
+            .insert("resultUnknown".into(), serde_json::json!(true));
+        account.record.provider_metadata.insert(
+            "resultUnknownCause".into(),
+            serde_json::json!(error.to_string()),
+        );
+        let cause_code = match error {
+            TransportError::FirstTokenTimeout { .. }
+            | TransportError::IdleTimeout
+            | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+            TransportError::Network | TransportError::Disconnected => {
+                ErrorCode::PROVIDER_NETWORK_ERROR
+            }
+            TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
+            _ => ErrorCode::PROVIDER_ERROR,
+        };
+        account.record.provider_metadata.insert(
+            "resultUnknownCode".into(),
+            serde_json::to_value(cause_code).expect("error code serializes"),
+        );
+    } else if transport_started && !known_unsent {
+        // A fully received terminal rejection/empty result is positive local
+        // evidence, unlike EOF or timeout. It may fund an admitted repair.
+        account.record.provider_metadata.insert("providerTerminalResponse".into(), serde_json::json!({"error": error.to_string(), "status": error.http_status(), "kind": format!("{:?}",error.failure_kind())}));
+    }
+    if known_unsent {
+        account
+            .record
+            .provider_metadata
+            .insert("knownUnsent".into(), serde_json::json!(true));
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
             output_tokens: 0,
@@ -667,6 +720,11 @@ pub(super) async fn stream_attempt_observed(
             account.submit(context.submit.as_ref()).await?;
         }
     }
+    if result_unknown {
+        // Account atomically fenced and published this unknown work. Returning
+        // through the reader path prevents every adapter's retry/failover loop.
+        return Err(ExecutionError::Reader(ReaderError::NotRunnable));
+    }
     // The router already cancelled and fenced this attempt with its visible
     // budget cause. Do not publish a second Failed against the retired lease.
     if chain_stopped || matches!(error, TransportError::Cancelled) {
@@ -688,6 +746,10 @@ pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
     );
     // This path is entered only before the HTTP call. Make that positive
     // evidence explicit; missing generation metadata elsewhere is ambiguous.
+    account
+        .record
+        .provider_metadata
+        .insert("knownUnsent".into(), serde_json::json!(true));
     account.record.usage = Some(squad_protocol::Usage {
         input_tokens: 0,
         output_tokens: 0,

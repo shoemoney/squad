@@ -452,7 +452,13 @@ impl Respond for RepairOnce {
 async fn crosscheck_judge_repairs_once_and_exhaustion_fails() {
     use wiremock::matchers::body_string_contains;
     for repair in [true, false] {
-        let f = Fixture::new().await;
+        let mut f = Fixture::new().await;
+        // This fixture exercises one primary plus one eligible alternative.
+        // Distinct participant nicks may intentionally share a physical model;
+        // otherwise all six configured models can use the accepted quote pool.
+        for member in &mut f.config.agents {
+            member.model = "fixture/member0".into();
+        }
         let matcher = Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
             .and(body_string_contains("normalize independent inventories"));
@@ -484,7 +490,30 @@ async fn crosscheck_judge_repairs_once_and_exhaustion_fails() {
         let repairs: i64 = db
             .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(repairs, if repair { 1 } else { 2 });
+        let mut diagnostics=db.prepare("SELECT w.work_id,w.kind,w.status,w.attempt,json_extract(w.scheduling_meta,'$.binding.model'),json_extract(w.scheduling_meta,'$.fallbackBudgetMicros'),json_extract(w.scheduling_meta,'$.replacedBy'),w.error_json,(SELECT SUM(settled_cost_micros) FROM attempts a WHERE a.work_id=w.work_id),(SELECT SUM(amount_micros) FROM reservations r WHERE r.work_id=w.work_id) FROM work w WHERE w.kind='crosscheck.normalize' ORDER BY w.rowid").unwrap();
+        let diagnostics = diagnostics
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, u32>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                    r.get::<_, Option<i64>>(5)?,
+                    r.get::<_, Option<String>>(6)?,
+                    r.get::<_, Option<String>>(7)?,
+                    r.get::<_, Option<i64>>(8)?,
+                    r.get::<_, Option<i64>>(9)?,
+                ))
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(
+            repairs,
+            if repair { 1 } else { 2 },
+            "repair={repair}; current native normalization rows: {diagnostics:?}"
+        );
         let unbounded: i64 = db
             .query_row(
                 "SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND attempt>2",
@@ -518,6 +547,100 @@ async fn crosscheck_judge_repairs_once_and_exhaustion_fails() {
         room.shutdown().await.unwrap();
     }
 }
+#[tokio::test]
+async fn crosscheck_six_distinct_models_exhaust_admitted_normalization_fallbacks() {
+    use std::collections::BTreeSet;
+    use wiremock::matchers::body_string_contains;
+    let f = Fixture::new().await;
+    // Keep all six physical participant models beside the collapsed two-model
+    // control above; each eligible fallback must retain its admitted bound.
+    let members = f
+        .config
+        .agents
+        .iter()
+        .map(|member| member.model.clone())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        members.len(),
+        6,
+        "exhaustion control must retain six distinct physical participant models"
+    );
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .and(body_string_contains("normalize independent inventories"))
+        .respond_with(structured_judge(serde_json::json!({"bad": true})))
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = room
+        .submit(request(
+            &f.config,
+            "@all $crosscheck Maintain service.\n--\nKeep service available.",
+        ))
+        .await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    f.wait(|| {
+        f.db()
+            .query_row("SELECT active=0 FROM contests", [], |r| r.get::<_, bool>(0))
+            .unwrap_or(false)
+    })
+    .await;
+    assert_eq!(f.count("crosscheck.report"), 0);
+    let db = f.db();
+    let status: String = db
+        .query_row(
+            "SELECT json_extract(state_json,'$.status') FROM contests",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(status, "FAILED");
+    let repairs: i64 = db
+        .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(
+        repairs, 7,
+        "primary judge and all six distinct admitted member models get their bounded repair"
+    );
+    let replacements: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND json_type(scheduling_meta,'$.replacedBy') IS NOT NULL", [], |r| r.get(0)).unwrap();
+    assert_eq!(replacements, 6);
+    let mut query = db.prepare("SELECT a.model,COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind='crosscheck.normalize' GROUP BY a.model ORDER BY a.model").unwrap();
+    let attempts = query
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    let expected = members
+        .into_iter()
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        attempts
+            .iter()
+            .map(|(model, _)| model.clone())
+            .collect::<BTreeSet<_>>(),
+        expected
+    );
+    assert!(
+        attempts.iter().all(|(_, count)| *count == 2),
+        "each physical model gets exactly its two admitted attempts: {attempts:?}"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND attempt>2",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
 #[tokio::test]
 async fn crosscheck_stop_fences_late_judge_and_clear_removes_mode_records() {
     use wiremock::matchers::body_string_contains;
@@ -932,4 +1055,217 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
             assert!(raw.contains(message), "{raw}");
         }
     }
+}
+
+/// Separate-process room: a hard kill bypasses every shutdown/cancellation path.
+#[tokio::test]
+async fn crosscheck_crash_worker() {
+    let Ok(data) = std::env::var("SQUAD_CROSSCHECK_CRASH_DATA") else {
+        return;
+    };
+    let mut fixture = Fixture::new().await;
+    fixture.config.data_dir = data.into();
+    fixture.config.ping.enabled = false;
+    let room = RoomHandle::open_with_client(
+        fixture.config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(
+            &std::env::var("SQUAD_CROSSCHECK_CRASH_URL").unwrap(),
+            "fake-key",
+        )
+        .unwrap(),
+    )
+    .await
+    .unwrap();
+    let result = room
+        .submit(request(
+            &fixture.config,
+            "@all $crosscheck Maintain service.\n--\nKeep service available.",
+        ))
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    let accepted = std::env::var("SQUAD_CROSSCHECK_CRASH_KIND").unwrap() == "accepted";
+    let limit = tokio::time::Instant::now() + Duration::from_secs(15);
+    loop {
+        let db = fixture.db();
+        let ready: bool = if accepted {
+            db.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a USING(work_id) WHERE w.kind='crosscheck.inventory' AND w.target='member0' AND w.status='running') AND NOT EXISTS(SELECT 1 FROM work WHERE status='running' AND target<>'member0')",[],|r|r.get(0)).unwrap()
+        } else {
+            db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE error_json IS NOT NULL AND json_extract(error_json,'$.code')='RATE_LIMITED') AND NOT EXISTS(SELECT 1 FROM work WHERE status='running')",[],|r|r.get(0)).unwrap()
+        };
+        if ready {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < limit,
+            "native Crosscheck checkpoint not reached"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    std::fs::write(
+        std::env::var("SQUAD_CROSSCHECK_CRASH_READY").unwrap(),
+        "ready",
+    )
+    .unwrap();
+    std::future::pending::<()>().await;
+}
+
+async fn native_crosscheck_hardkill(accepted: bool) {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+    let mut f = Fixture::new().await;
+    f.config.ping.enabled = false;
+    let calls = Arc::new(AtomicUsize::new(0));
+    let resume = Arc::new(AtomicBool::new(false));
+    let received = Arc::new(AtomicBool::new(false));
+    let counted = calls.clone();
+    let resumed = resume.clone();
+    let accepted_by_provider = received.clone();
+    let reset = (chrono::Utc::now() + chrono::Duration::seconds(8)).timestamp_millis();
+    if !accepted {
+        f.fake.server.reset().await;
+        let models=f.config.agents.iter().map(|a|a.model.clone()).chain(std::iter::once(f.config.judge.model.clone())).map(|id|serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0"}})).collect::<Vec<_>>();
+        f.fake.catalog(serde_json::json!({"data":models})).await;
+    }
+    Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+        .respond_with(move|r:&HttpRequest| {
+            let body:serde_json::Value=serde_json::from_slice(&r.body).unwrap();
+            let prompt=body["messages"][1]["content"].as_str().unwrap();
+            if body["model"]=="fixture/member0" && prompt.contains("\"task\":\"inventory\"") {
+                counted.fetch_add(1,Ordering::SeqCst);
+                if !resumed.load(Ordering::SeqCst) {
+                    accepted_by_provider.store(true,Ordering::SeqCst);
+                    if accepted {return CrosscheckAnswers.respond(r).set_delay(Duration::from_secs(30));}
+                    return ResponseTemplate::new(429).set_body_json(serde_json::json!({"error":{"code":429,"message":"free-models-per-day","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset}}}));
+                }
+            }
+            CrosscheckAnswers.respond(r)
+        }).with_priority(1).mount(&f.fake.server).await;
+    let ready = f._dir.path().join("hardkill-ready");
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "crosscheck_crash_worker", "--nocapture"])
+        .env("SQUAD_CROSSCHECK_CRASH_DATA", &f.config.data_dir)
+        .env("SQUAD_CROSSCHECK_CRASH_URL", f.fake.base_url())
+        .env("SQUAD_CROSSCHECK_CRASH_READY", &ready)
+        .env(
+            "SQUAD_CROSSCHECK_CRASH_KIND",
+            if accepted { "accepted" } else { "quota" },
+        )
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let limit = tokio::time::Instant::now() + Duration::from_secs(18);
+    while !ready.exists() {
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "Crosscheck child exited before checkpoint"
+        );
+        if tokio::time::Instant::now() >= limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("Crosscheck child checkpoint timeout");
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(
+        received.load(Ordering::SeqCst),
+        "server must accept first request before death"
+    );
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let work:String=f.db().query_row("SELECT work_id FROM work WHERE kind='crosscheck.inventory' AND target='member0' ORDER BY rowid DESC LIMIT 1",[],|r|r.get(0)).unwrap();
+    let prior_calls = calls.load(Ordering::SeqCst);
+    assert_eq!(prior_calls, 1);
+    if !accepted {
+        // Reopening before reset cannot make another provider request.
+        let room = f.open(OpenMode::Interactive).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        room.shutdown().await.unwrap();
+        while chrono::Utc::now().timestamp_millis() <= reset {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        resume.store(true, Ordering::SeqCst);
+        let room = f.open(OpenMode::Interactive).await;
+        f.wait(|| f.count("crosscheck.report") == 1).await;
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            2,
+            "one saved replacement, no duplicate inventory"
+        );
+        assert_eq!(
+            f.db()
+                .query_row("SELECT status FROM work WHERE work_id=?", [&work], |r| {
+                    r.get::<_, String>(0)
+                })
+                .unwrap(),
+            "completed"
+        );
+        assert_eq!(f.count("crosscheck.inventory"), 6);
+        room.shutdown().await.unwrap();
+        let room = f.open(OpenMode::Interactive).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(f.count("crosscheck.report"), 1);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        room.shutdown().await.unwrap();
+    } else {
+        let room = f.open(OpenMode::Interactive).await;
+        f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)",[],|r|r.get::<_,bool>(0)).unwrap()).await;
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        assert_eq!(
+            calls.load(Ordering::SeqCst),
+            1,
+            "accepted unanswered Crosscheck work is never automatically resent"
+        );
+        let (status, attempt, error): (String, i64, String) = f
+            .db()
+            .query_row(
+                "SELECT status,attempt,error_json FROM work WHERE work_id=?",
+                [&work],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!((status.as_str(), attempt), ("failed", 1));
+        let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+        assert!(
+            error
+                .recovery
+                .unwrap()
+                .options
+                .iter()
+                .any(|o| o.selected && o.label.contains("recommended"))
+        );
+        assert_eq!(
+            f.db()
+                .query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [&work],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            1
+        );
+        let pending:(i64,i64)=f.db().query_row("SELECT COALESCE(SUM(unknown_calls),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+        assert!(
+            pending.0 >= 1 && pending.1 > 0,
+            "unknown provider charge remains counted"
+        );
+        room.shutdown().await.unwrap();
+    }
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn unit_review4_native_crosscheck_quota_hardkill_reopens_saved_step_and_completes_once() {
+    native_crosscheck_hardkill(false).await;
+}
+#[tokio::test]
+async fn unit_review4_native_crosscheck_provider_accepted_hardkill_never_resends_unknown_step() {
+    native_crosscheck_hardkill(true).await;
 }

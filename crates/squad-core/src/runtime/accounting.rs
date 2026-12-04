@@ -26,16 +26,16 @@ fn pending(store: &Store) -> Result<Vec<(u64, UsageRecord)>, ReaderError> {
                     'usage',json(usage_json),'estimatedCostUsd',estimated_cost_usd,
                     'debateId',debate_id,'caseId',case_id,'contestId',contest_id)
                  FROM attempts a
-                 WHERE unresolved=1 AND provider_request_id IS NOT NULL
+                 WHERE reported_cost_micros IS NULL AND (unresolved=1 OR settled_cost_micros IS NOT NULL) AND provider_request_id IS NOT NULL
                    AND a.context_id <> ('probe:' || a.target)
                    AND (ended_at IS NOT NULL OR NOT EXISTS (
                        SELECT 1 FROM work w WHERE w.work_id=a.work_id
                        AND w.attempt=a.attempt AND w.epoch=a.epoch
-                       AND w.status='running'))
+                       AND w.status='running' AND w.epoch=(SELECT epoch FROM room_meta) AND julianday(w.lease_until)>julianday(?1) AND (w.execution_deadline IS NULL OR julianday(w.execution_deadline)>julianday(?1))))
                  ORDER BY a.rowid",
             )?;
             let rows = query
-                .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
+                .query_map([chrono::Utc::now().to_rfc3339()], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
                 .collect::<Result<Vec<_>, _>>()?;
             Ok(rows
                 .into_iter()
@@ -59,10 +59,7 @@ pub(crate) fn finalize_lost_ids(
     max: i64,
 ) -> squad_store::Result<Vec<CommittedEnvelope>> {
     // Avoid recording empty commits on every five-second reconciliation tick.
-    let cutoff = (now - chrono::Duration::minutes(5)).to_rfc3339();
-    let due = store.call(move |db| Ok(db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM attempts a WHERE a.unresolved=1 AND a.provider_request_id IS NULL AND a.context_id <> ('probe:' || a.target) AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?) AND NOT EXISTS(SELECT 1 FROM work w WHERE w.work_id=a.work_id AND w.attempt=a.attempt AND w.epoch=a.epoch AND w.status='running'))",
-        [cutoff], |row| row.get::<_,bool>(0))?))?;
+    let due = store.call(move |db| squad_store::accounting::has_due_lost_ids(db, now))?;
     if !due {
         return Ok(Vec::new());
     }
@@ -108,16 +105,14 @@ pub(crate) fn finalize_lost_ids(
 
 const RETRY_BASE: Duration = Duration::from_secs(5);
 const RETRY_CAP: Duration = Duration::from_secs(300);
-const RETRY_LIMIT: u32 = 12;
 
 struct Retry {
     tries: u32,
     next: tokio::time::Instant,
 }
 
-/// Per-attempt exponential backoff kept in memory. After `RETRY_LIMIT` failures an
-/// attempt is left alone for the rest of this process; its conservative hold stays
-/// durable and the next room open tries it again.
+/// Per-attempt exponential backoff capped at five minutes. Estimated charges
+/// remain eligible so a delayed real receipt can correct them without reopening.
 #[derive(Default)]
 pub(super) struct Retries(std::collections::HashMap<(String, u32), Retry>);
 
@@ -125,14 +120,14 @@ impl Retries {
     fn due(&self, key: &(String, u32)) -> bool {
         self.0
             .get(key)
-            .is_none_or(|r| r.tries < RETRY_LIMIT && tokio::time::Instant::now() >= r.next)
+            .is_none_or(|r| tokio::time::Instant::now() >= r.next)
     }
     fn failed(&mut self, key: (String, u32)) {
         let entry = self.0.entry(key).or_insert(Retry {
             tries: 0,
             next: tokio::time::Instant::now(),
         });
-        entry.tries += 1;
+        entry.tries = entry.tries.saturating_add(1);
         let delay = RETRY_BASE
             .saturating_mul(1u32 << entry.tries.min(16))
             .min(RETRY_CAP);
@@ -162,13 +157,7 @@ async fn reconcile_row(
             matches!(result, Ok(Ok(())))
         }
     };
-    if resolved
-        && account
-            .record
-            .usage
-            .as_ref()
-            .is_some_and(|u| u.cost_usd.is_some())
-    {
+    if resolved && billing::reported_cost_usd(&account.record).is_some() {
         account.submit(bus.executor_submit(owner).as_ref()).await?;
         return Ok(true);
     }
@@ -345,7 +334,7 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn retries_grow_and_stop_after_the_limit() {
+    async fn retries_grow_and_continue_after_many_failures() {
         let key = ("w".to_string(), 1);
         let mut retries = Retries::default();
         assert!(retries.due(&key));
@@ -353,11 +342,14 @@ mod tests {
         assert!(!retries.due(&key));
         tokio::time::advance(Duration::from_secs(11)).await;
         assert!(retries.due(&key), "first backoff is 10 s");
-        for _ in 0..RETRY_LIMIT {
+        for _ in 0..20 {
             retries.failed(key.clone());
             tokio::time::advance(RETRY_CAP * 2).await;
         }
-        assert!(!retries.due(&key), "gives up after the limit");
+        assert!(
+            retries.due(&key),
+            "late receipts remain recoverable after many failures"
+        );
     }
 }
 
@@ -423,6 +415,84 @@ mod lost_id_tests {
                 spend.unknown_calls
             ),
             (500_000, 0, 0)
+        );
+    }
+}
+
+#[cfg(test)]
+mod receipt_completion_tests {
+    use super::*;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    #[tokio::test]
+    async fn known_id_estimate_reopens_for_actual_cost_without_token_counts() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, bus) = super::tests::bus_and_store(dir.path());
+        let work = WorkId::new();
+        store.call(move |db| {
+            db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,provider_request_id,model,day,started_at,ended_at,outcome,unresolved) VALUES (?1,1,(SELECT epoch FROM room_meta),'member0','member0','gen-missing','fixture/model','2026-12-04','2026-12-04T00:00:00Z','2026-12-04T00:00:01Z','completed',1)",[work.to_string()])?;
+            squad_store::accounting::reserve(db,"missing-receipt",Some(work),"2026-12-04",500_000,20_000_000)?;
+            db.execute("UPDATE reservations SET attempt=1,unresolved=1 WHERE reservation_id='missing-receipt'",[])?;
+            db.execute("UPDATE spend_daily SET unknown_calls=1 WHERE day='2026-12-04'",[])?;
+            Ok(())
+        }).unwrap();
+        let _events = finalize_lost_ids(
+            &store,
+            chrono::Utc::now() + chrono::Duration::minutes(6),
+            "2026-12-04".into(),
+            20_000_000,
+        )
+        .unwrap();
+        let estimates:i64=store.call(|db| Ok(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='BILLING_CONSERVATIVE_FINALIZATION'",[],|r|r.get(0))?)).unwrap();
+        assert_eq!(
+            estimates, 1,
+            "a known ID with no authoritative receipt must emit one estimate notice"
+        );
+        let reopened = Store::open(dir.path().join("room.sqlite")).unwrap();
+        let rows = pending(&reopened).unwrap();
+        assert_eq!(
+            rows.len(),
+            1,
+            "estimated known IDs remain eligible for best-effort receipt lookup"
+        );
+        assert!(rows[0].1.usage.is_none());
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"data":{"total_cost":25.0}})),
+            )
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let cancel = CancellationToken::new();
+        reconcile_pending(&reopened, &bus, &client, &cancel, &mut Retries::default()).await;
+        let spend = reopened
+            .call(|db| squad_store::accounting::daily(db, "2026-12-04"))
+            .unwrap();
+        assert_eq!(
+            (
+                spend.spent_micros,
+                spend.reserved_micros,
+                spend.unknown_calls
+            ),
+            (25_000_000, 0, 0)
+        );
+        assert!(pending(&reopened).unwrap().is_empty());
+        let mut repeated = AttemptAccounting::from_record(rows[0].1.clone(), 0, rows[0].0).unwrap();
+        repeated.reconcile(&client).await.unwrap();
+        repeated
+            .submit(
+                bus.executor_submit(ExecutorKey::Member("member0".parse().unwrap()))
+                    .as_ref(),
+            )
+            .await
+            .unwrap();
+        let notices:i64=reopened.call(|db| Ok(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='BILLING_CORRECTION_OVER_LIMIT'",[],|r|r.get(0))?)).unwrap();
+        assert_eq!(
+            notices, 1,
+            "cost-only actual receipt emits one durable over-limit correction notice"
         );
     }
 }

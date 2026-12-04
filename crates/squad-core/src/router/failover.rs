@@ -26,7 +26,8 @@ pub(crate) fn try_next(
     }
     let normalized = super::quota_pause::normalize(failure, group.accepted_at);
     let failure = &normalized;
-    let quota_reset = squad_protocol::free_quota::reset(failure);
+    let quota_reset =
+        squad_protocol::free_quota::reset_at(failure, group.accepted_at.timestamp_millis());
     let quota = quota_reset.is_some();
     let quota_announced = squad_store::free_quota::active(tx, group.accepted_at)?.is_some();
     // Tune compares prompt versions using one frozen executor. Substituting a
@@ -372,6 +373,16 @@ pub(crate) fn try_next(
             }
         }
         squad_store::work::insert(tx, &replacement, &replacement_binding, None)?;
+        // Fresh ordinary replies defer their boundary until claim. This is an
+        // already admitted request: its replacement must retain the exact input
+        // snapshot even if more messages arrive while it waits for quota.
+        tx.execute(
+            "UPDATE work SET history_through=? WHERE work_id=?",
+            params![
+                replacement.history_through.get(),
+                replacement.work_id.to_string()
+            ],
+        )?;
         // A pending question-first answer follows the retained logical reply.
         // Move it only after the replacement exists, preserving the foreign key.
         tx.execute(
