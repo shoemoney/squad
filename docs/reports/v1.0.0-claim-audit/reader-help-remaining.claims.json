@@ -1,0 +1,29 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Read the failed tool's message before submitting another request. A headless client has no F1 surface. Cancel its task through the client when it is still running. Keep returned report identifiers and saved paths so you can inspect partial evidence.",
+      "doc": "docs/help/mcp.md:5",
+      "document_revision": "93a71f277",
+      "queue_id": "8e9597d7469f09f0",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:457; crates/squad-cli/src/mcp/backend/modes.rs:733",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| A path escaped the allowed directory | Choose a file inside the project or an explicit `--allow-path` root. Reports are written by the server under `squad-mcp-reports/`. | Retry with the corrected paths. |",
+      "doc": "docs/help/mcp.md:10",
+      "document_revision": "93a71f277",
+      "queue_id": "588b50d4d9f69006",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55; crates/squad-cli/src/mcp/backend/modes.rs:733",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Durable question or tournament start | `squad_contest_status`, `squad_contest_result` | `squad_contest_cancel` |",
+      "doc": "docs/help/mcp.md:50",
+      "document_revision": "93a71f277",
+      "queue_id": "f407ae3bb4ecc631",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:335; crates/squad-cli/src/mcp/mod.rs:343; crates/squad-cli/src/mcp/mod.rs:355",
+      "verdict": "true on trunk"
+    }
+  ]
+}

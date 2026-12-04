@@ -4233,6 +4233,91 @@
       "classification": "claim",
       "source": "0dd4b95f5:crates/squad-tui/src/pause.rs:59; crates/squad-protocol/src/parser/parser.rs:716",
       "verdict": "true on trunk"
+    },
+    {
+      "id": "8e9597d7469f09f0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:457; crates/squad-cli/src/mcp/backend/modes.rs:733",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "588b50d4d9f69006",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55; crates/squad-cli/src/mcp/backend/modes.rs:733",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f407ae3bb4ecc631",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:335; crates/squad-cli/src/mcp/mod.rs:343; crates/squad-cli/src/mcp/mod.rs:355",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f8a73b3579663a2f",
+      "classification": "not-a-claim",
+      "reason": "Column headings. The setting values have separate ledger entries."
+    },
+    {
+      "id": "9476cc52b3b22f25",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/release/bump-version.py:142",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a216ff6ead2a95f5",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:9",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e22759fb8ce7c0ef",
+      "classification": "not-a-claim",
+      "reason": "Operator instructions for the rehearsal environment."
+    },
+    {
+      "id": "5d879a1f9281a805",
+      "classification": "not-a-claim",
+      "reason": "Operator checklist to use factory PATH and inspect the artifact."
+    },
+    {
+      "id": "29f492553a19e661",
+      "classification": "not-a-claim",
+      "reason": "Operator checklist for platform tests, with no assertion that they passed."
+    },
+    {
+      "id": "01f8ac9e70b43738",
+      "classification": "not-a-claim",
+      "reason": "Operator checklist to verify live runner availability."
+    },
+    {
+      "id": "9ea05681e453bd9f",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/release/verify_release.py:38",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "1b56773fe6d7c4a5",
+      "classification": "claim",
+      "source": "origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:59",
+      "verdict": "true only on a named unmerged branch"
+    },
+    {
+      "id": "14d3c2540c83a0bb",
+      "classification": "claim",
+      "source": "origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:59",
+      "verdict": "true only on a named unmerged branch"
+    },
+    {
+      "id": "c50623a7a566a5fd",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/release/verify_release.py:45",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a34327708876985d",
+      "classification": "claim",
+      "source": "origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:76",
+      "verdict": "false-fixed"
     }
   ]
 }

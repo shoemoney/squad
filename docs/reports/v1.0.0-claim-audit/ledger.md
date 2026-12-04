@@ -4,11 +4,11 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 
 | Verdict | Located rows |
 |:--|--:|
-| true on trunk | 2228 |
-| true only on a named unmerged branch | 37 |
-| false-fixed | 38 |
+| true on trunk | 2235 |
+| true only on a named unmerged branch | 39 |
+| false-fixed | 39 |
 
-Queue: 682 of 11,340 candidates disposed; 10,658 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 697 of 11,340 candidates disposed; 10,643 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -1570,6 +1570,9 @@ Queue: 682 of 11,340 candidates disposed; 10,658 remain. Structural dispositions
 |     B --&gt; F&#91;Esc returns to originating screen&#93; | docs/help/README.md:56 | 0dd4b95f5:crates/squad-tui/src/widgets/help.rs:761 | true on trunk |  |
 | The first entry in the unfiltered index is **What can I do here?** It points to the screen where you opened help. Tab opens the index. Up/Down chooses a topic; Enter opens it. `/` searches topic text, commands, keys, repairs and cost notes. Paste also searches. Backspace edits a search; in the reader it returns to the previous topic with its query, answer and scroll position. Esc closes help. | docs/help/README.md:7 | 0dd4b95f5:crates/squad-tui/src/widgets/help.rs:787; crates/squad-tui/src/widgets/help.rs:802 | true on trunk |  |
 | On a mode page, Enter inserts the starter example when the room prompt is available. Finish setup or close a pending choice first; help never replaces a hidden draft behind a dialog. It does not send the example. Review the material, recipients and cost preview before sending it. Existing draft recovery continues to use the editor history. | docs/help/README.md:9 | 0dd4b95f5:crates/squad-tui/src/app.rs:2294 | true on trunk |  |
+| &#124; A path escaped the allowed directory &#124; Choose a file inside the project or an explicit `--allow-path` root. Reports are written by the server under `squad-mcp-reports/`. &#124; Retry with the corrected paths. &#124; | docs/help/mcp.md:10 | 0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55; crates/squad-cli/src/mcp/backend/modes.rs:733 | true on trunk |  |
+| Read the failed tool&#x27;s message before submitting another request. A headless client has no F1 surface. Cancel its task through the client when it is still running. Keep returned report identifiers and saved paths so you can inspect partial evidence. | docs/help/mcp.md:5 | 0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:457; crates/squad-cli/src/mcp/backend/modes.rs:733 | true on trunk |  |
+| &#124; Durable question or tournament start &#124; `squad_contest_status`, `squad_contest_result` &#124; `squad_contest_cancel` &#124; | docs/help/mcp.md:50 | 0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:335; crates/squad-cli/src/mcp/mod.rs:343; crates/squad-cli/src/mcp/mod.rs:355 | true on trunk |  |
 | squad --version | docs/homebrew.md:17 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal CLI command/flag surface; arguments checked by captured-help checker |
 | squad --version | docs/homebrew.md:17 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad --help | docs/homebrew.md:18 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal CLI command/flag surface; arguments checked by captured-help checker |
@@ -2193,6 +2196,13 @@ Queue: 682 of 11,340 candidates disposed; 10,658 remain. Structural dispositions
 | squad --help | docs/release/v1.0.0-runbook.md:121 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad --env-file /dev/null --no-ping --no-catalog-update | docs/release/v1.0.0-runbook.md:122 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file); args.rs:66 (--no-catalog-update); args.rs:40 (--no-ping) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad --env-file /dev/null --no-ping --no-catalog-update modes | docs/release/v1.0.0-runbook.md:122 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file); args.rs:66 (--no-catalog-update); args.rs:40 (--no-ping) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
+| The verifier accepts published artifacts by default and pins the installer to the | docs/release/v1.0.0-runbook.md:233 | 0dd4b95f5:scripts/release/verify_release.py:38 | true on trunk |  |
+| requested tag. Local rehearsals require both `--artifacts-dir DIRECTORY` and | docs/release/v1.0.0-runbook.md:234 | origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:59 | true only on a named unmerged branch | The runbook visibly labels the macOS verifier branch dependency. |
+| `--source-ref FULL_CANDIDATE_SHA`; this starts an owned loopback mirror and | docs/release/v1.0.0-runbook.md:235 | origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:59 | true only on a named unmerged branch | The runbook visibly labels the macOS verifier branch dependency. |
+| If the accepted trunk already includes the bump, run only `--check`: mutating | docs/release/v1.0.0-runbook.md:27 | 0dd4b95f5:scripts/release/bump-version.py:142 | true on trunk |  |
+| Do not pass `--live`; this gate needs no API key or real provider call. The | docs/release/v1.0.0-runbook.md:275 | 0dd4b95f5:scripts/release/verify_release.py:45 | true on trunk |  |
+| `SQUAD_VERIFY_*` paths above. The PTY executable must be compiler-selected; | docs/release/v1.0.0-runbook.md:287 | origin/fix/v1.0.0-release-verifier-mac:scripts/release/verify_release.py:76 | false-fixed | Removed instructions to provide override paths on tag day. Published verification rejects them. |
+| Expected: `squad 1.0.0 (commit ACCEPTED_SHA; ...)`, resolvable system | docs/release/v1.0.0-runbook.md:90 | 0dd4b95f5:crates/squad-cli/src/args.rs:9 | true on trunk |  |
 | squad doctor | docs/reports/help-audit/README.md:26 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad --version | docs/reports/proven-models-2026-12-02.md:7 | 0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version) | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad theme list | docs/reports/theme-evidence/implementation-report.md:65 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
