@@ -1,0 +1,2063 @@
+{
+  "original_slice_rows": 74,
+  "retired": {
+    "tui-hint-roomlocked-quit": "not-feature:unused RoomLocked help topic (help/mod.rs registry; no producer)"
+  },
+  "feature_statuses": {
+    "PASS": 72,
+    "XFAIL": 1
+  },
+  "seconds": 400.54,
+  "evidence_selection": "Latest executed result for each journey and geometry; original run failures remain in run receipts.",
+  "runs": [
+    {
+      "evidence_directory": "/tmp/squad-e2e-b-final2",
+      "seconds": 379.075,
+      "manifest": {
+        "pty_harness_sha256": null,
+        "binary_sha256": "31963a6d8935d1a7c73e0c56afd5abdd2d181d3c69e032dfcbafdfa8ae030018",
+        "provider_sha256": "a056ec72a3fd3596ee780dc5b0c4edb27ed30f267c23c1dc4dc515acbb7c978c",
+        "driver_sha256": "ac623c894034e4670f426613b58f31481eca534b111f78ba72cf846c4c291215",
+        "inventory_sha256": "026ed4a8d0445e94b99c08110e61c0381ff12ddb47660f8fc1211e3797b640f3",
+        "candidate_source": "8d0c5094c78bfb4091207d5965fa73e1ca9ced98",
+        "workspace_revision": "8d0c5094c78bfb4091207d5965fa73e1ca9ced98",
+        "module_sha256": "498c99c47172e052f5510167f3e9dac15778767b0b37e16cabc1e79ba10338bc",
+        "mapping_sha256": "44cea9ad9148d545f56d8ed1e4edfd65969e24492a137e20a2590f4d4294d5bb",
+        "sizes": [
+          [
+            80,
+            24
+          ],
+          [
+            120,
+            36
+          ]
+        ]
+      },
+      "journey_statuses": {
+        "PASS": 55,
+        "XFAIL": 2,
+        "FAIL": 1
+      },
+      "unexpected_failures": [
+        {
+          "journey": "slice-b-details-(120, 36)",
+          "feature_ids": [
+            "tui-hint-statusdetails-down",
+            "tui-hint-statusdetails-esc",
+            "tui-hint-statusdetails-f1",
+            "tui-hint-statusdetails-pgdn",
+            "tui-hint-statusdetails-pgup",
+            "tui-hint-statusdetails-up"
+          ],
+          "status": "FAIL",
+          "error": "Structural state expectation missed; last={\"action\": null, \"awaiting_ack\": false, \"completion_open\": false, \"completion_selected\": 0, \"cursor\": 0, \"error\": false, \"focus_input\": true, \"help\": null, \"id\": \"wizard.start\", \"input_length\": 0, \"menu_selected\": null, \"message_focused\": false, \"mode\": null, \"outcome\": \"Complete\", \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"quit\": false, \"reader_scroll\": 0, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"selected\": 0, \"status_scroll\": 0, \"surface\": \"wizard\", \"theme_selected\": null, \"transcript_top\": 0}",
+          "defect": null,
+          "seconds": 24.996
+        }
+      ]
+    },
+    {
+      "evidence_directory": "/tmp/squad-e2e-b-final-details",
+      "seconds": 21.465,
+      "manifest": {
+        "pty_harness_sha256": null,
+        "binary_sha256": "31963a6d8935d1a7c73e0c56afd5abdd2d181d3c69e032dfcbafdfa8ae030018",
+        "provider_sha256": "a056ec72a3fd3596ee780dc5b0c4edb27ed30f267c23c1dc4dc515acbb7c978c",
+        "driver_sha256": "ac623c894034e4670f426613b58f31481eca534b111f78ba72cf846c4c291215",
+        "inventory_sha256": "026ed4a8d0445e94b99c08110e61c0381ff12ddb47660f8fc1211e3797b640f3",
+        "candidate_source": "8d0c5094c",
+        "workspace_revision": "6aff5a04ad61a84c9b6a92140c42d475577b6201",
+        "module_sha256": "398582f94835fba82140f0963cbbb9429c989bd6925c869c755275774f408c7a",
+        "mapping_sha256": "44cea9ad9148d545f56d8ed1e4edfd65969e24492a137e20a2590f4d4294d5bb",
+        "sizes": [
+          [
+            80,
+            24
+          ],
+          [
+            120,
+            36
+          ]
+        ]
+      },
+      "journey_statuses": {
+        "PASS": 2
+      },
+      "unexpected_failures": []
+    }
+  ],
+  "journeys": [
+    {
+      "journey": "slice-b-typeahead-(80, 24)",
+      "feature_ids": [
+        "tui-hint-typeahead-complete",
+        "tui-hint-typeahead-down",
+        "tui-hint-typeahead-enter",
+        "tui-hint-typeahead-escape",
+        "tui-hint-typeahead-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.919,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-participants-(80, 24)",
+      "feature_ids": [
+        "tui-hint-participants-down",
+        "tui-hint-participants-participants",
+        "tui-hint-participants-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.793,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-quit-cancel-(80, 24)",
+      "feature_ids": [
+        "tui-hint-quitconfirm-cancel",
+        "tui-hint-quitconfirm-escape"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.868,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-scan-paid-(80, 24)",
+      "feature_ids": [
+        "tui-hint-scanconsent-a",
+        "tui-hint-scanconsent-esc",
+        "tui-hint-scanconsent-q",
+        "tui-hint-scanconsent-u003f"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.0,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-scan-free-(80, 24)",
+      "feature_ids": [
+        "tui-hint-scanconsent-f"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.114,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-search-(80, 24)",
+      "feature_ids": [
+        "tui-hint-search-down",
+        "tui-hint-search-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.415,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-readiness-(80, 24)",
+      "feature_ids": [
+        "tui-hint-readinessgate-down",
+        "tui-hint-readinessgate-enter",
+        "tui-hint-readinessgate-esc",
+        "tui-hint-readinessgate-f1",
+        "tui-hint-readinessgate-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.675,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-readiness-exit-(80, 24)",
+      "feature_ids": [
+        "tui-hint-readinessgate-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.988,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-pick-(80, 24)",
+      "feature_ids": [
+        "tui-hint-pick-help"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.057,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-retry-(80, 24)",
+      "feature_ids": [
+        "tui-hint-retry-down",
+        "tui-hint-retry-focus",
+        "tui-hint-retry-retry",
+        "tui-hint-retry-up",
+        "tui-hint-transcript-retry"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.883,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-copy-(80, 24)",
+      "feature_ids": [
+        "tui-hint-transcript-copy"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.952,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-stop-(80, 24)",
+      "feature_ids": [
+        "tui-hint-transcript-stop"
+      ],
+      "status": "XFAIL",
+      "error": "TUI-B001: Up/Down select only durable records; the streaming reply is absent, so the advertised x action cannot target it",
+      "defect": "TUI-B001",
+      "seconds": 2.641,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-details-(80, 24)",
+      "feature_ids": [
+        "tui-hint-statusdetails-down",
+        "tui-hint-statusdetails-esc",
+        "tui-hint-statusdetails-f1",
+        "tui-hint-statusdetails-pgdn",
+        "tui-hint-statusdetails-pgup",
+        "tui-hint-statusdetails-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 10.101,
+      "evidence_directory": "/tmp/squad-e2e-b-final-details"
+    },
+    {
+      "journey": "slice-b-verdict-(80, 24)",
+      "feature_ids": [
+        "tui-hint-verdict-detail"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.643,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-startup-(80, 24)",
+      "feature_ids": [
+        "tui-hint-startup-help",
+        "tui-hint-startup-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 0.986,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-patch-(80, 24)",
+      "feature_ids": [
+        "tui-hint-patchrunning-enter",
+        "tui-hint-patchrunning-esc",
+        "tui-hint-patchrunning-f1"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.303,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-patch-interrupt-(80, 24)",
+      "feature_ids": [
+        "tui-hint-patchrunning-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.453,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-theme-(80, 24)",
+      "feature_ids": [
+        "tui-hint-themepicker-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.55,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-small-(80, 24)",
+      "feature_ids": [
+        "tui-hint-toosmall-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.025,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-reader-(80, 24)",
+      "feature_ids": [
+        "tui-hint-resultreader-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.305,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-negative_nancy-(80, 24)",
+      "feature_ids": [
+        "tui-hint-negativenancy-pagedown",
+        "tui-hint-negativenancy-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.871,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-negotiate-(80, 24)",
+      "feature_ids": [
+        "tui-hint-negotiate-pagedown",
+        "tui-hint-negotiate-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.547,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-probe-(80, 24)",
+      "feature_ids": [
+        "tui-hint-probe-pagedown",
+        "tui-hint-probe-pageup",
+        "tui-hint-probereport-help",
+        "tui-hint-probereport-pagedown",
+        "tui-hint-reports-pagedown",
+        "tui-hint-reports-pageup",
+        "tui-hint-reports-search"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.058,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-rank-(80, 24)",
+      "feature_ids": [
+        "tui-hint-rank-pagedown",
+        "tui-hint-rank-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.031,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-readback-(80, 24)",
+      "feature_ids": [
+        "tui-hint-readback-pagedown",
+        "tui-hint-readback-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.182,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-survey-(80, 24)",
+      "feature_ids": [
+        "tui-hint-survey-pagedown",
+        "tui-hint-survey-pageup",
+        "tui-hint-surveyreport-help",
+        "tui-hint-surveyreport-pagedown"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.99,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-tournament-(80, 24)",
+      "feature_ids": [
+        "tui-hint-tournament-pagedown",
+        "tui-hint-tournament-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.051,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-trace-(80, 24)",
+      "feature_ids": [
+        "tui-hint-trace-pagedown",
+        "tui-hint-trace-pageup",
+        "tui-hint-traceclaim-trace"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.197,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-tune-(80, 24)",
+      "feature_ids": [
+        "tui-hint-tune-pagedown",
+        "tui-hint-tune-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.204,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-typeahead-(120, 36)",
+      "feature_ids": [
+        "tui-hint-typeahead-complete",
+        "tui-hint-typeahead-down",
+        "tui-hint-typeahead-enter",
+        "tui-hint-typeahead-escape",
+        "tui-hint-typeahead-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.023,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-participants-(120, 36)",
+      "feature_ids": [
+        "tui-hint-participants-down",
+        "tui-hint-participants-participants",
+        "tui-hint-participants-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.14,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-quit-cancel-(120, 36)",
+      "feature_ids": [
+        "tui-hint-quitconfirm-cancel",
+        "tui-hint-quitconfirm-escape"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.436,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-scan-paid-(120, 36)",
+      "feature_ids": [
+        "tui-hint-scanconsent-a",
+        "tui-hint-scanconsent-esc",
+        "tui-hint-scanconsent-q",
+        "tui-hint-scanconsent-u003f"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.047,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-scan-free-(120, 36)",
+      "feature_ids": [
+        "tui-hint-scanconsent-f"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.243,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-search-(120, 36)",
+      "feature_ids": [
+        "tui-hint-search-down",
+        "tui-hint-search-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.866,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-readiness-(120, 36)",
+      "feature_ids": [
+        "tui-hint-readinessgate-down",
+        "tui-hint-readinessgate-enter",
+        "tui-hint-readinessgate-esc",
+        "tui-hint-readinessgate-f1",
+        "tui-hint-readinessgate-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.911,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-readiness-exit-(120, 36)",
+      "feature_ids": [
+        "tui-hint-readinessgate-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.1,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-pick-(120, 36)",
+      "feature_ids": [
+        "tui-hint-pick-help"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.864,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-retry-(120, 36)",
+      "feature_ids": [
+        "tui-hint-retry-down",
+        "tui-hint-retry-focus",
+        "tui-hint-retry-retry",
+        "tui-hint-retry-up",
+        "tui-hint-transcript-retry"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.203,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-copy-(120, 36)",
+      "feature_ids": [
+        "tui-hint-transcript-copy"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.09,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-stop-(120, 36)",
+      "feature_ids": [
+        "tui-hint-transcript-stop"
+      ],
+      "status": "XFAIL",
+      "error": "TUI-B001: Up/Down select only durable records; the streaming reply is absent, so the advertised x action cannot target it",
+      "defect": "TUI-B001",
+      "seconds": 5.044,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-details-(120, 36)",
+      "feature_ids": [
+        "tui-hint-statusdetails-down",
+        "tui-hint-statusdetails-esc",
+        "tui-hint-statusdetails-f1",
+        "tui-hint-statusdetails-pgdn",
+        "tui-hint-statusdetails-pgup",
+        "tui-hint-statusdetails-up"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 11.138,
+      "evidence_directory": "/tmp/squad-e2e-b-final-details"
+    },
+    {
+      "journey": "slice-b-verdict-(120, 36)",
+      "feature_ids": [
+        "tui-hint-verdict-detail"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 9.962,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-startup-(120, 36)",
+      "feature_ids": [
+        "tui-hint-startup-help",
+        "tui-hint-startup-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.946,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-patch-(120, 36)",
+      "feature_ids": [
+        "tui-hint-patchrunning-enter",
+        "tui-hint-patchrunning-esc",
+        "tui-hint-patchrunning-f1"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 12.129,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-patch-interrupt-(120, 36)",
+      "feature_ids": [
+        "tui-hint-patchrunning-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 12.229,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-theme-(120, 36)",
+      "feature_ids": [
+        "tui-hint-themepicker-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.698,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-small-(120, 36)",
+      "feature_ids": [
+        "tui-hint-toosmall-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.065,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-exit-reader-(120, 36)",
+      "feature_ids": [
+        "tui-hint-resultreader-ctrl-c"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.918,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-negative_nancy-(120, 36)",
+      "feature_ids": [
+        "tui-hint-negativenancy-pagedown",
+        "tui-hint-negativenancy-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 9.731,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-negotiate-(120, 36)",
+      "feature_ids": [
+        "tui-hint-negotiate-pagedown",
+        "tui-hint-negotiate-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 13.622,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-probe-(120, 36)",
+      "feature_ids": [
+        "tui-hint-probe-pagedown",
+        "tui-hint-probe-pageup",
+        "tui-hint-probereport-help",
+        "tui-hint-probereport-pagedown",
+        "tui-hint-reports-pagedown",
+        "tui-hint-reports-pageup",
+        "tui-hint-reports-search"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 13.295,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-rank-(120, 36)",
+      "feature_ids": [
+        "tui-hint-rank-pagedown",
+        "tui-hint-rank-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.864,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-readback-(120, 36)",
+      "feature_ids": [
+        "tui-hint-readback-pagedown",
+        "tui-hint-readback-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 8.125,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-survey-(120, 36)",
+      "feature_ids": [
+        "tui-hint-survey-pagedown",
+        "tui-hint-survey-pageup",
+        "tui-hint-surveyreport-help",
+        "tui-hint-surveyreport-pagedown"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 13.045,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-tournament-(120, 36)",
+      "feature_ids": [
+        "tui-hint-tournament-pagedown",
+        "tui-hint-tournament-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 9.737,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-trace-(120, 36)",
+      "feature_ids": [
+        "tui-hint-trace-pagedown",
+        "tui-hint-trace-pageup",
+        "tui-hint-traceclaim-trace"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 11.44,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    },
+    {
+      "journey": "slice-b-paging-tune-(120, 36)",
+      "feature_ids": [
+        "tui-hint-tune-pagedown",
+        "tui-hint-tune-pageup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 11.201,
+      "evidence_directory": "/tmp/squad-e2e-b-final2"
+    }
+  ],
+  "features": [
+    {
+      "id": "tui-hint-negativenancy-pagedown",
+      "feature": "NegativeNancy: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:355",
+      "test": "slice-b-paging-negative_nancy",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-negative_nancy-(80, 24)",
+        "slice-b-paging-negative_nancy-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-negativenancy-pageup",
+      "feature": "NegativeNancy: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:355",
+      "test": "slice-b-paging-negative_nancy",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-negative_nancy-(80, 24)",
+        "slice-b-paging-negative_nancy-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-negotiate-pagedown",
+      "feature": "Negotiate: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:297",
+      "test": "slice-b-paging-negotiate",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-negotiate-(80, 24)",
+        "slice-b-paging-negotiate-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-negotiate-pageup",
+      "feature": "Negotiate: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:297",
+      "test": "slice-b-paging-negotiate",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-negotiate-(80, 24)",
+        "slice-b-paging-negotiate-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-participants-down",
+      "feature": "Participants: canonical Down binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b-participants",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-participants-(80, 24)",
+        "slice-b-participants-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-participants-participants",
+      "feature": "Participants: canonical Participants binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b-participants",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-participants-(80, 24)",
+        "slice-b-participants-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-participants-up",
+      "feature": "Participants: canonical Up binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:3",
+      "test": "slice-b-participants",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-participants-(80, 24)",
+        "slice-b-participants-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-patchrunning-ctrl-c",
+      "feature": "Ctrl+C: Cancel active work",
+      "source": "crates/squad-tui/src/help/content/room.rs:309",
+      "test": "slice-b-patch-interrupt",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-patch-interrupt-(80, 24)",
+        "slice-b-patch-interrupt-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-patchrunning-enter",
+      "feature": "Enter: Keep waiting",
+      "source": "crates/squad-tui/src/help/content/room.rs:309",
+      "test": "slice-b-patch",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-patch-(80, 24)",
+        "slice-b-patch-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-patchrunning-esc",
+      "feature": "Esc: Stop active work",
+      "source": "crates/squad-tui/src/help/content/room.rs:309",
+      "test": "slice-b-patch",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-patch-(80, 24)",
+        "slice-b-patch-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-patchrunning-f1",
+      "feature": "F1: Help",
+      "source": "crates/squad-tui/src/help/content/room.rs:309",
+      "test": "slice-b-patch",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-patch-(80, 24)",
+        "slice-b-patch-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-pick-help",
+      "feature": "Pick: canonical Help binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:131",
+      "test": "slice-b-pick",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-pick-(80, 24)",
+        "slice-b-pick-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-probe-pagedown",
+      "feature": "Probe: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:180",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-probe-pageup",
+      "feature": "Probe: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:180",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-probereport-help",
+      "feature": "ProbeReport: canonical Help binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:186",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-probereport-pagedown",
+      "feature": "ProbeReport: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:186",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-quitconfirm-cancel",
+      "feature": "QuitConfirm: canonical Cancel binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:82",
+      "test": "slice-b-quit-cancel",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-quit-cancel-(80, 24)",
+        "slice-b-quit-cancel-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-quitconfirm-escape",
+      "feature": "QuitConfirm: canonical Escape binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:82",
+      "test": "slice-b-quit-cancel",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-quit-cancel-(80, 24)",
+        "slice-b-quit-cancel-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-rank-pagedown",
+      "feature": "Rank: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:480",
+      "test": "slice-b-paging-rank",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-rank-(80, 24)",
+        "slice-b-paging-rank-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-rank-pageup",
+      "feature": "Rank: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:480",
+      "test": "slice-b-paging-rank",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-rank-(80, 24)",
+        "slice-b-paging-rank-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readback-pagedown",
+      "feature": "Readback: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:390",
+      "test": "slice-b-paging-readback",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-readback-(80, 24)",
+        "slice-b-paging-readback-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readback-pageup",
+      "feature": "Readback: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:390",
+      "test": "slice-b-paging-readback",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-readback-(80, 24)",
+        "slice-b-paging-readback-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-ctrl-c",
+      "feature": "Ctrl+C: Exit Squad",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness-exit",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-exit-(80, 24)",
+        "slice-b-readiness-exit-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-down",
+      "feature": "Down: Next choice",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-(80, 24)",
+        "slice-b-readiness-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-enter",
+      "feature": "Enter: Choose the highlighted option",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-(80, 24)",
+        "slice-b-readiness-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-esc",
+      "feature": "Esc: Cancel this contest request",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-(80, 24)",
+        "slice-b-readiness-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-f1",
+      "feature": "F1: Help",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-(80, 24)",
+        "slice-b-readiness-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-readinessgate-up",
+      "feature": "Up: Previous choice",
+      "source": "crates/squad-tui/src/help/content/startup.rs:190",
+      "test": "slice-b-readiness",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-readiness-(80, 24)",
+        "slice-b-readiness-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-reports-pagedown",
+      "feature": "Reports: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-reports-pageup",
+      "feature": "Reports: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-reports-search",
+      "feature": "Reports: canonical Search binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:80",
+      "test": "slice-b-paging-probe",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-probe-(80, 24)",
+        "slice-b-paging-probe-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-resultreader-ctrl-c",
+      "feature": "Ctrl+C: Exit Squad",
+      "source": "crates/squad-tui/src/help/content/room.rs:242",
+      "test": "slice-b-exit-reader",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-exit-reader-(80, 24)",
+        "slice-b-exit-reader-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-retry-down",
+      "feature": "Retry: canonical Down binding",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b-retry",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-retry-(80, 24)",
+        "slice-b-retry-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-retry-focus",
+      "feature": "Retry: canonical Focus binding",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b-retry",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-retry-(80, 24)",
+        "slice-b-retry-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-retry-retry",
+      "feature": "Retry: canonical Retry binding",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b-retry",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-retry-(80, 24)",
+        "slice-b-retry-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-retry-up",
+      "feature": "Retry: canonical Up binding",
+      "source": "crates/squad-tui/src/help/content/errors.rs:25",
+      "test": "slice-b-retry",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-retry-(80, 24)",
+        "slice-b-retry-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-scanconsent-a",
+      "feature": "a: Approve paid checks",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b-scan-paid",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-scan-paid-(80, 24)",
+        "slice-b-scan-paid-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-scanconsent-esc",
+      "feature": "Esc: Back to key",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b-scan-paid",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-scan-paid-(80, 24)",
+        "slice-b-scan-paid-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-scanconsent-f",
+      "feature": "f: Scan free models",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b-scan-free",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-scan-free-(80, 24)",
+        "slice-b-scan-free-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-scanconsent-q",
+      "feature": "q: Back to key",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b-scan-paid",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-scan-paid-(80, 24)",
+        "slice-b-scan-paid-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-scanconsent-u003f",
+      "feature": "?: Help",
+      "source": "crates/squad-tui/src/help/content/startup.rs:107",
+      "test": "slice-b-scan-paid",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-scan-paid-(80, 24)",
+        "slice-b-scan-paid-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-search-down",
+      "feature": "Search: canonical Down binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:36",
+      "test": "slice-b-search",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-search-(80, 24)",
+        "slice-b-search-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-search-up",
+      "feature": "Search: canonical Up binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:36",
+      "test": "slice-b-search",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-search-(80, 24)",
+        "slice-b-search-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-startup-help",
+      "feature": "Startup: canonical Help binding",
+      "source": "crates/squad-tui/src/help/content/startup.rs:3",
+      "test": "slice-b-startup",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-startup-(80, 24)",
+        "slice-b-startup-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-startup-quit",
+      "feature": "Startup: canonical Quit binding",
+      "source": "crates/squad-tui/src/help/content/startup.rs:3",
+      "test": "slice-b-startup",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-startup-(80, 24)",
+        "slice-b-startup-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-down",
+      "feature": "Down: Scroll down",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-esc",
+      "feature": "Esc: Close details",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-f1",
+      "feature": "F1: Help",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-pgdn",
+      "feature": "PgDn: Next page",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-pgup",
+      "feature": "PgUp: Previous page",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-statusdetails-up",
+      "feature": "Up: Scroll up",
+      "source": "crates/squad-tui/src/help/content/room.rs:289",
+      "test": "slice-b-details",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-details-(80, 24)",
+        "slice-b-details-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-survey-pagedown",
+      "feature": "Survey: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:151",
+      "test": "slice-b-paging-survey",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-survey-(80, 24)",
+        "slice-b-paging-survey-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-survey-pageup",
+      "feature": "Survey: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:151",
+      "test": "slice-b-paging-survey",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-survey-(80, 24)",
+        "slice-b-paging-survey-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-surveyreport-help",
+      "feature": "SurveyReport: canonical Help binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:166",
+      "test": "slice-b-paging-survey",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-survey-(80, 24)",
+        "slice-b-paging-survey-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-surveyreport-pagedown",
+      "feature": "SurveyReport: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:166",
+      "test": "slice-b-paging-survey",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-survey-(80, 24)",
+        "slice-b-paging-survey-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-themepicker-ctrl-c",
+      "feature": "Ctrl+C: Exit Squad",
+      "source": "crates/squad-tui/src/help/content/room.rs:269",
+      "test": "slice-b-exit-theme",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-exit-theme-(80, 24)",
+        "slice-b-exit-theme-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-toosmall-quit",
+      "feature": "TooSmall: canonical Quit binding",
+      "source": "crates/squad-tui/src/help/content/startup.rs:29",
+      "test": "slice-b-exit-small",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-exit-small-(80, 24)",
+        "slice-b-exit-small-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-tournament-pagedown",
+      "feature": "Tournament: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:62",
+      "test": "slice-b-paging-tournament",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-tournament-(80, 24)",
+        "slice-b-paging-tournament-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-tournament-pageup",
+      "feature": "Tournament: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:62",
+      "test": "slice-b-paging-tournament",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-tournament-(80, 24)",
+        "slice-b-paging-tournament-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-trace-pagedown",
+      "feature": "Trace: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:450",
+      "test": "slice-b-paging-trace",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-trace-(80, 24)",
+        "slice-b-paging-trace-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-trace-pageup",
+      "feature": "Trace: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:450",
+      "test": "slice-b-paging-trace",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-trace-(80, 24)",
+        "slice-b-paging-trace-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-traceclaim-trace",
+      "feature": "TraceClaim: canonical Trace binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:56",
+      "test": "slice-b-paging-trace",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-trace-(80, 24)",
+        "slice-b-paging-trace-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-transcript-copy",
+      "feature": "Transcript: canonical Copy binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b-copy",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-copy-(80, 24)",
+        "slice-b-copy-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-transcript-retry",
+      "feature": "Transcript: canonical Retry binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b-retry",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-retry-(80, 24)",
+        "slice-b-retry-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-transcript-stop",
+      "feature": "Transcript: canonical Stop binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:19",
+      "test": "slice-b-stop",
+      "status": "XFAIL",
+      "journeys": [
+        "slice-b-stop-(80, 24)",
+        "slice-b-stop-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-tune-pagedown",
+      "feature": "Tune: canonical PageDown binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:509",
+      "test": "slice-b-paging-tune",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-tune-(80, 24)",
+        "slice-b-paging-tune-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-tune-pageup",
+      "feature": "Tune: canonical PageUp binding",
+      "source": "crates/squad-tui/src/help/content/modes.rs:509",
+      "test": "slice-b-paging-tune",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-paging-tune-(80, 24)",
+        "slice-b-paging-tune-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-typeahead-complete",
+      "feature": "Typeahead: canonical Complete binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b-typeahead",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-typeahead-(80, 24)",
+        "slice-b-typeahead-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-typeahead-down",
+      "feature": "Typeahead: canonical Down binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b-typeahead",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-typeahead-(80, 24)",
+        "slice-b-typeahead-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-typeahead-enter",
+      "feature": "Typeahead: canonical Enter binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b-typeahead",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-typeahead-(80, 24)",
+        "slice-b-typeahead-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-typeahead-escape",
+      "feature": "Typeahead: canonical Escape binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b-typeahead",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-typeahead-(80, 24)",
+        "slice-b-typeahead-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-typeahead-up",
+      "feature": "Typeahead: canonical Up binding",
+      "source": "crates/squad-tui/src/help/content/room.rs:52",
+      "test": "slice-b-typeahead",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-typeahead-(80, 24)",
+        "slice-b-typeahead-(120, 36)"
+      ]
+    },
+    {
+      "id": "tui-hint-verdict-detail",
+      "feature": "Verdict: canonical Detail binding",
+      "source": "crates/squad-tui/src/help/content/panels.rs:68",
+      "test": "slice-b-verdict",
+      "status": "PASS",
+      "journeys": [
+        "slice-b-verdict-(80, 24)",
+        "slice-b-verdict-(120, 36)"
+      ]
+    }
+  ],
+  "premerge_runs": [
+    {
+      "run": "before-trunk",
+      "seconds": 384.925,
+      "source": "e3f19112ef4ef5f9e14592f015ec7696717a8e5a",
+      "journey_statuses": {
+        "PASS": 53,
+        "XFAIL": 2,
+        "FAIL": 3
+      }
+    },
+    {
+      "run": "before-trunk-recheck",
+      "seconds": 28.096,
+      "source": "1087fed62f7be8160bb2f28a6f127b67cba4057d",
+      "journey_statuses": {
+        "PASS": 4
+      }
+    },
+    {
+      "run": "before-trunk-tournament",
+      "seconds": 12.696,
+      "source": "1087fed62f7be8160bb2f28a6f127b67cba4057d",
+      "journey_statuses": {
+        "PASS": 2
+      }
+    }
+  ],
+  "workspace_gate": {
+    "exit_code": 101,
+    "source_revision": "6aff5a04ad61a84c9b6a92140c42d475577b6201",
+    "log_sha256": "7b312bbee8886a7bbdf056dd4848ac9d17fa784ee0a2a1cdefca51848f5a8d0e",
+    "isolated_reruns": [
+      {
+        "package": "squad-core",
+        "suite": "provider_rejections",
+        "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "provider_rejections",
+          "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "seconds": 168.213,
+        "log": "/tmp/squad-e2e-b-isolated/provider_rejections--hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "provider_rejections",
+        "test": "size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "provider_rejections",
+          "size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 15.708,
+        "log": "/tmp/squad-e2e-b-isolated/provider_rejections--size_recovery_changes_only_feedback_once_and_keeps_the_ledger_exact.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tournament_workflows",
+        "test": "peer_jury_keeps_eliminated_voters_and_delivers_private_critiques",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_jury_keeps_eliminated_voters_and_delivers_private_critiques",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 8.213,
+        "log": "/tmp/squad-e2e-b-isolated/tournament_workflows--peer_jury_keeps_eliminated_voters_and_delivers_private_critiques.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tournament_workflows",
+        "test": "six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.36,
+        "log": "/tmp/squad-e2e-b-isolated/tournament_workflows--six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tournament_workflows",
+        "test": "ballots_receive_complete_long_entries_and_end_with_strict_json_instructions",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "ballots_receive_complete_long_entries_and_end_with_strict_json_instructions",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 4.322,
+        "log": "/tmp/squad-e2e-b-isolated/tournament_workflows--ballots_receive_complete_long_entries_and_end_with_strict_json_instructions.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tournament_workflows",
+        "test": "tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 4.469,
+        "log": "/tmp/squad-e2e-b-isolated/tournament_workflows--tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tournament_workflows",
+        "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 12.793,
+        "log": "/tmp/squad-e2e-b-isolated/tournament_workflows--peer_tied_judge_unavailable_uses_roster_and_records_rule.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "one_shot_default_launcher_drives_tune_to_report",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "one_shot_default_launcher_drives_tune_to_report",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 7.843,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--one_shot_default_launcher_drives_tune_to_report.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "missing_case_is_dropped_consistently_without_discarding_the_pass",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "missing_case_is_dropped_consistently_without_discarding_the_pass",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 6.122,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--missing_case_is_dropped_consistently_without_discarding_the_pass.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "complete_blind_tune_reuses_outputs_and_balances_ledger",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "complete_blind_tune_reuses_outputs_and_balances_ledger",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.848,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--complete_blind_tune_reuses_outputs_and_balances_ledger.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "named_executor_completes_without_proposing_or_mutating",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "named_executor_completes_without_proposing_or_mutating",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.828,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--named_executor_completes_without_proposing_or_mutating.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 11.714,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--invalid_notes_repair_once_and_skipped_member_keeps_quorum.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.758,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--report_commit_is_atomic_and_terminal_restart_makes_no_provider_call.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "restart_keeps_seed_suite_and_accepted_execution_pairs",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "restart_keeps_seed_suite_and_accepted_execution_pairs",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 34.767,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--restart_keeps_seed_suite_and_accepted_execution_pairs.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.528,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls.log"
+      },
+      {
+        "package": "squad-core",
+        "suite": "tune_workflows",
+        "test": "waiting_for_prior_member_work_survives_restart_and_can_stop",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "waiting_for_prior_member_work_survives_restart_and_can_stop",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 3.445,
+        "log": "/tmp/squad-e2e-b-isolated/tune_workflows--waiting_for_prior_member_work_survives_restart_and_can_stop.log"
+      },
+      {
+        "package": "squad-tui",
+        "suite": "now_what_workflows",
+        "test": "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "now_what_workflows",
+          "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "seconds": 196.73,
+        "log": "/tmp/squad-e2e-b-isolated/now_what_workflows--realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts.log"
+      },
+      {
+        "package": "squad-tui",
+        "suite": "ux_r5_findings",
+        "test": "finding_5_accounting_routes_to_actual_budget_help",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "ux_r5_findings",
+          "finding_5_accounting_routes_to_actual_budget_help",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "seconds": 3.644,
+        "log": "/tmp/squad-e2e-b-isolated/ux_r5_findings--finding_5_accounting_routes_to_actual_budget_help.log"
+      }
+    ],
+    "remaining_failures": [
+      {
+        "package": "squad-core",
+        "suite": "provider_rejections",
+        "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "provider_rejections",
+          "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "seconds": 168.213,
+        "log": "/tmp/squad-e2e-b-isolated/provider_rejections--hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log"
+      },
+      {
+        "package": "squad-tui",
+        "suite": "ux_r5_findings",
+        "test": "finding_5_accounting_routes_to_actual_budget_help",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "ux_r5_findings",
+          "finding_5_accounting_routes_to_actual_budget_help",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "seconds": 3.644,
+        "log": "/tmp/squad-e2e-b-isolated/ux_r5_findings--finding_5_accounting_routes_to_actual_budget_help.log"
+      }
+    ],
+    "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+    "log": "/tmp/squad-e2e-b-gate.log",
+    "cargo_build_jobs": 6
+  }
+}

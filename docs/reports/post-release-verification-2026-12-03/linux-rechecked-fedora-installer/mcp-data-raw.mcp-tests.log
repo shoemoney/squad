@@ -1,0 +1,102 @@
+
+running 41 tests
+test automatic_mcp_resume_preserves_saved_member_and_judge_bindings ... FAILED
+test conformance_disconnect_stdio_stops_contest_before_room_shutdown ... ok
+test conformance_http_cancellation_and_abrupt_post_disconnect_stop_work ... ok
+test conformance_http_every_direct_tool_schema_validity_and_refusals ... FAILED
+test conformance_stdio_every_direct_tool_schema_validity_and_refusals ... FAILED
+test conformance_task_capable_client_can_request_a_blocking_result ... ok
+test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+test e2e_artifact_identity ... ok
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... FAILED
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test modes_http_generates_private_token_once_and_reuses_it ... FAILED
+test modes_http_nancy_progress_and_chain ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... FAILED
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test modes_reasoning_output_refusal_names_the_limit_without_provider_calls ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test modes_tasks_extension_completes_and_cancels ... FAILED
+test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok
+test offline::readback::review_tests::rewrites_preserve_each_selected_meaning ... ok
+test offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts ... ok
+test offline::tournament::tests::chaos_preference_survives_blind_label_permutation ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... FAILED
+
+failures:
+
+---- automatic_mcp_resume_preserves_saved_member_and_judge_bindings stdout ----
+
+thread 'automatic_mcp_resume_preserves_saved_member_and_judge_bindings' (10227) panicked at crates/squad-cli/tests/mcp.rs:3002:9:
+{"dailySpend":{"day":"2026-12-03","hasUnreconciledCharges":false,"limitUsd":150.0,"reservedUsd":0.0,"spentUsd":0.0,"unknownCalls":0},"droppedMembers":[],"freeModelsNotice":null,"modelChecks":{"models":[{"cachedAgeSeconds":null,"detail":"check skipped","free":false,"latencyMs":0,"model":"fixture/member0","nick":"member0","ok":true,"priceKnown":true,"readiness":null,"response":null},{"cachedAgeSeconds":null,"detail":"check skipped","free":false,"latencyMs":0,"model":"fixture/member1","nick":"member1","ok":true,"priceKnown":true,"readiness":null,"response":null},{"cachedAgeSeconds":null,"detail":"check skipped","free":false,"latencyMs":0,"model":"fixture/member2","nick":"member2","ok":true,"priceKnown":true,"readiness":null,"response":null},{"cachedAgeSeconds":null,"detail":"check skipped","free":false,"latencyMs":0,"model":"fixture/judge","nick":"judge","ok":true,"priceKnown":true,"readiness":null,"response":null}],"notice":null},"models":[{"contextLength":1000000,"free":false,"nick":"member0","pricing":{"completion":"0.000002","prompt":"0.000001"},"requestedSlug":"fixture/member0","resolvedAt":"2026-12-03T23:04:32.299153297Z","resolvedSlug":"fixture/member0","rosterOrder":0},{"contextLength":1000000,"free":false,"nick":"member1","pricing":{"completion":"0.000002","prompt":"0.000001"},"requestedSlug":"fixture/member1","resolvedAt":"2026-12-03T23:04:32.299154002Z","resolvedSlug":"fixture/member1","rosterOrder":1},{"contextLength":1000000,"free":false,"nick":"member2","pricing":{"completion":"0.000002","prompt":"0.000001"},"requestedSlug":"fixture/member2","resolvedAt":"2026-12-03T23:04:32.299154721Z","resolvedSlug":"fixture/member2","rosterOrder":2},{"contextLength":1000000,"free":false,"nick":"judge","pricing":{"completion":"0.000002","prompt":"0.000001"},"requestedSlug":"fixture/judge","resolvedAt":"2026-12-03T23:04:32.299251794Z","resolvedSlug":"fixture/judge"}],"participants":[{"nick":"member0","observedAt":"2026-12-03T23:04:32.319796126Z","queueDepth":0,"status":"idle"},{"nick":"member1","observedAt":"2026-12-03T23:04:32.319803783Z","queueDepth":0,"status":"idle"},{"nick":"member2","observedAt":"2026-12-03T23:04:32.319810185Z","queueDepth":0,"status":"idle"}],"room":"main","trophies":{}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- conformance_http_every_direct_tool_schema_validity_and_refusals stdout ----
+
+thread 'conformance_http_every_direct_tool_schema_validity_and_refusals' (10258) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- conformance_stdio_every_direct_tool_schema_validity_and_refusals stdout ----
+
+thread 'conformance_stdio_every_direct_tool_schema_validity_and_refusals' (10264) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner stdout ----
+
+thread 'help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner' (10285) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- modes_http_generates_private_token_once_and_reuses_it stdout ----
+
+thread 'modes_http_generates_private_token_once_and_reuses_it' (10348) panicked at crates/squad-cli/tests/mcp.rs:2121:9:
+assertion `left == right` failed
+  left: false
+ right: true
+
+---- modes_http_tasks_are_bound_to_the_creating_session stdout ----
+
+thread 'modes_http_tasks_are_bound_to_the_creating_session' (10362) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- modes_tasks_extension_completes_and_cancels stdout ----
+
+thread 'modes_tasks_extension_completes_and_cancels' (10432) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+---- streamable_http_requires_bearer_for_discovery_and_calls stdout ----
+
+thread 'streamable_http_requires_bearer_for_discovery_and_calls' (10591) panicked at crates/squad-cli/tests/mcp.rs:81:10:
+MCP/data feature inventory must exist: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+
+
+failures:
+    automatic_mcp_resume_preserves_saved_member_and_judge_bindings
+    conformance_http_every_direct_tool_schema_validity_and_refusals
+    conformance_stdio_every_direct_tool_schema_validity_and_refusals
+    help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner
+    modes_http_generates_private_token_once_and_reuses_it
+    modes_http_tasks_are_bound_to_the_creating_session
+    modes_tasks_extension_completes_and_cancels
+    streamable_http_requires_bearer_for_discovery_and_calls
+
+test result: FAILED. 33 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.60s
+

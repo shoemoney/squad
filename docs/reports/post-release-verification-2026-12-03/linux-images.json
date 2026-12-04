@@ -1,0 +1,26 @@
+{
+  "ubuntu:24.04": {
+    "Id": "sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8",
+    "RepoDigests": [
+      "ubuntu@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8"
+    ],
+    "Architecture": "amd64",
+    "Os": "linux"
+  },
+  "debian:stable-slim": {
+    "Id": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+    "RepoDigests": [
+      "debian@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab"
+    ],
+    "Architecture": "amd64",
+    "Os": "linux"
+  },
+  "fedora:latest": {
+    "Id": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+    "RepoDigests": [
+      "fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c"
+    ],
+    "Architecture": "amd64",
+    "Os": "linux"
+  }
+}

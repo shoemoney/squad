@@ -107,7 +107,7 @@ class Run:
             self.state_dir=self.out/"private"; self.state_dir.mkdir(mode=0o700)
             self.results=self.state_dir/"results"; self.results.mkdir()
             self.home=self.state_dir/"home"; self.home.mkdir()
-            self.fixture=Fixture(self.binary.parent/"examples/mock_openrouter",self.state_dir,scenario,members)
+            self.fixture=Fixture(Path(os.environ.get("SQUAD_E2E_PROVIDER",self.binary.parent/"examples/mock_openrouter")),self.state_dir,scenario,members)
             self.w,self.h=size; self.n=0
             self.journal=Journal(self.out/"events.jsonl"); self.segments=Segments(self.journal,self.out,self.tm,self.w,self.h)
             self.env={"PATH":os.environ["PATH"],"HOME":str(self.home),"XDG_CONFIG_HOME":str(self.home/"config"),"XDG_DATA_HOME":str(self.home/"data"),"TERM":"xterm-256color","LANG":"en_US.UTF-8","COLORTERM":"truecolor","SQUAD_REVIEW_STATE":str(self.out/"states.jsonl"),"SQUAD_FX":"off",**self.fixture.env,**(extra or {})}
@@ -158,7 +158,12 @@ class Run:
         while time.monotonic()<end:
             state=self.state()
             if predicate(state): return state
-            if (self.out/'exit-code').exists(): raise RuntimeError('App exited before expected state; code '+(self.out/'exit-code').read_text())
+            if (self.out/'exit-code').exists():
+                # The receipt can appear between the predicate and exit check.
+                # Observe the final state once before declaring an early exit.
+                state=self.state()
+                if predicate(state): return state
+                raise RuntimeError('App exited before expected state; code '+(self.out/'exit-code').read_text())
             time.sleep(.02)
         raise TimeoutError('Structural state expectation missed; last='+json.dumps(self.state()))
     def send(self,key=None,text=None,label='input'):
@@ -192,10 +197,10 @@ class Run:
             time.sleep(.03)
         raise TimeoutError('Contest did not reach structural decision: '+json.dumps(self.state()))
     def quit(self):
-        if not (self.out/'exit-code').exists():
+        if not (self.out/'exit-code').exists() and not self.state().get('quit'):
             self.send('C-c',label='interrupt')
             if self.state().get('id')=='contest.running': self.wait(lambda s:s.get('id')!='contest.running',10)
-            if not (self.out/'exit-code').exists(): self.send('C-c',label='quit')
+            if not (self.out/'exit-code').exists() and not self.state().get('quit'): self.send('C-c',label='quit')
         end=time.monotonic()+5
         while not (self.out/'exit-code').exists() and time.monotonic()<end: time.sleep(.02)
     def restore(self):

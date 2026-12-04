@@ -14,6 +14,7 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 - Keep reported charges for failed replies and readiness checks, see headless planning costs, and run an explicitly free Census even when paid work has reached its cap.
 - Review the paid chain before starting, see each stage's likely price and maximum, and keep your paid roster when choosing stage-by-stage review.
+- Approve a follow-up against its exact quote and receive another review if the plan or price changes.
 
 ## 🧭 The guided chain
 
@@ -50,6 +51,7 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 ## 🛡️ Reliability
 
 - Respect provider cooldowns, hide credentials echoed in failed-response metadata, reject incomplete saved events and reduce repeated work when resizing or resuming long history.
+- Reach reports, case cards, copying, streaming actions and contextual help with the advertised controls, and retain your result when cancelling a follow-up.
 
 ## Upgrade and limitations
 

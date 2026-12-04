@@ -156,7 +156,7 @@ async fn real_runtime_preflight_actions_committed_snapshots_and_export() {
         let output: String = buffer.content.iter().map(|c| c.symbol()).collect();
         assert!(output.contains("Initial plan: one writer."), "{output}");
         assert!(
-            output.contains("▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"),
+            output.contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"),
             "{output}"
         );
     }

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "tag": "v0.9.0-beta.1",
+  "method": "installer",
+  "platform": "linux/amd64 Docker",
+  "verdict": "FAIL",
+  "checks": {
+    "container": {
+      "status": "FAIL",
+      "detail": "container setup exited 137"
+    }
+  },
+  "suites": {
+    "cli": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-cli-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-cli-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Container setup failed before suite execution"
+    },
+    "tui": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-tui-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-tui-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Container setup failed before suite execution"
+    },
+    "mcp-data": {
+      "status": "FAIL",
+      "counts": {
+        "NOT_RUN": 1
+      },
+      "skipped": 1,
+      "failing_row_ids": [
+        "harness-mcp-data-inventory"
+      ],
+      "missing_test_support_row_ids": [],
+      "needs_dev_build_row_ids": [],
+      "rows": {
+        "harness-mcp-data-inventory": {
+          "status": "NOT_RUN"
+        }
+      },
+      "detail": "Container setup failed before suite execution"
+    }
+  },
+  "limitations": [
+    "Container setup failed before product verification."
+  ]
+}

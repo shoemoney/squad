@@ -14,3 +14,9 @@ __pycache__/
 # insta scratch
 .*.pending-snap
 *.snap.new
+
+# Disposable post-release verification tooling and raw evidence.
+/.release-tools/
+/.release-evidence/
+/.release-sandboxes/
+/release-verification-*/

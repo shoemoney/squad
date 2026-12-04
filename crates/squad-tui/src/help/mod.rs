@@ -624,6 +624,18 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
 
 /// Patch is an ordinary saved-plan reply, so it has no active contest state.
 pub fn patch_running(app: &crate::app::App) -> bool {
+    // Ordinary reply work has no durable WorkState until it settles. The
+    // admitted follow-up owns its live identity throughout that interval.
+    if app.now_what.pending_reply.is_some()
+        && app
+            .now_what
+            .lineage
+            .as_ref()
+            .is_some_and(|(_, action)| *action == crate::now_what::Action::Patch)
+        && app.reply_running()
+    {
+        return true;
+    }
     app.session.snapshot.events.iter().any(|event| {
         let squad_protocol::EnvelopePayload::WorkState(work) = &event.content else {
             return false;
@@ -730,6 +742,13 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         format!(
             "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
+    } else if outcome == RunOutcome::Running
+        && let Some(next) = crate::pause::continuation(&app.session.snapshot.context)
+    {
+        format!(
+            "Waiting for you: {phase_label}\n{phase_answer}\nEnter {} · or type {} · /continue \"replacement plan\" edits the plan · /stop cancels",
+            next.label, next.command
+        )
     } else if outcome == RunOutcome::Running {
         format!(
             "Now running: {} · {phase_label}\n{phase_answer}\nA reply usually takes seconds to a few minutes; elapsed time and provider retry deadlines appear in the room. Enter waits; F6 reads earlier replies; /stop stops work.{}",
@@ -816,11 +835,22 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
-    if app
-        .transient
-        .as_ref()
-        .is_some_and(|text| text.starts_with("Full error\n"))
-    {
+    if app.debug_open {
+        return HelpContext::Debug;
+    }
+    if app.participant_details {
+        return HelpContext::Participants;
+    }
+    if app.now_what.reading {
+        return HelpContext::ResultReader;
+    }
+    if app.transient.as_ref().is_some_and(|text| {
+        text.starts_with("Status details\n") || text.starts_with("Saved material\n")
+    }) {
+        return HelpContext::StatusDetails;
+    }
+
+    if app.scrollable_details() {
         return HelpContext::StatusDetails;
     }
     if app.awaiting_ack
