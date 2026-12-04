@@ -1,28 +1,38 @@
-# Worked MCP calls from the offline fixture
+# 🧪 Worked MCP calls from the offline fixture
 
-Captured on 2026-12-02 using the official Python SDK against the built server.
-All replies, prices and costs below are synthetic; no real provider was contacted.
-Each output is an excerpt of `structuredContent`, preserving the actual values.
-Temporary report roots are replaced with `/workspace` for readability. Report
-filenames and public run IDs come from the captured output; use the values from
-your own live calls rather than these expired fixture locations. Full result objects
-also contain mode-specific evidence, warnings and recovery options.
+These requests and result excerpts were rerun against this checkout's built server
+with the official Python SDK and the `happy` loopback fixture. All replies, prices
+and costs are synthetic. No real provider was contacted. Full envelopes include
+additional evidence, warnings and recovery options.
 
-Run the [client harness](../scripts/mcp-conformance/README.md) to reproduce them.
-Set up the fixture roster `member0`, `member1`, `member2` and `fixture/judge`
-with the happy scenario. `max_usd: 100` below authorizes synthetic fixture work;
-choose your own authorized ceiling for real paid providers.
-The legacy examples use a zero confirmation threshold and decline a pending
-preview, so their recorded cost is zero.
+🛠️ Run the [client harness](../scripts/mcp-conformance/README.md) to reproduce them.
+The harness configures `member0`, `member1`, `member2` and `fixture/judge`, a zero
+confirmation threshold and synthetic credentials. `max_usd: 100` authorizes only
+these fixture examples; select a separately authorized ceiling for paid providers.
 
-For each example, pass the request object to MCP `tools/call`. Start with roster
-discovery, run a direct contest, then pass its returned `report_path` as `path`
-to a fresh review. A complete model-generated plan remains a proposal; findings
-and a successful contest do not demonstrate that the proposal was implemented.
+IDs, timestamps, entry order and report locations below belong to a disposable
+run. Report roots are normalized to `/workspace/squad-mcp-reports/`. Read IDs and
+paths from your own response rather than reusing these values. The legacy calls
+prepare and decline pending estimates and incur no synthetic provider charge.
 
-## squad_negative_nancy
+```mermaid
+flowchart LR
+    A[Discover roster] --> B[Submit direct review]
+    B --> C[Read structured result and report_path]
+    C --> D[Pass report_path as another review path]
+    E[Legacy ask or tournament start] --> F[Inspect pending estimate]
+    F --> G[Decline and inspect durable result]
+```
 
-Request:
+| Workflow | Input | Result to keep |
+| --- | --- | --- |
+| Direct review | Exactly one of `subject` or `path`, selected members and authorization | `report_path` and full plan/evidence |
+| Roster discovery | `{}` | Configured nicknames and price/accounting context |
+| Durable legacy run | Prompt, participants and optional request UUID | Returned `runId` for status, confirmation, cancellation and result |
+
+## 🧰 `squad_negative_nancy`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -40,16 +50,23 @@ Request:
 }
 ```
 
-Fixture result excerpt (first finding only):
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "summary": "1 failure reason remains. Review the findings before using the revised plan.",
   "status": "COMPLETE",
-  "report_path": "/workspace/squad-mcp-reports/01a23890-eead-73a7-8f7a-1fb617ce6365.md",
+  "report_path": "/workspace/squad-mcp-reports/01a23e63-cd91-7421-98e5-2d95341ad606.md",
   "findings": [
     {
       "raised_by": [
+        {
+          "afterRevision": false,
+          "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
+          "member": "member0",
+          "round": 1
+        },
         {
           "afterRevision": false,
           "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
@@ -61,12 +78,6 @@ Fixture result excerpt (first finding only):
           "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
           "member": "member1",
           "round": 1
-        },
-        {
-          "afterRevision": false,
-          "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
-          "member": "member0",
-          "round": 1
         }
       ],
       "rank": 1,
@@ -77,6 +88,12 @@ Fixture result excerpt (first finding only):
           {
             "afterRevision": false,
             "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
+            "member": "member0",
+            "round": 1
+          },
+          {
+            "afterRevision": false,
+            "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
             "member": "member2",
             "round": 1
           },
@@ -84,12 +101,6 @@ Fixture result excerpt (first finding only):
             "afterRevision": false,
             "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
             "member": "member1",
-            "round": 1
-          },
-          {
-            "afterRevision": false,
-            "evidence": "The supplied plan does not bound demand or prove its release checks under load.",
-            "member": "member0",
             "round": 1
           }
         ],
@@ -114,9 +125,11 @@ Fixture result excerpt (first finding only):
 }
 ```
 
-## squad_blow_it_up
+</details>
 
-Request:
+## 🧰 `squad_blow_it_up`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -133,13 +146,14 @@ Request:
 }
 ```
 
-Fixture result excerpt (first finding only):
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "summary": "Attack and challenge complete. Review the ranked surviving findings and saved report.",
   "status": "COMPLETE",
-  "report_path": "/workspace/squad-mcp-reports/01a23890-f025-7453-93d8-55a0454bac61.md",
+  "report_path": "/workspace/squad-mcp-reports/01a23e63-cec7-7596-90a2-016fe8cc1528.md",
   "findings": [
     {
       "finding": {
@@ -190,9 +204,11 @@ Fixture result excerpt (first finding only):
 }
 ```
 
-## squad_tournament
+</details>
 
-Request:
+## 🧰 `squad_tournament`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -209,13 +225,14 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "summary": "Peer tournament complete. Review the champion plan, placements and saved report.",
   "status": "COMPLETE",
-  "report_path": "/workspace/squad-mcp-reports/01a23890-f22f-730c-af42-282703517b8f.md",
+  "report_path": "/workspace/squad-mcp-reports/01a23e63-d060-7297-9769-289ce95c51d8.md",
   "findings": [],
   "revised_plan": null,
   "champion_answer": "SOURCE_fixture/member0",
@@ -243,9 +260,11 @@ Fixture result excerpt:
 }
 ```
 
-## squad_grill
+</details>
 
-Request:
+## 🧰 `squad_grill`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -263,13 +282,14 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "summary": "Cross-examination complete. Review the revised plan, questions and saved report.",
   "status": "COMPLETE",
-  "report_path": "/workspace/squad-mcp-reports/01a23890-f683-70a0-939b-9f88c5446798.md",
+  "report_path": "/workspace/squad-mcp-reports/01a23e63-d347-70a2-b14b-afb664c9a2c9.md",
   "findings": [],
   "revised_plan": "A complete revised plan with bounded queues and backpressure.",
   "champion_answer": null,
@@ -284,9 +304,11 @@ Fixture result excerpt:
 }
 ```
 
-## squad_forge
+</details>
 
-Request:
+## 🧰 `squad_forge`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -303,13 +325,14 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "summary": "Drafting, critique and fusion complete. Review the champion plan and saved report.",
   "status": "COMPLETE",
-  "report_path": "/workspace/squad-mcp-reports/01a23890-f937-71f4-a49a-cfb466be93d8.md",
+  "report_path": "/workspace/squad-mcp-reports/01a23e63-d4e7-774b-ba59-de9d8cf1e234.md",
   "findings": [],
   "revised_plan": null,
   "champion_answer": "Fused deliverable with the best opening.",
@@ -324,9 +347,11 @@ Fixture result excerpt:
 }
 ```
 
-## squad_roster
+</details>
 
-Request:
+## 🧰 `squad_roster`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -335,26 +360,27 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "participants": [
     {
       "nick": "member0",
-      "observedAt": "2026-12-02T21:02:35.805394Z",
+      "observedAt": "2026-12-04T00:11:00.192271Z",
       "queueDepth": 0,
       "status": "idle"
     },
     {
       "nick": "member1",
-      "observedAt": "2026-12-02T21:02:35.805568Z",
+      "observedAt": "2026-12-04T00:11:00.192465Z",
       "queueDepth": 0,
       "status": "idle"
     },
     {
       "nick": "member2",
-      "observedAt": "2026-12-02T21:02:35.805697Z",
+      "observedAt": "2026-12-04T00:11:00.192289Z",
       "queueDepth": 0,
       "status": "idle"
     }
@@ -369,13 +395,13 @@ Fixture result excerpt:
         "prompt": "0.000001"
       },
       "requestedSlug": "fixture/member0",
-      "resolvedAt": "2026-12-02T21:02:32.098345Z",
+      "resolvedAt": "2026-12-04T00:10:57.800370Z",
       "resolvedSlug": "fixture/member0",
       "rosterOrder": 0
     }
   ],
   "dailySpend": {
-    "day": "2026-12-02",
+    "day": "2026-12-03",
     "hasUnreconciledCharges": false,
     "limitUsd": 200.0,
     "reservedUsd": 0.0,
@@ -385,9 +411,11 @@ Fixture result excerpt:
 }
 ```
 
-## squad_contests_list
+</details>
 
-Request:
+## 🧰 `squad_contests_list`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -396,16 +424,17 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
   "runs": [
     {
-      "contestId": "01a23890-f22f-730c-af42-282703517b8f",
+      "contestId": "01a23e63-d060-7297-9769-289ce95c51d8",
       "errors": [],
       "estimatedUsd": 0.258051,
-      "expiresAt": "2026-12-02T21:12:32.986009Z",
+      "expiresAt": "2026-12-04T00:20:58.517001Z",
       "jury": "peers",
       "modelCalls": 13,
       "participants": [
@@ -418,7 +447,7 @@ Fixture result excerpt:
       "reservationPolicy": "Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap. Room history is frozen when you submit the brief.",
       "reservedUsd": 0.387077,
       "round": 2,
-      "runId": "01a23890-f219-757f-9635-293fe8f2051a",
+      "runId": "01a23e63-d054-740f-88da-8ac9d088958f",
       "status": "complete",
       "usage": {
         "calls": 13,
@@ -441,9 +470,11 @@ Fixture result excerpt:
 }
 ```
 
-## squad_ask
+</details>
 
-Request:
+## 🧰 `squad_ask`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -459,33 +490,74 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fda6-70e0-9637-652a7eed6727",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.009573,
+  "expiresAt": "2026-12-04T00:21:00.358223+00:00",
   "kind": "question",
-  "status": "pending_confirmation",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.009573,
-  "reservedUsd": 0.0,
-  "worstCaseUsd": 0.180138,
-  "usage": {
-    "calls": 0,
-    "costUsd": 0.0,
-    "unknownCalls": 0
-  },
-  "work": {
-    "cancelled": 0,
-    "completed": 0,
-    "failed": 0,
-    "queued": 0,
-    "running": 0
-  },
   "replies": [
     {
       "error": null,
@@ -506,13 +578,31 @@ Fixture result excerpt:
       "status": "pending_confirmation"
     }
   ],
-  "errors": []
+  "reservationPolicy": "Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.",
+  "reservedUsd": 0.0,
+  "runId": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+  "status": "pending_confirmation",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 0
+  },
+  "worstCaseUsd": 0.180138
 }
 ```
 
-## squad_tournament_start
+</details>
 
-Request:
+## 🧰 `squad_tournament_start`
+
+Request to `tools/call`:
 
 ```json
 {
@@ -528,20 +618,81 @@ Request:
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fe2c-70fd-bf99-34600fed7542",
-  "status": "pending_confirmation",
+  "contestId": "01a23e63-d7ef-7621-b45c-84d3b691a07f",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.11026733333333331,
+  "expiresAt": "2026-12-04T00:21:00.435821Z",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.11026733333333331,
+  "phase": "PREFLIGHT",
+  "replay": 0,
+  "reservationPolicy": "Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap. Room history is frozen when you submit the brief.",
   "reservedUsd": 0.165401,
-  "worstCaseUsd": 4.46604,
+  "round": 1,
+  "runId": "01a23e63-d7af-77ab-8fc4-19d236ca83d4",
+  "status": "pending_confirmation",
   "usage": {
     "calls": 0,
     "costUsd": 0.0,
@@ -556,51 +707,94 @@ Fixture result excerpt:
     "queued": 0,
     "running": 0
   },
-  "errors": []
+  "worstCaseUsd": 4.46604
 }
 ```
 
-## squad_contest_confirm
+</details>
 
-Request:
+## 🧰 `squad_contest_confirm`
+
+Request to `tools/call`:
 
 ```json
 {
   "name": "squad_contest_confirm",
   "arguments": {
-    "run_id": "01a23890-fda6-70e0-9637-652a7eed6727",
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
     "confirm": false
   }
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fda6-70e0-9637-652a7eed6727",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.009573,
+  "expiresAt": "2026-12-04T00:21:00.358223+00:00",
   "kind": "question",
-  "status": "cancelled",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.009573,
-  "reservedUsd": 0.0,
-  "worstCaseUsd": 0.180138,
-  "usage": {
-    "calls": 0,
-    "costUsd": 0.0,
-    "unknownCalls": 0
-  },
-  "work": {
-    "cancelled": 0,
-    "completed": 0,
-    "failed": 0,
-    "queued": 0,
-    "running": 0
-  },
   "replies": [
     {
       "error": null,
@@ -621,50 +815,109 @@ Fixture result excerpt:
       "status": "cancelled"
     }
   ],
-  "errors": []
+  "reservationPolicy": "Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.",
+  "reservedUsd": 0.0,
+  "runId": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+  "status": "cancelled",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 0
+  },
+  "worstCaseUsd": 0.180138
 }
 ```
 
-## squad_contest_status
+</details>
 
-Request:
+## 🧰 `squad_contest_status`
+
+Request to `tools/call`:
 
 ```json
 {
   "name": "squad_contest_status",
   "arguments": {
-    "run_id": "01a23890-fda6-70e0-9637-652a7eed6727"
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
   }
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fda6-70e0-9637-652a7eed6727",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.009573,
+  "expiresAt": "2026-12-04T00:21:00.358223+00:00",
   "kind": "question",
-  "status": "cancelled",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.009573,
-  "reservedUsd": 0.0,
-  "worstCaseUsd": 0.180138,
-  "usage": {
-    "calls": 0,
-    "costUsd": 0.0,
-    "unknownCalls": 0
-  },
-  "work": {
-    "cancelled": 0,
-    "completed": 0,
-    "failed": 0,
-    "queued": 0,
-    "running": 0
-  },
   "replies": [
     {
       "error": null,
@@ -685,50 +938,109 @@ Fixture result excerpt:
       "status": "cancelled"
     }
   ],
-  "errors": []
+  "reservationPolicy": "Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.",
+  "reservedUsd": 0.0,
+  "runId": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+  "status": "cancelled",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 0
+  },
+  "worstCaseUsd": 0.180138
 }
 ```
 
-## squad_contest_cancel
+</details>
 
-Request:
+## 🧰 `squad_contest_cancel`
+
+Request to `tools/call`:
 
 ```json
 {
   "name": "squad_contest_cancel",
   "arguments": {
-    "run_id": "01a23890-fda6-70e0-9637-652a7eed6727"
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
   }
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fda6-70e0-9637-652a7eed6727",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.009573,
+  "expiresAt": "2026-12-04T00:21:00.358223+00:00",
   "kind": "question",
-  "status": "cancelled",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.009573,
-  "reservedUsd": 0.0,
-  "worstCaseUsd": 0.180138,
-  "usage": {
-    "calls": 0,
-    "costUsd": 0.0,
-    "unknownCalls": 0
-  },
-  "work": {
-    "cancelled": 0,
-    "completed": 0,
-    "failed": 0,
-    "queued": 0,
-    "running": 0
-  },
   "replies": [
     {
       "error": null,
@@ -749,50 +1061,109 @@ Fixture result excerpt:
       "status": "cancelled"
     }
   ],
-  "errors": []
+  "reservationPolicy": "Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.",
+  "reservedUsd": 0.0,
+  "runId": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+  "status": "cancelled",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 0
+  },
+  "worstCaseUsd": 0.180138
 }
 ```
 
-## squad_contest_result
+</details>
 
-Request:
+## 🧰 `squad_contest_result`
+
+Request to `tools/call`:
 
 ```json
 {
   "name": "squad_contest_result",
   "arguments": {
-    "run_id": "01a23890-fda6-70e0-9637-652a7eed6727"
+    "run_id": "01a23e63-d760-71a8-b915-b23fdb9b9a31"
   }
 }
 ```
 
-Fixture result excerpt:
+<details>
+<summary>📤 Fixture structuredContent excerpt</summary>
 
 ```json
 {
-  "runId": "01a23890-fda6-70e0-9637-652a7eed6727",
+  "droppedMembers": [],
+  "errors": [],
+  "estimatedUsd": 0.009573,
+  "expiresAt": "2026-12-04T00:21:00.358223+00:00",
   "kind": "question",
-  "status": "cancelled",
+  "modelChecks": {
+    "models": [
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member0",
+        "nick": "member0",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member1",
+        "nick": "member1",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/member2",
+        "nick": "member2",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      },
+      {
+        "cachedAgeSeconds": null,
+        "detail": "check skipped",
+        "free": false,
+        "latencyMs": 0,
+        "model": "fixture/judge",
+        "nick": "judge",
+        "ok": true,
+        "priceKnown": true,
+        "readiness": null,
+        "response": null
+      }
+    ],
+    "notice": null
+  },
   "participants": [
     "member0",
     "member1",
     "member2"
   ],
-  "estimatedUsd": 0.009573,
-  "reservedUsd": 0.0,
-  "worstCaseUsd": 0.180138,
-  "usage": {
-    "calls": 0,
-    "costUsd": 0.0,
-    "unknownCalls": 0
-  },
-  "work": {
-    "cancelled": 0,
-    "completed": 0,
-    "failed": 0,
-    "queued": 0,
-    "running": 0
-  },
   "replies": [
     {
       "error": null,
@@ -813,6 +1184,24 @@ Fixture result excerpt:
       "status": "cancelled"
     }
   ],
-  "errors": []
+  "reservationPolicy": "Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.",
+  "reservedUsd": 0.0,
+  "runId": "01a23e63-d760-71a8-b915-b23fdb9b9a31",
+  "status": "cancelled",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 0
+  },
+  "worstCaseUsd": 0.180138
 }
 ```
+
+</details>
