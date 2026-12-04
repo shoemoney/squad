@@ -959,6 +959,28 @@ fn held_work_after_nonheld_preview_refusal(
         "nonheld refusal changes no quote, reservation, binding, money, work or event"
     );
 
+    // Older quote fixtures initialized this row with placeholder metadata.
+    // Give the replacement path a typed origin without changing frozen content.
+    let incomplete: bool = tx.query_row(
+        "SELECT meta='{}' FROM history WHERE context_id=?",
+        [&work.context_id.0],
+        |r| r.get(0),
+    )?;
+    if incomplete {
+        let source = squad_store::events::by_id(tx, work.trigger_event_id)?.unwrap();
+        let projection = squad_store::history::attributed(
+            &source,
+            work.context_id.clone(),
+            "fixture",
+            HistoryRole::User,
+            None,
+            "EXACT_ADMITTED_PLAN_AND_FINDINGS".into(),
+        )?;
+        tx.execute(
+            "UPDATE history SET meta=? WHERE context_id=? AND meta='{}'",
+            params![serde_json::to_string(&projection.meta)?, work.context_id.0],
+        )?;
+    }
     // Reuse the original typed quota refusal, receipt and reset. The real
     // replacement path copies the episode and calls park_if_expired itself.
     let raw_error: String = tx.query_row("SELECT error_json FROM work WHERE contest_id=? AND json_extract(error_json,'$.providerStatus')=429 ORDER BY rowid DESC LIMIT 1", [contest.to_string()], |r|r.get(0))?;

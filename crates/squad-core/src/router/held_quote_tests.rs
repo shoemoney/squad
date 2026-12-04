@@ -962,6 +962,10 @@ fn unit_review7_legacy_paid_approval_refuses_a_matching_pre_fix_unheld_quote() {
 #[test]
 fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quote() {
     fixture(|tx, group, j| {
+        tx.execute(
+            "UPDATE contests SET plan_json=json_set(plan_json,'$.contestId',?1,'$.kind','forge','$.expiresAt',?2,'$.estimate.estimatedUsd',0,'$.estimate.remainingUsd',1,'$.estimate.modelCalls',2,'$.participants',json('[\"alice\"]'),'$.confirmationRequired',json('false')) WHERE contest_id=?1",
+            params![j.contest.to_string(), (group.accepted_at + chrono::Duration::minutes(5)).to_rfc3339()],
+        )?;
         active_daily_pause(tx, group, j.ordinary)?;
         paid_targeted(
             tx,
@@ -988,6 +992,7 @@ fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quo
             "fixture/selected:free",
             "saved original binding stays free; the approved contest mapping supplies paid dispatch"
         );
+        later.kind = WorkKind::ForgeRank;
         later.work_id = WorkId::new();
         later.message_id = MessageId::new();
         let later_id = later.work_id;
