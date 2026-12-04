@@ -1,0 +1,6 @@
+data: {"choices":[{"delta":{"content":"hello"},"finish_reason":null}]}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"completion_tokens":1}}
+
+data: [DONE]
+

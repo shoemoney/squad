@@ -1,0 +1,6 @@
+{
+  "sourceHead": "31f42bc88dd7e7750ecb77e92f949b57e7424266",
+  "binarySha256": "67d20f9e8c16a46fc43d9b0a97f55f8d1be0b6450933500baf91e16d14e93f8b",
+  "binary": "/home/shoemoney/.cache/squad-free-prd-finalization-target/release/squad",
+  "version": "squad 0.9.0-beta.1 (commit 31f42bc88dd7e7750ecb77e92f949b57e7424266; built 2026-12-04T08:23:09Z; target x86_64-unknown-linux-gnu)"
+}

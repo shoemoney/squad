@@ -1,0 +1,11 @@
+{
+  "finishReasons": [
+    "stop"
+  ],
+  "contentBytes": 5,
+  "usage": [
+    {
+      "completion_tokens": 1
+    }
+  ]
+}
