@@ -533,6 +533,24 @@ pub fn failed(
             super::picks::refresh(tx,group,id)?;
             return Ok(group.accepted(id));
         }
+        // The client returns each HTTP rejection before another POST. Legacy
+        // case/final judges previously relied on that client's hidden retries;
+        // now the writer queues a fresh ordinal only after saving this definite
+        // non-daily rejection, within the already admitted judge attempt limit.
+        if work.kind == WorkKind::Judge
+            && failure.provider_status == Some(429)
+            && attempt < u32::from(constants::attempt_limit(&work.kind))
+        {
+            debug_assert!(explicit_response);
+            tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL WHERE work_id=?",[work_id.to_string()])?;
+            super::contests::queued(tx,group,&work)?;
+            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::diagnostic("PROVIDER_RETRY"),
+                text: Text::diagnostic(format!("{}; rejection saved, retrying (attempt {} of {}).",failure.text.as_str().trim_end_matches('.'),attempt+1,constants::attempt_limit(&work.kind))),
+                work_id:Some(work_id),debate_id:work.debate_id,case_id:work.case_id,contest_id:work.contest_id,
+            })))?;
+            return Ok(group.accepted(id));
+        }
         if (failure.provider_status == Some(429) || failure.code == ErrorCode::PROVIDER_TIMEOUT)
             && super::failover::try_next(tx, group, id, &work, &failure)? {
             return Ok(group.accepted(id));

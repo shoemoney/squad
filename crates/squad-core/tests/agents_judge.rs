@@ -94,6 +94,59 @@ async fn judge_retry_diagnostic(f: &Fixture, id: WorkId, label: &str, reason: &s
     })).unwrap());
 }
 
+// Inspect the store at HTTP acceptance: a successful final state alone must
+// not hide a second POST that raced ahead of its previous rejection commit.
+async fn traced_judge_rejections(
+    f: &Fixture,
+    id: WorkId,
+    responses: Vec<wiremock::ResponseTemplate>,
+) {
+    #[derive(Clone)]
+    struct Responses {
+        store: squad_store::Store,
+        id: WorkId,
+        next: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        responses: Vec<wiremock::ResponseTemplate>,
+    }
+    impl wiremock::Respond for Responses {
+        fn respond(&self, _: &wiremock::Request) -> wiremock::ResponseTemplate {
+            let index = self.next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            assert!(
+                index < self.responses.len(),
+                "judge may not buy an extra physical request"
+            );
+            let id = self.id;
+            self.store.call(move |db| {
+                let (attempt,meta):(u32,String)=db.query_row("SELECT attempt,scheduling_meta FROM work WHERE work_id=?",[id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+                assert_eq!(attempt,index as u32+1,"one durable ordinal for each physical POST");
+                let meta:serde_json::Value=serde_json::from_str(&meta)?;
+                for previous in 1..attempt {
+                    let proof=&meta["privateAttemptResults"][format!("attempt{previous}")];
+                    assert_eq!(proof["outcome"],"failed");
+                    assert_eq!(proof["providerTerminalResponse"]["status"],429);
+                    assert!(proof["providerTerminalResponse"]["error"]["prefix"].as_str().unwrap().contains("429"));
+                    let ended:bool=db.query_row("SELECT ended_at IS NOT NULL FROM attempts WHERE work_id=? AND attempt=?",rusqlite::params![id.to_string(),previous],|r|r.get(0))?;
+                    assert!(ended,"previous HTTP rejection is committed before another send");
+                }
+                assert_ne!(meta["resultUnknown"],true,"unknown response must never authorize another send");
+                Ok(())
+            }).unwrap();
+            self.responses[index].clone()
+        }
+    }
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .and(wiremock::matchers::path("/api/v1/chat/completions"))
+        .respond_with(Responses {
+            store: f.store.clone(),
+            id,
+            next: Default::default(),
+            responses,
+        })
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+}
+
 #[tokio::test]
 async fn fresh_cases_have_two_messages_no_personas_or_foreign_material_and_high_effort() {
     let f = Fixture::new(2, 20_000_000).await;
@@ -200,14 +253,17 @@ async fn invalid_round_repair_is_private_and_next_attempt_is_a_distinct_charge()
 #[tokio::test]
 async fn judges_retry_rate_limits_and_cancel_queued_and_active_calls() {
     let f = Fixture::new(2, 20_000_000).await;
-    f.fake
-        .completions(vec![
+    let (id, _) = f.standalone("rate");
+    traced_judge_rejections(
+        &f,
+        id,
+        vec![
             rate_limited("0"),
             rate_limited("0"),
             free_form_case("Recovered ruling"),
-        ])
-        .await;
-    let (id, _) = f.standalone("rate");
+        ],
+    )
+    .await;
     let runtime = f.start(OpenMode::Interactive);
     until_judge_completed_with_diagnostics(
         &f,
@@ -474,14 +530,17 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
 #[tokio::test]
 async fn final_debate_verdict_survives_two_rate_limits() {
     let f = Fixture::new(2, 20_000_000).await;
-    f.fake
-        .completions(vec![
+    let (id, _) = f.final_case();
+    traced_judge_rejections(
+        &f,
+        id,
+        vec![
             rate_limited("0"),
             rate_limited("0"),
             structured_judge(valid_verdict()),
-        ])
-        .await;
-    let (id, _) = f.final_case();
+        ],
+    )
+    .await;
     let runtime = f.start(OpenMode::Interactive);
     until_judge_completed_with_diagnostics(&f, id, "final_debate_verdict_survives_two_rate_limits")
         .await;
