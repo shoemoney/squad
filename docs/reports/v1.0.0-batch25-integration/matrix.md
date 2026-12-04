@@ -71,7 +71,9 @@ None of these24 is labelled a known baseline timeout. The two known all-menu/lar
 - Agents and CLI targets were reached, including the failing CLIlib, MCP, onramp, PTY and stage-admission targets. This does not make their failures passing.
 - Core execution stopped inside `room_feed`: four tests had printed success, but that target had no final result summary. It is incomplete.
 - The29 later core targets listed below did not start (comparison against the prior complete0dd gate target order). This list does not claim a new candidate test enumeration was executed.
-- No `squad-protocol`, `squad-store` or `squad-tui` test target started in this gate. Compilation as dependencies is not test execution. In particular, words palette/help/paid-visibility tests, all-menu/large-follow-up workflows, keyboard/help contracts, dead-end and palette-safety targets were not exercised here.
+- No `squad-protocol`, `squad-store`, `squad-test-support` or `squad-tui` test target started in this gate. Compilation as dependencies is not test execution. In particular, words palette/help/paid-visibility tests, all-menu/large-follow-up workflows, keyboard/help contracts, dead-end and palette-safety targets were not exercised here.
+- In particular, neither the `squad-test-support` library test target nor `tests/multiplier.rs::multiplier_is_strict_and_process_local` started. This seventh workspace crate was omitted from the first version of this matrix; its absence is now checked against the frozen Running records, not inferred from dependency compilation.
+- The committed `execution-targets.json` lists all183 observed Running records with their original line numbers and the raw log SHA-256. It contains target starts, not passing counts or a complete-run receipt.
 - Workspace doctests did not start. The post-gate scripts, fresh CLI artifact suite and four quota diagnostics did not run on646. Earlier0dd receipts qualify only0dd.
 
 ```text
@@ -113,6 +115,18 @@ P1, P2 and P3 are the three regressions already routed to the dev2 words owner. 
 The original7 stage-admission test names remain. Assertions increased61→75; actual UI drawing covers80x24 and120x36. Original prices, default$2 allowance, exact plan/quote/fingerprint and accounting assertions remain, with explicit above-limit approval and negative no-draw/Enter/Esc controls. No deadlines, test domains, caps, prices, provider-count or ledger assertions were removed or relaxed.
 
 First two repair commits predate the later per-message commit-ID rule; their immutable published history is retained and their words provenance is in this matrix. All later cause commits name their words intent IDs. No force-push or source/product change was used.
+
+## Independent follow-up and coverage limits
+
+The second independent read at review commit5cfa14b70 (`fix-check-batch-25-2.md`) clears the adaptations as sound and confirms the same24 primary classifications. It independently recounts61→75 lexical assertion sites and all7 original stage test names. It does not authenticate the dev3 log or establish a repaired runtime pass.
+
+Its real corrections are incorporated here:
+
+- `squad-test-support` is the seventh crate; its library and process-local multiplier test did not run, as now explicitly listed above.
+- Row15 has a deliberate footer change but also retains the P1 bound checker. The wording adaptation alone cannot make that whole8192 journey pass; it still requires the product fix.
+- Rows18–19 deliberately reject the former positive above-limit Enter behavior. Preserving the money/identity/accounting guards does not mean preserving that old permission; the new contract explicitly forbids it.
+- The post-`pending.take()` assertion that the slot is empty does not establish replay/idempotency or duplicate-approval rejection. The test checks the one decision's exact plan identity and no second panel on that path. It does not send a second approval after acknowledgement. No runtime exactly-once proof is claimed.
+- The19-kind loop covers fresh/resumed and absent/correlated prior review; its false-prior branch does not inject an adversarial unrelated review. No broader domain is implied. The ten-mode display helper adds visible price tokens while preserving exact request/source/fingerprint checks; it is not a full-screen golden assertion.
 
 Next: dev2 merges the repair branch without copying/editing its adapted tests, repairs P1–P3 red-first, then reports full cross-crate validation. Integrator waits for that new product head before starting any successor gate. Main/trunk remains0dd4b95f5.
 

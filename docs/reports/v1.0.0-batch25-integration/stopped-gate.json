@@ -29,5 +29,13 @@
     "confirmation_rechecks_daily_cap_after_restart",
     "daily_max_refuses_before_dispatch"
   ],
-  "root_cargo_queued": false
+  "root_cargo_queued": false,
+  "execution_inventory": "execution-targets.json",
+  "never_started_crates": [
+    "squad-protocol",
+    "squad-store",
+    "squad-test-support",
+    "squad-tui"
+  ],
+  "review": "5cfa14b70: adaptations sound, runtime unverified; support-crate omission corrected"
 }
