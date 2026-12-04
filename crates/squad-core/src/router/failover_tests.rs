@@ -56,6 +56,11 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                 squad_store::contest_steps::attach_work(&tx,step,&work)?;
                 tx.execute("INSERT INTO models VALUES ('bob','member',0,'fixture/alternate','fixture/alternate',1000000,'{\"prompt\":\"0\",\"completion\":\"0\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
                 tx.execute("INSERT INTO catalog VALUES ('fixture/alternate',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
+                if kind == WorkKind::BassAckwardsPrdFinalize {
+                    // Finalization replacements must prove the original and
+                    // replacement binding belong to the same price class.
+                    tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
+                }
                 if kind.new_mode_kind()==Some(ContestKind::BassAckwardsPrd) {squad_store::bass_ackwards_prd::put(&tx,contest,&format!("work:{}",work.work_id),&serde_json::json!({"data":"EXACT_ADMITTED_PLAN_AND_FINDINGS"}))?;}
                 for prefix in ["grill.work:","crosscheck.input:","survey.work:"] {
                     tx.execute("INSERT INTO contest_private_maps VALUES (?,?,'{\"material\":\"EXACT_ADMITTED_PLAN_AND_FINDINGS\"}')",params![contest.to_string(),format!("{prefix}{}",work.work_id)])?;
