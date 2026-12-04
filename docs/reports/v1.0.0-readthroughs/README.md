@@ -108,3 +108,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-words-7.md | terminal money words: repairs after the sixth read | 766c61277..f301f2e91 |
 | fix-check-f6-5.md | deleting the only session: kill tests, landing, keys | d554061f5..c6f5482b9 (own commits) |
 | fix-check-words-8.md | terminal money words: frozen candidate | f301f2e91..3abe094ad |
+| fix-check-core-unit-3.md | core unit after its full run: 80 reclassified tests, private proof, allowance names | 26bc366b5..e0fcb039e |
+| fix-check-one-admission-4.md | shared admission function, third revision | ce3f072c6..676486e66 |
