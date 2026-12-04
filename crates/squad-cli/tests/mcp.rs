@@ -3876,3 +3876,124 @@ async fn persisted_billing_notices_reach_actual_mcp_success_mode_and_error_repli
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 }
+
+#[tokio::test]
+async fn legacy_paid_starts_return_exact_approval_calls_without_generation() {
+    for name in ["squad_ask", "squad_tournament_start"] {
+        for (allow, confirm) in [(false, false), (false, true), (true, false)] {
+            let root = tempfile::tempdir().unwrap();
+            let provider = tournament_provider().await;
+            let mut session = StdioMcp::start(&mut configured_squad_with_policy(
+                root.path(),
+                &provider,
+                allow,
+            ))
+            .await;
+            session.tool("squad_roster", json!({})).await;
+            let before = provider.server.received_requests().await.unwrap().len();
+            let start = session
+                .tool(name, json!({"prompt":"Admission test","confirm":confirm}))
+                .await;
+            assert_eq!(start["status"], "pending_confirmation", "{start}");
+            assert!(
+                start["quote"]["upperBoundMicros"]
+                    .as_u64()
+                    .is_some_and(|n| n > 0),
+                "{start}"
+            );
+            assert_eq!(start["approvedQuote"], Value::Null, "{start}");
+            assert_eq!(start["charge"]["costUsd"], 0.0, "{start}");
+            assert_eq!(
+                start["next_call"]["name"], "squad_contest_confirm",
+                "{start}"
+            );
+            assert_eq!(start["next_call"]["arguments"]["run_id"], start["runId"]);
+            assert_eq!(start["next_call"]["arguments"]["confirm"], true);
+            assert!(provider.captured_bodies().await.is_empty());
+            assert_eq!(
+                provider.server.received_requests().await.unwrap().len(),
+                before,
+                "admission must not contact the provider after the priced fixture is loaded"
+            );
+            session.finish().await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn legacy_paid_starts_refuse_hard_ceiling_before_generation() {
+    for name in ["squad_ask", "squad_tournament_start"] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = tournament_provider().await;
+        let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+        let refused = session
+            .tool_error(
+                name,
+                json!({"prompt":"Admission test", "confirm":true, "max_usd":0.0}),
+            )
+            .await;
+        assert_eq!(refused["code"], "CALLER_CEILING_EXCEEDED", "{refused}");
+        assert!(
+            refused["quote"]["upperBoundMicros"]
+                .as_u64()
+                .is_some_and(|n| n > 0),
+            "{refused}"
+        );
+        assert!(provider.captured_bodies().await.is_empty());
+        session.finish().await;
+    }
+}
+
+#[tokio::test]
+async fn legacy_self_confirmation_records_exact_quote_and_charge() {
+    for name in ["squad_ask", "squad_tournament_start"] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = tournament_provider().await;
+        let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+        let start = session
+            .tool(
+                name,
+                json!({"prompt":"Admission test", "confirm":true, "max_usd":100.0}),
+            )
+            .await;
+        assert_eq!(start["approvedQuote"], start["quote"], "{start}");
+        assert!(
+            start["approvedQuote"]["upperBoundMicros"]
+                .as_u64()
+                .is_some_and(|n| n > 0),
+            "{start}"
+        );
+        let done = squad_test_support::timeout(
+            Duration::from_secs(15),
+            "legacy admission completion",
+            async {
+                loop {
+                    let value = session.tool("squad_contest_status", run_args(&start)).await;
+                    if value["status"] == "complete" {
+                        break value;
+                    }
+                    assert!(
+                        !["failed", "cancelled", "expired"]
+                            .contains(&value["status"].as_str().unwrap_or("")),
+                        "{value}"
+                    );
+                    sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(done["approvedQuote"], start["approvedQuote"]);
+        assert!(
+            done["charge"]["calls"].as_u64().is_some_and(|n| n > 0),
+            "{done}"
+        );
+        assert!(
+            done["charge"]["costUsd"].as_f64().is_some_and(|n| n > 0.0),
+            "{done}"
+        );
+        assert!(done["charge"]["costUsd"].as_f64().unwrap() <= 100.0);
+        assert!(!provider.captured_bodies().await.is_empty());
+        session.finish().await;
+    }
+}

@@ -177,7 +177,8 @@ impl SquadMcp {
         } else {
             CallToolResult::structured(value)
         };
-        self.backend.redact_result_for(&self.session_owner, response)
+        self.backend
+            .redact_result_for(&self.session_owner, response)
     }
 
     async fn result(&self, value: Result<Value, BackendError>) -> CallToolResult {
