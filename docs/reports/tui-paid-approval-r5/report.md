@@ -43,10 +43,11 @@ and no CI compile/load<=28 guards apply. No key, real .env or provider call.
   alone on clean trunk in94.34s, at its existing45s completion wait.
 - realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
   fails alone on clean trunk in76.29s at the same completion wait.
-- Loads around those runs were2.6–2.8. The whole workflow fixture file and Core/
-  Agents sources are identical between clean trunk and this merged branch.
+- Loads around those runs were2.6–2.8. The settle() completion helper and Core/Agents production sources are byte-
+  identical between clean trunk and this merged branch. The fixture file also
+  contains earlier reviewed real-draw/explicit-Y admission adaptations.
   These are reproduced baseline helper failures on this box; high-load causation
-  is not established. Branch-alone reruns are pending. No helper/deadline edits.
+  is not established. Branch-alone reruns also fail: all-menu93.89s (pre-load3.07), large77.36s (pre-load2.63). Same completion wait; no helper/deadline edits.
 
 An initial branch comparison incorrectly reused clean-checkout artifacts from
 one shared target and was discarded. All credited branch results use the distinct
@@ -80,5 +81,48 @@ Rust e2e_inventory tests pass.785 rows/11 existing gaps. No hand-merging or
 CLI-surface regeneration. This is its own commit, authorized by the latest
 instruction superseding the earlier integration-only deferral.
 Evidence: /tmp/paid-r5-inventory-green.log.
+
+## Final gate and seven-test attribution
+
+Crate fmt and all-target Clippy(-D warnings) pass. All185 distinct Cargo targets
+were exercised: unit tests, all183 integration targets, and doc tests.
+Final count:1538 passed,2 failed,14 existing ignored. The workflow target was
+split into two isolated named cases plus the other15 with those two excluded;
+all17 cases ran exactly once in the full-run receipt. Nested subprocess output
+is counted once per command/target. No helper, deadline or multiplier changed.
+The longest locked command was131.14s; every command used private slot b with
+its own CI-compile/load check. Quiet runs started below load4.
+
+| Original failing test | Clean9b88 | Branch after repairs | Attribution / checkpoint |
+|---|---|---|---|
+| e2e_inventory::every_interactive_source_change_requires_an_inventory_review | PASS | PASS | Branch-caused stale lock; regenerated028d79cd2. |
+| help_coverage::checked_in_audit_covers_the_runtime_help_inventory | PASS | PASS | Branch inline topic discovery; d2fff1362. |
+| help_coverage::a_new_app_dialog_without_a_help_topic_fails_source_discovery | PASS | PASS | Same discovery repair; still rejects synthetic unreviewed states. |
+| help_coverage::help_coverage_every_context_renders_and_keys_resolve | PASS | PASS | Strict grouped-key fixture; d2fff1362, formatted46b7cca4f. |
+| palette::palette_draws_only_its_own_rectangle_and_snapshot | PASS | PASS | Intended Rename/Delete help topics; count-only golden1320a197d. |
+| now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context | FAIL94.34s | FAIL93.89s | Baseline reproduction on this box; existing45s completion wait. |
+| now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts | FAIL76.29s | FAIL77.36s | Same baseline reproduction; helper fix remains with its other owner. |
+
+The settle() helper SHA256 is identical in both checkouts:
+bb47019ec46793b06dbc50e3f972efeb69f46b95a4bf352b00fda2c9e4de777b.
+Core/Agents production source trees are also identical. Earlier reviewed fixture
+adaptations draw the complete quote and use explicit Y; the whole fixture file
+is therefore not claimed identical. Both failing clean cases got past admission
+assertions before the existing completion wait failed. Their low-load failures
+do not establish a load cause; no product or deadline workaround was applied.
+
+validation.json records every command, target count, time and the seven exact
+attributions. baseline-evidence.txt preserves actual clean harness outcomes and
+the final quota regression's red/green result. Binary byte checks confirm each
+credited target contains its own checkout's compiled manifest path only.
+The earlier r4 blanket inherited/integration label is superseded by this clean
+comparison: five failures were branch-caused and are now fixed.
+
+Both task-owned targets (/data/cache/targets/blind-c-paid-r5 and
+blind-c-paid-r5-branch) and /tmp/squad-paid-clean-9b88fdf87 were deleted after
+all check processes exited; all three absences verified. No Cargo ran afterward.
+
+Wiki note updated; wiki-lint reports418 pages,0 errors and1 existing unrelated
+to-do-link warning.
 
 unverified
