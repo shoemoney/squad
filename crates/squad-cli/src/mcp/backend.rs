@@ -239,6 +239,10 @@ impl Backend {
         )
     }
 
+    // Paid admission integration point: ask, tournament start and direct
+    // reviews need one shared read-only whole-run quote adapter here.
+    // Core preparation currently exposes first requests or a planning result,
+    // and room submission cannot bind its Work to the quoted RunBudget.
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
         if confirm && !self.allow_self_confirm {
             return Err(BackendError::new(
