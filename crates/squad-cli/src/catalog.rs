@@ -312,13 +312,19 @@ pub async fn prove_with_progress(
     let inventory = squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.map_err(|_| "Cannot fetch provider inventory. Retry, use squad catalog for cached models, or leave.")?).map_err(|_| "Invalid provider inventory.")?;
     let mut models = Vec::new();
     for id in ids {
-        let model = inventory.get(id).ok_or_else(|| {
+        let chosen = squad_agents::catalog::retirement::choose(id, &inventory, progress)?;
+        let model = inventory.get(&chosen).ok_or_else(|| {
             format!("Unknown model {id}. Choose an ID from squad catalog, retry, or leave.")
         })?;
         models.push(model);
     }
     if free || cheap {
         models.extend(inventory.values().filter(|m| {
+            // Bulk discovery never selects built-in retirements. Explicit IDs
+            // pass through the labelled choice above, before any proof call.
+            if squad_agents::catalog::retirement::reason(&m.id).is_some() {
+                return false;
+            }
             if free {
                 return m.is_free();
             }
