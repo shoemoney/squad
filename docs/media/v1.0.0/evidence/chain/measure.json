@@ -1,0 +1,20 @@
+{
+  "name": "chain",
+  "seconds": 36.24,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 3017448,
+  "mp4_bytes": 2005199,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "63740629d4703edb2e0e3f895a4ecb41d3357e7948b7d1229d6673f84e465752",
+    ".mp4": "1fb41cd0f2f2d8f98060147b55c2c324d0fb36652f7dd262528de2cd17311ce6"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}

@@ -27,6 +27,6 @@ Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then
 for p in sorted((b/'evidence').glob('*/measure.json')):
  m=json.loads(p.read_text());n=m['name']
  if m['visual_review']!='passed': continue
- s+=f"| [{n}]({n}.gif) · [MP4]({n}.mp4) | {m['gif_bytes']:,} | {m['mp4_bytes']:,} | {m['seconds']:.1f} | {desc[n]} Synthetic offline fixture. | [Six stills](evidence/{n}/contact.png), [checks](evidence/{n}/measure.json), [tape](tapes/{n}.tape) |\n"
+ s+=f"| [{n}]({n}.gif) · [MP4]({n}.mp4) | {m['gif_bytes']:,} | {m['mp4_bytes']:,} | {m['seconds']:.1f} | {desc[n].rstrip('.')} using a synthetic offline fixture. | [Six stills](evidence/{n}/contact.png), [checks](evidence/{n}/measure.json), [tape](tapes/{n}.tape) |\n"
 if (b/'limitations.md').exists(): s+='\n'+(b/'limitations.md').read_text()
 (b/'index.md').write_text(s)
