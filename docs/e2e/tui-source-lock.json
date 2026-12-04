@@ -80,7 +80,7 @@
   "crates/squad-tui/src/layout.rs": "88398cbf47756208ce895ae6f2dd0220f5782f5127b335774ce7acc28afbc748",
   "crates/squad-tui/src/lib.rs": "c042d26d4e651272634a5f804c7575c177756299be852072b5b6b55015c815af",
   "crates/squad-tui/src/markdown/highlight.rs": "61cc65b1b46d3daae974eab1ac070a2957d3448575e346d072bde54a6b3da01f",
-  "crates/squad-tui/src/markdown.rs": "88eb839de483c8af9889ea4ee45fbb4faa9474e37c31777593001580087a4805",
+  "crates/squad-tui/src/markdown.rs": "b537e22b84bea911f8570628d6790f4e0f8621ea08fd6d01f97b6e2149762929",
   "crates/squad-tui/src/now_what.rs": "ac4498d3ab472ef22b36d7d5500c0c4e5c55e1bc167d8a77c525d67e2436216c",
   "crates/squad-tui/src/paid_disclosure.rs": "a53de0a3b4934e19beb16a937d74052042bddc453f655dfec914abd122325b71",
   "crates/squad-tui/src/palette.rs": "ac559b2f7eae6d6e69e4c3feea3bd7afbbb8232c3d1904a9115cacef9cdf5bcd",
