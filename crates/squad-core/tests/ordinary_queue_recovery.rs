@@ -8,6 +8,7 @@ use support::*;
 #[tokio::test]
 async fn ownerless_ordinary_queue_cannot_block_waiting_tournament_forever() {
     let f = Fixture::new(3, 20_000_000).await;
+    f.use_paid_prices();
     f.store
         .call(|db| {
             db.execute("UPDATE catalog SET context_length=1000000", [])?;
@@ -146,4 +147,19 @@ async fn ownerless_ordinary_queue_cannot_block_waiting_tournament_forever() {
             .state,
         TournamentStatus::WaitingForEntrants
     );
+    // If no executor exists for the admitted tournament either, its own bounded
+    // queues must end in an actionable failure and release the unused paid pool.
+    watchdog::sweep(&mut router, now + chrono::Duration::seconds(122)).unwrap();
+    watchdog::sweep(&mut router, now + chrono::Duration::seconds(244)).unwrap();
+    router.drive_contests().unwrap();
+    f.store.call(move|db| {
+        assert_eq!(squad_store::tournaments::state(db,contest)?.state,TournamentStatus::Failed);
+        let raw:String=db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.tournamentRecovery')=1 ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+        let failure:ErrorPayload=serde_json::from_str(&raw)?;
+        assert!(failure.recovery.unwrap().options.iter().any(|o|o.selected && o.label.contains("Stop")));
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,0);
+        assert_eq!(db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations",[],|r|r.get::<_,i64>(0))?,0);
+        Ok(())
+    }).unwrap();
+    f.assert_ledger();
 }
