@@ -63,6 +63,109 @@ pub fn paid_binding(
         .and_then(|map| map.get(model).and_then(|v| v.as_str()).map(str::to_owned)))
 }
 
+/// A mapped model and its already accepted contest receipt.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaidBindingApproval {
+    pub receipt_id: EventId,
+    pub original_model: String,
+    pub model: String,
+    pub cap_micros: i64,
+    pub unit_micros: i64,
+}
+
+/// Resolve an exact model mapping against the accepted receipt in this epoch.
+/// A mapping on its own is not a receipt.
+pub fn approved_paid_binding(
+    db: &Connection,
+    contest: ContestId,
+    original_model: &str,
+) -> Result<Option<PaidBindingApproval>> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct SavedApproval {
+        quote_id: EventId,
+        contest_id: ContestId,
+        epoch: i64,
+        mapping: std::collections::BTreeMap<String, String>,
+        amount_micros: i64,
+        unit_micros: i64,
+        used: bool,
+    }
+
+    let active: Option<(String, i64)> = db.query_row(
+        "SELECT m.map_json,c.epoch FROM contest_private_maps m JOIN contests c USING(contest_id)
+         WHERE m.contest_id=? AND m.scope_key='quota.paid'
+           AND c.active=1 AND c.epoch=(SELECT epoch FROM room_meta)",
+        [contest.to_string()],
+        |row| Ok((row.get(0)?,row.get(1)?)),
+    ).optional()?;
+    let Some((raw, epoch)) = active else {
+        return Ok(None);
+    };
+    let mapping: std::collections::BTreeMap<String, String> = serde_json::from_str(&raw)?;
+    let Some(model) = mapping.get(original_model) else {
+        return Ok(None);
+    };
+    let receipt: Option<(String, String)> = db
+        .query_row(
+            "SELECT scope_key,map_json FROM contest_private_maps
+         WHERE contest_id=? AND scope_key LIKE 'quota.paid.quote:%'
+           AND json_extract(map_json,'$.used')=1 ORDER BY rowid DESC LIMIT 1",
+            [contest.to_string()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?;
+    let Some((key, raw)) = receipt else {
+        return Ok(None);
+    };
+    let saved: SavedApproval = serde_json::from_str(&raw)?;
+    if !saved.used
+        || saved.epoch != epoch
+        || saved.contest_id != contest
+        || key != format!("quota.paid.quote:{}", saved.quote_id)
+        || saved.mapping != mapping
+        || saved.unit_micros <= 0
+        || saved.amount_micros < saved.unit_micros
+    {
+        return Err(crate::error::invalid(
+            "Paid contest approval no longer matches its saved mapping",
+        ));
+    }
+    Ok(Some(PaidBindingApproval {
+        receipt_id: saved.quote_id,
+        original_model: original_model.to_owned(),
+        model: model.clone(),
+        cap_micros: saved.amount_micros,
+        unit_micros: saved.unit_micros,
+    }))
+}
+
+pub(crate) fn work_paid_approval(
+    db: &Connection,
+    work: &Work,
+    bound_model: &str,
+) -> Result<Option<PaidBindingApproval>> {
+    let raw: Option<String> = db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.quotaPaidApproval') FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |row| row.get(0),
+    )?;
+    let Some(raw) = raw else { return Ok(None) };
+    let saved: PaidBindingApproval = serde_json::from_str(&raw)?;
+    let live = work
+        .contest_id
+        .map(|contest| approved_paid_binding(db, contest, &saved.original_model))
+        .transpose()?
+        .flatten();
+    if saved.model != bound_model || live.as_ref() != Some(&saved) {
+        return Err(crate::error::invalid(
+            "Paid contest receipt no longer covers this work",
+        ));
+    }
+    Ok(live)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

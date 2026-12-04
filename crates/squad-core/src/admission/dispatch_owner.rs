@@ -330,6 +330,7 @@ struct Observation {
     usage: Option<Usage>,
     http_proof: Option<HttpRejectionProof>,
     last_error: Option<TransportError>,
+    retry_not_before_ms: Option<i64>,
 }
 struct SendGate {
     owner: AdmissionOwner,
@@ -472,6 +473,19 @@ impl ScopeGuard {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .last_error = Some(error.clone());
     }
+    fn observe_retry_delay(&self, delay: std::time::Duration) {
+        let delay_ms = delay.as_nanos().div_ceil(1_000_000);
+        // An unrepresentable cooldown must still block future sends. Round
+        // the wall-clock anchor up to avoid shortening a sub-ms remainder.
+        let until = chrono::Utc::now()
+            .timestamp_millis()
+            .saturating_add(1)
+            .saturating_add(i64::try_from(delay_ms).unwrap_or(i64::MAX));
+        self.status
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retry_not_before_ms = Some(until);
+    }
     fn observe_usage(&self, usage: &Usage) {
         let mut status = self
             .status
@@ -514,24 +528,24 @@ impl ScopeGuard {
         let last_error = status.last_error.clone();
         let proof = status.http_proof.clone();
         let observed_usage = status.usage.is_some();
+        let retry_not_before_ms = status.retry_not_before_ms;
         let definite_failure = terminal
             && last_error.as_ref().is_some_and(|error| {
                 if let Some(proof) = &proof {
                     return (400..600).contains(&proof.status()) && proof.body_received();
                 }
-                matches!(
-                    error,
-                    TransportError::Failure { .. } | TransportError::EmptyResponse(_)
-                ) || (provider_id.is_some()
-                    && matches!(
-                        error,
-                        TransportError::Network
-                            | TransportError::Disconnected
-                            | TransportError::MalformedEvent
-                            | TransportError::IdleTimeout
-                            | TransportError::FirstTokenTimeout { .. }
-                            | TransportError::Deadline
-                    ))
+                matches!(error, TransportError::Failure { .. })
+                    || (provider_id.is_some()
+                        && matches!(
+                            error,
+                            TransportError::EmptyResponse(_)
+                                | TransportError::Network
+                                | TransportError::Disconnected
+                                | TransportError::MalformedEvent
+                                | TransportError::IdleTimeout
+                                | TransportError::FirstTokenTimeout { .. }
+                                | TransportError::Deadline
+                        ))
             });
         let native = self.native;
         let result = self.store.call(move |db| {
@@ -574,6 +588,14 @@ impl ScopeGuard {
                 }
                 if native && sending {
                     if native_zero_429 {tx.execute("UPDATE admission_starts SET generation_no_charge=1 WHERE start_id=? AND state='settled' AND settled_cost_micros=0 AND estimated=0",[&id]).map_err(|_|Refusal::InvalidDailyState)?;}
+                    let definite_http_rejection =
+                        definite_failure && proof.as_ref().is_some_and(|p| p.body_received());
+                    if (native_zero_429 || definite_http_rejection)
+                        && let Some(until) = retry_not_before_ms
+                    {
+                        squad_store::accounting::save_native_retry_not_before(&tx, &id, until)
+                            .map_err(|_| Refusal::InvalidDailyState)?;
+                    }
                     checkpoint("native_send.no_charge");
                     squad_store::accounting::finish_generation_send(&tx,&id,native_zero_429).map_err(|_|Refusal::InvalidDailyState)?;
                 }
@@ -659,6 +681,9 @@ impl Stream for ObservedStream {
                         }
                     }
                     StreamEvent::Usage { usage, .. } => this.guard.observe_usage(usage),
+                    StreamEvent::RetryAfter { delay } if this.guard.native => {
+                        this.guard.observe_retry_delay(*delay);
+                    }
                     StreamEvent::Complete { attempt } => {
                         this.ended = true;
                         if let Err(error) = this.guard.finish(true) {
