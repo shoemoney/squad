@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
+
 - Publish expired Crosscheck assignments as terminal work events, end legacy headless runs at native completion, and identify malformed priority keys in repair feedback.
 
 - Constrain contest provider routing to the admission catalogue token prices; retain the price ceiling on retries and refuse unpriced replacement models.
