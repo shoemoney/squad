@@ -15,6 +15,8 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Fixed:** Connect plain saved-session startup to explicit retired-model replacement, run-local Keep or cancellation, with persisted replacements and safe piped refusal.
+
 - **Fixed:** Refuse retired setup scan targets and frozen resumed work before request formation; scope explicit proof Keep decisions to a freshly verified client.
 - **Fixed:** Stop catalog refresh before writing unpriced paid entries; offer explicit skip/stop choices and keep missing-price audits failing regardless of baseline.
 

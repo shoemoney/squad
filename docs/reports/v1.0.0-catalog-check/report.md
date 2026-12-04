@@ -130,3 +130,8 @@ tag, force-push, API key or model-generation endpoint was used.
 ## Runtime retirement follow-up
 
 See [the runtime report](retirement-runtime/report.md) for the shared retirement gate, explicit proof choices, regression evidence and remaining interactive startup-menu integration. The in-app chooser belongs to its separately assigned owner. See [the request-boundary follow-up](request-boundaries/report.md) for setup/health enforcement, frozen durable work admission, unpriced refresh refusal and current regression evidence.
+
+Plain saved-roster replacement/Keep/cancel is connected and passes all eight
+unchanged release-artifact rows. See [the saved-roster adapter report](saved-roster-adapter/report.md)
+for artifact hashes, raw menus/requests, run-local semantics and public API signatures.
+The fullscreen chooser remains with its separately assigned owner.

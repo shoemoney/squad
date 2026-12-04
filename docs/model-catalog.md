@@ -227,3 +227,13 @@ and durable attempt admission. Old work rechecks its frozen concrete model even
 when the current alias resolves elsewhere: it is refused without a provider body,
 attempt charge or silent replacement. Explicit proof Keep permissions reconfirm
 the exact ID in fresh provider metadata and apply only to that client for this run.
+
+Plain `send` and plan commands also handle retired saved-session selections,
+including resumed direct and alias selections. The chooser labels replacement
+(recommended), Keep for this run and cancel. Enter opens the replacement list;
+FREE choices come first and a model number is required. Replacements are saved
+after a successful reopen. Keep verifies the current provider listing, retains
+the saved roster and pins the exact concrete model for the run; it sends no
+automatic health/readiness calls for that model. JSON, quiet and piped commands
+stop nonzero and name `squad setup`. See the
+[artifact and API report](reports/v1.0.0-catalog-check/saved-roster-adapter/report.md).

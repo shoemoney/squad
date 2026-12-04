@@ -1,0 +1,7 @@
+{
+  "commit": "ccea293e7629a9307ad9bc7640dc2fab0e6dbb0e",
+  "sha256": {
+    "verify_retirement.py": "6bb58aed8ede7468554272baf44f9c37cb36762a4ffd8578ca1a8fcff045c9df",
+    "retirement-rows.json": "827908e68a87cf7bb8b718027dd9bd7706e8d5ca81e9905e376076e6edd0aa81"
+  }
+}

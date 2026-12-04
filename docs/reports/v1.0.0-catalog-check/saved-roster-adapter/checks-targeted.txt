@@ -1,0 +1,53 @@
+adapter-core-targeted
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 25s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-retirement-adapter-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 8 tests
+test cached_alias_retirement_stops_before_health_or_runtime_calls ... ok
+test resumed_selection_retirement_is_disclosed ... ok
+test setup_snapshot_cannot_ping_a_retired_saved_judge_or_member ... ok
+test newly_probed_alias_retirement_stops_before_health_or_runtime_calls ... ok
+test explicitly_kept_retirement_opens_without_health_or_readiness_requests ... ok
+test saved_setting_retirement_is_disclosed_before_checks ... ok
+test skipped_health_checks_cannot_bypass_retirement ... ok
+test verified_keep_allows_only_explicit_work_after_open ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+
+adapter-cli-retry2
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.29s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-adapter-target/debug/build/squad-cli/7aac69b5b863d0a6/out/squad_cli-7aac69b5b863d0a6)
+
+running 1 test
+test saved_retirement::tests::staged_decisions_preserve_or_replace_the_exact_saved_seat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 142 filtered out; finished in 1.32s
+
+
+adapter-agents-targeted
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling wiremock v0.6.5
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.82s
+     Running tests/retired_request_boundaries.rs (/Users/shoemoney/squad-retirement-adapter-target/debug/build/squad-agents/66ba72e0390606a1/out/retired_request_boundaries-66ba72e0390606a1)
+
+running 3 tests
+test retired_health_probe_and_stream_never_form_a_wire_body_or_send ... ok
+test keep_cannot_authorize_a_model_missing_from_fresh_inventory ... ok
+test explicit_keep_is_verified_and_scoped_to_one_client ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
