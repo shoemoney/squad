@@ -6,7 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
-- **Fixed:** Refresh the saved-result quote recommendation after its price arrives, preserve one stable failure-recovery recommendation, and consume unprinted transcript retry keys while the failure choices own input.
+- **Fixed:** Refresh the saved-result quote recommendation after its price arrives, keep one stable recovery recommendation while browsing, never recommend unavailable repairs, and consume unprinted transcript retry keys while the failure choices own input.
 
 - **Fixed:** Awaited participant selection accepts one Escape after upper panels close. Plain and shared recovery retain the same computed recommendation while browsing, and completion footers describe Enter/Tab acceptance versus sending from the composer's own predicate.
 

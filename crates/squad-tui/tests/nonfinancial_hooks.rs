@@ -210,3 +210,59 @@ fn completion_footer_tracks_prefix_exact_and_tab_intent() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn stored_recovery_recommendation_wins_over_disabled_legacy_label() {
+    let mut failures = Vec::new();
+    for size in [(80, 24), (120, 36)] {
+        for shared in [false, true] {
+            let mut a = app(size);
+            let count = if shared { 5 } else { 3 };
+            let options = (0..count)
+                .map(|i| RecoveryOption {
+                    key: if i == count - 1 {
+                        "q".into()
+                    } else {
+                        (i + 1).to_string()
+                    },
+                    label: match i {
+                        0 => "Old repair (recommended)".into(),
+                        1 => "Keep the saved draft".into(),
+                        _ => format!("Choice {i}"),
+                    },
+                    selected: i == 1,
+                    action: if i == count - 1 {
+                        RecoveryAction::Cancel
+                    } else {
+                        RecoveryAction::Edit
+                    },
+                    draft: None,
+                    entry_tokens: None,
+                })
+                .collect();
+            let mut error =
+                squad_core::router::error(ErrorCode::CONTEXT_TOO_LARGE, "Keep the existing input.");
+            error.recovery = Some(RecoveryDecision {
+                options,
+                details: serde_json::json!({"recommendedIndex":1,"disabled":{"0":"This repair is unavailable."}}),
+            });
+            a.session.error_payload = Some(error);
+            recovery::ensure_decision(&mut a);
+            let frame = draw(&mut a, size);
+            if frame.matches("(recommended)").count() != 1
+                || !frame.lines().any(|line| {
+                    line.contains("Keep the saved draft") && line.contains("(recommended)")
+                })
+                || frame.contains("Old repair (recommended)")
+            {
+                failures.push(format!("{size:?} shared={shared}: {frame}"));
+            }
+            assert_eq!(
+                recovery::decision(&a).unwrap().details["recommendedIndex"],
+                1
+            );
+            assert!(a.pending.is_none());
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

@@ -694,11 +694,9 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                     .map_or(o.label.as_str(), |(label, _)| label)
                     .to_owned()
             };
-            let label = if o.label.contains("(recommended)") && !label.contains("(recommended)") {
-                format!("{label} (recommended)")
-            } else {
-                label
-            };
+            // The computed index owns recommendation presentation, including
+            // when an older producer label still marks an unavailable repair.
+            let label = label.replace(" (recommended)", "");
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
                 label,
@@ -890,7 +888,8 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
                     let label = option
                         .label
                         .split_once(" — unavailable:")
-                        .map_or(option.label.as_str(), |(label, _)| label);
+                        .map_or(option.label.as_str(), |(label, _)| label)
+                        .replace(" (recommended)", "");
                     Some(format!("[{}] {label} — unavailable: {reason}", option.key))
                 })
                 .collect::<Vec<_>>()
