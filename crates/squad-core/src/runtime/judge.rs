@@ -75,7 +75,7 @@ impl JudgeAttemptRunner for Runner {
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,
-        mut grant: ExecutionGrant,
+        grant: ExecutionGrant,
         cancel: CancellationToken,
     ) -> JudgeExecutionFuture<'a> {
         Box::pin(async move {
@@ -168,7 +168,9 @@ impl JudgeAttemptRunner for Runner {
                 )
                 .await;
             }
-            let prepared = self.prepare(context, &mut grant).await;
+            // Composition selection can change the renderer's prompt reference.
+            // Keep the authorized work identity intact for the native sender.
+            let prepared = self.prepare(context, &mut grant.clone()).await;
             let (request, debaters, tally, invocation, rubric) = match prepared {
                 Ok(prepared) => prepared,
                 Err(e) => {

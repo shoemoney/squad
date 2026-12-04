@@ -535,7 +535,20 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
 async fn judge_throttling_stops_after_four_physical_sends_in_one_generation() {
     let f = Fixture::new(2, 20_000_000).await;
     let (id, _) = f.standalone("exhaust physical throttle budget");
-    traced_judge_rejections(&f, id, (0..4).map(|_| rate_limited("0")).collect()).await;
+    traced_judge_rejections(
+        &f,
+        id,
+        (0..4)
+            .map(|_| {
+                wiremock::ResponseTemplate::new(429)
+                    .insert_header("Retry-After", "0")
+                    .set_body_json(
+                        serde_json::json!({"error":{"code":429,"message":"rate limited"}}),
+                    )
+            })
+            .collect(),
+    )
+    .await;
     let runtime = f.start(OpenMode::Interactive);
     f.until(|| f.status(id) == WorkStatus::Failed).await;
     runtime.shutdown().await.unwrap();
