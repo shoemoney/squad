@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../walkthrough.md).
+
 # Offline walkthrough evidence
 
 Text captured from the actual candidate PTY with the review kit's `review-state`

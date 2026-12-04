@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../demo/walkthrough.md).
+
 # README swap instructions · round 7
 
 Leave README.md to the restyling branch. Lead the README with **hero, then chain**. Put **guided-start and first-run in Getting started**. Use **themes, expert, failure and mcp as supporting clips in their own sections**. Copy each current, honest caption from [captions.md](captions.md); every clip uses an offline fixture.

@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-30); describes the project as it was then. For current guidance see [the living documentation](ci.md).
+
 # CI wait audit
 
 Completion guards use `squad-test-support`; product timing contracts remain strict.

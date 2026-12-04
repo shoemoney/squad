@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-30); describes the project as it was then. For current guidance see [the living documentation](../../README.md).
+
 # Rejected gate todo-cycle: exact candidate report
 
 **Status:** The independent dev3 source review and offline gate **ACCEPT** `add8d693a76e816a36179da2dbea0f360cc238a4` on `origin/fix/rejected-gate-integration`. This is an exact-candidate result. It does not establish a main merge, release, successful soak, or production throughput.

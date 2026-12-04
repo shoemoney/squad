@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-02); describes the project as it was then. For current guidance see [the living documentation](../../demo/walkthrough.md).
+
 # v0.9.0 README recordings
 
 These captures use the release build at integration commit baab6cb4a3a4d0e0e75b7f4aa120395dc05d9f43. Its reported version is v0.9.0-beta.1. No real provider calls or credentials are used.

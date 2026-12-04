@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-27); describes the project as it was then. For current guidance see [the living documentation](getting-started.md).
+
 # v0.2.0 final integrated live smoke — 2026-11-27
 
 One release binary, one `squad send` per new mode, run on dev2 in parallel.

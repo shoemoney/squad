@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-24); describes the project as it was then. For current guidance see [the living documentation](../README.md).
+
 # Three reviews said "not buildable." The fourth plan was to stop writing the plan that way.
 
 *2026-11-24. Day one of Squad.*

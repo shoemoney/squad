@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-12-01); describes the project as it was then. For current guidance see [the living documentation](../../ROADMAP.md).
+
 # After v1.0: todo
 
 Things the owner wants once v1.0 has shipped. Nothing here starts before v1.0. Added 2026-12-01.

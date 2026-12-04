@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-30); describes the project as it was then. For current guidance see [the living documentation](../../README.md).
+
 # Barrier replay CI race
 
 Investigated main `84f98c0` on Linux dev3, with `CARGO_BUILD_JOBS=12`.

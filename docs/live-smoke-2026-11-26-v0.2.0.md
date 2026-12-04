@@ -1,3 +1,5 @@
+> 📚 Historical record (2026-11-26); describes the project as it was then. For current guidance see [the living documentation](getting-started.md).
+
 # v0.2.0 integration live evidence
 
 Runs use the default six-member roster, daily max 150, one paid invocation per
