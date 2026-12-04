@@ -1,0 +1,112 @@
+[
+  {
+    "case": "matrix-debian-stable-slim",
+    "image": "debian:stable-slim",
+    "container": "squad-libc-2396062-matrix-debian-stable-slim",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab\" [\"debian@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-ubuntu-22.04",
+    "image": "ubuntu:22.04",
+    "container": "squad-libc-2396062-matrix-ubuntu-22.04",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\" [\"ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-ubuntu-24.04",
+    "image": "ubuntu:24.04",
+    "container": "squad-libc-2396062-matrix-ubuntu-24.04",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391\" [\"ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-fedora-latest",
+    "image": "fedora:latest",
+    "container": "squad-libc-2396062-matrix-fedora-latest",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c\" [\"fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-rockylinux-10",
+    "image": "rockylinux:10",
+    "container": "squad-libc-2396062-matrix-rockylinux-10",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c\" [\"rockylinux@sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-opensuse-tumbleweed-latest",
+    "image": "opensuse/tumbleweed:latest",
+    "container": "squad-libc-2396062-matrix-opensuse-tumbleweed-latest",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4\" [\"opensuse/tumbleweed@sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-archlinux-latest",
+    "image": "archlinux:latest",
+    "container": "squad-libc-2396062-matrix-archlinux-latest",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7\" [\"archlinux@sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-debian-12",
+    "image": "debian:12",
+    "container": "squad-libc-2396062-matrix-debian-12",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75\" [\"debian@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "matrix-alpine-latest",
+    "image": "alpine:latest",
+    "container": "squad-libc-2396062-matrix-alpine-latest",
+    "kind": "matrix",
+    "pass": true,
+    "imageIdentity": "\"sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\" [\"alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "extra-alpine",
+    "image": "alpine:latest",
+    "container": "squad-libc-2396062-extra-alpine",
+    "kind": "alpine",
+    "pass": true,
+    "imageIdentity": "\"sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\" [\"alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  },
+  {
+    "case": "extra-debian-musl-tools",
+    "image": "debian:12",
+    "container": "squad-libc-2396062-extra-debian-musl-tools",
+    "kind": "mixed",
+    "pass": true,
+    "imageIdentity": "\"sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75\" [\"debian@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75\"] amd64",
+    "testNetwork": "none (bridge disconnected after package bootstrap)",
+    "removed": true
+  }
+]

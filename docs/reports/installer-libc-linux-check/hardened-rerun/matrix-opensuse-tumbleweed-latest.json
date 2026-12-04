@@ -1,0 +1,10 @@
+{
+  "case": "matrix-opensuse-tumbleweed-latest",
+  "image": "opensuse/tumbleweed:latest",
+  "container": "squad-libc-2396062-matrix-opensuse-tumbleweed-latest",
+  "kind": "matrix",
+  "pass": true,
+  "imageIdentity": "\"sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4\" [\"opensuse/tumbleweed@sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4\"] amd64",
+  "testNetwork": "none (bridge disconnected after package bootstrap)",
+  "removed": true
+}

@@ -1,0 +1,10 @@
+{
+  "case": "matrix-rockylinux-10",
+  "image": "rockylinux:10",
+  "container": "squad-libc-2396062-matrix-rockylinux-10",
+  "kind": "matrix",
+  "pass": true,
+  "imageIdentity": "\"sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c\" [\"rockylinux@sha256:48fbd5632d0593a347f3a36b30ae857b3a4a66862a013be9d2ce47d1eb94d61c\"] amd64",
+  "testNetwork": "none (bridge disconnected after package bootstrap)",
+  "removed": true
+}
