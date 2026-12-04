@@ -1378,7 +1378,8 @@ async fn serve(
                         | "recording-compact"
                         | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
-                    || (scenario == "plain-prestart-edit" && matches!(m.as_str(), "fixture/member0" | "fixture/judge"))
+                    || (scenario == "plain-prestart-edit"
+                        && matches!(m.as_str(), "fixture/member0" | "fixture/judge"))
                     || m.ends_with(":free")
                     || m == "openrouter/free"
             })
