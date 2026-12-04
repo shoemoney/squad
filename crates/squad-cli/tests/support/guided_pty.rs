@@ -724,9 +724,10 @@ async fn native_paid_preflight_control_enter_never_starts_work() {
     pty.send(b"n");
     pty.wait_for("native preview cancelled", |s| !s.contains("Preflight"));
     pty.send(b"\x03");
-    if pty.contents().contains("Quit") {
-        pty.send(b"y");
-    }
+    pty.wait_for("restored draft discard confirmation", |s| {
+        s.contains("Discard unsaved draft?") && s.contains("Discard and quit")
+    });
+    pty.send(b"y");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
 }
