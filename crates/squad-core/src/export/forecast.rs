@@ -241,3 +241,30 @@ pub fn render(
     }
     Ok(out)
 }
+
+/// Same numeric-prose and evidence disclosures for standalone JSON results.
+pub fn event_data(kind: &str, body: &serde_json::Value) -> serde_json::Value {
+    if kind == "forecast.revise" {
+        return revision_event_data(body);
+    }
+    let mut data = body.clone();
+    if kind == "forecast.report" {
+        let warnings: Vec<_> = body["members"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|m| {
+                revision_prose_warning(&m["revision"]).map(|warning| {
+                    format!("@{}: {warning}", m["member"].as_str().unwrap_or("member"))
+                })
+            })
+            .collect();
+        data["warnings"] = serde_json::json!(warnings);
+    }
+    if matches!(kind, "forecast.report" | "forecast.aggregate") {
+        data["evidenceQualification"] = serde_json::json!(
+            "Model estimates, not externally calibrated probabilities; resource sufficiency is an assumption to confirm."
+        );
+    }
+    data
+}

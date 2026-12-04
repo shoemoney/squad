@@ -251,7 +251,7 @@ pub fn repair_prompt(
 pub fn revision_prose_warning(output: &Value) -> Option<String> {
     let prose = unquoted_prose(output.get("changeReason")?.as_str()?).to_lowercase();
     let tokens: Vec<_> = prose
-        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '%')
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '%' && c != '$' && c != '-')
         .filter(|s| !s.is_empty())
         .collect();
     let number = |s: &str| {
@@ -276,11 +276,7 @@ pub fn revision_prose_warning(output: &Value) -> Option<String> {
                     )
                 }))
             || (matches!(token, "probability" | "chance" | "likelihood")
-                && tokens[i + 1..]
-                    .iter()
-                    .take(8)
-                    .take_while(|t| !t.ends_with('.') || number(t))
-                    .any(|t| number(t)))
+                && probability_value(&tokens[i + 1..], &number))
     });
     explicit.then(|| format!(
         "Revision prose contains an explicit numeric probability form; the structured estimate remains {}%. Review the original prose or keep this run with the warning. This checks wording only.",
@@ -292,10 +288,21 @@ pub fn revision_prose_warning(output: &Value) -> Option<String> {
 // inside a word is punctuation, not a quotation delimiter.
 fn unquoted_prose(text: &str) -> String {
     let mut out = String::new();
-    for line in text
-        .lines()
-        .filter(|line| !line.trim_start().starts_with('>'))
-    {
+    for line in text.lines() {
+        let lower = line.to_lowercase();
+        let owned = [
+            "my estimate",
+            "i assign",
+            "i estimate",
+            "my probability",
+            "my likelihood",
+            "my chance",
+        ]
+        .iter()
+        .any(|s| lower.contains(s));
+        if line.trim_start().starts_with('>') && !owned {
+            continue;
+        }
         let chars: Vec<_> = line.chars().collect();
         let mut close = None;
         for (i, &c) in chars.iter().enumerate() {
@@ -313,7 +320,32 @@ fn unquoted_prose(text: &str) -> String {
                 '\'' if i == 0 || !chars[i - 1].is_alphanumeric() => Some('\''),
                 _ => None,
             };
+            let prefix = chars[..i].iter().collect::<String>().to_lowercase();
+            let owner_at = [
+                "my estimate",
+                "i assign",
+                "i estimate",
+                "my probability",
+                "my chance",
+                "my likelihood",
+            ]
+            .iter()
+            .filter_map(|s| prefix.rfind(s))
+            .max();
+            let source_at = [
+                "source:",
+                "source says",
+                "literal example",
+                "csv header",
+                "excerpt:",
+                "quoted source",
+            ]
+            .iter()
+            .filter_map(|s| prefix.rfind(s))
+            .max();
+            let owned_quote = owner_at.is_some_and(|at| source_at.is_none_or(|source| at > source));
             if let Some(end) = end
+                && !owned_quote
                 && chars[i + 1..].contains(&end)
             {
                 close = Some(end);
@@ -333,4 +365,45 @@ pub fn revision_event_data(output: &Value) -> Value {
     let warnings: Vec<_> = revision_prose_warning(output).into_iter().collect();
     data["warnings"] = json!(warnings);
     data
+}
+
+// Recognize an explicit value assignment, never arbitrary nearby numbers.
+fn probability_value(tokens: &[&str], number: &impl Fn(&str) -> bool) -> bool {
+    let value = |token: &str| {
+        number(token)
+            && token
+                .trim_matches('.')
+                .parse::<f64>()
+                .is_ok_and(|n| (0.0..=100.0).contains(&n))
+    };
+    let mut rest = tokens;
+    if rest.first() == Some(&"of") {
+        rest = &rest[1..];
+        if rest.first().is_some_and(|t| value(t)) {
+            return true;
+        }
+        let Some(at) = rest
+            .iter()
+            .take(5)
+            .position(|t| matches!(*t, "is" | "equals"))
+        else {
+            return false;
+        };
+        if rest[..at]
+            .iter()
+            .any(|t| t.ends_with('.') || matches!(*t, "version" | "developers" | "review" | "date"))
+        {
+            return false;
+        }
+        rest = &rest[at..];
+    }
+    while rest.first().is_some_and(|t| {
+        matches!(
+            *t,
+            "is" | "equals" | "at" | "about" | "around" | "approximately" | "roughly"
+        )
+    }) {
+        rest = &rest[1..];
+    }
+    rest.first().is_some_and(|t| value(t))
 }

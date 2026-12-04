@@ -33,6 +33,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Fixed:** Include numeric-prose warnings in final Forecast JSON and distinguish explicit probability assignments from nearby counts, dates and versions and from quoted source text.
+
 - **Fixed:** Disclose model grading in Tune score, generation, digest, holdout and legacy archive JSON and in exports before a final archive.
 
 - **Fixed:** Preserve per-work Crosscheck prompt source and rendering inputs; recover retained historical overrides or offer a labelled rerun/leave choice before any request when the original source cannot be identified. Saved-data schema version remains 27.

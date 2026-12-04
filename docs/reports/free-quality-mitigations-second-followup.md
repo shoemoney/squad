@@ -1,5 +1,7 @@
 # Second review follow-up
 
+Historical record: prompt fallback and disclosure gaps below are superseded by `free-quality-mitigations-third-followup.md`.
+
 Crosscheck admissions now retain their effective pack in the private map. The runtime reads that pack rather than current template files. Sessions from release 0dd4b95f that predate this map select the byte-for-byte release normalization template. No old event, work reference or provenance is rewritten. Historical custom overrides that were never stored cannot be recovered if their original files have been lost; the fallback covers the release defaults. Runtime inputs still use the session configuration; this fix preserves template source, not arbitrary later configuration changes.
 
 Tune report JSON includes `gradeSource: "model"`. Legacy reports default to the same known grading path when deserialized; report exports and JSON event presentation also disclose it. No grade or winner changes.

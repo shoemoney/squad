@@ -463,7 +463,7 @@ fn artifact(
         artifact_kind: Text::new(kind).map_err(|_| invalid())?,
         work_id: None,
         source_refs: vec![],
-        data: body.clone(),
+        data: crate::export::forecast::event_data(kind, &body),
         kind: Some(ContestKind::Forecast),
         round: Some(0),
         actor: Some(Actor::System),

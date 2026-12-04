@@ -769,8 +769,9 @@ impl Output<'_> {
         if self.json {
             let mut displayed = event.clone();
             if let EnvelopePayload::ContestArtifact(a) = &mut displayed.content {
-                if a.artifact_kind.as_str() == "forecast.revise" {
-                    a.data = squad_core::export::forecast::revision_event_data(
+                if a.artifact_kind.as_str().starts_with("forecast.") {
+                    a.data = squad_core::export::forecast::event_data(
+                        a.artifact_kind.as_str(),
                         a.body.as_ref().unwrap_or(&a.data),
                     );
                 }

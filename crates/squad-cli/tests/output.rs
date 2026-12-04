@@ -428,3 +428,43 @@ fn every_tune_grade_json_route_discloses_model_source() {
     }
 }
 
+#[test]
+fn final_forecast_json_has_the_warning_shown_to_humans() {
+    let aggregate = squad_core::orchestrator::forecast::aggregate(&[50, 50, 50]).unwrap();
+    let body = json!({"contestId":ID,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":aggregate,"finalAggregate":aggregate,"members":[{"member":"alpha","label":"F1","first":{"probabilityPct":50,"baseRate":{"referenceClass":"Comparable","ratePct":25},"factors":[],"rationale":"Mixed"},"revision":{"probabilityPct":50,"changeReason":"My estimate is 50%.","citedLabels":[]},"finalProbabilityPct":50,"notRevised":false,"uncitedMove":false}],"cruxes":null,"skipped":[]});
+    let e = event(
+        1,
+        "contest.artifact",
+        json!({"contestId":ID,"stepId":ID,"artifactKind":"forecast.report","sourceRefs":[],"body":body,"data":body,"kind":"forecast","audience":{"kind":"human"}}),
+    );
+    for json in [false, true] {
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        Output {
+            quiet: false,
+            json,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .event(&e)
+        .unwrap();
+        let text = String::from_utf8(stdout).unwrap();
+        if json {
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(
+                v["event"]["payload"]["data"]["warnings"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                1
+            );
+            assert_eq!(v["event"]["payload"]["body"], body);
+        } else {
+            assert!(
+                text.split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains("structured estimate remains 50%")
+            );
+        }
+    }
+}

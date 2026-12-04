@@ -112,3 +112,30 @@ fn structured_warning_annotation_keeps_original_response_body() {
     annotated.as_object_mut().unwrap().remove("warnings");
     assert_eq!(annotated, original);
 }
+
+#[test]
+fn probability_grammar_distinguishes_counts_and_owned_quoted_estimates() {
+    use squad_agents::agents::forecast::revision_prose_warning;
+    for text in [
+        "The chance improves with 3 developers.",
+        "We have a chance to review version 2.5.",
+        "The probability review is on 2027-12-31.",
+        "The field named probability is $500 in the corrupted CSV",
+    ] {
+        assert!(
+            revision_prose_warning(&json!({"probabilityPct":50,"changeReason":text})).is_none(),
+            "{text}"
+        );
+    }
+    for text in [
+        r#"My estimate is "50%"."#,
+        r#"Source: "25% of tickets". My estimate is "50%"."#,
+        "I assign a probability of ‘0.5’.",
+        "My estimate is 50%.",
+    ] {
+        assert!(
+            revision_prose_warning(&json!({"probabilityPct":50,"changeReason":text})).is_some(),
+            "{text}"
+        );
+    }
+}
