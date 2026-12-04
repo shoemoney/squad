@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "binary": "/home/shoemoney/squad-arm64-r2-20261204/squad-gnu",
+  "machine": {
+    "system": "Linux",
+    "node": "Pbutters",
+    "release": "6.8.0-1068-raspi",
+    "version": "#72-Ubuntu SMP PREEMPT_DYNAMIC Sat Oct 31 01:15:25 UTC 2026",
+    "machine": "aarch64",
+    "processor": "aarch64"
+  },
+  "bytes": 74190384,
+  "container": null,
+  "checks": [
+    {
+      "name": "file",
+      "exit": 0,
+      "pass": true,
+      "seconds": 0.017943
+    },
+    {
+      "name": "ldd",
+      "exit": 0,
+      "pass": true,
+      "seconds": 0.009149
+    },
+    {
+      "name": "version",
+      "exit": 0,
+      "pass": true,
+      "seconds": 0.005777
+    },
+    {
+      "name": "help",
+      "exit": 0,
+      "pass": true,
+      "seconds": 0.006314
+    },
+    {
+      "name": "modes",
+      "exit": 0,
+      "pass": true,
+      "seconds": 0.00616
+    },
+    {
+      "name": "doctor",
+      "exit": 1,
+      "pass": true,
+      "seconds": 0.012204
+    },
+    {
+      "name": "keyless-first-launch-setup-and-quit",
+      "pass": true
+    }
+  ],
+  "terminal": {
+    "columns": 80,
+    "rows": 24,
+    "emulator_rendering": "unproven: inspect captured PTY bytes in a real terminal",
+    "setup_seen": true,
+    "quit_menu_seen": true,
+    "mouse_report_sent": true,
+    "destination_chooser_seen": true,
+    "startup_seconds": 0.010611,
+    "rss_process_pid": 534106,
+    "rss_process_source": "direct child PID",
+    "idle_rss_kib": 14264,
+    "setup_seconds": 0.037598,
+    "alive_after_mouse_report": true,
+    "exit": 0,
+    "cooked_mode_restored": true,
+    "colour_sgr_seen": true,
+    "box_drawing_seen": true,
+    "alternate_screen_entered": true,
+    "alternate_screen_left": true,
+    "mouse_enabled": true,
+    "mouse_disabled": true,
+    "no_changes_saved": true,
+    "seconds": 0.452021,
+    "terminal_restored": true
+  },
+  "pass": true,
+  "next": "Recommended: inspect checks.json and setup.ansi; collect evidence, then remove this owned output folder."
+}

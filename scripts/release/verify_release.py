@@ -29,6 +29,7 @@ import termios
 
 ROOT = Path(__file__).resolve().parents[2]
 FACTORY = '/usr/bin:/bin:/usr/sbin:/sbin'
+MIN_GLIBC = {'x86_64': (2, 35), 'aarch64': (2, 28)}
 SUITES = {
     'cli': ('test/v1.0.0-e2e-inventory-cli', 'run-all.sh', 'FEATURES.md'),
     'tui': ('test/v1.0.0-e2e-tui', 'run-tui.sh', 'features-tui.md'),
@@ -43,9 +44,10 @@ def arguments(argv=None):
     p.add_argument('--keep', action='store_true', help='retain isolated sandbox after uninstall')
     p.add_argument('--report', type=Path, help='new, empty evidence directory')
     p.add_argument('--live', action='store_true', help='explicit opt-in to one real free-model request')
-    p.add_argument('--image', choices=('ubuntu:24.04', 'debian:stable-slim', 'fedora:latest'),
+    p.add_argument('--musl', action='store_true', help='verify the static musl archive on Linux, including on glibc hosts')
+    p.add_argument('--image', choices=('ubuntu:24.04', 'debian:stable-slim', 'fedora:latest', 'alpine:latest'),
                    default='ubuntu:24.04', help='clean Linux container image')
-    p.add_argument('--linux', action='store_true', help='run in disposable linux/amd64 Docker container')
+    p.add_argument('--linux', action='store_true', help='run in a disposable Docker container matching the host architecture')
     args = p.parse_args(argv)
     if not re.fullmatch(r'v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', args.tag):
         p.error('TAG must be a full v-prefixed release version')
@@ -53,7 +55,60 @@ def arguments(argv=None):
         p.error('--live must run natively; keys are never forwarded to Docker')
     if args.keep and args.linux:
         p.error('--keep is native-only; disposable Docker containers cannot retain a sandbox')
+    if args.musl and args.method == 'homebrew':
+        p.error('--musl requires --method installer or --method archive; Homebrew selects its own artifact')
     return args
+
+
+def canonical_arch(arch):
+    return {'arm64': 'aarch64', 'aarch64': 'aarch64',
+            'amd64': 'x86_64', 'x86_64': 'x86_64'}.get(arch)
+
+
+def linux_libc():
+    """Identify libc positively, using the installer's getconf/ldd evidence."""
+    def output(command):
+        try:
+            return sp.run(command, env={'PATH': FACTORY, 'LC_ALL': 'C'},
+                          stdout=sp.PIPE, stderr=sp.STDOUT, text=True, timeout=10).stdout
+        except (OSError, sp.TimeoutExpired):
+            return ''
+    banner = output(['ldd', '--version'])
+    if re.search('musl', banner, re.IGNORECASE):
+        return 'musl', None
+    conf = output(['getconf', 'GNU_LIBC_VERSION']).strip()
+    match = re.fullmatch(r'glibc\s+(\d+)\.(\d+)', conf)
+    if match:
+        return 'glibc', tuple(map(int, match.groups()))
+    if any(marker in banner for marker in ('GNU libc', 'GNU C Library', 'GLIBC')):
+        versions = re.findall(r'(\d+)\.(\d+)', banner.splitlines()[0])
+        if versions:
+            return 'glibc', tuple(map(int, versions[-1]))
+    return None, None
+
+
+def release_target(osname, arch, musl=False):
+    arch = canonical_arch(arch)
+    if osname == 'Darwin' and arch == 'aarch64' and not musl:
+        return 'aarch64-apple-darwin'
+    if osname != 'Linux' or arch not in MIN_GLIBC:
+        raise RuntimeError(f'unsupported release platform: {osname}/{arch}; --musl requires Linux')
+    if musl:
+        return arch + '-unknown-linux-musl'
+    libc, version = linux_libc()
+    if libc == 'musl' or (libc == 'glibc' and version < MIN_GLIBC[arch]):
+        return arch + '-unknown-linux-musl'
+    if libc == 'glibc':
+        return arch + '-unknown-linux-gnu'
+    raise RuntimeError('Could not identify Linux libc; install libc tools and retry, '
+                       'choose --musl to verify the static archive, or exit without installing')
+
+
+def container_platform():
+    arch = canonical_arch(platform.machine())
+    if arch not in MIN_GLIBC:
+        raise RuntimeError('unsupported container host architecture: ' + platform.machine())
+    return 'linux/' + ('arm64' if arch == 'aarch64' else 'amd64')
 
 
 def digest(path):
@@ -255,13 +310,7 @@ class Verification:
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
 
     def install(self):
-        osname, arch = platform.system(), platform.machine()
-        if osname == 'Darwin' and arch in ('arm64', 'aarch64'):
-            target = 'aarch64-apple-darwin'
-        elif osname == 'Linux' and arch == 'x86_64':
-            target = 'x86_64-unknown-linux-gnu'
-        else:
-            raise RuntimeError(f'unsupported release platform: {osname}/{arch}')
+        target = release_target(platform.system(), platform.machine(), self.args.musl)
         self.data['release_target'] = target
         archive = 'squad-cli-' + target + '.tar.xz'
         base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
@@ -283,8 +332,10 @@ class Verification:
         if method == 'installer':
             self.fetch('https://raw.githubusercontent.com/shoemoney/squad/main/install.sh', self.work / 'install.sh')
             self.data['installer_sha256'] = digest(self.work / 'install.sh')
-            rc = self.run(['/bin/bash', self.work / 'install.sh', '--version', self.args.tag],
-                          'install.log', self.netenv, append=True)
+            command = ['/bin/bash', self.work / 'install.sh', '--version', self.args.tag]
+            if self.args.musl:
+                command.append('--musl')
+            rc = self.run(command, 'install.log', self.netenv, append=True)
         elif method == 'archive':
             self.bin.parent.mkdir(parents=True)
             shutil.copy2(reference, self.bin)
@@ -643,8 +694,9 @@ def container_run(args, report):
     # The only writable host mount is the requested report directory. Source is
     # copied into the container so git metadata/worktrees never cross machines.
     name = 'squad-prv-' + uuid.uuid4().hex[:12]
+    docker_platform = container_platform()
     cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'bridge',
-           '--platform', 'linux/amd64',
+           '--platform', docker_platform,
            '-v', str(ROOT / 'scripts/release') + ':/input:ro', '-v', str(report) + ':/report']
     exports = []
     if platform.system() == 'Linux':
@@ -659,6 +711,8 @@ def container_run(args, report):
         'set -eu; '
         'if command -v apt-get >/dev/null; then '
         'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
+        'elif command -v apk >/dev/null; then '
+        'apk add --no-cache bash curl git python3 py3-pip xz ca-certificates util-linux shadow; '
         'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
         'git clone https://github.com/shoemoney/squad /repo; '
         'mkdir -p /repo/scripts/release; cp -R /input/. /repo/scripts/release/; cd /repo; '
@@ -671,19 +725,21 @@ def container_run(args, report):
         'cp -R /proof/. /report/; '
         + 'chown -R ' + str(os.getuid()) + ':' + str(os.getgid()) + ' /report; '
         + 'exit "$result"')
-    cmd += [args.image, '/bin/bash', '-c', bootstrap,
+    cmd += [args.image, '/bin/sh', '-c', bootstrap,
             'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    if args.musl:
+        cmd.append('--musl')
     controller_commit = sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     controller_sha256 = digest(Path(__file__))
     started = time.monotonic()
     rc = sp.call(cmd)
     if not (report / 'summary.json').exists():
-        summary = dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
+        summary = dict(schema_version=1, tag=args.tag, method=args.method, platform=docker_platform + ' Docker',
                        verdict='FAIL', checks={'container': dict(status='FAIL', detail=f'container setup exited {rc}')},
                        suites={name: dict(normalize({}, ['harness-' + name + '-inventory']), detail='Container setup failed before suite execution') for name in SUITES},
                        limitations=['Container setup failed before product verification.'])
         write_report(report, summary)
-    metadata = dict(container=name, image=args.image, network='bridge',
+    metadata = dict(container=name, image=args.image, platform=docker_platform, network='bridge',
                     controller_commit=controller_commit, controller_sha256=controller_sha256,
                     elapsed_seconds=round(time.monotonic() - started, 3), exit_code=rc,
                     removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
@@ -704,10 +760,10 @@ def main(argv=None):
     docker_ok = docker and sp.run([docker, 'info'], stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=15).returncode == 0
     if args.linux or (platform.system() == 'Linux' and docker_ok and not args.keep and not args.live and not Path('/.dockerenv').exists()):
         if not docker_ok:
-            write_report(report, dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
+            write_report(report, dict(schema_version=1, tag=args.tag, method=args.method, platform=container_platform() + ' Docker',
                                      verdict='FAIL', checks={'docker': dict(status='FAIL', detail='Docker daemon unavailable; no service was started')},
                                      suites={name: dict(normalize({}, ['harness-' + name + '-inventory']), detail='Docker daemon unavailable; suite not executed') for name in SUITES},
-                                     limitations=['Run natively on a Linux x86_64 host.']))
+                                     limitations=['Run natively on a Linux x86_64 or ARM64 host; --musl selects the static artifact.']))
             print('Docker daemon unavailable. Report: ' + str(report / 'REPORT.md'), file=sys.stderr)
             return 1
         return container_run(args, report)

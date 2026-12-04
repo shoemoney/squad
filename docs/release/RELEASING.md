@@ -47,11 +47,11 @@ rm -rf /data/cache/targets/release-dry
 
 That native dev2 build is **not** the distributed Linux artifact: dev2 has newer
 glibc. The dist Linux matrix must remain `ubuntu-22.04` for the documented 2.35
-floor for x86-64 GNU. Starting with the first release **after 1.0.0**, ARM64
+floor for x86-64 GNU. Starting with the planned **2.0** release, ARM64
 GNU and ARM64/x86-64 static musl are added on the same x86-64 runner. ARM64
 cross-builds use pinned cargo-zigbuild/Zig, with a GNU glibc 2.28 floor. The
 macOS release runner is `squad-mac-release` (Apple Silicon). See
-[the ARM64 report](../reports/v1.0.x-linux-arm64.md) for the build/board proof.
+[the current ARM64/musl report](../reports/linux-arm64-musl.md) for the exact refreshed build/board proof and limitations. The [earlier lane report](../reports/v1.0.x-linux-arm64.md) is historical evidence for its own source checkpoint.
 
 `release.yml` is intentionally hand-maintained under `allow-dirty = ["ci"]`.
 After `dist generate`, restore/review the `./update-homebrew-tap` path, download
@@ -287,7 +287,7 @@ objdump -T ./squad-cli-x86_64-unknown-linux-gnu/squad \
 ldd ./squad-cli-x86_64-unknown-linux-gnu/squad
 ```
 
-Through 1.0.0, expect two platform archives. For the first release after 1.0.0,
+Through 1.0.0, expect two platform archives. For the planned 2.0 release,
 expect five: macOS ARM64, Linux GNU ARM64/x86-64, and static musl ARM64/x86-64.
 Extend the verification loop above with `aarch64-unknown-linux-gnu`,
 `aarch64-unknown-linux-musl` and `x86_64-unknown-linux-musl` for those releases.
@@ -304,6 +304,12 @@ Before upload, `scripts/check-linux-artifacts.py` checks ELF architecture and
 rejects newer glibc symbol requirements or dynamic musl executables. After
 1.0.0, Alpine and older glibc use the matching static musl archive. These are
 ABI checks, not full distribution tests; 32-bit ARM userlands remain source-only.
+The installer maps `uname -m` aliases to x86-64 or ARM64, selects GNU only on
+positively identified glibc meeting that target's floor, and selects static musl
+on older glibc or musl. Unknown libc stops before download; `--musl` is an explicit
+Linux override. Checksum verification and staged `--version` execution must pass
+before replacing an existing binary. Keep ARM64/musl off the 1.0.0 release and
+do not integrate this lane until 1.0.0 is tagged.
 
 ## Homebrew: beta skips, stable needs a reviewed merge
 

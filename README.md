@@ -7,7 +7,7 @@
 ![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
 ![Language](https://img.shields.io/badge/language-Rust-orange)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64%20%2F%20arm64-purple)
 
 </div>
 
@@ -286,17 +286,20 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 <details open>
 <summary>📋 Platforms</summary>
 
-| Platform | Install |
+| Platform / artifact | Install |
 |:--|:--|
-| macOS arm64 | [Installer or archive](docs/install.md) |
-| Linux x64 | [Installer or archive](docs/install.md) |
+| macOS arm64 (`aarch64-apple-darwin`) | [Installer or archive](docs/install.md) |
+| Linux x64 GNU (`x86_64-unknown-linux-gnu`), glibc 2.35+ | [Installer or archive](docs/install.md) |
+| Linux ARM64 GNU (`aarch64-unknown-linux-gnu`), glibc 2.28+ | Planned for 2.0: [installer or archive](docs/install.md#linux-arm64-and-static-musl-in-20) |
+| Linux x64 static musl (`x86_64-unknown-linux-musl`) | Planned for 2.0: Alpine, older glibc and minimal containers |
+| Linux ARM64 static musl (`aarch64-unknown-linux-musl`) | Planned for 2.0: 64-bit Raspberry Pi and ARM servers with musl or older glibc |
 | Source | [Locked build](docs/install.md#from-source) |
 
 </details>
 
-Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
+Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. The installer selects GNU when glibc meets the target's floor, otherwise static musl on identified glibc/musl systems; `--musl` selects static explicitly. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
 
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula; check `squad --version` after installing. The tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
+ARM64 and musl archives are configured for the planned **2.0** release; they are absent from 1.0.0 and older tags. See the [current build and runtime report](docs/reports/linux-arm64-musl.md) for proof and limitations. No prebuilt Intel Mac, Windows or 32-bit ARM release is supplied. Homebrew installs the published stable formula; check `squad --version` after installing. The tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
 
 ## 🔧 Troubleshooting
 

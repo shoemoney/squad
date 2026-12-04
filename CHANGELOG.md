@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- Add ARM64 GNU and ARM64/x86-64 static musl archives for the first release after 1.0.0, with architecture/libc-aware installation, an explicit --musl option, and pre-publication ELF ABI checks.
+- Add ARM64 GNU and ARM64/x86-64 static musl archives for the planned 2.0 release, with architecture/libc-aware installation, an explicit `--musl` option, pre-publication ELF ABI checks and post-release verification for all four Linux targets.
 
 Changes since v0.9.0-beta.1.
 

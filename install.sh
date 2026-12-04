@@ -78,7 +78,7 @@ Environment:
 Supported: macOS on Apple silicon (arm64); Linux x86_64 and ARM64 (aarch64).
 Linux uses GNU builds on glibc 2.35+ (x86_64) or 2.28+ (ARM64), and static musl
 builds on older glibc or musl (including Alpine). ARM64 and musl assets first
-appear in a release after 1.0.0; older tags may not provide them.
+appear in a 2.0-or-later release; older tags may not provide them.
 Anywhere else, build from source:
   https://github.com/shoemoney/squad#other-ways-to-install
 
@@ -205,7 +205,7 @@ Squad has no prebuilt release for $1 on $2.
 Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
   - Linux x86_64 or ARM64 (aarch64), with glibc or musl
-    (ARM64 and musl assets require a release after 1.0.0)
+    (ARM64 and musl assets require a 2.0-or-later release)
 
 To run it anywhere else, build from source:
   git clone https://github.com/$REPO && cd squad && ./setup.sh
@@ -245,7 +245,7 @@ Choose a path:
   1. Recommended: install ldd or getconf with your distribution's libc tools,
      then run this installer again.
   2. Download the matching static musl archive for $arch from:
-     https://github.com/$REPO/releases (requires a release after 1.0.0).
+     https://github.com/$REPO/releases (requires a 2.0-or-later release).
   3. Build from source: git clone https://github.com/$REPO && cd squad && ./setup.sh
 EOF
     return 1

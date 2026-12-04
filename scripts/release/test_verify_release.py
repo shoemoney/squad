@@ -17,11 +17,43 @@ class Contract(unittest.TestCase):
     def test_arguments(self):
         args = verify.arguments(['v1.0.0', '--method', 'archive', '--keep', '--report', 'proof'])
         self.assertEqual((args.tag, args.method, args.keep, args.live), ('v1.0.0', 'archive', True, False))
+        self.assertTrue(verify.arguments(['v1.0.1', '--musl', '--image', 'alpine:latest']).musl)
         for argv in ([], ['main'], ['v1.0.0', '--method', 'typo'], ['v1.0.0', '--report'],
-                     ['v1.0.0', '--unknown'], ['v1.0.0', '--linux', '--live']):
+                     ['v1.0.0', '--unknown'], ['v1.0.0', '--linux', '--live'],
+                     ['v1.0.1', '--musl', '--method', 'homebrew']):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
                 verify.arguments(argv)
             self.assertEqual(raised.exception.code, 2)
+
+    def test_linux_artifact_selection_matches_installer_abi_floors(self):
+        for arch, floor in [('x86_64', 35), ('aarch64', 28)]:
+            for minor, libc in [(floor - 1, 'musl'), (floor, 'gnu'), (floor + 1, 'gnu')]:
+                with self.subTest(arch=arch, minor=minor), patch.object(verify, 'linux_libc', return_value=('glibc', (2, minor))):
+                    self.assertEqual(verify.release_target('Linux', arch), arch + '-unknown-linux-' + libc)
+            with patch.object(verify, 'linux_libc', return_value=('musl', None)):
+                self.assertEqual(verify.release_target('Linux', arch), arch + '-unknown-linux-musl')
+            with patch.object(verify, 'linux_libc', return_value=(None, None)):
+                with self.assertRaisesRegex(RuntimeError, 'Could not identify Linux libc'):
+                    verify.release_target('Linux', arch)
+                self.assertEqual(verify.release_target('Linux', arch, True), arch + '-unknown-linux-musl')
+        self.assertEqual(verify.release_target('Darwin', 'arm64'), 'aarch64-apple-darwin')
+        for osname, arch, musl in [('Darwin', 'arm64', True), ('Linux', 'armv7l', False), ('Windows', 'amd64', False)]:
+            with self.assertRaisesRegex(RuntimeError, 'unsupported release platform'):
+                verify.release_target(osname, arch, musl)
+
+    def test_libc_probe_requires_positive_identification(self):
+        for banner, conf, expected in [
+            ('musl libc (aarch64)\nVersion 1.2.5', '', ('musl', None)),
+            ('ldd (Ubuntu GLIBC 2.39-0ubuntu8) 2.39\nCopyright 2024', '', ('glibc', (2, 39))),
+            ('GNU C Library (Gentoo 2.34-r14) stable release version 2.34.', '', ('glibc', (2, 34))),
+            ('ldd 9.99', 'glibc 2.28\n', ('glibc', (2, 28))),
+            ('ldd 9.99\n', '', (None, None)),
+        ]:
+            with self.subTest(banner=banner), patch.object(verify.sp, 'run') as run:
+                run.side_effect = [type('Result', (), {'stdout': banner})(), type('Result', (), {'stdout': conf})()]
+                self.assertEqual(verify.linux_libc(), expected)
+        with patch.object(verify.sp, 'run', side_effect=FileNotFoundError):
+            self.assertEqual(verify.linux_libc(), (None, None))
 
     def test_source_checkout_umask_preserves_fingerprint_without_exposing_home(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -95,6 +127,24 @@ class Contract(unittest.TestCase):
             self.assertIn('runuser -u verifier', invocation)
             self.assertIn('--name squad-prv-', invocation)
             self.assertIn('--network bridge', invocation)
+
+    def test_arm_container_preserves_musl_selection(self):
+        args = verify.arguments(['v1.0.1', '--linux', '--musl', '--image', 'alpine:latest'])
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory)
+            (report / 'summary.json').write_text('{"verdict":"PASS"}')
+            with patch.dict(verify.os.environ, {}, clear=True), \
+                    patch.object(verify.platform, 'machine', return_value='aarch64'), \
+                    patch.object(verify.sp, 'call', return_value=0) as call, \
+                    patch.object(verify.sp, 'run') as inspect, \
+                    patch.object(verify.sp, 'check_output', return_value='synthetic-controller'):
+                inspect.return_value.returncode = 1
+                self.assertEqual(verify.container_run(args, report), 0)
+            command = call.call_args.args[0]
+            self.assertEqual(command[command.index('--platform') + 1], 'linux/arm64')
+            self.assertEqual(command[-1], '--musl')
+            self.assertEqual(command[command.index('alpine:latest') + 1], '/bin/sh')
+            self.assertEqual(json.loads((report / 'container.json').read_text())['platform'], 'linux/arm64')
 
     def test_suite_cannot_substitute_a_developer_binary(self):
         binary = Path('/installed/squad')
