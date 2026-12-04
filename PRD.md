@@ -45,7 +45,9 @@ These bind every screen, mode and tool, now and later. A change that breaks one 
 Shortcut: if the answers already exist, `@grok @gemini $debate your solutions until $ROUNDS at which
 time @judge decides which is better` skips the picking step.
 
-## Roster (defaults; any OpenRouter model can be added, up to 12)
+## 👥 Roster (historical design snapshot; up to 12 configured members)
+
+This table records the 2026-11-24 design roster, not the current runtime defaults. `crates/squad-protocol/src/config.rs::DEFAULT_MODELS` defines the shipped defaults, including the later Perplexity seat; setup can replace them with a selected roster.
 
 | Nick | Role | OpenRouter slug (verified 2026-11-24) | How "latest" resolves |
 |---|---|---|---|

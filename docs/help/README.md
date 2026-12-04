@@ -42,8 +42,7 @@ controls to `/sessions` and the palette's **Sessions** picker:
 Empty names are refused. Conversation-only deletion keeps saved files; the separate
 files option removes files in that session directory. External exports and daily
 spend remain. Switch rooms before deleting the current room. Finish or stop active
-work and cancel pending plans before switching. The branch was inspected without
-merging; see [the CLI reference](../cli.md#session-management-10).
+work and cancel pending plans before switching. The documentation branch includes release trunk `8db7fb8bb`; see [the CLI reference](../cli.md#session-management-10).
 
 ```mermaid
 flowchart LR

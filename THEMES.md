@@ -2,7 +2,7 @@
 
 Open `/theme` or **Themes** in the command palette. Up/Down previews immediately;
 Enter keeps the choice and saves it; Esc restores the complete previous palette.
-Your composer, pending plans and work stay intact. Ctrl+C exits the room.
+Your composer, pending plans and work stay intact. Ctrl+C cancels active work; while idle it exits the room.
 
 `--theme <name>` takes precedence over `SQUAD_THEME`, then the saved choice in
 `<config-root>/theme`. With no choice, `auto` uses the terminal's OSC 11 reply,

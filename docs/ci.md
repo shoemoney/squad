@@ -13,7 +13,7 @@ Pull requests use hosted runners. Other Rust runs use `CI_LINUX_RUNNER` / `CI_MA
 
 The first Mac also has `squad-mac-release`. Registration is operational state, so recheck it before changing capacity. A runner handles one job at a time; matching labels select a pool rather than a particular machine.
 
-In [`ci.yml`](../.github/workflows/ci.yml), `CI_LINUX_RUNNER` and `CI_MACOS_RUNNER` are JSON runner-label arrays. If a variable is empty, its leg falls back to GitHub-hosted `ubuntu-latest` or `macos-latest`. All pull-request events use hosted machines, including same-repository PRs. The displayed matrix names remain `rust (ubuntu-latest)`, `rust (macos-latest)`, `setup (ubuntu-latest)` and `setup (macos-latest)`.
+In [`ci.yml`](../.github/workflows/ci.yml), `CI_LINUX_RUNNER` and `CI_MACOS_RUNNER` are JSON runner-label arrays. For Rust jobs, if a variable is empty, its leg falls back to GitHub-hosted `ubuntu-latest` or `macos-latest`. All pull-request events use hosted machines, including same-repository PRs. The displayed matrix names remain `rust (ubuntu-latest, 1/2)` / `2/2`, `rust (macos-latest, 1/2)` / `2/2`, `setup (ubuntu-latest)` and `setup (macos-latest)`.
 
 ## 🧪 CI jobs and triggers
 
@@ -24,7 +24,8 @@ flowchart TD
     Trigger[CI trigger] --> Rust[Rust: Linux and macOS]
     Rust --> Checks[Format, Clippy, Nextest, doctests]
     Trigger --> Shell[Shellcheck and demo contracts]
-    Trigger --> Native[Native setup: Linux and macOS]
+    Trigger --> Native[Setup: Linux]
+    Rust --> Mac[Setup: macOS after shards]
     Trigger --> Containers[Setup: Debian and Fedora]
 ```
 
@@ -32,7 +33,7 @@ flowchart TD
 |---|---|
 | `rust` | `setup.sh --yes --no-build`, isolated app state, format, Clippy, `ci-ensure-nextest.sh`, Nextest, doctests |
 | `shellcheck` | Shell scripts and `python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v` |
-| `setup` | Installer fixtures, shellcheck, offline Homebrew updater tests, full setup with dummy key, doctor setup tests |
+| `setup` (Linux) / `setup-macos` | Installer fixtures, shellcheck, offline Homebrew updater tests, full setup with dummy key, doctor setup tests. macOS waits for Rust shards, uses hosted PR runners and the self-hosted Mac pool for shipping pushes/dispatches |
 | `setup-containers` | Full setup and doctor tests as a non-root installer user in Debian and Fedora |
 
 The CI environment clears `OPENROUTER_API_KEY`. Installer checks use a dummy credential. `CARGO_BUILD_JOBS`, `RUST_TEST_THREADS` and `NEXTEST_TEST_THREADS` are set in the workflow. Self-hosted jobs bound persistent target storage with `scripts/ci-prune-target.sh`; they do not promise a full clean after every run.
@@ -41,7 +42,7 @@ The CI environment clears `OPENROUTER_API_KEY`. Installer checks use a dummy cre
 
 The Rust job sets `SQUAD_TEST_TIMEOUT_MULTIPLIER=10` only for non-PR Linux runs with `CI_LINUX_RUNNER` configured; other Rust legs use `1`. This scales fixture completion budgets, not product provider deadlines. [Test support](../crates/squad-test-support/src/lib.rs) owns that behavior.
 
-[Nextest configuration](../.config/nextest.toml) defaults to two CI test workers and no retries; workflow environment overrides select one in baseline mode, three on macOS, and a runner-dependent two to four on Linux. It uses and a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.
+[Nextest configuration](../.config/nextest.toml) defaults to two CI test workers and no retries; workflow environment overrides select one in baseline mode, three on macOS, and a runner-dependent two to four on Linux. It uses a slow timeout with a 60-second period that terminates after 20 periods. The [dated wait audit](ci-wait-audit.md) retains the investigation that led to these settings.
 
 ## 📦 Other workflows
 
@@ -69,6 +70,7 @@ Run these before merging documentation:
 ```sh
 python3 -m unittest discover -s scripts/docs -p 'test_*.py'
 python3 scripts/docs/check-links.py
+python3 scripts/docs/check-source-lock.py
 # Optional public-link probe; non-successes are recorded with reasons:
 python3 scripts/docs/check-links.py --external --output /tmp/squad-doc-links.json
 ```

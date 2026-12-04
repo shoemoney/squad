@@ -1,5 +1,8 @@
 # Decision log
 
+> 📚 Design-decision history. Some earlier command proposals (`squad debug bus`, `squad serve`, `squad tui`) are absent from the current CLI. They remain recorded intent, not copy-paste instructions for this release; current commands come from `crates/squad-cli/src/args.rs` and the generated [CLI reference](../cli.md). Their absence is tracked as PF-06 in the [drift report](../reports/v1.0.0-docs-drift.md).
+
+
 ## Owner interview (owner interview, 2026-11-24)
 
 All 34 confirmed by the owner. Where a decision conflicts with text elsewhere in this PRD, the decision wins.

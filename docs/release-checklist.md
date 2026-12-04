@@ -41,6 +41,7 @@ flowchart LR
 ## 📚 Documentation and media review
 
 - [ ] 🔗 Run `python3 -m unittest discover -s scripts/docs -p 'test_*.py'` and `python3 scripts/docs/check-links.py`; review external-link status and the per-file [drift report](reports/v1.0.0-docs-drift.md).
+- [ ] 📌 Run `python3 scripts/docs/check-source-lock.py`; any code/test/config change requires another claim/tape review before deliberately updating the audit snapshot.
 - [ ] 🧩 Render all Mermaid diagrams.
 - [ ] 🎬 Rehearse the [demo walkthrough](demo/walkthrough.md), including its price-panel defaults.
 - [ ] 🏷️ Label historical recordings and synthetic fixture material accurately.

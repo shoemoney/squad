@@ -372,7 +372,7 @@ flowchart TD
 | 🔒 Rule | What it means |
 |:--|:--|
 | 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
-| ⏎ **Enter stays inside your limit** | Enter runs work within your limit and never approves work above it |
+| ⏎ **Guided Enter stays inside your limit** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
 | 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
 | 🆓 **Free needs no card** | Free models work with no card, subject to provider rate limits |
 
