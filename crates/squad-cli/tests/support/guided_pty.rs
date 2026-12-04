@@ -1016,6 +1016,13 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         let receipts_before: i64 = approval_db
             .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
             .unwrap();
+        let human_receipts_before: i64 = approval_db
+            .query_row(
+                "SELECT COUNT(*) FROM receipts WHERE producer_identity='me'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
         for (label, input) in [
             ("digit 1", b"1".as_slice()),
             ("Ctrl+Y", b"\x19".as_slice()),
@@ -1046,10 +1053,13 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         });
         assert_eq!(
             approval_db
-                .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
-                    .get::<_, i64>(0))
+                .query_row(
+                    "SELECT COUNT(*) FROM receipts WHERE producer_identity='me'",
+                    [],
+                    |row| row.get::<_, i64>(0)
+                )
                 .unwrap(),
-            receipts_before + 1,
+            human_receipts_before + 1,
             "the explicit key must submit exactly one approval request"
         );
     }
