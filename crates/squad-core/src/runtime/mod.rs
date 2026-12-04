@@ -211,7 +211,29 @@ fn launch_mode(
         }
     }
 
-    let client = client.with_price_limits(price_limits);
+    let limits = &config.budget;
+    let daily_limit_micros = crate::admission::ceiling_from_usd(limits.daily_max_usd)
+        .map_err(|_| ReaderError::NotRunnable)?;
+    let confirmation_threshold_micros =
+        crate::admission::ceiling_from_usd(limits.debate_confirm_usd)
+            .map_err(|_| ReaderError::NotRunnable)?;
+    let run = store
+        .call(|db| {
+            crate::admission::RunBudget::open(db, "native-room", None)
+                .map_err(|_| squad_store::StoreError::Unavailable)
+        })
+        .map_err(|_| unavailable())?;
+    let owner = crate::admission::AdmissionOwner::new(
+        store.clone(),
+        crate::admission::AdmissionPolicy {
+            daily_limit_micros,
+            confirmation_threshold_micros,
+            force_review: false,
+        },
+    );
+    let client = client
+        .with_price_limits(price_limits)
+        .with_native_generation_sender(owner.native_generation_sender(run));
     let pack = Arc::new(
         PromptPack::from_override_dir(config.prompts.directory.as_deref())
             .map_err(|_| unavailable())?,
