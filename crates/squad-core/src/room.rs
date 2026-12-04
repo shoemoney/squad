@@ -281,6 +281,15 @@ struct Resources {
     runtime: Box<dyn RoomRuntime>,
     _lock: RoomLease,
 }
+/// Optional limits for one exact ordinary job, persisted under its request ID.
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct QuestionAdmissionOptions {
+    /// Hard whole-run ceiling in microdollars, rounded down from user input.
+    pub ceiling_micros: Option<u64>,
+    /// Request a review even when the ceiling is within the configured threshold.
+    pub force_review: bool,
+}
+
 pub struct RoomHandle {
     ping_config: SquadConfig,
     ping_client: OpenRouterClient,
@@ -616,14 +625,50 @@ impl RoomHandle {
         .await
     }
     pub async fn submit(&self, request: Request) -> RequestResult {
-        self.submit_scheduled(request, true).await
+        self.submit_scheduled(request, true, None).await
     }
     /// Durable acceptance without dispatching a provider call (`send --no-wait`).
     /// Requires OneShot mode; Interactive workers may independently resume queued work.
     pub async fn submit_commit_only(&self, request: Request) -> RequestResult {
-        self.submit_scheduled(request, false).await
+        self.submit_scheduled(request, false, None).await
     }
-    async fn submit_scheduled(&self, request: Request, dispatch: bool) -> RequestResult {
+    /// Prepare and fund one exact ordinary question, Retry, or Regen. Any
+    /// returned Question review uses the normal QuestionConfirm or Cancel.
+    pub async fn submit_bounded_question(
+        &self,
+        request: Request,
+        options: QuestionAdmissionOptions,
+    ) -> RequestResult {
+        self.submit_scheduled(request, true, Some(options)).await
+    }
+
+    async fn submit_scheduled(
+        &self,
+        request: Request,
+        dispatch: bool,
+        options: Option<QuestionAdmissionOptions>,
+    ) -> RequestResult {
+        if options.is_some()
+            && !matches!(
+                &request,
+                Request::QuestionStart {
+                    parsed: ParsedInput::Message { .. },
+                    ..
+                } | Request::UserMessage {
+                    parsed: ParsedInput::Message { .. },
+                    ..
+                } | Request::Retry { .. }
+                    | Request::Regen { .. }
+            )
+        {
+            return crate::router::rejected(
+                crate::router::request_id(&request),
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_COMMAND,
+                    "This action has no exact ordinary question quote. [r] Review an ordinary question (recommended); [Esc] cancel.",
+                ),
+            );
+        }
         if matches!(request, Request::Models) || (!dispatch && matches!(request, Request::Ping)) {
             return RequestResult::Rejected {
                 request_id: EventId::new(),
@@ -706,7 +751,11 @@ impl RoomHandle {
                 }
             }
         }
-        let result = bus.send(request).await;
+        let result = if let Some(options) = options {
+            bus.submit_question(request, options).await
+        } else {
+            bus.send(request).await
+        };
         if clear && !duplicate {
             let resources = self
                 .resources

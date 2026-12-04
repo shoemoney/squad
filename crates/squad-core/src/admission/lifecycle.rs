@@ -388,7 +388,26 @@ fn ids(
 pub fn abandon_job(db: &mut Connection, run: &str, job: &str) -> Result<(), Refusal> {
     transaction(db, |tx| abandon_job_in(tx, run, job))
 }
+pub(super) fn funded_native_work_exists(
+    db: &Connection,
+    run: &str,
+    job: &str,
+) -> Result<bool, Refusal> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM work
+          WHERE epoch=(SELECT epoch FROM room_meta) AND status IN ('queued','running')
+            AND json_extract(scheduling_meta,'$.nativeJob.runId')=?
+            AND json_extract(scheduling_meta,'$.nativeJob.jobId')=?)",
+        params![run, job],
+        |row| row.get(0),
+    )
+    .map_err(storage)
+}
+
 pub fn abandon_job_in(tx: &Transaction<'_>, run: &str, job: &str) -> Result<(), Refusal> {
+    if funded_native_work_exists(tx, run, job)? {
+        return Err(Refusal::InvalidQuote);
+    }
     for id in ids(
         tx,
         "SELECT start_id FROM admission_starts WHERE run_id=? AND job_id=? AND state='prepared'",
@@ -429,7 +448,9 @@ pub fn restore_admission_in(tx: &Transaction<'_>) -> Result<Vec<UnknownRecovery>
         .collect::<Result<_, _>>()
         .map_err(storage)?;
     for (run, job) in jobs {
-        abandon_job_in(tx, &run, &job)?;
+        if !funded_native_work_exists(tx, &run, &job)? {
+            abandon_job_in(tx, &run, &job)?;
+        }
     }
     tx.execute(
         "UPDATE admission_starts SET state='unknown' WHERE state='sending'",

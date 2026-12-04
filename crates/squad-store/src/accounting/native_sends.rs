@@ -1,4 +1,5 @@
 //! One logical generation owns a known-unsent hold; physical sends borrow it.
+use super::native_prepaid::{self, NativePrepaidScope};
 use super::*;
 use serde_json::{Value, json};
 type PhysicalSettlement = (
@@ -26,6 +27,12 @@ fn put(value: &mut Value, key: &str, new: Value) -> Result<()> {
         .ok_or_else(|| invalid("Invalid native generation metadata object"))?
         .insert(key.into(), new);
     Ok(())
+}
+fn prepaid(value: &Value) -> Result<Option<NativePrepaidScope>> {
+    value
+        .get("prepaid")
+        .map(|value| serde_json::from_value(value.clone()).map_err(Into::into))
+        .transpose()
 }
 fn validate_marker(value: &Value) -> Result<()> {
     let required = [
@@ -61,6 +68,11 @@ fn validate_marker(value: &Value) -> Result<()> {
         || value.get("runId").is_some_and(|v| !v.is_string())
     {
         return Err(invalid("Invalid native generation metadata shape"));
+    }
+    if let Some(scope) = prepaid(value)?
+        && (scope.amount_micros() < 0 || field(value, "runId").as_str() != Some(scope.run_id()))
+    {
+        return Err(invalid("Invalid prepaid native generation marker"));
     }
     serde_json::from_value::<ExecutorKey>(field(value, "owner").clone())?;
     Ok(())
@@ -258,6 +270,7 @@ pub struct GenerationHold {
     choice: String,
     run: Option<String>,
     paid_approval: Option<crate::free_quota::PaidBindingApproval>,
+    prepaid: Option<NativePrepaidScope>,
 }
 impl GenerationHold {
     pub fn load(db: &Connection, grant: &ExecutionGrant, now: DateTime) -> Result<Self> {
@@ -294,6 +307,10 @@ impl GenerationHold {
         }
         let paid_approval =
             checked_paid_approval(db, &grant.work, grant.binding.model.as_str(), &m)?;
+        let prepaid = prepaid(&m)?;
+        if let Some(scope) = prepaid.as_ref() {
+            native_prepaid::validate_scope(db, grant.work.work_id, grant.work.attempt, scope)?;
+        }
         Ok(Self {
             paid_approval,
             grant: grant.clone(),
@@ -301,6 +318,7 @@ impl GenerationHold {
             amount,
             choice: field(&m, "choice").as_str().unwrap_or("legacy").into(),
             run: m.get("runId").and_then(Value::as_str).map(str::to_owned),
+            prepaid,
         })
     }
     pub fn paid_approval(&self) -> Option<&crate::free_quota::PaidBindingApproval> {
@@ -326,6 +344,9 @@ impl GenerationHold {
     }
     pub fn run_id(&self) -> Option<&str> {
         self.run.as_deref()
+    }
+    pub fn prepaid(&self) -> Option<&NativePrepaidScope> {
+        self.prepaid.as_ref()
     }
     pub fn grant(&self) -> &ExecutionGrant {
         &self.grant
@@ -387,16 +408,19 @@ pub fn prepare_generation(
             }
             return GenerationHold::load(db, grant, now);
         }
-        start_budgeted(db, grant, now, day, input, max)?;
-        update_daily(db, day, 0, 0, -1)?;
-        db.execute(
-            "UPDATE attempts SET unresolved=0 WHERE work_id=? AND attempt=?",
-            params![grant.work.work_id.to_string(), grant.work.attempt],
-        )?;
-        db.execute(
-            "UPDATE reservations SET unresolved=0 WHERE work_id=? AND attempt=?",
-            params![grant.work.work_id.to_string(), grant.work.attempt],
-        )?;
+        let prepaid = native_prepaid::reserve_generation(db, grant, now, day, max)?;
+        if prepaid.is_none() {
+            start_budgeted(db, grant, now, day, input, max)?;
+            update_daily(db, day, 0, 0, -1)?;
+            db.execute(
+                "UPDATE attempts SET unresolved=0 WHERE work_id=? AND attempt=?",
+                params![grant.work.work_id.to_string(), grant.work.attempt],
+            )?;
+            db.execute(
+                "UPDATE reservations SET unresolved=0 WHERE work_id=? AND attempt=?",
+                params![grant.work.work_id.to_string(), grant.work.attempt],
+            )?;
+        }
         let amount: i64 = db.query_row(
             "SELECT amount_micros FROM reservations WHERE reservation_id=?",
             [reservation(grant.work.work_id, grant.work.attempt)],
@@ -418,6 +442,10 @@ pub fn prepare_generation(
         {
             put(&mut m, "quotaPaidReceiptId", json!(approval.receipt_id))?;
         }
+        if let Some(scope) = prepaid {
+            put(&mut m, "runId", json!(scope.run_id()))?;
+            put(&mut m, "prepaid", serde_json::to_value(scope)?)?;
+        }
         save_marker(db, grant.work.work_id, grant.work.attempt, &m)?;
         db.execute(
             "UPDATE work SET provider_may_have_started=0 WHERE work_id=?",
@@ -438,7 +466,14 @@ pub fn transfer_generation_cash(
 ) -> Result<i64> {
     let fresh = GenerationHold::load(db, hold.grant(), chrono::Utc::now())?;
     let (amount,held,remaining,day):(i64,i64,i64,String)=db.query_row("SELECT amount_micros,held_micros,remaining_micros,day FROM admission_jobs WHERE run_id=? AND job_id=?",params![run,job],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
-    if amount < 0 || held != 0 || remaining < amount || amount > fresh.amount {
+    if amount < 0
+        || held != 0
+        || remaining < amount
+        || amount > fresh.amount
+        || fresh
+            .prepaid()
+            .is_some_and(|scope| amount != scope.amount_micros())
+    {
         return Err(invalid(
             "Generation cash does not cover the actual wire bound",
         ));
@@ -589,11 +624,17 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
             ));
         }
     }
-    let state: String = db.query_row(
-        "SELECT state FROM admission_starts WHERE start_id=?",
+    let (state, run, amount): (String, String, i64) = db.query_row(
+        "SELECT state,run_id,amount_micros FROM admission_starts WHERE start_id=?",
         [start],
-        |r| r.get(0),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
+    if let Some(scope) = prepaid(&m)? {
+        native_prepaid::validate_scope(db, work, attempt, &scope)?;
+        if scope.run_id() != run || scope.amount_micros() != amount {
+            return Err(invalid("Native send differs from its prepaid scope"));
+        }
+    }
     if state != "prepared" {
         return Err(invalid("Physical send was already consumed"));
     }
@@ -646,6 +687,12 @@ fn release_remainder(db: &Connection, work: WorkId, attempt: u32) -> Result<()> 
         )
         .optional()?;
     if let Some((day, amount)) = row {
+        if amount > 0
+            && let Some(mark) = marker(db, work, attempt)?
+            && let Some(scope) = prepaid(&mark)?
+        {
+            native_prepaid::run_delta(db, scope.run_id(), -amount)?;
+        }
         release_daily(db, &day, amount)?;
         db.execute(
             "UPDATE reservations SET amount_micros=0,amount_usd=0 WHERE reservation_id=?",
@@ -742,6 +789,9 @@ fn finish_inner(db: &Connection, start: &str, zero: bool) -> Result<()> {
         let next = old
             .checked_add(amount)
             .ok_or_else(|| invalid("Generation return overflow"))?;
+        if let Some(scope) = prepaid(&m)? {
+            native_prepaid::run_delta(db, scope.run_id(), amount)?;
+        }
         update_daily(db, &old_day, 0, amount, 0)?;
         db.execute(
             "UPDATE reservations SET amount_micros=?,amount_usd=? WHERE reservation_id=?",
@@ -857,6 +907,9 @@ pub fn abandon_generation_send(db: &Connection, start: &str) -> Result<()> {
             let next = old
                 .checked_add(amount)
                 .ok_or_else(|| invalid("Generation return overflow"))?;
+            if let Some(scope) = prepaid(&m)? {
+                native_prepaid::run_delta(db, scope.run_id(), amount)?;
+            }
             update_daily(db, &old_day, 0, amount, 0)?;
             db.execute(
                 "UPDATE reservations SET amount_micros=?,amount_usd=? WHERE reservation_id=?",
@@ -1104,10 +1157,12 @@ mod tests {
     ) -> Result<()> {
         let job = format!("wire:{id}");
         db.execute("INSERT OR IGNORE INTO admission_runs(run_id,ceiling_micros) VALUES ('native-run',1000000)",[])?;
-        db.execute(
-            "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id='native-run'",
-            [amount],
-        )?;
+        if hold.prepaid().is_none() {
+            db.execute(
+                "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id='native-run'",
+                [amount],
+            )?;
+        }
         db.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,contracts_json,amount_micros,remaining_micros,held_micros,choice,approved,day) VALUES ('native-run',?,'actual-fingerprint','{}',?,?,0,'paid',1,?)",params![job,amount,amount,day])?;
         transfer_generation_cash(db, hold, "native-run", &job)?;
         db.execute("UPDATE admission_jobs SET remaining_micros=remaining_micros-?,held_micros=held_micros-? WHERE run_id='native-run' AND job_id=?",params![amount,amount,job])?;
@@ -1141,6 +1196,134 @@ mod tests {
         )?;
         db.execute("UPDATE admission_starts SET state='settled',settled_cost_micros=?,outcome_status=?,outcome_reason=CASE WHEN ?=429 THEN 'RateLimited' ELSE NULL END,generation_no_charge=CASE WHEN ?=429 THEN 1 ELSE 0 END,estimated=0 WHERE start_id=?",params![cost,status,status,status,id])?;
         Ok(())
+    }
+
+    fn prepay_two_scopes(db: &Connection, work: WorkId, day: &str) -> Result<()> {
+        db.execute("INSERT INTO admission_runs(run_id,ceiling_micros,debited_micros) VALUES ('native-run',440,440)", [])?;
+        db.execute(
+            "INSERT INTO admission_jobs
+             (run_id,job_id,fingerprint,contracts_json,amount_micros,remaining_micros,held_micros,choice,approved,day)
+             VALUES ('native-run','parent','whole-job',?,440,440,440,'paid',1,?)",
+            params![json!({"reply1":"fingerprint-1","reply2":"fingerprint-2"}).to_string(),day],
+        )?;
+        ensure_day(db, day)?;
+        update_daily(db, day, 0, 440, 0)?;
+        db.execute(
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.nativeJob',json(?)) WHERE work_id=?",
+            params![json!({"runId":"native-run","jobId":"parent","scopes":{
+                "1":{"scope":"reply1","fingerprint":"fingerprint-1","amountMicros":220},
+                "2":{"scope":"reply2","fingerprint":"fingerprint-2","amountMicros":220},
+            }}).to_string(),work.to_string()],
+        )?;
+        Ok(())
+    }
+
+    fn prepaid_run_debit(db: &Connection) -> Result<i64> {
+        Ok(db.query_row(
+            "SELECT debited_micros FROM admission_runs WHERE run_id='native-run'",
+            [],
+            |r| r.get(0),
+        )?)
+    }
+
+    #[test]
+    fn prepaid_scope_rollover_zero_and_abandon_conserve_the_funded_run() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store
+            .call(move |db| {
+                let mut grant = fixture(db);
+                let tx = db.transaction()?;
+                let now = chrono::Utc::now();
+                let day = "2026-12-04";
+                let old_day = "2026-12-03";
+                prepay_two_scopes(&tx, grant.work.work_id, old_day)?;
+                assert!(start(&tx, &grant, now, day, 1_000_000).is_err());
+                assert!(start_priced(&tx, &grant, now, day, Some(20), 1_000_000).is_err());
+                let hold = prepare_generation(&tx, &mut grant, now, day, Some(20), 1_000_000)?;
+                let scope = hold.prepaid().unwrap();
+                assert_eq!(scope.run_id(), "native-run");
+                assert_eq!(scope.job_id(), "parent");
+                assert_eq!(scope.scope(), "reply1");
+                assert_eq!(scope.fingerprint(), "fingerprint-1");
+                assert_eq!(scope.amount_micros(), 220);
+                assert_eq!(prepaid_run_debit(&tx)?, 440);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 220);
+                assert_eq!(daily(&tx, old_day)?.reserved_micros, 220);
+                prepare_wire(&tx, &hold, "prepaid-first", 220)?;
+                send_wire(&tx, "prepaid-first")?;
+                settle_wire(&tx, "prepaid-first", 0, Some(429))?;
+                finish_generation_send(&tx, "prepaid-first", true)?;
+                finish_generation_send(&tx, "prepaid-first", true)?;
+                assert_eq!(prepaid_run_debit(&tx)?, 440);
+                let hold = GenerationHold::load(&tx, &grant, now)?;
+                prepare_wire(&tx, &hold, "prepaid-second", 220)?;
+                let child: String = tx.query_row(
+                    "SELECT job_id FROM admission_starts WHERE start_id='prepaid-second'",
+                    [],
+                    |row| row.get(0),
+                )?;
+                tx.execute(
+                    "UPDATE admission_jobs SET contracts_json='{}' WHERE job_id='parent'",
+                    [],
+                )?;
+                assert!(validate_generation_send(&tx, "prepaid-second", now).is_err());
+                tx.execute(
+                    "UPDATE admission_jobs SET contracts_json=? WHERE job_id='parent'",
+                    [json!({"reply1":"fingerprint-1","reply2":"fingerprint-2"}).to_string()],
+                )?;
+
+                release_daily(&tx, day, 220)?;
+                native_prepaid::run_delta(&tx, "native-run", -220)?;
+                tx.execute(
+                    "UPDATE admission_jobs SET remaining_micros=220 WHERE job_id=?",
+                    [child],
+                )?;
+                tx.execute(
+                    "UPDATE admission_starts SET state='abandoned' WHERE start_id='prepaid-second'",
+                    [],
+                )?;
+                abandon_generation_send(&tx, "prepaid-second")?;
+                abandon_generation_send(&tx, "prepaid-second")?;
+                assert_eq!(prepaid_run_debit(&tx)?, 440);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 220);
+                assert_eq!(daily(&tx, old_day)?.reserved_micros, 220);
+                release_unstarted_work(&tx, grant.work.work_id)?;
+                release_unstarted_work(&tx, grant.work.work_id)?;
+                assert_eq!(prepaid_run_debit(&tx)?, 0);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+                assert_eq!(daily(&tx, old_day)?.reserved_micros, 0);
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn terminal_prepaid_work_releases_unused_scopes_but_retains_actual_bill() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store
+            .call(move |db| {
+                let mut grant = fixture(db);
+                let tx = db.transaction()?;
+                let now = chrono::Utc::now();
+                let day = "2026-12-04";
+                prepay_two_scopes(&tx, grant.work.work_id, day)?;
+                let hold = prepare_generation(&tx, &mut grant, now, day, Some(20), 1_000_000)?;
+                prepare_wire(&tx, &hold, "prepaid-result", 220)?;
+                send_wire(&tx, "prepaid-result")?;
+                settle_wire(&tx, "prepaid-result", 11, None)?;
+                finish_generation_send(&tx, "prepaid-result", false)?;
+                assert_eq!(prepaid_run_debit(&tx)?, 231);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 220);
+                release_unstarted(&tx)?;
+                release_unstarted(&tx)?;
+                assert_eq!(prepaid_run_debit(&tx)?, 11);
+                assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+                assert_eq!(daily(&tx, day)?.spent_micros, 11);
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
     }
 
     fn fixture(db: &mut Connection) -> ExecutionGrant {

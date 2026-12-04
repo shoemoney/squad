@@ -57,6 +57,7 @@ pub struct Router {
     storage_capacity: u64,
     stage_quotes: stage_approval::Receipts,
     pub(crate) accounting_day: Option<chrono::NaiveDate>,
+    prepared_question_entry: bool,
 }
 pub fn envelope(
     correlation: EventId,
@@ -260,6 +261,7 @@ impl Router {
             storage_capacity: squad_store::storage::DEFAULT_CAPACITY,
             stage_quotes: Default::default(),
             accounting_day: None,
+            prepared_question_entry: true,
         })
     }
     /// Inject a calendar day for deterministic accounting integration tests.
@@ -289,6 +291,15 @@ impl Router {
         request: Request,
         owner: Option<ExecutorKey>,
     ) -> Result<CommitOutcome> {
+        self.process_with_question_options(request, owner, None)
+    }
+
+    pub(crate) fn process_with_question_options(
+        &mut self,
+        request: Request,
+        owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
+    ) -> Result<CommitOutcome> {
         let grill_tick = self.grill_active
             && matches!(
                 &request,
@@ -313,7 +324,7 @@ impl Router {
             | Request::FollowupQuote { source, .. } => Some(source.clone()),
             _ => None,
         };
-        let mut outcome = match self.process_request(request, owner) {
+        let mut outcome = match self.process_request(request, owner, options) {
             Ok(outcome) => outcome,
             Err(error) if followup.is_some() && error.domain_code().is_some() => CommitOutcome {
                 result: rejected(original_id, error),
@@ -578,6 +589,7 @@ impl Router {
         &mut self,
         request: Request,
         owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
     ) -> Result<CommitOutcome> {
         let trace_id = request_id(&request);
         tracing::debug!(request_id=%trace_id,"Router request received");
@@ -591,6 +603,26 @@ impl Router {
         }
         if matches!(request, Request::Internal(_)) {
             return Err(authorization::forbidden());
+        }
+        if self.prepared_question_entry
+            && let Some(config) = self.engine_config.as_ref()
+            && let Some(outcome) = questions::prepared::process(
+                &self.store,
+                config,
+                &request,
+                self.daily_max,
+                self.confirmation_threshold,
+                self.storage_capacity,
+                options,
+            )?
+        {
+            return Ok(outcome);
+        }
+        if options.is_some() {
+            return Err(StoreError::Domain(
+                ErrorCode::NOT_READY,
+                "Exact question admission is unavailable for this action. [r] Review a supported ordinary question (recommended); [Esc] cancel.",
+            ));
         }
         if matches!(
             request,
