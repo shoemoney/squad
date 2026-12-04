@@ -89,7 +89,7 @@ pub async fn execute(
     let reservation = request.body().map_err(ExecutionError::Transport)?["max_tokens"]
         .as_u64()
         .ok_or(ReaderError::NotRunnable)?;
-    if squad_agents::context::estimate(&request.messages)
+    if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(
             frozen["contextLength"]
                 .as_u64()

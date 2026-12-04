@@ -388,7 +388,9 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         if binding.context == Some(HelpContext::FreeQuota) {
-            a = quota_fixture::app(4_102_444_800_000);
+            a = quota_fixture::app(
+                squad_protocol::free_quota::now().timestamp_millis() + 3_600_000,
+            );
             let quoted = quota_fixture::quote(&mut a);
             assert_eq!(a.help_context(), HelpContext::FreeQuota);
             a.handle(
@@ -1850,7 +1852,9 @@ async fn every_starter_runs_to_completion_against_the_offline_fixture() {
                                 .unwrap();
                             assert!(
                                 matches!(status, "COMPLETE" | "COMPLETED"),
-                                "{command}: {raw}"
+                                "{command}: {raw}; work: {:?}; recent events: {:?}",
+                                db.prepare("SELECT kind,status,error_json FROM work ORDER BY rowid DESC LIMIT 16").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<String>>(2)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap(),
+                                db.prepare("SELECT kind,substr(payload,1,4000) FROM events ORDER BY seq DESC LIMIT 12").unwrap().query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?))).unwrap().collect::<Result<Vec<_>,_>>().unwrap()
                             );
                             break;
                         }
@@ -2882,6 +2886,7 @@ fn audited_picker_cause(category: &str, variant: &str) {
             "NeedsCredits" => "no access; needs credits",
             "NotFound" => "not found",
             "PriceUnavailable" => "price unavailable; no current price is known",
+            "NoProviderWithinPrice" => "no provider within selected price; [r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.",
             "TimedOut" => "timed out",
             "NotChecked" => "provider error; paid scan not approved",
             "CheckBlocked" => "budget/accounting refused",
