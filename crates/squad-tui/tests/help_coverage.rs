@@ -1655,6 +1655,8 @@ fn mode_prices_are_exact_observations_from_the_cost_study() {
             "Paid models:",
             "historical",
             "daily cap",
+            "more than the configured confirmation threshold",
+            "At or below it, cost admission is automatic",
             "If this went wrong",
             "Related:",
         ] {

@@ -260,7 +260,7 @@ Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, inclu
 
 The confirmation threshold uses the calibrated expected cost, including for MCP
 runs. It does not compare against the worst-case upper bound. A run whose expected
-cost is below the threshold can start without confirmation even if its upper bound
+cost is at or below the threshold can start without confirmation even if its upper bound
 is much higher. The preview still shows both figures.
 
 Confirmation permits starting at that forecast. It does not reserve enough money

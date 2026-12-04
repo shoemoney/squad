@@ -312,6 +312,7 @@ where
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
+    let mut quote_restoration = false;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
@@ -401,20 +402,26 @@ where
                 snapshot = async { match restoration.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     restoration = None;
                     app.session.restore(snapshot?); app.refresh_preview();
-                    app.notice = Some("Room feed restored.".into()); app.dirty = true;
+                    app.notice = Some(if quote_restoration { "Updated question-first price. Review the new quote or go back." } else { "Room feed restored." }.into());
+                    quote_restoration=false; app.dirty = true;
                 },
                 item = feed.recv(), if feed_open && restoration.is_none() => {
                     match item {
                         Ok(item) => {
-                            reduce(app, item);
+                            let mut refresh_quote=reduce(app, item);
                             let mut processed = 1;
                             for _ in 1..FEED_BATCH {
                                 match feed.try_recv() {
-                                    Ok(item) => { reduce(app, item); processed += 1; },
+                                    Ok(item) => { refresh_quote |= reduce(app, item); processed += 1; },
                                     Err(broadcast::error::TryRecvError::Empty) => break,
                                     Err(broadcast::error::TryRecvError::Closed) => { feed_open = false; break; }
                                     Err(broadcast::error::TryRecvError::Lagged(_)) => { restoration = Some(recover(app, room.clone(), &mut feed)?); break; }
                                 }
+                            }
+                            if refresh_quote && restoration.is_none() {
+                                let room=room.clone();
+                                quote_restoration=true;
+                                restoration=Some(tokio::spawn(async move {room.state().await}));
                             }
                             app.max_feed_batch = app.max_feed_batch.max(processed);
                             app.refresh_preview();
@@ -470,7 +477,11 @@ where
     shutdown?;
     Ok(signalled)
 }
-fn reduce(app: &mut App, delivery: FeedDelivery) {
+fn reduce(app: &mut App, delivery: FeedDelivery) -> bool {
+    // Debate's typed preflight requires a selected pair. Its initial whole-job
+    // review is authoritative in the snapshot, refreshed on this renewal notice.
+    let refresh_quote = matches!(&delivery.item,squad_protocol::FeedItem::Committed(event)
+        if matches!(&event.content,squad_protocol::EnvelopePayload::SystemNotice(n) if n.code.as_str()=="QUESTION_FIRST_QUOTE_REPLACED"));
     let now = app.now();
     // Workers refresh presence every five seconds, including while idle.
     // Keep the fresh timestamp in the reducer, but it is not displayed: only
@@ -514,6 +525,7 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
     }
     app.track_completed_contests();
     app.feed_items += 1;
+    refresh_quote
 }
 fn recover(
     app: &mut App,

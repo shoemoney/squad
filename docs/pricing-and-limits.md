@@ -8,7 +8,7 @@ Squad uses your OpenRouter key. Paid generations spend its credit. Free roster s
 |:--|:--|
 | Expected cost | Forecast for the admitted work, not a guaranteed bill |
 | Upper bound / reserved cost | Conservative per-attempt allowance with bounded retries |
-| `SQUAD_DEBATE_CONFIRM_USD=2` | Default expected-cost threshold above which approval is required |
+| `SQUAD_DEBATE_CONFIRM_USD=2` | Default expected-cost threshold: approval is required for more than this amount; equality runs automatically |
 | `SQUAD_DAILY_MAX_USD=150` | Default session spending limit, resetting each local calendar day; shared only by work in that session's ledger |
 | Actual cost | Provider-reported usage settles the reservation; unknown receipts can retain a hold |
 

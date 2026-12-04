@@ -25,7 +25,7 @@ The warning identifies expiry or shows old/new expected and maximum figures.
 Approval applies only to the replacement plan. Back/cancel remains the selected
 safe choice and `y` is labelled as approval of the new figure only. No request is
 sent during renewal. Debate's native selected-pair event invariant stays strict;
-its replacement uses the existing pending result/snapshot plus price notice.
+its replacement uses the existing pending result/snapshot plus price notice. A replacement-specific notice refreshes that authoritative snapshot in the live TUI, preserving the typed approval/back controls during background expiry.
 
 ## Threshold ruling
 
@@ -59,4 +59,48 @@ the dumps in `crates/squad-core/tests/fixtures/question_first_trunk/`.
 The review, renewal and exact-equality tests were written first. Expiry/price
 replacement and legacy review failed before implementation; equality passed.
 
-Final qualification and function inventory follow after the current checks.
+The focused checkpoint passes **106/106** tests (83.729s): all 13 core quote regressions, the full 92-test help binary and the live background-renewal TUI regression. Final full-crate qualification follows.
+
+## Every function touched in this follow-up
+
+Existing production functions:
+
+- `router::Router::process_request` — supplies the optional saved-contest identity.
+- `router::picks::collect` — records whole-job acceptance with the collection.
+- `router::question_first::prepare` — quotes/reuses a held collection and its saved bindings.
+- `router::question_first::resolve` — releases original work after acceptance; renews changed/expired figures; cancels held work through existing accounting.
+- `router::question_first::stale` — directs the person to the current replacement review or cancellation.
+- `router::question_first::expire_pending` — documentation now describes renewal, not retirement; its existing hook calls the updated resolver.
+- `router::question_first_quote::build` — separates frozen collection and current future-contest pricing; both must prove free.
+- `router::question_first_quote::grill` — uses a matching synthetic event/message identity inside the rollback-only projection.
+- `router::recovery::recover_on_open_mode` — one QuestionFirst hold call before leases/eligibility.
+- `orchestrator::driver::Router::drive_contests` — one QuestionFirst upgrade call before existing mode drivers.
+- `squad_tui::help::costs::reference` — explicit more-than / equality wording.
+- `squad_tui::event_loop::run_with` — refresh authoritative quote state after a replacement notice.
+- `squad_tui::event_loop::reduce` — signals that specific refresh without weakening the Debate carrier invariant.
+
+New production helpers, all in `router::question_first`:
+
+- `publish`
+- `renew`
+- `hold_legacy`
+- `recover_legacy`
+- `legacy_bindings`
+
+Test functions changed or added:
+
+- `question_first_quote::expired_unaffordable_or_repriced_quote_never_forms_collection_requests`
+- `question_first_quote::expired_question_first_quote_is_renewed_on_restart_without_requests` (renamed from the obsolete retirement expectation)
+- `question_first_quote::expired_or_increased_quote_is_replaced_in_place_and_only_new_plan_can_start`
+- `question_first_quote::expected_cost_exactly_at_threshold_runs_automatically`
+- `question_first_quote::trunk_unquoted_collection_waits_for_whole_job_review_on_reopen`
+- `question_first_quote::trunk_collection_free_and_under_threshold_resume_and_cancel_retires_held_work`
+- `question_first_quote::previously_accepted_collection_keeps_its_receipt_across_migration`
+- `question_first_quote::changed_models_keep_saved_paid_collection_quoted_and_cancellable`
+- `squad_tui::help_coverage::mode_prices_are_exact_observations_from_the_cost_study`
+- `squad_tui::question_first_quote_live::background_debate_quote_renewal_restores_live_approval_and_back_controls`
+- Fixture generator `write_trunk_question_first_fixtures` (runs only against the pre-fix trunk source).
+
+No allowance-pause, failover or tournament-recovery function was edited. Their
+shared startup/drive caller changes are listed above. No CLI source was edited.
+The original report retains the full function inventory for the initial fix.

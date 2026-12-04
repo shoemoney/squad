@@ -141,7 +141,7 @@ pub(super) fn prepare(
     } else {
         tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json,plan_id,plan_json,expires_at) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?,?,?,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::to_string(&pending)?,plan.plan_id.to_string(),serde_json::to_string(&PendingPreflight::Contest(plan.clone()))?,plan.expires_at.to_rfc3339()])?;
     }
-    let seq = publish(tx, g, id, &plan, preconfirmed)?;
+    let seq = publish(tx, g, id, &plan, preconfirmed, false)?;
     if preconfirmed || !plan.confirmation_required {
         return resolve(
             tx,
@@ -409,10 +409,11 @@ fn publish(
     id: EventId,
     plan: &ContestPreflight,
     preconfirmed: bool,
+    replacement: bool,
 ) -> Result<Cursor> {
     let payload = if plan.kind == ContestKind::Debate {
         EnvelopePayload::SystemNotice(SystemNotice {
-            code:Text::new("QUESTION_FIRST_QUOTE").expect("literal"),
+            code:Text::new(if replacement {"QUESTION_FIRST_QUOTE_REPLACED"}else{"QUESTION_FIRST_QUOTE"}).expect("literal"),
             text:Text::new(format!("Question-first Debate: first answers from {} members plus the selected contest. Estimated ${:.6}; maximum ${:.6}. {} {}",plan.participants.len(),plan.estimate.estimated_usd,plan.estimate.reserved_usd,plan.warning.as_ref().map(Text::as_str).unwrap_or_default(),if !preconfirmed && plan.confirmation_required {"Nothing starts before approval. [n] Cancel (recommended); [y] approve the quoted job."}else{"Within the accepted limits; starting collection."})).map_err(|_|StoreError::Unavailable)?,
             work_id:None,debate_id:None,case_id:None,contest_id:Some(plan.contest_id),
         })
@@ -481,7 +482,7 @@ fn renew(
         ),
     )?;
     squad_store::contests::associate(tx, old.contest_id, old.kind, seq)?;
-    let cursor = publish(tx, g, id, &plan, false)?;
+    let cursor = publish(tx, g, id, &plan, false, true)?;
     Ok(RequestResult::PendingConfirmation {
         request_id: id,
         preflight: PendingPreflight::Contest(plan),

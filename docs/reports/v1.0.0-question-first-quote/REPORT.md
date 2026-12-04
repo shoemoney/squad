@@ -1,5 +1,8 @@
 # Question-first whole-job quote
 
+Current implementation and final qualification: [FOLLOWUP.md](FOLLOWUP.md).
+This file retains the original `ffa0be01a` qualification checkpoint as history.
+
 Branch `fix/v1.0.0-question-first-quote`, based on release `d3577a5e9`.
 Production source is `23cdd1768`; subsequent commits contain tests and qualification receipts.
 Source: ranked item 3 of the release mode-consistency readthrough.
