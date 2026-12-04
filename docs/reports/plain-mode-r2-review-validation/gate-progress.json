@@ -1,0 +1,41 @@
+[
+  {
+    "name": "fmt",
+    "command": [
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 9.42
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--offline",
+      "--workspace",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 74.65
+  },
+  {
+    "name": "full-crates-initial",
+    "exit_code": -15,
+    "complete": false,
+    "status": "Stopped at coordinator request to yield dev2 to 1.0 owners. No full-gate pass is claimed.",
+    "completed_binaries": 66,
+    "observed_passed": 947,
+    "raw_summary_failed": 2,
+    "distinct_failed_tests": [
+      "dumb_terminal_offers_plain_setup_without_fullscreen"
+    ],
+    "note": "The nested PTY deadline helper reports the same failed test twice. The old test waited for Key: instead of the new numbered Key choices/Choice: decision; assertions updated without extending its deadline."
+  }
+]

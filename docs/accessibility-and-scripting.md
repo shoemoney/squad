@@ -116,17 +116,28 @@ selection, cost approvals, human pauses, saved results, follow-on choices and
 sessions and ordinary addressed chat. Its bounded line reader disables canonical
 buffering and terminal echo while active, then appends a text confirmation after
 Enter. Backspace edits without cursor movement. Terminal attributes are restored
-on completion, cancellation or Ctrl+C. Keys are never echoed. Hidden key entry currently uses Unix
+on completion, cancellation, Ctrl+C or Ctrl+D. Ctrl+D cancels even a partially
+entered answer, exits cleanly and keeps committed work. Keys are never echoed. Hidden key entry currently uses Unix
 termios; on non-Unix systems configure the key with `squad setup` first.
 Plain mode never enters an alternate screen or
 uses cursor movement, colour, box drawing, terminal probes or a pager.
 
 Each menu prints numbered options and marks its Enter default as recommended. Type a number or
-an option name, `back`, `quit`, or `?` followed by Enter. Task and answer prompts
-accept text. Blank task input uses the displayed example. `squad --plain --help`
+an option name, `back`, `quit`, or `?` followed by Enter. Task and answer decisions
+first offer the numbered recommended default, custom text, Back and Quit. Choose
+custom text to enter a literal answer. Blank task input uses the displayed example. `squad --plain --help`
 explains the commands. Cost previews state estimated cost, reserved cost and the
-remaining daily limit in dollars. The engine still enforces the daily limit.
-Raising a limit is never the default recovery choice.
+remaining daily limit in dollars. For saved-session work, the limit belongs to
+that session and resets on the computer's local calendar day; other saved
+sessions have separate ledgers. The engine still enforces the daily limit.
+Raising a limit is never the default recovery choice. Startup model checks,
+preliminary Debate/Grill replies and ordinary chat, including chat from a human
+pause, show a numerical bound and remaining budget before fresh approval. For
+these operations the disclosed bound is the whole remaining daily cap, not a
+model-price estimate. The prompt says so and offers Cancel; a zero remaining
+budget recommends Cancel. An explicit numbered Run can approve
+a displayed follow-up quote above the confirmation threshold; Enter keeps the
+safe Back default when that threshold requires explicit approval.
 
 Progress is emitted in appended batches at most once per second, with member
 names, stage and work status. Type `stop` during work to stop it without leaving
@@ -147,8 +158,10 @@ they do not substitute for manual testing with a screen reader or braille displa
 
 ### Text prompts and drafts
 
-Choice prompts accept numbered options and named commands.
-Text prompts keep numeric answers and whitespace literally.
+Every text decision first offers a numbered recommended default, custom entry,
+Back and Quit. The custom-entry step states what an empty line does and keeps
+numeric answers and whitespace literally; a numeric answer is never a navigation
+choice at that step.
 At a text prompt, `back` returns and `quit` leaves; prefix any answer with a
 backslash to enter a command word literally, for example `\back`, `\quit`, or `\?`.
 Use `\file:` to enter a literal file-prefix word. Other leading backslashes
@@ -171,7 +184,8 @@ File text is preserved literally, including backslashes. Lines are limited to
 65,536 bytes and files to one mebibyte. Oversize or invalid input gets a verbal
 explanation and another prompt. It never rings the terminal bell.
 
-Before work, choose participants by model numbers or names; Enter uses everyone.
+Before work, choose the numbered participant default or enter custom model
+numbers or names; the displayed default names the retained set.
 Preliminary answers are available before choosing a Debate pair or Grill lead.
 Follow-up action numbers stay the same across result menus; their order is stable.
 The shared result controller still decides which actions are available and which
@@ -179,8 +193,9 @@ is the default. Human-answer prompts state what Enter does, and invalid answers
 repeat the same question. Back at an answer returns to its human-input choices.
 
 Choose Just chat for ordinary room messages such as `@all hello`, or address one
-member. Preferences selects guided choices or expert room input using the same
-saved preference as the full-screen app. Setup uses the shared picker defaults,
+member. Native slash commands such as `/models` remain local commands; they
+are not rewritten into broadcast messages. Preferences selects guided choices
+or expert room input using the same saved preference as the full-screen app. Setup uses the shared picker defaults,
 readiness, judge selection and paid-price presets. It states per-reply prices with
 their token assumptions. Saving a key for later after a quota refusal saves only
 the key and preserves the existing roster.
@@ -191,8 +206,12 @@ This interactive frontend is for the first release after 1.0. It shares the room
 engine, setup picker rules and result actions, but does not reproduce every
 full-screen interaction. It adds an explicit quote before each stage and a
 separate document reader; it does not provide full-screen editing, live layout,
-mouse navigation, or the full preferences and model-repair overlays. Use a normal
-terminal without `--plain` for those controls. For automation and pipes, use
+mouse navigation, or the full preferences and model-repair overlays. Retained
+request edits do work through the plain Request step. Judge-only repair remains
+unavailable: its option explains the limit and supplies a shell-quoted resume
+command for the same session, data directory and settings file. Returning to the
+result keeps the members, judge and saved trees unchanged and starts no work.
+Use a capable terminal without `--plain` or `SQUAD_PLAIN` for those controls. For automation and pipes, use
 `squad send`, `squad run plan`, `squad sessions`, `squad modes`, or MCP. Piped
 input never becomes an approval script for the interactive wizard.
 

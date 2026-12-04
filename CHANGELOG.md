@@ -12,6 +12,9 @@ All notable changes to Squad will be documented in this file, following
 - Provide numbered, recommended defaults, private setup with model prices, participant and answer selection, addressed chat, bounded spoken documents, recoverable invalid answers, and fresh-input approvals.
 - **Fixed:** Keep Participants when returning from Material, return section selection to the reader, and reject invalid or ineligible model selections without changing the chosen price class.
 - **Fixed:** Preserve Free/Paid choices and paid bands across Back and rescan, repeat valid human outcomes after mistakes, and make rejected-key defaults and cancellation routes explicit.
+- **Fixed:** Preserve native slash commands, restore Ctrl+D cancellation, and give text and roster decisions numbered recommended defaults with a literal custom-entry step.
+- **Fixed:** Show paid-call bounds and remaining budget before startup checks, preliminary answer collection and chat, including chat during human pauses; preserve explicit approval of follow-up quotes above the confirmation threshold.
+- **Fixed:** Adapt retained-request repairs to visible plain input and explain the full-terminal route for unavailable judge repair.
 - Automate the independent 35-scenario review with offline binary journeys; see `docs/reports/plain-mode-r2.md` for measured coverage and limitations.
 
 ## 1.0 release trunk (unreleased on this branch)
