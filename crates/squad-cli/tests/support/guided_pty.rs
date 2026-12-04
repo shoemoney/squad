@@ -928,9 +928,9 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             drawn_followup_back(&quote),
             "the unfunded follow-up must select Back and disclose only explicit Y approval: {quote}"
         );
-        // Explicitly submit this quote to the core budget guard. Enter is the
-        // safe Back choice and must not approve an unfunded reservation.
-        repair.send(b"Y");
+        // Use the explicit lowercase approval key advertised by the drawn footer.
+        // Enter remains Back and cannot approve an unfunded reservation.
+        repair.send(b"y");
     }
     repair.wait_for("paid budget model repair", |s| {
         (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
