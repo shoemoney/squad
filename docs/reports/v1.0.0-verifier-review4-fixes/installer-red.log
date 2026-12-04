@@ -1,0 +1,145 @@
+{"case": "F1-manual-checksum", "choices_ok": true, "choices_required": true, "exit": 1, "expected_exit": 1, "pass": true, "requests": ["/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz", "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"], "state_ok": true}
+{"case": "F1-manual-download", "choices_ok": true, "choices_required": true, "exit": 22, "expected_exit": 22, "pass": true, "requests": ["/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"], "state_ok": true}
+{"case": "F9-http-cut-after-main", "choices_ok": true, "choices_required": true, "exit": 2, "expected_exit": 2, "pass": true, "requests": ["/cut/install.sh"], "state_ok": true}
+TOTAL 3 PASS 3 FAIL 0
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS preflight/ldd
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/macos-system-tar-no-xz
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+PASS N2/force-requires-cli-directory
+PASS F4/aliased-target-parent
+PASS N1/manual-success-retains-path
+PASS F7/missing-default-origin-advice
+PASS retry/token-and-temporary-environment
+FAIL retry/wrapped-token-log-zero-matches: wrapped retry token appeared in log
+
+PASS libc/glibc-only
+PASS libc/musl-only
+PASS libc/glibc-with-stray-musl-loader
+PASS libc/neither-detectable
+PASS setup-libc/glibc-only
+PASS setup-libc/musl-only
+PASS setup-libc/glibc-with-stray-musl-loader
+PASS setup-libc/neither-detectable
+FAIL libc/trusted-before-path: libc probe exceeded five-second external deadline
+FAIL libc/bin-before-path: libc probe exceeded five-second external deadline
+FAIL libc/trusted-order: trusted/fallback GNU probe was not accepted
+This looks like a musl system (for example Alpine). The Squad release is built
+for glibc and will not run here, so it was not installed.
+
+There is no verified musl build; Linux ARM64 and musl are planned for 2.0.
+A — Use a supported glibc distribution (recommended).
+B — Advanced manual source compilation is unverified; check prerequisites:
+    https://github.com/shoemoney/squad/blob/main/docs/install.md#from-source
+C — Cancel; nothing installed.
+
+PASS libc/path-fallback
+FAIL libc/timeout: libc probe exceeded five-second external deadline
+FAIL libc/banner-then-hang: libc probe exceeded five-second external deadline
+PASS libc/unknown-first-line
+PASS libc/failed-gnu
+FAIL libc/no-trusted-timer: failed/unknown/timed-out libc guessed or lacked recovery choices
+[dry run] platform:  x86_64-unknown-linux-gnu
+[dry run] release:   v99.88.77
+[dry run] download:  [REDACTED URL: re-enter locally]/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+[dry run] verify:    [REDACTED URL: re-enter locally]/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 (SHA-256, refuses to install on mismatch)
+[dry run] install:   /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-qbcttzp7/install/squad (mode 755, replaces an existing file atomically)
+[dry run] PATH:       /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-installer-unit-qbcttzp7/install is not on PATH; the line to add would be printed
+[dry run] nothing was downloaded or changed.
+
+FAIL setup-libc/trusted-before-path: libc probe exceeded five-second external deadline
+FAIL setup-libc/bin-before-path: libc probe exceeded five-second external deadline
+FAIL setup-libc/trusted-order: trusted/fallback GNU probe was not accepted
+Setup: Unsupported platform: Linux/x86_64. There is no verified setup/build route here.
+Linux ARM64 and musl builds are planned for 2.0. Intel Mac and Windows/Git Bash remain unverified.
+A — Use macOS arm64 or a supported glibc Linux x64 distribution (recommended).
+B — Advanced manual source compilation is unverified; read docs/install.md prerequisites. This setup helper cannot support this platform.
+C — Cancel; nothing installed.
+
+PASS setup-libc/path-fallback
+FAIL setup-libc/timeout: libc probe exceeded five-second external deadline
+FAIL setup-libc/banner-then-hang: libc probe exceeded five-second external deadline
+PASS setup-libc/unknown-first-line
+PASS setup-libc/failed-gnu
+FAIL setup-libc/no-trusted-timer: failed/unknown/timed-out libc guessed or lacked recovery choices
+Platform: Linux/x86_64; package manager: apt-get
+Running: apt-get update
+
+
+Offline installer contracts: 99 passed, 13 failed, 0 skipped

@@ -1,0 +1,31 @@
+{
+  "tag": "v0.9.0-beta.1",
+  "controller_sha": "9ab21150e52a61cfc6c9921d65ea383618d58024",
+  "release_tag_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "row_policy_commit": "9ab21150e52a61cfc6c9921d65ea383618d58024",
+  "rehearsal": true,
+  "publication_candidate": true,
+  "relaxations": [
+    "--rehearsal-source",
+    "controller-policy-scripts-overlay"
+  ],
+  "archive_sha256": "682e00e14efb842be96ba5952a9c6f406b5e8967573cee9295758cee936f6ee9",
+  "binary_sha256": "09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9",
+  "shipping_source_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "installed_version": "squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T14:56:44Z; target aarch64-apple-darwin)",
+  "verdict": "FAIL",
+  "exit_code": 1,
+  "counts": {
+    "PASS": 928,
+    "NOT_RUN": 715,
+    "GAP": 12,
+    "FAIL": 3
+  },
+  "nonpass_rows": 730,
+  "evidence_sha256": {
+    "summary.json": "b5557fef44d8883e23da9b4747869379c6d992b59e63d7c188e5a73221513ac1",
+    "nonpass-rows.json": "f61233277565e72d809dbdf0fb97b9d9c47f25e4a3dee90d0caaae83bb8f1ea5",
+    "packaged-cli-inventory.json": "bd560de04aefab7542390f519bf032f02892beae2eb008e6a7ea95acfaa2e3a0",
+    "acceptance-console.log": "2aee1b8827c0576ab65933a4144e9346bfcf846cff95d703aef6441f3e30edfc"
+  }
+}

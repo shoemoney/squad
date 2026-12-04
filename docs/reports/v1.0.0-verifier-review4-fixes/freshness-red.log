@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_previous_workflow_run_or_attempt_is_refused (scripts.release.test_publication_gate.PublicationGate.test_previous_workflow_run_or_attempt_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_publication_gate.py", line 49, in test_previous_workflow_run_or_attempt_is_refused
+    with self.assertRaises(RuntimeError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.038s
+
+FAILED (failures=1)

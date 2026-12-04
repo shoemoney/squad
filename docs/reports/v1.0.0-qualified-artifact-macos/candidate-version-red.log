@@ -1,0 +1,14 @@
+...F
+======================================================================
+FAIL: test_rehearsal_version_comes_from_bound_binary_receipt (scripts.release.test_homebrew_render.Renderer.test_rehearsal_version_comes_from_bound_binary_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_homebrew_render.py", line 71, in test_rehearsal_version_comes_from_bound_binary_receipt
+    self.assertIn('version "0.9.0-beta.1"',(root/'target/homebrew/squad.rb').read_text())
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'version "0.9.0-beta.1"' not found in '# LOCAL REHEARSAL ONLY: one platform; do not publish.\n# Release template: dist/homebrew/render.py fills every @...@ placeholder.\n# Rendered as an artifact only; publishing a tap requires the owner\'s decision.\nclass Squad < Formula\n  desc "Terminal chat room for multiple language models through OpenRouter"\n  homepage "https://github.com/shoemoney/squad"\n  version "1.0.0"\n  license "Apache-2.0"\n\n  on_macos do\n    on_arm do\n      url "https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz"\n      sha256 "add5746ec982c964bb502136c2e93fb9a83f78bc0f2e649d1f92887aaccba62b"\n    end\n  end\n\n  def install\n    bin.install "squad"\n    bash_completion.install "squad.bash" => "squad"\n    zsh_completion.install "_squad"\n    fish_completion.install "squad.fish"\n    man1.install "squad.1"\n  end\n\n  test do\n    assert_match version.to_s, shell_output("#{bin}/squad --version")\n    assert_match "doctor", shell_output("#{bin}/squad --help")\n  end\nend\n'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.352s
+
+FAILED (failures=1)

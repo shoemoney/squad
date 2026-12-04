@@ -34,7 +34,7 @@ sudo apt-get install -y ca-certificates curl tar xz-utils
 sudo dnf install -y ca-certificates curl tar xz
 ```
 
-The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires `ldd` from glibc; macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
+The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires system `ldd` and `timeout` (coreutils); macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
 
 ## 🚀 Installer — macOS arm64 and Linux x64
 
@@ -270,10 +270,22 @@ arguments before doing any work.
 
 ### Linux C library detection
 
-The installer and setup helper inspect `ldd --version` through PATH. A GNU/glibc
-runtime remains supported when musl compatibility tools or loader files are also
-installed. True musl systems retain the no-verified-build refusal; musl support
-is planned for 2.0. If the runtime cannot be identified, installation stops
-without guessing: check PATH and `ldd --version`, restore the system libc tools,
-or use a supported machine. The release installer still requires glibc 2.35 or
-newer and refuses an unreadable glibc version.
+The installer and setup helper prefer `/usr/bin/ldd`, then `/bin/ldd`; they use
+PATH only when neither fixed location exists. A trusted `/usr/bin/timeout` or
+`/bin/timeout` bounds the probe to two seconds, with forced termination one
+second later. Only the first bounded output line determines the result; later
+output is discarded. A failed, timed-out, missing or unrecognised probe stops
+before downloads or package installation. macOS never runs this Linux probe.
+A GNU/glibc host remains supported when unrelated musl loader files are installed.
+A normal musl banner retains the no-verified-build refusal; musl is planned for
+2.0. Compatibility-layer environments have not been verified independently.
+
+If the running C library cannot be determined:
+
+- **A — Restore the system `ldd` and coreutils `timeout`, then retry (recommended).**
+- **B — Use a supported glibc machine.**
+- **C — Cancel; keep the existing installation unchanged.**
+
+The release installer still requires glibc 2.35 or newer and refuses an unreadable
+glibc version. Test harnesses alone set `SQUAD_TEST_SYSTEM_ROOT` to virtualize the
+fixed locations; it is not needed for installation.

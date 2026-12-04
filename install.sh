@@ -8,13 +8,33 @@
 # Definitions perform no installation. The final compound command must be
 # complete, including its arguments and closing brace, before main can run.
 
+retry_has_opaque_run() (
+  # POSIX syntax: this helper also runs before the Bash guard under dash.
+  squad_scan=$1 squad_run=0
+  while [ -n "$squad_scan" ]; do
+    squad_char=${squad_scan%"${squad_scan#?}"}
+    squad_scan=${squad_scan#?}
+    case "$squad_char" in
+      [a-zA-Z0-9_-]) squad_run=$((squad_run + 1)) ;;
+      *) squad_run=0 ;;
+    esac
+    [ "$squad_run" -lt 32 ] || return 0
+  done
+  return 1
+)
+
 safe_retry_arg() {
   case "$1" in
     *ghp_*|*github_pat_*|*gho_*|*ghu_*|*ghs_*|*ghr_*|*sk-*|*[Bb][Ee][Aa][Rr][Ee][Rr]*|*eyJ*.*.*|*[Tt][Oo][Kk][Ee][Nn]=*|*[Ss][Ee][Cc][Rr][Ee][Tt]=*|*[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]=*|*[Kk][Ee][Yy]=*)
-      printf '%s' '[REDACTED: re-enter locally]' ;;
-    *://*) printf '%s' '[REDACTED URL: re-enter locally]' ;;
-    *=*) printf '%s=' "${1%%=*}"; safe_retry_arg "${1#*=}" ;;
-    *[!a-zA-Z0-9_-]*) printf '%s' "$1" ;;
+      printf '%s' '[REDACTED: re-enter locally]'; return ;;
+    *://*) printf '%s' '[REDACTED URL: re-enter locally]'; return ;;
+  esac
+  if retry_has_opaque_run "$1"; then
+    printf '%s' '[REDACTED: re-enter locally]'; return
+  fi
+  case "$1" in
+    *=*) safe_retry_arg "${1%%=*}"; printf '='; safe_retry_arg "${1#*=}" ;;
+    *[!a-zA-Z0-9_.+-]*) printf '%s' "$1" ;;
     *) if [ "${#1}" -ge 24 ]; then printf '%s' '[REDACTED: re-enter locally]'; else printf '%s' "$1"; fi ;;
   esac
 }
@@ -321,23 +341,48 @@ EOF
   exit 1
 }
 
+probe_linux_libc() (
+  # Fixed system paths win over PATH. Tests virtualize only these roots; the
+  # normal installer/setup never requires a fixture or a companion script.
+  local system_root="${SQUAD_TEST_SYSTEM_ROOT:-}" probe="" timer="" candidate
+  local first="" _discard="" probe_status
+  for candidate in "$system_root/usr/bin/ldd" "$system_root/bin/ldd"; do
+    if [ -e "$candidate" ] || [ -L "$candidate" ]; then probe=$candidate; break; fi
+  done
+  if [ -z "$probe" ]; then probe=$(command -v ldd) || return 127; fi
+  [ -x "$probe" ] || return 126
+  # Coreutils timeout is a stock Linux tool; never trust a PATH-selected timer.
+  for candidate in "$system_root/usr/bin/timeout" "$system_root/bin/timeout"; do
+    if [ -x "$candidate" ]; then timer=$candidate; break; fi
+  done
+  [ -n "$timer" ] || return 127
+  set +e
+  "$timer" -k 1 2 "$probe" --version 2>&1 | {
+    # Retain only the first bounded line. Drain (never retain) later output so
+    # a valid multi-line GNU banner keeps its real exit status instead of SIGPIPE.
+    IFS= read -r -n 513 first || :
+    if [ "${#first}" -le 512 ]; then printf '%s\n' "$first"; fi
+    while IFS= read -r -n 512 _discard; do :; done
+  }
+  probe_status=${PIPESTATUS[0]}
+  exit "$probe_status"
+)
+
 check_linux_libc() {
   local out ver="" major minor musl=0 probe_rc=0 rest version_pattern='[0-9]+\.[0-9]+'
-  # Inspect the running tool, not optional compatibility loaders on disk.
-  # PATH is deliberately honored so restricted-machine fixtures use this probe.
-  need ldd
-  out=$(ldd --version 2>&1) || probe_rc=$?
-  out=${out%%$'\n'*}
+  out=$(probe_linux_libc) || probe_rc=$?
+  # musl normally exits 1; timeout/killed/broken probes are never classified.
+  if [ "$probe_rc" -ne 0 ] && [ "$probe_rc" -ne 1 ]; then out=""; fi
   case "$out" in
-    *"GNU libc"*|*"GNU C Library"*|*GLIBC*|*glibc*)
+    ldd\ \(*"GNU libc"*|ldd\ \(*"GNU C Library"*|ldd\ \(*GLIBC*|ldd\ \(*glibc*)
       [ "$probe_rc" = 0 ] || die "Cannot determine the running C library: ldd --version failed; nothing installed.
-A — Restore the system ldd and retry (recommended).
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
 B — Use a supported glibc machine.
 C — Cancel; keep existing installations."
       ;;
     musl*|Musl*) musl=1 ;;
     *) die "Cannot determine the running C library from ldd --version; nothing installed.
-A — Restore the system ldd and retry (recommended).
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
 B — Use a supported glibc machine.
 C — Cancel; keep existing installations." ;;
   esac
@@ -361,7 +406,7 @@ EOF
   done
   if [ -z "$ver" ]; then
     die "Cannot determine the running glibc version; Squad needs glibc $MIN_GLIBC or newer. Nothing installed.
-A — Restore the system ldd and retry (recommended).
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
 B — Use a supported glibc machine.
 C — Cancel; keep existing installations."
   fi

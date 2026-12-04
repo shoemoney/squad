@@ -87,7 +87,11 @@ def install(m):
     m.write_report=report
 
 if __name__=='__main__':
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'e2e'))
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('binary');parser.add_argument('--suite-root',type=Path,default=Path(__file__).resolve().parents[2])
+    args=parser.parse_args()
+    sys.path.insert(0,str(args.suite_root/'scripts/e2e'))
+    sys.argv=[str(args.suite_root/'scripts/e2e/mcp_data.py'),args.binary]
     import mcp_data as m
     install(m)
     try:raise SystemExit(asyncio.run(m.main()))
