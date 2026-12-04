@@ -678,7 +678,7 @@ async fn native_paid_preflight_control_enter_never_starts_work() {
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\x07");
     pty.wait_for("expert start", |s| s.contains("[p]lan"));
-    pty.send(b"@all $tournament Design an offline guard test\r");
+    pty.send(b"$tournament @all Design an offline guard test\r");
     let native_review =
         |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
     pty.wait_for("complete native paid preflight", native_review);
