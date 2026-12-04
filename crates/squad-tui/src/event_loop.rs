@@ -312,6 +312,7 @@ where
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
+    let mut refreshing_question = false;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
@@ -324,6 +325,7 @@ where
                 result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
             }
             if let Some(run_id) = app.pending_question_refresh.take() {
+                refreshing_question = true;
                 let room = room.clone();
                 ack = Some(tokio::spawn(async move { (room.refresh_question(run_id).await, None) }));
             }
@@ -400,6 +402,11 @@ where
                     ack = None;
                     let (response,saved)=response?;
                     if let Some((id,saved))=saved {app.now_what.saved.insert(id,saved);}
+                    if std::mem::take(&mut refreshing_question)
+                        && matches!(&response, squad_protocol::RequestResult::Rejected { .. })
+                    {
+                        app.session.snapshot.preflights = room.state().await.preflights;
+                    }
                     app.acknowledge(response);
                 },
                 snapshot = async { match restoration.as_mut() { Some(task) => task.await, None => pending().await } } => {

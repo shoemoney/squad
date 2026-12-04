@@ -111,11 +111,17 @@ async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomErro
                 // Running the chain explicitly authorizes its plans, within the
                 // configured daily budget. Admission still enforces that budget.
                 let request = match preflight {
-                    PendingPreflight::Question(p) => Request::QuestionConfirm {
-                        request_id: EventId::new(),
-                        run_id: p.run_id,
-                        confirm: true,
-                    },
+                    PendingPreflight::Question(p) => {
+                        let amount = p.quote.upper_bound_micros;
+                        return Err(failure(
+                            ErrorCode::INVALID_COMMAND,
+                            &format!(
+                                "Question maximum: ${}.{:06}\n> Return to the terminal room to review (recommended)\n  Exit this command",
+                                amount / 1_000_000,
+                                amount % 1_000_000,
+                            ),
+                        ));
+                    }
                     PendingPreflight::Contest(p) => Request::ContestConfirm {
                         request_id: EventId::new(),
                         contest_id: p.contest_id,

@@ -367,9 +367,9 @@ pub(crate) fn question_text(p: &QuestionPreflight, pending: bool) -> String {
         p.reason,
         QuestionReviewReason::Expired | QuestionReviewReason::Changed
     ) {
-        "> [Enter/r] Get a new quote (recommended)\n  [Esc] Cancel"
+        "> [Enter/r] Get a new quote (recommended)\n  [Esc/n/q] Cancel"
     } else {
-        "> [Enter/Esc] Cancel and go back (recommended)\n  [y / Shift+Y] Approve this run"
+        "> [Enter/Esc/n/q] Cancel and go back (recommended)\n  [y / Shift+Y] Approve this run"
     };
     format!(
         "Exact maximum: ${}.{:06} · {:?}\nReview expires {}\n\n{}",

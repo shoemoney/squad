@@ -24,11 +24,21 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Confirm],
 };
+const QUESTION_REVIEW: help::HelpTopic = help::HelpTopic {
+    id: "question-review",
+    title: "Question review",
+    summary: "Review the exact maximum and choose an action below. Approval applies to this quote only. The daily limit still applies.",
+    keys: &[],
+    commands: &[],
+    tips: &[],
+    see_also: &[],
+};
 #[derive(Clone, Debug)]
 pub struct HelpState {
     /// Requested key-reference context. Use display_context() for the visible topic.
     pub context: HelpContext,
     binding_context: HelpContext,
+    question_review: bool,
     examples_enabled: bool,
     history: Vec<HelpState>,
     origin: HelpContext,
@@ -50,6 +60,7 @@ impl HelpState {
         Self {
             context,
             binding_context: context,
+            question_review: false,
             examples_enabled: true,
             history: Vec::new(),
             origin: context,
@@ -244,6 +255,7 @@ impl HelpState {
             && let Some(plan) = app.session.snapshot.preflights.first()
         {
             if let squad_protocol::PendingPreflight::Question(question) = plan {
+                help.question_review = true;
                 help.notice = Some(super::preflight::question_text(question, app.awaiting_ack));
                 return help;
             }
@@ -936,6 +948,8 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             .is_some_and(|n| n.starts_with("Stop armed:"))
     {
         &ARMED_STOP
+    } else if state.question_review && state.display_context() == HelpContext::Confirm {
+        &QUESTION_REVIEW
     } else {
         help::topic(state.display_context())
     };

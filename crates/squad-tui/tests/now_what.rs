@@ -4018,6 +4018,26 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             let over = limit < 0.5;
             let menu = app.now_what.menu.as_ref().unwrap();
             assert_eq!(menu.selected, usize::from(over));
+            assert_eq!(menu.recommended, Some(menu.selected));
+            for (width, height) in [(80, 24), (120, 36)] {
+                let area = Rect::new(0, 0, width, height);
+                let mut buffer = Buffer::empty(area);
+                menu.render(area, &mut buffer, &app.theme, false);
+                let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+                assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+                if over {
+                    assert!(
+                        buffer.content.chunks(width as usize).any(|cells| {
+                            let row: String = cells.iter().map(|cell| cell.symbol()).collect();
+                            row.contains('>')
+                                && row.contains("Back to the result")
+                                && row.contains("(recommended)")
+                        }),
+                        "{screen}"
+                    );
+                }
+            }
+
             if over {
                 assert!(
                     menu.title

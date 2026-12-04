@@ -113,6 +113,7 @@ pub struct App {
     pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
     pub(crate) pending_question_refresh: Option<EventId>,
+    pub(crate) painted_question: Option<QuestionPreflight>,
     question_answer: Option<(EventId, EventId)>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
@@ -448,6 +449,7 @@ impl App {
             pending: None,
             pending_question_refresh: None,
             question_answer: None,
+            painted_question: None,
             export_path: None,
             export_error: None,
             export_alternative: None,
@@ -980,6 +982,7 @@ impl App {
                         menu.options[0].label = "Run this step · Y approves".into();
                         menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     }
+                    menu.recompute_recommendation();
                     menu.hint = if over_limit {
                         "Enter back to result · Y approve · Esc back · F1 help"
                     } else {
@@ -2063,7 +2066,13 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if matches!(event, Event::Resize(..))
+            || matches!(&event, Event::Key(key) if bindings::matches(key, Action::Help))
+        {
+            self.painted_question = None;
+        }
         if self.help.is_none()
+            && !self.quit_confirmation
             && let Some(plan @ PendingPreflight::Question(question)) =
                 self.session.snapshot.preflights.first()
             && let Event::Key(key) = &event
@@ -2081,7 +2090,10 @@ impl App {
                 && matches!(key.code, KeyCode::Char('r') | KeyCode::Enter)
                 && key.modifiers.is_empty();
             let cancel = !refresh
-                && matches!(key.code, KeyCode::Esc | KeyCode::Enter)
+                && matches!(
+                    key.code,
+                    KeyCode::Esc | KeyCode::Enter | KeyCode::Char('n' | 'q')
+                )
                 && key.modifiers.is_empty();
             if approve
                 || cancel
@@ -2100,7 +2112,9 @@ impl App {
                         self.preflight_cancel_pending = true;
                         self.preflight_restore_pending = true;
                         self.queue(actions::preflight(plan, false));
-                    } else if approve && !stale {
+                    } else if approve && !stale && self.painted_question.as_ref() == Some(question)
+                    {
+                        self.painted_question = None;
                         self.queue(actions::preflight(plan, true));
                     }
                 }

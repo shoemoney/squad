@@ -52,13 +52,41 @@ fn question_review_requires_explicit_fresh_approval() {
         );
         let mut app =
             App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
-        app.session.snapshot.preflights.push(review);
-        app.handle(
-            Event::Key(KeyEvent::new(KeyCode::Char('Y'), KeyModifiers::SHIFT)),
-            Duration::ZERO,
-        );
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: run_id,
+            preflight: review,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        let approve = Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE));
+        app.handle(approve.clone(), Duration::ZERO);
+        assert!(app.pending.is_none(), "approval before the first frame");
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let replacement_id = EventId::new();
+        let Some(PendingPreflight::Question(mut replacement)) =
+            app.session.snapshot.preflights.first().cloned()
+        else {
+            panic!("expected the drawn question");
+        };
+        replacement.run_id = replacement_id;
+        replacement.receipt_id = "replacement".into();
+        app.acknowledge(RequestResult::PendingConfirmation {
+            request_id: replacement_id,
+            preflight: PendingPreflight::Question(replacement),
+            cursor: Cursor::new(2).unwrap(),
+        });
+        app.handle(approve.clone(), Duration::ZERO);
         assert!(
-            matches!(app.pending, Some(Request::QuestionConfirm { run_id: id, confirm: true, .. }) if id == run_id)
+            app.pending.is_none(),
+            "the earlier frame cannot authorize a replacement"
+        );
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        app.handle(approve, Duration::ZERO);
+        assert!(
+            matches!(app.pending, Some(Request::QuestionConfirm { run_id: id, confirm: true, .. }) if id == replacement_id)
         );
     }
 }

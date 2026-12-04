@@ -51,6 +51,7 @@ fn paint_theme_picker(
 }
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    app.painted_question = None;
     app.viewport_size = frame.area().as_size();
     if crate::free_quota::render(app, frame) {
         let area = frame.area();
@@ -1019,7 +1020,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
-    if let Some(plan) = app.cost_review() {
+    if let Some(plan) = app.cost_review()
+        && !matches!(plan, squad_protocol::PendingPreflight::Question(_))
+    {
         let view = PreflightView {
             plan: plan.clone(),
             pending: app.awaiting_ack,
@@ -1402,6 +1405,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     paint_theme_picker(app, area, outcome_area, frame, &theme);
+    if app.help.is_none()
+        && !app.quit_confirmation
+        && let Some(squad_protocol::PendingPreflight::Question(question)) = app.cost_review()
+    {
+        let view = PreflightView {
+            plan: squad_protocol::PendingPreflight::Question(question.clone()),
+            pending: app.awaiting_ack,
+        };
+        let rect = preflight::dialog_rect(&view, "", geometry.transcript, &theme);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, rect);
+        preflight::render_themed(&view, "", rect, frame.buffer_mut(), &theme);
+        if !app.awaiting_ack && rect.width >= 48 && rect.height >= 7 {
+            app.painted_question = Some(question.clone());
+        }
+    }
     paint_quit_confirmation(app, area, frame, &theme);
     // Help owns input and the final visual layer above every room modal.
     paint_help(app, area, frame, &theme);
