@@ -1,0 +1,19 @@
+#[path = "support/m6_room.rs"]
+mod support;
+use squad_protocol::*;
+#[tokio::test]
+async fn write_trunk_question_first_fixtures() {
+ for mode in ["debate", "grill"] {
+  let mut f = support::Fixture::with_roster(3).await;
+  f.config.budget.debate_confirm_usd=0.;
+  let room=f.open(OpenMode::OneShot).await;
+  let result=room.submit(f.request(&format!("@all ${mode} Compare designs"))).await;
+  assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+  assert_eq!(f.scalar("SELECT COUNT(*) FROM work"),3);
+  assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"),0);
+  assert!(f.fake.captured_bodies().await.is_empty());
+  room.shutdown().await.unwrap();
+  let destination=std::path::Path::new(&std::env::var("SQUAD_LEGACY_FIXTURE_DIR").unwrap()).join(format!("{mode}.db"));
+  f.db().execute("VACUUM INTO ?",[destination.to_str().unwrap()]).unwrap();
+ }
+}
