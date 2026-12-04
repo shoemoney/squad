@@ -80,6 +80,10 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     true
 }
 
+pub(crate) fn running(app: &App) -> bool {
+    app.session.provider_execution_in_flight() || (app.awaiting_ack && !app.quota_quote_pending)
+}
+
 pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     let Some(reset) = reset(app) else {
         return false;
@@ -87,7 +91,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     let area = frame.area();
     Clear.render(area, frame.buffer_mut());
     let quote = latest_quote(app).map(|(_, text)| text);
-    let running = app.contest_running() || app.reply_running() || app.awaiting_ack;
+    let running = running(app);
     let choices = if running {
         "> Enter: cancel active work; keep this room open\n[q] Cancel active work; keep this room open · Ctrl+C cancels"
     } else {

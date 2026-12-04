@@ -1,3 +1,91 @@
+# Current qualification and required follow-ups — 2026-12-04
+
+Main and release trunk remain `8db7fb8bb`, with all nine CI jobs green.
+The combined gate on `7c16464e7` is still running. Three PTY failures are
+established: two scan expectations include retired Flint (nine instead of the
+eight eligible free physical IDs), and the paid 8K chaos fixture assigned its
+malformed attack only to a now-absent entrant. The prepared correction
+`acfaa65ab` preserves the exact scan-ID assertion, all attack/replacement/save
+assertions and the original 45-second chain deadline. It moves this scenario's
+malformed attack to participating Nano, leaving every other stage unchanged.
+It also restores the inventory's stable Keep choice after its label became
+“Keep (recommended)”; failing-before/passing-after evidence is retained.
+The successor must pass a fresh exact gate and four scripts before trunk push.
+Frozen successors are published on `wip/batch-next` without triggering CI.
+
+Read-through reports are at `review/v1.0.0-readthroughs` (`0df4438af`), under
+`docs/reports/v1.0.0-readthroughs/`. Their findings have assigned owners; this
+integrator does not duplicate those fixes:
+
+| Required input | Owner / scope | Final-candidate requirement |
+|---|---|---|
+| `fix/v1.0.0-price-ceiling-all-requests` | dev2; ping/alias ceilings and quota reset | Reconcile with the already merged probe ceiling repair; qualify all request paths. |
+| `fix/v1.0.0-quota-resume-core` | dev3; six core pause/resume defects | **Required:** frozen paid bindings, ruling pause, retained answer, Crosscheck queue, question state and Debate/Grill quotes. Uses the shared Cargo lock between gates. |
+| `fix/v1.0.0-tui-blind-c-r2` | wick; C2–C6 app/help/quote findings | **C2–C4 required:** visible discard, readable paid approval and read-only review acknowledgement. Preserve this branch's queued-work exit guard; also reconcile stale result/help ownership. |
+| `fix/v1.0.0-cli-contract-reconcile` | reek; quota JSON/exit-7 docs and false-positive rows | Prove the real CLI contracts; no native-test substitution for supplied-binary evidence. |
+| `fix/v1.0.0-catalog-refresh` follow-up | hueb; hidden IDs and daily audit | The first d7 refresh is merged; qualify the follow-up separately. |
+| `fix/v1.0.0-free-prd-finalization` | dev4; failed stranger free PRD finalization | Repair the eight rejected outputs and repeat the real acceptance on the final candidate. |
+
+These are required before the final candidate, even though the coordinator
+authorizes pushing a green intermediate successor before the owners finish.
+Saved-documents, r10b, flake-hunt, blind-review F6/wording, the Mac release
+verifier and final docs remain in the next batches. Final docs merge last.
+Interactive plain and Linux ARM64/musl remain outside 1.0. Never push main,
+force-push, tag, call real providers or inspect credential files from this run.
+
+## Previous qualification history
+
+# Combined batch 19 and ready batch 20 qualification
+
+Trunk and main are `8db7fb8bb`; CI 47285468960 completed with all nine jobs green.
+Batch 19 corrected gate on `9a07f79b9` finished with one stale palette snapshot
+(count 176 to 177). All four script checks passed. The snapshot diff was read;
+only that action count changed. That head is not published because the native
+quota pause retained queued work and the old interrupt guard would cancel it.
+
+The successor combines catalog refresh `d7fd59235`, blind-review fixes
+`50a9a00e5`, quota/setup journeys `6909d6a1d`, and committed-event regressions
+for Wait/Quit. The repair distinguishes queued quota work from dispatched calls,
+keeps paid approval cancel-first, treats quote review as read-only, and preserves
+the normal unsaved-draft confirmation. No assertion or deadline is weakened.
+Its exact full gate and scripts must pass before pushing; detached user units
+keep receipts alive across T3 service restarts. No live providers, main push or tag.
+
+In-flight blind-review follow-ups, CLI contract reconciliation, Mac release
+verifier, saved-documents, r10b and flake-hunt stay for the next batch. Do not
+hold this gate for them. Final docs merge last; plain interactive and Linux
+ARM64 remain outside 1.0. Coverage gaps remain explicit until supplied-binary
+journeys prove the actual candidate.
+
+## Previous checkpoint history
+
+# Corrected batch 19 preparation
+
+Frozen batch `97b1a2184` is published only on `wip/batch-19-frozen`. Its gate log
+stopped at 07:09:52 UTC; no owned process or final exit receipt remains after
+the turn interruption. It is not a completed gate. The observed failure was the
+strict raw CLI-surface guard: three new quota key rows had not been regenerated.
+The replacement is recovered from the exact runtime oracle output, with every
+old row byte-equivalent as JSON and only the three scoped bindings added. No
+assertion or deadline changed. Master inventory now derives 834 features; the
+785-row dedicated TUI inventory retains its 17 honest supplied-binary gaps.
+
+This corrected source also includes `fix/v1.0.0-probe-price-ceiling` at
+`d347452417`, based directly on frozen batch 19. Paid/free nonstreaming probes
+now require their catalog Model, apply the shared provider-price ceiling and
+retain any stricter funded quote. Its owner passed 107 focused agents tests,
+fmt and Clippy; squad-core/workspace tests were not run there. The correcting
+full gate is the first complete check of both ping callers. No Cargo ran in
+this repair worktree while preparing the successor.
+
+Trunk remains `8db7fb8bb`, CI 47285468960. Hold trunk pushes until that run ends
+and the corrected exact standard gate plus required scripts pass. Transfer this
+commit to the dedicated gate checkout only after confirming the old gate is
+not active. Fold any further observed failures into this corrected candidate
+before starting its qualifying run. No main push, tag or live provider call.
+
+## Previous checkpoint history
+
 # Integration checkpoint — batch 19 preparation
 
 Published trunk `c1d41a628` fixed the resumed compact-menu footer. Its exact local

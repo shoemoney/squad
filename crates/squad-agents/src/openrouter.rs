@@ -752,28 +752,66 @@ impl OpenRouterClient {
         }
     }
 
-    /// Bounded structured contest probe; uses the same scheduling and transport as ping.
+    /// Bounded contest probe, priced from the same catalog rates as admission.
+    /// Requiring the model prevents a caller from accidentally omitting pricing.
     pub async fn contest_probe(
         &self,
-        model: &str,
+        model: &crate::resolver::Model,
         prompt: &str,
         max_tokens: u32,
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
-        if model.split(':').any(|v| v == "online") {
+        if model.id.split(':').any(|v| v == "online") {
             return Err(TransportError::InvalidModel);
+        }
+        let ceiling = squad_protocol::provider_price_ceiling(&model.pricing)
+            .ok_or(TransportError::InvalidConfiguration)?;
+        let mut body = json!({"model":model.id,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}],"provider":{"max_price":ceiling}});
+        self.apply_price_limits(&model.id, &mut body)?;
+        if let Some(effort) = effort {
+            body["reasoning"] = json!({"effort":effort});
         }
         let cancel = CancellationToken::new();
         let deadline = Instant::now()
             .checked_add(timeout)
             .ok_or(TransportError::Deadline)?;
         tokio::time::timeout_at(deadline, async {
-            self.wait_for_model(model, &cancel, timeout).await?;
-            let mut body = json!({"model":model,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
-            if let Some(effort) = effort { body["reasoning"] = json!({"effort":effort}); }
-            self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model)).await
-        }).await.unwrap_or(Err(TransportError::Deadline))
+            self.wait_for_model(&model.id, &cancel, timeout).await?;
+            self.json_model_call(
+                self.http.post(self.endpoint.clone()).json(&body),
+                Some(&model.id),
+            )
+            .await
+        })
+        .await
+        .unwrap_or(Err(TransportError::Deadline))
+    }
+
+    /// Apply the bound quote to either request shape, preserving stricter limits.
+    fn apply_price_limits(&self, model: &str, body: &mut Value) -> Result<(), TransportError> {
+        if let Some(limits) = &self.price_limits {
+            let limit = limits
+                .get(model)
+                .ok_or(TransportError::InvalidConfiguration)?;
+            if let Some(current) = body.pointer_mut("/provider/max_price") {
+                for field in ["prompt", "completion", "request"] {
+                    let bound = limit[field]
+                        .as_f64()
+                        .filter(|n| n.is_finite() && *n >= 0.0)
+                        .ok_or(TransportError::InvalidConfiguration)?;
+                    let existing = current[field]
+                        .as_f64()
+                        .ok_or(TransportError::InvalidConfiguration)?;
+                    if bound < existing {
+                        current[field] = limit[field].clone();
+                    }
+                }
+            } else {
+                body["provider"]["max_price"] = limit.clone();
+            }
+        }
+        Ok(())
     }
 
     /// Reconcile a known provider generation without exposing credentials.
@@ -876,11 +914,8 @@ impl OpenRouterClient {
                 Ok(body) => body,
                 Err(error) => { yield StreamEvent::AttemptFailed { attempt: 0, error }; return; }
             };
-            if let Some(limits) = &this.price_limits {
-                let Some(limit) = limits.get(&request.model) else {
-                    yield StreamEvent::AttemptFailed { attempt: 0, error: TransportError::InvalidConfiguration }; return;
-                };
-                body["provider"]["max_price"] = limit.clone();
+            if let Err(error) = this.apply_price_limits(&request.model, &mut body) {
+                yield StreamEvent::AttemptFailed { attempt: 0, error }; return;
             }
             let (attempts, class) = match request.policy {
                 ExecutionPolicy::OrdinaryReply => (limits::REPLY_ATTEMPTS, DeadlineClass::Ordinary),
@@ -1450,7 +1485,20 @@ mod tests {
         );
         assert_eq!(
             client
-                .contest_probe("fixture/model", "test", 16, None, Duration::MAX)
+                .contest_probe(
+                    &crate::resolver::Model {
+                        id: "fixture/model".into(),
+                        context_length: 1024,
+                        output_limit: 128,
+                        supported_parameters: vec![],
+                        reasoning_efforts: vec![],
+                        pricing: json!({"prompt":"0","completion":"0"}),
+                    },
+                    "test",
+                    16,
+                    None,
+                    Duration::MAX
+                )
                 .await,
             Err(TransportError::Deadline)
         );

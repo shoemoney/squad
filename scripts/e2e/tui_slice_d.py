@@ -1073,6 +1073,11 @@ def register(add):
         add('pause-bass_ackwards_prd-'+choice,lambda r,c=choice:prd_review_variant(r,c),scenario='human-steps')
     for mode in ('probe','negotiate'):
         add('small-roster-'+mode,lambda r,m=mode:small_roster_recovery(r,m),scenario='wizard-paid')
+    from tui_quota_setup import quota_lifecycle, destination, unavailable
+    add('quota-lifecycle',quota_lifecycle,scenario='quota-reset')
+    add('quota-cap-refusal',lambda r:quota_lifecycle(r,cap_refusal=True),scenario='quota-reset')
+    add('setup-destination',destination,scenario='wizard-free',setup=True)
+    add('setup-unavailable',unavailable,scenario='wizard-free-account-quota',setup=True)
     add('stop-confirmation',stop_confirmation,scenario='stream-barrier')
     add('composer-mouse',composer_mouse,fast=True)
     add('overlay-quits',overlay_quits,fast=True)
