@@ -6,13 +6,19 @@ use tokio_util::sync::CancellationToken;
 
 pub type ExecutionFuture<'a> = Pin<Box<dyn Future<Output = Result<(), ReaderError>> + Send + 'a>>;
 pub trait WorkExecutor: Send + Sync {
-    /// The supplied grant has durably started its first provider-call attempt.
+    /// Normally the supplied grant has started its provider-call attempt.
+    /// Executors opting into admission after rendering must start it before sending.
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,
         grant: ExecutionGrant,
         cancel: CancellationToken,
     ) -> ExecutionFuture<'a>;
+    /// Defer unsized admission until the final request has been rendered.
+    /// The executor must submit its exact input bound before provider execution.
+    fn admission_after_render(&self, _grant: &ExecutionGrant) -> bool {
+        false
+    }
     /// Estimated prompt tokens of the request this grant would send, using the
     /// same estimator as the context-fit check. `None` makes dispatch reserve the
     /// worst case the context window admits.
@@ -99,8 +105,15 @@ struct PresenceObserver {
     /// one immediately before it reaches the provider, so an attempt absent here
     /// never made a provider call.
     accounted: std::sync::Mutex<BTreeSet<(WorkId, u32)>>,
+    started: std::sync::Mutex<BTreeSet<(WorkId, u32)>>,
 }
 impl PresenceObserver {
+    fn started_attempt(&self, id: WorkId, attempt: u32) -> bool {
+        self.started
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(&(id, attempt))
+    }
     fn reached_provider(&self, id: WorkId, attempt: u32) -> bool {
         self.accounted
             .lock()
@@ -124,7 +137,16 @@ impl ExecutorSubmit for PresenceObserver {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .insert((record.work_id, record.attempt));
         }
-        self.inner.submit(request)
+        Box::pin(async move {
+            let result = self.inner.submit(request).await;
+            if let RequestResult::Internal(InternalResult::Started(grant)) = &result {
+                self.started
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .insert((grant.work.work_id, grant.work.attempt));
+            }
+            result
+        })
     }
 }
 pub async fn run(
@@ -136,6 +158,7 @@ pub async fn run(
         inner: context.submit.clone(),
         status: status.clone(),
         accounted: std::sync::Mutex::new(BTreeSet::new()),
+        started: std::sync::Mutex::new(BTreeSet::new()),
     });
     context.submit = observer.clone();
     let mut completed = BTreeSet::new();
@@ -195,18 +218,18 @@ pub async fn run(
                 }
             };
             let input_tokens = executor.estimate_input(&context, &grant).await;
-            let grant = match start_attempt_sized(
-                &context,
-                &grant,
-                grant.work.attempt,
-                input_tokens,
-            )
-            .await
-            {
-                Ok(grant) => grant,
-                Err(_) => {
-                    tokio::select! { _ = context.cancel.cancelled() => {}, _ = heartbeat.tick() => {} }
-                    continue;
+            let grant = if input_tokens.is_none() && executor.admission_after_render(&grant) {
+                // Native requests render their immutable first/repair material
+                // inside execute. Admission follows that rendering, before send.
+                grant
+            } else {
+                match start_attempt_sized(&context, &grant, grant.work.attempt, input_tokens).await
+                {
+                    Ok(grant) => grant,
+                    Err(_) => {
+                        tokio::select! { _ = context.cancel.cancelled() => {}, _ = heartbeat.tick() => {} }
+                        continue;
+                    }
                 }
             };
             let active_depth = records
@@ -278,7 +301,8 @@ pub async fn run(
             // an unknown call. When the executor stopped before any provider call
             // (validation, history, rendering, a stop), nothing will ever settle
             // that attempt, so fail the work and release the hold at zero cost.
-            if !observer.reached_provider(id, grant.work.attempt)
+            if observer.started_attempt(id, grant.work.attempt)
+                && !observer.reached_provider(id, grant.work.attempt)
                 && !matches!(result, Err(ReaderError::StoreUnavailable { .. }))
             {
                 if result.is_err()

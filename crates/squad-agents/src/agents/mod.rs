@@ -106,18 +106,6 @@ pub async fn stream_attempt(
     cancel: CancellationToken,
     forward_deltas: bool,
 ) -> Result<StreamOutput, ExecutionError> {
-    let priced_client;
-    let client = if let Some(ceiling) = &grant.price_ceiling {
-        priced_client = client
-            .clone()
-            .with_price_limits(std::collections::BTreeMap::from([(
-                grant.binding.model.to_string(),
-                ceiling.clone(),
-            )]));
-        &priced_client
-    } else {
-        client
-    };
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
         WorkKind::TuneFreeze => DeadlineClass::FinalJudge,
@@ -239,6 +227,33 @@ pub async fn stream_attempt(
         ReasoningEffort::Low
     } else {
         grant.binding.effort
+    };
+    // Native renderers know the immutable first/repair prompt only here.
+    // Admit that completed request before creating any provider accounting.
+    let rendered_grant;
+    let grant = if grant.work.kind.new_mode_kind().is_some() && grant.price_ceiling.is_none() {
+        rendered_grant = crate::worker::start_attempt_sized(
+            context,
+            grant,
+            grant.work.attempt,
+            Some(crate::context::estimate(&request.messages)),
+        )
+        .await?;
+        &rendered_grant
+    } else {
+        grant
+    };
+    let priced_client;
+    let client = if let Some(ceiling) = &grant.price_ceiling {
+        priced_client = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                grant.binding.model.to_string(),
+                ceiling.clone(),
+            )]));
+        &priced_client
+    } else {
+        client
     };
     // The Started grant may carry a smaller output allowance funded from the
     // actual immutable prompt. Saved native material and profile defaults must

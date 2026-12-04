@@ -592,3 +592,78 @@ async fn capped_fixed_round_judge_refuses_without_breaking_its_sql_ceiling() {
         })
         .unwrap();
 }
+
+#[path = "support/mode_starts.rs"]
+mod native_mode_starts;
+
+#[tokio::test]
+async fn native_forge_unsized_start_uses_its_frozen_prompt_bound_at_unchanged_or_lower_prices() {
+    for lower_price in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, mut router) = native_mode_starts::room(dir.path());
+        store.call(|db| {
+            db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}'", [])?;
+            Ok(())
+        }).unwrap();
+        assert!(matches!(
+            native_mode_starts::start(&mut router, "@all $forge Write a short launch post")
+                .unwrap(),
+            RequestResult::Accepted { .. }
+        ));
+        squad_core::orchestrator::forge::drive(&mut router).unwrap();
+        let work_id: WorkId = store
+            .call(|db| {
+                Ok(db.query_row(
+                    "SELECT work_id FROM work WHERE kind='forge.draft' AND target='alice'",
+                    [],
+                    |r| r.get::<_, String>(0),
+                )?)
+            })
+            .unwrap()
+            .parse()
+            .unwrap();
+        if lower_price {
+            store.call(|db| {
+                db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.0000005\",\"completion\":\"0.000001\"}'", [])?;
+                Ok(())
+            }).unwrap();
+        }
+        let bus = squad_core::bus::InProcessBus::start(router).unwrap();
+        let submit = bus.executor_submit(ExecutorKey::Member(nick("alice")));
+        let RequestResult::Internal(InternalResult::Claimed(grant)) =
+            submit.submit(ExecutorRequest::Claim { work_id }).await
+        else {
+            panic!("claim real prepared Forge draft");
+        };
+        assert_eq!(grant.work.kind, WorkKind::ForgeDraft);
+        let result = submit
+            .submit(ExecutorRequest::StartAttempt {
+                work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                input_tokens: None,
+            })
+            .await;
+        assert!(
+            matches!(result, RequestResult::Internal(InternalResult::Started(_))),
+            "unchanged/lower native call must fit its quoted share, lower_price={lower_price}: {result:?}"
+        );
+        store
+            .call(move |db| {
+                let held: i64 = db.query_row(
+                    "SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1",
+                    [work_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert!(held > 0, "native call retains a funded paid hold");
+                let attempts: i64 = db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(attempts, 1);
+                Ok(())
+            })
+            .unwrap();
+    }
+}

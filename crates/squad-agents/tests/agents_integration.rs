@@ -1808,3 +1808,200 @@ async fn abandon_before_dispatch_reports_explicit_zero_cost() {
         "a known unstarted call carries positive zero-cost evidence"
     );
 }
+
+fn captured_input_bound(body: &serde_json::Value) -> u64 {
+    let messages = body["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| ChatMessage {
+            role: m["role"].as_str().unwrap().into(),
+            name: m["name"].as_str().map(str::to_owned),
+            content: m["content"].as_str().unwrap().into(),
+        })
+        .collect::<Vec<_>>();
+    estimate(&messages)
+}
+
+struct DeferredNativeExecutor(Arc<Fixture>);
+impl WorkExecutor for DeferredNativeExecutor {
+    fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
+        grant.work.kind.new_mode_kind().is_some()
+    }
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> worker::ExecutionFuture<'a> {
+        Box::pin(async move {
+            worker::start_attempt_sized(context, &grant, grant.work.attempt, Some(1234)).await?;
+            *self.0.status.lock().unwrap() = WorkStatus::Completed;
+            context.cancel.cancel();
+            Ok(())
+        })
+    }
+}
+
+#[tokio::test]
+async fn native_worker_admits_only_after_rendering_the_exact_input() {
+    let f = Fixture::new("alice", "native input");
+    {
+        let mut grant = f.grant.lock().unwrap();
+        let contest = ContestId::new();
+        let step = StepId::new();
+        let mut value = serde_json::to_value(&grant.work).unwrap();
+        value["kind"] = serde_json::json!("forge.draft");
+        value["contestId"] = serde_json::json!(contest);
+        value["stepId"] = serde_json::json!(step);
+        value["contextId"] = serde_json::json!(format!("contest:{contest}:{step}:alice"));
+        value["inReplyToMessageId"] = serde_json::Value::Null;
+        value["promptRef"] = serde_json::json!({"templateId":"forge.draft","packVersion":"fixture","templateHash":"fixture"});
+        grant.work = serde_json::from_value(value).unwrap();
+        grant.work.validate().unwrap();
+    }
+    // Claim has already moved real durable work to Running, before admission.
+    *f.status.lock().unwrap() = WorkStatus::Running;
+    let (context, _tx) = f.context();
+    worker::spawn(context, Arc::new(DeferredNativeExecutor(f.clone())))
+        .await
+        .unwrap()
+        .unwrap();
+    let admissions = f
+        .requests
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::StartAttempt { input_tokens, .. } => Some(*input_tokens),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        admissions,
+        vec![Some(1234)],
+        "native work must never fund a preliminary unsized attempt"
+    );
+}
+
+#[tokio::test]
+async fn native_stream_admits_final_initial_and_repair_prompts_before_accounting() {
+    for attempt in [1, 2] {
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![fake::streaming("native answer", "stop")])
+            .await;
+        let f = Fixture::new("alice", "native input");
+        let (ctx, _tx) = f.context();
+        let mut grant = f.grant.lock().unwrap().clone();
+        grant.work.kind = WorkKind::ForgeDraft;
+        grant.work.attempt = attempt;
+        *f.grant.lock().unwrap() = grant.clone();
+        let mut request = executor(&server).request.clone();
+        request.messages = vec![ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: "Final native mode instruction and schema.".into(),
+        }];
+        if attempt == 2 {
+            request.messages.push(ChatMessage {
+                role: "assistant".into(),
+                name: None,
+                content: "Rejected prior native answer ".repeat(500),
+            });
+            request.messages.push(ChatMessage {
+                role: "user".into(),
+                name: Some("squad".into()),
+                content: "Repair the whole answer and satisfy every schema field.".into(),
+            });
+        }
+        let final_bound = estimate(&request.messages);
+        squad_agents::agents::stream_attempt(
+            &ctx,
+            &grant,
+            &executor(&server).client,
+            request,
+            CancellationToken::new(),
+            false,
+        )
+        .await
+        .unwrap();
+        let bodies = server.captured_bodies().await;
+        assert_eq!(bodies.len(), 1);
+        assert_eq!(captured_input_bound(&bodies[0]), final_bound);
+        let requests = f.requests.lock().unwrap();
+        let accounting_requests = requests
+            .iter()
+            .filter(|r| {
+                matches!(
+                    r,
+                    ExecutorRequest::StartAttempt { .. } | ExecutorRequest::Account { .. }
+                )
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            matches!(accounting_requests.first(), Some(ExecutorRequest::StartAttempt { attempt: admitted_attempt, input_tokens: Some(bound), .. }) if *admitted_attempt == attempt && *bound == final_bound),
+            "attempt {attempt} must admit the whole rendered prompt before accounting: {requests:?}"
+        );
+        assert!(matches!(
+            accounting_requests.get(1),
+            Some(ExecutorRequest::Account { .. })
+        ));
+    }
+}
+
+struct DeferredFailureExecutor {
+    start: bool,
+}
+impl WorkExecutor for DeferredFailureExecutor {
+    fn admission_after_render(&self, _: &ExecutionGrant) -> bool {
+        true
+    }
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> worker::ExecutionFuture<'a> {
+        Box::pin(async move {
+            if self.start {
+                worker::start_attempt_sized(context, &grant, grant.work.attempt, Some(1234))
+                    .await?;
+            }
+            context.cancel.cancel();
+            Err(ReaderError::NotRunnable)
+        })
+    }
+}
+
+#[tokio::test]
+async fn deferred_worker_abandons_only_an_attempt_that_really_started() {
+    for start in [false, true] {
+        let f = Fixture::new("alice", "deferred renderer failure");
+        *f.status.lock().unwrap() = WorkStatus::Running;
+        let (ctx, _tx) = f.context();
+        worker::spawn(ctx, Arc::new(DeferredFailureExecutor { start }))
+            .await
+            .unwrap()
+            .unwrap();
+        let requests = f.requests.lock().unwrap();
+        let accounts = requests
+            .iter()
+            .filter_map(|r| match r {
+                ExecutorRequest::Account { record, .. } => Some(record),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            accounts.len(),
+            usize::from(start),
+            "no hold exists until deferred admission succeeds"
+        );
+        if start {
+            assert_eq!(
+                accounts[0].usage.as_ref().and_then(|usage| usage.cost_usd),
+                Some(0.0)
+            );
+        }
+    }
+}

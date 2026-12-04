@@ -224,3 +224,27 @@ fn legacy_free_plan_class_survives_refresh_before_later_allocation() {
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+#[test]
+fn fixed_share_uses_its_frozen_prompt_bound_when_not_yet_rendered() {
+    for rate in ["0.000001", "0.0000005"] {
+        let store = Store::open(":memory:").unwrap();
+        let event = support::event(&store);
+        let mut grant = grant(event.base.id);
+        store.call(move |db| {
+            let tx=db.transaction()?;
+            tx.execute("INSERT INTO catalog VALUES ('test/price',128000,4096,?,'[]',?)",params![json!({"prompt":rate,"completion":rate}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+            squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+            let contest=ContestId::new();let plan=PlanId::new();grant.work.contest_id=Some(contest);
+            let kind=serde_json::to_value(&grant.work.kind)?;
+            tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'probe',1,1,'{}',0,?)",params![contest.to_string(),json!({"settings":{"stepInputBounds":{kind.as_str().unwrap():1000}}}).to_string()])?;
+            tx.execute("UPDATE work SET attempt=1,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',1100) WHERE work_id=?",params![contest.to_string(),plan.to_string(),grant.work.work_id.to_string()])?;
+            let pool=format!("plan:{plan}");a::reserve(&tx,&pool,None,"2026-12-04",1100,1000000)?;
+            tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+            a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",None,1000000)
+                .expect("unchanged or cheaper native bounded prompt must fit its approved share");
+            assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,1);
+            tx.commit()?;Ok(())
+        }).unwrap();
+    }
+}

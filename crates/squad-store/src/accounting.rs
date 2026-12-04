@@ -474,10 +474,9 @@ pub fn start_priced(
         let fallback_remaining = fallback_remaining(db, grant)?;
         let bounded_input = match input_tokens {
             Some(tokens) => Some(tokens),
-            None if fallback_remaining.is_some() && grant.work.attempt == 1 => {
-                frozen_input_bound(db, &grant.work)?
-            }
-            None => None,
+            // Native adapters render only after the initial start. Their saved
+            // structure bound describes that prompt; the full context does not.
+            None => frozen_input_bound(db, &grant.work)?,
         };
         if !started
             && meta.get("planId").is_none()
@@ -493,7 +492,7 @@ pub fn start_priced(
                 "This fallback would exceed the step's previewed maximum. Choose cheaper models, raise today's limit and retry the step, or go back.",
             ));
         }
-        start_inner(db, grant, now, day, max, input_tokens)
+        start_inner(db, grant, now, day, max, bounded_input)
     })();
     if result.is_err() {
         db.execute_batch("ROLLBACK TO priced_start")?;
