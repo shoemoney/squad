@@ -907,51 +907,129 @@ async fn confirmation_rechecks_daily_cap_after_restart() {
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
-async fn expired_attempts_retry_then_record_timeout_without_late_acceptance() {
+async fn expired_started_question_keeps_unknown_cost_without_retry_or_late_acceptance() {
     let f = Fixture::scenario(3, Scenario::SlowQuestion).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill $GRILL_ROUNDS=1").await;
-    for attempt in 1..=2 {
-        // A claimed attempt is not in flight until its provider start is
-        // durable: recovery refunds an unstarted attempt instead of recording
-        // a timeout. Expire only the started attempt, in one statement, so the
-        // row cannot change between the check and the backdating.
-        f.wait(|| {
-            let mut db = f.db();
-            let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
-            let now = chrono::Utc::now();
-            let changed = tx.execute(
-                "UPDATE work SET execution_deadline=?1 WHERE kind='grill.question' AND target='member1' AND status='running' AND attempt=?2 AND provider_may_have_started=1",
-                rusqlite::params![(now - chrono::Duration::milliseconds(1)).to_rfc3339(), attempt],
-            ).unwrap();
-            if changed == 1 {
-                // Force the generic scanner to win before the owning driver.
-                squad_store::leases::recover(&tx, false, now).unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "grill_workflows::question accepted before deadline control",
+        async {
+            loop {
+                if f.fake.captured_bodies().await.iter().any(|body| {
+                    body["model"] == "fixture/member1"
+                        && body["messages"].to_string().contains("Return exactly PASS")
+                }) {
+                    break;
+                }
+                tokio::task::yield_now().await;
             }
-            tx.commit().unwrap();
-            changed == 1
+        },
+    )
+    .await
+    .unwrap();
+    let unknown:String=f.db().query_row("SELECT work_id FROM work WHERE kind='grill.question' AND target='member1' ORDER BY rowid DESC LIMIT 1",[],|row|row.get(0)).unwrap();
+    // Preserve the original deadline-expiry control. Only the started first
+    // attempt is expired; an unknown provider result cannot fund attempt two.
+    f.wait(|| {
+        let mut db=f.db();
+        let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+        let now=chrono::Utc::now();
+        let changed=tx.execute("UPDATE work SET execution_deadline=?1 WHERE work_id=?2 AND status='running' AND attempt=1 AND provider_may_have_started=1",rusqlite::params![(now-chrono::Duration::milliseconds(1)).to_rfc3339(),&unknown]).unwrap();
+        if changed==1 {squad_store::leases::recover(&tx,false,now).unwrap();}
+        tx.commit().unwrap();
+        changed==1
+    }).await;
+    f.wait(||f.db().query_row("SELECT status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1 FROM work WHERE work_id=?",[&unknown],|row|row.get::<_,bool>(0)).unwrap()).await;
+    let before = f.fake.captured_bodies().await;
+    assert_eq!(
+        before
+            .iter()
+            .filter(|body| body["model"] == "fixture/member1"
+                && body["messages"].to_string().contains("Return exactly PASS"))
+            .count(),
+        1
+    );
+    let error: String = f
+        .db()
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&unknown],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+    assert_eq!(
+        error.code,
+        ErrorCode::PROVIDER_TIMEOUT,
+        "deadline cause stays distinct from the unknown result"
+    );
+    let recovery = error
+        .recovery
+        .expect("unknown timeout exposes labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|option| option.action == RecoveryAction::Cancel)
+    );
+    assert_eq!(calls(&f, "grill.question"), 1);
+    assert_eq!(f.count("grill.question"), 0);
+    assert_eq!(f.count("grill.complete"), 0);
+    assert_eq!(f.count("grill.plan"), 1);
+    let held:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
+    assert!(held > 0, "no saved result cannot mean a known zero charge");
+    f.assert_ledger();
+    let stopped = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
         })
         .await;
-    }
-    f.wait(|| terminal(&f)).await;
-    assert_eq!(calls(&f, "grill.question"), 3);
-    assert_eq!(f.count("grill.question"), 0);
-    assert_eq!(f.count("grill.pass"), 2);
-    let timed_out:i64=f.db().query_row("SELECT COUNT(*) FROM events WHERE kind='grill.pass' AND json_extract(payload,'$.reason')='timeout'",[],|r|r.get(0)).unwrap();
-    assert_eq!(timed_out, 1);
-    assert_eq!(status(&f), "COMPLETE");
+    assert!(
+        matches!(stopped, RequestResult::Accepted { .. }),
+        "{stopped:?}"
+    );
+    assert_eq!(status(&f), "STOPPED");
     assert_eq!(
         f.db()
             .query_row(
-                "SELECT json_extract(state_json,'$.terminalReason') FROM contests",
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
                 [],
-                |r| r.get::<_, String>(0)
+                |row| row.get::<_, i64>(0)
             )
             .unwrap(),
-        "grillers_exhausted"
+        0
     );
-    no_reservation(&f);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT attempt FROM work WHERE work_id=?",
+                [&unknown],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held);
+    assert_eq!(
+        f.fake.captured_bodies().await,
+        before,
+        "explicit Stop cannot cause a retry or accept the delayed result"
+    );
+    assert_eq!(f.count("grill.complete"), 0);
+    f.assert_ledger();
     room.shutdown().await.unwrap();
 }
 

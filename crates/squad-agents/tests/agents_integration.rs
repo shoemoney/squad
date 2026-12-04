@@ -209,54 +209,93 @@ fn accounting_rejects_invalid_costs_without_fabricating_zero() {
 }
 
 #[tokio::test]
-async fn ordinary_retry_has_two_durable_attempts_and_replaces_partial_output() {
+async fn ordinary_lost_partial_keeps_one_attempt_and_known_billing_is_not_an_answer() {
     let server = fake::FakeOpenRouter::start().await;
-    server
-        .completions(vec![
-            fake::raw_sse(format!("data: {}\n\n", serde_json::json!({"id":"gen-first", "model":fake::MODEL, "choices":[{"index":0,"delta":{"content":"PARTIAL_OLD"}}]}))),
-            fake::streaming("recovered", "stop"),
-        ])
-        .await;
+    server.completions(vec![
+        fake::raw_sse(format!("data: {}\n\n", serde_json::json!({"id":"gen-first", "model":fake::MODEL, "choices":[{"index":0,"delta":{"content":"PARTIAL_OLD"}}]}))),
+        fake::streaming("MUST_NOT_BUY_RECOVERED_ANSWER", "stop"),
+    ]).await;
+    server.generation("gen-first",serde_json::json!({"tokens_prompt":11,"tokens_completion":1,"total_cost":0.000045,"model":fake::MODEL})).await;
     let f = Fixture::new("alice", "current");
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    wait_completed(&f).await;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_integration.rs::ordinary_lost_partial_keeps_one_attempt",
+        async {
+            loop {
+                if f.requests.lock().unwrap().iter().any(
+                    |r| matches!(r,ExecutorRequest::Presence(p) if p.status==PresenceStatus::Error),
+                ) {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        },
+    )
+    .await
+    .unwrap();
     cancel.cancel();
     task.await.unwrap().unwrap();
     let requests = f.requests.lock().unwrap().clone();
     let starts: Vec<_> = requests
         .iter()
-        .filter_map(|r| {
-            if let ExecutorRequest::StartAttempt { attempt, .. } = r {
-                Some(*attempt)
-            } else {
-                None
-            }
+        .filter_map(|r| match r {
+            ExecutorRequest::StartAttempt { attempt, .. } => Some(*attempt),
+            _ => None,
         })
         .collect();
-    assert_eq!(starts, vec![1, 2]);
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Delta { delta, .. } if delta.generation.attempt == 1 && delta.text == "PARTIAL_OLD")));
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, output: EnvelopePayload::AgentReply(reply), .. } if reply.content == "recovered")));
-
-    let attempts: std::collections::BTreeSet<_> = requests
-        .iter()
-        .filter_map(|r| {
-            if let ExecutorRequest::Account { record, .. } = r {
-                Some(record.attempt)
-            } else {
-                None
-            }
-        })
-        .collect();
-    assert_eq!(attempts, std::collections::BTreeSet::from([1, 2]));
-    assert!(
-        requests
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, .. }))
+    assert_eq!(
+        starts,
+        vec![1],
+        "lost partial output cannot authorize a second provider attempt"
     );
-    drop(requests);
-    assert_eq!(server.captured_bodies().await.len(), 2);
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Delta { delta, .. } if delta.generation.attempt == 1 && delta.text == "PARTIAL_OLD")));
+    assert!(
+        !requests
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::Result { .. })),
+        "a generation receipt settles billing, not the unsaved answer"
+    );
+    let accounts: Vec<_> = requests
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .collect();
+    assert!(!accounts.is_empty());
+    assert!(accounts.iter().all(|record| record.attempt == 1));
+    let terminal = accounts
+        .iter()
+        .rev()
+        .find(|record| record.outcome == UsageOutcome::Failed)
+        .expect("lost stream has terminal accounting evidence");
+    assert_eq!(terminal.provider_request_id.as_deref(), Some("gen-first"));
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknown"),
+        Some(&serde_json::json!(true))
+    );
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknownCode"),
+        Some(&serde_json::json!("PROVIDER_NETWORK_ERROR"))
+    );
+    assert!(
+        terminal
+            .provider_metadata
+            .get("resultUnknownCause")
+            .and_then(|value| value.as_str())
+            .is_some_and(|cause| !cause.is_empty())
+    );
+    assert!(terminal.provider_metadata.get("providerResult").is_none());
+    assert!(terminal.provider_metadata.get("knownUnsent").is_none());
+    assert_eq!(
+        terminal.usage.as_ref().and_then(|usage| usage.cost_usd),
+        Some(0.000045),
+        "known cost does not recover the lost result"
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
 }
 #[tokio::test]
 async fn cancellation_interrupts_active_http_and_retains_unknown_charge() {
@@ -856,12 +895,40 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
         .await
         .unwrap();
         cancel.cancel();
-        let result = task.await.unwrap();
+        // A domain refusal is work-local even after HTTP dispatch. A real
+        // StoreUnavailable is covered separately and remains worker-fatal.
+        task.await.unwrap().unwrap();
+        let requests = f.requests.lock().unwrap().clone();
         if explicit {
-            assert!(result.is_err());
-        } else {
-            result.unwrap();
+            let failure = requests
+                .iter()
+                .find_map(|request| match request {
+                    ExecutorRequest::Failed { error, .. } => Some(error),
+                    _ => None,
+                })
+                .expect("original domain rejection must be committed locally");
+            assert_eq!(failure.code, ErrorCode::INTERNAL_ERROR);
+            assert_eq!(failure.text.as_str(), "fixture accounting failed");
+            assert!(
+                failure.retryable,
+                "the original refusal fields must survive"
+            );
+            assert!(failure.provider_status.is_none());
+            assert!(failure.provider_message.is_none());
+            assert!(failure.recovery.is_none());
+            assert_eq!(failure.work_id, Some(f.grant.lock().unwrap().work.work_id));
+            assert_eq!(
+                failure.related_event_id,
+                Some(f.grant.lock().unwrap().work.trigger_event_id)
+            );
         }
+        assert!(
+            !requests
+                .iter()
+                .any(|request| matches!(request, ExecutorRequest::Result { .. })),
+            "rejected accounting cannot fabricate an accepted provider answer"
+        );
+        assert!(requests.iter().any(|request|matches!(request,ExecutorRequest::Account{record,..} if record.provider_request_id.is_some())));
         assert_eq!(server.captured_bodies().await.len(), 1);
         assert!(
             !f.requests
@@ -1278,12 +1345,12 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
 }
 
 #[tokio::test]
-async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
+async fn first_output_timeout_warns_then_keeps_the_started_result_unknown_without_retry() {
     let server = fake::FakeOpenRouter::start().await;
     server
         .completions(vec![
             fake::delayed(Duration::from_secs(240)),
-            fake::streaming("recovered", "stop"),
+            fake::streaming("MUST_NOT_BUY_RECOVERED_ANSWER", "stop"),
         ])
         .await;
     let fixture = Fixture::new("openai", "a long question");
@@ -1302,7 +1369,7 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     tokio::time::advance(Duration::from_secs(90)).await;
     let warning_limit = std::time::Instant::now() + Duration::from_secs(5);
     loop {
-        let warning = fixture.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits:true,text,.. } if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
+        let warning=fixture.requests.lock().unwrap().iter().any(|r|matches!(r,ExecutorRequest::ProviderStatus{limits:true,text,..} if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
         if warning {
             break;
         }
@@ -1314,50 +1381,78 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     }
     assert!(
         !task.is_finished(),
-        "warning must not shorten the enforced timeout"
+        "the 90s warning must not shorten the 180s enforced limit"
     );
-    tokio::time::advance(Duration::from_secs(91)).await;
-    let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
-    loop {
-        let has_notice = fixture
-            .requests
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, .. }));
-        if has_notice {
-            break;
-        }
-        assert!(
-            std::time::Instant::now() < wall_limit,
-            "retry notice missing"
-        );
-        tokio::task::yield_now().await;
-    }
+    tokio::time::advance(Duration::from_secs(89)).await;
+    assert!(
+        !task.is_finished(),
+        "a paid call must retain the admitted first-output allowance until 180s"
+    );
     tokio::time::advance(Duration::from_secs(2)).await;
+    let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
     while !task.is_finished() {
         assert!(
             std::time::Instant::now() < wall_limit,
-            "retry did not complete"
+            "enforced first-output timeout did not settle"
         );
         tokio::task::yield_now().await;
     }
-    task.await.unwrap().unwrap();
-    let requests = fixture.requests.lock().unwrap().clone();
-    let notice = requests.iter().position(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, text, .. } if text.as_str() == "openai produced no output for 3 minutes; trying once more.")).unwrap();
-    let retry = requests
-        .iter()
-        .position(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
-        .unwrap();
-    assert!(notice < retry);
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 1 && record.outcome == UsageOutcome::Failed)));
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 2 && record.outcome == UsageOutcome::Completed)));
+    let result = task.await.unwrap();
     assert!(
-        requests
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, .. }))
+        matches!(result, Err(ReaderError::NotRunnable)),
+        "a transmitted timeout remains unknown, not another call"
     );
-    assert_eq!(server.captured_bodies().await.len(), 2);
+    let requests = fixture.requests.lock().unwrap().clone();
+    assert!(
+        !requests.iter().any(|r| matches!(
+            r,
+            ExecutorRequest::StartAttempt { attempt: 2, .. } | ExecutorRequest::Result { .. }
+        )),
+        "no retry ordinal or saved answer is fabricated"
+    );
+    let accounts: Vec<_> = requests
+        .iter()
+        .filter_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .collect();
+    assert!(!accounts.is_empty());
+    assert!(accounts.iter().all(|record| record.attempt == 1));
+    let terminal = accounts
+        .iter()
+        .rev()
+        .find(|record| record.outcome == UsageOutcome::Failed)
+        .expect("timeout accounting is retained");
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknown"),
+        Some(&serde_json::json!(true))
+    );
+    assert_eq!(
+        terminal.provider_metadata.get("resultUnknownCode"),
+        Some(&serde_json::json!("PROVIDER_TIMEOUT"))
+    );
+    let cause = terminal
+        .provider_metadata
+        .get("resultUnknownCause")
+        .and_then(|value| value.as_str())
+        .expect("original timeout cause retained");
+    assert_eq!(
+        cause,
+        TransportError::FirstTokenTimeout { seconds: 180 }.to_string(),
+        "retain the original enforced timeout cause"
+    );
+    assert!(terminal.provider_metadata.get("knownUnsent").is_none());
+    assert!(terminal.provider_metadata.get("providerResult").is_none());
+    assert!(
+        terminal
+            .usage
+            .as_ref()
+            .and_then(|usage| usage.cost_usd)
+            .is_none(),
+        "an accepted request without a receipt is not known free"
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
     tokio::time::resume();
 }
 

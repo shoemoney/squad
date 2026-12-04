@@ -349,7 +349,7 @@ mod quota_tests {
         let mut failure = crate::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.work_id = Some(grant.work.work_id);
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         crate::router::executor::failed(
             &store,
             grant.owner,

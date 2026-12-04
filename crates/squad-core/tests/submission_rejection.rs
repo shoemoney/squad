@@ -153,8 +153,47 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
         })
         .unwrap();
     assert_eq!(actual.code, error.code);
-    assert_eq!(actual.text, error.text);
-    assert_eq!(actual.recovery, error.recovery);
+    assert!(
+        actual.text.as_str().starts_with(error.text.as_str()),
+        "retain the original domain cause: {actual:?}"
+    );
+    assert!(
+        actual
+            .text
+            .as_str()
+            .contains("will not be submitted again automatically")
+    );
+    // This mock submitted Result without committing any provider Account proof.
+    // Preserve its cause, but do not pretend the rejected result was saved.
+    let recovery = actual
+        .recovery
+        .as_ref()
+        .expect("labelled unknown-result recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert!(recovery.options.iter().any(|o| o.selected
+        && o.action == RecoveryAction::Cancel
+        && o.label.contains("recommended")));
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+    );
+    let first_attempts = f
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                [first.to_string()],
+                |r| r.get::<_, i64>(0),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(
+        first_attempts, 1,
+        "domain rejection never automatically resends the missing answer"
+    );
     assert_eq!(actual.work_id, Some(first));
     assert_eq!(actual.contest_id, None);
     assert_eq!(actual.case_id, None);

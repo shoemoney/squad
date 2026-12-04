@@ -96,7 +96,7 @@ fn native_quote(
             params![contest.to_string(), if grill { "grill" } else { "debate" }, plan_id.to_string(), plan.to_string()])?;
         let mut failure = super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at + if reset_expired { chrono::Duration::seconds(-1) } else { chrono::Duration::hours(12) }).timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"limit_source":"openrouter_free_tier_daily","quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at + if reset_expired { chrono::Duration::seconds(-1) } else { chrono::Duration::hours(12) }).timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET contest_id=?1,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?1),error_json=?2 WHERE work_id=?3", params![contest.to_string(), serde_json::to_string(&failure)?, work.work_id.to_string()])?;
         for (slug, price) in [("fixture/model:free", "0"), ("fixture/model", "0.000001")] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![slug, serde_json::json!({"prompt":price,"completion":price}).to_string(), group.accepted_at.to_rfc3339()])?;

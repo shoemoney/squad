@@ -372,7 +372,7 @@ mod review_tests {
             }
             let mut error = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
             error.provider_status = Some(429);
-            error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+            error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
             tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
             assert!(super::super::failover::try_next(tx, group, EventId::new(), &work, &error)?);
             let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?", [old_id.to_string()], |r| r.get(0))?;
