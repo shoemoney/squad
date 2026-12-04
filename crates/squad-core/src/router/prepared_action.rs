@@ -1,6 +1,11 @@
 //! Read-only scratch preparation. This module deliberately grants no authority.
 use super::Router;
-use crate::prompts::PromptPack;
+mod funding;
+use crate::{
+    admission::{DispatchContract, DispatchSpec, JobContract, Quote},
+    prompts::PromptPack,
+};
+pub use funding::PreparedOrdinaryDecision;
 use rusqlite::{Connection, OptionalExtension, types::ValueRef};
 use serde_json::{Value, json};
 use squad_agents::openrouter::ChatRequest;
@@ -29,8 +34,13 @@ pub struct PreparedWork {
     work: Work,
     binding: ExecutorBinding,
     exact_first_request: ChatRequest,
+    held: bool,
+    selected_free: bool,
 }
 impl PreparedWork {
+    pub(crate) fn target(&self) -> &Target {
+        &self.work.target
+    }
     pub fn work_id(&self) -> WorkId {
         self.work.work_id
     }
@@ -76,6 +86,58 @@ impl PreparedAction {
     }
     pub fn action(&self) -> &Request {
         &self.action
+    }
+    /// Quote the complete ordinary job, including every member and its
+    /// bounded logical retry. This read-only view grants no funding.
+    pub fn ordinary_job_quote(&self, db: &Connection, config: &SquadConfig) -> Result<Quote> {
+        self.ordinary_job(db, config).map(|job| job.quote().clone())
+    }
+
+    fn ordinary_job(&self, db: &Connection, config: &SquadConfig) -> Result<JobContract> {
+        self.validate_current(db, config)?;
+        if self.coverage != PreparationCoverage::FirstGenerationOnly
+            || self.planned.iter().any(|entry| entry.held)
+        {
+            return Err(refuse(
+                "A complete quote is unavailable for this work. [r] Get a new quote (recommended); [e] Edit; [Esc] Cancel.",
+            ));
+        }
+        let mut calls = Vec::new();
+        for planned in &self.planned {
+            let Target::Member(nick) = &planned.work.target else {
+                return Err(refuse("Ordinary quote requires a member target"));
+            };
+            calls.extend(self.scope_contracts(db, nick.as_str(), planned.request())?);
+        }
+        JobContract::build(calls).map_err(|reason| {
+            StoreError::DomainOwned(ErrorCode::COST_UNKNOWN, reason.message().to_owned())
+        })
+    }
+
+    fn scope_contracts(
+        &self,
+        db: &Connection,
+        target: &str,
+        request: &ChatRequest,
+    ) -> Result<Vec<DispatchContract>> {
+        let job_id = super::request_id(&self.action).to_string();
+        // Ordinary retries use the same prompt and immutable history boundary.
+        // Patch and tournament repair instructions are excluded.
+        (1..=constants::REPLY_ATTEMPTS)
+            .map(|attempt| {
+                DispatchContract::build(
+                    db,
+                    DispatchSpec {
+                        job_id: job_id.clone(),
+                        scope: format!("member:{target}:attempt:{attempt}"),
+                        request: request.clone(),
+                    },
+                )
+                .map_err(|reason| {
+                    StoreError::DomainOwned(ErrorCode::COST_UNKNOWN, reason.message().to_owned())
+                })
+            })
+            .collect()
     }
     /// Acceptance must call this on its writer transaction before any source
     /// event, supersession, Work, approval consumption or cash move is written.
@@ -191,10 +253,10 @@ fn bindings(db: &Connection, config: &SquadConfig) -> Result<BTreeMap<String, Ex
             )
             .optional()?;
         let Some((original, resolved)) = saved else {
-            return Err(refuse("Resolve the configured roster before preparation"));
+            continue;
         };
         if original != requested {
-            return Err(refuse("Configured and saved model bindings differ"));
+            continue;
         }
         result.insert(
             nick,
@@ -257,8 +319,19 @@ pub fn prepare_action(
     let pack_fingerprint = pack_fingerprint(config)?;
     let scratch = scratch(&snapshot)?;
     snapshot.commit()?;
+    let action_id = super::request_id(&action);
     let cfg = config.clone();
-    let bindings = scratch.store.call(move |db| bindings(db, &cfg))?;
+    let bindings = scratch.store.call(move |db| {
+        // Re-render an outstanding Question instead of replaying its cached
+        // PendingConfirmation. This removes only the private copy's receipt.
+        db.execute(
+            "DELETE FROM receipts WHERE request_id=?1 AND producer_identity='me'
+             AND EXISTS(SELECT 1 FROM room_questions WHERE run_id=?1
+                        AND status='pending_confirmation' AND json_type(request_json,'$.review')='object')",
+            [action_id.to_string()],
+        )?;
+        bindings(db, &cfg)
+    })?;
     let maximum = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
         .map_err(|_| refuse("Invalid configured daily budget"))?;
     let mut router = Router::new(
@@ -268,10 +341,40 @@ pub fn prepare_action(
         maximum,
     )?;
     router.engine_config = Some(config.clone());
+    router.prepared_question_entry = false;
     router.confirmation_threshold = config.budget.debate_confirm_usd;
     // Retain the exact request and every preconfirmed bit. No fee waiver,
     // threshold sentinel, fabricated approval or confirm request is introduced.
-    let outcome = router.process(action.clone(), None)?;
+    let planner_action = match action.clone() {
+        Request::QuestionStart { input, parsed, .. } => Request::UserMessage {
+            input,
+            parsed,
+            preconfirmed: false,
+        },
+        action => action,
+    };
+    let outcome = router.process(planner_action, None)?;
+    let action = match action {
+        Request::Regen {
+            request_id,
+            message_id: None,
+        } => {
+            let message_id = outcome
+                .events
+                .iter()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::MessageSuperseded(marker) => {
+                        Some(marker.superseded_message_id)
+                    }
+                    _ => None,
+                });
+            Request::Regen {
+                request_id,
+                message_id,
+            }
+        }
+        action => action,
+    };
     if let RequestResult::Rejected { error, .. } = &outcome.result {
         return Err(StoreError::Refusal(Box::new(error.clone())));
     }
@@ -297,7 +400,11 @@ pub fn prepare_action(
                     let predecessor=predecessor.parse().map_err(|_|StoreError::Unavailable)?;
                     parents.extend(sources(db,Some(predecessor))?);
                 }
-                planned.push(PreparedWork {work,binding,exact_first_request});
+                let (held,selected_free) = db.query_row(
+                    "SELECT held_by_contest_id IS NOT NULL,COALESCE(json_extract(scheduling_meta,'$.selectedPriceClass')='free',0) FROM work WHERE work_id=?",
+                    [id.to_string()], |row| Ok((row.get(0)?,row.get(1)?)),
+                )?;
+                planned.push(PreparedWork {work,binding,exact_first_request,held,selected_free});
             }
         }
         Ok((planned,parents.into_iter().collect()))
@@ -327,10 +434,15 @@ fn sources(db: &Connection, work: Option<WorkId>) -> Result<Vec<(String, String)
     let Some(work) = work else {
         return Ok(Vec::new());
     };
-    let mut query=db.prepare("SELECT DISTINCT run_id,job_id FROM admission_starts WHERE generation_work_id=? OR work_id=? ORDER BY run_id,job_id")?;
+    let mut query = db.prepare(
+        "SELECT run_id,job_id FROM admission_starts WHERE generation_work_id=?1 OR work_id=?1
+         UNION
+         SELECT json_extract(scheduling_meta,'$.nativeJob.runId'),
+                json_extract(scheduling_meta,'$.nativeJob.jobId')
+         FROM work WHERE work_id=?1 AND json_type(scheduling_meta,'$.nativeJob')='object'
+         ORDER BY run_id,job_id",
+    )?;
     Ok(query
-        .query_map([work.to_string(), work.to_string()], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })?
+        .query_map([work.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?)
 }
