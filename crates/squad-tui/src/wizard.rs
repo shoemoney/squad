@@ -18,8 +18,7 @@ use std::cell::Cell;
 use unicode_width::UnicodeWidthStr;
 
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
-pub const KEY_INTRO: &str =
-    "Squad needs one OpenRouter key for free and paid models.\nCreating a key is free.";
+pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models costs $0. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
@@ -199,21 +198,20 @@ pub fn render_key_at_destination(
             .fg(colour)
             .add_modifier(Modifier::UNDERLINED),
     };
-    let mut intro = KEY_INTRO.lines();
-    let lines = vec![
-        Line::raw(intro.next().unwrap_or_default().to_owned()),
-        Line::styled(
-            intro.next().unwrap_or_default().to_owned(),
-            theme.quiet_chrome(),
-        ),
-        Line::raw(""),
-        Line::from(vec![
-            Span::styled("Get one here: ", theme.quiet_chrome()),
-            Span::styled(KEY_URL, link),
-        ]),
-    ];
-    let head = lines.len() as u16;
-    Paragraph::new(lines).render(body, buffer);
+    let mut lines: Vec<Line<'static>> = KEY_INTRO
+        .lines()
+        .map(|line| Line::raw(line.to_owned()))
+        .collect();
+    lines.push(Line::raw(""));
+    lines.push(Line::from(vec![
+        Span::styled("Get one here: ", theme.quiet_chrome()),
+        Span::styled(KEY_URL, link),
+    ]));
+    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
+    let head = paragraph
+        .line_count(body.width)
+        .min(usize::from(body.height)) as u16;
+    paragraph.render(body, buffer);
     // The key field: its own small panel, bullets only, a bar where typing continues.
     let field = Rect::new(
         body.x,
@@ -233,7 +231,7 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            "> [Enter] Check this key",
+            "> [Enter] Check this key (recommended)",
             width = body.width as usize
         ))
         .style(theme.selected())

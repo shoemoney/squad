@@ -67,3 +67,13 @@ before and passes after, with four 80x24/120x36 snapshots and rendered help chec
 Reserved CLI handoff: `crates/squad-cli/src/wizard.rs:2614`, exact replacement:
 `format!("{notice}; Passed the recorded plan contest; the full model check has not finished")`.
 The TUI translates the old upstream notice until that owner joins the change.
+
+## F8: key screen
+
+The first screen explains the product, the free contest's $0 price, the required
+OpenRouter key and the no-key boundary (help/quit; no packaged offline demo).
+The introduction wraps and contributes its actual wrapped height to field
+placement. Check key is recommended; save timing/path and F1/Esc remain visible.
+`key_screen_explains_product_key_requirement_and_no_key_boundary` failed before
+and passes after at 80x24 and 120x36, with new snapshots. Existing key snapshots
+at other supported dimensions were reviewed for the same copy/layout change.

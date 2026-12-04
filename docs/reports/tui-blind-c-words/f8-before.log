@@ -1,0 +1,46 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.85s
+     Running tests/setup_words.rs (/data/cache/targets/blind-c-words/debug/deps/setup_words-1d616e3665a12608)
+
+running 1 test
+test key_screen_explains_product_key_requirement_and_no_key_boundary ... FAILED
+
+failures:
+
+---- key_screen_explains_product_key_requirement_and_no_key_boundary stdout ----
+
+thread 'key_screen_explains_product_key_requirement_and_no_key_boundary' (1537097) panicked at crates/squad-tui/tests/setup_words.rs:24:13:
+80x24: missing Squad compares model answers, has models review them, and saves the result.:
+┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────┐
+│ Squad needs one OpenRouter key for free and paid models.                     │
+│ Creating a key is free.                                                      │
+│                                                                              │
+│ Get one here: https://openrouter.ai/keys                                     │
+│                                                                              │
+│ ╭ Key: paste it here ──────────────────────────────────────╮                 │
+│ │ ▏                                                        │                 │
+│ ╰──────────────────────────────────────────────────────────╯                 │
+│ > [Enter] Check this key                                                     │
+│ Saved only when you finish setup or choose Save my key and try again later:  │
+│ ~/.config/squad/.env                                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help     │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    key_screen_explains_product_key_requirement_and_no_key_boundary
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_words`
