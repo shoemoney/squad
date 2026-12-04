@@ -6,50 +6,38 @@
 
 **What shipped, what is being finished right now, and what comes after.**
 
-![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest%20release-0.9.0--beta.1-blue)
+![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest-0.9.0--beta.1-blue)
 ![Now: 1.0.0 in release qualification](https://img.shields.io/badge/now-1.0.0%20qualification-yellow)
-![Plans, not promises](https://img.shields.io/badge/these%20are-plans%2C%20not%20promises-lightgrey)
 
 [⬅️ Back to the README](README.md) · [📜 Changelog](CHANGELOG.md)
-
-<img src="docs/media/divider.svg" alt="Divider in the six model seat colors" width="100%">
 
 </div>
 
 ## ⚡ The thirty-second version
 
-| | Where we are | The one-liner |
-|:--|:--|:--|
-| ✅ **Shipped** | 0.1.0 to 0.9.0-beta.1 | Nineteen modes, the guided chain to a saved PRD, member fail-over, a tool server for coding agents |
-| 🔨 **Now** | **1.0.0, release qualification** | Prove it on real models and clean machines, then release |
-| ⬜ **Next** | The first releases after 1.0 | Linux ARM64 and static builds; a plain interactive mode |
-| ⬜ **Later** | Planned | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end |
-| 💭 **Exploring** | Not committed | Sign in with OpenRouter instead of pasting a key |
+How sure each level is: **Now** is a commitment being finished. **Next** is planned and already built, with no dates. **Later** and **Exploring** carry no commitment.
+
+| | Where we are | What it is | How sure |
+|:--|:--|:--|:--|
+| ✅ **Shipped** | 0.1.0 to 0.9.0-beta.1 | Nineteen modes, the guided chain to a saved PRD, member fail-over, a tool server for coding agents | Done and published |
+| 🔨 **Now** | **1.0.0, release qualification** | Prove it on real models and clean machines, then release | A commitment being finished |
+| ⬜ **Next** | After 1.0 | Linux ARM64 and static builds; a plain interactive mode | Planned for the first releases after 1.0, already built and in verification; no dates |
+| ⬜ **Later** | After that | Local models, coding-plan clients, mixed rooms, media tournaments, a web front end | Planned, no commitment |
+| 💭 **Exploring** | Unscheduled | Sign in with OpenRouter instead of pasting a key | Not committed |
 
 ```mermaid
-flowchart LR
-    S[✅ Shipped<br/>0.1.0 to 0.9.0-beta.1] --> N[🔨 Now<br/>1.0.0 qualification]
-    N --> X[⬜ Next<br/>ARM64 and musl<br/>plain mode]
-    X --> L[⬜ Later<br/>seats from anywhere<br/>media, web]
-    N -.-> E[💭 Exploring<br/>Sign in with OpenRouter]
+flowchart TD
+    S[✅ Shipped] --> N[🔨 Now: 1.0.0]
+    N --> X[⬜ Next: after 1.0]
+    X --> L[⬜ Later: planned]
+    N -.-> E[💭 Exploring]
 ```
+
+<sub>In words: Shipped leads to Now (1.0.0), then Next, then Later; Exploring hangs off Now with no commitment.</sub>
 
 ## ✅ Shipped
 
-Real releases, all published on [GitHub Releases](https://github.com/shoemoney/squad/releases). The latest stable is 0.8.0; 0.9.0-beta.1 is a prerelease.
-
-```mermaid
-timeline
-    title Squad releases
-    2026-11-25 : 0.1.0 first public release
-    2026-11-26 : 0.1.1 and 0.1.2 : tool server for coding agents
-    2026-11-27 : 0.2.0 : eleven more modes
-    2026-11-29 : 0.3.0 and 0.4.0 and 0.5.0 : help, sessions, command palette
-    2026-11-30 : 0.6.0 : a seventh default member
-    2026-12-01 : 0.7.0 : free path on first run
-    2026-12-02 : 0.8.0 : start menu and guided chain
-    2026-12-03 : 0.9.0-beta.1 : recovery and fail-over
-```
+Real releases, published on [GitHub Releases](https://github.com/shoemoney/squad/releases). The latest stable is 0.8.0; 0.9.0-beta.1 is a prerelease.
 
 | Release | Date | Theme |
 |:--|:--|:--|
@@ -65,42 +53,36 @@ timeline
 
 ## 🔨 Now: 1.0.0, release qualification
 
-1.0.0 is built and being proven. It is **not released**. "Done" means every box below is true.
+1.0.0 is built and being proven. It is **not released**. This is a commitment being finished: "done" means every box below is true.
 
 - [ ] 🥊 Every one of the 19 modes completes and saves a result on real free models
 - [ ] 🧑‍💻 A stranger on a fresh machine gets from install to a saved result
 - [ ] 🧪 Every feature has an end-to-end test, with a coverage table that has no gaps
 - [ ] 📦 Installers verified on clean macOS and clean Linux
 - [ ] 🚦 CI green on both platforms
-
-```mermaid
-flowchart LR
-    I[Install on a clean machine] --> F[squad opens setup by itself]
-    F --> K[Key checked, roster chosen]
-    K --> C[Guided chain, price quoted at every paid step]
-    C --> R[(Saved result)]
-    R --> G{{1.0.0 release}}
-```
+- [ ] 📄 Saved PRD quality: the live runs so far finished the chain, but their PRDs still had quality problems
 
 | 🎁 What you get | 📊 Status |
 |:--|:--|
 | Running `squad` on a fresh machine opens setup by itself, with masked key entry | In qualification |
-| A likely and a maximum price before every paid step; Cheap, Mid and Premium presets | In qualification |
+| A likely and a maximum price before every paid step; Cheap, Mid and Premium presets | Verified in live acceptance on 2026-12-03; still in qualification |
 | Setup saves your key only when you finish or explicitly choose to | In qualification |
 | An installer that works on a stock macOS or Linux machine | In qualification |
 
-[Tracking page](docs/release/INTEGRATION-STATE.md) · [Draft 1.0 notes](docs/release/notes-v1.0.0.md)
+[Qualification tracker](docs/release/INTEGRATION-STATE.md) · [Draft 1.0 notes](docs/release/notes-v1.0.0.md) · [Live acceptance receipts](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md)
 
-## ⬜ Next: the first releases after 1.0
+## ⬜ Next: planned for the first releases after 1.0
+
+Planned, already built and in verification. No dates and no version numbers.
 
 | 🎁 What you get | 📊 Status |
 |:--|:--|
-| 🐧 **Linux ARM64 and static (musl) builds.** Squad on ARM boards and Alpine, with no glibc requirement | Built and verified on a real ARM board. Ships in the first release after 1.0 |
-| 🔢 **Plain interactive mode.** A linear, numbered journey for screen readers and basic terminals | Built, in independent usability testing. Ships when that test is clean |
+| 🐧 **Linux ARM64 and static (musl) builds.** Squad on ARM boards and Alpine, with no glibc requirement | Built and verified on a real ARM board ([recorded here](docs/release/INTEGRATION-STATE.md)). Planned for the first releases after 1.0 |
+| 🔢 **Plain interactive mode.** A linear, numbered journey for screen readers and basic terminals | Built, in independent usability testing. Planned for after 1.0, when that test is clean |
 
-## ⬜ Later: planned
+## ⬜ Later: planned, no commitment
 
-Nothing here starts before 1.0 is out. No dates, no version numbers.
+Nothing here starts before 1.0 is out.
 
 | 🎁 What you get | 📊 Status |
 |:--|:--|
@@ -115,18 +97,14 @@ Nothing here starts before 1.0 is out. No dates, no version numbers.
 The first three items are one piece of work: a layer that decides where each member's answer comes from, with three sources behind it.
 
 ```mermaid
-flowchart LR
-    subgraph Room[One room, many seats]
-        S1[Seat 1]
-        S2[Seat 2]
-        S3[Seat 3]
-        S4[Seat 4]
-    end
-    Room --> Layer{Where does this member's answer come from?}
-    Layer --> LOC[🏠 Local model<br/>your machine or network]
-    Layer --> CLI[🤖 Coding-plan client<br/>a subscription you already pay for]
-    Layer --> OR[🌐 OpenRouter<br/>the remaining seats]
+flowchart TD
+    R[Room with many seats] --> L{Where does each answer come from?}
+    L --> A[🏠 Local model]
+    L --> B[🤖 Coding-plan client]
+    L --> C[🌐 OpenRouter]
 ```
+
+<sub>In words: each seat's answer comes from a local model, from a coding-plan client you already pay for, or from OpenRouter, and one room can mix all three.</sub>
 
 | Source | Needs | Costs you |
 |:--|:--|:--|
@@ -137,14 +115,15 @@ flowchart LR
 ### 🌐 How the web front end will work
 
 ```mermaid
-flowchart LR
-    B[Squad binary] -->|serves the page and streams room events| W[Your browser]
-    B --> D[(SQLite, the source of truth)]
-    B -.->|optional, if the web tier is separate| R[Redis bus]
-    R -.-> W
+flowchart TD
+    B[Squad binary] --> W[Your browser]
+    B --> D[(SQLite)]
+    B -.-> R[Optional Redis bus]
 ```
 
-The first choice is for the binary to serve the page itself: one process, nothing else to install, the same one-command setup. A Redis-backed bus is an option only if the front end later becomes its own service with several Squad instances or many viewers. It would be off by default. SQLite stays the source of truth either way. The web front end shares plumbing with the seats work, since both involve members and viewers that are not in the same process.
+<sub>In words: the binary serves the page and streams room events to your browser, with SQLite as the source of truth; a Redis bus is an optional extra.</sub>
+
+The first choice is for the binary to serve the page itself: one process, nothing else to install, the same one-command setup. A Redis-backed bus is an option only if the front end later becomes its own service with several Squad instances or many viewers. It would be off by default, and SQLite stays the source of truth either way. The web front end shares plumbing with the seats work, since both involve members and viewers that are not in the same process.
 
 ## 💭 Exploring, not committed
 
@@ -154,9 +133,9 @@ The first choice is for the binary to serve the page itself: one process, nothin
 
 ## 🙋 Plans, not promises
 
-Everything after "Now" is intent. Order can change, items can drop, and nothing here is a commitment to a date or a release.
+Only **Now** is a commitment. **Next** is planned work that is already built and in verification, with no dates. **Later** and **Exploring** are intent: order can change and items can drop.
 
-💡 **Want something on this page, or something that is not?** [Open an issue on `shoemoney/squad`](https://github.com/shoemoney/squad/issues) and say what you are trying to do. The owner's working list for the Later items lives in [docs/plans/after-v1-todo.md](docs/plans/after-v1-todo.md).
+💡 **Want something on this page, or something that is not?** [Open an issue on `shoemoney/squad`](https://github.com/shoemoney/squad/issues) and say what you are trying to do. The working list for the Later items lives in [docs/plans/after-v1-todo.md](docs/plans/after-v1-todo.md).
 
 <div align="center">
 
