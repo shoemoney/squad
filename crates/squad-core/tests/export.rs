@@ -567,6 +567,49 @@ fn saved_debate_preserves_accepted_rebuttals_after_export_projection() {
 }
 
 #[test]
+fn completed_unjudged_debate_stays_complete_in_both_saved_paths() {
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let mut snapshot = debate();
+    snapshot
+        .events
+        .retain(|event| !matches!(event.content, EnvelopePayload::Verdict(_)));
+    let last = snapshot.events.last_mut().unwrap();
+    let EnvelopePayload::DebateState(state) = &mut last.content else {
+        panic!("terminal state")
+    };
+    state.state = DebateStatus::CompleteUnjudged;
+    state.terminal_reason = Some("The judge could not supply a ruling.".into());
+    let fixture = Fixture(snapshot);
+    let id = CONTEST.parse().unwrap();
+    let full = export(&fixture, ExportScope::Debate, Some(id)).unwrap();
+    let terminal = result::render(
+        &full,
+        ContestKind::Debate,
+        &result::ResultMeta {
+            partial: false,
+            ..Default::default()
+        },
+    );
+    let headless = saved_document(&fixture, ExportScope::Debate, Some(id)).unwrap();
+    assert_eq!(terminal, headless);
+    for document in [&terminal, &headless] {
+        assert!(!document.contains(result::PARTIAL_LABEL), "{document}");
+        assert!(
+            document.contains("Arguments completed without a judge ruling."),
+            "{document}"
+        );
+        assert!(document.contains("No winner was declared."), "{document}");
+        assert!(document.contains("Index the pages."), "{document}");
+        assert!(document.contains("alpha · round 1"), "{document}");
+    }
+}
+
+#[test]
 fn ledger_d06_nested_source_heading_keeps_the_entire_accepted_answer() {
     let source = "Opening evidence.\n\n## Recovery design\n\nKeep MAX_RETRIES unchanged.\n\n### Failure test\n\nTail after nested headings; M1.P2.L3 is deliberate.\n\n```text\npress Enter\n```";
     let mut snapshot = debate();

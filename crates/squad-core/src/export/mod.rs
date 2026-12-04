@@ -276,7 +276,11 @@ fn document_metadata(
                 .to_ascii_lowercase();
             partial = !matches!(
                 state.as_str(),
-                "complete" | "completed" | "complete_with_open_items" | "unjudged"
+                "complete"
+                    | "completed"
+                    | "complete_with_open_items"
+                    | "complete_unjudged"
+                    | "unjudged"
             );
         }
     }

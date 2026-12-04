@@ -754,6 +754,16 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
 }
 
 fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
+    let unjudged = format!(
+        "Debate · {}",
+        squad_protocol::human::label(&DebateStatus::CompleteUnjudged)
+    );
+    if doc.find(&unjudged).is_some() {
+        let mut evidence = partial(doc, meta);
+        evidence.summary =
+            "Arguments completed without a judge ruling. No winner was declared.".into();
+        return Some(evidence);
+    }
     let v = doc
         .secs
         .iter()
