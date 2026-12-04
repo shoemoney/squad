@@ -18,7 +18,7 @@ pub enum PreparedOrdinaryDecision {
 }
 
 impl PreparedAction {
-    /// Commit canonical input and queue diagnostics when no send was formed.
+    /// Commit canonical input when any queued replies must wait for release.
     pub(in crate::router) fn commit_ordinary_without_work(
         &self,
         tx: &Transaction<'_>,
@@ -29,15 +29,62 @@ impl PreparedAction {
         if !self.ordinary_has_no_work() {
             return Err(refuse("A send quote is required for this action"));
         }
-        let before: i64 = tx.query_row("SELECT COUNT(*) FROM work", [], |r| r.get(0))?;
+        let after = Self::work_watermark(tx)?;
         self.materialize_ordinary(tx, group, config)?;
-        let after: i64 = tx.query_row("SELECT COUNT(*) FROM work", [], |r| r.get(0))?;
-        if before != after {
+        if !self.materialized_immediate_work(tx, after)?.is_empty() {
             return Err(refuse(
                 "The queue changed before the input was saved. [r] Retry (recommended); [Esc] Cancel.",
             ));
         }
         Ok(())
+    }
+
+    fn work_watermark(tx: &Transaction<'_>) -> Result<i64> {
+        Ok(
+            tx.query_row("SELECT COALESCE(MAX(rowid),0) FROM work", [], |row| {
+                row.get(0)
+            })?,
+        )
+    }
+
+    fn materialized_immediate_work(
+        &self,
+        tx: &Transaction<'_>,
+        after: i64,
+    ) -> Result<Vec<(String, String, String)>> {
+        let mut query = tx.prepare(
+            "SELECT work_id,target,context_id,held_by_contest_id
+             FROM work WHERE rowid>? ORDER BY rowid",
+        )?;
+        let rows = query
+            .query_map([after], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<String>>(3)?,
+                ))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut deferred = self.deferred.clone();
+        let mut immediate = Vec::new();
+        for (work, target, context, held) in rows {
+            if let Some(contest) = held {
+                if deferred.remove(&target).as_deref() != Some(contest.as_str()) {
+                    return Err(refuse(
+                        "The contest hold changed. [r] Get a new quote (recommended); [Esc] Cancel.",
+                    ));
+                }
+            } else {
+                immediate.push((work, target, context));
+            }
+        }
+        if !deferred.is_empty() {
+            return Err(refuse(
+                "The contest hold changed. [r] Get a new quote (recommended); [Esc] Cancel.",
+            ));
+        }
+        Ok(immediate)
     }
 
     fn materialize_ordinary(
@@ -73,6 +120,21 @@ impl PreparedAction {
         policy: &AdmissionPolicy,
         approval: Option<ApprovalToken>,
     ) -> Result<PreparedOrdinaryDecision> {
+        if self.has_deferred_work() {
+            return Ok(PreparedOrdinaryDecision::Refuse(Refusal::InvalidQuote));
+        }
+        self.fund_ordinary_immediate_in(tx, group, run, config, policy, approval)
+    }
+
+    pub(in crate::router) fn fund_ordinary_immediate_in(
+        &self,
+        tx: &Transaction<'_>,
+        group: &mut CommitGroup,
+        run: &mut RunBudget,
+        config: &SquadConfig,
+        policy: &AdmissionPolicy,
+        approval: Option<ApprovalToken>,
+    ) -> Result<PreparedOrdinaryDecision> {
         let job = self.ordinary_job(tx, config)?;
         if self
             .parent_financial_sources
@@ -99,26 +161,11 @@ impl PreparedAction {
                 return Ok(PreparedOrdinaryDecision::Refuse(reason));
             }
         }
-        let after: i64 = tx.query_row("SELECT COALESCE(MAX(rowid),0) FROM work", [], |row| {
-            row.get(0)
-        })?;
+        let after = Self::work_watermark(tx)?;
         let id = super::super::request_id(&self.action);
         self.materialize_ordinary(tx, group, config)?;
 
-        let mut query = tx.prepare(
-            "SELECT work_id,target,context_id,held_by_contest_id
-             FROM work WHERE rowid>? ORDER BY rowid",
-        )?;
-        let rows = query
-            .query_map([after], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, Option<String>>(3)?,
-                ))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let rows = self.materialized_immediate_work(tx, after)?;
         if rows.len() != slots.len() {
             return Err(refuse(
                 "The selected work changed before funding was committed",
@@ -126,10 +173,9 @@ impl PreparedAction {
         }
         let mut materialized = Vec::with_capacity(rows.len());
         let mut slots = slots;
-        for (work, target, context, held) in rows {
+        for (work, target, context) in rows {
             let expected = slots
                 .remove(&target)
-                .filter(|_| held.is_none())
                 .ok_or_else(|| refuse("The selected work changed before funding was committed"))?;
             let work_id: WorkId = work.parse().map_err(|_| StoreError::Unavailable)?;
             let boundary: i64 = tx.query_row(

@@ -811,3 +811,55 @@ async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
     assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() {
+    let f = Fixture::with_roster(3).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let contest = ContestId::new();
+    let state = DebateState {
+        debate_id: contest,
+        state: DebateStatus::RoundRunning,
+        debaters: ["member0".parse().unwrap(), "member2".parse().unwrap()],
+        round: 1,
+        total_rounds: 1,
+        judge_model: "fixture/judge".into(),
+        judge_requested: false,
+        state_version: 1,
+        terminal_reason: None,
+        case_id: None,
+        case_ids: vec![],
+    };
+    f.db()
+        .execute(
+            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active)
+         VALUES(?,'debate',1,1,?,1)",
+            rusqlite::params![contest.to_string(), serde_json::to_string(&state).unwrap()],
+        )
+        .unwrap();
+    let outcome = router
+        .process(
+            question(
+                &f,
+                "@all one member is held and another is immediately ready",
+            ),
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND held_by_contest_id IS NOT NULL AND history_through IS NULL AND json_type(scheduling_meta,'$.nativeJob') IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member1' AND held_by_contest_id IS NULL AND json_type(scheduling_meta,'$.nativeJob')='object'"), 1);
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let mut db = f.db();
+    let tx = db.transaction().unwrap();
+    squad_store::history::release(&tx, contest).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND runnable=1 AND held_by_contest_id IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
