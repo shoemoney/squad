@@ -23,7 +23,7 @@ fn control(a: &mut App, c: char) {
     )
 }
 fn app(size: (u16, u16)) -> App {
-    let mut a = fixture::app(4_102_444_800_000);
+    let mut a = fixture::app(squad_protocol::free_quota::now().timestamp_millis() + 60 * 60 * 1000);
     a.viewport_size = size.into();
     a
 }

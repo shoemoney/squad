@@ -27,3 +27,18 @@ Current checks: five-site matrix is four green / one red; separate recovery/numb
 Awaiting the core signature and the next coordinator-pinned words head. No claim that b7e2988c4 is ready for main is made; it remains a merged ancestor as directed. No providers or credentials/.env files used.
 
 unverified
+
+
+## Admission API hold and recovery frame completion
+
+Merged `fix/v1.0.0-one-admission` at `7f43930d4` (merge `058bc28`), including the expected spend branch. Read the module documentation and all 12 unit tests; the 12 passed before provisional wiring. The coordinator then explicitly withdrew that signature pending unforgeable approvals/permits, a typed contract and a debited caller handle. All provisional calls and transport changes were removed before committing or pushing them. There is no `decide_admission` call in `squad-tui`, no new comparison, and no inference of a recorded paid choice from a positive current quote. The existing words comparison is unchanged pending the revised API.
+
+Recovery draw-boundary coverage now includes three independent App-loop proofs at 80x24 and 120x36: first Enter before any receipt draw; numbered/lettered repair shortcuts before the receipt draw (1, 2, y); and a changed exact authority after an earlier receipt was drawn (Enter and y). The shortcut and changed-authority tests were run against the pre-fix dispatch and failed for every key at both dimensions, then rerun with the shared barrier. The shared helper test independently rejects numbered approvals before drawing. Escape still leaves without queuing work. Evidence: `/tmp/recovery-shortcuts-draw-red.log`, `/tmp/changed-recovery-draw-red.log`, `/tmp/numbered-receipt-draw-red.log`; final check results follow.
+
+The four already-green admission sites retain nonzero costs, both dimensions, a complete draw before Enter and exact plan identity. Recovery Submit row 6 remains intentionally red and unignored while the revised API is awaited. Its old authority carrier has no typed bound; display prose must not be parsed as financial authority.
+
+The spend merge makes a year-2100 reset implausible relative to a current receipt. Three old UI fixture calls (help-truth guard, quota readthrough, quote visibility) still used that date as an ordinary active quota. Replaced only their active-reset argument with now plus one hour, within the shared 25-hour bound. Assertions, deadlines and all 20 help guards are intact, with no new exceptions; the separate year-2100 refusal assertion in `free_quota.rs` remains unchanged. The protected `quota_completed_preflight.rs` remains unedited.
+
+Project generators: `python3 scripts/e2e/tui_inventory.py --write`, `python3 scripts/e2e/inventory.py`, and `python3 docs/help/audit.py`. They regenerate source fingerprints and source line references after the spend merge and dispatch changes. No new palette entries: 182 remains words' 179 + ChainRecovery, DebateMembers and ReplyKey. No golden snapshot is accepted for this change; visible product text is unchanged.
+
+The exploratory core library run exposed the imported accounting fixture `prd_stage_cost_includes_conservative_settlements`: its synthetic attempts table lacks `estimated_cost_usd`. The run was 183 passed / 1 failed and included an experimental transport test since removed under the API hold; it is not presented as final candidate validation. No core production or test changes remain beyond the merged upstream branch.

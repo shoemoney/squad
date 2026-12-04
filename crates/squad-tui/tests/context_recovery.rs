@@ -1086,3 +1086,250 @@ fn recovery_help_owns_retained_transcript_focus() {
         assert!(!a.focus_input && a.pending.is_none());
     }
 }
+
+#[test]
+fn admission_row2_changed_saved_stage_above_threshold_requires_labelled_approval() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.guided.screen = None;
+        a.session.dismiss_error();
+        a.confirmation_limit_usd = 2.0;
+        let id = EventId::new();
+        a.now_what.pending_request = Some(checked_followup_for_review(id, FollowupMode::Prd));
+        let (mut result, expected) = paid_confirmation_for_review(id, ContestKind::BassAckwardsPrd);
+        let RequestResult::PendingConfirmation {
+            ref mut preflight, ..
+        } = result
+        else {
+            unreachable!()
+        };
+        let PendingPreflight::Contest(plan) = preflight else {
+            unreachable!()
+        };
+        plan.estimate = DebateEstimate {
+            estimated_usd: 4.68,
+            reserved_usd: 10.38,
+            remaining_usd: 150.,
+            model_calls: 9,
+        };
+        a.acknowledge(result);
+        assert!(a.recovery_review);
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        a.input_frame_shown();
+        let visible = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            visible.contains("$4.680000")
+                && visible.contains("$10.380000")
+                && visible.contains("$150.000000"),
+            "{visible}"
+        );
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending,Some(Request::ContestCancel{plan_id,..}) if plan_id==expected),
+            "{size:?}: {:?}",
+            a.pending
+        );
+    }
+}
+
+#[test]
+fn admission_row6_recovery_submit_quote_above_threshold_does_not_approve_on_enter() {
+    let mut breaches = Vec::new();
+    for size in [(80, 24), (120, 36)] {
+        let mut a = quoted_recovery_submit_app();
+        a.attach_input();
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        a.input_frame_shown();
+        let visible = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            visible.contains("$0.500000") && visible.contains("$150.000000"),
+            "{visible}"
+        );
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        if matches!(
+            a.pending,
+            Some(Request::FollowupApprove { .. } | Request::FollowupStart { .. })
+        ) {
+            breaches.push(format!(
+                "Enter approved above threshold at {size:?}: {:?}",
+                a.pending
+            ));
+        }
+    }
+    assert!(breaches.is_empty(), "{}", breaches.join("\n"));
+}
+
+fn quoted_recovery_submit_app() -> App {
+    let mut a = app();
+    a.guided.screen = None;
+    a.confirmation_limit_usd = 0.01;
+    let Request::FollowupStart { source, .. } =
+        checked_followup_for_review(EventId::new(), FollowupMode::Prd)
+    else {
+        unreachable!()
+    };
+    let authority=FollowupQuoteAuthority{quote_request_id:EventId::new(),fingerprint:"ab".repeat(32),disclosure:Some("Quoted expected $0.500000; upper bound $1.000000; remaining $150.000000. Choose paid approval explicitly.".into())};
+    let mut error = squad_core::router::error(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        "A saved stage has a quoted repair",
+    );
+    error.recovery = Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                key: "y".into(),
+                label: "Run quoted repair for $0.500000".into(),
+                selected: true,
+                action: RecoveryAction::Submit,
+                draft: Some(serde_json::to_string(&source).unwrap()),
+                entry_tokens: None,
+            },
+            RecoveryOption {
+                key: "q".into(),
+                label: "Leave".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+                entry_tokens: None,
+            },
+        ],
+        details: serde_json::json!({"stageQuoteApprovals":{"y":authority}}),
+    });
+    a.session.error_payload = Some(error);
+    a
+}
+
+#[test]
+fn recovery_quote_first_enter_cannot_cross_an_undrawn_receipt() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = quoted_recovery_submit_app();
+        a.attach_input();
+        let failure = a.session.error_payload.take().unwrap();
+        a.session.dismiss_error();
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        a.input_frame_shown();
+        a.session.error_payload = Some(failure);
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            !matches!(
+                a.pending,
+                Some(Request::FollowupApprove { .. } | Request::FollowupStart { .. })
+            ),
+            "undrawn recovery receipt accepted first Enter at {size:?}: {:?}",
+            a.pending
+        );
+    }
+}
+
+#[test]
+fn recovery_quote_shortcuts_require_the_exact_selected_receipt_draw() {
+    let mut breaches = Vec::new();
+    for size in [(80, 24), (120, 36)] {
+        for shortcut in ['1', '2', 'y'] {
+            let mut a = quoted_recovery_submit_app();
+            a.attach_input();
+            let mut failure = a.session.error_payload.take().unwrap();
+            let recovery = failure.recovery.as_mut().unwrap();
+            recovery.options[0].key = shortcut.to_string();
+            let authority = recovery.details["stageQuoteApprovals"]["y"].clone();
+            recovery.details["stageQuoteApprovals"] =
+                serde_json::json!({shortcut.to_string():authority});
+            a.session.dismiss_error();
+            let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+                .unwrap();
+            a.input_frame_shown();
+            a.session.error_payload = Some(failure);
+            a.handle(
+                crossterm::event::Event::Key(KeyEvent::new(
+                    KeyCode::Char(shortcut),
+                    KeyModifiers::NONE,
+                )),
+                Duration::ZERO,
+            );
+            if a.pending.is_some() {
+                breaches.push(format!("undrawn receipt accepted {shortcut} at {size:?}"));
+                continue;
+            }
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+                .unwrap();
+            a.input_frame_shown();
+            a.handle(
+                crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(a.pending.is_none(), "Escape queued work at {size:?}");
+            assert!(
+                recovery::decision(&a).is_none(),
+                "Escape did not leave at {size:?}"
+            );
+        }
+    }
+    assert!(breaches.is_empty(), "{}", breaches.join("\n"));
+}
+
+#[test]
+fn changed_recovery_authority_invalidates_the_previous_receipt_frame() {
+    let mut breaches = Vec::new();
+    for size in [(80, 24), (120, 36)] {
+        for code in [KeyCode::Enter, KeyCode::Char('y')] {
+            let mut a = quoted_recovery_submit_app();
+            a.attach_input();
+            let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+                .unwrap();
+            a.input_frame_shown();
+            a.session
+                .error_payload
+                .as_mut()
+                .unwrap()
+                .recovery
+                .as_mut()
+                .unwrap()
+                .details["stageQuoteApprovals"]["y"]["fingerprint"] =
+                serde_json::json!("cd".repeat(32));
+            a.handle(
+                crossterm::event::Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            if a.pending.is_some() {
+                breaches.push(format!(
+                    "old frame approved changed authority with {code:?} at {size:?}"
+                ));
+            }
+        }
+    }
+    assert!(breaches.is_empty(), "{}", breaches.join("\n"));
+}

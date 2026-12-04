@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Require a drawn quoted-recovery receipt before numbered or lettered approval shortcuts, as well as Enter; bind the frame to the selected repair and its quote authority.
+
 - **Fixed:** Paid approval has its own drawn-frame and queued-input barrier even before the first Enter. Retained completions cannot consume a shown preflight’s Enter. Legacy terminals require the displayed approval key when Enter release cannot be established.
 
 - **Fixed:** Recovery help takes priority over retained transcript focus, and unreadable saved plan chains open help for their own recovery choices. Verify preflight Enter against the same plan and allowance after the quote is drawn.

@@ -804,7 +804,9 @@ fn topic_origin(context: HelpContext, key: KeyEvent) -> Option<App> {
             a.readiness_admission.selected = if key.code == KeyCode::Enter { 2 } else { 1 };
         }
         FreeQuota => {
-            a = quota_fixture::app(4_102_444_800_000);
+            a = quota_fixture::app(
+                squad_protocol::free_quota::now().timestamp_millis() + 60 * 60 * 1000,
+            );
             quota_fixture::quote(&mut a);
             if matches!(
                 key.code,

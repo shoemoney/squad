@@ -309,3 +309,54 @@ fn drawn_preflight_enter_owns_retained_completion() {
     preflight_focus_after_draw(2.0, true, true);
     preflight_focus_after_draw(0.01, false, true);
 }
+
+#[test]
+fn admission_row3_native_review_above_threshold_owns_both_focus_positions() {
+    for size in [(80, 24), (120, 36)] {
+        for focus in [false, true] {
+            let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            a.guided.screen = None;
+            a.focus_input = focus;
+            a.recovery_review = true;
+            a.confirmation_limit_usd = 2.;
+            let mut view = debate(3, true, false, false, 10);
+            let PendingPreflight::Debate(ref mut plan) = view.plan else {
+                unreachable!()
+            };
+            plan.estimate = DebateEstimate {
+                estimated_usd: 3.,
+                reserved_usd: 4.,
+                remaining_usd: 150.,
+                model_calls: 10,
+            };
+            let expected = plan.plan_id;
+            a.session.snapshot.preflights.push(view.plan);
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut a, f, std::time::Duration::ZERO))
+                .unwrap();
+            a.input_frame_shown();
+            let visible = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(
+                visible.contains("$3.000000") && visible.contains("$4.000000"),
+                "{visible}"
+            );
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                std::time::Duration::ZERO,
+            );
+            assert!(
+                matches!(a.pending,Some(Request::DebateCancel{plan_id,..}) if plan_id==expected),
+                "{size:?}, focus={focus}: {:?}",
+                a.pending
+            );
+        }
+    }
+}

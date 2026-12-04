@@ -192,3 +192,67 @@ fn hidden_guided_enter_cancels_even_after_selecting_a_different_price_class() {
         );
     }
 }
+
+#[test]
+fn admission_row5_selected_keep_models_above_threshold_cannot_approve_on_enter() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.confirmation_limit_usd = 2.;
+        let mut plan = paid_plan();
+        let PendingPreflight::Contest(ref mut quote) = plan else {
+            unreachable!()
+        };
+        quote.estimate = DebateEstimate {
+            estimated_usd: 4.68,
+            reserved_usd: 10.38,
+            remaining_usd: 150.,
+            model_calls: 9,
+        };
+        quote.settings["guidedChain"]["stages"][0]["firstPassBoundUsd"] = serde_json::json!(4.68);
+        quote.settings["guidedChain"]["stages"][0]["reservedUsd"] = serde_json::json!(10.38);
+        quote.settings["guidedChain"]["reservedUsd"] = serde_json::json!(24.24);
+        quote.settings["guidedChain"]["remainingUsd"] = serde_json::json!(150.0);
+        quote.settings["guidedChain"]["affordable"] = serde_json::json!(true);
+        quote.settings["guidedChain"]["nextStageAffordable"] = serde_json::json!(true);
+        let expected = quote.plan_id;
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: plan,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        let mut t =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        a.input_frame_shown();
+        let visible = t
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(
+            visible.contains("4.680000"),
+            "the nonzero first-stage quote must be drawn: {visible}"
+        );
+        assert!(
+            visible.contains("> 3/t"),
+            "Keep chosen models must actually be selected: {visible}"
+        );
+        assert!(a.guided_chain_review.is_some());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending,Some(Request::ContestCancel{plan_id,..}) if plan_id==expected),
+            "{size:?}: {:?}",
+            a.pending
+        );
+    }
+}

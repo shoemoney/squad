@@ -418,3 +418,22 @@ fn legacy_navigation_cannot_prove_a_held_approval_enter_was_released() {
     gate.user_gesture("price".into(), true);
     assert!(!gate.dispatch_approval(&enter, "price".into(), true, false));
 }
+
+#[test]
+fn numbered_recovery_approval_shortcuts_require_the_receipt_draw() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    for key in ['1', '2', 'y'] {
+        let mut gate = ActivationGuard::default();
+        gate.frame_shown("editor".into());
+        assert!(
+            !gate.dispatch_approval(
+                &KeyEvent::new(KeyCode::Char(key), KeyModifiers::NONE),
+                "receipt".into(),
+                true,
+                false
+            ),
+            "undrawn receipt accepted {key}"
+        );
+    }
+}

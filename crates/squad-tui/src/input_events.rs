@@ -199,10 +199,11 @@ impl ActivationGuard {
         enhanced: bool,
     ) -> bool {
         let activates = key.kind == KeyEventKind::Press
-            && matches!(
-                key.code,
-                KeyCode::Enter | KeyCode::Char('y' | '3' | 't' | 'c')
-            );
+            && (key.code == KeyCode::Enter
+                || (matches!(key.code, KeyCode::Char(_))
+                    && !key
+                        .modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)));
         if framed
             && activates
             && (self.shown.as_ref() != Some(&surface)

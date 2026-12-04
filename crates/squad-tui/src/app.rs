@@ -2096,7 +2096,7 @@ impl App {
             )
         });
         format!(
-            "{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+            "{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
             crate::help::surface_context(self, self.help_context()),
             self.cost_review().map(|plan| match plan {
                 PendingPreflight::Debate(p) => p.plan_id,
@@ -2132,7 +2132,17 @@ impl App {
             picker,
             failure,
             self.confirmation_limit_usd.to_bits(),
-            self.awaiting_ack
+            self.awaiting_ack,
+            crate::recovery::decision(self)
+                .filter(|recovery| recovery.details["stageQuoteApprovals"].is_object())
+                .map(|recovery| (
+                    &recovery.details["stageQuoteApprovals"],
+                    recovery
+                        .options
+                        .iter()
+                        .find(|option| option.selected)
+                        .map(|option| &option.key)
+                ))
         )
     }
     /// Attach physical terminal input before reading its first event.
@@ -2173,7 +2183,9 @@ impl App {
             let approval = self.cost_review().is_some()
                 || self.now_what.confirmation.is_some()
                 || self.guided_chain_review.is_some()
-                || crate::free_quota::visible(self);
+                || crate::free_quota::visible(self)
+                || crate::recovery::decision(self)
+                    .is_some_and(|recovery| recovery.details["stageQuoteApprovals"].is_object());
             let accepted = if approval {
                 self.activation_guard.dispatch_approval(
                     key,
