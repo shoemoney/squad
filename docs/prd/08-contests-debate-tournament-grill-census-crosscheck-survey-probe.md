@@ -1,5 +1,7 @@
 # Contests: debate, tournament, grill, census, crosscheck, survey, probe
 
+> 📋 This is a design and acceptance specification, not a current-build certification. Unmarked commands and defaults must be checked against release source; performance figures are targets unless tied to a dated receipt. Coming-with-1.0 behavior is visibly labelled where it differs from the checked trunk.
+
 ### Part 1: Specification
 
 ### Ownership and shared contracts
@@ -1455,9 +1457,9 @@ The reservation covers every permitted attempt, including round 0 when needed an
 
 Daily spending follows the **Protocol, store and bus** and **Agents and OpenRouter** accounting contracts. It is the sum of actual per-call OpenRouter costs within one saved session, grouped by local calendar day. Retries, repairs, replays, failed calls, and cancelled calls count whenever billed. The router commits usage and `spend_daily` changes atomically with the corresponding call event.
 
-Pending reservations reduce the amount available for admission. Reported actual cost replaces its pending estimate without being counted twice. Unknown cost is never zero: retain the uncertain reservation, record `cost unknown`, and expose the unknown-call count through the shared state and doctor contracts. Reconcile interrupted requests through the accounting adapter’s OpenRouter generation lookup, `GET /api/v1/generation?id=`.
+Pending reservations reduce the amount available for admission. Reported actual cost replaces its pending estimate without being counted twice. On the checked trunk, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release their hold. Other unresolved receipts can retain holds. **Coming with 1.0, pending integration:** retain uncertainty and possible charges for the no-ID case too. <!-- pending: fix/v1.0.0-one-admission --> Reconcile interrupted requests through the accounting adapter’s OpenRouter generation lookup, `GET /api/v1/generation?id=`.
 
-Reject a contest before execution if its reservation would exceed the remaining daily amount. At the daily max, prevent new generation requests with `DAILY_MAX_REACHED` and the exact message, formatted with the effective cap:
+Reject a contest before execution if its reservation would exceed the remaining daily amount. At the daily max, prevent new paid generation requests with `DAILY_MAX_REACHED` and the exact message, formatted with the effective cap:
 
 `Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.`
 
@@ -1496,3 +1498,5 @@ Keep participant and result collections internally extensible while enforcing ex
 
 ### Part 2: Milestones
 
+
+Zero-cost dispatch can continue at the paid cap under the all-free admission exception; reaching the cap is not a blanket ban on free generations.

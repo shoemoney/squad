@@ -20,7 +20,7 @@ The terminal app and `squad send` have a daily limit and confirmation threshold,
 | 🧱 **At most / reserve** | Bounded work allowance, including supported retries and replacements |
 | 🧮 **Remaining** | Today's limit minus known spend and pending reservations in this session |
 | 🧾 **Actual** | Provider-reported cost used to settle the ledger |
-| ⏳ **Pending / unknown** | Unsettled work; missing cost is not counted as zero |
+| ⏳ **Pending / unknown** | Unsettled work; see the current-trunk no-ID exception below |
 
 ### 💵 How amounts are displayed
 
@@ -80,7 +80,9 @@ SQUAD_DAILY_MAX_USD=5 squad
 
 > 👀 **You should see:** a $5 daily limit for this launch's session, unless an effective persisted limit takes precedence. Free scanning does not erase your original paid limit. Read the actual budget display before approving work.
 
-`--yes` in headless use approves confirmation; it does not bypass admission, pricing or the daily cap. A reservation is headroom, not an extra charge: do not add it to actual spend. Failed attempts can cost money, and unknown receipts can retain a hold.
+`--yes` in headless use approves confirmation; it does not bypass admission, pricing or the daily cap. On the checked trunk, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release their hold. Other unresolved receipts can retain holds. **Coming with 1.0, pending integration:** retain uncertainty and possible charges for the no-ID case too. <!-- pending: fix/v1.0.0-one-admission -->
+
+A reservation is headroom, not an extra charge: do not add it to actual spend. Failed attempts can cost money, and unknown receipts can retain a hold.
 
 ## 🆓 Free is a choice, not an availability promise
 

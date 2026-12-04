@@ -1,6 +1,6 @@
 # 🧭 Command-line reference
 
-Help snapshot captured from the release-mode `squad-cli` executable at source revision `61613deb0`, reporting `0.9.0-beta.1`. This is a historical capture, not current-trunk help. Expand any command for its exact arguments,
+{{capture_identity}} Expand any command for its exact arguments,
 options, defaults, aliases and examples. Boolean flags default to off unless help says
 otherwise. Interactive setup and screen commands require a terminal.
 

@@ -1,5 +1,7 @@
 # TUI (Ratatui)
 
+> 📋 This is a design and acceptance specification, not a current-build certification. Unmarked commands and defaults must be checked against release source; performance figures are targets unless tied to a dated receipt. Coming-with-1.0 behavior is visibly labelled where it differs from the checked trunk.
+
 ### Part 1: Specification
 
 #### Scope and ownership
@@ -615,7 +617,7 @@ The daily limit applies to one saved session and resets each local calendar day;
 
 Reported spend includes billed retries, failed or canceled calls, and judge work. Accounting is committed by the router with the call-completion event. Repeated events do not add charges again. Judge usage remains separate from room-member `fable`.
 
-If a response has no reported cost, show `cost unknown` for that call and prefix the spend display with `~`. Preserve the authoritative unknown-call count; `squad doctor` reports that count. Missing usage or cost is unavailable, never zero. Reservations remain estimates and do not imply a guaranteed provider invoice cap.
+If a response has no reported cost, show `cost unknown` for that call and prefix the spend display with `~`. Preserve the authoritative unknown-call count; `squad doctor` reports that count. On the checked trunk, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release their hold. Other unresolved receipts can retain holds. **Coming with 1.0, pending integration:** retain uncertainty and possible charges for the no-ID case too. <!-- pending: fix/v1.0.0-one-admission --> Reservations remain estimates and do not imply a guaranteed provider invoice cap.
 
 At 75% and 90%, change the bar colour through the daily-spend heat treatment owned by TUI effects and motion. Keep spend and max readable without colour.
 
@@ -623,7 +625,7 @@ At 100%, show `DAILY_MAX_REACHED` and the shared message, formatted with the eff
 
 `Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.`
 
-New generation requests are refused until the next local day or until the effective max is raised. In-flight calls finish; do not present the limit as a global cancellation. A contest preflight that exceeds the remaining daily amount shows the same error before starting. Retain completed content, the draft, and readable history.
+New paid generation requests are refused until the next local day or until the effective max is raised. In-flight calls finish; do not present the limit as a global cancellation. A contest preflight that exceeds the remaining daily amount shows the same error before starting. Retain completed content, the draft, and readable history.
 
 #### Commands, export, debug, and distribution
 
@@ -730,3 +732,5 @@ Use the workspace checks defined by Foundations: `cargo nextest`, `insta`, `clip
 
 
 Census continuation uses Parser’s `/continue ["<plan>"]`, preserving a single quoted-plan attachment when supplied and mapping to `Request::CensusContinue`. Crosscheck residual-risk acceptance uses `/accept <cellId…> -- <reason>` on a COMPLETE crosscheck and maps to `Request::CrosscheckAccept` with the displayed plan, grid and state version. These controls retain Parser’s exact errors and become executable with their modes in M5.
+
+Zero-cost dispatch can continue at the paid cap under the all-free admission exception; reaching the cap is not a blanket ban on free generations.

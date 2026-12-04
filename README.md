@@ -17,7 +17,7 @@
 
 ✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you press Enter.
 
-✅ **Proof:** question to saved PRD on real models for **$0.29** (Cheap class, 1.0 candidate, 2026-12-03). Squad is a Rust terminal app; this installs the latest **published stable release**:
+✅ **Proof:** a [historical live run from question to saved PRD for **$0.29**](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) (Cheap class, 1.0 candidate, 2026-12-03). The adjacent recording is a **demonstration fixture with synthetic answers and prices**; final-build footage is still to come. Squad is a Rust terminal app; this installs the latest **published stable release**:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash

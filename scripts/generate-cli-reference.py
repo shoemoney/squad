@@ -30,6 +30,7 @@ def generate(binary):
                 for name in re.findall(r"^  ([a-z][a-z0-9_-]*)\s", commands.group(1), re.M):
                     visit([*path, name])
 
+        identity = subprocess.check_output([str(binary), "--version"], env=env, cwd=home, text=True).strip()
         visit([])
     rendered = []
     for path, command, anchor, purpose, text in sections:
@@ -45,7 +46,7 @@ def generate(binary):
                     '```text\n' + text + '\n```\n\n</details>\n')
         rendered.append(section)
     template = (ROOT / "scripts/cli-reference-template.md.in").read_text()
-    return template.replace("{{help_sections}}", "\n".join(rendered).rstrip())
+    return template.replace("{{capture_identity}}", "<!-- cli-capture-identity -->Help captured from executable reporting `" + identity.replace("`", "") + "`.<!-- /cli-capture-identity -->").replace("{{help_sections}}", "\n".join(rendered).rstrip())
 
 
 def main():
@@ -62,7 +63,10 @@ def main():
         end = existing.index('<a id="session-management-10"></a>')
         sections = existing[start:end].rstrip()
         template = (ROOT / "scripts/cli-reference-template.md.in").read_text()
-        content = template.replace("{{help_sections}}", sections)
+        identity = re.search(r"<!-- cli-capture-identity -->(.*?)<!-- /cli-capture-identity -->", existing, re.S)
+        if not identity:
+            raise SystemExit("Missing capture identity; capture a binary before refreshing prose")
+        content = template.replace("{{capture_identity}}", identity.group(0)).replace("{{help_sections}}", sections)
         if args.check:
             if existing != content:
                 raise SystemExit("CLI reference template prose is stale")

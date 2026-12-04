@@ -1,5 +1,7 @@
 # Hardening and launch
 
+> 📋 This is a design and acceptance specification, not a current-build certification. Unmarked commands and defaults must be checked against release source; performance figures are targets unless tied to a dated receipt. Coming-with-1.0 behavior is visibly labelled where it differs from the checked trunk.
+
 The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.
 
 ### Scope and dependencies
@@ -259,7 +261,7 @@ Model output cannot execute commands, change variables, route messages, summon p
 
 Deduplicate internal delivery and committed effects using **Protocol, store and bus**. At the checked release trunk, interrupted started work can be queued for another automatic attempt within its retry allowance; the previous attempt’s uncertain charge remains separate.
 
-A request that started and has no saved result is never sent again automatically; the person chooses what to do. <!-- pending: fix/v1.0.0-quota-resume-core --> Today, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release the hold. Retaining that possible cost when the result or provider request ID is unavailable requires the pending fix. <!-- pending: fix/v1.0.0-one-admission -->
+**Coming with 1.0, pending integration:** a request that started and has no saved result is never sent again automatically; the person chooses what to do. <!-- pending: fix/v1.0.0-quota-resume-core --> Today, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release the hold. **Coming with 1.0, pending integration:** retain possible cost when the result or provider request ID is unavailable. <!-- pending: fix/v1.0.0-one-admission -->
 
 ### Risk register
 
