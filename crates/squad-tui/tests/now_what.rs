@@ -4488,7 +4488,8 @@ fn retained_human_review_restores_original_policy_even_when_every_model_is_exhau
         assert_eq!(app.session.snapshot.models, bindings);
         assert!(app.readiness_admission.pending.is_none());
         assert!(!app.picker_requested);
-        assert!(app.now_what.quoted_stage.is_none());
+        assert!(app.now_what.confirmation.is_none());
+        assert!(app.now_what.quoted_cost.is_none());
         assert!(!app.now_what.prd_recovery.finalization_paid_quote);
     }
 }
