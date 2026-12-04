@@ -72,17 +72,38 @@ impl PreflightView {
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
     }
+    /// Enter may accept only this exact plan within a positive configured allowance.
+    /// The session reservation guard still applies; this never selects another price class.
+    pub fn enter_runs(&self, limit: f64) -> bool {
+        let estimate = match &self.plan {
+            PendingPreflight::Debate(plan) => &plan.estimate,
+            PendingPreflight::Contest(plan) => &plan.estimate,
+        };
+        !self.pending
+            && limit.is_finite()
+            && limit > 0.0
+            && estimate.estimated_usd.is_finite()
+            && estimate.estimated_usd >= 0.0
+            && estimate.estimated_usd <= limit
+            && estimate.reserved_usd.is_finite()
+            && estimate.reserved_usd >= 0.0
+            && estimate.remaining_usd.is_finite()
+            && estimate.reserved_usd <= estimate.remaining_usd
+    }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
-        if estimate.estimated_usd > limit {
+        if !limit.is_finite() || limit <= 0.0 {
+            "No run allowance set: choose Y Run explicitly, or Enter to go back.".into()
+        } else if estimate.estimated_usd > limit {
             format!("Y approval needed: above your ${limit} limit.")
         } else {
-            "Y approval needed: review this plan before starting.".into()
+            "Review this exact plan; approval cannot bypass the session limit.".into()
         }
     }
+
     /// Composition of the authoritative count, derived from the plan's own fields.
     /// It explains the core's number and never replaces it.
     pub fn breakdown(&self) -> String {
@@ -344,7 +365,7 @@ impl PreflightView {
             } else if !self.confirmation_required() {
                 "Core auto-confirmed"
             } else {
-                "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
+                "▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"
             }
             .to_owned(),
         );
@@ -596,7 +617,7 @@ pub fn render_themed_with_limit(
     }
     let (rows, mut controls) = table(view, source, inner.width, theme);
     if confirm_selected && !view.pending && view.confirmation_required() {
-        controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
+        controls = "▶ [Enter/Y: Run (recommended)] · N Cancel · Esc Back".into();
     }
     if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
         controls = controls.replace("Y Confirm", "Y Run");
