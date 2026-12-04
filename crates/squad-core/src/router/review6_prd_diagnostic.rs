@@ -1,5 +1,5 @@
 //! Exhaustively generate offline failure menus and execute their Enter default.
-use squad_core::router::Router;
+use crate::router::Router;
 use squad_protocol::*;
 use std::collections::BTreeMap;
 
@@ -54,11 +54,11 @@ fn fixture(
     let (question,plan)=store.call(move |db| {
         let tx=db.transaction()?;
         let mut g=squad_store::commit::CommitGroup::speculative(&tx)?;
-        let mut question=squad_core::router::envelope(EventId::new(),Actor::Me,vec![Recipient::Me],EnvelopePayload::UserMessage(UserMessage{input:UserMessageInput{message_id:MessageId::new(),text:Text::new("Synthetic offline service").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},body:"Synthetic offline service".into(),resolved_quotes:vec![],contest_id:Some(ContestId::new()),case_id:None,debate_id:None}));
+        let mut question=crate::router::envelope(EventId::new(),Actor::Me,vec![Recipient::Me],EnvelopePayload::UserMessage(UserMessage{input:UserMessageInput{message_id:MessageId::new(),text:Text::new("Synthetic offline service").unwrap(),quote:None,reply_to:None,tournament_entry_tokens:None},body:"Synthetic offline service".into(),resolved_quotes:vec![],contest_id:Some(ContestId::new()),case_id:None,debate_id:None}));
         if let EnvelopePayload::UserMessage(m)=&question.content { question.base.id=m.input.message_id.to_string().parse().unwrap(); }
         let q=question.base.id;
         g.push(&tx,question)?;
-        let plan=squad_core::router::envelope(EventId::new(),Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport{contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],data:serde_json::json!({"body":if large {"Bound demand. ".repeat(40_000)} else {"Bound demand. ".into()}})}));
+        let plan=crate::router::envelope(EventId::new(),Actor::System,vec![Recipient::Me],EnvelopePayload::ContestReport(ContestReport{contest_id:ContestId::new(),step_id:StepId::new(),artifact_event_ids:vec![],skipped_work_ids:vec![],data:serde_json::json!({"body":if large {"Bound demand. ".repeat(40_000)} else {"Bound demand. ".into()}})}));
         let p=plan.base.id;
         g.push(&tx,plan)?;
         for (nick,binding) in models {
@@ -92,7 +92,7 @@ fn fixture(
 
 #[test]
 fn diagnose_small_judge_prd_components() {
-    use squad_core::router::{bass_ackwards_prd, bounds, followups};
+    use crate::router::{bass_ackwards_prd, bounds, followups};
     let (router, source, _root) = fixture(131_072, 3, 200_000_000, true);
     let roster: Vec<MemberNick> = (0..3)
         .map(|i| format!("member{i}").parse().unwrap())
@@ -137,7 +137,7 @@ fn diagnose_small_judge_prd_components() {
             Ok(())
         })
         .unwrap();
-    let pack = squad_core::prompts::PromptPack::embedded().unwrap();
+    let pack = crate::prompts::PromptPack::embedded().unwrap();
     for (summary, staged) in [(false, false), (true, false), (true, true)] {
         let mut source = source.clone();
         source.summary = summary;
@@ -146,7 +146,7 @@ fn diagnose_small_judge_prd_components() {
             let resolved=followups::resolve(db,EventId::new(),source,&roster,&bindings)?;
             let ParsedInput::BassAckwardsPrd {end_result,today,..}=resolved.parsed.unwrap() else {panic!("PRD")};
             let words=squad_protocol::bass_ackwards_prd::context_word_limit(staged,if summary{65536}else{i64::MAX});
-            let setup=BassAckwardsPrdSetup{contest_id:ContestId::new(),end_result,today,participants:roster.clone(),human_review:false,rotation:roster.clone(),models:bindings.clone(),prompt_refs:BTreeMap::new(),room_words:constants::ROOM_WORDS,plan_words:constants::PLAN_WORDS.min(words),prd_words:words,data_dir:String::new(),redaction_tokens:vec![]};
+            let setup=squad_protocol::bass_ackwards_prd::BassAckwardsPrdSetup{contest_id:ContestId::new(),end_result,today,participants:roster.clone(),human_review:false,rotation:roster.clone(),models:bindings.clone(),prompt_refs:BTreeMap::new(),room_words:constants::ROOM_WORDS,plan_words:constants::PLAN_WORDS.min(words),prd_words:words,data_dir:String::new(),redaction_tokens:vec![]};
             let steps=bass_ackwards_prd::steps(&setup,&pack)?;
             eprintln!("DIAG summary={summary} staged={staged} words={words} end_raw={} end_json={} end_blinded={}",setup.end_result.len(),bounds::json_text(&setup.end_result),bounds::blinded(&setup.end_result));
             for s in steps.iter().filter(|s|s.target=="judge") {
