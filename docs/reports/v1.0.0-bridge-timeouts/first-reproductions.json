@@ -1,0 +1,30 @@
+[
+  {
+    "side": "checkpoint",
+    "test": "default_roster_contests_reserve_from_step_bounds_not_context_windows",
+    "group": "contest_reservations",
+    "code": 101,
+    "seconds": 15.244475159794092
+  },
+  {
+    "side": "checkpoint",
+    "test": "grill_no_longer_refused_for_context_with_the_full_roster",
+    "group": "contest_reservations",
+    "code": 101,
+    "seconds": 15.23595570307225
+  },
+  {
+    "side": "checkpoint",
+    "test": "default_daily_cap_admits_fitting_contests_and_refuses_complete_census_bound",
+    "group": "contest_reservations",
+    "code": 101,
+    "seconds": 15.224906527902931
+  },
+  {
+    "side": "checkpoint",
+    "test": "run09_nancy_prices_offer_a_computed_version_within_six_dollars",
+    "group": "contest_reservations",
+    "code": 101,
+    "seconds": 15.30505543993786
+  }
+]

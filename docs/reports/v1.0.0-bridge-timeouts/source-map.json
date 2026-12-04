@@ -1,0 +1,737 @@
+[
+  {
+    "test": "user_retry_executes_new_work_without_repeating_the_human_message",
+    "group": "agent_retry_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/agent_retry_audit.rs",
+      "line": 7
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agent_retry_audit.rs",
+      "line": 7
+    }
+  },
+  {
+    "test": "credentials_and_reasoning_are_absent_from_feed_database_and_enabled_logs",
+    "group": "agents_integration",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 166
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 166
+    }
+  },
+  {
+    "test": "actual_inflight_stream_finishes_after_other_call_reaches_daily_max",
+    "group": "agents_integration",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 72
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 72
+    }
+  },
+  {
+    "test": "six_and_twelve_members_stream_independently_without_foreign_history",
+    "group": "agents_integration",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 7
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_integration.rs",
+      "line": 7
+    }
+  },
+  {
+    "test": "round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call",
+    "group": "agents_judge",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_judge.rs",
+      "line": 318
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_judge.rs",
+      "line": 147
+    }
+  },
+  {
+    "test": "full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable_work",
+    "group": "agents_worker",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 240
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 214
+    }
+  },
+  {
+    "test": "ordinary_lost_stream_keeps_one_unknown_result_without_retry",
+    "group": "agents_worker",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 178
+    }
+  },
+  {
+    "test": "recovered_work_keeps_its_concrete_binding_after_alias_resolution_changes",
+    "group": "agents_worker",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 336
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 310
+    }
+  },
+  {
+    "test": "one_shot_is_explicit_and_ignores_dormant_fifo",
+    "group": "agents_worker",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 7
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 7
+    }
+  },
+  {
+    "test": "restart_consumes_interrupted_attempt_rejects_stale_grant_and_never_duplicates_replies",
+    "group": "agents_worker",
+    "deadline_s": 10,
+    "check": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 129
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/agents_worker.rs",
+      "line": 129
+    }
+  },
+  {
+    "test": "default_roster_contests_reserve_from_step_bounds_not_context_windows",
+    "group": "contest_reservations",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 323
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 323
+    }
+  },
+  {
+    "test": "grill_no_longer_refused_for_context_with_the_full_roster",
+    "group": "contest_reservations",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 500
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 456
+    }
+  },
+  {
+    "test": "default_daily_cap_admits_fitting_contests_and_refuses_complete_census_bound",
+    "group": "contest_reservations",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 430
+    }
+  },
+  {
+    "test": "run09_nancy_prices_offer_a_computed_version_within_six_dollars",
+    "group": "contest_reservations",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 909
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/contest_reservations.rs",
+      "line": 865
+    }
+  },
+  {
+    "test": "crosscheck_confirmation_and_no_wait_use_shared_lifecycle",
+    "group": "crosscheck_room",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/crosscheck_room.rs",
+      "line": 853
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/crosscheck_room.rs",
+      "line": 730
+    }
+  },
+  {
+    "test": "legal_one_word_utf8_openings_cannot_silently_enlarge_later_turn_quotes",
+    "group": "debate_member_quote",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/debate_member_quote.rs",
+      "line": 218
+    }
+  },
+  {
+    "test": "debate_quote_covers_unicode_persona_and_instruction_override",
+    "group": "debate_member_quote",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/debate_member_quote.rs",
+      "line": 10
+    }
+  },
+  {
+    "test": "oversized_judge_override_stops_at_approved_share_before_any_judge_post",
+    "group": "debate_member_quote",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/debate_member_quote.rs",
+      "line": 166
+    }
+  },
+  {
+    "test": "restart_pending_debate_reuses_committed_sources_without_duplicate_calls",
+    "group": "e2e_room",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/e2e_room.rs",
+      "line": 326
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/e2e_room.rs",
+      "line": 326
+    }
+  },
+  {
+    "test": "confirmation_cancel_and_restart_without_duplicate_calls",
+    "group": "grill_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 860
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 432
+    }
+  },
+  {
+    "test": "confirmation_rechecks_daily_cap_after_restart",
+    "group": "grill_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 1474
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 876
+    }
+  },
+  {
+    "test": "cancellation_and_expiry_do_not_call_provider",
+    "group": "grill_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 900
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 472
+    }
+  },
+  {
+    "test": "preflight_plan_expires_after_ten_minutes",
+    "group": "grill_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 1635
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/grill_workflows.rs",
+      "line": 959
+    }
+  },
+  {
+    "test": "tune_executor_requests_are_exempt_and_byte_exact_while_blind_requests_are_scrubbed",
+    "group": "isolation",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/isolation.rs",
+      "line": 305
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/isolation.rs",
+      "line": 305
+    }
+  },
+  {
+    "test": "captured_turns_hide_scores_until_both_debaters_receive_the_verdict",
+    "group": "m5_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5_debate_audit.rs",
+      "line": 200
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5_debate_audit.rs",
+      "line": 200
+    }
+  },
+  {
+    "test": "restart_keeps_frozen_word_limits_and_final_composition_provenance",
+    "group": "m5_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5_debate_audit.rs",
+      "line": 488
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5_debate_audit.rs",
+      "line": 488
+    }
+  },
+  {
+    "test": "duplicate_model_members_keep_separate_scores_across_receipt_replay_and_restart",
+    "group": "m5b_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 192
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 192
+    }
+  },
+  {
+    "test": "final_verdict_waits_for_pending_scoring_and_completes_with_an_unscored_round",
+    "group": "m5b_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 287
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 287
+    }
+  },
+  {
+    "test": "question_first_pick_confirms_frozen_sources_without_calling_provider",
+    "group": "m5b_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 49
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 49
+    }
+  },
+  {
+    "test": "stop_all_fences_pending_scores_and_manual_judge_uses_only_committed_scores",
+    "group": "m5b_debate_audit",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 340
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m5b_debate_audit.rs",
+      "line": 340
+    }
+  },
+  {
+    "test": "recovered_admitted_debate_accounts_scores_once_with_low_reasoning_ceiling",
+    "group": "m6_debate_recovery",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 78
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 78
+    }
+  },
+  {
+    "test": "standalone_case_no_wait_recovers_exactly_once_without_reopening_other_work",
+    "group": "m6_debate_recovery",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 153
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 153
+    }
+  },
+  {
+    "test": "unjudged_debate_has_no_score_work_reservation_or_retroactive_scoring",
+    "group": "m6_debate_recovery",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 119
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_debate_recovery.rs",
+      "line": 119
+    }
+  },
+  {
+    "test": "disconnected_provider_result_is_not_resent_even_when_billing_settles",
+    "group": "m6_operational",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 46
+    }
+  },
+  {
+    "test": "delayed_failed_receipt_releases_its_hold_without_another_completion",
+    "group": "m6_operational",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 462
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 383
+    }
+  },
+  {
+    "test": "delayed_receipt_survives_clear_and_reopen_with_its_original_attempt",
+    "group": "m6_operational",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 565
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 432
+    }
+  },
+  {
+    "test": "provider_retries_replace_partial_output_and_reconcile_each_paid_attempt",
+    "group": "m6_operational",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 12
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/m6_operational.rs",
+      "line": 12
+    }
+  },
+  {
+    "test": "tune_recovers_at_every_boundary_without_repeating_an_execution",
+    "group": "mode_recovery",
+    "deadline_s": 90
+  },
+  {
+    "test": "preflight_confirmation_cancel_and_expiry_never_dispatch_early",
+    "group": "probe_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/probe_workflows.rs",
+      "line": 1240
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/probe_workflows.rs",
+      "line": 1037
+    }
+  },
+  {
+    "test": "late_round_scores_keep_recipients_round_identity_payload_and_sequence_order",
+    "group": "room_feed",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_feed.rs",
+      "line": 226
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_feed.rs",
+      "line": 217
+    }
+  },
+  {
+    "test": "ruling_followups_reuse_the_sealed_case_and_unknown_cases_are_not_found",
+    "group": "room_judge",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 163
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 163
+    }
+  },
+  {
+    "test": "standalone_judge_requires_a_quote_and_opens_one_fresh_case_per_question",
+    "group": "room_judge",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 109
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 109
+    }
+  },
+  {
+    "test": "explicit_judge_of_an_unjudged_debate_reuses_turns_and_missing_debates_are_rejected",
+    "group": "room_judge",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 211
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_judge.rs",
+      "line": 211
+    }
+  },
+  {
+    "test": "solution_selections_freeze_the_chosen_replies_and_reject_misuse",
+    "group": "room_requests",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_requests.rs",
+      "line": 255
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_requests.rs",
+      "line": 255
+    }
+  },
+  {
+    "test": "collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate",
+    "group": "room_state",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_state.rs",
+      "line": 869
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_state.rs",
+      "line": 867
+    }
+  },
+  {
+    "test": "unscored_rounds_never_increment_wins_or_losses_only_the_verdict_does",
+    "group": "room_state",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/room_state.rs",
+      "line": 760
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/room_state.rs",
+      "line": 758
+    }
+  },
+  {
+    "test": "survey_preflight_survives_restart_and_confirmation_dispatches_once",
+    "group": "survey_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/survey_workflows.rs",
+      "line": 820
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/survey_workflows.rs",
+      "line": 820
+    }
+  },
+  {
+    "test": "tournament_confirm_cancel_and_busy_entrant_queue_are_durable",
+    "group": "tournament_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tournament_workflows.rs",
+      "line": 590
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tournament_workflows.rs",
+      "line": 452
+    }
+  },
+  {
+    "test": "complete_blind_tune_reuses_outputs_and_balances_ledger",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 383
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 374
+    }
+  },
+  {
+    "test": "early_ends_and_failures_are_explicit",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 454
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 445
+    }
+  },
+  {
+    "test": "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 485
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 476
+    }
+  },
+  {
+    "test": "missing_case_is_dropped_consistently_without_discarding_the_pass",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 1100
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 904
+    }
+  },
+  {
+    "test": "named_executor_completes_without_proposing_or_mutating",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 943
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 747
+    }
+  },
+  {
+    "test": "one_shot_default_launcher_drives_tune_to_report",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 1070
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 874
+    }
+  },
+  {
+    "test": "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 892
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 696
+    }
+  },
+  {
+    "test": "preflight_restart_preserves_setup_and_can_confirm_or_stop_without_calls",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 994
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 798
+    }
+  },
+  {
+    "test": "restart_keeps_seed_suite_and_accepted_execution_pairs",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 718
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 543
+    }
+  },
+  {
+    "test": "waiting_for_prior_member_work_survives_restart_and_can_stop",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 1135
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 939
+    }
+  },
+  {
+    "test": "stop_at_each_paid_phase_fences_results_and_releases_unstarted_reservations",
+    "group": "tune_workflows",
+    "deadline_s": 15,
+    "check": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 824
+    },
+    "trunk": {
+      "file": "crates/squad-core/tests/tune_workflows.rs",
+      "line": 628
+    }
+  }
+]
