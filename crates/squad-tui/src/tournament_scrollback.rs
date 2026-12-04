@@ -184,8 +184,9 @@ mod tests {
             );
             for member in &roster[..remaining] {
                 let body = format!(
-                    "Round {round} @{member}\n{}\nTAIL {round}/{member}",
-                    "unchanged long offline fixture text\n".repeat(26)
+                    "Round {round} @{member}\n{}\n{}\nRound 3 · cut @lookalike\nTAIL {round}/{member}",
+                    "unchanged long offline fixture text\n".repeat(24),
+                    "橋".repeat(91)
                 );
                 record(
                     &mut events,
@@ -262,6 +263,13 @@ mod tests {
         }
         assert!(page.source.iter().any(|line| line == "Round 1 @member0"));
         assert!(page.source.iter().any(|line| line == "TAIL 1/member0"));
+        assert!(page.source.iter().any(|line| line == &"橋".repeat(91)));
+        assert!(
+            page.rows
+                .iter()
+                .any(|line| line.to_string().starts_with("│ ")
+                    && line.to_string().contains("Round 3 · cut @lookalike"))
+        );
         assert!(
             page.rows
                 .iter()
