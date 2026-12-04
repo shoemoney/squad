@@ -958,3 +958,76 @@ fn unit_review7_legacy_paid_approval_refuses_a_matching_pre_fix_unheld_quote() {
         Ok(())
     });
 }
+
+#[test]
+fn unit_review7_paid_contest_mapping_covers_a_later_unheld_stage_without_new_quote() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let quote = latest_quote(tx)?;
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            Some(quote),
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let (mut later, binding) = squad_store::work::template(tx, j.seat)?.unwrap();
+        assert_eq!(
+            binding.model.as_str(),
+            "fixture/selected:free",
+            "saved original binding stays free; the approved contest mapping supplies paid dispatch"
+        );
+        later.work_id = WorkId::new();
+        later.message_id = MessageId::new();
+        let later_id = later.work_id;
+        squad_store::work::insert(tx, &later, &binding, None)?;
+        let meta: serde_json::Value = serde_json::from_str(&snapshot(tx, later_id)?)?;
+        assert_ne!(
+            meta.get("quotaAutomaticHold").and_then(|v| v.as_bool()),
+            Some(true),
+            "a newly allocated later stage was never held"
+        );
+        assert!(
+            squad_store::free_quota::active(tx, group.accepted_at)?.is_some(),
+            "the unrelated free-account pause still exists"
+        );
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let owner = squad_store::work::owner(&later)?;
+        let grant = squad_store::leases::claim(tx, later_id, &owner, group.accepted_at, None)?.expect("the existing whole-contest approval authorizes a later stage without another hold or quote");
+        assert_eq!(grant.binding.model.as_str(), "fixture/selected");
+        assert_eq!(grant.work.contest_id, Some(j.contest));
+        assert_eq!(grant.work.history_through, later.history_through);
+        assert_eq!(tx.query_row("SELECT count(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'",[],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(tx.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_PAID_APPROVED'",[],|r|r.get::<_,i64>(0))?,1);
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved,
+            "claim does not enlarge the accepted quote"
+        );
+        assert_eq!(
+            tx.query_row("SELECT count(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0,
+            "a claim is not a provider start"
+        );
+        Ok(())
+    });
+}
