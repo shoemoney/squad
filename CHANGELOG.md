@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Rejected results and Thinking updates fail only their assigned work, preserve recovery choices, and let the next queued job run.
+
 - **Fixed:** Submission acknowledgements distinguish store outages, stale work, and domain refusals without losing their original diagnostics.
 
 - **Fixed:** Executor submission refusals retain their original cause and recovery choices in a dedicated capability error.

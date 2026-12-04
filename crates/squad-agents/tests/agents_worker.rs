@@ -382,3 +382,225 @@ async fn internal_retry_keeps_the_original_executor_running() {
     task.await.unwrap().unwrap();
     assert_eq!(h.executions.lock().unwrap().len(), 1);
 }
+
+struct RejectingSubmit {
+    harness: Arc<Harness>,
+    rejection: ErrorPayload,
+}
+impl ExecutorSubmit for RejectingSubmit {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            if let ExecutorRequest::Result { work_id, .. } = &request {
+                let first = self.harness.jobs.lock().unwrap()[0].grant.work.work_id;
+                if *work_id == first {
+                    self.harness.requests.lock().unwrap().push(request);
+                    return RequestResult::Rejected {
+                        request_id: EventId::new(),
+                        error: self.rejection.clone(),
+                    };
+                }
+            }
+            if let ExecutorRequest::Failed { work_id, .. }
+            | ExecutorRequest::Result { work_id, .. } = &request
+            {
+                self.harness
+                    .jobs
+                    .lock()
+                    .unwrap()
+                    .iter_mut()
+                    .find(|job| job.grant.work.work_id == *work_id)
+                    .unwrap()
+                    .completed = true;
+            }
+            self.harness.submit(request).await
+        })
+    }
+}
+struct SubmittingExecutor(Arc<Harness>);
+impl WorkExecutor for SubmittingExecutor {
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> ExecutionFuture<'a> {
+        Box::pin(async move {
+            self.0.executions.lock().unwrap().push(grant.work.work_id);
+            squad_agents::accounting::acknowledged(
+                context
+                    .submit
+                    .submit(ExecutorRequest::Result {
+                        work_id: grant.work.work_id,
+                        attempt: grant.work.attempt,
+                        fence: grant.fence,
+                        epoch: grant.epoch,
+                        output: EnvelopePayload::Error(rejection(ErrorCode::INTERNAL_ERROR)),
+                    })
+                    .await,
+            )
+        })
+    }
+}
+fn rejection(code: ErrorCode) -> ErrorPayload {
+    serde_json::from_value(serde_json::json!({
+        "code": code, "text": "The submitted result violates the current domain rule", "retryable": false,
+        "workId": WorkId::new(), "relatedEventId": EventId::new(),
+        "contestId": ContestId::new(), "caseId": CaseId::new(), "debateId": DebateId::new(),
+        "recovery": {"details":{}, "options":[
+            {"key":"1", "label":"Stop (recommended)", "selected":true, "action":"cancel"},
+            {"key":"2", "label":"Edit", "selected":false, "action":"edit"},
+            {"key":"3", "label":"Models", "selected":false, "action":"models"}
+        ]}
+    })).unwrap()
+}
+#[tokio::test]
+async fn domain_result_rejection_preserves_cause_and_runs_next_job() {
+    for code in [
+        ErrorCode::INTERNAL_ERROR,
+        ErrorCode::INVALID_STATE_TRANSITION,
+    ] {
+        let h = Harness::new(2);
+        let error = rejection(code);
+        let (mut ctx, _tx) = h.context();
+        let cancel = ctx.cancel.clone();
+        let peer = cancel.child_token();
+        ctx.submit = Arc::new(RejectingSubmit {
+            harness: h.clone(),
+            rejection: error.clone(),
+        });
+        let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+        h.until_count(2).await;
+        assert!(
+            !peer.is_cancelled(),
+            "a domain rejection must not cancel peers"
+        );
+        cancel.cancel();
+        task.await.unwrap().unwrap();
+        let jobs = h.jobs.lock().unwrap();
+        let requests = h.requests.lock().unwrap();
+        let failed: Vec<_> = requests
+            .iter()
+            .filter_map(|r| match r {
+                ExecutorRequest::Failed {
+                    work_id,
+                    attempt,
+                    fence,
+                    epoch,
+                    error,
+                    ..
+                } => Some((work_id, attempt, fence, epoch, error)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(failed.len(), 1);
+        let (work_id, attempt, fence, epoch, actual) = failed[0];
+        let grant = &jobs[0].grant;
+        assert_eq!(
+            (*work_id, *attempt, *fence, *epoch),
+            (
+                grant.work.work_id,
+                grant.work.attempt,
+                grant.fence,
+                grant.epoch
+            )
+        );
+        assert_eq!(actual.code, error.code);
+        assert_eq!(actual.text, error.text);
+        assert_eq!(actual.recovery, error.recovery);
+        assert_eq!(actual.work_id, Some(grant.work.work_id));
+        assert_eq!(actual.related_event_id, Some(grant.work.trigger_event_id));
+        assert_eq!(actual.contest_id, grant.work.contest_id);
+        assert_eq!(actual.case_id, grant.work.case_id);
+        assert_eq!(actual.debate_id, grant.work.debate_id);
+        assert!(requests.iter().any(
+            |r| matches!(r, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Error)
+        ));
+        assert!(jobs[1].completed, "second result accepted");
+    }
+}
+#[tokio::test]
+async fn unavailable_result_rejection_still_stops_worker() {
+    let h = Harness::new(2);
+    let (mut ctx, _tx) = h.context();
+    ctx.submit = Arc::new(RejectingSubmit {
+        harness: h.clone(),
+        rejection: rejection(ErrorCode::UNAVAILABLE),
+    });
+    let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+    let result =
+        squad_test_support::timeout(Duration::from_secs(2), "unavailable stops worker", task)
+            .await
+            .unwrap()
+            .unwrap();
+    assert!(
+        matches!(result, Err(ReaderError::StoreUnavailable { message }) if message == rejection(ErrorCode::UNAVAILABLE).text.as_str())
+    );
+    assert_eq!(h.executions.lock().unwrap().len(), 1);
+    assert!(
+        !h.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::Failed { .. }))
+    );
+}
+
+struct RejectThinking(RejectingSubmit);
+impl ExecutorSubmit for RejectThinking {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            let first = self.0.harness.jobs.lock().unwrap()[0].grant.work.work_id;
+            if matches!(&request, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Thinking && p.work_id == Some(first))
+            {
+                self.0.harness.requests.lock().unwrap().push(request);
+                return RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: self.0.rejection.clone(),
+                };
+            }
+            self.0.submit(request).await
+        })
+    }
+}
+#[tokio::test]
+async fn rejected_thinking_fails_only_its_work_without_polling_executor() {
+    let h = Harness::new(2);
+    let error = rejection(ErrorCode::INVALID_STATE_TRANSITION);
+    let (mut ctx, _tx) = h.context();
+    let cancel = ctx.cancel.clone();
+    ctx.submit = Arc::new(RejectThinking(RejectingSubmit {
+        harness: h.clone(),
+        rejection: error.clone(),
+    }));
+    let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+    h.until_count(1).await;
+    let ids: Vec<_> = h
+        .jobs
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|job| job.grant.work.work_id)
+        .collect();
+    assert_eq!(
+        *h.executions.lock().unwrap(),
+        vec![ids[1]],
+        "rejected Thinking must not poll its executor"
+    );
+    assert!(!cancel.is_cancelled());
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    let requests = h.requests.lock().unwrap();
+    let failed = requests
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::Failed { work_id, error, .. } if *work_id == ids[0] => Some(error),
+            _ => None,
+        })
+        .expect("rejected Thinking has a work-local failure");
+    assert_eq!(failed.code, error.code);
+    assert_eq!(failed.text, error.text);
+    assert_eq!(failed.recovery, error.recovery);
+    assert_eq!(failed.work_id, Some(ids[0]));
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.work_id == ids[0] && record.usage == Some(Usage {input_tokens:0, output_tokens:0, cost_usd:Some(0.0)}))));
+    assert_eq!(requests.iter().filter(|r| matches!(r, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Thinking && p.work_id == Some(ids[0]))).count(),1, "do not retry rejected presence recursively");
+}
