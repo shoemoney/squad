@@ -430,7 +430,15 @@ fn followup_document(input: &UserMessageInput, events: &[CommittedEnvelope]) -> 
             }
         })
         .collect::<String>();
-    let mut rows = Vec::new();
+    // The display projection resolves member attribution from the source
+    // vector ledger. Preserve it as evidence without granting its titles
+    // any authority over document structure.
+    let mut rows: Vec<_> = display
+        .rows
+        .iter()
+        .take(content.findings.len())
+        .map(|row| result::literal_answer(row))
+        .collect();
     for (index, finding) in content.findings.iter().enumerate() {
         let Ok(value) = serde_json::from_str::<serde_json::Value>(finding) else {
             continue;
