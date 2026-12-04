@@ -748,8 +748,16 @@ class TerminalProcess:
         self.home, self.env, self.args = home, env, args
         self.grid = [[" "] * 120 for _ in range(36)]
         self.row = self.col = 0
+        self.autowrap, self.wrap_pending = True, False
         self.raw, self.pending = bytearray(), ""
         self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+    def linefeed(self):
+        if self.row == 35:
+            self.grid.pop(0)
+            self.grid.append([" "] * 120)
+        else:
+            self.row += 1
 
     def consume(self):
         if self.master is None:
@@ -769,6 +777,11 @@ class TerminalProcess:
                 self.pending = self.pending[match.end():]
                 values = [int(v) if v.isdigit() else 0 for v in params.split(";")]
                 first = values[0] or 1
+                if command in "HfGdABCDJK":
+                    self.wrap_pending = False
+                if params == "?7" and command in "hl":
+                    self.autowrap = command == "h"
+                    self.wrap_pending = False
                 if command in ("H", "f"):
                     self.row = min(35, first - 1)
                     self.col = min(119, (values[1] or 1) - 1 if len(values) > 1 else 0)
@@ -799,14 +812,21 @@ class TerminalProcess:
                 continue
             self.pending = self.pending[1:]
             if char == "\r":
-                self.col = 0
+                self.col, self.wrap_pending = 0, False
             elif char == "\n":
-                self.row = min(35, self.row + 1)
+                self.linefeed()
+                self.wrap_pending = False
             elif char == "\b":
                 self.col = max(0, self.col - 1)
+                self.wrap_pending = False
             elif char >= " " and not unicodedata.combining(char):
+                width = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+                if self.autowrap and (self.wrap_pending or self.col + width > 120):
+                    self.linefeed()
+                    self.col = 0
                 self.grid[self.row][self.col] = char
-                self.col = min(119, self.col + (2 if unicodedata.east_asian_width(char) in ("W", "F") else 1))
+                self.wrap_pending = self.autowrap and self.col + width >= 120
+                self.col = min(119, self.col + width)
 
     def text(self):
         return "\n".join("".join(row).rstrip() for row in self.grid)

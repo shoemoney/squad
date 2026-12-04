@@ -170,7 +170,8 @@ async def path_refusal_case(m,kind):
                 elif attack=='database-link':
                     real=home/'protected.db';protected.rename(real);protected.symlink_to(real);protected=real
                 elif attack=='database-lookalike':
-                    other,other_dir=await create(m,home,provider,'OTHER_DATABASE_MUST_SURVIVE');shutil.copy2(other_dir/'squad.db',protected)
+                    other_home=home/'other-home';other_home.mkdir()
+                    other,other_dir=await create(m,other_home,provider,'OTHER_DATABASE_MUST_SURVIVE');shutil.copy2(other_dir/'squad.db',protected)
                 else:os.link(protected,home/'protected-hardlink.db')
                 before=rows(protected);digest=hashlib.sha256(protected.read_bytes()).hexdigest()
                 code,out,err=await m.cli(home,provider,'sessions','delete',identifier,'--yes','--with-files')
