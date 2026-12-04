@@ -1034,7 +1034,7 @@ async fn successful_catalog_proof_contract() {
             String::from_utf8_lossy(&result.stderr)
         );
         let calls = server.probe_requests().len() - before;
-        assert!(calls > 0, "proof must exercise the loopback provider");
+        assert_eq!(calls, 4, "proof must exercise all four loopback probes");
         if json {
             assert_machine_contract(&result.stdout);
         } else {
@@ -1042,10 +1042,9 @@ async fn successful_catalog_proof_contract() {
             assert_human_contract(&result.stderr);
             let text = String::from_utf8_lossy(&result.stdout);
             assert!(text.contains("Proof budget: at most $"));
-            assert!(text.contains(&format!(
-                "Usage: {calls} calls; known cost ${:.6}; unknown-cost calls: 0",
-                calls as f64 * 0.000045
-            )));
+            // Four fixture receipts at $0.000045 total $0.000180; the
+            // nearest two-significant-digit human amount is $0.00018.
+            assert!(text.contains("Usage: 4 calls; known cost $0.00018; unknown-cost calls: 0"));
             assert!(text.contains("fixture/member0"));
             assert!(!text.contains("proof_version"));
         }
@@ -1112,7 +1111,7 @@ async fn free_catalog_proof_without_provider_cost_is_known_zero() {
     );
     let shown = String::from_utf8(out.stdout).unwrap();
     assert!(
-        shown.contains("Usage: 4 calls; known cost $0.000000; unknown-cost calls: 0"),
+        shown.contains("Usage: 4 calls; known cost $0.00; unknown-cost calls: 0"),
         "{shown}"
     );
 }
@@ -1166,9 +1165,10 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
         );
         let shown = String::from_utf8(output.stdout).unwrap();
         let (known, unknown) = if cost >= 0.0 { (cost, 0) } else { (0.0, 1) };
+        let human_known = if cost >= 0.0 { "$0.00012" } else { "$0.00" };
         assert!(
             shown.contains(&format!(
-                "Usage: 1 calls; known cost ${known:.6}; unknown-cost calls: {unknown}"
+                "Usage: 1 calls; known cost {human_known}; unknown-cost calls: {unknown}"
             )),
             "status {status}: {shown}"
         );

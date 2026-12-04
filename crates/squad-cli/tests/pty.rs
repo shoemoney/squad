@@ -2014,9 +2014,9 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
         ],
     );
     const EXPECTED: [&str; 7] = [
-        "$0.018",
-        "$3/M",
-        "$15/M",
+        "up to $0.02 per request",
+        "$3.00/M",
+        "$15.00/M",
         "@all",
         "remove",
         "SQUAD_MODEL_CLAUDE",
