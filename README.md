@@ -1,39 +1,36 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="110">
+<img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="78">
 
 ![Status: prerelease](https://img.shields.io/badge/status-prerelease-orange)
 ![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest-0.9.0--beta.1-blue)
 ![Next: 1.0.0 in qualification](https://img.shields.io/badge/1.0.0-in%20qualification-yellow)
-![Language: Rust](https://img.shields.io/badge/Rust-b7410e?logo=rust&logoColor=white)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-![Platforms: macOS arm64 and Linux x64](https://img.shields.io/badge/macOS%20arm64%20%7C%20Linux%20x64-informational)
 
 </div>
 
-😖 **Pain:** I asked one AI for a plan and got one confident answer. I cannot tell if it is any good, and checking means pasting it into other chats and reconciling by hand.
+<a href="docs/media/v1.0.0/hero.gif"><img align="right" width="380" src="docs/media/v1.0.0/hero-close.gif" alt="Close-up terminal recording of a peer-voted blind tournament: scores, an elimination and a named champion. Synthetic offline fixture."></a>
 
-✨ **Potential:** What if several models each answered on their own, ranked each other blind, and the winner was then attacked, patched and written up while you pressed Enter?
+😖 **Pain:** One AI, one confident answer, and no way to tell if it holds up.
 
-✅ **Proof:** a full guided chain, question to saved PRD, completed on real models for **$0.29** (Cheap class, 1.0 candidate, measured 2026-12-03). Install the latest stable release:
+✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you press Enter.
+
+✅ **Proof:** question to saved PRD on real models for **$0.29** (Cheap class, 1.0 candidate, 2026-12-03). Squad is a Rust terminal app; this installs the latest stable release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-<picture>
-  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/hero-close.gif">
-  <img src="docs/media/v1.0.0/hero.gif" alt="Terminal recording of a peer-voted blind tournament: contrasting entries, an elimination, a named champion and a saved result. Synthetic offline fixture.">
-</picture>
+<sub>🎞️ Close-up of the 1.0 candidate on the synthetic offline fixture: real behavior, synthetic answers and prices. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>
 
-<sub>🎞️ Recording of the 1.0 candidate build on the synthetic offline fixture: the behavior is real, the answers and prices are synthetic. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>
+<br clear="right">
 
 ---
 
-**🥊 Squad: several AI models work the same task in one terminal room, compete, and hand you a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions kept in local SQLite, 19 modes, a 34-model catalog (11 free, 23 paid), 4,000+ automated tests.
+**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, a 34-model catalog (11 free, 23 paid), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
 
-> 🧪 **Prerelease.** The latest published release is **v0.9.0-beta.1**. The one-line installer installs the latest **stable** release, v0.8.0. **1.0.0 is in release qualification and is not released.** Everything marked 🆕 is on the 1.0 candidate branch, not in a published build. [Which version do I get?](docs/install.md)
+> 🧪 **Prerelease.** Latest published release: **v0.9.0-beta.1**. The installer gives the latest **stable** release, v0.8.0. **1.0.0 is in release qualification and is not released.** 🆕 marks what is only on the 1.0 candidate. [Which version do I get?](docs/install.md)
 
 ## 📚 Contents
 
@@ -62,15 +59,21 @@ squad setup
 squad
 ```
 
-> 👀 **You should see:** `squad --version` prints the v0.8.0 version. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
+> 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` prints the v0.8.0 version. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
 
 **Your first plan:** choose **Build a plan**, pick **Tournament**, type a question, choose participants, read the checked summary and press Enter. The reader shows the saved file name. `/save [path]` saves the result somewhere you choose; a finished PRD gets a `-prd.md` name. Sessions live under `~/.local/share/squad` on Linux and `~/Library/Application Support/squad` on macOS. `squad -r` resumes the newest session; a bare `squad` starts a new one. [Walkthrough](docs/getting-started.md)
 
 | 📥 Other ways to install | Command or page |
 |:--|:--|
 | 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
-| 🧪 The published beta, in its own folder (optional) | `bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"` after downloading `install.sh`; see the [install guide](docs/install.md) |
+| 🧪 The published beta, in its own folder (optional) | Three commands, just below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh -o install.sh
+bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
+"$HOME/.local/bin/squad-beta/squad" --version
+```
 
 To resume a specific session, use `squad -r <session-id>` with its UUID or a unique
 prefix of at least eight characters. `squad sessions` lists the saved IDs.
@@ -112,18 +115,18 @@ flowchart TD
 The headline journey. Enter moves forward at every step.
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 14, "padding": 4}}}%%
 flowchart TD
     T[🏆 Tournament] --> B[💣 Blow it up]
     B --> P[🩹 Patch]
     P --> N[💁 Negative Nancy]
     N --> R[📋 Write the PRD]
     R --> F[(📄 Saved PRD)]
-    F ~~~ Z1[" "] ~~~ Z2[" "]
+    F ~~~ Z1[" "]
     style Z1 fill:none,stroke:none
-    style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: Tournament, then Blow it up, then Patch, then Negative Nancy, then Write the PRD, ending in a saved PRD file.</sub>
+<sub>The table below is the same chain in words.</sub>
 
 | Step | What happens |
 |:--|:--|
@@ -157,16 +160,23 @@ The tournament starts blind. Later rounds deliberately share anonymous critiques
 
 ```mermaid
 flowchart TD
-    A[You ask] --> B[Models answer alone]
-    B --> C[Blind ranking]
-    C --> D[Champion]
-    D --> E[Saved result]
+    A[You ask] --> B[Entries, names hidden]
+    B --> C[Peers score blind]
+    C --> D[Lowest eliminated]
+    D --> E[Champion saved]
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: you ask, each model answers alone, the answers are ranked blind, a champion emerges and the result is saved.</sub>
+<sub>In words: each model writes an entry without seeing the others, every model scores the others' entries blind, the lowest score is eliminated each round, and the last one standing is saved as champion.</sub>
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/hero-close.gif">
+  <img src="docs/media/v1.0.0/hero.gif" alt="Terminal recording of a peer-voted blind tournament: contrasting entries, an elimination, a named champion and a saved result. Synthetic offline fixture.">
+</picture>
+
+<sub>🎞️ The full tournament on the synthetic offline fixture; narrow screens get the close-up. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>
 
 | 💡 Idea | What it means |
 |:--|:--|
@@ -202,7 +212,7 @@ flowchart TD
 | You copy the answer into the next prompt | Guided follow-ups carry saved material into the next step |
 | You assemble the document yourself | Write the PRD works backward from the result and saves a file |
 | You track each call's cost elsewhere | A price shows before paid work, with a daily ledger in the room |
-| One model fails and the chat is over | Another member takes the role over and the result says so |
+| One model fails and the chat is over | Another member takes the role over and the room shows it |
 | You need a card to try it | Free models work with no card |
 
 > ⚠️ Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks the sources you supply; it does not research the web.
@@ -289,7 +299,7 @@ flowchart TD
 <details>
 <summary>🎞️ Earlier builds: beta recordings and older per-mode clips</summary>
 
-Recorded on earlier builds, so screens differ from the 1.0 candidate. All on the synthetic offline fixture unless the [demo page](docs/demo.md) says live.
+Recorded on earlier builds, so screens differ from the 1.0 candidate. The beta clips are the synthetic offline fixture; the older per-mode clips include live runs where the [demo page](docs/demo.md) says so.
 
 **0.9.0-beta.1 (published prerelease):** [hero](docs/media/v0.9.0/hero.gif) · [start menu](docs/media/v0.9.0/start-menu.gif) · [chain](docs/media/v0.9.0/chain.gif) · [result reader](docs/media/v0.9.0/result-reader.gif) · [fail-over](docs/media/v0.9.0/member-failover.gif) · [setup](docs/media/v0.9.0/setup.gif)
 
@@ -340,7 +350,7 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 ### 🔒 The price rules
 
-🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** It is not how the published v0.8.0 or the beta behave. Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
+🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** Not true of v0.8.0 or the beta (see [Coming in 1.0](#-coming-in-10)). Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
 
 ```mermaid
 flowchart TD
@@ -422,28 +432,28 @@ A reservation is headroom, not a charge. A run can start and later stop at the d
 
 ## 🛟 Member fail-over
 
-When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the result says so.
+When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the room shows the take-over as it happens. Naming the member who took over inside the saved document is a fix in 1.0 qualification; the recording below was made before it.
 
 ```mermaid
 flowchart TD
     F[Role fails] --> T[Another member<br/>takes over]
-    T --> D[Done:<br/>result says so]
+    T --> D[Done:<br/>shown in room]
     T -.-> P[None left:<br/>partial result]
     D ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a failed role passes to another member with the same role and input; if that gives a usable answer the work finishes and the result says so, and if no eligible member is left the result can be partial.</sub>
+<sub>In words: a failed role passes to another member with the same role and input; if that gives a usable answer the work finishes, with the take-over shown in the room, and if no eligible member is left the result can be partial.</sub>
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/member-failover-close.gif">
   <img src="docs/media/v1.0.0/member-failover.gif" alt="Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.">
 </picture>
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the saved patch reader itself does not name the member who took over. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the room shows it, while the saved patch reader does not yet name who took over (a 1.0 qualification fix). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>
 
-Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept and the recovery is disclosed. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)
+Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)
 
 ## 🔌 Tool server for coding agents
 
@@ -582,7 +592,7 @@ flowchart TD
 <details>
 <summary>🚧 Known limits</summary>
 
-- Every recording on this page is the synthetic offline fixture. They show behavior, not model quality or price. The 1.0 candidate recordings were made with a build that still reports version 0.9.0-beta.1.
+- The inline recordings of the 1.0 candidate are the synthetic offline fixture: they show behavior, not model quality or price, and were made with a build that still reports version 0.9.0-beta.1. The collapsed archive of earlier builds includes live runs where `docs/demo.md` says so.
 - A model can be wrong even when its peers agree. Review saved findings.
 - Context limits, invalid responses, unavailable models and the daily cap can prevent completion; summaries reduce coverage on purpose.
 - Free models need an OpenRouter key and can be rate limited or unavailable.
