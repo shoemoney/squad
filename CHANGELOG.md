@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Report committed conversation deletion separately from incomplete file cleanup, and offer safe stop/back and shell deletion choices.
+
 - **Fixed:** Delete the open or only session through safe labelled choices, opening a new empty session first and retaining the spending ledger.
 
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.

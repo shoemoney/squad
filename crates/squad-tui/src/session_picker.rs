@@ -24,6 +24,35 @@ pub enum SessionDestination {
 }
 pub type NewSession = Result<(String, squad_protocol::SquadConfig, Arc<dyn RoomPort>), String>;
 
+#[derive(Debug)]
+pub enum DeletionOutcome {
+    Deleted,
+    Kept(String),
+    Retired(String),
+    Unknown(String),
+}
+impl DeletionOutcome {
+    pub fn retired(&self) -> bool {
+        matches!(self, Self::Deleted | Self::Retired(_))
+    }
+    pub fn notice(&self, id: &str, files: bool) -> String {
+        match self {
+            Self::Deleted => deletion_notice(id, files),
+            Self::Kept(error) => {
+                format!(
+                    "Nothing deleted. {error} Esc: Back (recommended); then /sessions: select the session and Delete to retry."
+                )
+            }
+            Self::Retired(error) => format!(
+                "Conversation deleted; file cleanup is incomplete. Spending ledger kept. {error} Esc: return to room; /sessions: manage other sessions. Do not retry conversation deletion."
+            ),
+            Self::Unknown(error) => format!(
+                "Deletion status could not be verified. {error} Esc: return; /sessions: inspect saved sessions. Do not retry until storage is repaired."
+            ),
+        }
+    }
+}
+
 pub trait SessionNavigation: Send + Sync {
     fn open_new(&self, _config: squad_protocol::SquadConfig) -> RoomFuture<'_, NewSession> {
         Box::pin(async {
@@ -36,6 +65,12 @@ pub trait SessionNavigation: Send + Sync {
     }
     fn delete(&self, _id: &str, _with_files: bool) -> Result<(), String> {
         Err("Session delete is unavailable here.".into())
+    }
+    fn delete_outcome(&self, id: &str, files: bool) -> DeletionOutcome {
+        match self.delete(id, files) {
+            Ok(()) => DeletionOutcome::Deleted,
+            Err(error) => DeletionOutcome::Unknown(error),
+        }
     }
     fn title(&self, _id: &str) -> Option<String> {
         None
@@ -56,6 +91,9 @@ pub trait SessionNavigation: Send + Sync {
 pub enum PickerEdit {
     #[default]
     Browse,
+    Busy {
+        choice: usize,
+    },
     Rename {
         text: String,
         cursor: usize,
@@ -147,6 +185,20 @@ impl App {
         }
         if let Some(picker) = &mut self.session_picker {
             match &mut picker.edit {
+                PickerEdit::Busy { choice } => {
+                    match key.code {
+                        KeyCode::Esc => picker.edit = PickerEdit::Browse,
+                        KeyCode::Up | KeyCode::Down | KeyCode::Tab => *choice = 1 - *choice,
+                        KeyCode::Enter if *choice == 0 => picker.edit = PickerEdit::Browse,
+                        KeyCode::Enter => {
+                            self.session_picker = None;
+                            self.stop_for_session_deletion();
+                            self.notice = Some("Stopping work; conversation, draft, files and spending ledger kept. /sessions: return to deletion choices after stopping.".into());
+                        }
+                        _ => {}
+                    }
+                    return;
+                }
                 PickerEdit::Rename { text, cursor } => {
                     match key.code {
                         KeyCode::Esc => {
@@ -237,6 +289,7 @@ impl App {
                             if let Some(entry) = picker.entries.get(picker.selected) {
                                 if self.session_id.as_deref() == Some(&entry.id) {
                                     if self.awaiting_ack
+                                        || self.session.execution_in_flight()
                                         || self
                                             .session
                                             .provider_wait_hint(std::time::SystemTime::now().into())
@@ -244,7 +297,8 @@ impl App {
                                         || self.session.snapshot.context.active_contest.is_some()
                                         || !self.session.snapshot.preflights.is_empty()
                                     {
-                                        picker.notice = Some("Deletion paused: Keep or Esc returns to Sessions; Esc again returns to the room. Use /stop and cancel pending plans, then /sessions and d to retry.".into());
+                                        picker.edit = PickerEdit::Busy { choice: 0 };
+                                        picker.notice = None;
                                     } else {
                                         self.switch_session = Some(SessionDestination::New);
                                         self.session_switching
@@ -253,26 +307,21 @@ impl App {
                                     }
                                     return;
                                 }
-                                let result = self
+                                let outcome = self
                                     .session_navigation
                                     .as_ref()
-                                    .ok_or_else(|| {
-                                        "Session navigation unavailable. Keep or Esc returns."
-                                            .to_owned()
-                                    })
-                                    .and_then(|n| n.delete(&entry.id, *choice == 2));
-                                match result {
-                                    Ok(()) => {
-                                        let notice = deletion_notice(&entry.id, *choice == 2);
-                                        picker.entries.remove(picker.selected);
-                                        picker.selected = picker
-                                            .selected
-                                            .min(picker.entries.len().saturating_sub(1));
-                                        picker.edit = PickerEdit::Browse;
-                                        picker.notice = Some(notice);
-                                    }
-                                    Err(error) => picker.notice = Some(error),
+                                    .map(|n| n.delete_outcome(&entry.id, *choice == 2))
+                                    .unwrap_or_else(|| {
+                                        DeletionOutcome::Kept("Navigation unavailable.".into())
+                                    });
+                                let notice = outcome.notice(&entry.id, *choice == 2);
+                                if outcome.retired() {
+                                    picker.entries.remove(picker.selected);
+                                    picker.selected =
+                                        picker.selected.min(picker.entries.len().saturating_sub(1));
+                                    picker.edit = PickerEdit::Browse;
                                 }
+                                picker.notice = Some(notice);
                             }
                         }
                         _ => {}
@@ -371,6 +420,10 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             "Sessions · Esc / q close",
             "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
         ),
+        PickerEdit::Busy { .. } => (
+            "Work must stop before deletion",
+            "↑/↓ choose · Enter selects · Esc back",
+        ),
         PickerEdit::Rename { .. } => (
             "Rename session",
             "Enter saves · Esc cancels · Ctrl+U clears · F1 help · Ctrl+C exit",
@@ -383,6 +436,11 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     let block = Block::bordered().title(title).title_bottom(footer);
     let inner = block.inner(rect);
     block.render(rect, buffer);
+    if let PickerEdit::Busy { choice } = &picker.edit {
+        Paragraph::new(format!("Nothing deleted. This session has running/paused work or a pending plan.\n\n{} Back (recommended)\n{} Stop work / cancel plan and return\n\nEsc: Back. After stopping, /sessions opens deletion choices again.", if *choice == 0 { ">" } else { " " }, if *choice == 1 { ">" } else { " " }))
+            .wrap(Wrap { trim: false }).render(inner, buffer);
+        return;
+    }
     if let PickerEdit::Rename { text, cursor } = &picker.edit {
         let width = usize::from(inner.width.saturating_sub(2));
         let before: String = text[..*cursor]
@@ -416,7 +474,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .map(|e| e.id.as_str())
             .unwrap_or("");
         let mut text = format!(
-            "Delete session: {name}\nID: {id}\n\n{files}\nIf open: start a new empty session before deletion.\n\n"
+            "Delete session: {name}\nID: {id}\n\n{files}\nIf open: start a new empty session before deletion. Unsent input is deleted too.\n\n"
         );
         for (i, label) in [
             "Keep (recommended)",
@@ -517,10 +575,13 @@ pub async fn navigate(
     };
     let mut deleted = false;
     let notice = match room.shutdown().await {
-        Err(error) => Some(format!("Previous session could not close: {error}. Conversation, files and spending ledger kept. /sessions opens Sessions; Esc closes.")),
-        Ok(()) => deletion.map(|(old, files)| match navigation.delete(old, files) {
-            Ok(()) => { deleted = true; deletion_notice(old, files) },
-            Err(error) => format!("Could not delete: {error}. /sessions opens Sessions to retry; Esc closes. Spending ledger is kept."),
+        Err(error) => Some(format!(
+            "Previous session could not close: {error}. Conversation, files and spending ledger kept. /sessions opens Sessions; Esc closes."
+        )),
+        Ok(()) => deletion.map(|(old, files)| {
+            let outcome = navigation.delete_outcome(old, files);
+            deleted = outcome.retired();
+            outcome.notice(old, files)
         }),
     };
     Ok((id, config, next_room, notice, deleted))

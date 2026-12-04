@@ -212,7 +212,7 @@ impl SessionNavigation for LifecycleNavigation {
             ))
         })
     }
-    fn delete(&self, id: &str, _: bool) -> Result<(), String> {
+    fn delete(&self, id: &str, with_files: bool) -> Result<(), String> {
         assert!(self.old_closed.load(std::sync::atomic::Ordering::SeqCst));
         let mut rows = self.rows.lock().unwrap();
         assert!(
@@ -221,6 +221,9 @@ impl SessionNavigation for LifecycleNavigation {
         );
         let mut db = squad_store::open(&self.db).unwrap();
         squad_store::session_lifecycle::delete(&mut db).unwrap();
+        if with_files {
+            std::fs::remove_file(self.db.with_extension("md")).unwrap();
+        }
         rows.retain(|row| row != id);
         assert!(!rows.is_empty());
         Ok(())
@@ -276,6 +279,7 @@ async fn deletion_opens_destination_before_closing_and_retains_ledger() {
             for with_files in [false, true] {
                 let root = tempfile::tempdir().unwrap();
                 let path = root.path().join("old.db");
+                std::fs::write(path.with_extension("md"), "saved file").unwrap();
                 let mut db = squad_store::open(&path).unwrap();
                 squad_store::schema::migrate(&mut db).unwrap();
                 db.execute_batch("CREATE TABLE conversation(text TEXT); INSERT INTO conversation VALUES ('original'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
@@ -312,6 +316,7 @@ async fn deletion_opens_destination_before_closing_and_retains_ledger() {
                 } else {
                     let (id, _, _, notice, deleted) = result.unwrap();
                     assert!(deleted);
+                    assert_eq!(nav.db.with_extension("md").exists(), !with_files);
                     assert_eq!(id, "new");
                     assert_eq!(notice.unwrap(), deletion_notice("old", with_files));
                     assert_eq!(
@@ -406,4 +411,95 @@ fn failed_creation_returns_to_picker_and_keeps_original_draft() {
         press(&mut app, KeyCode::Esc);
         assert_eq!(app.input.text(), "original draft");
     }
+}
+
+#[test]
+fn command_picker_running_and_paused_work_offer_safe_stop_choices() {
+    use squad_protocol::*;
+    for (w, h) in [(80, 24), (120, 36)] {
+        for phase in 0..3 {
+            let paused = phase == 1;
+            let nav = Arc::new(Navigation(
+                Mutex::new(vec![("open".into(), "Original".into())]),
+                Mutex::default(),
+            ));
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+            app.session_id = Some("open".into());
+            app.session_navigation = Some(nav.clone());
+            app.handle(Event::Paste("/sessions".into()), Duration::ZERO);
+            press(&mut app, KeyCode::Enter);
+            assert!(app.session_picker.is_some());
+            if paused {
+                app.session.snapshot.context.active_contest =
+                    Some(ContestState::Selection(ContestSelectionState {
+                        contest_id: ContestId::new(),
+                        kind: ContestKind::Debate,
+                        state: ContestSelectionStatus::AwaitingPick,
+                        state_version: 1,
+                        question_message_id: MessageId::new(),
+                        addressed: vec![],
+                        answers: vec![],
+                        required_picks: 2,
+                    }));
+            } else if phase == 2 {
+                let event: CommittedEnvelope = serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":"2026-12-04T00:00:00Z","seq":"1","acceptedAt":"2026-12-04T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"work.state","payload":{"workId":WorkId::new(),"triggerEventId":EventId::new(),"target":"alpha","contextId":"member:alpha","attempt":1,"status":"queued"}})).unwrap();
+                app.session.reduce(
+                    FeedItem::Committed(event),
+                    squad_tui::fx::FeedOrigin::Replay,
+                    Duration::ZERO,
+                    &mut squad_tui::fx::FxQueue::new(),
+                );
+                assert!(app.session.execution_in_flight());
+            } else {
+                app.awaiting_ack = true;
+            }
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Enter);
+            assert!(matches!(
+                app.session_picker.as_ref().unwrap().edit,
+                PickerEdit::Busy { choice: 0 }
+            ));
+            assert!(!app.quit && app.switch_session.is_none());
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+            let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+            assert!(
+                screen.contains("> Back (recommended)")
+                    && screen.contains("Stop work / cancel plan")
+            );
+            press(&mut app, KeyCode::Esc);
+            assert!(nav.1.lock().unwrap().is_empty());
+            press(&mut app, KeyCode::Char('d'));
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Enter);
+            press(&mut app, KeyCode::Down);
+            press(&mut app, KeyCode::Enter);
+            assert!(app.session_picker.is_none() && !app.quit);
+            assert!(if paused || phase == 2 {
+                app.pending.is_some()
+            } else {
+                app.awaiting_ack && app.pending.is_none()
+            });
+            assert!(nav.1.lock().unwrap().is_empty());
+        }
+    }
+}
+
+#[test]
+fn unclassified_delete_error_never_claims_nothing_was_deleted() {
+    struct Unclassified;
+    impl SessionNavigation for Unclassified {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(vec![])
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            Box::pin(async { Err("unused".into()) })
+        }
+    }
+    assert!(matches!(
+        Unclassified.delete_outcome("old", true),
+        DeletionOutcome::Unknown(_)
+    ));
 }
