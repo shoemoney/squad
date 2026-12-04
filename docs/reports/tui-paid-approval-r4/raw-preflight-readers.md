@@ -56,7 +56,7 @@ guided price-review creation/retirement and review telemetry already use the
 canonical selector. There are no other raw `preflights` occurrences in this
 source sweep. A second sweep after applying the prepared patch should leave only
 the canonical selector, the fresh producer-local acknowledgement sites and the
-classified data/accounting sites; the parent help patch removes its two readers.
+classified data/accounting sites; the subsequent help checkpoint removes its two readers.
 
 One **test-only** reader also warrants alignment:
 `tests/contest_completion_runtime.rs:206` decides whether an active runtime has
@@ -99,18 +99,18 @@ use one bounded approximately one-second reset interval each. This is a test
 clock limitation, not an invented injection API. A true Core scheduler/provider
 resume and destination-store opening remain outside this controller proof.
 
-## Unapplied patch and validation boundary
+## Patch and validation boundary
 
 Prepared `/tmp/live-review-navigation.patch` changes only the six navigation
 predicates, the precise restored-intent decision, and the existing runtime test's
-UI wait guard. `git apply --check` passes against the inventory revision. The
-source patch remains unapplied until the parent's actual red run. The proposed
-changelog line is in `/tmp/live-review-navigation-changelog.txt`; add it only
-with the authorized implementation.
+UI wait guard. `git apply --check` passes against the inventory revision. The source patch remained unapplied until the actual red run; it and the
+changelog are now committed in87a1f7b76.
 
 Parent validation: baseline16failed/4passed, implementation20passed.
 Cargo used the user-authorized private slot b, nice15/jobs6, debug0 target
 /data/cache/targets/blind-c-paid-r4, CI-compile and load guards.
-The remaining help readers are the next independent checkpoint.
+Both help readers were removed in d40c4b460. A post-patch sweep finds no raw
+preflight reads in guided.rs, palette.rs, session_picker.rs, plan_chain.rs or
+widgets/help.rs. The classified canonical/data/accounting sites remain.
 
 verified

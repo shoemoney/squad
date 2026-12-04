@@ -59,3 +59,56 @@ The previous whole-crate check at 7aced4b87 ran 181 targets: 1496 passed,
 7 failed, 14 ignored. Its failures are recorded in the r3 check receipt and are
 not claimed fixed by this round. No generated inventory/source-lock files are
 regenerated. No real provider calls, real keys or real .env reads are used.
+
+## Final crate gate and integration boundary
+
+Production head e3aad6341 plus the navigation test's expected unused shared
+quote helper was checked. Crate fmt and all-target Clippy (-D warnings) pass.
+The first Clippy run found that fixture-only unused function; its expectation
+is scoped to the importing test module, with no production-code change.
+The regression-evidence.txt file retains actual baseline harness outcomes.
+
+The complete TUI run used unit tests, all182 Cargo integration targets in
+four-target groups, and doc tests:184 distinct targets,1530 passed,7 failed,
+14 ignored. validation.json records every command, duration, target and failure.
+Nested event_loop_shell subprocess output is counted once per Cargo target.
+No command hit the300-second cap; the longest was175.41seconds. Every command
+used private slot b with CI-compile/load guards, nice15/jobs6 and debug0.
+The unchanged Store crate's full168-pass/1-ignored gate remains recorded in
+../tui-blind-c-words/report.md; no Store code changed in this follow-up.
+
+| Remaining failed check | Observed reason / ownership |
+|---|---|
+| e2e_inventory::every_interactive_source_change_requires_an_inventory_review | Integrator regenerates inventory/source lock after merging; none regenerated here. |
+| help_coverage::checked_in_audit_covers_the_runtime_help_inventory | Audit expects help/content/session_edits.rs; the registry uses inline content. Help-registry/audit owner. |
+| help_coverage::a_new_app_dialog_without_a_help_topic_fails_source_discovery | Same missing-file audit failure; not a paid-help selection regression. |
+| help_coverage::help_coverage_every_context_renders_and_keys_resolve | Parser rejects SessionRename's Left / Right / Home / End label. Help/binding owner. |
+| palette::palette_draws_only_its_own_rectangle_and_snapshot | Existing inherited177/179 help-context snapshot mismatch; no golden regenerated. |
+| now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context | Same completion wait failure as prior run, after admission assertions; cause unresolved. |
+| now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts | Same completion wait failure as prior run; no deadline change or contention inference. |
+
+The seven failures match the prior whole-crate set. All new34 regressions and
+controls pass, including actual navigation/request identity assertions.
+
+A trial merge of latest wick r2 was cleanly aborted: it also introduces a quota
+renderer redesign and conflicting global key-gate/fixtures. The integrator has
+the precise conflict boundary. Its stale-transcript Enter test must draw the
+complete quote before Enter; otherwise our deliberate unseen-price cancellation
+is correct. Keep the live focus-routing regression and both lanes' disclosure
+and quota-navigation contracts. Combined-head dispatch remains unverified until
+that integration lands; this lane did not edit wick's dispatch functions.
+
+Remaining exact outside-scope source/line/string replacements are in
+../tui-paid-approval-r3/unowned-strings.md. Its paid-widget/navigation handoffs
+are explicitly superseded; Core, CLI, help-module and legacy-menu producers
+remain outside this lane. Session::reduce, billing/budget and retired chooser
+were untouched.
+
+Private target cleanup: /data/cache/targets/blind-c-paid-r4 was deleted after
+all check processes exited; absence verified. The rejected palette candidate
+was removed. No generated inventory or source-lock files were changed.
+
+Wiki note updated on its own docs branch; wiki-lint:418 pages,0 errors,
+1 existing unrelated to-do-link warning.
+
+unverified

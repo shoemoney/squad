@@ -1,5 +1,9 @@
 //! Live admission authority, rather than retained metadata, owns navigation.
 //! The quota journey is a scripted controller replay, not a Core/provider run.
+#[expect(
+    dead_code,
+    reason = "This journey uses quota exhaustion, not paid quotes."
+)]
 #[path = "support/quota_fixture.rs"]
 mod quota_fixture;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
