@@ -272,9 +272,11 @@ fn freeze_plan_price_classes(db: &Connection, reservation: &str) -> Result<()> {
     let Some(plan) = reservation.strip_prefix("plan:") else {
         return Ok(());
     };
-    let mut query = db.prepare("SELECT contest_id FROM contests WHERE plan_id=?1 OR json_extract(plan_json,'$.planId')=?1 OR json_extract(plan_json,'$.base.planId')=?1")?;
+    let mut query = db.prepare("SELECT contest_id,plan_json FROM contests WHERE plan_id=?1 OR json_extract(plan_json,'$.planId')=?1 OR json_extract(plan_json,'$.base.planId')=?1")?;
     let contests = query
-        .query_map([plan], |row| row.get::<_, String>(0))?
+        .query_map([plan], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, Option<String>>(1)?))
+        })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
     if contests.is_empty() {
         return Ok(());
@@ -301,9 +303,19 @@ fn freeze_plan_price_classes(db: &Connection, reservation: &str) -> Result<()> {
             (model, class)
         })
         .collect::<std::collections::BTreeMap<_, _>>();
-    for contest in contests {
+    let fallback = serde_json::to_value(&classes)?;
+    for (contest, plan_json) in contests {
+        let saved = plan_json.and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok());
+        let quoted = saved
+            .as_ref()
+            .and_then(|plan| {
+                plan.pointer("/settings/selectedPriceClasses")
+                    .or_else(|| plan.pointer("/base/settings/selectedPriceClasses"))
+            })
+            .filter(|value| value.is_object())
+            .unwrap_or(&fallback);
         db.execute("INSERT OR IGNORE INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,?,?)",
-            params![contest,format!("admission.price-classes:{plan}"),serde_json::to_string(&classes)?])?;
+            params![contest,format!("admission.price-classes:{plan}"),serde_json::to_string(quoted)?])?;
     }
     Ok(())
 }

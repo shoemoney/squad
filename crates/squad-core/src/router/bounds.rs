@@ -143,6 +143,8 @@ pub struct Priced {
     pub shares: BTreeMap<String, i64>,
     /// Frozen first-attempt input bound by work kind.
     pub input_bounds: BTreeMap<String, u64>,
+    /// Price class selected in the preview, retained through confirmation.
+    pub price_classes: BTreeMap<String, String>,
     pub calls: u32,
     pub uncapped_reserved_micros: Option<i64>,
     pub remaining_budget_cap_micros: Option<i64>,
@@ -154,8 +156,7 @@ impl Priced {
     }
     /// Plan settings the store and the dispatch checks read.
     pub fn settings(&self) -> serde_json::Value {
-        let mut settings =
-            serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds});
+        let mut settings = serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds,"selectedPriceClasses":self.price_classes});
         if let Some(worst) = self.uncapped_reserved_micros {
             settings["worstCaseUsd"] = (worst as f64 / 1e6).into();
         }
@@ -250,6 +251,15 @@ fn price_internal(
             ).map_err(|e| if e.domain_code() == Some(ErrorCode::COST_UNKNOWN) {
                 StoreError::DomainOwned(ErrorCode::COST_UNKNOWN, format!("Cannot price {target} ({}) for {:?}: {}. A worst-case reservation requires both input and output prices. Choose a model with published prices, or cancel.", binding.model, step.kind, e))
             } else { e })?;
+            out.price_classes.insert(
+                binding.model.to_string(),
+                if squad_protocol::pricing_is_free(&pricing) {
+                    "free"
+                } else {
+                    "paid"
+                }
+                .into(),
+            );
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
             let reasoning = if reasoning_model {
@@ -555,6 +565,10 @@ mod fee_tests {
         }];
         let priced = price(&db, &bindings, &steps).unwrap();
         assert!((priced.estimated_usd - 0.06).abs() < 1e-12);
+        assert_eq!(
+            priced.settings()["selectedPriceClasses"]["perplexity/sonar-pro-search"],
+            "paid"
+        );
         assert_eq!(priced.reserved_micros, 120000);
         db.execute(
             "UPDATE catalog SET pricing_json=?",
