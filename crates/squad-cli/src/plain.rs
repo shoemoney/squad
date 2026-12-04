@@ -973,13 +973,17 @@ async fn setup_plain(
                     Answer::Back => continue 'roster,
                     _ => return Ok(false),
                 }
+                let mut save_approved = true;
                 while !session_only {
-                    match crate::wizard::setup_destination::prepare_destination(&path).and_then(
-                        |()| crate::wizard::save(&path, &key, &candidates, &checked, &judge),
-                    ) {
-                        Ok(()) => break,
-                        Err(reason) => say(&reason)?,
+                    if save_approved {
+                        match crate::wizard::setup_destination::prepare_destination(&path).and_then(
+                            |()| crate::wizard::save(&path, &key, &candidates, &checked, &judge),
+                        ) {
+                            Ok(()) => break,
+                            Err(reason) => say(&reason)?,
+                        }
                     }
+                    save_approved = false;
                     match input
                         .menu(
                             "Setup could not be saved",
@@ -1013,6 +1017,7 @@ async fn setup_plain(
                             {
                                 return Ok(false);
                             }
+                            save_approved = true;
                         }
                         Answer::Text(n) if n == "1" => session_only = true,
                         _ => return Ok(false),

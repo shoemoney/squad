@@ -1311,3 +1311,51 @@ async fn failed_setup_checks_offer_a_safe_default_and_quit_without_saving() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn changed_save_destination_requires_fresh_consent_and_can_be_cancelled() {
+    let server = offline::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models (default shown):");
+        p.send("\n");
+        p.until("Choice:");
+        std::fs::create_dir(root.path().join("setup.env")).unwrap();
+        std::fs::write(root.path().join("blocked"), "Not a directory").unwrap();
+        p.send("\n");
+        let recovery = p.until("Choice:");
+        assert!(recovery.contains("Setup could not be saved"));
+        p.send("1\n");
+        p.until("Settings file:");
+        p.send("blocked/settings.conf\n");
+        let recovery = p.until("Choice:");
+        assert!(recovery.contains("Setup could not be saved"));
+        p.send("1\n");
+        p.until("Settings file:");
+        p.send("replacement.conf\n");
+        let save = p.until("Choice:");
+        assert!(save.contains("Save key and roster"));
+        assert!(!root.path().join("replacement.conf").exists());
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("replacement.conf").exists());
+        assert_eq!(
+            std::fs::read_dir(root.path().join("setup.env"))
+                .unwrap()
+                .count(),
+            0
+        );
+    })
+    .await
+    .unwrap();
+}
