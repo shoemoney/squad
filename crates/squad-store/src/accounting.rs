@@ -249,7 +249,7 @@ pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i6
         "{common} Expected cost {}; reservation {}; session limit {}. The reservation exceeds the remaining session limit. Choose fewer or cheaper members, shorten the prompt/history, wait until the next local day, or raise SQUAD_DAILY_MAX_USD.",
         human_money::usd(estimated, Rounding::Nearest),
         reservation,
-        human_money::micros(max, Rounding::Up)
+        refusal_amounts(reserved_micros, max.saturating_sub(spent).max(0), max)[2]
     )
 }
 
