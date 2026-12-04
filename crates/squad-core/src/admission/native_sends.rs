@@ -343,11 +343,11 @@ fn decide(
         return Err(Refusal::InvalidQuote);
     }
     let explicit = token_quote.as_deref() == Some(quote.fingerprint());
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let daily = squad_store::accounting::daily(tx, &day).map_err(|_| Refusal::InvalidDailyState)?;
+    let day = hold.day();
+    let daily = squad_store::accounting::daily(tx, day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         tx,
-        &day,
+        day,
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)?;
@@ -368,11 +368,7 @@ fn decide(
             reserved_micros: u64::try_from(daily.reserved_micros)
                 .map_err(|_| Refusal::InvalidDailyState)?,
             limit_micros: u64::try_from(limit).map_err(|_| Refusal::InvalidDailyState)?,
-            covered_reservation_micros: if hold.day() == day {
-                cash.min(bound)
-            } else {
-                0
-            },
+            covered_reservation_micros: cash.min(bound),
         },
         recorded_price_class: choice,
         quote: &quote,

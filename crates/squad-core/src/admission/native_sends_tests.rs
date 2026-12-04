@@ -1652,3 +1652,108 @@ fn admitted_native_grant_cannot_bypass_class_changes_or_lowered_daily_limits() {
         assert_eq!(state, "abandoned");
     }
 }
+
+#[tokio::test]
+async fn native_send_uses_the_injected_start_day_for_admission_and_settlement() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    const LIMIT: i64 = 1_000_000;
+    let today = chrono::Local::now().date_naive();
+    let yesterday = today.pred_opt().unwrap().to_string();
+    let today = today.to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: LIMIT as u64,
+        confirmation_threshold_micros: LIMIT as u64,
+        force_review: false,
+    };
+    for exhausted_at in ["today", "prepare", "gate"] {
+        let (_dir, store, mut db, mut grant) = fixture();
+        let req = request();
+        let tx = db.transaction().unwrap();
+        // This is the same day argument which the router injects into Start.
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            chrono::Utc::now(),
+            &yesterday,
+            Some(squad_agents::context::estimate_request(&req)),
+            LIMIT,
+        )
+        .unwrap();
+        tx.execute(
+            "INSERT INTO spend_daily VALUES (?, ?, 0, 0)",
+            rusqlite::params![today, LIMIT],
+        )
+        .unwrap();
+        if exhausted_at == "prepare" {
+            tx.execute(
+                "UPDATE spend_daily SET spent_micros=? WHERE day=?",
+                rusqlite::params![LIMIT, yesterday],
+            )
+            .unwrap();
+        }
+        let mut run = RunBudget::open_in(&tx, "pinned-billing-day", None).unwrap();
+        let decision = decide_native_send_in(&tx, &mut run, &grant, req, &policy, None);
+        if exhausted_at == "prepare" {
+            assert!(
+                matches!(
+                    decision,
+                    NativeSendDecision::Refuse(Refusal::DailyLimitReached)
+                ),
+                "{decision:?}"
+            );
+            continue;
+        }
+        let NativeSendDecision::Run(send) = decision else {
+            panic!("yesterday's funded hold must be used for native admission: {decision:?}");
+        };
+        let saved: String = tx
+            .query_row(
+                "SELECT day FROM admission_starts WHERE start_id=?",
+                [send.start_id()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(saved, yesterday);
+        if exhausted_at == "gate" {
+            tx.execute(
+                "UPDATE spend_daily SET spent_micros=? WHERE day=?",
+                rusqlite::params![LIMIT, yesterday],
+            )
+            .unwrap();
+        }
+        tx.commit().unwrap();
+        let mock = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+            .insert_header("content-type", "text/event-stream")
+            .set_body_string("data: {\"id\":\"pinned-day\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n"))
+            .mount(&mock).await;
+        let client = OpenRouterClient::new(&format!("{}/api/v1/", mock.uri()), "fixture").unwrap();
+        let owner = AdmissionOwner::new(store, policy.clone());
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        owner.flush_cleanup().unwrap();
+        let actual_posts = mock.received_requests().await.unwrap().len();
+        let yesterday_spend = squad_store::accounting::daily(&db, &yesterday).unwrap();
+        let today_spend = squad_store::accounting::daily(&db, &today).unwrap();
+        assert_eq!(
+            (today_spend.spent_micros, today_spend.reserved_micros),
+            (LIMIT, 0)
+        );
+        if exhausted_at == "gate" {
+            assert_eq!(actual_posts, 0);
+            assert_eq!(yesterday_spend.spent_micros, LIMIT);
+            assert!(events.iter().any(|event| matches!(event,
+                StreamEvent::AttemptFailed { error: squad_agents::openrouter::TransportError::AdmissionRefused { message, .. }, .. }
+                    if message.contains("daily limit")
+            )), "{events:?}");
+        } else {
+            assert_eq!(actual_posts, 1, "{events:?}");
+            assert_eq!(yesterday_spend.spent_micros, 7);
+        }
+    }
+}
