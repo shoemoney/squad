@@ -1,8 +1,16 @@
 # Admission integration failure classification
 
-The full run used merge `861dce4fe` before the bounded legacy alias and generated-inventory follow-up. The follow-up ran at `92ba22ccb`. Exit status 0 means the check passed. Counts sum completed test-target summaries, with failure names deduplicated across parent and child output.
+The full run used merge `861dce4fe` before the bounded legacy alias and generated-inventory follow-up. The follow-up ran at `92ba22ccb`. Exit status 0 means the check passed. Counts sum completed test-target summaries. The table deduplicates names across parent and child output.
 
-The seven-crate run reported **5169 passed, 59 failed, 15 ignored**, exit 101.
+The seven-crate run reported **5169 passed, 59 failed, 15 ignored**, exit 101. The 59 failure entries correspond to 54 distinct tests and five repeated PTY failures. Each listed test appears once in its child summary and once in its parent summary:
+
+- `guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd`
+- `session_picker_rename_delete_at_both_terminal_sizes`
+- `saved_retirement_startup_calls_the_production_chooser_before_any_model_request`
+- `startup_picker_back_returns_to_recovery_instead_of_exiting`
+- `startup_reports_each_seat_before_the_last_probe_finishes`
+
+The 55th row in the table records the interrupted `account_quota_mid_mode_keeps_completed_output_and_exits_seven_once`. It produced no completed failure summary and contributes zero to the 59.
 
 | Follow-up check | Exit status |
 |---|---:|
@@ -104,3 +112,79 @@ The earlier judge-rate-limit failures `final_debate_verdict_survives_two_rate_li
 - `final_and_round_deadlines_are_terminal_without_hidden_retries` returned COST_UNKNOWN instead of PROVIDER_TIMEOUT.
 - `round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call` observed one call instead of two.
 - Workspace Clippy rejects a collapsible conditional in the imported core admission code.
+
+
+## Third independent review follow-up
+
+- Row 2. The previous compiled parser output contains 11 additional `sessions recover`
+  rows. The checked-in fixture now matches all 423 rows of that output exactly. Both generated
+  source inventory checks pass. Regenerating from Rust at the merged head is
+  blocked by the TUI compile failures below.
+- Row 3. The 59 failure entries and 55 table rows reconcile above.
+- Row 11. MCP restores committed Keep pins before deciding whether a selector would
+  require a discovery probe. The new core regression opens the room without
+  startup pings and checks that reopening does not add a POST.
+- Row 12. Successful provider discovery can mark an arbitrary saved concrete ID
+  unavailable. Startup and session navigation use the existing chooser for those
+  bindings. Replacement is preselected and Escape cancels. Plain terminal commands
+  offer the same replacement and cancel choices. An absent ID has no Keep proof.
+- Row 13. The audit rejects policy selectors outside the metadata baseline and
+  snapshot. The offline tests and fresh 38-ID audit pass after regeneration.
+- Rows 1, 4–10 and 14–16 were closed by the independent review. The cap regression
+  itself is unchanged.
+
+The merged core includes `c917baf29` and its ancestor `234870c3d`.
+The imported `6accbaaeb` introduces `PendingPreflight::Question` and
+`COST_EXCEEDED_APPROVAL`. Thirteen non-exhaustive matches in the existing TUI
+block the CLI/TUI inventory binaries, including
+`crates/squad-tui/src/actions.rs:5` and
+`crates/squad-tui/src/help/recovery.rs:79`. Core/TUI integration owns that
+compatibility work.
+
+
+The focused judge run on this merge passed 9 of 11 tests. These two failures
+reproduce the earlier core results with the same observed values:
+
+| Test | Owner | Evidence |
+|---|---|---|
+| `final_and_round_deadlines_are_terminal_without_hidden_retries` | B | Returned COST_UNKNOWN where the fixture expects PROVIDER_TIMEOUT. |
+| `round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call` | B | One call reached the fixture, which expects two. |
+
+
+The final receipt suite passed 11 of 11 tests, including the unchanged run-ceiling
+regression and the new zero-POST headless alias reopen:
+
+- `invalid_keep_ceiling_has_public_finite_nonnegative_cause_without_requests` passed.
+- `no_ping_headless_open_accepts_committed_alias_pin_without_discovery_post` passed.
+- `a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves` passed.
+- `inventory_membership_cannot_authorize_either_retirement_gate` passed.
+- `pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_proof_passes_both_gates` passed.
+- `reopen_and_refusal_loops_never_start_keep_proofs_without_choice` passed.
+- `unapproved_keep_above_confirmation_threshold_forms_no_request` passed.
+- `unknown_keep_probe_is_not_replayed_on_same_durable_run` passed.
+- `proof_limits_and_unpriced_paid_models_form_no_request` passed.
+- `failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_followup_request` passed.
+- `zero_cost_proof_obeys_the_existing_free_admission_rule_after_paid_budget_is_exhausted` passed.
+
+
+The full agents and protocol run completed 1,508 passes and one failure.
+`full_error_code_wire_registry_is_exact` is an imported integration failure.
+The new `COST_EXCEEDED_APPROVAL` value is present on the wire and missing from the
+expected registry. The catalog schema and both offline Python suites passed
+(11 tests each).
+
+
+The retirement-route suite passed 8 of 9 tests, including arbitrary removed
+member and judge refusal with zero POSTs. `verified_keep_allows_only_explicit_work_after_open`
+timed out before a completed attempt. Three isolated runs reproduced the
+timeout, and the recorded database had no work row. This is provisional B
+ownership: the test passed before the latest core merge, and the catalog changes
+to admission apply only to headless alias resolution. This test opens a standard
+one-shot room with concrete IDs. No fixture or assertion was relaxed.
+
+`cargo fmt --all --check` passed. Workspace Clippy and the compiled CLI and TUI
+inventory checks stopped at the imported TUI compile errors. A repeated CLI
+build would hit the same dependency failure. Both source inventory checks
+passed, and the checked-in CLI fixture matches the recorded compiled parser
+output. The 38-ID public metadata audit passed after regeneration. No live
+model calls were made.
