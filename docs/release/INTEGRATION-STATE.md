@@ -1,3 +1,30 @@
+# Corrected batch 19 preparation
+
+Frozen batch `97b1a2184` is published only on `wip/batch-19-frozen`. Its gate log
+stopped at 07:09:52 UTC; no owned process or final exit receipt remains after
+the turn interruption. It is not a completed gate. The observed failure was the
+strict raw CLI-surface guard: three new quota key rows had not been regenerated.
+The replacement is recovered from the exact runtime oracle output, with every
+old row byte-equivalent as JSON and only the three scoped bindings added. No
+assertion or deadline changed. Master inventory now derives 834 features; the
+785-row dedicated TUI inventory retains its 17 honest supplied-binary gaps.
+
+This corrected source also includes `fix/v1.0.0-probe-price-ceiling` at
+`d347452417`, based directly on frozen batch 19. Paid/free nonstreaming probes
+now require their catalog Model, apply the shared provider-price ceiling and
+retain any stricter funded quote. Its owner passed 107 focused agents tests,
+fmt and Clippy; squad-core/workspace tests were not run there. The correcting
+full gate is the first complete check of both ping callers. No Cargo ran in
+this repair worktree while preparing the successor.
+
+Trunk remains `8db7fb8bb`, CI 47285468960. Hold trunk pushes until that run ends
+and the corrected exact standard gate plus required scripts pass. Transfer this
+commit to the dedicated gate checkout only after confirming the old gate is
+not active. Fold any further observed failures into this corrected candidate
+before starting its qualifying run. No main push, tag or live provider call.
+
+## Previous checkpoint history
+
 # Integration checkpoint — batch 19 preparation
 
 Published trunk `c1d41a628` fixed the resumed compact-menu footer. Its exact local
