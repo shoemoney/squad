@@ -212,6 +212,32 @@ pub fn settle_in(
     id: &str,
     receipt: &ProviderReceipt,
 ) -> Result<Settlement, Refusal> {
+    let outcome = settle_evidence_in(tx, id, receipt)?;
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if native {
+        // A genuine billing receipt, including a reported zero without an ID,
+        // supersedes a prior no-generation inference. It cannot fund a resend.
+        tx.execute(
+            "UPDATE admission_starts SET generation_no_charge=0 WHERE start_id=?",
+            [id],
+        )
+        .map_err(storage)?;
+        squad_store::accounting::restore_managed_generations(tx)
+            .map_err(|_| Refusal::InvalidDailyState)?;
+    }
+    Ok(outcome)
+}
+fn settle_evidence_in(
+    tx: &Transaction<'_>,
+    id: &str,
+    receipt: &ProviderReceipt,
+) -> Result<Settlement, Refusal> {
     let saved_id: Option<String> = tx
         .query_row(
             "SELECT provider_request_id FROM admission_starts WHERE start_id=?",
@@ -326,6 +352,17 @@ pub fn abandon_prepared_in(tx: &Transaction<'_>, id: &str) -> Result<bool, Refus
     )
     .map_err(storage)?;
     checkpoint("lifecycle.start");
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if native {
+        squad_store::accounting::abandon_generation_send(tx, id)
+            .map_err(|_| Refusal::InvalidDailyState)?;
+    }
     Ok(true)
 }
 fn ids(
@@ -392,6 +429,8 @@ pub fn restore_admission_in(tx: &Transaction<'_>) -> Result<Vec<UnknownRecovery>
     )
     .map_err(storage)?;
     checkpoint("lifecycle.start");
+    squad_store::accounting::restore_managed_generations(tx)
+        .map_err(|_| Refusal::InvalidDailyState)?;
     unknown_recovery(tx)
 }
 pub fn unknown_recovery(db: &Connection) -> Result<Vec<UnknownRecovery>, Refusal> {
@@ -434,7 +473,24 @@ pub fn finalize_unknown_in(
             .map_err(|_| Refusal::InvalidDailyState)?;
         return linked_result(tx, id, s.settled, s.estimated);
     }
-    settle_cost_in(tx, id, s.amount, true, None)
+    let outcome = settle_cost_in(tx, id, s.amount, true, None)?;
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if native {
+        tx.execute(
+            "UPDATE admission_starts SET generation_no_charge=0 WHERE start_id=?",
+            [id],
+        )
+        .map_err(storage)?;
+        squad_store::accounting::restore_managed_generations(tx)
+            .map_err(|_| Refusal::InvalidDailyState)?;
+    }
+    Ok(outcome)
 }
 
 /// Persist a possibly sent outcome and any provider lookup identity. This never
@@ -660,7 +716,7 @@ pub(super) fn record_http_rejection_in(
                 | Kind::NoProviderWithinPrice
                 | Kind::UnsupportedParameters
                 | Kind::ParameterCombinationRejected
-        ) | (429, Kind::RateLimited)
+        ) | (429, Kind::RateLimited | Kind::FreeQuotaExhausted)
             | (402, Kind::InFlightBudget)
     );
     let structured = proof
@@ -692,7 +748,9 @@ pub(super) fn record_http_rejection_in(
         return Ok(RejectionSettlement { retry_safe: false });
     }
     let zero = ProviderReceipt::from_evidence(None, 0.0, None, None)?;
-    settle_in(tx, id, &zero)?;
+    // This zero is the authenticated HTTP rejection inference, not a provider
+    // billing receipt. Native no-generation authority is sealed by its owner.
+    settle_evidence_in(tx, id, &zero)?;
     // Financial receipt synthesis uses Completed for late ordinary receipts;
     // received HTTP rejections retain their own truthful failed outcome.
     tx.execute("UPDATE attempts SET outcome='failed' WHERE (work_id,attempt)=(SELECT work_id,attempt FROM admission_starts WHERE start_id=?)",[id]).map_err(storage)?;

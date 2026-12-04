@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.
+
+- **Fixed:** Native rate-limit retries retain one logical reply attempt while each physical send has its own settled rejection and returned hold before the next admission.
+
 - **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
 - **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
 

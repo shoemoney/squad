@@ -380,7 +380,7 @@ pub(crate) fn debate_attempt_quote(
 }
 
 fn predecessor_metadata(db: &Connection, work: WorkId) -> Result<Option<serde_json::Value>> {
-    let raw: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
+    let raw: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN COALESCE(json_extract(scheduling_meta,'$.replacedBy'),json_extract(scheduling_meta,'$.regeneratedBy')) ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
         [work.to_string()], |row| row.get(0)).optional()?;
     raw.as_deref()
         .map(serde_json::from_str)

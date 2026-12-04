@@ -13,6 +13,9 @@ mod nonstream;
 #[path = "owned_job_stream.rs"]
 mod owned_job_stream;
 pub use nonstream::ProviderStartError;
+#[path = "native_sends.rs"]
+mod native_sends;
+pub use native_sends::*;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
 #[derive(Debug)]
@@ -340,6 +343,7 @@ pub struct RunPermit {
     contract: Option<Box<DispatchContract>>,
     quote: Quote,
     binding: Option<Box<squad_protocol::ExecutionGrant>>,
+    native: Option<Box<squad_protocol::ExecutionGrant>>,
 }
 impl RunPermit {
     pub fn quote(&self) -> &Quote {
@@ -484,6 +488,18 @@ fn gate_start_in(
         || expected.origin_work().is_some_and(|origin| origin != job)
     {
         return refusal(Refusal::InvalidQuote);
+    }
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if native
+        && squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now()).is_err()
+    {
+        return refusal(Refusal::StaleWork);
     }
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
@@ -630,6 +646,10 @@ fn gate_start_in(
     .map_err(storage)?;
     checkpoint("send.unknown");
     if tx.execute("UPDATE admission_starts SET state='sending',sent_at=? WHERE start_id=? AND state='prepared'",params![chrono::Utc::now().to_rfc3339(),id]).map_err(storage)?!=1 {return Err(Refusal::InvalidQuote);}
+    if native {
+        squad_store::accounting::mark_generation_send_started(tx, id, chrono::Utc::now())
+            .map_err(|_| Refusal::StaleWork)?;
+    }
     checkpoint("send.mark_sending");
     Ok(GateDecision::Allowed)
 }
@@ -1028,6 +1048,7 @@ fn decide_on_day_in(
                 contract: dispatch.map(Box::new),
                 quote,
                 binding: None,
+                native: None,
             }))
         }
     }
@@ -1148,3 +1169,7 @@ fn recorded_choice(
         PriceClassChoice::Unknown
     })
 }
+
+#[cfg(test)]
+#[path = "native_sends_tests.rs"]
+mod native_sends_tests;

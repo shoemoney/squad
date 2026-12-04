@@ -1,0 +1,532 @@
+//! Physical provider sends inside one already-prepared logical generation.
+use super::*;
+use squad_agents::openrouter::{ChatRequest, EventStream, OpenRouterClient};
+use squad_protocol::{DateTime, ExecutionGrant};
+use squad_store::accounting::GenerationHold;
+use tokio_util::sync::CancellationToken;
+
+/// The historical native path admitted an initial POST and three 429 retries
+/// (pre-3abd79123 openrouter.rs rate_retries < 3). Each now needs its own grant.
+pub const NATIVE_SEND_LIMIT: u32 = squad_protocol::constants::MAX_RATE_LIMIT_SENDS;
+#[derive(Debug)]
+#[must_use]
+pub struct NativeSendGrant {
+    permit: RunPermit,
+    ordinal: u32,
+    grant: Box<ExecutionGrant>,
+    request: Box<ChatRequest>,
+    run_id: String,
+}
+impl NativeSendGrant {
+    pub fn start_id(&self) -> &str {
+        &self.permit.id
+    }
+    pub fn send_ordinal(&self) -> u32 {
+        self.ordinal
+    }
+    pub fn quote(&self) -> &Quote {
+        &self.permit.quote
+    }
+    pub fn start_provider(
+        self,
+        owner: &AdmissionOwner,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+    ) -> EventStream {
+        owner.stream_native(self, client, cancel)
+    }
+}
+#[derive(Debug)]
+#[must_use]
+pub enum NativeSendDecision {
+    Run(NativeSendGrant),
+    NeedsApproval {
+        review: ReviewQuote,
+        reason: ApprovalReason,
+    },
+    Refuse(Refusal),
+}
+/// Prepare exactly one known-unsent logical generation inside its owning commit.
+pub fn prepare_native_generation_in(
+    tx: &Transaction<'_>,
+    grant: &mut ExecutionGrant,
+    now: DateTime,
+    day: &str,
+    input: Option<u64>,
+    max: i64,
+) -> squad_store::Result<GenerationHold> {
+    squad_store::accounting::prepare_generation(tx, grant, now, day, input, max)
+}
+/// Join the caller's transaction. Policy is shared with every other admission.
+pub fn decide_native_send_in(
+    tx: &Transaction<'_>,
+    run: &mut RunBudget,
+    grant: &ExecutionGrant,
+    request: ChatRequest,
+    policy: &AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+) -> NativeSendDecision {
+    if tx.execute_batch("SAVEPOINT squad_native_send").is_err() {
+        return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
+    }
+    let result = decide(tx, run, grant, request, policy, approval);
+    if result.is_err() && tx.execute_batch("ROLLBACK TO squad_native_send").is_err() {
+        return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
+    }
+    if tx.execute_batch("RELEASE squad_native_send").is_err() {
+        return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
+    }
+    result.unwrap_or_else(NativeSendDecision::Refuse)
+}
+fn decide(
+    tx: &Transaction<'_>,
+    run: &mut RunBudget,
+    grant: &ExecutionGrant,
+    request: ChatRequest,
+    policy: &AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+) -> Result<NativeSendDecision, Refusal> {
+    active(tx)?;
+    let now = chrono::Utc::now();
+    let hold = GenerationHold::load(tx, grant, now).map_err(|_| Refusal::StaleWork)?;
+    if hold.run_id().is_some_and(|owner| owner != run.id) {
+        return Err(Refusal::InvalidQuote);
+    }
+    let job = format!(
+        "native:{}:attempt:{}",
+        grant.work.work_id, grant.work.attempt
+    );
+    let contract = DispatchContract::build(
+        tx,
+        DispatchSpec {
+            job_id: job.clone(),
+            scope: "native-generation".into(),
+            request: request.clone(),
+        },
+    )?;
+    if contract.model() != grant.binding.model.as_str() {
+        return Err(Refusal::InvalidQuote);
+    }
+    let quote = contract.quote().clone();
+    let bound = quote.upper_bound_micros();
+    let cash = u64::try_from(hold.amount_micros()).map_err(|_| Refusal::InvalidDailyState)?;
+    if bound > cash {
+        return Err(Refusal::InvalidQuote);
+    }
+    type PreviousPhysicalOutcome = (
+        String,
+        Option<i64>,
+        Option<i64>,
+        bool,
+        Option<String>,
+        Option<String>,
+        bool,
+    );
+    let (last, ordinal): (Option<PreviousPhysicalOutcome>, u32) = {
+        let last=tx.query_row("SELECT state,outcome_status,settled_cost_micros,estimated,provider_request_id,outcome_reason,generation_no_charge FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned' ORDER BY attempt_no DESC LIMIT 1",params![grant.work.work_id.to_string(),grant.work.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).optional().map_err(storage)?;
+        let ordinal=tx.query_row("SELECT COALESCE(MAX(attempt_no),0)+1 FROM admission_starts WHERE generation_work_id=? AND generation_attempt=? AND state<>'abandoned'",params![grant.work.work_id.to_string(),grant.work.attempt],|r|r.get(0)).map_err(storage)?;
+        (last, ordinal)
+    };
+    if let Some((state, status, cost, estimated, id, reason, no_charge)) = last
+        && (state != "settled"
+            || status != Some(429)
+            || cost != Some(0)
+            || estimated
+            || id.is_some()
+            || reason.as_deref() != Some("RateLimited")
+            || !no_charge)
+    {
+        return Err(Refusal::AcceptedQuoteExhausted);
+    }
+    if ordinal > NATIVE_SEND_LIMIT {
+        return Err(Refusal::AcceptedQuoteExhausted);
+    }
+    let existing: Option<(String, String, bool)> = tx
+        .query_row(
+            "SELECT fingerprint,choice,approved FROM admission_jobs WHERE run_id=? AND job_id=?",
+            params![run.id, job],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(storage)?;
+    let accepted = existing
+        .as_ref()
+        .filter(|row| row.0 == quote.fingerprint() && row.2)
+        .map(|_| quote.clone());
+    let choice = match hold.selected_choice() {
+        "free" => PriceClassChoice::Free,
+        "paid" => PriceClassChoice::Paid,
+        _ => PriceClassChoice::Unknown,
+    };
+    let token_quote: Option<String> = if let Some(token) = approval.as_ref() {
+        tx.query_row("SELECT fingerprint FROM admission_approvals WHERE approval_id=? AND run_id=? AND job_id=? AND accepted=1 AND consumed=0",params![token.id,run.id,job],|r|r.get(0)).optional().map_err(storage)?
+    } else {
+        None
+    };
+    if approval.is_some() && token_quote.is_none() {
+        return Err(Refusal::InvalidQuote);
+    }
+    let explicit = token_quote.as_deref() == Some(quote.fingerprint());
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let daily = squad_store::accounting::daily(tx, &day).map_err(|_| Refusal::InvalidDailyState)?;
+    let limit = squad_store::accounting::effective_daily_max(
+        tx,
+        &day,
+        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
+    )
+    .map_err(|_| Refusal::InvalidDailyState)?;
+    let decision = evaluate_policy(AdmissionInput {
+        upper_bound_micros: bound,
+        confirmation_threshold_micros: policy.confirmation_threshold_micros,
+        force_review: policy.force_review,
+        daily: DailyLimitState {
+            spent_micros: u64::try_from(daily.spent_micros)
+                .map_err(|_| Refusal::InvalidDailyState)?,
+            reserved_micros: u64::try_from(daily.reserved_micros)
+                .map_err(|_| Refusal::InvalidDailyState)?,
+            limit_micros: u64::try_from(limit).map_err(|_| Refusal::InvalidDailyState)?,
+            covered_reservation_micros: if hold.day() == day {
+                cash.min(bound)
+            } else {
+                0
+            },
+        },
+        recorded_price_class: choice,
+        quote: &quote,
+        approval: if explicit {
+            Approval::CurrentQuote
+        } else if let Some(q) = accepted.as_ref() {
+            Approval::Accepted {
+                quote: q,
+                unused_micros: bound,
+            }
+        } else {
+            Approval::None
+        },
+        caller_ceiling_micros: run.remaining(tx)?,
+    });
+    let permitted = match decision {
+        PolicyDecision::Refuse(reason) => return Err(reason),
+        PolicyDecision::NeedsApproval { quote, reason } => {
+            return match review(tx, run, &job, quote, reason)? {
+                AdmissionDecision::NeedsApproval { review, reason } => {
+                    Ok(NativeSendDecision::NeedsApproval { review, reason })
+                }
+                _ => Err(Refusal::InvalidQuote),
+            };
+        }
+        PolicyDecision::Run(permit) => permit,
+    };
+    if existing
+        .as_ref()
+        .is_some_and(|row| row.0 != quote.fingerprint())
+        && !explicit
+    {
+        return match review(tx, run, &job, quote, ApprovalReason::ChangedQuote)? {
+            AdmissionDecision::NeedsApproval { review, reason } => {
+                Ok(NativeSendDecision::NeedsApproval { review, reason })
+            }
+            _ => Err(Refusal::InvalidQuote),
+        };
+    }
+    if let Some(token) = approval
+        && (!explicit
+            || tx
+                .execute(
+                    "UPDATE admission_approvals SET consumed=1 WHERE approval_id=? AND consumed=0",
+                    [token.id],
+                )
+                .map_err(storage)?
+                != 1)
+    {
+        return Err(Refusal::InvalidQuote);
+    }
+    checkpoint("native_send.approval");
+    let class = if quote.price_class() == PriceClass::Free {
+        "free"
+    } else {
+        "paid"
+    };
+    let members = serde_json::to_string(&BTreeMap::from([(
+        "native-generation",
+        quote.fingerprint(),
+    )]))
+    .map_err(|_| Refusal::InvalidQuote)?;
+    tx.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,amount_micros,remaining_micros,held_micros,choice,day,contracts_json,approved,original_fingerprint,original_amount_micros,original_choice) VALUES (?,?,?,?,?,0,?,?,?,?,?,?,?) ON CONFLICT(run_id,job_id) DO UPDATE SET fingerprint=excluded.fingerprint,amount_micros=excluded.amount_micros,remaining_micros=excluded.remaining_micros,held_micros=0,choice=excluded.choice,day=excluded.day,contracts_json=excluded.contracts_json,approved=excluded.approved",params![run.id,job,quote.fingerprint(),bound as i64,bound as i64,class,day,members,permitted.explicitly_approved||accepted.is_some(),quote.fingerprint(),bound as i64,choice_string(choice)]).map_err(storage)?;
+    checkpoint("native_send.job");
+    let moved = squad_store::accounting::transfer_generation_cash(tx, &hold, &run.id, &job)
+        .map_err(|_| Refusal::InvalidDailyState)?;
+    if u64::try_from(moved).ok() != Some(bound) {
+        return Err(Refusal::InvalidDailyState);
+    }
+    checkpoint("native_send.cash");
+    tx.execute(
+        "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
+        params![bound as i64, run.id],
+    )
+    .map_err(storage)?;
+    checkpoint("native_send.debit");
+    tx.execute(
+        "UPDATE admission_jobs SET remaining_micros=0,held_micros=0 WHERE run_id=? AND job_id=?",
+        params![run.id, job],
+    )
+    .map_err(storage)?;
+    let id = uuid::Uuid::new_v4().to_string();
+    tx.execute("INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at,approved) VALUES (?,?,?,?,?,?,?,'prepared',?,?)",params![id,run.id,job,format!("physical:{ordinal}"),quote.fingerprint(),bound as i64,day,now.to_rfc3339(),permitted.explicitly_approved||accepted.is_some()]).map_err(storage)?;
+    checkpoint("native_send.start");
+    squad_store::accounting::attach_generation_send(tx, &hold, &id)
+        .map_err(|_| Refusal::InvalidDailyState)?;
+    checkpoint("native_send.attach");
+    let mut live_grant = grant.clone();
+    let saved_deadline: Option<String> = tx
+        .query_row(
+            "SELECT execution_deadline FROM work WHERE work_id=?",
+            [grant.work.work_id.to_string()],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if let Some(saved) = saved_deadline {
+        let saved: DateTime = saved.parse().map_err(|_| Refusal::StaleWork)?;
+        live_grant.deadline = Some(
+            live_grant
+                .deadline
+                .map_or(saved, |requested| requested.min(saved)),
+        );
+    }
+    Ok(NativeSendDecision::Run(NativeSendGrant {
+        permit: RunPermit {
+            id,
+            contract: Some(Box::new(contract)),
+            quote,
+            binding: None,
+            native: Some(Box::new(live_grant.clone())),
+        },
+        ordinal,
+        grant: Box::new(live_grant),
+        request: Box::new(request),
+        run_id: run.id.clone(),
+    }))
+}
+fn choice_string(choice: PriceClassChoice) -> &'static str {
+    match choice {
+        PriceClassChoice::Free => "free",
+        PriceClassChoice::Paid => "paid",
+        PriceClassChoice::Unknown => "unknown",
+    }
+}
+
+struct NativeCleanup {
+    owner: AdmissionOwner,
+    grant: ExecutionGrant,
+    failed: bool,
+}
+impl Drop for NativeCleanup {
+    fn drop(&mut self) {
+        self.owner
+            .release_native_outcome_later(self.grant.clone(), self.failed);
+    }
+}
+struct NativeLoopState {
+    // Drop the physical scope first, then enqueue generation cleanup behind it.
+    inner: Option<EventStream>,
+    _cleanup: NativeCleanup,
+}
+impl NativeLoopState {
+    fn record_failure(&mut self, failed: bool) {
+        self._cleanup.failed = failed;
+    }
+}
+impl Drop for NativeLoopState {
+    fn drop(&mut self) {
+        // Queue definitely-unsent physical cleanup before generation cleanup.
+        // Owning the full state also prevents async field capture from copying
+        // the failure flag away from the guard that reads it during Drop.
+        drop(self.inner.take());
+    }
+}
+impl AdmissionOwner {
+    pub(super) fn stream_native(
+        &self,
+        initial: NativeSendGrant,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+    ) -> EventStream {
+        use futures::StreamExt;
+        use squad_agents::openrouter::{StreamEvent, TransportError};
+        let NativeSendGrant {
+            mut permit,
+            mut ordinal,
+            grant,
+            request,
+            run_id,
+        } = initial;
+        let now = chrono::Utc::now();
+        let class = match request.policy {
+            squad_agents::openrouter::ExecutionPolicy::OrdinaryReply => {
+                squad_agents::openrouter::DeadlineClass::Ordinary
+            }
+            squad_agents::openrouter::ExecutionPolicy::SingleAttempt(class) => class,
+        };
+        let deadline = grant.deadline.unwrap_or_else(|| {
+            now + chrono::Duration::from_std(class.duration())
+                .unwrap_or_else(|_| chrono::Duration::zero())
+        });
+        if let Some(native) = permit.native.as_mut() {
+            native.deadline = Some(deadline);
+        }
+        let mut start_id = permit.id.clone();
+        let mut state = NativeLoopState {
+            inner: Some(self.stream(permit, client, cancel.clone())),
+            _cleanup: NativeCleanup {
+                owner: self.clone(),
+                grant: grant.as_ref().clone(),
+                failed: false,
+            },
+        };
+        let owner = self.clone();
+        let client = client.clone();
+        Box::pin(async_stream::stream! {
+            let mut logical_started=false;
+            loop {
+                yield StreamEvent::ResponseMetadata {fields:BTreeMap::from([
+                    (squad_protocol::billing::NATIVE_SEND_START_ID_KEY.into(),serde_json::json!(start_id)),
+                    (squad_protocol::billing::NATIVE_SEND_ORDINAL_KEY.into(),serde_json::json!(ordinal)),
+                ])};
+                let mut failure=None;
+                let Some(inner)=state.inner.as_mut() else {return};
+                while let Some(event)=inner.next().await {
+                    match event {
+                        StreamEvent::AttemptStarted {..} if logical_started=>(),
+                        event @ StreamEvent::AttemptStarted {..}=>{logical_started=true;yield event;},
+                        StreamEvent::AttemptFailed {error,..}=>{failure=Some(error);break;},
+                        event=>yield event,
+                    }
+                }
+                // ObservedStream commits the physical outcome before yielding its
+                // failure. Dropping it now cannot race the next writable admission.
+                state.inner.take();
+                let Some(mut error)=failure else {return};
+                let previous=start_id.clone();
+                let retry_safe=owner.store.call(move|db|Ok(db.query_row("SELECT state='settled' AND outcome_status=429 AND outcome_reason='RateLimited' AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1 FROM admission_starts WHERE start_id=?",[previous],|r|r.get::<_,bool>(0)).optional()?.unwrap_or(false))).unwrap_or(false);
+                if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {
+                    if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
+                        message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
+                    }
+                    if cancel.is_cancelled() {error=TransportError::Cancelled;}
+                    state.record_failure(!matches!(error,TransportError::Cancelled));
+                    yield StreamEvent::AttemptFailed {attempt:1,error};
+                    return;
+                }
+                let grant_next=grant.clone();let request_next=request.as_ref().clone();let run_next=run_id.clone();
+                let policy=owner.policy_snapshot();
+                let next=owner.store.call(move|db| {
+                    let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    let mut run=RunBudget {id:run_next};
+                    let decision=decide_native_send_in(&tx,&mut run,&grant_next,request_next,&policy,None);
+                    checkpoint("native_send.before_commit");
+                    tx.commit()?;
+                    checkpoint("native_send.after_commit");
+                    Ok(decision)
+                });
+                match next {
+                    Ok(NativeSendDecision::Run(mut next))=>{
+                        if let Some(native)=next.permit.native.as_mut() {native.deadline=Some(deadline);}
+                        ordinal=next.ordinal;start_id=next.permit.id.clone();
+                        state.inner=Some(owner.stream(next.permit,&client,cancel.clone()));
+                    },
+                    Ok(NativeSendDecision::NeedsApproval {review,..})=>{
+                        state.record_failure(true);
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
+                        return;
+                    },
+                    Ok(NativeSendDecision::Refuse(reason))=>{
+                        state.record_failure(true);
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        return;
+                    },
+                    Err(_)=>{
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The prior send could not be durably acknowledged. [r] Reconcile billing (recommended); [m] Choose another model after recovery; [Esc] Cancel.".into()}};
+                        return;
+                    },
+                }
+            }
+        })
+    }
+}
+
+/// Install one owned, durable run budget for every native logical generation.
+/// The sender consumes this handle; later stages cannot open a fresh allowance.
+impl AdmissionOwner {
+    pub fn native_generation_sender(
+        &self,
+        run: RunBudget,
+    ) -> std::sync::Arc<dyn squad_agents::accounting::NativeGenerationSender> {
+        std::sync::Arc::new(CoreNativeGenerationSender {
+            owner: self.clone(),
+            run: std::sync::Arc::new(std::sync::Mutex::new(run)),
+        })
+    }
+}
+struct CoreNativeGenerationSender {
+    owner: AdmissionOwner,
+    run: std::sync::Arc<std::sync::Mutex<RunBudget>>,
+}
+impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSender {
+    fn supports(&self, _grant: &ExecutionGrant) -> bool {
+        true
+    }
+    fn stream(
+        &self,
+        client: OpenRouterClient,
+        request: ChatRequest,
+        grant: ExecutionGrant,
+        cancel: CancellationToken,
+        deadline: Option<tokio::time::Instant>,
+    ) -> EventStream {
+        use futures::StreamExt;
+        use squad_agents::openrouter::{StreamEvent, TransportError};
+        let owner = self.owner.clone();
+        let run = self.run.clone();
+        Box::pin(async_stream::stream! {
+            if cancel.is_cancelled() {
+                owner.release_native_later(grant);
+                yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::Cancelled};return;
+            }
+            let policy=owner.policy_snapshot();let current=grant.clone();
+            let decision=owner.store.call(move|db| {
+                let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                // Lock only inside this serialized writer operation; never hold
+                // the budget lock while waiting for another Store callback.
+                let mut run=run.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                let decision=decide_native_send_in(&tx,&mut run,&current,request,&policy,None);
+                checkpoint("native_send.before_commit");tx.commit()?;checkpoint("native_send.after_commit");
+                Ok(decision)
+            });
+            match decision {
+                Ok(NativeSendDecision::Run(mut send))=>{
+                    if let Some(deadline)=deadline {
+                        let remaining=deadline.saturating_duration_since(tokio::time::Instant::now());
+                        let until=chrono::Utc::now()+chrono::Duration::from_std(remaining).unwrap_or_else(|_|chrono::Duration::zero());
+                        let until=send.grant.deadline.map_or(until,|old|old.min(until));
+                        send.grant.deadline=Some(until);
+                        if let Some(native)=send.permit.native.as_mut() {native.deadline=Some(until);}
+                    }
+                    let mut stream=send.start_provider(&owner,&client,cancel);
+                    while let Some(event)=stream.next().await {yield event;}
+                },
+                Ok(NativeSendDecision::NeedsApproval {review,..})=>{
+                    owner.release_native_later(grant);
+                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
+                },
+                Ok(NativeSendDecision::Refuse(reason))=>{
+                    owner.release_native_later(grant);
+                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                },
+                Err(_)=>{
+                    owner.release_native_later(grant);
+                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};
+                },
+            }
+        })
+    }
+}
