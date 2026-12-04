@@ -66,3 +66,9 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-store.md | store robustness after its fixes | d33a38fc8 |
 | fix-check-docs.md | changelog, README and upgrade notes after the truth pass | a04fb758b |
 | fix-check-help-truth-2.md | in-app help and footers, second read | 47eaffe59 |
+| fix-check-words-3.md | words branch since its cleared head, before main | 028d79cd2 |
+| pre-main-batch-24.md | guided flow repair and fixture fix, before main | 0dd4b95f5 |
+| fix-check-r2-keys.md | held Enter and price review ownership, recovery help | 0716b09ee |
+| fix-check-f6-3.md | session delete and restore, third read | e0e18b288 |
+| fix-check-upgrade-notice.md | once-only upgrade notice | c0fc5b751 |
+| fix-check-quota-core-3.md | allowance pause and resume, third read, refusal fallback | 03d60fd0f |
