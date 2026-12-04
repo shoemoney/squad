@@ -1,0 +1,24 @@
+PRD saved: design-a-local-first-1-prd.md
+A PRD for “Local-First Task Tracker v1 PRD” with 2 milestones and 8
+definition-of-done items. PRD structure checks passed: 4/4. nano, ultra had
+excluded replies; see participation details.
+Now what?
+Tournament → Blow it up → Patch → Negative Nancy → [PRD]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

@@ -1,0 +1,29 @@
+{
+  "build": null,
+  "comments": [
+    {
+      "comment": "Unique id enforcement missing for add operation",
+      "localId": "GAP_UNIQUE_ID",
+      "proposed": "Enforce unique id check before accepting new task writes; reject duplicate ids in the add handler.",
+      "quote": "Add a new task with unique id appears in list and search results."
+    },
+    {
+      "comment": "Search filter details not defined",
+      "localId": "GAP_SEARCH",
+      "proposed": "Define tag list format, implement client‑side filter algorithm, and ensure search UI updates correctly.",
+      "quote": "Search filters tasks by title and tags, displaying only matching items."
+    },
+    {
+      "comment": "Export warning and encryption missing",
+      "localId": "GAP_EXPORT",
+      "proposed": "Add explicit warning banner at export time and optionally allow passphrase encryption for the JSON file.",
+      "quote": "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser."
+    },
+    {
+      "comment": "Restore preview and confirmation lacking",
+      "localId": "GAP_RESTORE",
+      "proposed": "Require typed task count confirmation with mismatch error handling and provide an undo option after restore.",
+      "quote": "Show preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)."
+    }
+  ]
+}

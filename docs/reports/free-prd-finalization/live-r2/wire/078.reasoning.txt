@@ -1,0 +1,81 @@
+The user wants me to perform a backward PRD review using the READBACK lens. I need to return exactly one complete JSON object matching the schema, without fences.
+
+Key requirements:
+- build: State concretely what I would build from the assigned milestone, at most 150 words.
+- comments: 0 to 4 comments. Each quote must be an exact contiguous passage of at least 12 characters from rendered. Comment at most 60 words. Proposed null or at most 60 words.
+- Empty comments are valid.
+- build is null unless my assigned lens requires it.
+
+Wait, the lens is READBACK. The READBACK instruction says: "State concretely in build, at most 150 words, what you would build from the assigned milestone. Then comment on passages that allow more than one interpretation."
+
+So build is required (not null) because READBACK lens requires it.
+
+The milestone is "M1 — Core local-first tracker". Goal: Deliver offline add/edit/complete/search on a bounded local store. Serves Done items 1,2,3,4,6,7,8.
+
+I need to:
+1. Write build (≤150 words) describing what to build from M1.
+2. Comment on passages that allow more than one interpretation. Quotes must be exact contiguous passages of at least 12 characters from rendered.
+
+Let me think about what passages in rendered allow more than one interpretation.
+
+The rendered text contains several ambiguous passages. Let me look for ones that are at least 12 contiguous characters.
+
+Potential ambiguous passages:
+1. "Dependency order" section: "Critical path: Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8". But it references Task numbers that map oddly. Actually tasks are numbered Task 1-8 but dependency order mentions Task 5, 6, 8 which are milestone 2 tasks. Hmm.
+
+Actually, let me look more carefully. The milestone 1 phases:
+- Task 1: Foundation
+- Task 2: IndexedDB adapter
+- Task 3: add/edit/complete handlers
+- Task 4: search filter
+
+Milestone 2:
+- Task 5: two-phase write protocol
+- Task 6: failure recovery
+- Task 7: export/restore
+- Task 8: acceptance tests
+
+But the "Dependency order" says Critical path: Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8. This skips Task 4 and Task 7. And Done item 5 (Export) and Done item 6 (Restore) are served by Milestone 2, but critical path includes Task 5 (two-phase) → Task 6 (recovery) → Task 8 (acceptance), skipping Task 7 (export/restore) which serves Done items 5,6,7. That's ambiguous/inconsistent.
+
+But wait — I need quotes from "rendered". The rendered field is the big string. Let me find exact passages.
+
+Actually, let me re-read the structure. The input has "rendered": "..." which is the PRD text. I need to quote exact contiguous passages from rendered.
+
+Let me identify ambiguous passages (allow more than one interpretation):
+
+Passage 1: "Critical path: Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8" — This omits Task 4 (search) and Task 7 (export/restore) even though Done items 4,5,6,7 depend on them. Also Task 5-8 are Milestone 2 tasks, mixing milestones. Ambiguous whether search/export/restore are on critical path.
+
+Let me find the exact text in rendered. Looking at rendered:
+
+"## Dependency order\n\n**Critical path:** Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2\n- Level 3: Task 3\n- Level 4: Task 4, Task 5\n- Level 5: Task 6, Task 7\n- Level 6: Task 8"
+
+Wait, but in rendered, are these Task references to milestone tasks? Yes. So critical path includes Task 5,6,8 but not Task 7 (export/restore) which is on Level 5 with Task 6. That's contradictory: Task 7 is parallel with Task 6 but critical path goes Task 5 → Task 6 → Task 8, skipping Task 7. Yet Done item 5 (export) and Done item 6/7 (restore) require Task 7. So ambiguous.
+
+Quote: "Critical path: Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8" — at least 12 chars. Comment: interpretation ambiguous whether export/restore (Task 7, Done items 5-7) are on critical path; critical path skips Task 7 though it serves export/restore done items. Proposed: clarify critical path to include Task 7 or state Done items 5-7 are Milestone 2 scope.
+
+Passage 2: Milestone 1 "Serves": Done item 1, 2, 3, 4, 6, 7, 8. But Done items 6,7,8 (restore, duplicate-id restore, corrupt-live recovery) are Milestone 2 tasks (Task 6, 7). Yet Milestone 1 says it serves Done item 6,7,8. Ambiguous whether M1 delivers restore/recovery or only M2 does.
+
+Exact text: "### Milestone 1 — Core local-first tracker\n\n**Goal:** Deliver offline add/edit/complete/search on a bounded local store.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 6, Done item 7, Done item 8"
+
+Quote: "**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 6, Done item 7, Done item 8" — at least 12 chars. Comment: ambiguous because Done items 6-8 (restore, duplicate-id rejection, corrupt-live recovery) are implemented by Milestone 2 tasks 6-7, yet Milestone 1 claims to serve them; unclear if M1 alone delivers them or only with M2. Proposed: split serves list by milestone or mark restore/recovery as M2.
+
+Passage 3: "Offline fallback storage active; export your data regularly." — but more importantly the fallback lacks transactions (open risk). But that's a known open risk, not necessarily ambiguous interpretation. Let me find ambiguous ones.
+
+Passage 4: "Undo restore" available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24). This is in endResult but is it in rendered? The rendered is the PRD. Let me check if rendered contains this. Looking at rendered... The rendered seems to be a summarized PRD, not the full endResult. Actually the rendered field contains the full PRD text including overview, requirements, DoD, dependency order, milestones, open questions, risks, appendix. It does NOT contain the finding ledger (that's in endResult). So I should quote from rendered only.
+
+Let me re-read rendered carefully for ambiguous passages ≥12 chars.
+
+rendered content:
+"# Local-First Task Tracker v1 PRD\n\nA PRD with 2 milestones and 8 acceptance checks.\nPRD structure checks passed: 4/4.\n\n## Overview\nOriginal request: design a small local-first task tracker for one person, fully offline, with add, edit, complete, search, export backup, restore, concrete acceptance tests, failure recovery, and implementation plan. Current patched baseline keeps v1 scope, strict schema, IndexedDB two-phase writes, seven-backup cap, startup recovery, localStorage fallback, quota handling, cross-tab guard, safe rendering, and export/restore preview with atomic swap. Surviving findings are integrated as requirements, risks, and open questions; fixed changes and accepted rationales are preserved.\n\n## Requirements\n- Add a new task with unique id appears in list and search results.\n- Edit task title updates title and shows new updatedAt timestamp.\n- Toggle complete/incomplete status persists after page reload.\n- Search filters tasks by title and tags, displaying only matching items.\n- Export downloads plaintext JSON file with version field and all tasks.\n- Restore imports valid backup, shows preview of up to five tasks and diff, then swaps data atomically.\n- Restore with duplicate ids is rejected with specific error; live data remains unchanged.\n- Startup with corrupt or missing live doc recovers newest valid backup or starts empty with recovery notice.\n\n## Definition of done\n- Done item 1 — Add a new task with unique id appears in list and search results. (verified by: UI list rendering after successful write.; support: 3 members)\n- Done item 2 — Edit task title updates title and shows new updatedAt timestamp. (verified by: Edit handler updates record and timestamp.; support: 3 members)\n- Done item 3 — Toggle complete/incomplete status persists after page reload. (verified by: State saved in IndexedDB and restored on start.; support: 3 members)\n- Done item 4 — Search filters tasks by title and tags, displaying only matching items. (verified by: Client‑side filter applied to task array.; support: 3 members)\n- Done item 5 — Export downloads plaintext JSON file with version field and all tasks. (verified by: Export function generates downloadable file.; support: 3 members)\n- Done item 6 — Restore imports valid backup, shows preview of up to five tasks and diff, then swaps data atomically. (verified by: Restore confirmation flow validates and swaps live document.; support: 3 members)\n- Done item 7 — Restore with duplicate ids is rejected with specific error; live data remains unchanged. (verified by: Specific error and unchanged task list; support: 2 members)\n- Done item 8 — Startup with corrupt or missing live doc recovers newest valid backup or starts empty with recovery notice. (verified by: Recovery notice and restored or empty list; support: 2 members)\n\n## Dependency order\n\n**Critical path:** Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8\n\n**Can run in parallel:**\n- Level 1: Task 1\n- Level 2: Task 2\n- Level 3: Task 3\n- Level 4: Task 4, Task 5\n- Level 5: Task 6, Task 7\n- Level 6: Task 8\n\n## Milestones\n\n### Milestone 1 — Core local-first tracker\n**Goal:** Deliver offline add/edit/complete/search on a bounded local store.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 6, Done item 7, Done item 8\n\n#### Phase 1 of milestone 1 — Foundation\n- [ ] Task 1 — Creates: offline document shape, task field contract, strict schema validator. (owner: dev; needs: Consumes: approved v1 scope and data model.; after: No prerequisites; done: Done item 1, Done item 2, Done item 3, Done item 6, Done item 7; risk: Timestamp profile, extra fields, clock skew.)\n\n#### Phase 2 of milestone 1 — Core operations\n- [ ] Task 2 — Creates: IndexedDB adapter, localStorage fallback store, storage probe. (owner: dev; needs: Consumes: strict schema validator.; after: Task 1; done: Done item 1, Done item 2, Done item 3, Done item 8; risk: Fallback lacks transactions; private mode blocks IndexedDB.)\n\n- [ ] Task 3 — Creates: add/edit/complete handlers. (owner: dev; needs: Consumes: storage adapter and strict schema validator.; after: Task 2, Task 1; done: Done item 1, Done item 2, Done item 3; risk: Cross-tab stale overwrite; same-millisecond backup keys.)\n\n- [ ] Task 4 — Creates: search filter, escaped rendering, empty state. (owner: ux; needs: Consumes: core write operations.; after: Task 3; done: Done item 1, Done item 4; risk: Render escaping regressions; invalid status values.)\n\n### Milestone 2 — Resilient v1 launch\n**Goal:** Deliver backup, failure recovery, restore, and acceptance gate.\n**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6, Done item 7, Done item 8\n\n#### Phase 1 of milestone 2 — Resilience\n- [ ] Task 5 — Creates: two-phase write protocol, backup pruning, quota handler. (owner: dev; needs: Consumes: core write operations and storage adapter.; after: Task 3, Task 2; done: Done item 1, Done item 2, Done item 3; risk: Quota retry in transaction impossible; pruning concurrency.)\n\n- [ ] Task 6 — Creates: failure recovery, corrupt archival, recovery notice. (owner: dev; needs: Consumes: two-phase write protocol and strict schema validator.; after: Task 5, Task 1; done: Done item 8; risk: Corrupt archive unbounded; corrupt backup must be validated.)\n\n#### Phase 2 of milestone 2 — Launch gate\n- [ ] Task 7 — Creates: export JSON, restore preview/diff, confirm/anyway, atomic swap, undo-restore. (owner: dev; needs: Consumes: two-phase write protocol and strict schema validator.; after: Task 5, Task 1; done: Done item 5, Done item 6, Done item 7; risk: Stale preview diff; no import size limit; plaintext tampering.)\n\n- [ ] Task 8 — Creates: acceptance test report, open risk log. (owner: QA; needs: Consumes: core operations, search, failure recovery, export/restore.; after: Task 3, Task 4, Task 6, Task 7; done: Done item 1, Done item 2, Done item 3, Done item 4, Done item 5, Done item 6, Done item 7, Done item 8; risk: Residual open risks remain unmitigated.)\n\n## Open questions\n- Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior.\n- Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path.\n- localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits.\n- Private browsing may block IndexedDB and fallback; verify detection and export-only recovery.\n- Backup pruning concurrency, same-millisecond keys, and unbounded corrupt archives remain open; verify cap and cleanup.\n- Restore stale preview diff, import size limit, and post-crash .good consistency remain open; verify confirmation safeguards.\n- Plaintext export tampering and encryption deferral remain accepted risks; verify warning and strict import rejection.\n- Timestamp profile, extra fields, clock skew, browser wipe, and session undo limits remain open; verify validation and warnings.\n\n## Risks addressed\nFinal mitigation requirements are specified by the tasks above. Imported finding dispositions are historical evidence, not assertions about the final design or verified implementation.\n\n## Risks still open\n- Corrupt archive unbounded; corrupt backup must be validated.\n- Cross-tab stale overwrite; same-millisecond backup keys.\n- Fallback lacks transactions; private mode blocks IndexedDB.\n- Quota retry in transaction impossible; pruning concurrency.\n- Render escaping regressions; invalid status values.\n- Residual open risks remain unmitigated.\n- Stale preview diff; no import size limit; plaintext tampering.\n- Timestamp profile, extra fields, clock skew.\n\n## Appendix\n### Historical review evidence\n\nThese imported dispositions describe earlier revisions. Final tasks govern the build; earlier limits, designs and dispositions are not current requirements or verified results.\n\n#### Previously marked addressed\n... (long list)"
+
+So ambiguous passages from rendered:
+
+1. "**Critical path:** Task 1 → Task 2 → Task 3 → Task 5 → Task 6 → Task 8" — This critical path skips Task 4 (search) and Task 7 (export/restore), yet Task 4 is needed for Done item 4 and Task 7 for Done items 5-7. Also mixes Milestone 1 tasks (1-4) with Milestone 2 tasks (5-8) in one critical path. Ambiguous: is search (Task 4) on critical path? Is export/restore (Task 7) on critical path? The parallel levels show Task 4 & Task 5 at Level 4, Task 6 & Task 7 at Level 5. But critical path lists Task 5→6→8, skipping 7. Contradictory.
+
+2. "**Serves:** Done item 1, Done item 2, Done item 3, Done item 4, Done item 6, Done item 7, Done item 8" under Milestone 1 — Milestone 1 goal is add/edit/complete/search only, but it claims to serve Done items 6 (restore), 7 (duplicate-id restore), 8 (corrupt-live recovery), which are implemented in Milestone 2 (Task 6, Task 7). Ambiguous: does M1 alone deliver restore/recovery, or only with M2? Also M1 Task 1 "done" lists Done item 6,7 which M1 doesn't implement.
+
+3. Task 1 "done: Done item 1, Done item 2, Done item 3, Done item 6, Done item 7" — Task 1 (foundation: schema validator) claims done for restore items 6,7. Ambiguous.
+
+4. Task 2 "done: Done item 1, Done item 2, Done item 3, Done item 8" — Task 2 (storage adapter) claims done for item 8 (corrupt recovery). Ambiguous.
+
+These are all ambiguities in the "done" / "serves" mapping. But I'm limited to 4 comments. Let me pick the most impactful ones

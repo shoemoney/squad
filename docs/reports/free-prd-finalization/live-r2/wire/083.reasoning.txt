@@ -1,0 +1,65 @@
+We need answer only JSON object per schema. Need perform isolated backward PRD planning step. Input additions 7. Need decide each exactly once with ref, verdict accept/reject, reason <=25 words, appliedTo array, removes empty. Add-only: existing entities keys text order byte-identical. Existing dependencies may only gain newly added line item IDs. Never remove existing dependencies. Add lines only for accepted additions under milestone they named. Each new line sources addition ref and key null unique localId. No invented work. PRD at most 2400 prose words plus 25 per decision. Need output decisions and edits. Sparse edits. For accepted additions, addLine under phase? Additions have under milestone key K1 or K8. Need add lines under milestone they named. But addLine requires phaseKey. We need choose existing phase under that milestone. For under K1, phases P1 key K2, P2 key K4. Addition strict timestamp regex depends K3, under K1. It relates foundation schema validator, so phase P1 key K2. For H2 add_two_phase_write under K1 depends K3, but two-phase write protocol is in M2 K8? Yet under K1 named. Must add under milestone K1. Choose P2? It depends K3, core operations? But text says two-phase write protocol with backup pruning inside transaction. Existing K10 under M2 P3. But addition under K1, so add to P2 maybe after K3? It depends K3. Could add to P1? It depends K3 and is write protocol, maybe P2. Need no invented work. For accepted under K8: backup key suffix depends K10 under K8 choose P3 key K9. corrupt archive cap depends K10,K11 under K8 choose P3. A1 random suffix depends K10 under K8 choose P3. A2 cap corrupt 10 depends K11 under K8 choose P3. A3 import size limit depends K13 under K8 choose P4 key K12 (launch gate) because K13 in P4. Need decide accept/reject. Additions may overlap: H1 backup key suffix and H3 A1 both solve same collision with different suffix. Need decide every addition exactly once. Could accept one and reject duplicate? Need preserve add-only. We can accept all? But duplicate work maybe not ideal. Contract says no invented work, but accepted additions are supplied. We can accept all if not contradictory? H1 suffix monotonic sequence vs A1 random suffix. Both can be accepted? They conflict? Could both be implemented? Maybe not. Need choose. Since backward planning, likely accept non-duplicative, reject duplicates. Need reasons short. Need appliedTo for accepted new line localId? Probably appliedTo includes new line localId. For rejected appliedTo empty. removes empty.
+
+Need ensure new line fields: localId unique, text exactly addition text? It says add lines only for accepted additions; each new line sources addition ref. Probably use addition text as line text, ownerRole, risk, serves, dependsOn, sources [ref]. Need precondition? Schema requires precondition. Additions don't have precondition. Need no invented work. But line requires precondition. Could set precondition empty string? It's a string. Is empty allowed? likely yes. But "no invented work" so empty precondition. key null. sources [ref]. dependsOn from addition. ownerRole from addition. risk from addition. serves from addition. text from addition. localId from addition? It says unique localId; addition localId can be used if unique and not existing. Existing localIds: M1,P1,LI1,K3 etc. Additions localIds: prd-add-strict-timestamp-regex, prd-add-backup-key-suffix, prd-add-corrupt-archive-cap, add_two_phase_write, A1,A2,A3. None existing. Use them. For accepted appliedTo [localId].
+
+Need consider existing dependencies may only gain newly added line item IDs. We don't need modify existing dependsOn. Add lines with dependsOn existing keys. That's okay. No existing dependency changes. Add-only.
+
+Need output compact JSON no indentation. Ensure valid JSON. Decisions array 7. Edits array accepted addLines. Need if reject all? Let's evaluate.
+
+Additions:
+H1 strict timestamp regex: accept. Under K1 P1.
+H1 backup key suffix: accept? Under K8 P3.
+H1 corrupt archive cap: accept. Under K8 P3.
+H2 add_two_phase_write: This duplicates existing K10 two-phase write protocol? Existing K10 text: Creates: two-phase write protocol, backup pruning, quota handler. Addition says add two-phase write protocol with backup pruning inside transaction. It is already present. But addition under K1 maybe wants atomicity. Since existing K10 covers. Could reject as already covered by K10. But source addition is H2. Need reason <=25. appliedTo empty. If reject, no edit.
+H3 A1 random suffix: duplicates H1 backup key suffix. If accept H1, reject A1 as duplicate alternative. Or accept A1 and reject H1? Which better? H1 monotonic sequence suffix is deterministic and avoids collision; A1 random suffix also. H1 under K8, depends K10. Accept H1. Reject A1 duplicate.
+H3 A2 cap corrupt 10: duplicates H1 corrupt cap but different cap 7 vs 10. Existing requirement seven generations? H1 cap seven. Accept H1, reject A2 duplicate/conflicting cap. Reason: duplicates corrupt archive cap; seven-generation cap already accepted. <=25.
+H3 A3 import size limit: accept. Under K8 P4. It is not duplicate. Need add line.
+
+Could also accept H2? But existing K10 already. The instruction says decide every supplied addition. Accept/reject. Add-only. If accept H2, we add duplicate line. Might be undesirable. Reject due existing K10. Need ensure not violating "Add lines only for accepted additions". Fine.
+
+Need appliedTo for rejected empty. For accepted H1 strict: ["prd-add-strict-timestamp-regex"]. H1 backup: ["prd-add-backup-key-suffix"]. H1 corrupt: ["prd-add-corrupt-archive-cap"]. H3 A3: ["A3"].
+
+Need edits: addLine for accepted. For phaseKey: P1? Wait addLine phaseKey expects permanent entity key. Existing phase keys: K2 (P1), K4 (P2), K9 (P3), K12 (P4). Use K2 for strict. Use K9 for backup suffix and corrupt cap. Use K12 for import size.
+
+Need line object fields. For strict:
+{"localId":"prd-add-strict-timestamp-regex","text":"Enforce a strict ISO-8601 regex in the schema validator for createdAt, updatedAt, and dueAt; reject non-conforming dates.","ownerRole":"dev","precondition":"","risk":"Underspecified timestamp validation admits malformed dates, breaking sort, due logic, and startup recovery decisions.","serves":["D1","D2","D3","D4","D5","D6","D7","D8"],"dependsOn":["K3"],"sources":["H1:prd-add-strict-timestamp-regex"],"key":null}
+
+Backup suffix:
+localId prd-add-backup-key-suffix, text..., ownerRole dev, precondition "", risk..., serves ["D1","D2","D3","D5","D6","D7","D8"], dependsOn ["K10"], sources ["H1:prd-add-backup-key-suffix"], key null.
+
+Corrupt cap:
+serves ["D8"], dependsOn ["K10","K11"], sources ["H1:prd-add-corrupt-archive-cap"].
+
+A3:
+localId A3, text..., ownerRole dev, precondition "", risk..., serves ["D6","D7"], dependsOn ["K13"], sources ["H3:A3"], key null.
+
+Need check max lineItems per phase: P3 currently 4, adding 2 -> 6 <=8. P4 currently 3 adding 1 ->4. P1 currently 1 adding 1 ->2. Good.
+
+Need decisions reasons. Keep <=25 words. Ensure no prose outside JSON. Compact. Could include all decisions in input order.
+
+Potential issue: appliedTo for accepted must name new line. Good. For rejected empty. removes empty all.
+
+Need ensure JSON schema additionalProperties false. No extra.
+
+Need think about "PRD at most 2400 prose words plus 25 per decision." We don't output full doc, only edits. New line text adds words. Fine.
+
+Could there be requirement to update openQuestions? No, add-only and no unchanged text. We shouldn't.
+
+Need maybe accept H2 instead of reject? If reject, reason "Existing K10 already creates two-phase write protocol and backup pruning." 9 words. Good.
+
+Need ensure "Add lines only for accepted additions under the milestone they named." For H2 rejected no line. For A1 rejected no line. A2 rejected no line.
+
+Double-check refs exactly:
+"H1:prd-add-strict-timestamp-regex"
+"H1:prd-add-backup-key-suffix"
+"H1:prd-add-corrupt-archive-cap"
+"H2:add_two_phase_write"
+"H3:A1"
+"H3:A2"
+"H3:A3"
+
+Verdict strings likely "accept"/"reject". Use lowercase.
+
+Need final JSON compact. Ensure no newline? Can output one line. final only JSON.
+
+Let's craft.

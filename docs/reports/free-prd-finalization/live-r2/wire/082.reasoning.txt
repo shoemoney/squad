@@ -1,0 +1,60 @@
+The user wants me to perform a backward PRD planning step. I need to analyze the provided PRD and identify 0-3 must-have additions that address gaps or risks. The additions must reference existing milestone keys (under), valid line keys (dependsOn), frozen DoD IDs (serves), and have unique localIds.
+
+Looking at the PRD, I see several open risks and unresolved findings that could be addressed as must-have additions. Let me identify the most critical ones:
+
+1. **Backup timestamp collision risk (F48/F59)** - Same-millisecond backup keys can collide, breaking the 7-generation chain. This is a concrete technical risk.
+
+2. **Corrupt backup archive unbounded (F57/F58)** - Invalid backups archived to corrupt.* are never pruned, growing storage without bound.
+
+3. **localStorage fallback lacks crash recovery (F24/F40)** - The fallback has no transaction support, no .tmp, no backup, no recovery path.
+
+4. **Restore preview diff stale on concurrent write (F42)** - Preview computes diff against live data at confirm time; if another tab writes between preview and confirm, diff is stale.
+
+5. **Quota retry inside transaction impossible (F41)** - IndexedDB aborts transaction on QuotaExceededError; cannot prune and retry in same txn.
+
+6. **Cross-tab guard race (F23/F45)** - Two tabs may read same stale updatedAt, causing silent overwrite.
+
+7. **No import size limit (F56)** - Arbitrarily large backup can block UI and exhaust RAM.
+
+8. **Backup retention not atomic (F20)** - Pruning runs after transaction commit; crash may leave backups >7.
+
+9. **Restore inconsistency after crash (F39)** - Crash after swap commit but before UI refresh; .good not updated, live db new, .good old.
+
+10. **Private browsing IndexedDB block (F21/F51)** - IndexedDB disabled in private mode; fallback not detected.
+
+I need to pick 0-3 must-haves that are most critical and actionable. Let me choose:
+
+1. **Fix backup timestamp collision** - Add unique suffix to backup keys (e.g., timestamp + random suffix or monotonic counter)
+2. **Add corrupt backup archive pruning** - Prune corrupt archives with a cap (e.g., keep last 10)
+3. **Add import size limit and pre-parse check** - Limit import file size (e.g., 10MB) and check before parsing
+
+These address concrete, high-impact risks that are currently "surviving" and unhandled.
+
+Now I need to map these to existing milestones and lines:
+
+Milestones: M1 (K1), M2 (K8)
+Lines: 
+- M1.P1.L1: K3
+- M1.P2.L1: K5
+- M1.P2.L2: K6
+- M1.P2.L3: K7
+- M1.P2.L4: K15
+- M1.P2.L5: K16
+- M1.P2.L6: K17
+- M2.P1.L1: K10
+- M2.P1.L2: K11
+- M2.P1.L3: K18
+- M2.P1.L4: K19
+- M2.P2.L1: K13
+- M2.P2.L2: K14
+- M2.P2.L3: K20
+
+DoD IDs: D1-D8
+
+For the additions:
+
+1. **Backup timestamp collision fix** - Should go under M2 (resilience), depends on Task 8 (two-phase write protocol, K10), serves D1, D2, D3 (core writes that create backups)
+2. **Corrupt archive pruning** - Under M2, depends on Task 9 (failure recovery, K11), serves D8 (startup recovery)
+3. **Import size limit** - Under M2, depends on Task 12 (export/restore, K13), serves D6, D7 (restore)
+
+Let me create the JSON.

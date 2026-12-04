@@ -1,0 +1,34 @@
+{
+  "additions": [
+    {
+      "localId": "A1",
+      "text": "Generate backup keys with timestamp plus a short random suffix (e.g., backup.<ts>.<rand4>) to eliminate same-millisecond collisions across tabs.",
+      "under": "K8",
+      "dependsOn": ["K10"],
+      "serves": ["D1", "D2", "D3"],
+      "ownerRole": "dev",
+      "risk": "If collision occurs, one backup overwrites another, breaking the 7-generation chain and reducing recovery points.",
+      "why": "F48/F59 show backup.<timestamp> keys collide when two writes happen in the same millisecond; a random suffix makes keys unique without changing the pruning logic."
+    },
+    {
+      "localId": "A2",
+      "text": "Cap corrupt backup archives at 10 entries; prune oldest corrupt.* keys inside the same transaction that archives a new corrupt document.",
+      "under": "K8",
+      "dependsOn": ["K11"],
+      "serves": ["D8"],
+      "ownerRole": "dev",
+      "risk": "Unbounded corrupt archives consume storage and can trigger quota errors, preventing legitimate writes.",
+      "why": "F57/F58 show invalid backups are archived to corrupt.* and never pruned; a bounded cap with atomic pruning mirrors the backup retention guarantee."
+    },
+    {
+      "localId": "A3",
+      "text": "Enforce a 10 MB import file size limit; reject oversized files with a specific error before parsing to avoid UI freeze and memory exhaustion.",
+      "under": "K8",
+      "dependsOn": ["K13"],
+      "serves": ["D6", "D7"],
+      "ownerRole": "dev",
+      "risk": "Arbitrarily large JSON.parse blocks the main thread and can exhaust RAM, causing tab crash or OOM kill.",
+      "why": "F56 identifies no import size limit; a pre-parse byte-length check is a low-cost guard that keeps restore safe and responsive."
+    }
+  ]
+}

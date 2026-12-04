@@ -1,0 +1,45 @@
+We need answer only JSON object matching schema. Need repair prior response due validation errors: Original request terms missing from requirements/tasks: failure, offline. Need include terms failure and offline in tasks/requirements. Need compact, within limits. Need use authorized input only. Need not identify models/authors. Need output exactly JSON no fences. Need ensure all constraints.
+
+We need construct PRD with 2-8 milestones, phases etc. Prior had 2 milestones, 4 phases, 8 line items. Need add "offline" and "failure" terms in task text/precondition/risk maybe. Validation says missing from requirements/tasks. Include in overview too? It says terms missing from requirements/tasks. Better include in line item text and overview. Need preserve complete original request. We can minimally modify prior JSON to include offline and failure in task text. Need ensure no other validation errors. Need check schema: additionalProperties false. All required fields. key null. localId unique globally. dependsOn localIds only, no later milestones. No cycles. sources cite supplied tree node IDs. serves frozen DoD IDs. At most 60 line items, 2400 words. Fine.
+
+Need maybe include "failure recovery" in LI6 text and "offline" in LI1 or LI2. Original request terms: failure, offline. Add to LI1 text: "Creates: offline document shape..." and LI6: "Creates: failure recovery..." Also overview already has offline and failure recovery? It has "fully offline" and "failure recovery" yes. But validation specifically requirements/tasks. Add.
+
+Need ensure "offline" appears in task text. "failure" appears. Could modify LI1 text to "Creates: offline document shape, task field contract, strict schema validator." LI6 "Creates: failure recovery, corrupt archival, recovery notice." Good.
+
+Need check "Every task consuming another task’s declared deliverable must list producer in dependsOn." We have LI2 consumes strict schema validator from LI1, dependsOn LI1 yes. LI3 consumes storage adapter and strict schema validator; dependsOn LI2, LI1 yes. LI4 consumes core write operations; dependsOn LI3. LI5 consumes core write operations and storage adapter; dependsOn LI3, LI2. LI6 consumes two-phase write protocol and strict schema validator; dependsOn LI5, LI1. LI7 consumes two-phase write protocol and strict schema validator; dependsOn LI5, LI1. LI8 consumes core operations, search, startup recovery, export/restore; dependsOn LI3, LI4, LI6, LI7. Good.
+
+Need "Dependencies name line item localId, never later milestones; no cycle." All localIds. Good.
+
+Need "Milestone provenance sourceLabels name supplied tree labels; note at most 30 words." Notes short. overviewProvenance required. openQuestions max 8. Good.
+
+Need "Do not compute critical path, levels or checks." We don't.
+
+Need "Specify complete original request using current patched plan baseline. Integrate surviving findings..." Overview does. Good.
+
+Need "Reconcile risk statements and open questions against final tasks: remove answered questions and superseded limits or designs. Historical finding dispositions do not override final tasks. Name replacement safeguards when final tasks supersede imported remedy; keep questions open when tasks only plan decision/verification. Name producers for collective prerequisites; unfinished mitigations stay open even when imported history claims completion." Our openQuestions include unresolved. Some may be answered by tasks? Need ensure not include answered. We have open questions about cross-tab race etc. Tasks include cross-tab guard but risk remains. Fine. "Plaintext export tampering and encryption deferral remain accepted risks" accepted. Good. "Timestamp profile, extra fields, clock skew, browser wipe, session undo limits remain open" tasks include validator but not full mitigation. Fine.
+
+Need maybe "failure" term in openQuestions? Not necessary. But include in LI6.
+
+Need output compact JSON no indentation. Ensure valid JSON. Need no markdown. Let's craft carefully.
+
+Potential issue: The schema requires "milestones" array minItems? In provided schema no min/max for milestones? It has type array only. But contract says 2 to 8. We have 2. Good.
+
+Need "phases" maxItems 4 minItems 1. We have 2 per milestone. lineItems max 8 min 1. Good.
+
+Need "serves" minItems 1 max 12. Good.
+
+Need "sources" minItems 1. Good.
+
+Need "dependsOn" maxItems 60. Good.
+
+Need "openQuestions" maxItems 8. We have 8 exactly. Good.
+
+Need "overview" at most 200 words. Count roughly 100. Good.
+
+Need "note" at most 30 words. Notes short.
+
+Need "title" etc.
+
+Need ensure no unescaped newline. We'll output single line.
+
+Let's produce final JSON.

@@ -1,0 +1,18 @@
+{
+  "additions": [
+    {
+      "localId": "add_two_phase_write",
+      "text": "Add two‑phase write protocol with backup pruning inside transaction to guarantee atomicity and bounded backup count.",
+      "under": "K1",
+      "dependsOn": [
+        "K3"
+      ],
+      "serves": [
+        "D1"
+      ],
+      "ownerRole": "dev",
+      "risk": "Potential data loss if crash occurs before backup and swap complete.",
+      "why": "Two‑phase IndexedDB transaction ensures backup and temp write are committed together; startup recovery promotes valid temp or deletes orphan, preserving consistency."
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+We need to output exactly one JSON object matching schema. Fields: build (string or null), comments (array of objects with comment, localId, proposed, quote). Up to 4 comments. Each comment must have quote: exact contiguous passage of at least 12 characters from rendered. comment: maybe description? The schema requires comment string, localId string, proposed string or null, quote string.
+
+We need to identify gaps: missing preconditions and steps, especially uncovered definition-of-done items. So we need to produce comments that point out missing preconditions/steps, maybe uncovered DoD items.
+
+We need at most 4 comments. Each comment max 60 words. Proposed null or at most 60 words.
+
+Quote must be exact contiguous passage of at least 12 characters from rendered (the rendered text). So we need to extract a quote from the rendered text (the big text). Must be contiguous passage (i.e., substring) of at least 12 characters. Should be exact as appears in rendered.
+
+We need to ensure each comment includes a quote that is at least 12 characters. Let's locate relevant sections.
+
+Potential gaps:
+
+- Definition of Done items: maybe missing precondition for adding unique id? But they have test. However maybe missing precondition: "unique id" requirement not explicitly defined as precondition. Also missing precondition for search filters: need to define how tags are defined, search algorithm, etc. Also missing precondition for backup export: need to define export location, warning banner, encryption optional. Also missing precondition for restore: need to define preview diff details, typed count validation, undo path.
+
+- Also missing precondition for startup recovery: need to define handling of .tmp, .good, .corrupt files. Also missing precondition for quota handling: need to define quota detection and pruning.
+
+- Also missing precondition for cross-tab coordination: need to define that each tab reads updatedAt and aborts if newer version.
+
+- Also missing precondition for localStorage fallback: need to define detection and banner.
+
+- Also missing precondition for validation of timestamps: need strict ISO-8601 regex.
+
+- Also missing precondition for duplicate id detection: need to reject duplicate ids in add operation.
+
+Let's craft comments focusing on these.
+
+We need each comment with localId (maybe a short identifier). Use something like "GAP1", "GAP2", etc.
+
+Quote: pick a passage from rendered text that is at least 12 characters. For example: "Add a new task with unique id appears in list and search results." That's from Done item 1 description. Let's verify length: count characters including spaces. "Add a new task with unique id appears in list and search results." That's 66 characters, fine.
+
+But need exact contiguous passage. Should we use a phrase that appears exactly as in rendered. Let's search for phrase "Add a new task with unique id appears in list and search results." In rendered text: I see in "Definition of done" section: "Done item 1 — Add a new task with unique id appears in list and search results." That's exactly that phrase. So quote can be that entire phrase (maybe include dash?). But need at least 12 characters, okay.
+
+But the quote must be exact contiguous passage from rendered. Let's verify the phrase appears exactly: In the rendered text: "Done item 1 — Add a new task with unique id appears in list and search results." So the phrase "Add a new task with unique id appears in list and search results." is part of that line, but there is a dash before. The exact contiguous passage could be "Add a new task with unique id appears in list and search results." That's fine.
+
+Alternatively, we could use "Toggle complete/incomplete status persists after page reload." That's also a phrase.
+
+Let's decide on 4 comments covering main gaps.
+
+Comment 1: Missing precondition for unique id enforcement in add operation. Quote: "Add a new task with unique id appears in list and search results."
+
+LocalId: "GAP_UNIQUE_ID". Proposed: maybe "Enforce unique id check before accepting new task writes; reject duplicate ids in the add handler."
+
+Comment length <=60 words. Let's count: "Enforce unique id check before accepting new task writes; reject duplicate ids in the add handler." That's about 19 words, fine.
+
+Comment 2: Missing precondition for search filter implementation details (tags, algorithm). Quote: "Search filters tasks by title and tags, displaying only matching items." (from Done item 4). Let's verify phrase: In definition of done: "Search filters tasks by title and tags, displaying only matching items." That's exactly phrase. Quote length >12.
+
+Proposed: "Define tag list format, implement client‑side filter algorithm, and ensure search UI updates correctly."
+
+Check word count: maybe 15 words.
+
+Comment 3: Missing precondition for backup export warning and encryption option. Quote: "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser." That's from Export section. Let's locate: In Export backup and restore section: "Warning banner: “Backup is plaintext; anyone with file access can read it. Store exported files outside the browser.”" So phrase "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser." That's >12.
+
+Proposed: "Add explicit warning banner at export time and optionally allow passphrase encryption for the JSON file."
+
+Word count ~20.
+
+Comment 4: Missing precondition for restore preview diff and typed count validation. Quote: "Show preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)." That's from restore description. Let's find exact phrase: In restore description: "Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)." That's a phrase. Ensure >12 characters.
+
+Proposed: "Require typed task count confirmation with mismatch error handling and provide an undo option after restore."
+
+Word count ~18.
+
+Now need to ensure each comment includes "comment", "localId", "proposed", "quote". The comment field maybe description of gap. Let's craft each comment.
+
+We must ensure comment text <=60 words. Let's count each.
+
+Comment 1:
+
+comment: "Unique id enforcement missing for add operation" (5 words). That's fine.
+
+localId: "GAP_UNIQUE_ID"
+
+proposed: "Enforce unique id check before accepting new task writes; reject duplicate ids in the add handler."
+
+Count words: Enforce(1) unique2 id3 check4 before5 accepting6 new7 task8 writes;9 reject10 duplicate11 ids12 in13 the14 add15 handler16. That's 16 words, under 60.
+
+quote: "Add a new task with unique id appears in list and search results."
+
+Check length: Let's count characters: "Add a new task with unique id appears in list and search results." Count: A(1) d2 d3 (space)4 a5 (space)6 n7 e8 w9 (space)10 t11 a12 s13 k14 (space)15 w16 i17 t18 h18 (space)19 u20 n21 i22 q23 u23 e24 (space)25 i26 d27 (space)28 a29 p30 p31 e32 a33 r34 s35 (space)36 i37 n38 (space)39 l40 i41 s42 t43 (space)44 a45 n46 d47 (space)48 s49 e50 a51 r52 c53 h54 (space)55 r56 e57 s58 u59 l60 t61 s62 .63 So >12, fine.
+
+Comment 2:
+
+comment: "Search filter details not defined" (4 words). localId "GAP_SEARCH". proposed: "Define tag list format, implement client‑side filter algorithm, and ensure search UI updates correctly."
+
+Count words: Define1 tag2 list3 format,4 implement5 client‑side6 filter7 algorithm,8 and9 ensure10 search11 UI12 updates13 correctly14. 14 words.
+
+quote: "Search filters tasks by title and tags, displaying only matching items."
+
+Check length >12.
+
+Comment 3:
+
+comment: "Export warning and encryption missing" (4 words). localId "GAP_EXPORT". proposed: "Add explicit warning banner at export time and optionally allow passphrase encryption for the JSON file."
+
+Count words: Add1 explicit2 warning3 banner4 at5 export6 time7 and8 optionally9 allow10 passphrase11 encryption12 for13 the14 JSON15 file16. 16 words.
+
+quote: "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser."
+
+Check length >12.
+
+Comment 4:
+
+comment: "Restore preview and confirmation lacking" (4 words). localId "GAP_RESTORE". proposed: "Require typed task count confirmation with mismatch error handling and provide an undo option after restore."
+
+Count words: Require1 typed2 task3 count4 confirmation5 with6 mismatch7 error8 handling9 and10 provide11 an12 undo13 option14 after15 restore16. 16 words.
+
+quote: "Show preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)."
+
+Check length >12.
+
+Now ensure each comment's quote is exact contiguous passage from rendered. Let's verify each phrase appears exactly as in rendered.
+
+Quote 1: "Add a new task with unique id appears in list and search results."
+
+In rendered text: "Done item 1 — Add a new task with unique id appears in list and search results." So the phrase "Add a new task with unique id appears in list and search results." appears exactly (without dash). It is contiguous. Good.
+
+Quote 2: "Search filters tasks by title and tags, displaying only matching items."
+
+In rendered text: "Search filters tasks by title and tags, displaying only matching items." Yes appears exactly.
+
+Quote 3: "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser."
+
+In rendered: "Warning banner: “Backup is plaintext; anyone with file access can read it. Store exported files outside the browser.”" So phrase "Backup is plaintext; anyone with file access can read it. Store exported files outside the browser." appears exactly (including period). Good.
+
+Quote 4: "Show preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)."
+
+In rendered: "Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current)." Yes appears exactly.
+
+Now need to ensure comments are at most 60 words each. Let's count words for each comment.
+
+Comment 1: "Unique id enforcement missing for add operation" = 5 words (Unique, id, enforcement, missing, for, add, operation?) Wait count: Unique(1) id(2) enforcement(3) missing(4) for(5) add(6) operation(7). Actually "operation" is word, so 7 words. Under 60.
+
+Comment 2: "Search filter details not defined" = 5 words (Search, filter, details, not, defined) actually 5? Let's count: Search(1) filter(2) details(3) not(4) defined(5). 5 words.
+
+Comment 3: "Export warning and encryption missing" = 5 words (Export, warning, and, encryption, missing). 5.
+
+Comment 4: "Restore preview and confirmation lacking" = 5 words (Restore, preview, and, confirmation, lacking). 5.
+
+All under 60.
+
+Proposed fields: each <=60 words. Let's count.
+
+Proposed 1: "Enforce unique id check before accepting new task writes; reject duplicate ids in the add handler."
+
+Words: Enforce1 unique2 id3 check4 before5 accepting6 new7 task8 writes;9 reject10 duplicate11 ids12 in13 the14 add15 handler16. 16 words.
+
+Proposed 2: "Define tag list format, implement client‑side filter algorithm, and ensure search UI updates correctly."
+
+Words: Define1 tag2 list3 format,4 implement5 client‑side6 filter7 algorithm,8 and9 ensure10 search11 UI12 updates13 correctly14. 14 words.
+
+Proposed 3: "Add explicit warning banner at export time and optionally allow passphrase encryption for the JSON file."
+
+Words: Add1 explicit2 warning3 banner4 at5 export6 time7 and8 optionally9 allow10 passphrase11 encryption12 for13 the14 JSON15 file16. 16 words.
+
+Proposed 4: "Require typed task count confirmation with mismatch error handling and provide an undo option after restore."
+
+Words: Require1 typed2 task3 count4 confirmation5 with6 mismatch7 error8 handling9 and10 provide11 an12 undo13 option14 after15 restore16. 16 words.
+
+All under 60.
+
+Now need to ensure "build" field is null unless lens requires it. Lens is GAPS, not requiring build. So set build: null.
+
+Now need to ensure comments array length <=4. We have 4 comments, okay.
+
+Now ensure each comment object includes comment, localId, proposed, quote. Ensure "proposed" can be null or string. We'll provide strings.
+
+Now ensure JSON format: {"build": null, "comments": [ { "comment": "...", "localId": "...", "proposed": "...", "quote": "..." }, ... ] }
+
+Make sure no trailing commas, proper JSON.
+
+Let's craft final JSON.

@@ -1,0 +1,272 @@
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"We","reasoning_details":[{"type":"reasoning.text","text":"We","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" need answer only JSON object per schema. Need perform isolated backward PRD planning step. Input additions 7. Need decide each exactly once with ref, verdict accept/reject, reason <=25 words, appliedTo array, removes empty","reasoning_details":[{"type":"reasoning.text","text":" need answer only JSON object per schema. Need perform isolated backward PRD planning step. Input additions 7. Need decide each exactly once with ref, verdict accept/reject, reason <=25 words, appliedTo array, removes empty","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". Add-only: existing entities keys text order byte-identical. Existing dependencies may only gain newly added line item IDs. Never remove existing dependencies. Add lines only for accepted additions under milestone they named. Each new line sources addition ref and key null unique localId. No invented work. PRD at most 2400 prose words plus 25","reasoning_details":[{"type":"reasoning.text","text":". Add-only: existing entities keys text order byte-identical. Existing dependencies may only gain newly added line item IDs. Never remove existing dependencies. Add lines only for accepted additions under milestone they named. Each new line sources addition ref and key null unique localId. No invented work. PRD at most 2400 prose words plus 25","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" per decision. Need output decisions and edits. Sparse edits. For accepted additions, addLine under phase? Additions have under milestone key K1 or K8. Need add lines under milestone they named. But addLine requires phaseKey. We need choose existing phase under that milestone. For under K1, phases P1 key K2, P2 key K4. Addition strict timestamp regex depends K3, under K1. It relates foundation schema validator, so phase P1 key K2. For H2 add_two_phase_write under K1 depends K3, but two-phase write protocol is in M2 K8? Yet under K1 named. Must add under milestone K","reasoning_details":[{"type":"reasoning.text","text":" per decision. Need output decisions and edits. Sparse edits. For accepted additions, addLine under phase? Additions have under milestone key K1 or K8. Need add lines under milestone they named. But addLine requires phaseKey. We need choose existing phase under that milestone. For under K1, phases P1 key K2, P2 key K4. Addition strict timestamp regex depends K3, under K1. It relates foundation schema validator, so phase P1 key K2. For H2 add_two_phase_write under K1 depends K3, but two-phase write protocol is in M2 K8? Yet under K1 named. Must add under milestone K","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"1. Choose P2? It depends K3, core operations? But text says two-phase write protocol with backup pruning inside transaction. Existing K10 under M2 P3. But addition under K1, so add to P2 maybe after K3? It depends K3. Could add to P1? It depends K3 and is write protocol, maybe P2. Need no invented work. For accepted under K8: backup key suffix depends K10 under K8 choose P3 key K9. corrupt archive cap depends K10,K11 under K8 choose","reasoning_details":[{"type":"reasoning.text","text":"1. Choose P2? It depends K3, core operations? But text says two-phase write protocol with backup pruning inside transaction. Existing K10 under M2 P3. But addition under K1, so add to P2 maybe after K3? It depends K3. Could add to P1? It depends K3 and is write protocol, maybe P2. Need no invented work. For accepted under K8: backup key suffix depends K10 under K8 choose P3 key K9. corrupt archive cap depends K10,K11 under K8 choose","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" P3. A1 random suffix depends K10 under K8 choose P3. A2 cap corrupt 10 depends K11 under K8 choose P3. A3 import size limit depends K13 under K8 choose P4 key K12 (launch gate) because K13 in P4. Need decide accept/reject. Additions may overlap: H1 backup key suffix and H3 A1 both solve same collision with different suffix. Need decide every addition exactly once. Could accept one and reject duplicate? Need preserve add-only. We can accept all? But","reasoning_details":[{"type":"reasoning.text","text":" P3. A1 random suffix depends K10 under K8 choose P3. A2 cap corrupt 10 depends K11 under K8 choose P3. A3 import size limit depends K13 under K8 choose P4 key K12 (launch gate) because K13 in P4. Need decide accept/reject. Additions may overlap: H1 backup key suffix and H3 A1 both solve same collision with different suffix. Need decide every addition exactly once. Could accept one and reject duplicate? Need preserve add-only. We can accept all? But","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" duplicate work maybe not ideal. Contract says no invented work, but accepted additions are supplied. We can accept all if","reasoning_details":[{"type":"reasoning.text","text":" duplicate work maybe not ideal. Contract says no invented work, but accepted additions are supplied. We can accept all if","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" not contradictory? H1 suffix monotonic sequence vs A1 random suffix. Both can be accepted? They conflict? Could","reasoning_details":[{"type":"reasoning.text","text":" not contradictory? H1 suffix monotonic sequence vs A1 random suffix. Both can be accepted? They conflict? Could","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" both be implemented? Maybe not. Need choose. Since backward planning, likely accept non-duplicative, reject duplicates. Need reasons short. Need appliedTo for accepted new line localId? Probably appliedTo includes new line localId.","reasoning_details":[{"type":"reasoning.text","text":" both be implemented? Maybe not. Need choose. Since backward planning, likely accept non-duplicative, reject duplicates. Need reasons short. Need appliedTo for accepted new line localId? Probably appliedTo includes new line localId.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" For rejected appliedTo empty. removes empty.\n\nNeed ensure new line fields: localId unique, text exactly addition text? It says add lines only for accepted additions; each new line sources addition ref. Probably use addition text as line text, ownerRole, risk, serves, dependsOn, sources [ref]. Need precondition? Schema requires precondition. Additions don't have precondition. Need no invented work. But line requires precondition. Could set precondition empty string? It's a string. Is empty allowed? likely yes. But \"no invented work\" so empty precondition. key","reasoning_details":[{"type":"reasoning.text","text":" For rejected appliedTo empty. removes empty.\n\nNeed ensure new line fields: localId unique, text exactly addition text? It says add lines only for accepted additions; each new line sources addition ref. Probably use addition text as line text, ownerRole, risk, serves, dependsOn, sources [ref]. Need precondition? Schema requires precondition. Additions don't have precondition. Need no invented work. But line requires precondition. Could set precondition empty string? It's a string. Is empty allowed? likely yes. But \"no invented work\" so empty precondition. key","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" null. sources [ref]. dependsOn from addition. ownerRole from addition. risk from addition. serves from addition. text from addition. localId from addition? It says unique localId; addition localId can be used if","reasoning_details":[{"type":"reasoning.text","text":" null. sources [ref]. dependsOn from addition. ownerRole from addition. risk from addition. serves from addition. text from addition. localId from addition? It says unique localId; addition localId can be used if","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" unique and not existing. Existing localIds: M1,P1,LI1,K3 etc. Additions localIds: prd-add-strict-timestamp-regex, prd-add-backup-key-suffix, prd-add","reasoning_details":[{"type":"reasoning.text","text":" unique and not existing. Existing localIds: M1,P1,LI1,K3 etc. Additions localIds: prd-add-strict-timestamp-regex, prd-add-backup-key-suffix, prd-add","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"-corrupt-archive-cap, add_two_phase_write, A1,A2,A3. None existing. Use them. For accepted appliedTo [localId].\n\nNeed consider existing dependencies may only gain newly added line item IDs. We don","reasoning_details":[{"type":"reasoning.text","text":"-corrupt-archive-cap, add_two_phase_write, A1,A2,A3. None existing. Use them. For accepted appliedTo [localId].\n\nNeed consider existing dependencies may only gain newly added line item IDs. We don","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"'t need modify existing dependsOn. Add lines with dependsOn existing keys. That's okay. No existing dependency changes. Add-only.\n\nNeed output compact JSON no indentation. Ensure valid JSON. Decisions array 7. Edits array accepted addLines. Need if reject all? Let's evaluate.\n\nAdditions:\nH1 strict timestamp regex: accept. Under K1 P1.\nH1 backup key suffix: accept? Under K8 P3.\nH1","reasoning_details":[{"type":"reasoning.text","text":"'t need modify existing dependsOn. Add lines with dependsOn existing keys. That's okay. No existing dependency changes. Add-only.\n\nNeed output compact JSON no indentation. Ensure valid JSON. Decisions array 7. Edits array accepted addLines. Need if reject all? Let's evaluate.\n\nAdditions:\nH1 strict timestamp regex: accept. Under K1 P1.\nH1 backup key suffix: accept? Under K8 P3.\nH1","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" corrupt archive cap: accept. Under K8 P3.\nH2 add_two_phase_write: This duplicates existing K10 two-phase write protocol? Existing K10 text: Creates: two-phase write protocol, backup pruning, quota handler","reasoning_details":[{"type":"reasoning.text","text":" corrupt archive cap: accept. Under K8 P3.\nH2 add_two_phase_write: This duplicates existing K10 two-phase write protocol? Existing K10 text: Creates: two-phase write protocol, backup pruning, quota handler","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". Addition says add two-phase write protocol with backup pruning inside transaction. It is already present. But addition under K1 maybe wants atomicity. Since existing K10 covers. Could reject as already covered by K10. But source","reasoning_details":[{"type":"reasoning.text","text":". Addition says add two-phase write protocol with backup pruning inside transaction. It is already present. But addition under K1 maybe wants atomicity. Since existing K10 covers. Could reject as already covered by K10. But source","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" addition is H2. Need reason <=25. appliedTo empty. If reject, no edit.\nH3 A","reasoning_details":[{"type":"reasoning.text","text":" addition is H2. Need reason <=25. appliedTo empty. If reject, no edit.\nH3 A","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"1 random suffix: duplicates H1 backup key suffix. If accept H1, reject A1 as duplicate alternative. Or accept A1 and reject H1? Which better? H1 monotonic sequence suffix is deterministic and avoids collision; A1 random suffix also. H1 under K8, depends K10. Accept H1. Reject A1 duplicate.\nH3 A2 cap corrupt 10: duplicates H1 corrupt cap but different cap 7 vs 10. Existing requirement seven generations? H1 cap seven. Accept H1, reject A2 duplicate/conflicting cap","reasoning_details":[{"type":"reasoning.text","text":"1 random suffix: duplicates H1 backup key suffix. If accept H1, reject A1 as duplicate alternative. Or accept A1 and reject H1? Which better? H1 monotonic sequence suffix is deterministic and avoids collision; A1 random suffix also. H1 under K8, depends K10. Accept H1. Reject A1 duplicate.\nH3 A2 cap corrupt 10: duplicates H1 corrupt cap but different cap 7 vs 10. Existing requirement seven generations? H1 cap seven. Accept H1, reject A2 duplicate/conflicting cap","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":". Reason: duplicates corrupt archive cap; seven-generation cap already accepted. <=25.\nH3 A3 import size limit: accept. Under K8 P4. It is not duplicate. Need add line.\n\nCould also accept H2? But existing K10 already. The instruction says decide every supplied addition. Accept/reject. Add-only. If accept H2, we add duplicate line. Might be undesirable. Reject due existing K10. Need ensure not","reasoning_details":[{"type":"reasoning.text","text":". Reason: duplicates corrupt archive cap; seven-generation cap already accepted. <=25.\nH3 A3 import size limit: accept. Under K8 P4. It is not duplicate. Need add line.\n\nCould also accept H2? But existing K10 already. The instruction says decide every supplied addition. Accept/reject. Add-only. If accept H2, we add duplicate line. Might be undesirable. Reject due existing K10. Need ensure not","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" violating \"Add lines only for accepted additions\". Fine.\n\nNeed appliedTo for rejected empty. For accepted H1 strict","reasoning_details":[{"type":"reasoning.text","text":" violating \"Add lines only for accepted additions\". Fine.\n\nNeed appliedTo for rejected empty. For accepted H1 strict","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":": [\"prd-add-strict-timestamp-regex\"]. H1 backup: [\"prd-add-backup-key-suffix\"]. H1 corrupt: [\"prd-add-corrupt-archive-cap\"]. H3 A3: [\"A3\"].\n\nNeed edits: addLine for accepted. For phaseKey: P1? Wait addLine phaseKey expects","reasoning_details":[{"type":"reasoning.text","text":": [\"prd-add-strict-timestamp-regex\"]. H1 backup: [\"prd-add-backup-key-suffix\"]. H1 corrupt: [\"prd-add-corrupt-archive-cap\"]. H3 A3: [\"A3\"].\n\nNeed edits: addLine for accepted. For phaseKey: P1? Wait addLine phaseKey expects","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" permanent entity key. Existing phase keys: K2 (P1), K4 (P2), K9 (","reasoning_details":[{"type":"reasoning.text","text":" permanent entity key. Existing phase keys: K2 (P1), K4 (P2), K9 (","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"P3), K12 (P4). Use K2 for strict. Use K9 for backup suffix and corrupt cap. Use K12 for import size.\n\nNeed line object fields. For strict:\n{\"localId\":\"prd-add-strict-timestamp-regex\",\"text\":\"Enforce a strict ISO-8601 regex in the schema validator for createdAt, updatedAt, and dueAt; reject non-conforming dates.\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk","reasoning_details":[{"type":"reasoning.text","text":"P3), K12 (P4). Use K2 for strict. Use K9 for backup suffix and corrupt cap. Use K12 for import size.\n\nNeed line object fields. For strict:\n{\"localId\":\"prd-add-strict-timestamp-regex\",\"text\":\"Enforce a strict ISO-8601 regex in the schema validator for createdAt, updatedAt, and dueAt; reject non-conforming dates.\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"\":\"Underspecified timestamp validation admits malformed dates, breaking sort, due logic, and startup recovery decisions.\",\"serves\":[\"D1\",\"D2\",\"D3\",\"D4\",\"D5\",\"D6\",\"D7\",\"D8\"],\"dependsOn\":[\"K3\"],\"sources\":[\"H1:prd-add-strict-timestamp-regex\"],\"key","reasoning_details":[{"type":"reasoning.text","text":"\":\"Underspecified timestamp validation admits malformed dates, breaking sort, due logic, and startup recovery decisions.\",\"serves\":[\"D1\",\"D2\",\"D3\",\"D4\",\"D5\",\"D6\",\"D7\",\"D8\"],\"dependsOn\":[\"K3\"],\"sources\":[\"H1:prd-add-strict-timestamp-regex\"],\"key","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"\":null}\n\nBackup suffix:\nlocalId prd-add-backup-key-suffix, text..., ownerRole dev, precondition \"\", risk..., serves [\"D1\",\"D2\",\"D3\",\"D5\",\"D6\",\"D7\",\"D8\"], dependsOn [\"K10\"], sources [\"H1:prd-add-backup-key-suffix\"], key null.\n\nCorrupt cap:\nserves [\"D8\"], dependsOn [\"K10\",\"K11\"], sources [\"H1:prd-add-corrupt-archive-cap\"].\n\nA3:\nlocalId A3, text..., ownerRole dev, precondition \"\", risk..., serves [\"D6\",\"D7\"], dependsOn [\"K13\"], sources [\"H3:A3\"], key null.\n\nNeed check max lineItems per phase: P3 currently 4, adding 2 -> 6 <=8. P4 currently 3 adding 1 ->4. P1 currently 1 adding 1 ->2. Good.\n\nNeed decisions reasons. Keep <=25 words. Ensure no prose","reasoning_details":[{"type":"reasoning.text","text":"\":null}\n\nBackup suffix:\nlocalId prd-add-backup-key-suffix, text..., ownerRole dev, precondition \"\", risk..., serves [\"D1\",\"D2\",\"D3\",\"D5\",\"D6\",\"D7\",\"D8\"], dependsOn [\"K10\"], sources [\"H1:prd-add-backup-key-suffix\"], key null.\n\nCorrupt cap:\nserves [\"D8\"], dependsOn [\"K10\",\"K11\"], sources [\"H1:prd-add-corrupt-archive-cap\"].\n\nA3:\nlocalId A3, text..., ownerRole dev, precondition \"\", risk..., serves [\"D6\",\"D7\"], dependsOn [\"K13\"], sources [\"H3:A3\"], key null.\n\nNeed check max lineItems per phase: P3 currently 4, adding 2 -> 6 <=8. P4 currently 3 adding 1 ->4. P1 currently 1 adding 1 ->2. Good.\n\nNeed decisions reasons. Keep <=25 words. Ensure no prose","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" outside JSON. Compact. Could include all decisions in input order.\n\nPotential issue: appliedTo for accepted must name new line. Good. For rejected empty. removes empty all.\n\nNeed ensure JSON schema additionalProperties false. No extra.\n\n","reasoning_details":[{"type":"reasoning.text","text":" outside JSON. Compact. Could include all decisions in input order.\n\nPotential issue: appliedTo for accepted must name new line. Good. For rejected empty. removes empty all.\n\nNeed ensure JSON schema additionalProperties false. No extra.\n\n","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"Need think about \"PRD at most 2400 prose words plus 25 per decision.\" We don't output","reasoning_details":[{"type":"reasoning.text","text":"Need think about \"PRD at most 2400 prose words plus 25 per decision.\" We don't output","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" full doc, only edits. New line text adds words. Fine.\n\nCould there be requirement to update openQuestions?","reasoning_details":[{"type":"reasoning.text","text":" full doc, only edits. New line text adds words. Fine.\n\nCould there be requirement to update openQuestions?","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" No, add-only and no unchanged text. We shouldn't.\n\nNeed maybe accept H2 instead of reject? If","reasoning_details":[{"type":"reasoning.text","text":" No, add-only and no unchanged text. We shouldn't.\n\nNeed maybe accept H2 instead of reject? If","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":" reject, reason \"Existing K10 already creates two-phase write protocol and backup pruning.\" 9 words. Good.\n\nNeed ensure \"Add lines only for accepted additions under the milestone they named.\" For H2 rejected no line. For A1 rejected no line. A2 rejected no line.\n\nDouble-check refs exactly:\n\"H1:prd-add","reasoning_details":[{"type":"reasoning.text","text":" reject, reason \"Existing K10 already creates two-phase write protocol and backup pruning.\" 9 words. Good.\n\nNeed ensure \"Add lines only for accepted additions under the milestone they named.\" For H2 rejected no line. For A1 rejected no line. A2 rejected no line.\n\nDouble-check refs exactly:\n\"H1:prd-add","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":"-strict-timestamp-regex\"\n\"H1:prd-add-backup-key-suffix\"\n\"H1:prd-add-corrupt-archive-cap\"\n\"H2:add_two_phase_write\"\n\"H3:A1\"\n\"H3:A2\"\n\"H3:A3\"\n\nVerdict strings likely \"accept\"/\"reject\". Use lowercase.\n\nNeed final JSON compact. Ensure no newline? Can output one line. final only JSON.\n\nLet's craft.","reasoning_details":[{"type":"reasoning.text","text":"-strict-timestamp-regex\"\n\"H1:prd-add-backup-key-suffix\"\n\"H1:prd-add-corrupt-archive-cap\"\n\"H2:add_two_phase_write\"\n\"H3:A1\"\n\"H3:A2\"\n\"H3:A3\"\n\nVerdict strings likely \"accept\"/\"reject\". Use lowercase.\n\nNeed final JSON compact. Ensure no newline? Can output one line. final only JSON.\n\nLet's craft.","format":"unknown","index":0}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"{\"decisions\":[{\"applied","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"To\":[\"prd-add-strict-timestamp-regex\"],\"reason\":\"Adds the missing strict timestamp profile needed by validation and","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":" recovery.\",\"ref\":\"H1:prd-add-strict-timestamp-regex\",\"removes\":[],\"verdict\":\"accept\"},{\"appliedTo\":[\"prd-add-backup-key-suffix\"],\"reason\":\"Prevents same-millisecond backup","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":" key collisions and preserves the generation chain.\",\"ref\":\"H1:prd-add-backup-key-suffix\",\"removes\":[],\"verdict\":\"accept\"},{\"appliedTo\":[\"prd-add-corrupt-archive-cap\"],\"reason\":\"Bounds corrupt archive growth during recovery and protects storage availability.\",\"ref\":\"H1:prd-add-corrupt-archive-cap\",\"removes\":[],\"verdict\":\"accept\"},{\"appliedTo\":[],\"reason\":\"Existing K10 already creates the two-phase write protocol and backup pruning.\",\"ref\":\"H2:add_two_phase_write\",\"removes\":[],\"verdict\":\"reject\"},{\"appliedTo\":[],\"reason\":\"Duplicates the accepted backup key suffix addition with a different suffix strategy.\",\"ref\":\"H3:A1\",\"removes\":[],\"verdict\":\"reject\"},{\"appliedTo\":[],\"reason\":\"Duplicates the accepted corrupt archive cap and conflicts with the seven-generation cap.\",\"ref\":\"H3:A2\",\"removes\":[],\"verdict\":\"reject\"},{\"appliedTo\":[\"A3\"],\"reason\":\"Adds a needed pre-parse","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":" import size guard against memory exhaustion.\",\"ref\":\"H3:A3\",\"removes\":[],\"verdict\":\"accept\"}],\"edits\":[{\"line\":{\"dependsOn\":[\"K3\"],\"key\":null,\"localId\":\"prd-add-strict-timestamp-regex\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk\":\"Underspecified timestamp validation admits malformed dates, breaking sort, due logic, and startup recovery decisions.\",\"serves\":[\"D1\",\"D2\",\"D","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"3\",\"D4\",\"D5\",\"D6\",\"D7\",\"D8\"],\"sources\":[\"H1:prd-add-strict-timestamp-regex\"],\"text\":\"Enforce a strict ISO-8601 regex in the schema validator for createdAt, updatedAt, and dueAt; reject non-conforming dates.\"},\"op\":\"addLine\",\"phaseKey\":\"K2\"},{\"line\":{\"dependsOn\":[\"K10\"],\"key\":null,\"localId\":\"prd-add-back","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"up-key-suffix\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk\":\"Same-millisecond backup keys collide across tabs","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":", overwriting previous backups and breaking the 7-generation chain.\",\"serves\":[\"D1\",\"D2\",\"D3\",\"D5\",\"D6\",\"D7\",\"D8\"],\"sources\":[\"H1:prd-add-backup-key-suffix\"],\"text\":\"Append a monotonic sequence suffix to backup.<timestamp> keys so same-millisecond writes cannot overwrite prior generations.\"},\"op\":\"addLine\",\"phaseKey\":\"K9\"},{\"line\":{\"dependsOn\":[\"K10\",\"K11\"],\"key\":null,\"localId\":\"prd-add-corrupt-archive-cap\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk\":\"Invalid backups archived to .corrupt.* are never pruned, so repeated failed restores grow","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+: OPENROUTER PROCESSING
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":" storage without bound.\",\"serves\":[\"D8\"],\"sources\":[\"H1:prd-add-corrupt-archive-cap\"],\"text\":\"Cap .corrupt.<timestamp> archives at seven generations and prune oldest during recovery so invalid backups cannot exhaust storage.\"},\"op\":\"addLine\",\"phaseKey\":\"K9\"},{\"line\":{\"dependsOn\":[\"K13\"],\"key\":null,\"localId\":\"A3\",\"ownerRole\":\"dev\",\"precondition\":\"\",\"risk\":\"Arbitrarily large JSON.parse blocks the main thread and can exhaust RAM, causing tab crash or OOM kill.\",\"serves\":[\"D6\",\"D7\"],\"sources\":[\"H3:A3\"],\"text\":\"Enforce a 10 MB import file size limit; reject oversized files with a specific error before parsing to avoid UI freeze and memory exhaustion.\"},\"op\":\"addLine\",\"phaseKey\":\"K12\"}]}","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","choices":[{"index":0,"delta":{"content":"","role":"assistant","reasoning":null},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+data: {"id":"gen-1796374697-5nqzaTsXqsiuiDFZwnJy","object":"chat.completion.chunk","created":1796374697,"model":"baidu/ernie-5.5-flash-preview:free","provider":"Baidu","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":20515,"completion_tokens":2795,"total_tokens":23310,"cost":0,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0,"upstream_inference_prompt_cost":0,"upstream_inference_completions_cost":0},"completion_tokens_details":{"reasoning_tokens":1997,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

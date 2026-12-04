@@ -1,0 +1,198 @@
+The user wants me to perform an isolated backward PRD planning step. I need to return exactly one complete JSON object, no prose or fences, following the schema exactly.
+
+Key constraints:
+- Additions only, 0 to 3 must-haves.
+- Every addition names an existing milestone key in `under`, valid line keys in `dependsOn`, frozen DoD IDs in `serves`, a unique localId, text, ownerRole, risk, and why.
+- Output at most 300 prose words (but it's JSON, so the content should be concise).
+- Empty additions are valid.
+
+I need to understand the data:
+- Milestones: K1 (M1), K8 (M2)
+- Lines with keys:
+  - K3: M1.P1.L1
+  - K5: M1.P2.L1
+  - K6: M1.P2.L2
+  - K7: M1.P2.L3
+  - K15: M1.P2.L4
+  - K16: M1.P2.L5
+  - K17: M1.P2.L6
+  - K10: M2.P1.L1
+  - K11: M2.P1.L2
+  - K18: M2.P1.L3
+  - K19: M2.P1.L4
+  - K13: M2.P2.L1
+  - K14: M2.P2.L2
+  - K20: M2.P2.L3
+
+- Done items (frozen DoD IDs): D1-D8 from the done items list.
+
+The task says "frozen DoD IDs in serves". The done items are D1, D2, D3, D4, D5, D6, D7, D8.
+
+I should add 0-3 must-haves. Looking at the open risks and surviving findings, there are several unhandled items raised after revision:
+- F18: Backup Pruning Concurrency
+- F19: Fallback Lacks Transactions
+- F20: Backup Retention Not Atomic
+- F21: Private Browsing IndexedDB Block
+- F23: Cross-Tab Guard Race
+- F24: localStorage fallback has no crash recovery
+- F39: Restore Inconsistency After Crash
+- F40: localStorage fallback lacks atomic writes
+- F41: Quota retry inside transaction impossible
+- F42: Restore Preview Diff Stale On Concurrent Write
+- F44: Quota Exceeded Not Handled Gracefully
+- F45: Cross-Tab Write Overwrites Stale
+- F48: Same-millisecond backup keys collide
+- F50: Timestamp validation underspecified (survived)
+- F52: Client clock skew breaks ordering (survived)
+- F54: Schema validation permits extra fields (survived)
+- F56: No import size limit risks memory exhaustion
+- F57: Corrupt backup archive is never pruned
+- F58: Corrupt backup keys accumulate unbounded
+- F59: Backup timestamp collision risk
+
+I need to pick up to 3 must-haves that are additions. They should reference existing milestone keys and valid line keys.
+
+Let me look at what's missing. The plan has some surviving/new_after_revision items that are not yet handled. I could add tasks to address some of these.
+
+However, I need to be careful: "Every addition names an existing milestone key in under, valid line keys in dependsOn, frozen DoD IDs in serves".
+
+Let me think about what additions make sense given the PRD structure and the surviving risks.
+
+Possible additions:
+1. Address timestamp validation underspecified (F50) - add strict ISO-8601 regex validation. Under M1 (K1), dependsOn maybe K3 (M1.P1.L1 - Foundation), serves D1-D8? Or specific ones.
+2. Address same-millisecond backup keys (F48) - add sequence suffix or monotonic counter to backup keys. Under M2 (K8), dependsOn K8 or K10?
+3. Address corrupt backup archive unbounded (F57/F58) - add pruning for corrupt.* archives.
+
+But I need to keep it to 0-3. Let me pick 3 high-value ones that map to existing lines.
+
+Wait, I need to check what lines exist and what under means. `under` is a milestone key. `dependsOn` are line keys.
+
+Let me design 3 additions:
+
+Addition 1:
+- localId: "add-strict-iso8601-regex"
+- text: "Add strict ISO-8601 regex validation for all timestamps in schema validator and reject non-conforming dates."
+- under: "K1" (M1)
+- dependsOn: ["K3"] (M1.P1.L1 Foundation - creates strict schema validator)
+- serves: ["D1","D2","D3","D4","D5","D6","D7","D8"] (all DoD items depend on schema validation, but maybe just a subset? The schema says serves is array of strings. I'll include relevant ones or all. Let's include D1-D8 since timestamp affects all.)
+- ownerRole: "dev"
+- risk: "Timestamp validation underspecified permits malformed dates to pass schema checks, corrupting sort, due logic, and recovery decisions."
+- why: "Closes surviving finding F50/R19 by pinning a single ISO-8601 profile in the validator."
+
+Addition 2:
+- localId: "add-backup-key-sequence-suffix"
+- text: "Append a monotonic sequence or random suffix to backup.<timestamp> keys to prevent same-millisecond collisions across tabs."
+- under: "K8" (M2)
+- dependsOn: ["K10"] (M2.P1.L1 two-phase write protocol) or maybe K10. Let's check: K10 is M2.P1.L1. Text says Task 8 creates two-phase write protocol, backup pruning, quota handler. So dependsOn: ["K10"] makes sense.
+- serves: ["D1","D2","D3","D5","D6","D7","D8"] (writes create backups)
+- ownerRole: "dev"
+- risk: "Same-millisecond backup keys collide, overwriting previous backups and breaking the 7-generation chain."
+- why: "Closes surviving finding F48/R42 by making backup keys unique under concurrent writes."
+
+Addition 3:
+- localId: "add-corrupt-archive-pruning"
+- text: "Cap and prune .corrupt.<timestamp> archives alongside backup.* so invalid backups do not grow unbounded."
+- under: "K8" (M2)
+- dependsOn: ["K10","K11"] (M2.P1.L1 and M2.P1.L2 failure recovery)
+- serves: ["D8"] (startup recovery)
+- ownerRole: "dev"
+- risk: "Corrupt backup archives accumulate without bound after repeated failed restores, exhausting origin storage."
+- why: "Closes surviving findings F57/R44 and F58/R46 by bounding corrupt archive growth."
+
+Wait, I should verify the keys are valid line keys:
+- K3: M1.P1.L1 ✓
+- K10: M2.P1.L1 ✓
+- K11: M2.P1.L2 ✓
+
+Milestone keys:
+- K1: M1 ✓
+- K8: M2 ✓
+
+DoD IDs:
+- D1-D8 are the frozen done item IDs ✓
+
+Let me count additions: 3. Max is 3. Good.
+
+Now I need to produce JSON exactly matching the schema:
+
+{
+  "additions": [
+    {
+      "localId": "...",
+      "text": "...",
+      "under": "...",
+      "dependsOn": ["..."],
+      "serves": ["..."],
+      "ownerRole": "...",
+      "risk": "...",
+      "why": "..."
+    },
+    ...
+  ]
+}
+
+No extra properties. No prose. No fences.
+
+Word count: "Output at most 300 prose words." Since it's JSON, the text values count. I'll keep them concise.
+
+Let me refine the text to be concise.
+
+Addition 1:
+localId: "prd-add-strict-timestamp-regex"
+text: "Enforce a strict ISO-8601 regex in the schema validator for createdAt, updatedAt, and dueAt; reject non-conforming dates."
+under: "K1"
+dependsOn: ["K3"]
+serves: ["D1","D2","D3","D4","D5","D6","D7","D8"]
+ownerRole: "dev"
+risk: "Underspecified timestamp validation admits malformed dates, breaking sort, due logic, and startup recovery decisions."
+why: "Closes surviving finding F50/R19 by pinning one ISO-8601 profile during implementation."
+
+Addition 2:
+localId: "prd-add-backup-key-suffix"
+text: "Append a monotonic sequence suffix to backup.<timestamp> keys so same-millisecond writes cannot overwrite prior generations."
+under: "K8"
+dependsOn: ["K10"]
+serves: ["D1","D2","D3","D5","D6","D7","D8"]
+ownerRole: "dev"
+risk: "Same-millisecond backup keys collide across tabs, overwriting previous backups and breaking the 7-generation chain."
+why: "Closes surviving finding F48/R42 by making backup keys unique under concurrent writes."
+
+Addition 3:
+localId: "prd-add-corrupt-archive-cap"
+text: "Cap .corrupt.<timestamp> archives at seven generations and prune oldest during recovery so invalid backups cannot exhaust storage."
+under: "K8"
+dependsOn: ["K10","K11"]
+serves: ["D8"]
+ownerRole: "dev"
+risk: "Invalid backups archived to .corrupt.* are never pruned, so repeated failed restores grow storage without bound."
+why: "Closes surviving findings F57/R44 and F58/R46 by bounding corrupt archive growth."
+
+This looks good. All fields present. No extra fields. localId unique. under is existing milestone key. dependsOn are valid line keys. serves are frozen DoD IDs. ownerRole, risk, why are strings.
+
+Let me double-check the schema:
+- BassAckwardsPrdAddition requires: localId, text, under, dependsOn, serves, ownerRole, risk, why. All present.
+- additionalProperties: false. I have exactly those keys.
+- additions maxItems: 3. I have 3.
+
+Output exactly one JSON object, no prose or fences.
+
+Let me make sure about D7: "Restore with duplicate ids is rejected..." - serving D7 in addition 1 might be okay since timestamp validation applies broadly. D4 is search. All good.
+
+Actually, for addition 1, serving all D1-D8 is fine because timestamps are in all tasks and affect all operations. But maybe I should be more targeted. The schema doesn't restrict which DoD items a must-have serves, just that they are frozen DoD IDs. All D1-D8 are frozen.
+
+For addition 2, D4 (search) doesn't directly involve backup writes, but it's okay to serve it or not. I'll leave it as is or remove D4. Actually backup writes happen on add/edit/complete/restore. Search doesn't create backups. But "serves" means which DoD items this requirement serves. It's fine to include D1, D2, D3, D5, D6, D7, D8. I'll keep D4 out to be precise.
+
+For addition 3, serves D8 (startup recovery). Good.
+
+Let me finalize.
+
+One concern: The user says "Return additions only, 0 to 3 must-haves." and "Empty additions are valid." So {"additions": []} would be valid, but I have 3 good ones.
+
+Let me verify line keys once more from input:
+"lines":[{"display":"M1.P1.L1","key":"K3"},{"display":"M1.P2.L1","key":"K5"},{"display":"M1.P2.L2","key":"K6"},{"display":"M1.P2.L3","key":"K7"},{"display":"M1.P2.L4","key":"K15"},{"display":"M1.P2.L5","key":"K16"},{"display":"M1.P2.L6","key":"K17"},{"display":"M2.P1.L1","key":"K10"},{"display":"M2.P1.L2","key":"K11"},{"display":"M2.P1.L3","key":"K18"},{"display":"M2.P1.L4","key":"K19"},{"display":"M2.P2.L1","key":"K13"},{"display":"M2.P2.L2","key":"K14"},{"display":"M2.P2.L3","key":"K20"}]
+
+K3, K10, K11 are all valid. Milestones K1 and K8 are valid.
+
+Done items: D1-D8. Valid.
+
+Everything checks out. I'll output the JSON.

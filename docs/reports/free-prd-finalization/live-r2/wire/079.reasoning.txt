@@ -1,0 +1,151 @@
+We need answer only JSON object matching schema. Need perform planning step. Need decide every supplied comment exactly once using ref verdict accept/reject reason <=25 words appliedTo removes. Accepted decisions must name at least one existing key or new localId in appliedTo. Return decisions and edits. Preserve untouched keyed text byte-for-byte; remove only keys explicitly listed by accepted decision. New line items cite causing comment ref in sources. Existing entities retain key/localId. New entities key null. No unsourced work. Preserve frozen DoD and valid dependencies. PRD at most 2400 prose words plus 25 per decision. Within authorized edits reconcile risk statements/open questions against final tasks: remove answered questions and superseded limits/designs. Historical finding dispositions do not override final tasks. Name replacement safeguards when final tasks supersede imported remedy; keep questions open when tasks only plan decision/verification. Name producers for collective prerequisites; unfinished mitigations stay open even when imported history claims completion.
+
+We need output JSON only. Need decide comments R1:GAP_UNIQUE_ID, R1:GAP_SEARCH, R2:attack-1..4, R3:c1..c4. Need edits likely add lines for accepted gaps/attacks, maybe adjust existing lines/risks/openQuestions. Need be careful schema and constraints. We can accept all? Need apply to existing keys or new localIds. We can add new lines to existing phases for unique id, search details, cross-tab CAS, quota precheck/prune separate, localStorage atomic fallback, import size limit. For R3 readback ambiguities maybe accept and edit existing fields? But sparse edits only setText on title/overview/goal/text/ownerRole/precondition/risk, setList serves/dependsOn/sources/openQuestions. Cannot edit arbitrary fields like critical path not present. We can accept R3 comments by editing relevant existing line text/serves? Need appliedTo existing keys. But must preserve untouched keyed text byte-for-byte; can change fields via setText. Need not overdo. Could reject R3 because not actionable within schema? But comments are readback ambiguities. We need decide exactly once. We can accept some and apply to existing keys by setText risk/precondition/text? But changing text may violate preserve? Authorized edits allow setText. Need keep concise.
+
+Need understand document. Milestones M1 K1 phases P1 K2 line K3 LI1; P2 K4 lines K5 LI2, K6 LI3, K7 LI4. M2 K8 phases P3 K9 lines K10 LI5, K11 LI6; P4 K12 lines K13 LI7, K14 LI8. OpenQuestions list 8 strings. Done items D1-D8 frozen? Preserve frozen DoD. We shouldn't edit done. Need final tasks reconcile open questions. We can add lines with serves D? New lines must have serves min 1. Use existing D ids. For unique id add line in P2 maybe serves D1,D7? D7 restore duplicate ids. But add operation unique id relates D1 and D7. Search details serves D4. Cross-tab race serves D2,D3? Quota serves D1? localStorage fallback serves D3,D5? Import size serves D6,D7. Need sources cite accepted ref. New line localId unique e.g. LI9, LI10 etc. key null. dependsOn valid existing keys or new? For new line dependsOn can include existing keys. Need final assembly permits additions and dependsOn extensions to new lines. We can set dependsOn existing keys. For new lines in P2 after K7? dependsOn maybe K6 for add unique, K7 for search? But search line dependsOn K7? If adding after K7, dependsOn K7. For cross-tab maybe dependsOn K6. Quota dependsOn K5/K10? localStorage fallback dependsOn K5. Import size dependsOn K13. Need valid dependencies no cycles.
+
+Need edits for openQuestions: remove answered questions and superseded limits/designs. If accept attacks and add tasks, some open questions are answered? Contract: keep questions open when tasks only plan a decision or verification. If final tasks implement mitigation, remove answered questions? It says reconcile risk statements and open questions against final tasks: remove answered questions and superseded limits or designs. If we add tasks that implement unique id, search details, cross-tab CAS, quota precheck, localStorage atomic, import size, then corresponding open questions maybe answered? But openQuestions include cross-tab, quota, localStorage, import size. We can remove those from openQuestions if tasks fully specify? However "keep questions open when tasks only plan a decision or verification." Our tasks can be concrete implementation, so remove answered. But need be cautious: attack comments propose verify. If we add line with implementation, question answered. Remove openQuestions entries for R2 attack-1,2,3,4? But openQuestions list has exact strings. We can setList $document openQuestions to remaining. That is an edit. Need appliedTo includes $document for accepted decisions? If multiple accepted decisions cause openQuestions edit, each accepted decision appliedTo should name $document? Contract: $document addresses title, overview and openQuestions only and must be named in appliedTo if changed. So for decisions whose edits include $document openQuestions, include "$document" in appliedTo. But accepted decisions must name at least one existing key/new localId; can include both.
+
+Need remove superseded risk statements? Existing line risks: K3 risk timestamp; K5 risk fallback lacks transactions; K6 risk cross-tab stale overwrite; K7 risk render; K10 risk quota retry; K11 risk corrupt archive; K13 risk stale preview/no size/plaintext; K14 residual open risks. If we add mitigation lines, should we edit risk fields to superseded? Maybe not necessary. But contract says reconcile risk statements against final tasks: remove superseded limits/designs. Could edit K6 risk to remove cross-tab stale overwrite? But risk field is keyed text; setText allowed. But if we change, need appliedTo K6. Similarly K10 risk quota retry impossible superseded by new quota line. K13 risk no import size superseded. K5 risk fallback lacks transactions superseded by localStorage atomic line. But changing risks may be required. Need keep concise. However preserve untouched keyed text byte-for-byte; changed fields okay. Need not change all.
+
+Need decide R3 comments. Let's analyze each:
+R3:c1 critical path ambiguous includes Task4/7. Document doesn't have critical path field. Could accept by editing M1 goal or line serves? Proposed restate critical path or mark Done items 4-7 M2. We can't edit critical path. Could reject due no authorized field? But accepted decisions need appliedTo. Maybe accept and apply to K7 serves? Hmm. Better reject? But must decide. If reject reason: no critical-path field in authorized schema; scope ambiguity resolved by existing milestone goals. But source text says current patched baseline keeps v1 scope includes export/restore? Actually M1 goal only add/edit/complete/search, M2 backup/recovery/restore. Done items D5-D8 served by M2 lines. R3:c1 says critical path skips Task4/7 but M1 includes search line K7, M2 includes export K13. It is ambiguous but final tasks include both. Could accept by adding no edit? Accepted must appliedTo existing/new. Could apply to K7 and K13? But no edit? AppliedTo can name existing keys even if no edit? It says accepted decisions must name at least one existing key or new localId in appliedTo. It doesn't require edit? But decisions and edits; accepted with no edit maybe okay? But no unsourced work. Better if accept, make a setText to K7 text? But R3:c1 about critical path not line text. Could edit M1 goal to clarify search included and export in M2? Goal field of K1. setText K1 goal: "Deliver offline add/edit/complete/search on a bounded local store; export/restore in M2." But original goal already says search. Maybe not needed. Could accept and appliedTo K1, edit goal to explicitly scope. But changes untouched? authorized. Reason short.
+
+R3:c2 M1 serves Done 1-4,6-8 but implemented by M2. Proposed limit M1 served to 1-4 and move 5-8 to M2. Existing K3 serves D1,D2,D3,D6,D7; K5 serves D1,D2,D3,D8. This is inconsistent. We can accept and edit K3 serves to D1,D2,D3; K5 serves D1,D2,D3? But K5 currently D8; move D8 to M2 K11 maybe already serves D8. K3 remove D6,D7. K5 remove D8. Need setList edits for K3 and K5. appliedTo K3,K5. This aligns. But K3 text creates schema not restore. Good. K5 storage adapter not recovery. Remove D8. K11 serves D8. Good. This is authorized setList serves. Need ensure no frozen DoD changed. Fine.
+
+R3:c3 Task1 marked done for D6,D7 and Task2 D8. Same as c2. Accept apply K3,K5 serves. Could combine with c2? Need each decision exactly once; can both appliedTo same keys with separate edits? Edits application order; if two setList same field maybe last wins. Better avoid duplicate conflicting. For c3 accept with appliedTo K3,K5 but no edit? Or use same edit? Can't have one edit count for two decisions? appliedTo can include both but edits separate. If c2 edit sets K3 serves D1,D2,D3 and K5 serves D1,D2,D3. c3 could be accepted appliedTo K3,K5 with no additional edit? But accepted decisions should have edits? Not strictly. But "Return decisions and edits." Could have accepted no edit? Might be considered unsourced? Hmm.
+
+Could reject c3 as duplicate of c2? But must decide exactly once; reject reason duplicate ambiguity already resolved by c2 edits. appliedTo empty? For reject appliedTo can be empty. That's okay. But if c2 accepted and c3 rejected duplicate, fine. Need reason <=25.
+
+R3:c4 readiness fields mix done/needs. Schema has precondition and serves, no done field. Existing lines have precondition "Consumes..." and serves. Accept by editing preconditions? Maybe no need. Could reject because schema already separates precondition and serves; no done field. But comment says ambiguous. We can accept and edit K6 precondition? It already "Consumes: storage adapter and strict schema validator." serves D1,D2,D3. No done. Maybe reject: authorized fields already separate prerequisites and served items. appliedTo empty. But source comment asks rename field; not possible. Reject okay.
+
+Need ensure all comments decided. We can accept R1/R2 all, R3 c1/c2 accept, c3/c4 reject maybe. Need edits for accepted R3 c1/c2.
+
+Need openQuestions reconciliation. If accept R2 attacks, remove corresponding openQuestions. But if we remove all four, openQuestions left: private browsing, backup pruning concurrency, restore stale preview/plaintext, timestamp. Need also maybe remove backup pruning concurrency? Not addressed by comments? No. Keep. Need setList $document openQuestions values array of remaining exact strings. Must preserve unaddressed text byte-for-byte? openQuestions list changed by removing answered; allowed. Need include $document in appliedTo for decisions R2:attack-1..4 maybe. But if one setList edit removes all four, each accepted decision appliedTo includes $document and new line localId. Good.
+
+Need edits for new lines. Let's design lines concise. Must include all required fields: localId, text, ownerRole, precondition, risk, serves, dependsOn, sources, key null. New localIds unique not existing LI1-LI8. Use LI9-LI14 maybe.
+
+Line for R1:GAP_UNIQUE_ID: add to P2 (K4). localId LI9. text "Creates: add-handler duplicate-id rejection against live ids." ownerRole dev. precondition "Consumes: core write operations." risk "Duplicate ids from legacy data." serves ["D1","D7"]? D7 restore duplicate ids but add unique. dependsOn ["K6"]? K6 add/edit handlers. sources ["R1:GAP_UNIQUE_ID"]. key null.
+
+R1:GAP_SEARCH: add to P2. LI10. text "Creates: tag list format and client-side title/tag filter." ownerRole ux? search UI. precondition "Consumes: core write operations." risk "Tag parsing regressions." serves ["D4"]. dependsOn ["K7"]? K7 search filter already. But new line depends on K7. sources ["R1:GAP_SEARCH"].
+
+R2:attack-1 cross-tab: add to P2 maybe LI11. text "Creates: compare-and-swap version guard using monotonic sequence." ownerRole dev. precondition "Consumes: core write operations." risk "Sequence gaps after reload." serves ["D2","D3"]. dependsOn ["K6"]. sources ["R2:attack-1"].
+
+R2:attack-2 quota: add to P3? M2 resilience. LI12. text "Creates: quota precheck and separate prune transaction before write." ownerRole dev. precondition "Consumes: storage adapter and core write operations." risk "Estimate API unavailable." serves ["D1","D3"]? Quota write. dependsOn ["K10"]? K10 quota handler. sources ["R2:attack-2"].
+
+R2:attack-3 localStorage atomic: add to P3? LI13. text "Creates: localStorage live+temp rotation with checksum recovery." ownerRole dev. precondition "Consumes: storage adapter." risk "Fallback quota pressure." serves ["D3","D5"]? fallback add/export. dependsOn ["K5"]. sources ["R2:attack-3"].
+
+R2:attack-4 import size: add to P4? P4 launch gate? Better P3? Export/restore phase P4 K12. Add to P4. LI14. text "Creates: import size limit and pre-parse size check." ownerRole dev. precondition "Consumes: export/restore preview." risk "Oversized file rejection UX." serves ["D6","D7"]. dependsOn ["K13"]. sources ["R2:attack-4"].
+
+Need ensure max lineItems per phase 8. P2 currently 3 + 3 new =6 okay. P3 2+2=4. P4 2+1=3.
+
+Need edits for R3 c1. What edit? Could setText K1 goal to clarify critical path? K1 goal currently "Deliver offline add/edit/complete/search on a bounded local store." We can change to "Deliver offline add/edit/complete/search; export/restore deferred to M2." This addresses c1 ambiguity. appliedTo K1. But c1 also mentions Done items 4-7; D4 search in M1, D5-D7 M2. Good. Edit setText key K1 field goal value. Need accepted decision appliedTo ["K1"]. Reason <=25.
+
+R3 c2 edit K3 serves and K5 serves. Need setList edits. K3 serves values ["D1","D2","D3"]; K5 serves ["D1","D2","D3"]. But K5 currently serves D1,D2,D3,D8. Remove D8. Good. Does K3 need D6,D7 removed. Yes. appliedTo ["K3","K5"]. Reason.
+
+R3 c3 reject duplicate. R3 c4 reject. But if c2 accepted, c3 reject reason "Duplicate of c2; task-to-Done mapping corrected there." <=25.
+
+Need openQuestions setList. Values remaining exact:
+"Private browsing may block IndexedDB and fallback; verify detection and export-only recovery."
+"Backup pruning concurrency, same-millisecond keys, and unbounded corrupt archives remain open; verify cap and cleanup."
+"Restore stale preview diff, import size limit, and post-crash .good consistency remain open; verify confirmation safeguards." Wait import size limit addressed by R2:attack-4, but open question includes stale preview and post-crash .good. Should we keep entire string? Contract remove answered questions; but this string includes answered import size. Could edit to remove import size? But setList replaces whole list; we can modify string? It says preserve unaddressed text byte-for-byte; remove only keys explicitly listed. For openQuestions, setList values can be modified? It says setList replaces openQuestions. Within authorized edits reconcile. We can keep string but it's partially answered. Better update string to remove import size limit: "Restore stale preview diff and post-crash .good consistency remain open; verify confirmation safeguards." But that's not byte-for-byte preservation of unaddressed text? It's an open question item; we are reconciling. Allowed? It says remove answered questions and superseded limits. Could remove entire question? But stale preview and .good still open. Need keep open. We can setList with modified string. Is that allowed? setList values arbitrary. Should be okay. But "Preserve every key and every unaddressed text byte-for-byte" maybe means don't alter unaddressed text. But openQuestions are addressed partially. Hmm.
+
+Also "Plaintext export tampering..." keep. "Timestamp profile..." keep.
+Need maybe remove "Quota retry..." and "localStorage fallback..." and "Cross-tab..." and import size part. For import size, modify string.
+
+OpenQuestions final values:
+1 Private browsing...
+2 Backup pruning concurrency...
+3 Restore stale preview diff and post-crash .good consistency remain open; verify confirmation safeguards.
+4 Plaintext export tampering...
+5 Timestamp profile...
+Maybe also "Cross-tab guard race..." removed. Good.
+
+Need edits order: setText K1 goal, setList K3 serves, setList K5 serves, add lines, setList $document openQuestions. Application order matters. If openQuestions edit after adds no issue. Need decisions appliedTo include $document for R2 attacks. For R3 c1 appliedTo K1. c2 K3,K5.
+
+Need ensure accepted decisions with edits have appliedTo names. For R1/R2 accepted new lines localIds. For R2 also $document. For R3 c1 K1, c2 K3,K5. Rejected have empty appliedTo/removes.
+
+Need removes arrays. For accepted decisions removing openQuestions? The decision removes field? "removes" likely keys removed. For openQuestions not keys. Could leave removes empty. For c2 removes? It removes D6,D7 from K3 serves not keys. removes empty. No entity removals. Good.
+
+Need check JSON schema: edits anyOf. For addLine line object requires key nullable. Use null. localId unique. sources min 1. serves min 1. dependsOn array. Good.
+
+Potential issue: new line sources cite accepted ref exactly. Good.
+
+Potential issue: "Final assembly permits only additions and dependsOn extensions to new lines." We are adding lines only. Good.
+
+Potential issue: "Preserve frozen DoD" we don't edit done.
+
+Potential issue: PRD word count. New lines concise. Decisions reasons short. Good.
+
+Need maybe include edits for risk statements superseded? Not necessary but contract says reconcile risk statements. Could be judged if openQuestions removed but risks still say impossible. Maybe need edit risks for K5,K6,K10,K13 to remove superseded. But each setText risk. More edits. Should we do? It says "Within authorized edits, reconcile risk statements and open questions against final tasks: remove answered questions and superseded limits or designs." So yes, if final tasks supersede imported remedy/limits, risk statements should be updated. Existing risks:
+K5 risk "Fallback lacks transactions; private mode blocks IndexedDB." localStorage atomic line supersedes fallback lacks transactions? But private mode still open. Could change to "Private mode blocks IndexedDB." appliedTo K5. But R2:attack-3 accepted. Need include K5 in appliedTo? If edit risk K5 due attack-3, decision appliedTo include K5 and LI13 and $document? But $document openQuestions. Could.
+K6 risk "Cross-tab stale overwrite; same-millisecond backup keys." Cross-tab CAS line supersedes stale overwrite; same-ms still open. Change to "Same-millisecond backup keys." appliedTo K6.
+K10 risk "Quota retry in transaction impossible; pruning concurrency." Quota precheck line supersedes retry impossible; pruning concurrency open. Change to "Pruning concurrency." appliedTo K10.
+K13 risk "Stale preview diff; no import size limit; plaintext tampering." Import size line supersedes no size; change to "Stale preview diff; plaintext tampering." appliedTo K13.
+This is more compliant. Need ensure accepted decisions appliedTo include these keys. For R2:attack-1 appliedTo LI11,K6,$document. attack-2 LI12,K10,$document. attack-3 LI13,K5,$document. attack-4 LI14,K13,$document. Good.
+
+Need edit order: risk setText before/after adds doesn't matter. Need include all edits. Count: K1 goal, K3 serves, K5 serves, K5 risk, K6 risk, K10 risk, K13 risk, add 6 lines, openQuestions = 14 edits. Good.
+
+Need ensure setText risk values concise and not too long. Fine.
+
+Need decisions reasons <=25 words. Let's craft.
+R1 unique: accept, reason "Add handler must reject duplicate live ids to satisfy D1/D7." appliedTo ["LI9"] removes [].
+R1 search: accept, "Define tag format and client-side filter for D4." appliedTo ["LI10"].
+R2 attack1: accept, "Add compare-and-swap sequence guard to prevent silent cross-tab overwrite." appliedTo ["LI11","K6","$document"].
+R2 attack2: accept, "Precheck quota and prune separately before main write transaction." appliedTo ["LI12","K10","$document"].
+R2 attack3: accept, "Use localStorage live+temp rotation with checksum recovery." appliedTo ["LI13","K5","$document"].
+R2 attack4: accept, "Enforce import size limit before full JSON parse." appliedTo ["LI14","K13","$document"].
+R3 c1: accept, "Clarify M1 scope; export/restore remains M2." appliedTo ["K1"].
+R3 c2: accept, "Align served Done items with actual milestone tasks." appliedTo ["K3","K5"].
+R3 c3: reject, "Duplicate of c2; mapping corrected there." appliedTo [].
+R3 c4: reject, "Schema already separates precondition from serves." appliedTo [].
+
+Need "never shorten untouched keyed text" we don't.
+
+Need openQuestions edit values. Does setList $document openQuestions require key "$document". Yes.
+
+Need addLine phaseKey existing K4, K4, K4? For LI9-LI11 in P2 phaseKey K4. LI12-LI13 phaseKey K9. LI14 phaseKey K12. Good.
+
+Need line localIds unique: LI9, LI10, LI11, LI12, LI13, LI14. Existing localIds LI1-LI8. Good.
+
+Need new line key null. JSON null.
+
+Need dependsOn valid: LI9 dependsOn K6 (existing). LI10 dependsOn K7. LI11 dependsOn K6. LI12 dependsOn K10. LI13 dependsOn K5. LI14 dependsOn K13. No cycles. K13 depends on K10,K3; LI14 depends K13. Fine.
+
+Need serves arrays. LI9 serves D1,D7. LI10 D4. LI11 D2,D3. LI12 D1,D3. LI13 D3,D5. LI14 D6,D7.
+
+Need precondition strings. Good.
+
+Need risk strings for new lines. Good.
+
+Potential issue: R2 attack2 quota line in M2 P3 depends K10, but K10 risk edited. Good.
+
+Potential issue: openQuestions removal of import size part but not entire. The setList values includes modified string. Need exact remaining strings from original for untouched. For modified import string, okay.
+
+Need final JSON compact no indentation. Ensure no prose. Let's produce. But before final, double-check schema additionalProperties false. Decisions objects only ref,verdict,reason,appliedTo,removes. Edits objects exact. For addLine line object includes all required, no extra. key null allowed. For setList values array strings. For setText value string.
+
+Need ensure verdict values accept/reject. Good.
+
+Potential hidden requirement: "Accepted decisions must name at least one existing key or new localId in appliedTo." For R3 c1 K1 existing. c2 K3,K5. Good. For R2 includes new localId. Good.
+
+Potential issue: If accepted decision has openQuestions edit, $document named. Good.
+
+Potential issue: "remove only keys explicitly listed by an accepted decision." We remove no keys. removes empty. OpenQuestions not keys. Fine.
+
+Potential issue: "New line items cite causing comment ref in sources." yes.
+
+Potential issue: "No unsourced work." All new lines sourced. Edits to existing risks/serves are sourced by decisions. Good.
+
+Potential issue: "Historical finding dispositions do not override final tasks." We don't use findings.
+
+Potential issue: "Name replacement safeguards when final tasks supersede imported remedy" We do in new line text/risk edits. Good.
+
+Potential issue: "keep questions open when tasks only plan a decision or verification." We removed questions where tasks implement. Good.
+
+Potential issue: "Name producers for collective prerequisites" Not relevant.
+
+Potential issue: "unfinished mitigations stay open even when imported history claims completion." We keep backup pruning concurrency etc.
+
+Need maybe not remove cross-tab open question if task only adds CAS but verification still needed? It says remove answered questions. The task is implementation, not just verification. okay.
+
+Let's final JSON. Ensure no newline? Can be compact. final only JSON.

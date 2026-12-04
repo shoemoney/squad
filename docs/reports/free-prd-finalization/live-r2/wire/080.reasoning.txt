@@ -1,0 +1,57 @@
+We need to output exactly one JSON object, following schema. Must be additions only (0-3). Must be concise. Fields: localId, text, under, dependsOn (array of strings), serves (array of strings), ownerRole, risk, why.
+
+We need to map to existing milestone keys. The source text includes milestones M1 and M2 with keys K1, K8 etc. We need to name an existing milestone key in under. Also need valid line keys in dependsOn (lines). Also need frozen DoD IDs in serves (IDs like D1 etc). Also need unique localId.
+
+We need to produce at most 3 additions. Let's see which DoD items are already done. The done items list includes D1 to D8. Those are acceptance tests. The question: we need to add new additions that name existing milestone key, line keys, DoD IDs, etc. We need to create a new addition (maybe one) that addresses something not yet covered? But we can only add up to 3, and must be additions only, no changes or removals. So we need to create additions that reference existing items.
+
+The schema requires fields: localId (string), text (string), under (string) - names an existing milestone key. dependsOn (array of strings) - valid line keys in dependsOn. serves (array of strings) - frozen DoD IDs. ownerRole (string). risk (string). why (string).
+
+We need to pick an existing milestone key: maybe "K1" (Milestone 1) or "K8" (Milestone 2). Let's see context: Milestone 1 — Core local-first tracker. Milestone 2 — Resilient v1 launch. The tasks are under those milestones.
+
+We need to add an addition that maybe addresses a risk that is still open. But we must reference existing milestone key. Could be "K1". Also dependsOn: line keys like "M1.P1.L1" etc. The line keys list includes M1.P1.L1 (K3), M1.P2.L1 (K5), M1.P2.L2 (K6), M1.P2.L3 (K7), M1.P2.L4 (K15), M1.P2.L5 (K16), M1.P2.L6 (K17), M2.P1.L1 (K10), M2.P1.L2 (K11), M2.P1.L3 (K18), M2.P1.L4 (K19), M2.P2.L1 (K13), M2.P2.L2 (K14), M2.P2.L3 (K20). So we need to pick a line key that exists.
+
+We also need serves: frozen DoD IDs like "D1", "D2", etc. Let's pick D1 maybe.
+
+ownerRole: maybe "dev" or "ux" or "QA". risk: a short string describing risk. why: explanation.
+
+We need to keep within 300 prose words (the entire JSON text). That's fine.
+
+We need to ensure we only add up to 3 items. Let's produce 1 addition.
+
+Pick under = "K1" (Milestone 1). dependsOn: maybe ["K3"] (line M1.P1.L1). Or maybe multiple lines; but at least one.
+
+serves: ["D1"] (DoD item 1). Or maybe D2 etc. Let's pick D1.
+
+ownerRole: "dev". risk: "Write interruption can lose recent edits". why: "Non‑atomic swap and crash after temp write may leave live data stale; two‑phase transaction and startup reconciliation mitigate."
+
+text: concise description of addition, e.g., "Add two‑phase write protocol with backup pruning inside transaction to guarantee atomicity and bounded backup count."
+
+Now ensure fields are concise.
+
+Check required fields: localId, text, under, dependsOn, serves, ownerRole, risk, why.
+
+localId: unique string, maybe "add_two_phase_write". Ensure it's unique.
+
+Now verify that dependsOn entries are valid line keys. "K3" is valid (M1.P1.L1). Good.
+
+serves entries must be frozen DoD IDs; D1 is valid.
+
+ownerRole: "dev" is okay.
+
+risk: "Potential data loss if crash occurs before backup and swap complete."
+
+why: "Two‑phase IndexedDB transaction ensures backup and temp write are committed together; startup recovery promotes valid temp or deletes orphan, preserving consistency."
+
+Now ensure text is concise, under 300 words overall.
+
+Now produce JSON: {"additions":[{"localId":"add_two_phase_write","text":"Add two‑phase write protocol with backup pruning inside transaction to guarantee atomicity and bounded backup count.","under":"K1","dependsOn":["K3"],"serves":["D1"],"ownerRole":"dev","risk":"Potential data loss if crash occurs before backup and swap complete.","why":"Two‑phase IndexedDB transaction ensures backup and temp write are committed together; startup recovery promotes valid temp or deletes orphan, preserving consistency."}]}
+
+Check that we have exactly one addition, within 0-3. Good.
+
+Check that all fields are present.
+
+Now ensure JSON format: keys must be strings, arrays strings.
+
+Make sure no extra spaces causing errors? It's fine.
+
+Now output exactly that JSON object, no extra text.

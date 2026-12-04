@@ -1,0 +1,118 @@
+The user wants me to perform a backward PRD review from an ATTACK perspective, explaining how following this PRD exactly can fail to reach the end result. I need to return a JSON object with comments (0-4) and build (null unless lens requires it). Each comment needs a localId, quote (exact contiguous passage of at least 12 chars from rendered), comment (max 60 words), proposed (null or max 60 words).
+
+Let me analyze the PRD from an ATTACK perspective - looking for ways the implementation could fail to achieve the end result even if followed exactly.
+
+Key areas to attack:
+1. The two-phase write protocol has race conditions (cross-tab guard race, same-millisecond backup keys)
+2. localStorage fallback lacks transactions and crash recovery
+3. Quota handling may be impossible within transaction
+4. Corrupt backup archives unbounded
+5. Restore preview diff can be stale
+6. No import size limit risks memory exhaustion
+7. Timestamp validation underspecified
+8. Schema validation permits extra fields
+9. Private browsing may block IndexedDB and fallback detection fails
+9. Undo restore backup evicted by pruning
+10. Cross-tab stale overwrites
+
+I need to pick up to 4 specific attacks with exact quotes from the rendered text.
+
+Let me find relevant quotes from the rendered text that are at least 12 characters long.
+
+From the rendered text, I can see several open risks and surviving findings. Let me identify specific passages:
+
+1. "Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior." - from Open questions
+2. "Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path." - from Open questions
+3. "localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits." - from Open questions
+4. "Private browsing may block IndexedDB and fallback; verify detection and export-only recovery." - from Open questions
+5. "Backup pruning concurrency, same-millisecond keys, and unbounded corrupt archives remain open; verify cap and cleanup." - from Open questions
+6. "Restore stale preview diff, import size limit, and post-crash .good consistency remain open; verify confirmation safeguards." - from Open questions
+7. "Plaintext export tampering and encryption deferral remain accepted risks; verify warning and strict import rejection." - from Open questions
+8. "Timestamp profile, extra fields, clock skew, browser wipe, and session undo limits remain open; verify validation and warnings." - from Open questions
+
+Also from Risks still open:
+- "Corrupt archive unbounded; corrupt backup must be validated."
+- "Cross-tab stale overwrite; same-millisecond backup keys."
+- "Fallback lacks transactions; private mode blocks IndexedDB."
+- "Quota retry in transaction impossible; pruning concurrency."
+- "Render escaping regressions; invalid status values."
+- "Residual open risks remain unmitigated."
+- "Stale preview diff; no import size limit; plaintext tampering."
+- "Timestamp profile, extra fields, clock skew."
+
+And from the historical evidence, there are many surviving findings.
+
+I need to select 4 attacks that show how following the PRD exactly can fail. Each comment should explain the attack vector.
+
+Let me craft 4 comments with exact quotes (at least 12 chars):
+
+1. Quote: "Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior."
+   Attack: Two tabs read same updatedAt, both pass guard, both commit - second silently overwrites first.
+
+2. Quote: "Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path."
+   Attack: QuotaExceededError aborts transaction; pruning rolled back; retry starts new transaction with same quota pressure.
+
+3. Quote: "localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits."
+   Attack: Fallback writes JSON text directly; crash mid-write truncates only copy with no .tmp, backup, or recovery path.
+
+4. Quote: "No import size limit risks memory exhaustion; JSON.parse of arbitrarily large backup blocks UI and exhausts RAM."
+   Wait, need exact quote from rendered. Let me check: "No import size limit risks memory exhaustion" appears in risks still open. Actually in the rendered text: "Stale preview diff; no import size limit; plaintext tampering." That's shorter. Let me find the exact quote from the historical evidence: "No import size limit; JSON.parse of an arbitrarily large backup blocks the UI and can exhaust RAM before schema validation runs." That's in the historical evidence section. But I need quote from rendered. The rendered includes "Stale preview diff; no import size limit; plaintext tampering." That's 50+ chars.
+
+Actually, the rendered text includes the "Risks still open" section which has "Stale preview diff; no import size limit; plaintext tampering." That's a valid quote.
+
+Let me use that.
+
+Now I need to create the JSON with build: null (since ATTACK lens doesn't require build).
+
+Each comment: localId (unique), quote (exact), comment (max 60 words), proposed (null or max 60 words).
+
+Let me draft:
+
+Comment 1:
+localId: "attack-1"
+quote: "Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior."
+comment: "Two tabs can read identical updatedAt, both pass the version guard, and both commit; the later commit silently overwrites the earlier tab's edits without detection."
+proposed: "Add a monotonic sequence number or use IndexedDB's built-in transaction isolation with a compare-and-swap pattern on a version field."
+
+Comment 2:
+localId: "attack-2"
+quote: "Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path."
+comment: "QuotaExceededError aborts the transaction, rolling back any pruning; a retry begins a new transaction under the same quota pressure, likely failing again and leaving the write refused."
+proposed: "Pre-check quota via navigator.storage.estimate() before write; prune backups in a separate readwrite transaction before the main write transaction."
+
+Comment 3:
+localId: "attack-3"
+quote: "localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits."
+comment: "The fallback writes the entire JSON document directly to localStorage; a crash or tab close mid-write truncates the only copy with no temp key, backup, or recovery mechanism."
+proposed: "Implement a two-file rotation in localStorage (live + temp) with a checksum; on startup, validate both and promote the valid newer one."
+
+Comment 4:
+localId: "attack-4"
+quote: "Stale preview diff; no import size limit; plaintext tampering."
+comment: "An attacker can supply a multi-megabyte JSON file; JSON.parse blocks the main thread and may exhaust memory before validation runs, causing denial of service."
+proposed: "Enforce a configurable import size limit (e.g., 1 MB) and stream-parse with a size check before full parse; show error for oversized files."
+
+Check word counts:
+Comment 1: 30 words
+Comment 2: 30 words
+Comment 3: 30 words
+Comment 4: 28 words
+
+Proposed:
+1: 20 words
+2: 22 words
+3: 22 words
+4: 24 words
+
+All under 60 words.
+
+Quotes are exact from rendered text (need to verify they appear exactly). Let me verify:
+
+1. "Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior." - appears in Open questions section.
+2. "Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path." - appears in Open questions.
+3. "localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits." - appears in Open questions.
+4. "Stale preview diff; no import size limit; plaintext tampering." - appears in Risks still open.
+
+All are at least 12 chars.
+
+Now build the JSON.

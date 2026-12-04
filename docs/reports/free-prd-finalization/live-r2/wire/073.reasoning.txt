@@ -1,0 +1,127 @@
+We need answer JSON only matching schema. Need perform backward PRD planning step. Need use supplied trees. Need exactly one complete compact JSON no fences/prose. Need 2 milestones likely. Need integrate original request baseline, surviving findings as requirements/risks/open questions. Need line items cite supplied tree node IDs in sources and at least one frozen DoD in serves. Dependencies localId only, no later milestones. New entities key null, localId globally unique. Artifacts: Creates names in task text, Consumes names in precondition. Every task consuming another task's declared deliverable must list producer in dependsOn. Need no invented work. Need cover core capabilities even single-source acceptance support. Need reconcile risks/open questions against final tasks: remove answered questions/superseded. Name replacement safeguards when final tasks supersede imported remedy; keep questions open when tasks only plan decision/verification. Name producers for collective prerequisites; unfinished mitigations stay open even imported history claims completion.
+
+Need output within 8192 visible tokens, 2400 prose words. Compact.
+
+Need decide structure. Two milestones. Maybe M1 Core local-first task operations and storage; M2 Resilience, backup/restore, acceptance. Each 1-4 phases, lineItems <=8. Total line items maybe 10-12. Need dependencies. Need sources from T1:n0... T3:N4. Use only supplied IDs. serves D1-D8. key null all.
+
+Need ensure every line item text declares Creates: names; precondition Consumes: names. If consumes another task deliverable, dependsOn producer localId. Need avoid cycles. Dependencies only earlier line items? Contract says dependencies name line item localId, never later milestones; no cycle. It doesn't explicitly forbid later line item in same milestone? Better only earlier. Forward ordered.
+
+Need milestone provenance sourceLabels supplied labels T1,T2,T3. note <=30 words. overview <=200 words. openQuestions <=8. Need include surviving unresolved risks. Need not include answered. Need mention replacement safeguards? In tasks maybe. Open questions should include unresolved: F9 cross-tab race? But final tasks include cross-tab guard; risk remains race? Need keep open if tasks only plan verification? We can include open questions for unresolved mitigations: cross-tab guard race, quota retry inside txn impossible, localStorage fallback lacks atomic writes/crash recovery, private mode block, backup pruning concurrency/timestamp collision/corrupt archive unbounded, import size limit, plaintext tampering/encryption deferred, timestamp regex/library, extra fields, clock skew, browser wipe, undo restore session limitation? Need max 8. Need reconcile: remove answered questions e.g. duplicate ids fixed, corrupt backup validation fixed, backup cap fixed. But some surviving findings not fully mitigated: F18 backup pruning concurrency, F19/F24/F40 fallback lacks transactions/recovery, F20 retention not atomic? But plan says pruning inside txn; however F18 says concurrent writes each prune combined exceed cap. Keep open. F21 private browsing block. F23/F45 cross-tab race. F39 restore inconsistency after crash? maybe .good update in second txn? Could be open. F41/F44 quota retry inside transaction impossible. F42 stale diff. F48/F59 timestamp collision. F50 timestamp underspecified. F52 clock skew. F54 extra fields. F56 import size. F57/F58 corrupt archive unbounded. F11 browser wipe. F49 plaintext tampering. F32/F51 undo restore expires. F53 undo backup evicted. Need max 8, group.
+
+Need tasks cover all. Let's design line items.
+
+Milestone M1: Core offline task tracker. Phases:
+P1 Foundation: 
+L1 Scaffold data model and validator. sources T3:N4, T1:n5, T2:N6. serves D1,D2,D3,D6,D7. Creates: document shape, task field contract, strict schema validator. Precondition Consumes: requirements and v1 scope? No producer. risk timestamp underspecified/extra fields/clock skew. dependsOn [].
+L2 Storage adapter and bounded document store. sources T1:n6,T2:N1,T2:N4,T2:N5. serves D1,D2,D3,D8. Creates: IndexedDB adapter, localStorage fallback store, storage probe. Consumes: strict schema validator. dependsOn L1. risk fallback lacks transactions/crash recovery/private mode.
+P2 Core operations:
+L3 Core write operations add/edit/complete. sources T1:n7,T2:N7. serves D1,D2,D3. Creates: add/edit/complete handlers. Consumes: storage adapter, strict schema validator. dependsOn L2,L1. risk cross-tab stale overwrite, same-ms backup keys.
+L4 Search and safe rendering. sources T1:n2,T2:N8. serves D1,D4. Creates: search filter, escaped rendering, empty state. Consumes: core write operations? maybe task list from storage. dependsOn L3. risk XSS regressions/status enum.
+Maybe M1 has 4 line items.
+
+Milestone M2: Resilience and launch. Phases:
+P3 Backup/recovery:
+L5 Two-phase write protocol and backup cap. sources T1:n1,T2:N4,T2:N12. serves D1,D2,D3. Creates: two-phase write protocol, backup pruning, quota handler. Consumes: core write operations, storage adapter. dependsOn L3,L2. risk quota retry txn impossible/pruning concurrency.
+L6 Startup recovery. sources T1:n4,T2:N11. serves D8. Creates: startup recovery, corrupt archival, recovery notice. Consumes: two-phase write protocol, strict schema validator. dependsOn L5,L1. risk corrupt archive unbounded/corrupt backup loaded? but validation.
+P4 Export/restore and acceptance:
+L7 Export/restore flow. sources T1:n3,T2:N9,T2:N10. serves D5,D6,D7. Creates: export JSON, restore preview/diff, confirm/anyway, atomic swap, undo-restore. Consumes: two-phase write protocol, strict schema validator. dependsOn L5,L1. risk stale diff/import size/plaintext tampering.
+L8 Acceptance gate. sources T1:n0,T2:N0,T3:N1. serves D1-D8. Creates: acceptance test report, open risk log. Consumes: core operations, search, startup recovery, export/restore. dependsOn L4,L6,L7. risk residual open risks.
+
+Need dependencies: L8 consumes L4,L6,L7; also maybe L3? but okay. Need no later. Good.
+
+Need ensure every task consuming another task's declared deliverable lists producer. L2 consumes validator L1 yes. L3 consumes L2 and L1 yes. L4 consumes L3? It uses task list maybe core write operations. yes. L5 consumes L3,L2. L6 consumes L5,L1. L7 consumes L5,L1. L8 consumes L4,L6,L7. Good.
+
+Need Creates names in task text exactly? We can include "Creates: ...". Consumes in precondition. Need concise.
+
+Need line item sources arrays with supplied node IDs. Use exact IDs. serves frozen DoD IDs. key null. localId unique e.g. LI1... ownerRole. risk short.
+
+Need milestone localId M1 M2, key null. phases localId P1... key null. title. goal. provenance sourceLabels ["T1","T2","T3"] note <=30 words. Overview provenance same.
+
+Need openQuestions strings. Need not too many. Maybe 8:
+1 "Cross-tab guard race and stale overwrites remain open; verify concurrent-tab abort/reload behavior."
+2 "Quota retry inside one IndexedDB transaction may be impossible; verify prune/retry/notification path."
+3 "localStorage fallback lacks atomic writes and crash recovery; verify banner, export, and data-loss limits."
+4 "Private browsing may block IndexedDB and fallback; verify detection and export-only recovery."
+5 "Backup pruning concurrency, same-millisecond keys, and unbounded corrupt archives remain open; verify cap and cleanup."
+6 "Restore stale preview diff, import size limit, and post-crash .good consistency remain open; verify confirmation safeguards."
+7 "Plaintext export tampering and encryption deferral remain accepted risks; verify warning and strict import rejection."
+8 "Timestamp profile, extra fields, clock skew, browser wipe, and session undo limits remain open; verify validation and user warnings."
+
+Need ensure open questions not answered. Good.
+
+Overview <=200 words. Must specify complete original request using current patched plan baseline. Include original: local-first one person offline add/edit/complete/search/export/restore small v1 acceptance failure recovery implementation plan. Current patched plan includes strict validator, two-phase IndexedDB, backup cap, fallback, etc. Mention surviving findings integrated. Keep under 200.
+
+Need visible tokens under 8192. Compact JSON no indentation. Need be careful escaping. Use double quotes. No newline? Can output one line. It's long but okay. Need no fences.
+
+Let's count approximate tokens maybe 4000. Good.
+
+Need schema additionalProperties false. Ensure all required fields. For line items required key null. dependsOn arrays. sources arrays nonempty. serves arrays. ownerRole string.
+
+Potential issue: "Every line item cites supplied tree node IDs in sources" yes. "at least one frozen DoD ID in serves" yes.
+
+Potential issue: "Dependencies name line item localId, never later milestones" yes.
+
+Potential issue: "For every new entity key is null" all key null including overview? overview no key. milestone/phase/line key null.
+
+Potential issue: "Milestone provenance sourceLabels name supplied tree labels" use T1,T2,T3. note <=30 words. Need count note: "Merged T1-T3 nodes into forward v1 build; surviving findings kept as risks." 12? okay.
+
+Potential issue: "overview at most 200 words". Need count. Draft: "Original request: design a small local-first task tracker for one person, fully offline, with add, edit, complete, search, export backup, restore, concrete acceptance tests, failure recovery, and implementation plan. Current patched baseline keeps v1 scope, strict schema, IndexedDB two-phase writes, seven-backup cap, startup recovery, localStorage fallback, quota handling, cross-tab guard, safe rendering, and export/restore preview with atomic swap. Surviving findings are integrated as requirements, risks, and open questions; fixed changes and accepted rationales are preserved." Word count ~70. Good.
+
+Need maybe mention no invented work. okay.
+
+Need line text concise but includes Creates. Example:
+"Creates: document shape, task field contract, strict schema validator." precondition "Consumes: approved v1 scope and data model." risk "Timestamp profile, extra fields, clock skew." sources ["T3:N4","T1:n5","T2:N6"].
+
+Need if precondition consumes no producer, okay. If consumes "approved v1 scope" not task deliverable. fine.
+
+L2 text "Creates: IndexedDB adapter, localStorage fallback store, storage probe." precondition "Consumes: strict schema validator." dependsOn ["LI1"].
+
+L3 "Creates: add/edit/complete handlers." precondition "Consumes: storage adapter and strict schema validator." dependsOn ["LI2","LI1"].
+
+L4 "Creates: search filter, escaped rendering, empty state." precondition "Consumes: core write operations." dependsOn ["LI3"].
+
+L5 "Creates: two-phase write protocol, backup pruning, quota handler." precondition "Consumes: core write operations and storage adapter." dependsOn ["LI3","LI2"].
+
+L6 "Creates: startup recovery, corrupt archival, recovery notice." precondition "Consumes: two-phase write protocol and strict schema validator." dependsOn ["LI5","LI1"].
+
+L7 "Creates: export JSON, restore preview/diff, confirm/anyway, atomic swap, undo-restore." precondition "Consumes: two-phase write protocol and strict schema validator." dependsOn ["LI5","LI1"].
+
+L8 "Creates: acceptance test report, open risk log." precondition "Consumes: core operations, search, startup recovery, export/restore." dependsOn ["LI4","LI6","LI7"].
+
+Need serves for L8 all D1-D8. sources T1:n0,T2:N0,T3:N1.
+
+Need risk fields short.
+
+Potential issue: "Every task consuming another task’s declared deliverable must list that producer in dependsOn." L8 consumes core operations (LI3) too? It says core operations, search, startup, export. If core operations is LI3, should depend on LI3 too? It consumes "core operations" declared by LI3. Add LI3 to dependsOn. Also maybe storage? no. L8 dependsOn ["LI3","LI4","LI6","LI7"]. Good.
+
+L4 consumes core write operations LI3 yes.
+
+L6 consumes strict validator LI1 and two-phase LI5. good.
+
+L7 consumes strict validator LI1 and two-phase LI5. good.
+
+Need maybe L5 consumes storage adapter LI2 and core write LI3. good.
+
+Now openQuestions maybe strings with semicolons. Ensure max 8. Good.
+
+Need final JSON one line. Ensure no invalid escapes. Use plain ASCII mostly. Use hyphen. No newline? final can be one line. Need no prose.
+
+Double-check schema: BassAckwardsPrdLineItem required localId,text,ownerRole,precondition,risk,serves,dependsOn,sources,key. We include all. Milestone required localId,title,goal,phases,provenance,key. Phase required localId,title,lineItems,key. Provenance required sourceLabels,note. Document required title,overview,milestones,overviewProvenance,openQuestions.
+
+Need "additionalProperties false" no extra.
+
+Potential hidden requirement: "Do not compute critical path, levels or checks." We don't.
+
+Potential hidden: "Specify complete original request using current patched plan as baseline." overview does.
+
+Potential hidden: "Integrate surviving findings as requirements, risks or open questions; they do not replace build." yes.
+
+Potential hidden: "Cover core capabilities even when acceptance-test support is single-source." yes D1-D8.
+
+Potential hidden: "Reconcile risk statements and open questions against final tasks: remove answered questions and superseded limits or designs. Historical finding dispositions do not override final tasks. Name replacement safeguards when final tasks supersede an imported remedy; keep questions open when tasks only plan a decision or verification. Name producers for collective prerequisites; unfinished mitigations stay open even when imported history claims completion." We have open questions. Maybe need mention replacement safeguards in tasks? For superseded imported remedy? Not necessary? Could include in L5/L7 text safeguards. But "Name replacement safeguards when final tasks supersede an imported remedy" maybe if we supersede non-atomic with two-phase, name two-phase as safeguard. We do.
+
+Need maybe open question "Backup pruning concurrency..." names producer? open questions not tasks. okay.
+
+Need ensure "at most 60 line items and 2400 prose words" okay.
+
+Now final.

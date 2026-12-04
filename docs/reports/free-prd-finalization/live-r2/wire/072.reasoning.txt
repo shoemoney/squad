@@ -1,0 +1,187 @@
+The user wants me to repair a prior response. The prior response had a tree cycle or depth exceeds four. Let me analyze.
+
+The schema requires:
+- 3 to 20 nodes
+- depth at most 4
+- no cycles or unknown parents
+- null parent precedes the end result; a child precedes its parent (so parent comes after child in... wait, "a child precedes its parent" means in the dependency graph, child is before parent. But in the JSON, parent field references parent nodeId. The validation error says "tree cycle or depth exceeds four". 
+
+Let me think about depth. In the prior response:
+n9 parent null (depth 0)
+n8 parent n9 (depth 1)
+n7 parent n8 (depth 2)
+n6 parent n7 (depth 3)
+n5 parent n6 (depth 4)
+n4 parent n5 (depth 5) - exceeds 4!
+n3 parent n4 (depth 6)
+n2 parent n3 (depth 7)
+n1 parent n2 (depth 8)
+
+So depth exceeds 4. I need to make depth at most 4. Also "a child precedes its parent" - this is a bit ambiguous but I think it means the child node is a prerequisite that comes before the parent in terms of work order, but in the tree structure, parent is the "later" node. Actually re-reading: "Work backward from the end result to today." So end result is root (parent null). Children precede parents (children are prerequisites done before parent). So depth: root (end result) depth 0, its children depth 1, etc. Max depth 4 means we can have root -> child -> grandchild -> great-grandchild (depth 3) max? Let me think: depth at most 4. If root is depth 0, then max node depth is 4? Or depth counts edges? "depth at most 4" - probably the longest path from root to leaf has at most 4 edges, or 4 levels. Let me be safe and keep max depth to 4 edges (root depth 0, leaves at depth 4) or even less.
+
+Actually "a null parent precedes the end result" - hmm, null parent means it's the root (end result). "a child precedes its parent" - meaning in the schedule, child is done before parent. So the tree goes from end result (root) backward to today (leaves). Depth at most 4.
+
+Let me design a tree with depth at most 4 (so root at level 0, max leaf at level 4). No cycles, no unknown parents (every parent reference must point to an existing nodeId, or null).
+
+Nodes must serve at least one frozen DoD ID (D1-D8). serves array must contain valid DoD IDs presumably.
+
+Let me create a reasonable backward plan:
+
+Root (end result): V1 launch gate acceptance tests D1-D8 green. parent null. depth 0.
+
+Children of root (depth 1) - things that must be done before launch gate:
+- n_accept: Acceptance tests D1-D8 green offline. But that IS the root. Let me make root = "V1 launch: all acceptance tests D1-D8 pass". 
+
+Actually, let me structure backward from end result:
+
+Level 0 (root, parent null): "V1 launch gate: acceptance tests D1-D8 green, offline". serves D1-D8.
+
+Level 1 (parents = root): The major capability areas that feed into launch:
+- Core write + storage (serves D1, D2, D3)
+- Search + UI rendering (serves D1, D4)
+- Export/Restore (serves D5, D6, D7)
+- Startup recovery (serves D8)
+
+Level 2: more granular
+Level 3: tasks
+Level 4: today
+
+Let me make depth at most 4. So root depth 0, then up to depth 4. Let me count edges: root->L1->L2->L3->L4 = 4 edges, depth 4. That's allowed if "depth at most 4" means 4 edges. Or depth could mean levels (root level 1). To be safe, let me keep max edges = 4, i.e., root at depth 0, deepest leaf at depth 4. Actually that's 5 levels. Hmm.
+
+The phrase "depth at most 4" most likely means the maximum depth value is 4 where root has depth 0 or 1. To be safe, I'll make root depth 0 and ensure no node is deeper than 3 edges from root (so 4 levels total: 0,1,2,3). That's clearly "depth at most 4" under either interpretation? If depth counts nodes on path, 4 levels = depth 4. If depth counts edges, 3 edges. Let me do root depth 0, max depth 3 edges (4 levels). That's safest for "at most 4" under node-count interpretation, and well under edge interpretation.
+
+Wait but I need to reach "today" - reachesToday. If reachesToday is true, the leaves should be today-actionable. Let me set reachesToday true with todayAssumptions.
+
+Let me design ~10-12 nodes, depth max 3 edges (4 levels).
+
+Level 0 (root): n0 - V1 launch gate, parent null, serves D1-D8.
+Level 1:
+- n1: Core storage & writes (two-phase, backup cap, quota), parent n0, serves D1,D2,D3
+- n2: Search UI & rendering (escaped), parent n0, serves D1,D4
+- n3: Export & restore (validation, preview, atomic swap), parent n0, serves D5,D6,D7
+- n4: Startup recovery (.tmp, corrupt chain, .good, empty notice), parent n0, serves D8
+Level 2:
+- n5: Strict schema validator (fields, types, enums, timestamps, duplicate ids), parent n1, serves D1,D2,D3,D6,D7
+- n6: IndexedDB adapter + localStorage fallback probe/banner, parent n1, serves D3,D8 (fallback serves D8? maybe D1,D3). Let me serve D1,D3.
+- n7: Core write operations add/edit/complete with cross-tab guard, parent n1, serves D1,D2,D3
+Level 3:
+- n8: Acceptance tests D1-D8 green offline + surviving risks as open questions, parent n0? No, that would be level 1. Let me make launch verification a child of the capabilities.
+
+Hmm, let me reconsider. The root is the end result. Everything else is a prerequisite. The launch gate (acceptance tests) verifies everything. So acceptance test node should be a child of root? No — backward from end result: end result is "launch with tests passing". To reach that, you need the capabilities done AND tests run. So tests node is a prerequisite (child) of root? But root serves all D's and is the end result. Actually the end result IS the acceptance tests passing. So root = acceptance tests D1-D8 green. Its children are the capabilities needed. But the acceptance tests node itself serving D1-D8 as the final verification...
+
+Let me restructure: root n0 = "V1 launch gate: D1-D8 acceptance tests pass offline". parent null. serves D1-D8. This is the end result.
+
+Children of n0 (the capabilities that must be complete before the gate):
+- n1 core writes/storage
+- n2 search UI
+- n3 export/restore
+- n4 startup recovery
+
+But then who runs the acceptance tests? The gate node itself is the test execution. Its precondition is that all capabilities are done. So n0's precondition references children being done. That's fine; precondition is just text.
+
+Now children of n1 (depth 2):
+- n5 strict validator
+- n6 storage adapter (IndexedDB + localStorage fallback)
+- n7 core write ops (add/edit/complete, two-phase, backup cap, quota, cross-tab)
+
+Children of n5 (depth 3): none needed, or n5 is leaf (today-able). 
+Children of n6: maybe n6 is leaf.
+Children of n7: leaf.
+
+Depth: n0(0) -> n1(1) -> n5(2). Max depth 2 edges. Well within 4. Good. But I want to make sure each node serves at least one DoD ID and there are 3-20 nodes.
+
+Let me also incorporate surviving findings as requirements/risks/open questions. The risks field per node can capture surviving risks. The schema doesn't have an "open questions" field per node, but I can put surviving risks in risk field and mention in deliverable/precondition. The instruction says "Integrate surviving findings as requirements, risks or open questions". Since there's no openQuestions field, I'll integrate into risk and deliverable/precondition text.
+
+Let me pick surviving risks to include:
+- F9 cross-tab overwrite (surviving) - risk for n7/n1
+- F10 backup pruning not atomic (surviving) - risk for n1
+- F11 browser data wipe total loss (surviving) - risk
+- F12 two-phase not atomic / .tmp (surviving) - risk for n4/n1
+- F16 IndexedDB disabled private mode (surviving) - risk for n6
+- F18 backup pruning concurrency (surviving) - risk for n1
+- F19 fallback lacks transactions (surviving) - risk for n6
+- F20 backup retention not atomic (surviving) - risk for n1
+- F21 private browsing IndexedDB block (surviving) - risk for n6
+- F23 cross-tab guard race (surviving) - risk for n7
+- F24 localStorage fallback no crash recovery (surviving) - risk for n6
+- F27 corrupt backup loaded without check (surviving) - risk for n4
+- F32 undo restore expires (surviving) - risk for n3
+- F34 write transaction not atomic (surviving) - risk for n1
+- F36 corrupt backup loaded without check (surviving) - risk for n4
+- F39 restore inconsistency after crash (surviving) - risk for n3
+- F40 localStorage fallback lacks atomic writes (surviving) - risk for n6
+- F41 quota retry inside txn impossible (surviving) - risk for n1
+- F42 restore preview diff stale (surviving) - risk for n3
+- F44 quota exceeded not handled gracefully (surviving) - risk for n1
+- F45 cross-tab write overwrites stale (surviving) - risk for n7
+- F48 same-millisecond backup keys collide (surviving) - risk for n1
+- F49 plaintext backup tampering (surviving) - risk for n3
+- F50 timestamp validation underspecified (surviving) - risk for n5
+- F51 undo restore lost on refresh (surviving) - risk for n3
+- F52 client clock skew (surviving) - risk for n5
+- F53 undo backup evicted by pruning (surviving) - risk for n1/n3
+- F54 schema permits extra fields (surviving) - risk for n5
+- F55 schema may miss corrupt backups (surviving) - risk for n4
+- F56 no import size limit (surviving) - risk for n3
+- F57 corrupt backup archive never pruned (surviving) - risk for n1/n4
+- F58 corrupt backup keys accumulate (surviving) - risk for n1
+- F59 backup timestamp collision (surviving) - risk for n1
+- F61 count-typed restore confirmation (surviving) - risk for n3
+
+That's a lot. I'll distribute them concisely in risk fields (max 30 words each).
+
+Let me now also make sure "reachesToday" true and the leaves are actionable today. Leaves: n5, n6, n7 (under n1), n2, n3, n4 (under n0 directly). Wait n2, n3, n4 are depth 1 under n0. Are they leaves? They could have children. Let me add children to n2, n3, n4 to make it more granular but keep depth <= 3 edges.
+
+Let me finalize tree:
+
+n0: root, parent null, serves D1-D8. deliverable: "V1 launch gate: acceptance tests D1-D8 pass offline; surviving risks logged as open questions with verification steps." precondition: "All capability nodes complete; build ready for test execution." risk: "Residual surviving risks accepted with monitoring." ownerRole: lead.
+
+n1: parent n0, serves D1,D2,D3. deliverable: "Core write/storage: two-phase IndexedDB writes, 7-backup cap, quota handling, cross-tab guard." precondition: "Validator and storage adapter ready." risk: "Backup pruning concurrency; quota retry inside txn impossible; cross-tab guard race." ownerRole: dev.
+
+n2: parent n0, serves D1,D4. deliverable: "Search UI: title/description/tags filter, escaped rendering, empty state." precondition: "Core writes and validator ready." risk: "Unescaped UI rendering XSS; status enum misses invalid values." ownerRole: dev.
+
+n3: parent n0, serves D5,D6,D7. deliverable: "Export/restore: plaintext JSON download, in-memory strict validation, preview/diff, atomic two-phase swap, undo-restore." precondition: "Export and two-phase write protocol ready." risk: "Restore preview diff stale on concurrent write; no import size limit; plaintext backup tampering." ownerRole: dev.
+
+n4: parent n0, serves D8. deliverable: "Startup recovery: orphan .tmp promote/delete, corrupt archival, backup chain to .good, empty-state notice." precondition: "Core writes and validator ready." risk: "Corrupt backup loaded without check; corrupt archive never pruned." ownerRole: dev.
+
+n5: parent n1, serves D1,D2,D3,D6,D7. deliverable: "Strict schema validator: required fields, types, status enum, tags array, ISO-8601 timestamps, duplicate-id rejection." precondition: "Data model and ISO-8601 profile agreed." risk: "Timestamp validation underspecified; schema permits extra fields; client clock skew." ownerRole: dev.
+
+n6: parent n1, serves D1,D3. deliverable: "Storage adapter: IndexedDB docs/backups stores plus localStorage fallback with persistent banner." precondition: "Validator available; browser storage probe runs at startup." risk: "Fallback lacks atomic writes/crash recovery; IndexedDB blocked in private mode." ownerRole: dev.
+
+n7: parent n1, serves D1,D2,D3. deliverable: "Core write operations add/edit/complete with two-phase writes, backup cap, quota catch/prune/retry, cross-tab guard." precondition: "Storage adapter and validator ready." risk: "Cross-tab write overwrites stale; same-millisecond backup keys collide; two-phase not atomic." ownerRole: dev.
+
+Now count: 8 nodes. Within 3-20. Depth: n0 depth 0; n1-n4 depth 1; n5-n7 depth 2. Max depth 2 edges (3 levels). Well within 4. No cycles. All parents exist (n1-n4 parent n0 exists; n5-n7 parent n1 exists). n0 parent null.
+
+Each node serves at least one DoD ID: yes.
+
+precondition and deliverable <= 40 words. Let me check word counts roughly.
+
+n0 deliverable: "V1 launch gate: acceptance tests D1-D8 pass offline; surviving risks logged as open questions with verification steps." ~16 words. OK.
+n0 precondition: "All capability nodes complete; build ready for test execution." ~11 words. OK.
+n0 risk: "Residual surviving risks accepted with monitoring." ~6 words. OK.
+
+n1 deliverable: "Core write/storage: two-phase IndexedDB writes, 7-backup cap, quota handling, cross-tab guard." ~14 words. OK.
+n1 precondition: "Validator and storage adapter ready." ~6 words. OK.
+n1 risk: "Backup pruning concurrency; quota retry inside txn impossible; cross-tab guard race." ~12 words. OK.
+
+n2 deliverable: "Search UI: title/description/tags filter, escaped rendering, empty state." ~11 words. OK.
+n2 precondition: "Core writes and validator ready." ~6 words. OK.
+n2 risk: "Unescaped UI rendering XSS; status enum misses invalid values." ~10 words. OK.
+
+n3 deliverable: "Export/restore: plaintext JSON download, in-memory strict validation, preview/diff, atomic two-phase swap, undo-restore." ~15 words. OK.
+n3 precondition: "Export and two-phase write protocol ready." ~8 words. OK.
+n3 risk: "Restore preview diff stale on concurrent write; no import size limit; plaintext backup tampering." ~15 words. OK.
+
+n4 deliverable: "Startup recovery: orphan .tmp promote/delete, corrupt archival, backup chain to .good, empty-state notice." ~14 words. OK.
+n4 precondition: "Core writes and validator ready." ~6 words. OK.
+n4 risk: "Corrupt backup loaded without check; corrupt archive never pruned." ~11 words. OK.
+
+n5 deliverable: "Strict schema validator: required fields, types, status enum, tags array, ISO-8601 timestamps, duplicate-id rejection." ~16 words. OK.
+n5 precondition: "Data model and ISO-8601 profile agreed." ~7 words. OK.
+n5 risk: "Timestamp validation underspecified; schema permits extra fields; client clock skew." ~11 words. OK.
+
+n6 deliverable: "Storage adapter: IndexedDB docs/backups stores plus localStorage fallback with persistent banner." ~14 words. OK.
+n6 precondition: "Validator available; browser storage probe runs at startup." ~10 words. OK.
+n6 risk: "Fallback lacks atomic writes/crash recovery; IndexedDB blocked in private mode." ~13 words. OK.
+
+n7 deliverable: "Core write operations add/edit/complete with two-phase writes, backup cap, quota catch/pr
