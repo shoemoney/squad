@@ -1,6 +1,46 @@
 //! Durable account-wide daily free quota facts shared by clients and scheduler.
 use crate::*;
 
+/// Recognize the public daily allowance identifier as a complete token.
+/// Hyphens and underscores belong to identifiers, so related allowance names
+/// cannot accidentally acquire the account-wide daily-quota behavior.
+pub fn is_daily_identifier(text: &str) -> bool {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-')))
+        .any(|token| token.eq_ignore_ascii_case("free-models-per-day"))
+}
+
+#[cfg(test)]
+mod daily_identifier_tests {
+    #[test]
+    fn matches_exact_identifier_case_insensitively_with_public_punctuation() {
+        for text in [
+            "free-models-per-day",
+            "Rate limit exceeded: free-models-per-day.",
+            "Quota \"FREE-MODELS-PER-DAY\" reached",
+            "[free-models-per-day]",
+        ] {
+            assert!(super::is_daily_identifier(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn rejects_cousin_identifiers_and_missing_allowance() {
+        for text in [
+            "free-models-per-day-high-balance",
+            "prefix-free-models-per-day",
+            "free-models-per-day_extra",
+            "extra_free-models-per-day",
+            "free-models-per-day2",
+            "2free-models-per-day",
+            "ordinary request rate limit",
+            "",
+        ] {
+            assert!(!super::is_daily_identifier(text), "{text}");
+        }
+    }
+}
+
+
 /// Durable screen facts carried in `ErrorPayload.recovery.details.freeQuotaHold`.
 /// Eligibility is not proof that a provider call started.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -144,12 +184,6 @@ fn has_identifier(message: &str, identifier: &str) -> bool {
     message
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
         .any(|token| token.eq_ignore_ascii_case(identifier))
-}
-
-/// Body diagnostics can wrap the canonical resource in prose, but a different
-/// identifier containing it (including hyphen/underscore suffixes) is not daily.
-pub fn is_daily_identifier(message: &str) -> bool {
-    has_identifier(message, "free-models-per-day")
 }
 
 /// Daily allowance identification is independent of reset control data.
