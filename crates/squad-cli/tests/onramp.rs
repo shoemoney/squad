@@ -720,6 +720,16 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
         "the first hidden row must remain off screen: {frame}"
     );
     assert!(frame.contains("suffix-0:free"), "{frame}");
+    assert!(frame.contains("Selected 12 free models"), "{frame}");
+    assert!(frame.contains("limited and unreliable"), "{frame}");
+    let mut wide = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 120, 36));
+    picker.render(wide.area, &mut wide);
+    let wide_frame = text(&wide);
+    assert!(
+        wide_frame.contains("Selected 12 free models"),
+        "{wide_frame}"
+    );
+    assert!(wide_frame.contains("Enter Save and open"), "{wide_frame}");
     picker.selected = 12;
     picker.toggle();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);

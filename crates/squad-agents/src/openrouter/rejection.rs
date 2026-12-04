@@ -5,18 +5,10 @@ use super::*;
 // HTTP headers omit them. Retain only a validated public timestamp as control
 // data; never copy arbitrary provider header names/values into human advice.
 fn valid_reset(value: &str) -> Option<i64> {
-    value.parse::<i64>().ok().filter(|millis| {
-        *millis > 0 && chrono::DateTime::<chrono::Utc>::from_timestamp_millis(*millis).is_some()
-    })
+    squad_protocol::free_quota::reset_millis(&json!(value))
 }
 fn daily_reset(error: &Value) -> Option<i64> {
-    error
-        .pointer("/metadata/headers")?
-        .as_object()?
-        .iter()
-        .filter(|(name, _)| name.eq_ignore_ascii_case("x-ratelimit-reset"))
-        .filter_map(|(_, value)| value.as_str().and_then(valid_reset))
-        .max()
+    squad_protocol::free_quota::metadata_reset(error.get("metadata")?)
 }
 impl TransportError {
     /// Known public daily reset, including legacy HTTP-header receipt markers.
@@ -259,14 +251,7 @@ impl OpenRouterClient {
         };
         if kind == ProviderFailureKind::FreeQuotaExhausted {
             // Billing envelopes retain the daily barrier's numeric reset facts.
-            let meta = error.get("metadata");
-            let reset = meta
-                .and_then(|m| {
-                    m.get("quota_reset_ms")
-                        .or_else(|| m.pointer("/headers/X-RateLimit-Reset"))
-                })
-                .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()));
-            if let Some(reset) = reset {
+            if let Some(reset) = daily_reset(error) {
                 if !diagnostic["error"]["metadata"].is_object() {
                     diagnostic["error"]["metadata"] = json!({});
                 }

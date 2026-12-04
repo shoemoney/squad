@@ -487,11 +487,22 @@ async fn check_model(
         let tokens = (if model.supports_reasoning() { 2048 } else { 16 }).min(model.output_limit);
         let mut ledger = ResolutionPersistence::new(store.clone(), max)?;
         let nick = format!("ping:{}", seat.nick);
-        match ledger.before_probe(&nick, &model.id, 1, tokens) {
+        match ledger.before_priced_probe(&nick, &model.id, 1, tokens, &model.pricing) {
             Err(error) => result.detail = format!("budget/accounting refused; {error}"),
-            Ok(()) => {
+            Ok(None) => {
+                result.detail =
+                    "price unavailable; no enforceable price, so no check was sent".into()
+            }
+            Ok(Some(ceiling)) => {
+                let priced_client =
+                    client
+                        .clone()
+                        .with_price_limits(std::collections::BTreeMap::from([(
+                            model.id.clone(),
+                            ceiling,
+                        )]));
                 let start = Instant::now();
-                let response = client
+                let response = priced_client
                     .ping(
                         &model.id,
                         tokens,
@@ -613,7 +624,14 @@ pub async fn contest_check(
     let mut status = Readiness::NotReady;
     let mut detail = "Ballot output failed schema or label validation".to_owned();
     for attempt in 1..=2 {
-        ledger.before_probe(nick, &model.id, attempt, tokens)?;
+        let ceiling = ledger.before_priced_probe(nick, &model.id, attempt, tokens, &model.pricing)?
+            .ok_or_else(|| RoomError::new(ErrorCode::CONFIG_INVALID,"No enforceable probe price. Refresh the catalog, choose a priced model, or cancel."))?;
+        let priced_client = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                model.id.clone(),
+                ceiling,
+            )]));
         let prompt = if attempt == 1 {
             Probe::Ballot.prompt().to_owned()
         } else {
@@ -623,7 +641,7 @@ pub async fn contest_check(
             )
         };
         debug_assert!(prompt.len() < (INPUT_TOKENS as usize) * 4);
-        let response = client
+        let response = priced_client
             .contest_probe(
                 model,
                 &prompt,
@@ -852,8 +870,15 @@ impl ProofLedger {
     ) -> Result<Result<serde_json::Value, TransportError>, RoomError> {
         let nick = format!("contest-proof:{}:{}", model.id, probe.name());
         let tokens = squad_agents::readiness::TOKENS.min(model.output_limit);
-        self.ledger.before_probe(&nick, &model.id, 1, tokens)?;
-        let result = client
+        let ceiling = self.ledger.before_priced_probe(&nick, &model.id, 1, tokens, &model.pricing)?
+            .ok_or_else(|| RoomError::new(ErrorCode::CONFIG_INVALID,"No enforceable probe price. Refresh the catalog, choose a priced model, or cancel."))?;
+        let priced_client = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                model.id.clone(),
+                ceiling,
+            )]));
+        let result = priced_client
             .contest_probe(
                 model,
                 probe.prompt(),
@@ -1161,5 +1186,112 @@ mod setup_quota_reason_tests {
         let detail = reason(&error);
         assert!(detail.starts_with("rate limited"));
         assert!(!detail.contains("free-models-per-day") && !detail.contains("reset-ms="));
+    }
+}
+
+#[cfg(test)]
+mod startup_price_ceiling_tests {
+    use super::*;
+    use serde_json::json;
+    use squad_agents::resolver::Model;
+    use squad_protocol::config::LoadOptions;
+    use std::collections::BTreeMap;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    #[tokio::test]
+    async fn startup_ping_uses_the_prices_held_by_before_probe() {
+        let root = tempfile::tempdir().unwrap();
+        let server = MockServer::start().await;
+        let config = SquadConfig::load_with_env(
+            &LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture".into()),
+                (
+                    "OPENROUTER_BASE_URL".into(),
+                    format!("{}/api/v1/", server.uri()),
+                ),
+            ]),
+        )
+        .unwrap();
+        let store = Store::open(":memory:").unwrap();
+        let pricing = json!({"prompt":"0.00000002","completion":"0.00000020"});
+        // The new hold must use this scan's prices, even if stored catalog data is older.
+        let saved = json!({"prompt":"0.000001","completion":"0.000002"}).to_string();
+        store
+            .call(move |db| {
+                db.execute(
+                    "INSERT INTO catalog VALUES (?,?,?,?,?,?)",
+                    rusqlite::params![
+                        "fixture/startup",
+                        4096,
+                        2048,
+                        saved,
+                        "[\"reasoning\"]",
+                        chrono::Utc::now().to_rfc3339()
+                    ],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let observed_hold = std::sync::Arc::new(std::sync::atomic::AtomicI64::new(-1));
+        let observed = observed_hold.clone();
+        let ledger_store = store.clone();
+        Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+            let held = ledger_store.call(|db| Ok(db.query_row(
+                "SELECT amount_micros FROM reservations WHERE reservation_id LIKE 'startup:%'", [], |row|row.get::<_,i64>(0))?)).unwrap();
+            observed.store(held,std::sync::atomic::Ordering::SeqCst);
+            ResponseTemplate::new(200).set_body_json(json!({
+                "choices":[{"message":{"content":"ping"}}],"usage":{"cost":0,"prompt_tokens":32,"completion_tokens":1}
+            }))
+        }).expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+        let cache = squad_store::model_ping::PingCache::open(&root.path().join("ping.db")).unwrap();
+        let seat = PinnedModel {
+            nick: "a".into(),
+            configured: "fixture/startup".into(),
+            free: false,
+            error: None,
+            probes: vec![],
+            model: Some(Model {
+                id: "fixture/startup".into(),
+                context_length: 4096,
+                output_limit: 2048,
+                supported_parameters: vec!["reasoning".into()],
+                reasoning_efforts: vec!["low".into()],
+                pricing: pricing.clone(),
+            }),
+        };
+        cache
+            .save(
+                &format!("{}:{}", cache_scope(&config), readiness::VERSION),
+                "fixture/startup",
+                chrono::Utc::now().timestamp(),
+                &serde_json::to_string(&readiness::Check {
+                    status: readiness::Readiness::Ready,
+                    reason: "Existing ballot".into(),
+                    catalog_version: readiness::VERSION.into(),
+                    checked_at: chrono::Utc::now().timestamp(),
+                })
+                .unwrap(),
+            )
+            .unwrap();
+        check_model(&client, &config, &seat, &store, &cache, 500, true)
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
+        assert_eq!(
+            body.pointer("/provider/max_price"),
+            squad_protocol::provider_price_ceiling(&pricing).as_ref()
+        );
+        assert_eq!(body["max_tokens"], 2048);
+        assert_eq!(observed_hold.load(std::sync::atomic::Ordering::SeqCst), 411);
     }
 }

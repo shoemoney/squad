@@ -8,6 +8,45 @@ from recording_proxy import RecordingProxy
 
 
 class Recorder(unittest.TestCase):
+    def test_alias_case_keeps_concrete_catalog_and_held_price(self):
+        original = {'data': [{'id': 'fixture/member0', 'context_length': 1000000,
+                              'pricing': {'prompt': '0.000001', 'completion': '0.000002'}}]}
+        class Upstream(BaseHTTPRequestHandler):
+            def log_message(self, *args): pass
+            def do_GET(self):
+                raw = json.dumps(original).encode()
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Upstream)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with RecordingProxy(f'http://127.0.0.1:{server.server_port}/api/v1/') as proxy:
+                def catalog():
+                    connection = http.client.HTTPConnection('127.0.0.1', proxy.server.server_port, timeout=5)
+                    connection.request('GET', '/api/v1/models')
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200)
+                    body = json.loads(response.read())
+                    connection.close()
+                    return body
+                self.assertEqual(catalog(), original)
+                proxy.catalog_aliases['~fixture/member0'] = 'fixture/member0'
+                data = catalog()['data']
+                self.assertEqual(data[0], original['data'][0])
+                self.assertEqual(data[1]['id'], '~fixture/member0')
+                self.assertEqual(data[1]['pricing'], original['data'][0]['pricing'])
+                self.assertEqual(data[1]['context_length'], 1000000)
+                self.assertEqual(len(original['data']), 1)
+                proxy.catalog_aliases.clear()
+                self.assertEqual(catalog(), original)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+
     def test_real_forwarding_and_quota_fault_without_header_capture(self):
         received = []
         class Upstream(BaseHTTPRequestHandler):

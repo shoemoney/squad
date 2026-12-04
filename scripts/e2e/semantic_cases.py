@@ -112,11 +112,15 @@ def install(m):
 
     @m.case('environment_cache')
     def environment_cache(room):
+        room.recorder.catalog_aliases['~fixture/member0'] = 'fixture/member0'
         child = room.fork('aliases', {'SQUAD_MODEL_MEMBER0':'~fixture/member0','SQUAD_ALIAS_CACHE_TTL_SECONDS':'900'})
         def aliases(env=None):
             start = len(room.traffic())
             child.invoke('send','@member0 alias cache','--json',env=env,json_output=True)
-            return [r for r in room.chat(start) if (r.get('body') or {}).get('model','').startswith('~')]
+            probes = [r for r in room.chat(start) if (r.get('body') or {}).get('model','').startswith('~')]
+            assert all(r['body']['provider']['max_price'] == {'prompt': 1, 'completion': 2, 'request': 0}
+                       for r in probes), probes
+            return probes
         assert aliases(), 'fresh alias did not probe'
         assert not aliases(), 'fresh alias success was not reused'
         expired = aliases({'SQUAD_ALIAS_CACHE_TTL_SECONDS':'0'})

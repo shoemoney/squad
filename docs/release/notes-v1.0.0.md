@@ -6,6 +6,8 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 ## 🔑 First run and setup
 
+- Recognize retired selections before health checks and runtime calls, and require an explicit replacement or run-local decision for retired catalog proofs.
+
 - Find cost and budget help more easily and avoid duplicate checks when a member and judge use the same model.
 - Start guided setup with an existing environment key, choose a writable or session-only settings destination, and see current model availability instead of stale successes.
 - Approve paid model checks before they run and save your key only by completing setup or choosing the explicit save-for-later action.
