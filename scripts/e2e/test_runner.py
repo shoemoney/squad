@@ -42,6 +42,7 @@ class InstalledRunner(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='squad runner with spaces ')
         self.addCleanup(self.temp.cleanup)
+        # macOS hands out /var/... for a folder whose real path is /private/var/...; compare real paths.
         self.root = Path(self.temp.name).resolve()
         self.binary = self.root / 'installed squad'
         self.binary.write_text('#!/bin/sh\nprintf "squad 1.0.0 (commit ' + '0' * 40 + '; built seeded; target fixture)\\n"\n')

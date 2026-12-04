@@ -11,6 +11,7 @@ pub(crate) struct ResolutionPersistence {
     store: Store,
     max: i64,
     probes: BTreeMap<String, WorkId>,
+    probe_prices: BTreeMap<String, serde_json::Value>,
 }
 impl ResolutionPersistence {
     pub fn new(store: Store, max: i64) -> squad_store::Result<Self> {
@@ -20,6 +21,7 @@ impl ResolutionPersistence {
             store,
             max,
             probes: BTreeMap::new(),
+            probe_prices: BTreeMap::new(),
         })
     }
 }
@@ -35,7 +37,7 @@ fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
         for (id,attempt,day,amount) in rows {
             squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
             tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
         }
         tx.commit()?;
         Ok(())
@@ -60,7 +62,7 @@ impl Drop for ResolutionPersistence {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
                     squad_store::accounting::settle_reserved_probe(&tx,&day,amount)?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?2,settled_cost_micros=?2,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
                 }
             }
             tx.commit()?;
@@ -171,6 +173,21 @@ impl ResolutionStore for ResolutionPersistence {
             Ok(group.accepted(id))
         }).map(|_|())
     }
+    fn before_priced_probe(
+        &mut self,
+        nick: &str,
+        configured: &str,
+        attempt: u32,
+        max_tokens: u32,
+        pricing: &serde_json::Value,
+    ) -> squad_store::Result<Option<serde_json::Value>> {
+        let Some(ceiling) = provider_price_ceiling(pricing) else {
+            return Ok(None);
+        };
+        self.probe_prices.insert(nick.into(), pricing.clone());
+        self.before_probe(nick, configured, attempt, max_tokens)?;
+        Ok(Some(ceiling))
+    }
     fn before_probe(
         &mut self,
         nick: &str,
@@ -185,16 +202,21 @@ impl ResolutionStore for ResolutionPersistence {
         let nick = nick.to_owned();
         let model = configured.to_owned();
         let max = self.max;
+        let held_pricing = self.probe_prices.get(&nick).cloned();
         self.store.call(move |db|{
             let tx=db.transaction()?;let day=chrono::Local::now().format("%Y-%m-%d").to_string();
             let pricing: Option<(String,String)> = tx.query_row("SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",[&model],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+            let pricing = match held_pricing {
+                Some(price) => Some((price.to_string(), pricing.map(|(_,supported)| supported).unwrap_or_else(|| "[]".into()))),
+                None => pricing,
+            };
             let amount = match pricing {
                 Some((raw,supported)) => {
                     let price=serde_json::from_str(&raw)?;
                     let supported=serde_json::from_str::<Vec<String>>(&supported)?;
                     squad_store::accounting::CatalogPrices::for_model(&model,&price,&supported)?.cost(if nick.starts_with("contest-") { u64::from(squad_agents::readiness::INPUT_TOKENS) } else { 32 },u64::from(max_tokens))
                 }
-                None => 0.01, // A conservative provisional hold while an alias identity is unknown.
+                None => 0.01, // Legacy explicit ledger callers; production probes require priced admission.
             };
             let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;
             let reservation = format!("startup:{id}:{attempt}");
@@ -217,7 +239,7 @@ impl ResolutionStore for ResolutionPersistence {
         let probe = probe.clone();
         self.store.call(move |db| {
             let tx=db.transaction()?;
-            let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+            let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,COALESCE(settled_cost_micros,reported_cost_micros),unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
             let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
             let reserved: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|r.get(0)).optional()?.unwrap_or(old.unwrap_or(0));
             // A billing receipt is authoritative even when token counters are absent.
@@ -231,7 +253,7 @@ impl ResolutionStore for ResolutionPersistence {
                 squad_store::accounting::release_daily(&tx,&day,reserve)?;
                 tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
                 tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
-            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?6,reported_cost_micros),settled_cost_micros=COALESCE(?6,settled_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
             tx.commit()?;Ok(())
         })
     }

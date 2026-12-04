@@ -38,7 +38,40 @@ impl InProcessBus {
         std::thread::Builder::new()
             .name("squad-router".into())
             .spawn(move || {
+                let mut last_billing_scan = None;
                 loop {
+                    if last_billing_scan.is_none_or(|last: std::time::Instant| {
+                        last.elapsed() >= std::time::Duration::from_secs(5)
+                    }) {
+                        last_billing_scan = Some(std::time::Instant::now());
+                        match crate::runtime::accounting::finalize_lost_ids(
+                            &router.store,
+                            chrono::Utc::now(),
+                            router.accounting_day.map_or_else(
+                                || chrono::Local::now().format("%Y-%m-%d").to_string(),
+                                |day| day.to_string(),
+                            ),
+                            router
+                                .engine_config
+                                .as_ref()
+                                .map_or(router.daily_max, |config| {
+                                    squad_store::accounting::reported_micros(
+                                        config.budget.daily_max_usd,
+                                    )
+                                    .unwrap_or(router.daily_max)
+                                }),
+                        ) {
+                            Ok(events) => {
+                                for event in events {
+                                    super::diagnostics::commit(&event);
+                                    let _ = feed.send(FeedItem::Committed(event));
+                                }
+                            }
+                            Err(error) => {
+                                tracing::warn!(?error, "Lost request ID finalization failed")
+                            }
+                        }
+                    }
                     let ingress = match timer.block_on(async {
                         tokio::time::timeout(std::time::Duration::from_secs(1), receiver.recv())
                             .await
