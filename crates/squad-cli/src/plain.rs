@@ -11,6 +11,8 @@ use std::{
     time::Duration,
 };
 
+const SESSION_BUDGET_SCOPE: &str = "This limit applies to this saved session only and resets each local calendar day. Other sessions have separate ledgers.";
+
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
 Press Enter for the option marked default and recommended.
 Type a number or the option name, then Enter.
@@ -1511,6 +1513,9 @@ async fn session_loop(
             app.refresh_chain_references();
         }
         if let Some(menu) = &app.now_what.menu {
+            if app.now_what.confirmation.is_some() {
+                say(SESSION_BUDGET_SCOPE)?;
+            }
             // Render the existing controller's decisions in their existing order.
             for line in &menu.title {
                 if line.starts_with("Approval needs Y:") {
@@ -2122,6 +2127,7 @@ fn startup_remaining(config: &SquadConfig) -> Result<f64, RoomError> {
     })
 }
 async fn bound_approval(input: &mut Input, title: &str, remaining: f64) -> Result<bool, RoomError> {
+    say(SESSION_BUDGET_SCOPE)?;
     if remaining < 0.0 {
         say(
             "Unresolved charges prevent a reliable spending bound. No checks were approved. Run squad doctor to reconcile charges, or choose Back or Quit.",
@@ -2194,6 +2200,7 @@ async fn approve(
         PendingPreflight::Contest(p) => &p.estimate,
         PendingPreflight::Debate(p) => &p.estimate,
     };
+    say(SESSION_BUDGET_SCOPE)?;
     say(&format!(
         "Cost preview.\nEstimated cost {} dollars.\nReserved cost {} dollars.\nRemaining daily limit {} dollars.\nModel calls {}.\nEnter approves only within your daily limit.",
         money(estimate.estimated_usd),

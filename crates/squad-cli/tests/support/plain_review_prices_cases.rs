@@ -115,6 +115,12 @@ async fn review_f1_startup_checks_require_price_bearing_approval() {
                 && approval.contains("Remaining daily limit"),
             "{approval}"
         );
+        assert!(
+            approval.contains("saved session only")
+                && approval.contains("local calendar day")
+                && approval.contains("Other sessions have separate ledgers"),
+            "{approval}"
+        );
         assert_eq!(
             review_generation_count(&server),
             0,
@@ -182,6 +188,12 @@ async fn review_price_before_dispatch(mode: &'static str) {
         );
         assert!(
             approval.contains("1.") && approval.contains("recommended"),
+            "{approval}"
+        );
+        assert!(
+            approval.contains("saved session only")
+                && approval.contains("local calendar day")
+                && approval.contains("Other sessions have separate ledgers"),
             "{approval}"
         );
         assert_eq!(
