@@ -1,3 +1,27 @@
+# Combined batch 19 and ready batch 20 qualification
+
+Trunk and main are `8db7fb8bb`; CI 47285468960 completed with all nine jobs green.
+Batch 19 corrected gate on `9a07f79b9` finished with one stale palette snapshot
+(count 176 to 177). All four script checks passed. The snapshot diff was read;
+only that action count changed. That head is not published because the native
+quota pause retained queued work and the old interrupt guard would cancel it.
+
+The successor combines catalog refresh `d7fd59235`, blind-review fixes
+`50a9a00e5`, quota/setup journeys `6909d6a1d`, and committed-event regressions
+for Wait/Quit. The repair distinguishes queued quota work from dispatched calls,
+keeps paid approval cancel-first, treats quote review as read-only, and preserves
+the normal unsaved-draft confirmation. No assertion or deadline is weakened.
+Its exact full gate and scripts must pass before pushing; detached user units
+keep receipts alive across T3 service restarts. No live providers, main push or tag.
+
+In-flight blind-review follow-ups, CLI contract reconciliation, Mac release
+verifier, saved-documents, r10b and flake-hunt stay for the next batch. Do not
+hold this gate for them. Final docs merge last; plain interactive and Linux
+ARM64 remain outside 1.0. Coverage gaps remain explicit until supplied-binary
+journeys prove the actual candidate.
+
+## Previous checkpoint history
+
 # Corrected batch 19 preparation
 
 Frozen batch `97b1a2184` is published only on `wip/batch-19-frozen`. Its gate log

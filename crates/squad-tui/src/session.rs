@@ -3685,6 +3685,13 @@ impl Session {
                 }))
     }
     pub fn execution_in_flight(&self) -> bool {
+        self.execution_active(true)
+    }
+    /// Provider calls already dispatched; a quota-blocked queue stays resumable.
+    pub(crate) fn provider_execution_in_flight(&self) -> bool {
+        self.execution_active(false)
+    }
+    fn execution_active(&self, include_queued: bool) -> bool {
         self.work_started
             .keys()
             .copied()
@@ -3694,7 +3701,14 @@ impl Session {
                     .iter()
                     .filter_map(|presence| presence.work_id),
             )
-            .any(|id| self.work_in_flight(id))
+            .any(|id| {
+                self.work_in_flight(id)
+                    && (include_queued
+                        || self
+                            .work_states
+                            .get(&id)
+                            .is_none_or(|(_, work)| work.status == WorkStatus::Running))
+            })
     }
     pub(crate) fn contest_work_errors(&self, id: ContestId) -> impl Iterator<Item = &ErrorPayload> {
         self.work_states

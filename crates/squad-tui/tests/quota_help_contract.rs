@@ -59,7 +59,7 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
     assert_eq!(help.display_context(), HelpContext::FreeQuota);
     let visible = frame(&mut a);
     for action in [
-        "Default: exit now",
+        "When idle: exit now",
         "Review paid switching",
         "exact displayed paid quote",
         "Esc never quits",
