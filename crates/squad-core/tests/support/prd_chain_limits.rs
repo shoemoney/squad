@@ -476,15 +476,29 @@ async fn prd_chain_paid_human_resume_requires_separate_positive_apply_quote() {
     retry(&h, source(&h, &f, old));
     assert_eq!(h.state().state, BassAckwardsPrdStatus::Preflight);
     let current = h.state().contest_id;
-    h.store.call(move |db| {
-        let raw:String=db.query_row("SELECT payload FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[current.to_string()],|r|r.get(0))?;
-        let setup:Value=serde_json::from_str(&raw)?;
-        assert_eq!(setup["estimate"]["modelCalls"],json!(1),"only the saved human Apply remainder is quoted");
-        assert!(setup["estimate"]["estimatedUsd"].as_f64().unwrap()>0.);
-        assert!(setup["estimate"]["reservedUsd"].as_f64().unwrap()>0.);
-        assert_eq!(setup["confirmationRequired"],json!(true),"resource renewal never approves a paid Apply quote");
-        Ok(())
-    }).unwrap();
+    h.store
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT plan_json FROM contests WHERE contest_id=?",
+                [current.to_string()],
+                |r| r.get(0),
+            )?;
+            let setup: Value = serde_json::from_str(&raw)?;
+            assert_eq!(
+                setup["estimate"]["modelCalls"],
+                json!(1),
+                "only the saved human Apply remainder is quoted"
+            );
+            assert!(setup["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.);
+            assert!(setup["estimate"]["reservedUsd"].as_f64().unwrap() > 0.);
+            assert_eq!(
+                setup["confirmationRequired"],
+                json!(true),
+                "resource renewal never approves a paid Apply quote"
+            );
+            Ok(())
+        })
+        .unwrap();
     tick(&h);
     assert_eq!(h.state().state, BassAckwardsPrdStatus::Preflight);
     assert_eq!(

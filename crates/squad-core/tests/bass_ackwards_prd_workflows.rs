@@ -445,6 +445,8 @@ impl Harness {
             bindings,
             200000000,
         )
+        .unwrap()
+        .with_confirmation_threshold(f.config.budget.debate_confirm_usd)
         .unwrap();
         router.engine_config = Some(f.config.clone());
         router.engine_scope = Some(Default::default());
@@ -3859,8 +3861,15 @@ async fn finalization_transport_eof_keeps_exact_partial_reply_private() {
     );
     h.store
         .call(move |db| {
-            let failures: i64 = db.query_row("SELECT count(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.error') IS NOT NULL", [wid.to_string()], |row| row.get(0))?;
-            assert!(failures > 0, "the real transport failure reaches event error reporting");
+            let failures: i64 = db.query_row(
+                "SELECT count(*) FROM attempts WHERE work_id=? AND outcome='failed'",
+                [wid.to_string()],
+                |row| row.get(0),
+            )?;
+            assert!(
+                failures > 0,
+                "the real transport attempt is durably recorded as failed"
+            );
             let mut query =
                 db.prepare("SELECT payload FROM events WHERE kind IN ('work.state','error')")?;
             for row in query.query_map([], |r| r.get::<_, String>(0))? {
