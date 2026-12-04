@@ -1,37 +1,30 @@
 {
-  "round": 2,
+  "round": 3,
   "scope": "Never-guess lane; integration remains unverified pending protected hooks, admission API and markdown owner",
   "squad_tui": {
     "command": "cargo test -p squad-tui --no-fail-fast",
-    "exit_code": 0,
-    "registered_tests": 1400,
+    "registered_tests": 1405,
     "ignored": 13,
-    "failures": 0,
-    "complete_target_rechecks_passed": 148
+    "second_full_run_failed_targets": [
+      "chain_d"
+    ],
+    "second_full_run_failures": 2,
+    "complete_recheck": {
+      "chain_d_passed": 9,
+      "failed": 0
+    },
+    "remaining_failures_after_rechecks": 0
   },
   "squad_cli": {
     "command": "cargo test -p squad-cli --no-fail-fast",
-    "registered_tests": 807,
+    "registered_tests": 808,
     "ignored": 2,
-    "initial_failed": 4,
-    "initial_failed_targets": [
-      "mcp",
-      "pty",
-      "stage_admission"
-    ],
-    "complete_target_rechecks": {
-      "pty": {
-        "passed": 83,
-        "failed": 0
-      },
-      "stage_admission": {
-        "passed": 7,
-        "failed": 0
-      },
-      "mcp_serial": {
-        "passed": 42,
-        "failed": 0
-      }
+    "initial_failed_target": "pty",
+    "initial_pty_passed": 74,
+    "initial_pty_failed": 9,
+    "final_complete_pty_recheck": {
+      "passed": 83,
+      "failed": 0
     },
     "remaining_failures_after_rechecks": 0
   },
@@ -42,7 +35,7 @@
   "tool_server": {
     "mcp_passed": 42,
     "shutdown_passed": 2,
-    "failed_after_serial_recheck": 0
+    "failed": 0
   },
   "all_menu_callers": {
     "tui_passed": 1,
@@ -50,7 +43,7 @@
     "sizes": [
       "80x24"
     ],
-    "checks": "AST production caller catalogue; actual factories; all cursors; long Unicode labels; exactly one visible recommendation",
+    "checks": "AST catalogue with extra plain-constructor and alias mutations; actual factories; all cursor positions; actual option-row mark; recompute API policy refresh",
     "companion_layout_tests": "80x24 and 160x50"
   },
   "fmt": "passed",
@@ -65,7 +58,7 @@
     "checks": "passed"
   },
   "known_slow_workflows": "all-menu and large follow-up tournament passed at default timeout multiplier; deadlines unchanged",
-  "mcp_concurrency_note": "Two concurrent runs each hit a different 5-second shutdown timeout; full serial target passed 42/42 with unchanged deadlines",
+  "mcp_concurrency_note": "Round-three full CLI MCP 42/42 and shutdown 2/2 passed without serial rerun",
   "unicode": {
     "clean_trunk": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
     "reproduced": true,
@@ -76,5 +69,6 @@
   "row21": "ignored red regression; wiring paused by explicit instruction pending revised decide_admission signature",
   "build_target_deleted": true,
   "providers": "offline fixtures only",
-  "integration_status": "unverified"
+  "integration_status": "unverified",
+  "red_first_limitation": "Row location, empty judge and failed saved result failures reproduced; not every row-six test was executed red before implementation"
 }

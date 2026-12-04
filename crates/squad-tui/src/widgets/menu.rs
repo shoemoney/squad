@@ -1082,6 +1082,7 @@ mod layout_tests {
                 1,
             );
             menu.selected = 0;
+            menu.recommended = Some(0); // pending Wait was row zero
             // Quote owner changes policy selection, then refreshes recommendation once.
             menu.selected = 1;
             menu.recompute_recommendation();
