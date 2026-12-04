@@ -1,0 +1,139 @@
+{
+  "candidate": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "controller": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "verdict": "FAIL",
+  "checks": {
+    "inventory-mcp-data": {
+      "status": "FAIL",
+      "detail": "tagged policy/inventory row set differs or duplicates exist; duplicate IDs: data-migration-01, data-migration-02, data-migration-03, data-migration-04, data-migration-05, data-migration-06, data-migration-07, data-migration-08, data-migration-09, data-migration-10, data-migration-11, data-migration-12, data-migration-13, data-migration-14, data-migration-15, data-migration-16, data-migration-17, data-migration-18, data-migration-19, data-older-binary-newer-schema, data-session-rename, data-session-delete, data-session-delete-directory-refusal, data-session-delete-database-refusal, data-session-delete-hardlink-refusal, data-session-delete-receipt-exclusive, data-session-delete-confirmation-clean"
+    },
+    "sources": {
+      "status": "PASS",
+      "detail": "separate detached worktrees; source SHAs in summary.json"
+    },
+    "checksum": {
+      "status": "PASS",
+      "detail": "c2d31b94d8fcda1f51a74ab362dfb72998c84b8956fa612602b0693a5e59d829"
+    },
+    "packaged-cli-inventory": {
+      "status": "PASS",
+      "detail": "919493996bad999e5d4039c8f0d35dacb944be7ec9b7ec4163cee577659acabd"
+    },
+    "install": {
+      "status": "PASS",
+      "detail": "installed bytes match independently verified release archive"
+    },
+    "version": {
+      "status": "PASS",
+      "detail": "squad 1.0.0 (commit 7a0b219647190b9873834dc9f4af2769fc5610fd; built 2026-12-04T19:40:20Z; target aarch64-apple-darwin)"
+    },
+    "help": {
+      "status": "PASS",
+      "detail": "exit 0; see smoke log"
+    },
+    "doctor": {
+      "status": "PASS",
+      "detail": "exit 1; missing-key diagnostic expected"
+    },
+    "terminal-restoration": {
+      "status": "PASS",
+      "detail": "termios attributes equal before launch and after quit"
+    },
+    "first-screen": {
+      "status": "PASS",
+      "detail": "80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled)"
+    },
+    "offline-saved-result": {
+      "status": "PASS",
+      "detail": "Complete tournament state and private offline-result.md; loopback provider only"
+    },
+    "cli-platform-contracts": {
+      "status": "PASS",
+      "detail": "Runnable shared Unix non-UTF8 environment guard; no platform waiver"
+    },
+    "binary-integrity-cli": {
+      "status": "PASS",
+      "detail": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998"
+    },
+    "journal-privacy": {
+      "status": "PASS",
+      "detail": "supplied shipping binary; prompt/key absent, unset journal disabled"
+    },
+    "binary-integrity-tui": {
+      "status": "PASS",
+      "detail": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998"
+    },
+    "migration-fixture": {
+      "status": "PASS",
+      "detail": "independently verified published v0.8.0; receipt and hashes retained"
+    },
+    "development-mcp-data": {
+      "status": "FAIL",
+      "detail": "runtime development request outside tagged owner policy"
+    },
+    "binary-integrity-mcp-data": {
+      "status": "PASS",
+      "detail": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998"
+    },
+    "uninstall": {
+      "status": "PASS",
+      "detail": "exit 0; retained config/data: []; unexpected: []"
+    }
+  },
+  "proof_rows": {
+    "data-older-binary-newer-schema": {
+      "status": "PASS",
+      "seconds": 0.368,
+      "legacy_inventory_projection": {
+        "status": "NOT_APPLICABLE",
+        "detail": "NOT APPLICABLE \u2014 not fixable in released v0.8.0 binary; current-build refusal is proved by data-newer-schema-diagnostic"
+      },
+      "test": "data-newer-schema-diagnostic",
+      "detail": "Candidate opens its own schema N+1; upgrade refusal and complete store byte preservation",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      }
+    },
+    "data-newer-schema-diagnostic": {
+      "status": "PASS",
+      "seconds": 0.368,
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      }
+    },
+    "data-writer-version-marker": {
+      "status": "PASS",
+      "seconds": 1.054,
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      }
+    },
+    "data-session-delete-receipt-exclusive": {
+      "status": "PASS",
+      "seconds": 1.503,
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      }
+    }
+  }
+}

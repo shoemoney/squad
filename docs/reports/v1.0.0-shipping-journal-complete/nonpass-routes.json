@@ -1,0 +1,1501 @@
+{
+  "candidate_source": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "controller_source": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+  "verdict": "FAIL",
+  "counts_by_owner": {
+    "cli": {
+      "four_counts": {
+        "PASS": 390,
+        "FAIL": 0,
+        "NOT_RUN": 0,
+        "GAP": 0
+      },
+      "raw_counts": {
+        "PASS": 390
+      },
+      "expected_row_count": 390
+    },
+    "tui": {
+      "four_counts": {
+        "PASS": 756,
+        "FAIL": 18,
+        "NOT_RUN": 0,
+        "GAP": 11
+      },
+      "raw_counts": {
+        "PASS": 756,
+        "GAP": 11,
+        "FAIL": 18
+      },
+      "expected_row_count": 785
+    },
+    "mcp-data": {
+      "four_counts": {
+        "PASS": 480,
+        "FAIL": 0,
+        "NOT_RUN": 2,
+        "GAP": 1
+      },
+      "raw_counts": {
+        "PASS": 480,
+        "NOT_RUN": 2,
+        "GAP": 1
+      },
+      "expected_row_count": 483
+    }
+  },
+  "observations_by_binary": {
+    "cli": {
+      "shipping": {
+        "PASS": 390
+      }
+    },
+    "tui": {
+      "shipping": {
+        "PASS": 756,
+        "FAIL": 18
+      }
+    },
+    "mcp-data": {
+      "shipping": {
+        "PASS": 480
+      }
+    }
+  },
+  "nonpass_rows": [
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-c-confirm",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:573",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-freequota-c-confirm",
+        "feature": "FreeQuota: c",
+        "source": "crates/squad-tui/src/help/bindings.rs:573",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-p-menuchoice",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:565",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-freequota-p-menuchoice",
+        "feature": "FreeQuota: p",
+        "source": "crates/squad-tui/src/help/bindings.rs:565",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-freequota-q-cancel",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:581",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-freequota-q-cancel",
+        "feature": "FreeQuota: q",
+        "source": "crates/squad-tui/src/help/bindings.rs:581",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-e-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:94",
+      "test": "slice-c:setup-picker",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-e-setup",
+        "feature": "ModelPicker: e",
+        "source": "crates/squad-tui/src/help/bindings.rs:94",
+        "test": "slice-c:setup-picker",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-picker-(80, 24)",
+          "slice-c:setup-picker-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-f-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:102",
+      "test": "slice-c:setup-picker",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-f-setup",
+        "feature": "ModelPicker: f",
+        "source": "crates/squad-tui/src/help/bindings.rs:102",
+        "test": "slice-c:setup-picker",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-picker-(80, 24)",
+          "slice-c:setup-picker-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-j-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:126",
+      "test": "slice-c:setup-picker",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-j-setup",
+        "feature": "ModelPicker: j",
+        "source": "crates/squad-tui/src/help/bindings.rs:126",
+        "test": "slice-c:setup-picker",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-picker-(80, 24)",
+          "slice-c:setup-picker-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-k-setup",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:134",
+      "test": "slice-c:setup-picker",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-k-setup",
+        "feature": "ModelPicker: k",
+        "source": "crates/squad-tui/src/help/bindings.rs:134",
+        "test": "slice-c:setup-picker",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-picker-(80, 24)",
+          "slice-c:setup-picker-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-s-setup",
+      "status": "FAIL",
+      "reason": "slice-c:include-shaky-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:include-shaky-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:118",
+      "test": "slice-c:include-shaky",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-s-setup",
+        "feature": "ModelPicker: s",
+        "source": "crates/squad-tui/src/help/bindings.rs:118",
+        "test": "slice-c:include-shaky",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:include-shaky-(80, 24)",
+          "slice-c:include-shaky-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:include-shaky-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:include-shaky-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-modelpicker-u-setup",
+      "status": "FAIL",
+      "reason": "slice-c:use-ready-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:use-ready-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:110",
+      "test": "slice-c:use-ready",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-modelpicker-u-setup",
+        "feature": "ModelPicker: u",
+        "source": "crates/squad-tui/src/help/bindings.rs:110",
+        "test": "slice-c:use-ready",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:use-ready-(80, 24)",
+          "slice-c:use-ready-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:use-ready-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:use-ready-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-scanconsent-a-confirm",
+      "status": "FAIL",
+      "reason": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:509",
+      "test": "slice-c:setup-picker",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-scanconsent-a-confirm",
+        "feature": "ScanConsent: a",
+        "source": "crates/squad-tui/src/help/bindings.rs:509",
+        "test": "slice-c:setup-picker",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-picker-(80, 24)",
+          "slice-c:setup-picker-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-picker-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-picker-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-scanconsent-f-select",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:501",
+      "test": "slice-c:setup-scan-free",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-scanconsent-f-select",
+        "feature": "ScanConsent: f",
+        "source": "crates/squad-tui/src/help/bindings.rs:501",
+        "test": "slice-c:setup-scan-free",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-scan-free-(80, 24)",
+          "slice-c:setup-scan-free-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-binding-wizardkey-alt-o-setup",
+      "status": "FAIL",
+      "reason": "slice-c:open-key-page-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:open-key-page-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/bindings.rs:86",
+      "test": "slice-c:open-key-page",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-binding-wizardkey-alt-o-setup",
+        "feature": "WizardKey: Alt+o",
+        "source": "crates/squad-tui/src/help/bindings.rs:86",
+        "test": "slice-c:open-key-page",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:open-key-page-(80, 24)",
+          "slice-c:open-key-page-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:open-key-page-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:open-key-page-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-catalog-wait",
+      "status": "FAIL",
+      "reason": "slice-c:catalog-wait-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:catalog-wait-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/startup.rs:156",
+      "test": "slice-c:catalog-wait",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-help-catalog-wait",
+        "feature": "Help topic catalog-wait opens and returns to origin",
+        "source": "crates/squad-tui/src/help/content/startup.rs:156",
+        "test": "slice-c:catalog-wait",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:catalog-wait-(80, 24)",
+          "slice-c:catalog-wait-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:catalog-wait-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:catalog-wait-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-free-quota",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:331",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-help-free-quota",
+        "feature": "Help topic free-quota opens and returns to origin",
+        "source": "crates/squad-tui/src/help/content/room.rs:331",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-key-check",
+      "status": "FAIL",
+      "reason": "slice-c:setup-key-check-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-key-check-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/startup.rs:140",
+      "test": "slice-c:setup-key-check",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-help-key-check",
+        "feature": "Help topic key-check opens and returns to origin",
+        "source": "crates/squad-tui/src/help/content/startup.rs:140",
+        "test": "slice-c:setup-key-check",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-key-check-(80, 24)",
+          "slice-c:setup-key-check-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-key-check-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-key-check-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-help-model-scan",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/startup.rs:125",
+      "test": "slice-c:setup-scan-free",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-help-model-scan",
+        "feature": "Help topic model-scan opens and returns to origin",
+        "source": "crates/squad-tui/src/help/content/startup.rs:125",
+        "test": "slice-c:setup-scan-free",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-scan-free-(80, 24)",
+          "slice-c:setup-scan-free-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-c",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-c",
+        "feature": "c: Approve only the exact displayed paid quote, when available",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-ctrl-c",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-ctrl-c",
+        "feature": "Ctrl+C: Quit when idle; cancel active work first and keep the room open",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-enter",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-enter",
+        "feature": "Enter: When idle: exit now; wait and resume the saved session later",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-esc",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-esc",
+        "feature": "Esc: Close help; on the quota screen stay without quitting",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-f1",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-f1",
+        "feature": "F1: Open or close quota help",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-p",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-p",
+        "feature": "p: Review paid switching; requests a quote without approval",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-hint-freequota-q",
+      "status": "GAP",
+      "reason": "Tagged inventory declares a coverage gap; no registered supplied-artifact journey",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/help/content/room.rs:330",
+      "test": "GAP",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "No exemption or development relabel is justified; shipping eligibility remains fixed.",
+      "action": "Add an actual supplied-artifact journey for this tagged shipping feature; preserve its UI assertions.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-hint-freequota-q",
+        "feature": "q: Quit when idle; cancel active work first and keep the room open",
+        "source": "crates/squad-tui/src/help/content/room.rs:330",
+        "test": "GAP",
+        "status": "GAP",
+        "journeys": [],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-mode-alias-why-it-fails",
+      "status": "FAIL",
+      "reason": "slice-d:alias-120x36: Recovery did not settle: {\"action\": null, \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": true, \"completion_selected\": 0, \"cursor\": 1, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"room.ready\", \"input_length\": 1, \"menu_selected\": null, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": null, \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"composer\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 0}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/typeahead.rs:36",
+      "test": "slice-d:alias",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Terminal journey owner: in scripts/e2e/tui_slice_d.py alias, observe the entire draft in the composer before submitting. At 120x36 only one character remained with completion open. Inspect whether the harness delivery or editor dropped the text.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-mode-alias-why-it-fails",
+        "feature": "Negative Nancy alias",
+        "source": "crates/squad-tui/src/typeahead.rs:36",
+        "test": "slice-d:alias",
+        "status": "FAIL",
+        "journeys": [
+          "slice-d:alias-80x24",
+          "slice-d:alias-120x36"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-d:alias-120x36: Recovery did not settle: {\"action\": null, \"action_menu\": false, \"awaiting_ack\": false, \"completion_open\": true, \"completion_selected\": 0, \"cursor\": 1, \"error\": false, \"export_open\": false, \"focus_input\": true, \"help\": null, \"id\": \"room.ready\", \"input_length\": 1, \"menu_selected\": null, \"message_focus\": null, \"message_focused\": false, \"mode\": null, \"outcome\": null, \"palette_entry\": null, \"palette_filter_length\": null, \"palette_selected\": null, \"participant_selected\": 0, \"patch_running\": false, \"pending_human\": false, \"pending_pick\": false, \"quit\": false, \"reader_scroll\": 0, \"readiness_pending\": false, \"recovery_menu\": false, \"save_failed\": false, \"saving\": false, \"schema\": 1, \"search_current\": null, \"search_matches\": 0, \"selected\": 0, \"status_scroll\": 0, \"stop_confirmation\": false, \"surface\": \"composer\", \"theme_selected\": null, \"transcript_follow\": true, \"transcript_top\": 0}"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-paid-quote",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Terminal/core owner: after free resume completes, Ctrl+C dispatches cancellation and sees Invalid decide transition. Fix completed-plan cancellation and verify exit and terminal restoration.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-quota-paid-quote",
+        "feature": "Paid continuation quote and spending refusal",
+        "source": "crates/squad-tui/src/free_quota.rs:87",
+        "test": "slice-d:quota",
+        "status": "FAIL",
+        "journeys": [
+          "slice-d:quota-lifecycle-80x24",
+          "slice-d:quota-cap-refusal-80x24",
+          "slice-d:quota-lifecycle-120x36",
+          "slice-d:quota-cap-refusal-120x36"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-pause",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Terminal/core owner: after free resume completes, Ctrl+C dispatches cancellation and sees Invalid decide transition. Fix completed-plan cancellation and verify exit and terminal restoration.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-quota-pause",
+        "feature": "Daily free quota: local reset and preselected wait",
+        "source": "crates/squad-tui/src/free_quota.rs:87",
+        "test": "slice-d:quota-lifecycle",
+        "status": "FAIL",
+        "journeys": [
+          "slice-d:quota-lifecycle-80x24",
+          "slice-d:quota-lifecycle-120x36"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-quit",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Terminal/core owner: after free resume completes, Ctrl+C dispatches cancellation and sees Invalid decide transition. Fix completed-plan cancellation and verify exit and terminal restoration.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-quota-quit",
+        "feature": "Quit a quota-paused session while keeping saved work",
+        "source": "crates/squad-tui/src/free_quota.rs:87",
+        "test": "slice-d:quota-lifecycle",
+        "status": "FAIL",
+        "journeys": [
+          "slice-d:quota-lifecycle-80x24",
+          "slice-d:quota-lifecycle-120x36"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-quota-wait-resume",
+      "status": "FAIL",
+      "reason": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-tui/src/free_quota.rs:87",
+      "test": "slice-d:quota-lifecycle",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Terminal/core owner: after free resume completes, Ctrl+C dispatches cancellation and sees Invalid decide transition. Fix completed-plan cancellation and verify exit and terminal restoration.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-quota-wait-resume",
+        "feature": "Keep accepted work and resume after reset",
+        "source": "crates/squad-tui/src/free_quota.rs:87",
+        "test": "slice-d:quota-lifecycle",
+        "status": "FAIL",
+        "journeys": [
+          "slice-d:quota-lifecycle-80x24",
+          "slice-d:quota-lifecycle-120x36"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-d:quota-lifecycle-80x24: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-80x24/stty-after'\nslice-d:quota-lifecycle-120x36: [Errno 2] No such file or directory: '/private/var/tmp/squad-journal-acceptance-7a0b21964-resumed/tui/slice-d-quota-lifecycle-120x36/stty-after'"
+      }
+    },
+    {
+      "owner": "terminal-app owner",
+      "suite": "tui",
+      "id": "tui-state-setup-scan",
+      "status": "FAIL",
+      "reason": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": "crates/squad-cli/src/wizard.rs:1155",
+      "test": "slice-c:setup-scan-free",
+      "row_policy_record": {
+        "owner": "tui",
+        "execution": "shipping"
+      },
+      "row_policy_action": "Keep shipping execution.",
+      "action": "Verifier: 2d6617bf1 checks the visible key mask and absent length field. All 14 targeted replays passed on this archive. A full run on that source is separate.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "id": "tui-state-setup-scan",
+        "feature": "Setup structural step setup.scan",
+        "source": "crates/squad-cli/src/wizard.rs:1155",
+        "test": "slice-c:setup-scan-free",
+        "status": "FAIL",
+        "journeys": [
+          "slice-c:setup-scan-free-(80, 24)",
+          "slice-c:setup-scan-free-(120, 36)"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        },
+        "detail": "slice-c:setup-scan-free-(80, 24): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}\nslice-c:setup-scan-free-(120, 36): Structural state expectation missed; last={\"checked\": [], \"help\": null, \"help_open\": false, \"id\": \"setup.key\", \"problem\": false, \"schema\": 1, \"selected\": 0, \"surface\": \"setup\"}"
+      }
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-material-directory-swap",
+      "status": "NOT_RUN",
+      "reason": "runtime development request outside tagged owner policy",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "NOT_APPROVED",
+          "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+          "proposed_hooks": [
+            "SQUAD_E2E_RACE_BARRIER"
+          ],
+          "reason": "Deterministically pause between path-policy validation and descriptor traversal to test a swapped directory; shipping build has no barrier.",
+          "proposed_shipping_counterpart": "mcp-path-rules",
+          "required_shipping_journey": "Run paths_case on stdio and HTTP with a symlink to an outside sentinel: INVALID_REFERENCE, no outside content and no provider completion; also accept a normal allowed file. Pin a passing qualified candidate observation first.",
+          "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "status": "NOT_RUN",
+        "detail": "runtime development request outside tagged owner policy",
+        "seconds": 0.061,
+        "claimedTransports": [
+          "stdio",
+          "http"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-output-presence-error-code",
+      "status": "GAP",
+      "reason": "None/errorCode omission is observed on both transports; Some(MODEL_UNAVAILABLE) cannot be emitted by current MCP startup. No non-platform waiver; product exposure/contract owner decision required.",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "GAP",
+          "reason": "None omission is reachable on MCP; Some(MODEL_UNAVAILABLE) requires unavailable seats, while MCP disables startup probes and refuses missing-model startup. No platform exemption.",
+          "required_product_change": "Expose a supported unavailable-seat presence with non-null errorCode through MCP roster/result without hidden probes; or have its owner explicitly revise the inventory to the reachable omission/refusal contract. Current broad Option field row stays GAP; omission alone does not prove Some serialization."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "status": "GAP",
+        "legacy_inventory_projection": {
+          "status": "NOT_APPLICABLE",
+          "detail": "NOT APPLICABLE \u2014 non-null unavailable-seat presence is unsupported over MCP; startup probes are disabled and missing models are refused before seat creation. Omission proved by startup_no_probes_case on both transports."
+        },
+        "shipping_observations": {
+          "stdio": {
+            "status": "PASS",
+            "seconds": 0.764,
+            "claimedTransports": [
+              "stdio"
+            ]
+          },
+          "http": {
+            "status": "PASS",
+            "seconds": 0.797,
+            "claimedTransports": [
+              "http"
+            ]
+          }
+        },
+        "detail": "None/errorCode omission is observed on both transports; Some(MODEL_UNAVAILABLE) cannot be emitted by current MCP startup. No non-platform waiver; product exposure/contract owner decision required.",
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    },
+    {
+      "owner": "tool-server/data owner",
+      "suite": "mcp-data",
+      "id": "mcp-output-task-error",
+      "status": "NOT_RUN",
+      "reason": "runtime development request outside tagged owner policy",
+      "execution": {
+        "role": "shipping",
+        "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+        "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+        "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+        "development_commit": null
+      },
+      "source": null,
+      "test": null,
+      "row_policy_record": {
+        "owner": "mcp-data",
+        "execution": "shipping",
+        "approval_gap": {
+          "status": "NOT_APPROVED",
+          "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+          "proposed_hooks": [
+            "SQUAD_E2E_TASK_PENDING",
+            "SQUAD_E2E_CLOCK_FILE",
+            "macOS monotonic clock interposition"
+          ],
+          "reason": "Hold a task pending and advance monotonic time to the unchanged 1800000ms SDK TTL; shipping builds lack the pending hook.",
+          "proposed_shipping_counterpart": "none approved: task status/completion/cancel does not observe error",
+          "required_shipping_journey": "Use a supported admitted multi-round review with ordinary delayed loopback responses and enough work to remain pending for real 1800000ms; each response must stay within the provider timeout. A single hung request or existing ten-second catalog hold is insufficient. Check working before TTL and failed plus nonempty SDK error after it on both transports, without time acceleration, pending hooks or changed TTL. No such workload has passed yet; if production bounds prevent it, the owner must define a reachable error-field contract instead.",
+          "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+        }
+      },
+      "row_policy_action": "Owner-reviewed execution/hooks/reason/shipping_counterpart record only after actual shipping counterpart proof; do not infer eligibility from this result.",
+      "action": "Owner must supply the shipping journey/counterpart described by this existing gap record before any approval. No not-applicable waiver.",
+      "contains_unstarted_journeys": false,
+      "observation": {
+        "status": "NOT_RUN",
+        "detail": "runtime development request outside tagged owner policy",
+        "seconds": 0.06,
+        "claimedTransports": [
+          "stdio",
+          "http"
+        ],
+        "execution": {
+          "role": "shipping",
+          "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-fduj59um/home/.local/bin/squad",
+          "sha256": "34cd8db1bd64a432dfc5cbb20495b6fdf743f89afd5edb65568fd990317f1998",
+          "source_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "shipping_commit": "7a0b219647190b9873834dc9f4af2769fc5610fd",
+          "development_commit": null
+        }
+      }
+    }
+  ],
+  "inventory_failures": {
+    "mcp-data": {
+      "duplicate_ids": [
+        "data-migration-01",
+        "data-migration-02",
+        "data-migration-03",
+        "data-migration-04",
+        "data-migration-05",
+        "data-migration-06",
+        "data-migration-07",
+        "data-migration-08",
+        "data-migration-09",
+        "data-migration-10",
+        "data-migration-11",
+        "data-migration-12",
+        "data-migration-13",
+        "data-migration-14",
+        "data-migration-15",
+        "data-migration-16",
+        "data-migration-17",
+        "data-migration-18",
+        "data-migration-19",
+        "data-older-binary-newer-schema",
+        "data-session-rename",
+        "data-session-delete",
+        "data-session-delete-directory-refusal",
+        "data-session-delete-database-refusal",
+        "data-session-delete-hardlink-refusal",
+        "data-session-delete-receipt-exclusive",
+        "data-session-delete-confirmation-clean"
+      ]
+    }
+  }
+}
