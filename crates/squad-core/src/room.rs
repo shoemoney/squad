@@ -598,6 +598,29 @@ impl RoomHandle {
         )
         .await
     }
+    /// Re-enable only the selected failed 401 reply after the host validated a different key.
+    /// This sends no work. A later explicit Retry still goes through ordinary admission.
+    pub fn authorize_key_change(
+        &self,
+        work: WorkId,
+        previous: &config::OpenRouterApiKey,
+    ) -> Result<(), RoomError> {
+        let previous = previous.clone();
+        let current = self.ping_config.openrouter_api_key.clone();
+        let id = EventId::new();
+        self.store()?.commit(
+            id,
+            "credential-repair".into(),
+            work.to_string(),
+            move |tx, group| {
+                crate::router::retry::authorize_key_change(
+                    tx, group, id, work, &previous, &current,
+                )?;
+                Ok(group.accepted(id))
+            },
+        )?;
+        Ok(())
+    }
     pub async fn submit(&self, request: Request) -> RequestResult {
         self.submit_scheduled(request, true).await
     }
