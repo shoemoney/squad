@@ -1,0 +1,117 @@
+The user wants exactly one complete JSON object, no prose or fences. It should be an object with property "items" containing an array of objects matching BassAckwardsPrdDoneItem: localId string, test string (≤30 words), verifiedBy string (≤15 words), unique localId. Need 3 to 8 acceptance tests of finished state, cover all explicitly requested capabilities, not only unresolved review items. Include original request baseline? Actually "Specify the complete original request using current patched plan as baseline. Integrate surviving findings as requirements, risks or open questions" but output schema only allows items with localId/test/verifiedBy. We must follow schema exactly. So output only items. Need 3-8 tests. Cover capabilities: add, edit, complete/incomplete, search, export backup, restore backup, offline first, storage, recovery, quota, cross-tab, fallback, rendering safety maybe. Acceptance tests should be observable finished state, concise ≤30 words each. verifiedBy ≤15 words. Unique localId.
+
+Need be careful: test at most 30 words. Count words. Let's draft 8 tests maybe. But covering all capabilities may be tough in 8 tests each ≤30 words. We can combine. Must be observable acceptance tests. Each test unique localId.
+
+Potential tests:
+
+localId "AT1": "Offline: add task with title and tags appears in task list and is searchable immediately without network." Words: Offline(1) add2 task3 with4 title5 and6 tags7 appears8 in9 task10 list11 and12 is13 searchable14 immediately15 without16 network17. 17 words. verifiedBy "UI list and search results" = 5 words.
+
+AT2: "Edit task title changes displayed title and updatedAt; reload retains the edited title." Count: Edit1 task2 title3 changes4 displayed5 title6 and7 updatedAt;8 reload9 retains10 the11 edited12 title13. 13. verifiedBy "Reloaded UI shows edited title" 6.
+
+AT3: "Toggle complete to done persists status and updatedAt after page reload." Count: Toggle1 complete2 to3 done4 persists5 status6 and7 updatedAt8 after9 page10 reload11. 11. verifiedBy "Reloaded task status remains done" 6.
+
+AT4: "Search by title or tag filters visible tasks; no results shows empty state." Count: Search1 by2 title3 or4 tag5 filters6 visible7 tasks;8 no9 results10 shows11 empty12 state13. verifiedBy "Search input and empty-state message" 5.
+
+AT5: "Export downloads plaintext JSON with top-level version 1 and tasks array; banner warns plaintext risk." Count: Export1 downloads2 plaintext3 JSON4 with5 top-level6 version7 18 and9 tasks10 array;11 banner12 warns13 plaintext14 risk15. 15 words. verifiedBy "Downloaded file and export warning banner" 6.
+
+AT6: "Restore valid backup replaces live data after preview diff and confirm; previous data kept as backup." Count: Restore1 valid2 backup3 replaces4 live5 data6 after7 preview8 diff9 and10 confirm;11 previous12 data13 kept14 as15 backup16. verifiedBy "Preview diff, confirm action, backup retained" 6.
+
+AT7: "Restore with duplicate ids is rejected and live data remains unchanged." Count: Restore1 with2 duplicate3 ids4 is5 rejected6 and7 live8 data9 remains10 unchanged11. verifiedBy "Error message and unchanged task list" 6.
+
+AT8: "Startup with corrupt live doc loads newest valid backup, archives corrupt copy, shows recovery notice." Count: Startup1 with2 corrupt3 live4 doc5 loads6 newest7 valid8 backup,9 archives10 corrupt11 copy,12 shows13 recovery14 notice15. verifiedBy "Recovery notice and restored task list" 6.
+
+This covers core capabilities but maybe not quota/cross-tab/fallback. User said cover all explicitly requested capabilities, not only unresolved review items. Explicitly requested capabilities in original: offline, add/edit/complete/search, export backup restore. Failure recovery, implementation plan but acceptance tests only. Current patched plan includes more capabilities: quota handling, cross-tab coordination, fallback storage, rendering safety. We have 8 tests max. Could add tests for quota and cross-tab but we already have 8. We can choose 8 covering more. Need "all explicitly requested capabilities" maybe means all capabilities requested in PRD. The original request: work offline, add edit complete search tasks, export backup restore. Include concrete acceptance tests, failure recovery, implementation plan. The output schema only acceptance tests. We should cover add/edit/complete/search/export/restore/offline/failure recovery. My 8 cover offline, add, edit, complete, search, export, restore valid, restore duplicate reject, corrupt live recovery. Missing: missing valid copy starts empty (startup recovery), .tmp crash recovery, backup cap, quota, cross-tab, fallback banner. But max 8. Could combine some. Since acceptance tests of finished state, maybe cover core capabilities; but phrase "Cover all explicitly requested capabilities" is strong. We have 8 slots; maybe design 8 tests each covering multiple capabilities? Tests should be observable and atomic ideally, but can be combined. We need include failing recovery etc. Let's try to cover all with 8:
+
+1 Offline add appears and searchable (offline + add + search)
+2 Edit updates title/updatedAt persists reload (edit)
+3 Toggle complete persists across reload (complete)
+4 Export downloads valid JSON version with plaintext warning (export)
+5 Restore valid backup after preview confirms replaces data and keeps previous as backup (restore)
+6 Restore invalid/duplicate ids rejected; live untouched (restore validation + duplicate id)
+7 Startup corrupt/missing live recovers from newest valid backup or starts empty with notice (failure recovery)
+8 Writes respect backup cap 7 + .good; quota exceeded shows specific error without corruption; fallback banner if IndexedDB blocked. That's too many capabilities and maybe >30 words if combined. Count attempt: "Backup cap holds seven generations plus .good; quota error is specific and non-corrupting; blocked IndexedDB shows fallback banner and add/export still work." Count: Backup1 cap2 holds3 seven4 generations5 plus6 .good;7 quota8 error9 is10 specific11 and12 non-corrupting;13 blocked14 IndexedDB15 shows16 fallback17 banner18 and19 add/export20 still21 work22. 22 words. verifiedBy "Backup count, quota notification, fallback banner" 5. This combines backup cap, quota, fallback. Good.
+
+Cross-tab concurrent edits not covered. Could swap one. But original one person one device, cross-tab still in plan. Explicitly requested capabilities? Current plan includes cross-tab coordination. We have 8 tests; could include cross-tab instead of offline? Offline is key. Hmm.
+
+Maybe 8 tests:
+AT1 offline add/search
+AT2 edit persists
+AT3 toggle persists
+AT4 export valid JSON + warning
+AT5 restore valid backup preview/confirm/replace
+AT6 restore duplicate ids rejected live untouched
+AT7 startup corrupt/missing recovery from backup or empty notice
+AT8 backup cap + quota specific error + fallback banner (covered)
+
+Cross-tab not tested. But acceptance tests list in source included cross-tab as test 13. However user asks 3-8. We cannot cover every single plan capability in 8 short tests. But "Cover all explicitly requested capabilities" maybe the original request capabilities (offline, add/edit/complete/search, export/restore) not every plan risk. Failure recovery included via AT7. Good.
+
+Need ensure test ≤30 words. verifiedBy ≤15 words. unique localId. No prose, no fences. JSON object exactly. Should not include markdown fences. Must be valid JSON. Use ASCII? Fine.
+
+Need maybe include "completed"? no.
+
+Let's word counts carefully.
+
+AT1 test: "Offline: add task with title and tags appears in list and matches search." Count: Offline:1 add2 task3 with4 title5 and6 tags7 appears8 in9 list10 and11 matches12 search13. Good. verifiedBy: "Task list and search results" = 5? Task1 list2 and3 search4 results5. Good.
+
+AT2: "Edit task title updates displayed title and updatedAt; after reload the edited title remains." Count: Edit1 task2 title3 updates4 displayed5 title6 and7 updatedAt;8 after9 reload10 the11 edited12 title13 remains14. verifiedBy: "Reloaded UI shows edited title" 5? Reloaded1 UI2 shows3 edited4 title5. Good.
+
+AT3: "Toggle task to done persists status and updatedAt across page reload." Count: Toggle1 task2 to3 done4 persists5 status6 and7 updatedAt8 across9 page10 reload11. verifiedBy: "Reloaded task status remains done" 5.
+
+AT4: "Search filters tasks by title text or tags; zero matches shows empty state." Count: Search1 filters2 tasks3 by4 title5 text6 or7 tags;8 zero9 matches10 shows11 empty12 state13. verifiedBy: "Search input filters and empty state" 6? Search1 input2 filters3 and4 empty5 state6. Good.
+
+AT5: "Export downloads plaintext JSON with top-level version 1 and tasks array; banner warns plaintext risk." Count earlier 15. Let's recount: Export1 downloads2 plaintext3 JSON4 with5 top-level6 version7 18 and9 tasks10 array;11 banner12 warns13 plaintext14 risk15. Good. verifiedBy: "Downloaded JSON file and export banner" 5? Downloaded1 JSON2 file3 and4 export5 banner6. Actually 6. ≤15.
+
+AT6: "Restore valid backup replaces live data after preview diff and confirmation; prior data is backed up." Count: Restore1 valid2 backup3 replaces4 live5 data6 after7 preview8 diff9 and10 confirmation;11 prior12 data13 is14 backed15 up16. Good. verifiedBy: "Preview diff, confirmation, retained prior backup" 5? Preview1 diff,2 confirmation,3 retained4 prior5 backup6. 6.
+
+AT7: "Restore with duplicate ids is rejected with specific error; live data remains unchanged." Count: Restore1 with2 duplicate3 ids4 is5 rejected6 with7 specific8 error;9 live10 data11 remains12 unchanged13. verifiedBy: "Specific error and unchanged task list" 5? Specific1 error2 and3 unchanged4 task5 list6. 6.
+
+AT8: "Startup with corrupt or missing live doc recovers newest valid backup or starts empty with recovery notice." Count: Startup1 with2 corrupt3 or4 missing5 live6 doc7 recovers8 newest9 valid10 backup11 or12 starts13 empty14 with15 recovery16 notice17. Good. verifiedBy: "Recovery notice and restored or empty list" 6? Recovery1 notice2 and3 restored4 or5 empty6 list7. 7.
+
+AT9 would cover backup cap/quota/fallback but max 8; we already have 8. But maybe need include backup cap/quota/fallback because current plan explicitly. We have only 8 items and used for core. Could modify AT8 to include backup cap and quota? But then startup recovery missing. Source acceptance tests included both. Since max 8, we need prioritize. Maybe create 8 tests that cover more by combining startup recovery and backup cap/quota? Hmm.
+
+Let's consider "all explicitly requested capabilities" in current patched plan: In Scope in v1: add, edit, mark complete/incomplete, search, export backup, restore backup. Also offline. Failure recovery is explicitly requested in original. Implementation plan not a capability. The plan includes storage and write protocol, quota, cross-tab, fallback, rendering safety, but those are mechanisms. The user says "Cover all explicitly requested capabilities, not only unresolved review items." That likely means include acceptance tests for export/restore even if review items unresolved. Not necessarily every surviving risk. So 8 above okay.
+
+Could include one test for cross-tab concurrent edits instead of AT4? Search is explicitly requested, so keep. Could include cross-tab in AT1? no.
+
+Maybe better to align with source acceptance tests list 1-14 but choose 8 most representative:
+1 Add task appears in list and search.
+2 Edit task updates title and updatedAt.
+3 Toggle complete/incomplete persists across reload.
+4 Search filters by title and tags.
+5 Export downloads valid JSON with version.
+6 Restore valid backup replaces live data and shows preview.
+7 Restore with duplicate ids rejected; live untouched.
+8 Corrupt live doc loads newest valid backup and shows notice.
+This misses offline, no valid copy starts empty, .tmp crash, backup cap, quota, cross-tab, fallback. But core. The phrase "offline" is important. My AT1 includes offline. Good.
+
+Need maybe test "startup no valid copy starts empty" because failure recovery explicit. We have AT8 corrupt/missing recovers newest valid or starts empty. Covers both.
+
+Now JSON object. Need no code fences. Exactly one complete JSON object. Should I include top-level only items. Yes.
+
+Ensure valid JSON, no trailing commas. localId values unique. Maybe use "AT-1" etc. localId string. Good.
+
+Let's produce compact JSON. No prose. Need final channel only. Must not include markdown fences. Just JSON.
+
+Potential issue: The user says "Specify the complete original request using the current patched plan as the baseline. Integrate surviving findings as requirements, risks or open questions" but schema doesn't have fields for that. We must follow schema exactly. The schema only has items. So fine.
+
+Need maybe "test" at most 30 words. All good. "verifiedBy" at most 15 words. Good.
+
+Let's consider if hyphen in localId okay. Yes string.
+
+Final JSON:
+{
+  "items": [
+    {"localId":"AT-1","test":"Offline: add task with title and tags appears in list and matches search.","verifiedBy":"Task list and search results"},
+...
+  ]
+}
+
+Need word count for verifiedBy "Downloaded JSON file and export banner" = 6? Count Downloaded1 JSON2 file3 and4 export5 banner6. fine.
+
+AT8 verifiedBy "Recovery notice and restored or empty list" count Recovery1 notice2 and3 restored4 or5 empty6 list7. fine.
+
+All tests under 30. Good.
+
+Should we include period at end? fine.
+
+Need exact JSON no fences. final only. Done.

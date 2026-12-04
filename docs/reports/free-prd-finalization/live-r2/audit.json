@@ -1,6 +1,6 @@
 {
-  "forwardedFreeCompletions": 60,
-  "durableAttempts": 59,
+  "forwardedFreeCompletions": 72,
+  "durableAttempts": 71,
   "spentMicros": 0,
   "states": [
     {
@@ -17,6 +17,11 @@
       "contest_id": "01a24034-2ebf-75e3-9428-5cfbc8dff010",
       "kind": "negative_nancy",
       "state_json": "{\"contestId\":\"01a24034-2ebf-75e3-9428-5cfbc8dff010\",\"stateVersion\":17,\"state\":\"COMPLETE\",\"stepId\":null,\"round\":7,\"artifactEventIds\":[\"01a24034-2ec4-750f-b9a6-6de607ba74be\",\"01a24034-2ec4-750f-b9a6-6de85d0d7091\",\"01a24034-2ec4-750f-b9a6-6de4c688a1b0\",\"01a24035-7177-7270-9f54-bd8dcd77d28c\",\"01a24035-7177-7270-9f54-bd8bb34b4b2a\",\"01a24035-7177-7270-9f54-bd8936c0e78a\",\"01a24036-d742-70a6-adac-8c322667b863\",\"01a24036-d742-70a6-adac-8c3617946926\",\"01a24036-d742-70a6-adac-8c34f128b6f0\",\"01a24038-8020-7121-8970-6428a7026f11\",\"01a24039-f131-710f-ad5d-9bb05d3cbfae\",\"01a24039-f131-710f-ad5d-9bac8cf69ddc\",\"01a24039-f131-710f-ad5d-9bae95a3e2b6\",\"01a2403b-6f05-7123-b811-34e99e4798ab\",\"01a2403b-6f05-7123-b811-34e757d06b2e\",\"01a2403b-6f05-7123-b811-34e55f5fde84\",\"01a2403c-dab3-7197-933d-71f6178fbbab\",\"01a2403c-dab3-7197-933d-71f2d0fc1574\",\"01a2403c-dab3-7197-933d-71f45572db8b\",\"01a2403e-a90b-7324-b417-1e093bf65779\"],\"terminalReason\":\"34 failure reasons remain. Review the findings before using the revised plan.\",\"finished\":{\"savedResultPath\":\"/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/docs/reports/free-prd-finalization/live-r2/state/home/.local/share/squad/sessions/01a24029-e125-7516-9328-beadb34d4ae8/results/01a24034-2eb1-7660-8bef-2c2876f84def-nancy.md\",\"revisedPlan\":\"# Local-First Task Tracker (v1) \u2014 Revised Against Negative-Nancy Reasons\\n\\n## Scope\\nOne person, one device, fully offline. No account, no server, no sync.\\n\\n**In v1:** add, edit, mark complete/incomplete, search, export backup, restore backup.\\n\\n**Out of v1:** reminders, recurring tasks, projects, attachments, multi-device sync, themes, dark mode, backup encryption, persistent undo log, clock synchronization.\\n\\n## Data model\\nOne JSON document per storage key. Top-level shape: `{ version: 1, tasks: [ ... ], updatedAt: ISO-8601 }`.\\n\\nEvery task item must satisfy: `id` string, `title` non-empty string, `description` string, `status` \u2208 {todo, done}, `dueAt` ISO-8601 or null, `tags` string array, `createdAt`/`updatedAt` ISO-8601.\\n\\n**Strict schema:** `additionalProperties: false` is NOT enforced in v1 (see R36 disposition); required fields, types, enums, and timestamps are enforced. Timestamps must match the ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` (see R19 disposition for the gap).\\n\\n## Storage and write protocol\\nOne IndexedDB database with object stores `docs` (key `db` = live document) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.\\n\\n**Normal write (add/edit/complete):**\\n1. Open one `readwrite` transaction on `docs` and `backups`.\\n2. Read current live `db`; reject if another tab has a newer `updatedAt` (cross-tab guard).\\n3. Compute new document with `updatedAt` set to current time; validate strictly before writing.\\n4. Write new document to `docs.db.tmp`.\\n5. Copy previous live `db` to `backups.backup.<timestamp>`.\\n6. Prune backups beyond the 7-generation cap inside the same transaction (delete oldest `backup.*` keys first).\\n7. Commit transaction.\\n8. Open a second `readwrite` transaction: `put` `db.tmp` over live key `db`; delete `db.tmp`; also update `docs.good` to the new document if valid and newer.\\n9. Commit.\\n\\n**Crash recovery on startup (runs before UI is usable):**\\n- If `docs.db.tmp` exists: if it passes full validation and is newer than live `db`, promote it to `db` and delete `tmp`; otherwise delete `tmp`.\\n- If live `db` is missing/truncated/invalid: archive it to `backups.corrupt.<timestamp>`; iterate `backup.*` keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to `corrupt.*` and continue.\\n- Also consider `docs.good` if no backup is valid.\\n- If no valid copy exists: start empty and show a recovery notice.\\n- After recovery, enforce the 7-backup cap: delete oldest backups beyond cap.\\n\\n## Read protocol\\n1. Read live document.\\n2. Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids).\\n3. Invalid or missing \u2192 recovery chain above.\\n4. Nothing valid \u2192 start empty, show notice.\\n\\n## Core operations\\n- Add: reject duplicate `id` against existing live tasks; reject invalid fields.\\n- Edit: reject unknown `id`; reject duplicate `id` if changing id; update `updatedAt` only.\\n- Complete/incomplete: toggle `status`; update `updatedAt` only.\\n- Search: filter tasks by title/description/tags; client-side only.\\n- All writes update `updatedAt` only; `createdAt` is immutable.\\n\\n## Export backup and restore\\n**Export:** download plaintext JSON with `version`. Warning banner: \u201cBackup is plaintext; anyone with file access can read it. Store exported files outside the browser.\u201d\\n\\n**Restore:**\\n1. User picks JSON file; app parses and validates in memory (strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules).\\n2. Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current).\\n3. Confirmation: user clicks \u201cConfirm restore\u201d; optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer \u201cConfirm anyway.\u201d\\n4. On confirm: open transaction that writes imported document to `docs.db.tmp`, copies current live to `backups.backup.<timestamp>`, prunes to cap; commit. Second transaction swaps `db.tmp` over live `db`, deletes temp, updates `.good`; commit.\\n5. On cancel or validation failure: current data untouched; specific error shown.\\n6. \u201cUndo restore\u201d available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24).\\n\\n## Storage capability and fallback\\nStartup probes IndexedDB. If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner: \u201cOffline fallback storage active; export your data regularly.\u201d Export remains functional so users can save JSON outside the origin.\\n\\n## Quota handling\\nEvery write path wraps IndexedDB calls in try/catch. On `QuotaExceededError`, the app prunes oldest backups beyond the cap inside the transaction, retries once, and on continued failure shows a specific notification: \u201cStorage quota exceeded; export or delete backups.\u201d The write is refused rather than silently corrupted.\\n\\n## Cross-tab coordination\\nEach write transaction reads the live `updatedAt` and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user. Native IndexedDB transaction isolation plus the version guard prevents silent overwrites.\\n\\n## Rendering safety\\nAll user-controlled task text is rendered via `textContent` or an HTML-escape helper. No `innerHTML` with task content.\\n\\n## Acceptance tests\\n1. Add task appears in list and search.\\n2. Edit task updates title and `updatedAt`.\\n3. Toggle complete/incomplete persists across reload.\\n4. Search filters by title and tags.\\n5. Export downloads valid JSON with `version`.\\n6. Restore valid backup replaces live data and shows preview.\\n7. Restore with duplicate ids is rejected; live untouched.\\n8. Corrupt live doc on startup loads newest valid backup and shows notice.\\n9. Startup with no valid copy starts empty and shows recovery notice.\\n10. Write crash leaves `.tmp`; next start promotes valid temp or deletes it; live consistent.\\n11. Backup count never exceeds 7 plus `.good` after repeated writes.\\n12. Quota exceeded shows specific error and does not corrupt data.\\n13. Cross-tab concurrent edits: second commit aborts and prompts/reloads.\\n14. Private browsing/IndexedDB blocked: fallback banner appears; add/export still work via localStorage.\\n\\n## Failure recovery summary\\n- `.tmp` orphan \u2192 startup promotes valid newer temp or deletes it.\\n- Corrupt live \u2192 archived to `.corrupt.<ts>`; fallback chain through older backups then `.good` then empty.\\n- Invalid backup \u2192 archived and skipped; never loaded unvalidated.\\n- Backup retention \u2192 hard cap 7 + `.good`, pruned inside write transaction.\\n- Restore \u2192 validated in memory, preview, confirmation, atomic two-phase swap, previous live preserved as backup.\\n- Quota exhaustion \u2192 catch, prune, retry, specific user notification.\\n- IndexedDB unavailable \u2192 localStorage fallback + banner + export.\\n\\n## Implementation plan (one week)\\nDay 1: strict schema validator, ISO-8601 profile check, duplicate-id rejection.\\nDay 2: IndexedDB two-phase write protocol, startup `.tmp` recovery, backup cap + pruning inside transaction.\\nDay 3: UI shell, add/edit/complete, escape-all rendering, localStorage fallback probe and banner.\\nDay 4: search, empty state, recovery notice, corrupt-live archival.\\nDay 5: export/import with preview, count-typed and \u201cconfirm anyway\u201d restore, undo-restore session state.\\nDay 6: quota handling, cross-tab version guard, acceptance tests 1\u201310.\\nDay 7: acceptance tests 11\u201314, bug fixes, final review.\",\"survivingReasons\":[{\"reasonId\":\"R23\",\"title\":\"Concurrent tabs overwrite each other\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Two tabs can read the same live document, then both commit separate two-phase swaps; the later commit silently overwrites the earlier tab's edits.\"},{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"IndexedDB has no compare-and-swap; two tabs can read the same updatedAt and both commit, so the later write silently overwrites the earlier one.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Version guard in first txn but live write in second; Tab A commits v2, Tab B overwrites with stale v2'\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R31\",\"title\":\"Backup pruning not atomic with writes\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Write protocol creates backup each write; 7-backup pruning runs outside transaction, crash leaves inconsistent count\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Pruning step runs inside transaction; if transaction aborts before commit, oldest backups beyond 7 cap are not deleted, causing unlimited backup growth.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"First transaction prunes backups then commits; if second transaction crashes, pruned backups gone but live doc unchanged.\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R10\",\"title\":\"Browser data wipe causes total data loss\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":1,\"evidence\":\"The whole task document lives in one browser Origin; clearing site data or resetting the browser destroys it, and optional manual export may not exist.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R11\",\"title\":\"Two-Phase Write Not Atomic\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Crash after first transaction leaves .tmp file unpromoted, so live doc stays unchanged and may be corrupted on next start.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Crash after first commit, before second swap; .tmp present, .good unchanged, live db stale\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart\"}],\"memberCount\":1,\"alreadyRaised\":2,\"status\":\"survived\"},{\"reasonId\":\"R30\",\"title\":\"IndexedDB disabled in private mode\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Running the app in private browsing mode disables IndexedDB entirely, preventing any write or backup and causing complete data loss.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Private browsing blocks IndexedDB; fallback uses localStorage lacking transactional safety and version guard, risking data loss.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R38\",\"title\":\"Backup Pruning Concurrency\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Two concurrent writes each prune to 7; combined backups exceed 7 cap\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Crash after live swap commit loses previous live backup and disables undo, causing permanent inconsistency.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R39\",\"title\":\"Fallback Lacks Transactions\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"LocalStorage fallback has no transaction support, breaking two-phase write steps\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R50\",\"title\":\"Backup Retention Not Atomic\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R51\",\"title\":\"Private Browsing IndexedDB Block\",\"severity\":\"critical\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"IndexedDB disabled in private mode; fallback not detected, causing write failures\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R37\",\"title\":\"Cross-Tab Guard Race\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Read updatedAt before other tab's commit; newer version may be missed, causing silent overwrite\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Two tabs may read same outdated updatedAt and both commit, causing silent overwrite of one tab's data.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Snapshot isolation lets two tabs read same version, both pass guard, both write; second commit silently overwrites first.\"}],\"memberCount\":2,\"alreadyRaised\":2,\"status\":\"new_after_revision\"},{\"reasonId\":\"R41\",\"title\":\"localStorage fallback has no crash recovery\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"The localStorage fallback writes JSON text directly; a crash or tab close mid-write truncates the only copy, with no .tmp, backup, or recovery path for it.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Fallback claims same shape but omits backup pruning, crash recovery, cross-tab coordination, and quota handling entirely.\"}],\"memberCount\":2,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R14\",\"title\":\"Corrupt Backup Loaded Without Validation\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"If live doc missing, code archives it and loads newest .bak without re\u2011validating its schema, risking corrupted data.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Startup may load invalid backup if no other valid copy exists, leading to corrupted live data\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R24\",\"title\":\"Undo restore expires on next write\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Any add, edit, or complete after restore clears the undo window immediately, so an accidental restore cannot be undone once the user keeps working.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R26\",\"title\":\"Write transaction not atomic\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Crash after first transaction commit but before second transaction writes temp file, leaving .tmp unsynced and risking loss of new writes.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Crash after .tmp write but before commit leaves .tmp orphan and live data inconsistent.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R29\",\"title\":\"Corrupt backup loaded without check\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":3,\"evidence\":\"On startup, if live doc missing, code loads newest .bak file without verifying its integrity, possibly using corrupted data.\"},{\"member\":\"nano\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Backup files may appear valid per schema but contain corrupted JSON; validation skips deeper integrity checks, allowing bad data to become live.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R40\",\"title\":\"Restore Inconsistency After Crash\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Crash after swap commit but before UI refresh; .good not updated, live db new, .good old\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R45\",\"title\":\"localStorage fallback lacks atomic writes\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"No transaction support; two-phase protocol impossible; crash during write corrupts data silently\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R47\",\"title\":\"Quota retry inside transaction impossible\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"IndexedDB aborts transaction on QuotaExceededError; cannot prune and retry in same txn\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"QuotaExceededError aborts transaction; pruning rolled back; retry starts new transaction with same quota pressure.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R49\",\"title\":\"Restore Preview Diff Stale On Concurrent Write\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Preview computes diff against live data at confirm time; if another tab writes between preview and confirm, diff is stale.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R52\",\"title\":\"Quota Exceeded Not Handled Gracefully\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"QuotaExceededError not handled beyond one retry, leaving write failed with generic notification\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R53\",\"title\":\"Cross-Tab Write Overwrites Stale\",\"severity\":\"high\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":true,\"round\":3,\"evidence\":\"Both tabs may read same stale updatedAt, causing silent overwrite of newer version\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R42\",\"title\":\"Same-millisecond backup keys collide\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Two writes in the same millisecond create identical backup.<timestamp> keys, overwriting the previous backup and breaking the 7-generation chain.\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":2,\"evidence\":\"Timestamp-only keys backup.<ts> collide if two writes occur in same millisecond; second overwrites first backup.\"}],\"memberCount\":2,\"alreadyRaised\":1,\"status\":\"new_after_revision\"},{\"reasonId\":\"R16\",\"title\":\"Plaintext Backup Tampering\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":2,\"evidence\":\"Export is plaintext JSON; attacker can modify file, causing restore validation failures and data corruption.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R19\",\"title\":\"Timestamp validation underspecified\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"'ISO-8601' allows variants; no regex or library specified; malformed dates may pass\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R21\",\"title\":\"Undo restore lost on refresh\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"'Undo restore' until next write; page reload loses undo state; no persistent undo log\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R22\",\"title\":\"Client clock skew breaks ordering\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":2,\"evidence\":\"createdAt/updatedAt/dueAt from local clock; wrong time corrupts sort, validation, due logic\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R35\",\"title\":\"Undo restore backup evicted by pruning\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Restore creates undo backup but 7-backup limit may prune it before user clicks undo\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R36\",\"title\":\"Schema validation permits extra fields\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":false,\"round\":3,\"evidence\":\"Strict schema checks required fields but allows additional properties; bloats storage and complicates migration\"},{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"additionalProperties:false not enforced live; restore 'strict schema' ambiguous on extra fields\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"},{\"reasonId\":\"R4\",\"title\":\"Schema Validation May Miss Corrupt Backups\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"nano\",\"afterRevision\":false,\"round\":1,\"evidence\":\"If both live doc and backup are truncated or invalid, recovery falls back to empty state, losing all tasks.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"survived\"},{\"reasonId\":\"R43\",\"title\":\"No import size limit risks memory exhaustion\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"No import size limit; JSON.parse of an arbitrarily large backup blocks the UI and can exhaust RAM before schema validation runs.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R44\",\"title\":\"Corrupt backup archive is never pruned\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Invalid backups are archived to corrupt.* and never pruned, so repeated failed restores grow storage without bound.\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R46\",\"title\":\"Corrupt backup keys accumulate unbounded\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Invalid backups archived to corrupt.* but never pruned; only backup.* capped at 7\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R48\",\"title\":\"Backup timestamp collision risk\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"ultra\",\"afterRevision\":true,\"round\":1,\"evidence\":\"backup.<timestamp> uses ms resolution; cross-tab writes in same ms overwrite each other's backup\"}],\"memberCount\":1,\"alreadyRaised\":0,\"status\":\"new_after_revision\"},{\"reasonId\":\"R9\",\"title\":\"Count-typed restore confirmation aborts imports\",\"severity\":\"medium\",\"occurrences\":[{\"member\":\"super\",\"afterRevision\":false,\"round\":1,\"evidence\":\"Restore is cancelled on any mistyped count and there is no alternative confirmation path, blocking valid data imports.\"},{\"member\":\"super\",\"afterRevision\":true,\"round\":1,\"evidence\":\"Even when the typed count mismatches, the app offers \u201cConfirm anyway,\u201d so the count check never blocks a bad import.\"}],\"memberCount\":1,\"alreadyRaised\":1,\"status\":\"survived\"}]}}"
+    },
+    {
+      "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+      "kind": "bass_ackwards_prd",
+      "state_json": "{\"contestId\":\"01a24040-0328-70e6-bcc8-5815b1f003c1\",\"stateVersion\":8,\"state\":\"BUILDING_TREES\",\"stepId\":\"01a24040-d184-7507-9e0b-2107537fb1eb\",\"round\":0,\"artifactEventIds\":[\"01a24040-0337-7147-83d0-8ca93c5c25d6\",\"01a24040-033d-759c-aec9-5f4033390599\",\"01a24040-0343-7688-b619-3e70e3dba28f\",\"01a24040-8aca-7637-b0db-8c033832031e\"],\"terminalReason\":null}"
     }
   ],
   "requests": [
@@ -4109,6 +4114,855 @@
         "completeEOF": true,
         "quotaHeaders": {}
       }
+    },
+    {
+      "number": 61,
+      "started": 1796374266.7288601,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374266-GrtEJMWcS6AkStRUDqKq"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 17646,
+          "completion_tokens": 3600,
+          "total_tokens": 21246,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3254,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-0337-7147-83d0-8ca93c5c25d6",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-0331-75f1-9688-00a4783bee18:super",
+        "provider_request_id": "gen-1796374266-GrtEJMWcS6AkStRUDqKq",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:06.709531531+00:00",
+        "ended_at": "2026-12-04T08:51:41.376857239+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":17646,\"outputTokens\":3600,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.done",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 61,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 34.636685371398926,
+        "bytes": 459688,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 62,
+      "started": 1796374266.7309368,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374266-0hW3jsxStxAx66cTjPWB"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 17646,
+          "completion_tokens": 863,
+          "total_tokens": 18509,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 609,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-033d-759c-aec9-5f4033390599",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-0331-75f1-9688-00a4783bee18:ultra",
+        "provider_request_id": "gen-1796374266-0hW3jsxStxAx66cTjPWB",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:06.707184431+00:00",
+        "ended_at": "2026-12-04T08:51:32.043841910+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":17646,\"outputTokens\":863,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.done",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 62,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 25.300923824310303,
+        "bytes": 82129,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 63,
+      "started": 1796374266.7336044,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374266-9ea8FRNPJ9SYMe7B00nj"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 17659,
+          "completion_tokens": 1827,
+          "total_tokens": 19486,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1425,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-0343-7688-b619-3e70e3dba28f",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-0331-75f1-9688-00a4783bee18:nano",
+        "provider_request_id": "gen-1796374266-9ea8FRNPJ9SYMe7B00nj",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:06.708372263+00:00",
+        "ended_at": "2026-12-04T08:51:21.970088016+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":17659,\"outputTokens\":1827,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.done",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 63,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 15.22524642944336,
+        "bytes": 695882,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 64,
+      "started": 1796374301.4058342,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374301-MQal7SAfIQHBCydap4Iv"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 16241,
+          "completion_tokens": 1774,
+          "total_tokens": 18015,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1419,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-8aca-7637-b0db-8c033832031e",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "judge",
+        "context_id": "judge:01a24040-8aca-7637-b0db-8c02446c8a8a",
+        "provider_request_id": "gen-1796374301-MQal7SAfIQHBCydap4Iv",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:41.395553952+00:00",
+        "ended_at": "2026-12-04T08:51:59.488684041+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":16241,\"outputTokens\":1774,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": "01a24040-8aca-7637-b0db-8c02446c8a8a",
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.freeze",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 64,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 18.071532487869263,
+        "bytes": 21525,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 65,
+      "started": 1796374319.5515473,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374319-fY7T74G2uluVGnrI6RPs"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 18097,
+          "completion_tokens": 3350,
+          "total_tokens": 21447,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2506,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-d191-753e-9da1-d3026f701326",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:ultra",
+        "provider_request_id": "gen-1796374319-fY7T74G2uluVGnrI6RPs",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:59.535226378+00:00",
+        "ended_at": "2026-12-04T08:53:25.640159361+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":18097,\"outputTokens\":3350,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "failed",
+        "latest_work_error": "{\"recovery\":{\"options\":[{\"key\":\"m\",\"label\":\"Choose different models\",\"selected\":true,\"action\":\"models\"},{\"key\":\"q\",\"label\":\"Keep the saved work and return\",\"selected\":false,\"action\":\"cancel\"}],\"details\":{\"failedModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"failedStage\":\"bass_ackwards_prd.tree\"}},\"code\":\"JUDGE_INVALID_MODE_OUTPUT\",\"text\":\"The build specification failed validation: tree cycle or depth exceeds four. Review the saved work, choose another member, or leave.\",\"retryable\":false,\"relatedEventId\":\"01a24040-d184-7507-9e0b-2106ba4f2b84\",\"workId\":\"01a24040-d191-753e-9da1-d3026f701326\",\"contestId\":\"01a24040-0328-70e6-bcc8-5815b1f003c1\"}"
+      },
+      "repairForThisReply": [
+        {
+          "work_id": "01a24040-d191-753e-9da1-d3026f701326",
+          "attempt": 2,
+          "rejected_output": "{\n  \"nodes\": [\n    {\n      \"nodeId\": \"N1\",\n      \"precondition\": \"All prior days complete; acceptance tests 1-10 passing.\",\n      \"deliverable\": \"Final acceptance tests 11-14 pass; bug fixes applied; v1 release ready.\",\n      \"ownerRole\": \"QA Lead\",\n      \"risk\": \"Late-discovered bugs delay release.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"],\n      \"parent\": null\n    },\n    {\n      \"nodeId\": \"N2\",\n      \"precondition\": \"Export/import, search, UI, storage protocol implemented.\",\n      \"deliverable\": \"Quota handling, cross-tab guard, acceptance tests 1-10 passing.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Cross-tab race conditions cause data loss.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"],\n      \"parent\": \"N1\"\n    },\n    {\n      \"nodeId\": \"N3\",\n      \"precondition\": \"UI shell, core ops, search, recovery notice working.\",\n      \"deliverable\": \"Export/import with preview, typed-count restore, undo-restore session state.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Restore preview diff stale on concurrent write.\",\n      \"serves\": [\"D5\", \"D6\", \"D7\"],\n      \"parent\": \"N2\"\n    },\n    {\n      \"nodeId\": \"N4\",\n      \"precondition\": \"Core ops, UI shell, storage fallback operational.\",\n      \"deliverable\": \"Search by title/tags, empty state, recovery notice, corrupt-live archival.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Search performance degrades with many tasks.\",\n      \"serves\": [\"D4\", \"D8\"],\n      \"parent\": \"N3\"\n    },\n    {\n      \"nodeId\": \"N5\",\n      \"precondition\": \"Schema validator, IndexedDB protocol, backup pruning ready.\",\n      \"deliverable\": \"UI shell with add/edit/complete, escape-all rendering, localStorage fallback probe and banner.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"XSS via unescaped task text.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\"],\n      \"parent\": \"N4\"\n    },\n    {\n      \"nodeId\": \"N6\",\n      \"precondition\": \"Strict schema validator and duplicate-id rejection in place.\",\n      \"deliverable\": \"IndexedDB two-phase write protocol, startup .tmp recovery, backup cap + pruning inside transaction.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Backup pruning not atomic with writes.\",\n      \"serves\": [\"D3\", \"D5\", \"D6\", \"D8\"],\n      \"parent\": \"N5\"\n    },\n    {\n      \"nodeId\": \"N7\",\n      \"precondition\": \"Project scaffold, development environment ready.\",\n      \"deliverable\": \"Strict schema validator, ISO-8601 profile check, duplicate-id rejection.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Timestamp validation underspecified.\",\n      \"serves\": [\"D1\", \"D2\", \"D7\", \"D8\"],\n      \"parent\": \"N6\"\n    }\n  ],\n  \"reachesToday\": false,\n  \"todayAssumptions\": [\n    \"No code written yet.\",\n    \"Development environment not set up.\",\n    \"No IndexedDB or localStorage data exists.\",\n    \"No UI components implemented.\",\n    \"No test infrastructure in place.\"\n  ],\n  \"gapNote\": \"Implementation starts at Day 1 (N7); today is pre-project kickoff.\"\n}",
+          "validation_errors_json": "[\"tree cycle or depth exceeds four\"]"
+        }
+      ],
+      "transport": {
+        "number": 65,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 86.08292293548584,
+        "bytes": 327807,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 66,
+      "started": 1796374319.5538788,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374319-WddoDkcMfaCFVdQD0RuK"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 18110,
+          "completion_tokens": 6502,
+          "total_tokens": 24612,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-d197-76b9-bb71-36e216134a89",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:nano",
+        "provider_request_id": "gen-1796374319-WddoDkcMfaCFVdQD0RuK",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:59.528763015+00:00",
+        "ended_at": "2026-12-04T08:52:59.370181112+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":18110,\"outputTokens\":6502,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "failed",
+        "latest_work_error": "{\"recovery\":{\"options\":[{\"key\":\"m\",\"label\":\"Choose different models\",\"selected\":true,\"action\":\"models\"},{\"key\":\"q\",\"label\":\"Keep the saved work and return\",\"selected\":false,\"action\":\"cancel\"}],\"details\":{\"failedModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"failedStage\":\"bass_ackwards_prd.tree\"}},\"code\":\"JUDGE_INVALID_MODE_OUTPUT\",\"text\":\"The build specification failed validation: tree cycle or depth exceeds four. Review the saved work, choose another member, or leave.\",\"retryable\":false,\"relatedEventId\":\"01a24040-d184-7507-9e0b-2106ba4f2b84\",\"workId\":\"01a24040-d197-76b9-bb71-36e216134a89\",\"contestId\":\"01a24040-0328-70e6-bcc8-5815b1f003c1\"}"
+      },
+      "repairForThisReply": [
+        {
+          "work_id": "01a24040-d197-76b9-bb71-36e216134a89",
+          "attempt": 2,
+          "rejected_output": "\" (6 words)\n- ownerRole: \"Product Owner\"\n- serves: list of IDs.\n\nL2:\n- nodeId: \"L2\"\n- parent: \"L1\"\n- deliverable: \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\"\n- precondition: \"IndexedDB API available and quota sufficient.\"\n- risk: \"Race conditions, backup growth, and quota exhaustion may corrupt data.\"\n- ownerRole: \"Architect\"\n- serves: list.\n\nL3:\n- nodeId: \"L3\"\n- parent: \"L2\"\n- deliverable: \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\"\n- precondition: \"Storage layer functional and UI framework ready.\"\n- risk: \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\"\n- ownerRole: \"Frontend Engineer\"\n- serves: list.\n\nL4:\n- nodeId: \"L4\"\n- parent: \"L3\"\n- deliverable: \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\"\n- precondition: \"Core UI and storage operations working end\u2011to\u2011end.\"\n- risk: \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\"\n- ownerRole: \"Full\u2011stack Engineer\"\n- serves: list.\n\nNow ensure each deliverable <=40 words. Let's recount each.\n\nR0 deliverable: \"Original request: design a local\u2011first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one\u2011week implementation plan.\" Count: Original1 request:2 design3 a4 local\u2011first5 offline6 task7 tracker8 that9 supports10 add,11 edit,12 complete,13 search,14 export15 backup,16 restore,17 acceptance18 tests,19 failure20 recovery,21 and22 a23 one\u2011week24 implementation25 plan26. 26 <=40.\n\nL1 deliverable: \"Define scope, data model, and acceptance criteria for a single\u2011user offline task tracker.\" Count: Define1 scope,2 data3 model,4 and5 acceptance6 criteria7 for8 a9 single\u2011user10 offline11 task12 tracker13. 13 <=40.\n\nL2 deliverable: \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\" Count: Design1 JSON2 document3 schema,4 IndexedDB5 two\u2011phase6 write,7 backup8 retention,9 pruning,10 and11 crash11 recovery12 logic13. 13 <=40.\n\nL3 deliverable: \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\" Count: Implement1 UI2 components3 for4 add,5 edit,6 toggle6? Wait we have \"toggle\" as word 6, status7, and8 search9 with10 proper11 validation12 and13 XSS\u2011safe14 rendering15. So 15 <=40.\n\nL4 deliverable: \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\" Count: Implement1 backup2 export,3 restore4 with5 preview/diff,6 atomic7 swap,8 undo9 restore,9? Actually \"undo\" is word 9, \"restore,\" 10, \"failure\"11, \"handling,\"12, \"and\"13, \"acceptance\"14, \"tests.\"15. 15 <=40.\n\nNow precondition word counts:\n\nR0 precondition: \"None\" (1) <=40.\n\nL1 precondition: \"Clear user requirements documented.\" Count: Clear1 user2 requirements3 documented4. 4 <=40.\n\nL2 precondition: \"IndexedDB API available and quota sufficient.\" Count: IndexedDB1 API2 available3 and4 quota5 sufficient6. 6 <=40.\n\nL3 precondition: \"Storage layer functional and UI framework ready.\" Count: Storage1 layer2 functional3 and4 UI5 framework6 ready7. 7 <=40.\n\nL4 precondition: \"Core UI and storage operations working end\u2011to\u2011end.\" Count: Core1 UI2 and3 storage4 operations5 working6 end\u2011to\u2011end7. 7 <=40.\n\nRisk word counts:\n\nR0 risk: \"Potential scope creep and missing edge cases.\" Count: Potential1 scope2 creep3 and4 missing5 edge5? Wait \"edge\"6 \"cases.\"7. So 7 <=30.\n\nL1 risk: \"Risk of over\u2011specifying features beyond v1.\" Count: Risk1 of2 over\u2011specifying3 features4 beyond5 v1.6. 6 <=30.\n\nL2 risk: \"Race conditions, backup growth, and quota exhaustion may corrupt data.\" Count: Race1 conditions,2 backup3 growth,3? Actually \"conditions,\" counts as one word, \"backup\" 3, \"growth,\" 4, \"and\"5, \"quota\"6, \"exhaustion\"7, \"may\"8, \"corrupt\"9, \"data.\"10. 10 <=30.\n\nL3 risk: \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\" Count: XSS,1 validation2 gaps,3 and4 UI5 bugs6 could7 cause8 data9 loss10 or11 corruption12. 12 <=30.\n\nL4 risk: \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\" Count: Data1 loss2 on3 incorrect4 restore,5 infinite6 backup6? Wait \"backup\" is word 6, \"growth,\"7, \"and\"8, \"storage\"9, \"quota\"10, \"breaches.\"11. 11 <=30.\n\nAll good.\n\nNow ensure each node's serves list items are strings of IDs. Need to ensure IDs correspond to frozen DoD IDs (D1 etc). Our list includes D1 etc. Ensure each node serves at least one ID (yes).\n\nNow ensure nodes count 5 (within 3-20). Good.\n\nNow ensure depth max 4: root level0, L1 level1, L2 level2, L3 level3, L4 level4. That's depth 4 (max node depth). Acceptable.\n\nNow ensure no cycles: parent pointers go upward only, no child referencing ancestor. Our chain is linear, no cycles.\n\nNow ensure JSON format: top-level object with keys gapNote, nodes, reachesToday, todayAssumptions.\n\ngapNote: string. Since today false, we need gapNote. Provide concise.\n\nLet's craft gapNote: \"Implementation plan and detailed acceptance tests not yet defined.\" Count words: Implementation1 plan2 and3 detailed4 acceptance5 tests6 not7 yet8 defined9. 9 words, okay.\n\nNow reachesToday: false (since today null). Ensure boolean.\n\ntodayAssumptions: list of up to 5 strings. Provide exactly 5.\n\nList:\n\n- \"IndexedDB is available on the target device.\"\n- \"User has a modern browser supporting localStorage fallback.\"\n- \"No existing task data or it can be overwritten.\"\n- \"User will export backups manually to a safe location.\"\n- \"Acceptance tests will be executed manually.\"\n\nCheck each <=? Not required length but okay.\n\nNow ensure JSON is valid, no trailing commas, proper quoting.\n\nLet's construct final JSON.\n\n{\n  \"gapNote\": \"Implementation plan and detailed acceptance tests not yet defined.\",\n  \"nodes\": [\n    {\n      \"nodeId\": \"R0\",\n      \"parent\": null,\n      \"precondition\": \"None\",\n      \"deliverable\": \"Original request: design a local\u2011first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one\u2011week implementation plan.\",\n      \"risk\": \"Potential scope creep and missing edge cases.\",\n      \"ownerRole\": \"Planner\",\n      \"serves\": [\"D1\"]\n    },\n    {\n      \"nodeId\": \"L1\",\n      \"parent\": \"R0\",\n      \"precondition\": \"Clear user requirements documented.\",\n      \"deliverable\": \"Define scope, data model, and acceptance criteria for a single\u2011user offline task tracker.\",\n      \"risk\": \"Risk of over\u2011specifying features beyond v1.\",\n      \"ownerRole\": \"Product Owner\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"]\n    },\n    {\n      \"nodeId\": \"L2\",\n      \"parent\": \"L1\",\n      \"precondition\": \"IndexedDB API available and quota sufficient.\",\n      \"deliverable\": \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\",\n      \"risk\": \"Race conditions, backup growth, and quota exhaustion may corrupt data.\",\n      \"ownerRole\": \"Architect\",\n      \"serves\": [\"D6\", \"D7\", \"D8\", \"D9\", \"D10\", \"D11\", \"D12\", \"D13\", \"D14\", \"D15\"]\n    },\n    {\n      \"nodeId\": \"L3\",\n      \"parent\": \"L2\",\n      \"precondition\": \"Storage layer functional and UI framework ready.\",\n      \"deliverable\": \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\",\n      \"risk\": \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\",\n      \"ownerRole\": \"Frontend Engineer\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\"]\n    },\n    {\n      \"nodeId\": \"L4\",\n      \"parent\": \"L3\",\n      \"precondition\": \"Core UI and storage operations working end\u2011to\u2011end.\",\n      \"deliverable\": \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\",\n      \"risk\": \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\",\n      \"ownerRole\": \"Full\u2011stack Engineer\",\n      \"serves\": [\"D5\", \"D6\", \"D7\", \"D8\", \"D9\", \"D10\", \"D11\", \"D12\", \"D13\", \"D14\", \"D15\"]\n    }\n  ],\n  \"reachesToday\": false,\n  \"todayAssumptions\": [\n    \"IndexedDB is available on the target device.\",\n    \"User has a modern browser supporting localStorage fallback.\",\n    \"No existing task data or it can be overwritten.\",\n    \"User will export backups manually to a safe location.\",\n    \"Acceptance tests will be executed manually.\"\n  ]\n}",
+          "validation_errors_json": "[\"The reply was not one complete JSON object (8591 bytes, finish reason Stop); return one unambiguous complete object within the frozen word/token limits.\"]"
+        }
+      ],
+      "transport": {
+        "number": 66,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 59.811071157455444,
+        "bytes": 2373428,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 67,
+      "started": 1796374319.5560906,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374319-k0quAwNucCK9vGblhCap"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 18097,
+          "completion_tokens": 5502,
+          "total_tokens": 23599,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-d18b-70a6-930c-8fb57b32ebd7",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:super",
+        "provider_request_id": "gen-1796374319-k0quAwNucCK9vGblhCap",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:51:59.527216453+00:00",
+        "ended_at": "2026-12-04T08:52:45.986376562+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":18097,\"outputTokens\":5502,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 67,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 46.4142324924469,
+        "bytes": 660423,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 68,
+      "started": 1796374379.4237232,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374379-icBzhNXhu0wjKwgP2sVQ"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 20840,
+          "completion_tokens": 3882,
+          "total_tokens": 24722,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 18032,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3128,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-d197-76b9-bb71-36e216134a89",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:nano",
+        "provider_request_id": "gen-1796374379-icBzhNXhu0wjKwgP2sVQ",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:52:59.376634366+00:00",
+        "ended_at": "2026-12-04T08:53:32.456232495+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":20840,\"outputTokens\":3882,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "failed",
+        "latest_work_error": "{\"recovery\":{\"options\":[{\"key\":\"m\",\"label\":\"Choose different models\",\"selected\":true,\"action\":\"models\"},{\"key\":\"q\",\"label\":\"Keep the saved work and return\",\"selected\":false,\"action\":\"cancel\"}],\"details\":{\"failedModel\":\"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free\",\"failedStage\":\"bass_ackwards_prd.tree\"}},\"code\":\"JUDGE_INVALID_MODE_OUTPUT\",\"text\":\"The build specification failed validation: tree cycle or depth exceeds four. Review the saved work, choose another member, or leave.\",\"retryable\":false,\"relatedEventId\":\"01a24040-d184-7507-9e0b-2106ba4f2b84\",\"workId\":\"01a24040-d197-76b9-bb71-36e216134a89\",\"contestId\":\"01a24040-0328-70e6-bcc8-5815b1f003c1\"}"
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 68,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 33.023308515548706,
+        "bytes": 1477376,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 69,
+      "started": 1796374405.6572926,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374405-DUVEOAFSCDVpZLV50jUI"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 19136,
+          "completion_tokens": 2078,
+          "total_tokens": 21214,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 17536,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1429,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24040-d191-753e-9da1-d3026f701326",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:ultra",
+        "provider_request_id": "gen-1796374405-DUVEOAFSCDVpZLV50jUI",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:53:25.645958773+00:00",
+        "ended_at": "2026-12-04T08:54:05.683846769+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":19136,\"outputTokens\":2078,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "failed",
+        "latest_work_error": "{\"recovery\":{\"options\":[{\"key\":\"m\",\"label\":\"Choose different models\",\"selected\":true,\"action\":\"models\"},{\"key\":\"q\",\"label\":\"Keep the saved work and return\",\"selected\":false,\"action\":\"cancel\"}],\"details\":{\"failedModel\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"failedStage\":\"bass_ackwards_prd.tree\"}},\"code\":\"JUDGE_INVALID_MODE_OUTPUT\",\"text\":\"The build specification failed validation: tree cycle or depth exceeds four. Review the saved work, choose another member, or leave.\",\"retryable\":false,\"relatedEventId\":\"01a24040-d184-7507-9e0b-2106ba4f2b84\",\"workId\":\"01a24040-d191-753e-9da1-d3026f701326\",\"contestId\":\"01a24040-0328-70e6-bcc8-5815b1f003c1\"}"
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 69,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 40.021111249923706,
+        "bytes": 186573,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 70,
+      "started": 1796374412.4841235,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374412-0SCHUO5cXmpxjlyKvn44"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 18097,
+          "completion_tokens": 4807,
+          "total_tokens": 22904,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 17344,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24042-3cac-7202-ab31-38f797c203c7",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:nano",
+        "provider_request_id": "gen-1796374412-0SCHUO5cXmpxjlyKvn44",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:53:32.467707336+00:00",
+        "ended_at": "2026-12-04T08:54:14.674359180+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":18097,\"outputTokens\":4807,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 70,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 42.17456245422363,
+        "bytes": 622111,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 71,
+      "started": 1796374445.7104406,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374445-EygmKvL86NKsZeU5PEAq"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 18097,
+          "completion_tokens": 5010,
+          "total_tokens": 23107,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 17344,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24042-be77-77a8-a33f-367daa6406c1",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:ultra",
+        "provider_request_id": "gen-1796374445-EygmKvL86NKsZeU5PEAq",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:54:05.698051786+00:00",
+        "ended_at": "2026-12-04T08:54:49.275603601+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":18097,\"outputTokens\":5010,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "running",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [
+        {
+          "work_id": "01a24042-be77-77a8-a33f-367daa6406c1",
+          "attempt": 2,
+          "rejected_output": "{\"gapNote\": null, \"nodes\": [{\"deliverable\": \"Strict schema validator: required fields, types, status enum, tags array, ISO-8601 timestamps, duplicate-id rejection.\", \"nodeId\": \"n1\", \"ownerRole\": \"dev\", \"parent\": \"n2\", \"precondition\": \"Project kickoff; data model and ISO-8601 profile agreed.\", \"risk\": \"Timestamp regex underspecified\", \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D6\", \"D7\", \"D8\"]}, {\"deliverable\": \"Storage adapter: IndexedDB docs/backups stores plus localStorage fallback with persistent banner.\", \"nodeId\": \"n2\", \"ownerRole\": \"dev\", \"parent\": \"n3\", \"precondition\": \"Validator available; browser storage probe runs at startup.\", \"risk\": \"Fallback lacks atomic writes\", \"serves\": [\"D3\", \"D8\"]}, {\"deliverable\": \"Core writes: add/edit/complete with two-phase IndexedDB writes, backup cap 7, quota catch/prune/retry.\", \"nodeId\": \"n3\", \"ownerRole\": \"dev\", \"parent\": \"n4\", \"precondition\": \"Storage adapter and validator ready.\", \"risk\": \"Quota retry inside txn impossible\", \"serves\": [\"D1\", \"D2\", \"D3\"]}, {\"deliverable\": \"Startup recovery: orphan .tmp promote/delete, corrupt archival, backup chain to .good, empty-state notice.\", \"nodeId\": \"n4\", \"ownerRole\": \"dev\", \"parent\": \"n5\", \"precondition\": \"Core writes and validator ready.\", \"risk\": \"Corrupt backup loaded without check\", \"serves\": [\"D8\"]}, {\"deliverable\": \"Search UI: filter by title/description/tags, escaped rendering, empty state.\", \"nodeId\": \"n5\", \"ownerRole\": \"dev\", \"parent\": \"n6\", \"precondition\": \"Core writes and validator ready.\", \"risk\": \"Unescaped UI rendering XSS\", \"serves\": [\"D1\", \"D4\"]}, {\"deliverable\": \"Export: plaintext JSON download with version field and plaintext warning banner.\", \"nodeId\": \"n6\", \"ownerRole\": \"dev\", \"parent\": \"n7\", \"precondition\": \"Data model and storage ready.\", \"risk\": \"Exported backups unencrypted\", \"serves\": [\"D5\"]}, {\"deliverable\": \"Restore: in-memory strict validation, up-to-five preview/diff, typed count or confirm-anyway, two-phase atomic swap, previous live preserved as backup.\", \"nodeId\": \"n7\", \"ownerRole\": \"dev\", \"parent\": \"n8\", \"precondition\": \"Export, validator, and two-phase write protocol ready.\", \"risk\": \"Restore preview diff stale on concurrent write\", \"serves\": [\"D6\", \"D7\"]}, {\"deliverable\": \"Cross-tab coordination: read live updatedAt, conditional commit, abort/reload/prompt on stale version.\", \"nodeId\": \"n8\", \"ownerRole\": \"dev\", \"parent\": \"n9\", \"precondition\": \"Core writes ready.\", \"risk\": \"Cross-tab guard race\", \"serves\": [\"D1\", \"D2\", \"D3\"]}, {\"deliverable\": \"V1 launch gate: acceptance tests D1-D8 green offline; surviving risks logged as open questions with verification steps.\", \"nodeId\": \"n9\", \"ownerRole\": \"lead\", \"parent\": null, \"precondition\": \"Restore, recovery, search, export, cross-tab, and quota handling complete.\", \"risk\": \"Residual surviving risks accepted\", \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"]}], \"reachesToday\": true, \"todayAssumptions\": [\"One developer available full-time for one week.\", \"Modern browser with IndexedDB or localStorage accessible.\", \"Approved v1 scope and data model are the baseline.\", \"No server, sync, accounts, or encryption in v1.\"]}",
+          "validation_errors_json": "[\"tree cycle or depth exceeds four\"]"
+        }
+      ],
+      "transport": {
+        "number": 71,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 43.55981969833374,
+        "bytes": 659195,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true,
+        "quotaHeaders": {}
+      }
+    },
+    {
+      "number": 72,
+      "started": 1796374489.2939754,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796374489-WvvBbuZypK0Z3tMhkTi3"
+      ],
+      "finishReasons": [],
+      "usage": [],
+      "attempt": {
+        "work_id": "01a24042-be77-77a8-a33f-367daa6406c1",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a24040-0328-70e6-bcc8-5815b1f003c1:01a24040-d184-7507-9e0b-2107537fb1eb:ultra",
+        "provider_request_id": "gen-1796374489-WvvBbuZypK0Z3tMhkTi3",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:54:49.281611778+00:00",
+        "ended_at": null,
+        "outcome": "unknown",
+        "usage_json": null,
+        "reported_cost_micros": null,
+        "estimated_cost_usd": null,
+        "unresolved": 1,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a24040-0328-70e6-bcc8-5815b1f003c1",
+        "kind": "bass_ackwards_prd.tree",
+        "work_status": "running",
+        "latest_work_error": null
+      },
+      "repairForThisReply": []
     }
   ],
   "modeRepairs": [
@@ -4123,6 +4977,24 @@
       "attempt": 2,
       "rejected_output": "{\"offTask\":null,\"reasons\":[{\"duplicateOf\":null,\"evidence\":\"Crash after first transaction commit leaves .tmp unsynced, causing live data inconsistency on restart\",\"severity\":\"high\",\"title\":\"Two-Phase Write Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Pruning runs after transaction commit; crash may leave backups >7, breaking retention cap\",\"severity\":\"critical\",\"title\":\"Backup Retention Not Atomic\"},{\"duplicateOf\":null,\"evidence\":\"Private mode disables IndexedDB; app may not detect fallback, causing write failures\",\"severity\":\"critical\",\"title\":\"Private Browsing IndexedDB Block\"},{\"duplicateOf\":null,\"evidence\":\"Invalid backup may be accepted if no other valid copy exists, leading to corrupted live data\",\"severity\":\"high\",\"title\":\"Corrupt Backup Loaded Without Validation\"},{\"duplicateOf\":null,\"evidence\":\"QuotaExceededError not handled beyond one retry, leaving write failed with generic notification\",\"severity\":\"high\",\"title\":\"Quota Exceeded Not Handled Gracefully\"},{\"duplicateOf\":null,\"evidence\":\"Both tabs may read same stale updatedAt, causing silent overwrite of newer version\",\"severity\":\"high\",\"title\":\"Cross-Tab Write Overwrites Stale\"}]},\"round\":7,\"scope\":\"\",\"target\":\"# Local-First Task Tracker (v1) \u2014 Revised Against Negative-Nancy Reasons\\n\\n## Scope\\nOne person, one device, fully offline. No account, no server, no sync.\\n\\n**In v1:** add, edit, mark complete/incomplete, search, export backup, restore backup.\\n\\n**Out of v1:** reminders, recurring tasks, projects, attachments, multi-device sync, themes, dark mode, backup encryption, persistent undo log, clock synchronization.\\n\\n## Data model\\nOne JSON document per storage key. Top-level shape: `{ version: 1, tasks: [ ... ], updatedAt: ISO-8601 }`.\\n\\nEvery task item must satisfy: `id` string, `title` non-empty string, `description` string, `status` \u2208 {todo, done}, `dueAt` ISO-8601 or null, `tags` string array, `createdAt`/`updatedAt` ISO-8601.\\n\\n**Strict schema:** `additionalProperties: false` is NOT enforced in v1 (see R36 disposition); required fields, types, enums, and timestamps are enforced. Timestamps must match the ISO-8601 profile `YYYY-MM-DDTHH:mm:ss.sssZ` (see R19 disposition for the gap).\\n\\n## Storage and write protocol\\nOne IndexedDB database with object stores `docs` (key `db` = live document) and `backups` (keys `backup.<timestamp>`). One validated snapshot key `docs.good`.\\n\\n**Normal write (add/edit/complete):**\\n1. Open one `readwrite` transaction on `docs` and `backups`.\\n2. Read current live `db`; reject if another tab has a newer `updatedAt` (cross-tab guard).\\n3. Compute new document with `updatedAt` set to current time; validate strictly before writing.\\n4. Write new document to `docs.db.tmp`.\\n5. Copy previous live `db` to `backups.backup.<timestamp>`.\\n6. Prune backups beyond the 7-generation cap inside the same transaction (delete oldest `backup.*` keys first).\\n7. Commit transaction.\\n8. Open a second `readwrite` transaction: `put` `db.tmp` over live key `db`; delete `db.tmp`; also update `docs.good` to the new document if valid and newer.\\n9. Commit.\\n\\n**Crash recovery on startup (runs before UI is usable):**\\n- If `docs.db.tmp` exists: if it passes full validation and is newer than live `db`, promote it to `db` and delete `tmp`; otherwise delete `tmp`.\\n- If live `db` is missing/truncated/invalid: archive it to `backups.corrupt.<timestamp>`; iterate `backup.*` keys newest-to-oldest; validate each fully; accept the first valid one as live; archive invalid ones to `corrupt.*` and continue.\\n- Also consider `docs.good` if no backup is valid.\\n- If no valid copy exists: start empty and show a recovery notice.\\n- After recovery, enforce the 7-backup cap: delete oldest backups beyond cap.\\n\\n## Read protocol\\n1. Read live document.\\n2. Run strict schema validation (version, tasks array, per-item fields/types/enums/timestamps, duplicate ids).\\n3. Invalid or missing \u2192 recovery chain above.\\n4. Nothing valid \u2192 start empty, show notice.\\n\\n## Core operations\\n- Add: reject duplicate `id` against existing live tasks; reject invalid fields.\\n- Edit: reject unknown `id`; reject duplicate `id` if changing id; update `updatedAt` only.\\n- Complete/incomplete: toggle `status`; update `updatedAt` only.\\n- Search: filter tasks by title/description/tags; client-side only.\\n- All writes update `updatedAt` only; `createdAt` is immutable.\\n\\n## Export backup and restore\\n**Export:** download plaintext JSON with `version`. Warning banner: \u201cBackup is plaintext; anyone with file access can read it. Store exported files outside the origin.\u201d\\n\\n**Restore:**\\n1. User picks JSON file; app parses and validates in memory (strict schema, version 1, no duplicate ids, no extra-property assumptions beyond validation rules).\\n2. Preview: list up to five imported titles/dates and a diff summary (added/changed/removed vs current).\\n3. Confirmation: user clicks \u201cConfirm restore\u201d; optional typed task count is checked only if strict mode is on. If mistyped, show specific mismatch error and offer \u201cConfirm anyway.\u201d\\n4. On confirm: open transaction that writes imported document to `docs.db.tmp`, copies current live to `backups.backup.<timestamp>`, prunes to cap; commit. Second transaction swaps `db.tmp` over live `db`, deletes temp, updates `.good`; commit.\\n5. On cancel or validation failure: current data untouched; specific error shown.\\n6. \u201cUndo restore\u201d available until next successful write within the session; page reload clears undo state (accepted limitation, R21/R24).\\n\\n## Storage capability and fallback\\nStartup probes IndexedDB. If unavailable, zero-quota, or blocked (private/incognito, some iOS Safari), the app switches to a localStorage-backed document store with the same shape and shows a persistent banner: \u201cOffline fallback storage active; export your data regularly.\u201d Export remains functional so users can save JSON outside the origin.\\n\\n## Quota handling\\nEvery write path wraps IndexedDB calls in try/catch. On `QuotaExceededError`, the app prunes oldest backups beyond the cap inside the transaction, retries once, and on continued failure shows a specific notification: \u201cStorage quota exceeded; export or delete backups.\u201d The write is refused rather than silently corrupted.\\n\\n## Cross-tab coordination\\nEach write transaction reads the live `updatedAt` and commits conditionally. If another tab committed a newer version, the transaction aborts; the current tab reloads live data and either retries or prompts the user. Native IndexedDB transaction isolation plus the version guard prevents silent overwrites.\\n\\n## Rendering safety\\nAll user-controlled task text is rendered via `textContent` or an HTML-escape helper. No `innerHTML` with task content.\\n\\n## Acceptance tests\\n1. Add task appears in list and search.\\n2. Edit task updates title and `updatedAt`.\\n3. Toggle complete/incomplete persists across reload.\\n4. Search filters by title and tags.\\n5. Export downloads valid JSON with `version`.\\n6. Restore valid backup replaces live data and shows preview.\\n7. Restore with duplicate ids is rejected; live untouched.\\n8. Corrupt live doc on startup loads newest valid backup and shows notice.\\n9. Startup with no valid copy starts empty and shows recovery notice.\\n10. Write crash leaves `.tmp`; next start promotes valid temp or deletes it; live consistent.\\n11. Backup count never exceeds 7 plus `.good` after repeated writes.\\n12. Quota exceeded shows specific error and does not corrupt data.\\n13. Cross-tab concurrent edits: second commit aborts and prompts/reloads.\\n14. Private browsing/IndexedDB blocked: fallback banner appears; add/export still work via localStorage.\\n\\n## Failure recovery summary\\n- `.tmp` orphan \u2192 startup promotes valid newer temp or deletes it.\\n- Corrupt live \u2192 archived to `.corrupt.<ts>`; fallback chain through older backups then `.good` then empty.\\n- Invalid backup \u2192 archived and skipped; never loaded unvalidated.\\n- Backup retention \u2192 hard cap 7 + `.good`, pruned inside write transaction.\\n- Restore \u2192 validated in memory, preview, confirmation, atomic two-phase swap, previous live preserved as backup.\\n- Quota exhaustion \u2192 catch, prune, retry, specific user notification.\\n- IndexedDB unavailable \u2192 localStorage fallback + banner + export.\\",
       "validation_errors_json": "[\"The answer was cut off; return a shorter complete object\"]"
+    },
+    {
+      "work_id": "01a24040-d197-76b9-bb71-36e216134a89",
+      "attempt": 2,
+      "rejected_output": "\" (6 words)\n- ownerRole: \"Product Owner\"\n- serves: list of IDs.\n\nL2:\n- nodeId: \"L2\"\n- parent: \"L1\"\n- deliverable: \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\"\n- precondition: \"IndexedDB API available and quota sufficient.\"\n- risk: \"Race conditions, backup growth, and quota exhaustion may corrupt data.\"\n- ownerRole: \"Architect\"\n- serves: list.\n\nL3:\n- nodeId: \"L3\"\n- parent: \"L2\"\n- deliverable: \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\"\n- precondition: \"Storage layer functional and UI framework ready.\"\n- risk: \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\"\n- ownerRole: \"Frontend Engineer\"\n- serves: list.\n\nL4:\n- nodeId: \"L4\"\n- parent: \"L3\"\n- deliverable: \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\"\n- precondition: \"Core UI and storage operations working end\u2011to\u2011end.\"\n- risk: \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\"\n- ownerRole: \"Full\u2011stack Engineer\"\n- serves: list.\n\nNow ensure each deliverable <=40 words. Let's recount each.\n\nR0 deliverable: \"Original request: design a local\u2011first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one\u2011week implementation plan.\" Count: Original1 request:2 design3 a4 local\u2011first5 offline6 task7 tracker8 that9 supports10 add,11 edit,12 complete,13 search,14 export15 backup,16 restore,17 acceptance18 tests,19 failure20 recovery,21 and22 a23 one\u2011week24 implementation25 plan26. 26 <=40.\n\nL1 deliverable: \"Define scope, data model, and acceptance criteria for a single\u2011user offline task tracker.\" Count: Define1 scope,2 data3 model,4 and5 acceptance6 criteria7 for8 a9 single\u2011user10 offline11 task12 tracker13. 13 <=40.\n\nL2 deliverable: \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\" Count: Design1 JSON2 document3 schema,4 IndexedDB5 two\u2011phase6 write,7 backup8 retention,9 pruning,10 and11 crash11 recovery12 logic13. 13 <=40.\n\nL3 deliverable: \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\" Count: Implement1 UI2 components3 for4 add,5 edit,6 toggle6? Wait we have \"toggle\" as word 6, status7, and8 search9 with10 proper11 validation12 and13 XSS\u2011safe14 rendering15. So 15 <=40.\n\nL4 deliverable: \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\" Count: Implement1 backup2 export,3 restore4 with5 preview/diff,6 atomic7 swap,8 undo9 restore,9? Actually \"undo\" is word 9, \"restore,\" 10, \"failure\"11, \"handling,\"12, \"and\"13, \"acceptance\"14, \"tests.\"15. 15 <=40.\n\nNow precondition word counts:\n\nR0 precondition: \"None\" (1) <=40.\n\nL1 precondition: \"Clear user requirements documented.\" Count: Clear1 user2 requirements3 documented4. 4 <=40.\n\nL2 precondition: \"IndexedDB API available and quota sufficient.\" Count: IndexedDB1 API2 available3 and4 quota5 sufficient6. 6 <=40.\n\nL3 precondition: \"Storage layer functional and UI framework ready.\" Count: Storage1 layer2 functional3 and4 UI5 framework6 ready7. 7 <=40.\n\nL4 precondition: \"Core UI and storage operations working end\u2011to\u2011end.\" Count: Core1 UI2 and3 storage4 operations5 working6 end\u2011to\u2011end7. 7 <=40.\n\nRisk word counts:\n\nR0 risk: \"Potential scope creep and missing edge cases.\" Count: Potential1 scope2 creep3 and4 missing5 edge5? Wait \"edge\"6 \"cases.\"7. So 7 <=30.\n\nL1 risk: \"Risk of over\u2011specifying features beyond v1.\" Count: Risk1 of2 over\u2011specifying3 features4 beyond5 v1.6. 6 <=30.\n\nL2 risk: \"Race conditions, backup growth, and quota exhaustion may corrupt data.\" Count: Race1 conditions,2 backup3 growth,3? Actually \"conditions,\" counts as one word, \"backup\" 3, \"growth,\" 4, \"and\"5, \"quota\"6, \"exhaustion\"7, \"may\"8, \"corrupt\"9, \"data.\"10. 10 <=30.\n\nL3 risk: \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\" Count: XSS,1 validation2 gaps,3 and4 UI5 bugs6 could7 cause8 data9 loss10 or11 corruption12. 12 <=30.\n\nL4 risk: \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\" Count: Data1 loss2 on3 incorrect4 restore,5 infinite6 backup6? Wait \"backup\" is word 6, \"growth,\"7, \"and\"8, \"storage\"9, \"quota\"10, \"breaches.\"11. 11 <=30.\n\nAll good.\n\nNow ensure each node's serves list items are strings of IDs. Need to ensure IDs correspond to frozen DoD IDs (D1 etc). Our list includes D1 etc. Ensure each node serves at least one ID (yes).\n\nNow ensure nodes count 5 (within 3-20). Good.\n\nNow ensure depth max 4: root level0, L1 level1, L2 level2, L3 level3, L4 level4. That's depth 4 (max node depth). Acceptable.\n\nNow ensure no cycles: parent pointers go upward only, no child referencing ancestor. Our chain is linear, no cycles.\n\nNow ensure JSON format: top-level object with keys gapNote, nodes, reachesToday, todayAssumptions.\n\ngapNote: string. Since today false, we need gapNote. Provide concise.\n\nLet's craft gapNote: \"Implementation plan and detailed acceptance tests not yet defined.\" Count words: Implementation1 plan2 and3 detailed4 acceptance5 tests6 not7 yet8 defined9. 9 words, okay.\n\nNow reachesToday: false (since today null). Ensure boolean.\n\ntodayAssumptions: list of up to 5 strings. Provide exactly 5.\n\nList:\n\n- \"IndexedDB is available on the target device.\"\n- \"User has a modern browser supporting localStorage fallback.\"\n- \"No existing task data or it can be overwritten.\"\n- \"User will export backups manually to a safe location.\"\n- \"Acceptance tests will be executed manually.\"\n\nCheck each <=? Not required length but okay.\n\nNow ensure JSON is valid, no trailing commas, proper quoting.\n\nLet's construct final JSON.\n\n{\n  \"gapNote\": \"Implementation plan and detailed acceptance tests not yet defined.\",\n  \"nodes\": [\n    {\n      \"nodeId\": \"R0\",\n      \"parent\": null,\n      \"precondition\": \"None\",\n      \"deliverable\": \"Original request: design a local\u2011first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one\u2011week implementation plan.\",\n      \"risk\": \"Potential scope creep and missing edge cases.\",\n      \"ownerRole\": \"Planner\",\n      \"serves\": [\"D1\"]\n    },\n    {\n      \"nodeId\": \"L1\",\n      \"parent\": \"R0\",\n      \"precondition\": \"Clear user requirements documented.\",\n      \"deliverable\": \"Define scope, data model, and acceptance criteria for a single\u2011user offline task tracker.\",\n      \"risk\": \"Risk of over\u2011specifying features beyond v1.\",\n      \"ownerRole\": \"Product Owner\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"]\n    },\n    {\n      \"nodeId\": \"L2\",\n      \"parent\": \"L1\",\n      \"precondition\": \"IndexedDB API available and quota sufficient.\",\n      \"deliverable\": \"Design JSON document schema, IndexedDB two\u2011phase write, backup retention, pruning, and crash recovery logic.\",\n      \"risk\": \"Race conditions, backup growth, and quota exhaustion may corrupt data.\",\n      \"ownerRole\": \"Architect\",\n      \"serves\": [\"D6\", \"D7\", \"D8\", \"D9\", \"D10\", \"D11\", \"D12\", \"D13\", \"D14\", \"D15\"]\n    },\n    {\n      \"nodeId\": \"L3\",\n      \"parent\": \"L2\",\n      \"precondition\": \"Storage layer functional and UI framework ready.\",\n      \"deliverable\": \"Implement UI components for add, edit, toggle status, and search with proper validation and XSS\u2011safe rendering.\",\n      \"risk\": \"XSS, validation gaps, and UI bugs could cause data loss or corruption.\",\n      \"ownerRole\": \"Frontend Engineer\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\"]\n    },\n    {\n      \"nodeId\": \"L4\",\n      \"parent\": \"L3\",\n      \"precondition\": \"Core UI and storage operations working end\u2011to\u2011end.\",\n      \"deliverable\": \"Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.\",\n      \"risk\": \"Data loss on incorrect restore, infinite backup growth, and storage quota breaches.\",\n      \"ownerRole\": \"Full\u2011stack Engineer\",\n      \"serves\": [\"D5\", \"D6\", \"D7\", \"D8\", \"D9\", \"D10\", \"D11\", \"D12\", \"D13\", \"D14\", \"D15\"]\n    }\n  ],\n  \"reachesToday\": false,\n  \"todayAssumptions\": [\n    \"IndexedDB is available on the target device.\",\n    \"User has a modern browser supporting localStorage fallback.\",\n    \"No existing task data or it can be overwritten.\",\n    \"User will export backups manually to a safe location.\",\n    \"Acceptance tests will be executed manually.\"\n  ]\n}",
+      "validation_errors_json": "[\"The reply was not one complete JSON object (8591 bytes, finish reason Stop); return one unambiguous complete object within the frozen word/token limits.\"]"
+    },
+    {
+      "work_id": "01a24040-d191-753e-9da1-d3026f701326",
+      "attempt": 2,
+      "rejected_output": "{\n  \"nodes\": [\n    {\n      \"nodeId\": \"N1\",\n      \"precondition\": \"All prior days complete; acceptance tests 1-10 passing.\",\n      \"deliverable\": \"Final acceptance tests 11-14 pass; bug fixes applied; v1 release ready.\",\n      \"ownerRole\": \"QA Lead\",\n      \"risk\": \"Late-discovered bugs delay release.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"],\n      \"parent\": null\n    },\n    {\n      \"nodeId\": \"N2\",\n      \"precondition\": \"Export/import, search, UI, storage protocol implemented.\",\n      \"deliverable\": \"Quota handling, cross-tab guard, acceptance tests 1-10 passing.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Cross-tab race conditions cause data loss.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"],\n      \"parent\": \"N1\"\n    },\n    {\n      \"nodeId\": \"N3\",\n      \"precondition\": \"UI shell, core ops, search, recovery notice working.\",\n      \"deliverable\": \"Export/import with preview, typed-count restore, undo-restore session state.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Restore preview diff stale on concurrent write.\",\n      \"serves\": [\"D5\", \"D6\", \"D7\"],\n      \"parent\": \"N2\"\n    },\n    {\n      \"nodeId\": \"N4\",\n      \"precondition\": \"Core ops, UI shell, storage fallback operational.\",\n      \"deliverable\": \"Search by title/tags, empty state, recovery notice, corrupt-live archival.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Search performance degrades with many tasks.\",\n      \"serves\": [\"D4\", \"D8\"],\n      \"parent\": \"N3\"\n    },\n    {\n      \"nodeId\": \"N5\",\n      \"precondition\": \"Schema validator, IndexedDB protocol, backup pruning ready.\",\n      \"deliverable\": \"UI shell with add/edit/complete, escape-all rendering, localStorage fallback probe and banner.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"XSS via unescaped task text.\",\n      \"serves\": [\"D1\", \"D2\", \"D3\"],\n      \"parent\": \"N4\"\n    },\n    {\n      \"nodeId\": \"N6\",\n      \"precondition\": \"Strict schema validator and duplicate-id rejection in place.\",\n      \"deliverable\": \"IndexedDB two-phase write protocol, startup .tmp recovery, backup cap + pruning inside transaction.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Backup pruning not atomic with writes.\",\n      \"serves\": [\"D3\", \"D5\", \"D6\", \"D8\"],\n      \"parent\": \"N5\"\n    },\n    {\n      \"nodeId\": \"N7\",\n      \"precondition\": \"Project scaffold, development environment ready.\",\n      \"deliverable\": \"Strict schema validator, ISO-8601 profile check, duplicate-id rejection.\",\n      \"ownerRole\": \"Dev\",\n      \"risk\": \"Timestamp validation underspecified.\",\n      \"serves\": [\"D1\", \"D2\", \"D7\", \"D8\"],\n      \"parent\": \"N6\"\n    }\n  ],\n  \"reachesToday\": false,\n  \"todayAssumptions\": [\n    \"No code written yet.\",\n    \"Development environment not set up.\",\n    \"No IndexedDB or localStorage data exists.\",\n    \"No UI components implemented.\",\n    \"No test infrastructure in place.\"\n  ],\n  \"gapNote\": \"Implementation starts at Day 1 (N7); today is pre-project kickoff.\"\n}",
+      "validation_errors_json": "[\"tree cycle or depth exceeds four\"]"
+    },
+    {
+      "work_id": "01a24042-be77-77a8-a33f-367daa6406c1",
+      "attempt": 2,
+      "rejected_output": "{\"gapNote\": null, \"nodes\": [{\"deliverable\": \"Strict schema validator: required fields, types, status enum, tags array, ISO-8601 timestamps, duplicate-id rejection.\", \"nodeId\": \"n1\", \"ownerRole\": \"dev\", \"parent\": \"n2\", \"precondition\": \"Project kickoff; data model and ISO-8601 profile agreed.\", \"risk\": \"Timestamp regex underspecified\", \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D6\", \"D7\", \"D8\"]}, {\"deliverable\": \"Storage adapter: IndexedDB docs/backups stores plus localStorage fallback with persistent banner.\", \"nodeId\": \"n2\", \"ownerRole\": \"dev\", \"parent\": \"n3\", \"precondition\": \"Validator available; browser storage probe runs at startup.\", \"risk\": \"Fallback lacks atomic writes\", \"serves\": [\"D3\", \"D8\"]}, {\"deliverable\": \"Core writes: add/edit/complete with two-phase IndexedDB writes, backup cap 7, quota catch/prune/retry.\", \"nodeId\": \"n3\", \"ownerRole\": \"dev\", \"parent\": \"n4\", \"precondition\": \"Storage adapter and validator ready.\", \"risk\": \"Quota retry inside txn impossible\", \"serves\": [\"D1\", \"D2\", \"D3\"]}, {\"deliverable\": \"Startup recovery: orphan .tmp promote/delete, corrupt archival, backup chain to .good, empty-state notice.\", \"nodeId\": \"n4\", \"ownerRole\": \"dev\", \"parent\": \"n5\", \"precondition\": \"Core writes and validator ready.\", \"risk\": \"Corrupt backup loaded without check\", \"serves\": [\"D8\"]}, {\"deliverable\": \"Search UI: filter by title/description/tags, escaped rendering, empty state.\", \"nodeId\": \"n5\", \"ownerRole\": \"dev\", \"parent\": \"n6\", \"precondition\": \"Core writes and validator ready.\", \"risk\": \"Unescaped UI rendering XSS\", \"serves\": [\"D1\", \"D4\"]}, {\"deliverable\": \"Export: plaintext JSON download with version field and plaintext warning banner.\", \"nodeId\": \"n6\", \"ownerRole\": \"dev\", \"parent\": \"n7\", \"precondition\": \"Data model and storage ready.\", \"risk\": \"Exported backups unencrypted\", \"serves\": [\"D5\"]}, {\"deliverable\": \"Restore: in-memory strict validation, up-to-five preview/diff, typed count or confirm-anyway, two-phase atomic swap, previous live preserved as backup.\", \"nodeId\": \"n7\", \"ownerRole\": \"dev\", \"parent\": \"n8\", \"precondition\": \"Export, validator, and two-phase write protocol ready.\", \"risk\": \"Restore preview diff stale on concurrent write\", \"serves\": [\"D6\", \"D7\"]}, {\"deliverable\": \"Cross-tab coordination: read live updatedAt, conditional commit, abort/reload/prompt on stale version.\", \"nodeId\": \"n8\", \"ownerRole\": \"dev\", \"parent\": \"n9\", \"precondition\": \"Core writes ready.\", \"risk\": \"Cross-tab guard race\", \"serves\": [\"D1\", \"D2\", \"D3\"]}, {\"deliverable\": \"V1 launch gate: acceptance tests D1-D8 green offline; surviving risks logged as open questions with verification steps.\", \"nodeId\": \"n9\", \"ownerRole\": \"lead\", \"parent\": null, \"precondition\": \"Restore, recovery, search, export, cross-tab, and quota handling complete.\", \"risk\": \"Residual surviving risks accepted\", \"serves\": [\"D1\", \"D2\", \"D3\", \"D4\", \"D5\", \"D6\", \"D7\", \"D8\"]}], \"reachesToday\": true, \"todayAssumptions\": [\"One developer available full-time for one week.\", \"Modern browser with IndexedDB or localStorage accessible.\", \"Approved v1 scope and data model are the baseline.\", \"No server, sync, accounts, or encryption in v1.\"]}",
+      "validation_errors_json": "[\"tree cycle or depth exceeds four\"]"
     }
   ],
   "errorScope": "latest_work_error is per work, not per attempt; repair records preserve specific earlier rejection diagnostics"

@@ -1,0 +1,76 @@
+{
+  "nodes": [
+    {
+      "nodeId": "N1",
+      "precondition": "All prior days complete; acceptance tests 1-10 passing.",
+      "deliverable": "Final acceptance tests 11-14 pass; bug fixes applied; v1 release ready.",
+      "ownerRole": "QA Lead",
+      "risk": "Late-discovered bugs delay release.",
+      "serves": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"],
+      "parent": null
+    },
+    {
+      "nodeId": "N2",
+      "precondition": "Export/import, search, UI, storage protocol implemented.",
+      "deliverable": "Quota handling, cross-tab guard, acceptance tests 1-10 passing.",
+      "ownerRole": "Dev",
+      "risk": "Cross-tab race conditions cause data loss.",
+      "serves": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"],
+      "parent": "N1"
+    },
+    {
+      "nodeId": "N3",
+      "precondition": "UI shell, core ops, search, recovery notice working.",
+      "deliverable": "Export/import with preview, typed-count restore, undo-restore session state.",
+      "ownerRole": "Dev",
+      "risk": "Restore preview diff stale on concurrent write.",
+      "serves": ["D5", "D6", "D7"],
+      "parent": "N2"
+    },
+    {
+      "nodeId": "N4",
+      "precondition": "Core ops, UI shell, storage fallback operational.",
+      "deliverable": "Search by title/tags, empty state, recovery notice, corrupt-live archival.",
+      "ownerRole": "Dev",
+      "risk": "Search performance degrades with many tasks.",
+      "serves": ["D4", "D8"],
+      "parent": "N3"
+    },
+    {
+      "nodeId": "N5",
+      "precondition": "Schema validator, IndexedDB protocol, backup pruning ready.",
+      "deliverable": "UI shell with add/edit/complete, escape-all rendering, localStorage fallback probe and banner.",
+      "ownerRole": "Dev",
+      "risk": "XSS via unescaped task text.",
+      "serves": ["D1", "D2", "D3"],
+      "parent": "N4"
+    },
+    {
+      "nodeId": "N6",
+      "precondition": "Strict schema validator and duplicate-id rejection in place.",
+      "deliverable": "IndexedDB two-phase write protocol, startup .tmp recovery, backup cap + pruning inside transaction.",
+      "ownerRole": "Dev",
+      "risk": "Backup pruning not atomic with writes.",
+      "serves": ["D3", "D5", "D6", "D8"],
+      "parent": "N5"
+    },
+    {
+      "nodeId": "N7",
+      "precondition": "Project scaffold, development environment ready.",
+      "deliverable": "Strict schema validator, ISO-8601 profile check, duplicate-id rejection.",
+      "ownerRole": "Dev",
+      "risk": "Timestamp validation underspecified.",
+      "serves": ["D1", "D2", "D7", "D8"],
+      "parent": "N6"
+    }
+  ],
+  "reachesToday": false,
+  "todayAssumptions": [
+    "No code written yet.",
+    "Development environment not set up.",
+    "No IndexedDB or localStorage data exists.",
+    "No UI components implemented.",
+    "No test infrastructure in place."
+  ],
+  "gapNote": "Implementation starts at Day 1 (N7); today is pre-project kickoff."
+}

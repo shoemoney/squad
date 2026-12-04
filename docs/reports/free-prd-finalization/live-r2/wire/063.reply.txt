@@ -1,0 +1,44 @@
+{
+  "items": [
+    {
+      "localId": "test-01",
+      "test": "Add a new task with unique id appears in list and search results.",
+      "verifiedBy": "UI list rendering after successful write."
+    },
+    {
+      "localId": "test-02",
+      "test": "Edit task title updates title and shows new updatedAt timestamp.",
+      "verifiedBy": "Edit handler updates record and timestamp."
+    },
+    {
+      "localId": "test-03",
+      "test": "Toggle complete/incomplete status persists after page reload.",
+      "verifiedBy": "State saved in IndexedDB and restored on start."
+    },
+    {
+      "localId": "test-04",
+      "test": "Search filters tasks by title and tags, displaying only matching items.",
+      "verifiedBy": "Client‑side filter applied to task array."
+    },
+    {
+      "localId": "test-05",
+      "test": "Export downloads plaintext JSON file with version field and all tasks.",
+      "verifiedBy": "Export function generates downloadable file."
+    },
+    {
+      "localId": "test-06",
+      "test": "Restore imports valid backup, shows preview of up to five tasks and diff, then swaps data atomically.",
+      "verifiedBy": "Restore confirmation flow validates and swaps live document."
+    },
+    {
+      "localId": "test-07",
+      "test": "Backup count never exceeds 7 plus .good snapshot after repeated writes.",
+      "verifiedBy": "Pruning runs inside write transaction before commit."
+    },
+    {
+      "localId": "test-08",
+      "test": "Quota exceeded shows specific error and prevents data corruption.",
+      "verifiedBy": "Write path catches QuotaExceededError and notifies user."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "gapNote": "Implementation plan and detailed acceptance tests not yet defined.",
+  "nodes": [
+    {
+      "nodeId": "R0",
+      "parent": null,
+      "precondition": "None",
+      "deliverable": "Original request: design a local‑first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one‑week implementation plan.",
+      "risk": "Potential scope creep and missing edge cases.",
+      "ownerRole": "Planner",
+      "serves": ["D1"]
+    },
+    {
+      "nodeId": "L1",
+      "parent": "R0",
+      "precondition": "Clear user requirements documented.",
+      "deliverable": "Define scope, data model, and acceptance criteria for a single‑user offline task tracker.",
+      "risk": "Risk of over‑specifying features beyond v1.",
+      "ownerRole": "Product Owner",
+      "serves": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
+    },
+    {
+      "nodeId": "L2",
+      "parent": "L1",
+      "precondition": "IndexedDB API available and quota sufficient.",
+      "deliverable": "Design JSON document schema, IndexedDB two‑phase write, backup retention, pruning, and crash recovery logic.",
+      "risk": "Race conditions, backup growth, and quota exhaustion may corrupt data.",
+      "ownerRole": "Architect",
+      "serves": ["D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15"]
+    },
+    {
+      "nodeId": "L3",
+      "parent": "L2",
+      "precondition": "Storage layer functional and UI framework ready.",
+      "deliverable": "Implement UI components for add, edit, toggle status, and search with proper validation and XSS‑safe rendering.",
+      "risk": "XSS, validation gaps, and UI bugs could cause data loss or corruption.",
+      "ownerRole": "Frontend Engineer",
+      "serves": ["D1", "D2", "D3", "D4", "D5"]
+    },
+    {
+      "nodeId": "L4",
+      "parent": "L3",
+      "precondition": "Core UI and storage operations working end‑to‑end.",
+      "deliverable": "Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.",
+      "risk": "Data loss on incorrect restore, infinite backup growth, and storage quota breaches.",
+      "ownerRole": "Fullstack Engineer",
+      "serves": ["D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15"]
+    }
+  ],
+  "reachesToday": false,
+  "todayAssumptions": [
+    "IndexedDB is available on the target device.",
+    "User has a modern browser supporting localStorage fallback.",
+    "No existing task data or it can be overwritten.",
+    "User will export backups manually to a safe location.",
+    "Acceptance tests will be executed manually."
+  ]
+}

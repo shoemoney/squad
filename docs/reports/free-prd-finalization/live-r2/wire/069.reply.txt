@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "nodeId": "N0",
+      "precondition": "All acceptance tests 1-14 pass; bugs fixed.",
+      "deliverable": "v1 release ready for user.",
+      "ownerRole": "PM",
+      "risk": "Late bugs delay release.",
+      "serves": ["D1","D2","D3","D4","D5","D6","D7","D8"],
+      "parent": null
+    },
+    {
+      "nodeId": "N1",
+      "precondition": "Feature complete; acceptance tests 1-10 passing.",
+      "deliverable": "Run acceptance tests 11-14; fix bugs; sign off.",
+      "ownerRole": "QA",
+      "risk": "Cross-tab race may surface late.",
+      "serves": ["D1","D2","D3","D4","D5","D6","D7","D8"],
+      "parent": "N0"
+    },
+    {
+      "nodeId": "N2",
+      "precondition": "Core UI, storage, export/import, search implemented.",
+      "deliverable": "Quota handling, cross-tab guard, export/import preview, search, recovery notices.",
+      "ownerRole": "Dev",
+      "risk": "Restore preview diff stale on concurrent write.",
+      "serves": ["D4","D5","D6","D7","D8"],
+      "parent": "N1"
+    },
+    {
+      "nodeId": "N3",
+      "precondition": "Schema validator and IndexedDB protocol ready.",
+      "deliverable": "UI shell with add/edit/complete, escape rendering, localStorage fallback, search, empty state, corrupt-live archival.",
+      "ownerRole": "Dev",
+      "risk": "XSS via unescaped text.",
+      "serves": ["D1","D2","D3","D4","D8"],
+      "parent": "N2"
+    },
+    {
+      "nodeId": "N4",
+      "precondition": "Project scaffold, dev environment ready.",
+      "deliverable": "Strict schema validator, ISO-8601 check, duplicate-id rejection; IndexedDB two-phase write, startup .tmp recovery, backup cap pruning in transaction.",
+      "ownerRole": "Dev",
+      "risk": "Timestamp validation underspecified; backup pruning atomicity.",
+      "serves": ["D1","D2","D3","D5","D6","D7","D8"],
+      "parent": "N3"
+    }
+  ],
+  "reachesToday": false,
+  "todayAssumptions": [
+    "No code written yet.",
+    "Development environment not set up.",
+    "No IndexedDB or localStorage data exists.",
+    "No UI components implemented.",
+    "No test infrastructure in place."
+  ],
+  "gapNote": "Implementation starts at Foundation (N4); today is pre-project kickoff."
+}

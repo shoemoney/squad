@@ -1,0 +1,191 @@
+The user wants me to perform a backward PRD planning step. I need to return exactly one complete JSON object, no prose or fences. Follow the schema exactly.
+
+Key requirements:
+- Work backward from end result to today
+- Return 3 to 20 nodes, depth at most 4
+- No cycles or unknown parents
+- A null parent precedes the end result; a child precedes its parent
+- Every node serves at least one frozen DoD ID
+- precondition and deliverable at most 40 words each
+- ownerRole at most 5 chars
+- risk at most 30 chars
+- If reachesToday is false supply gapNote
+- At most five todayAssumptions
+- Specify the complete original request using the current patched plan as baseline
+- Integrate surviving findings as requirements, risks or open questions
+
+The done items D1-D8 are acceptance tests. The end result is the original question + current best version plan.
+
+I need to construct a tree of nodes working backward from the end result to today.
+
+Let me think about the structure. The end result is the final state. Working backward means nodes closer to null parent are "earlier"/"today" and children precede parents. Wait: "A null parent precedes the end result; a child precedes its parent." So the root node(s) have parent null, and they come first (today). Then children lead to parents, eventually reaching the end result.
+
+Actually, let me re-read: "Work backward from the end result to today." So we start from end result and decompose into prerequisites going back to today. The final output: nodes where parent=null are the earliest (today), and leaves (no children) are closest to end result? No.
+
+"A null parent precedes the end result; a child precedes its parent." So:
+- null parent node precedes end result (it's the starting point / today)
+- child precedes parent (so child is earlier than parent)
+
+So the chain is: root (parent=null, today) -> ... -> child -> parent (end result side). The end result isn't necessarily a node in the tree; the nodes are steps. The last node(s) before reaching end result would have no children (or serve the DoDs directly).
+
+Wait, actually every node serves at least one frozen DoD ID. The DoD IDs are D1-D8. So each node's "serves" array references D1-D8 etc.
+
+Let me design the tree. Depth at most 4. 3 to 20 nodes.
+
+Let me think about what the "today" starting point is. today is null, meaning we don't know today's date, but reachesToday indicates whether the tree reaches today. Since today is null in input, I think we should set reachesToday based on whether we can start from nothing. Actually, the input "today": null means we don't have a today date. The instruction: "If reachesToday is false supply gapNote." 
+
+Given today is null, I think we cannot confirm we've reached today, so reachesToday might be false with a gapNote. But we need to work backward to today. Since we don't know today, maybe we assume today is the start of implementation. Let me set reachesToday = true if the root node's precondition is "nothing / project kickoff" — but we don't know today. Hmm.
+
+Actually, re-reading: "A null parent precedes the end result". So nodes with parent=null are the starting nodes (today side). If reachesToday is false, we need gapNote explaining what's missing to reach today.
+
+I think the cleanest: Build a plan tree where the root (parent null) represents "Project start / kickoff" today, and work forward through implementation to end result. But the direction: child precedes parent. So to go from today to end result: root (today) -> child -> ... -> parent (end result). Wait, that means root is earliest, and we traverse from root to leaves to reach end result? But "child precedes its parent" means child is earlier. So root (parent null) is earliest. Then its children are later than root? No: child precedes parent, so child is earlier than parent. If root has parent null and children, the children precede... wait root is the parent of its children. So children precede root. That means children are earlier than root. But root has parent null (precedes end result). 
+
+This is confusing. Let me re-read carefully.
+
+"Work backward from the end result to today."
+"Return 3 to 20 nodes, depth at most 4, no cycles or unknown parents."
+"A null parent precedes the end result; a child precedes its parent."
+
+Interpretation: We decompose the end result into prerequisites. A node's parent is the thing it leads toward (closer to end result). A child is a prerequisite of its parent (comes before). So:
+- Node A (parent = null): this node directly precedes the end result? Or this node is the end result's immediate prerequisite with no further parent?
+
+Hmm, "A null parent precedes the end result" — a node whose parent is null precedes the end result. So such a node is the last step before the end result (closest to end result). 
+
+"A child precedes its parent" — a child node comes before its parent node. So children are earlier (closer to today), parents are later (closer to end result).
+
+So the chain from today to end result:
+today ... child -> parent (parent=null) -> end result.
+
+So root of tree (deepest, earliest) has children? No. Let me think in terms of tree edges: parent field points from child to parent. Child precedes parent. So following parent pointers moves forward in time toward end result. A node with parent=null is the latest node (immediately before end result). Nodes without any children pointing to them... actually leaves in the tree (nodes that no one references as parent) are the earliest (today side).
+
+Wait, but parent is a single reference. Each node has one parent. So it's a forest where following parent goes toward end result. The "roots" of this forest (parent=null) are the latest steps (just before end result). The leaves (nodes not referenced as a parent by anyone) are the earliest steps (today).
+
+So to construct: end result is the goal. We create nodes that are prerequisites. The node with parent=null is the final prerequisite step directly delivering to end result. Its children (nodes whose parent = this node's id) are earlier prerequisites. And so on back to today (leaves with no children).
+
+Depth at most 4: max chain length from a leaf (today) to root (parent=null, before end result) is 4.
+
+reachesToday: whether the earliest nodes' preconditions are satisfied by "today" (nothing needed / starting point). Since today is null (unknown), I might set reachesToday = false and provide gapNote about needing project kickoff / today's date. But actually we can make leaves represent "project initiation" which is today. Hmm.
+
+Given "today": null, I think the safest is reachesToday = false with a gapNote explaining that today's date/starting conditions aren't provided, so the tree starts at "project kickoff" assumption. But the instruction says "If reachesToday is false supply gapNote." So I can set reachesToday=false and gapNote = "Today's date not supplied; tree assumes project kickoff as day zero."
+
+Actually, wait. Let me reconsider. The user wants a backward plan from end result to today. We should produce a plan that reaches today. Since today is null, perhaps we treat "today" as the start and set reachesToday=true with todayAssumptions. But todayAssumptions max 5. We can list assumptions about starting state.
+
+I think setting reachesToday = true is fine if we assume today is project start with an empty repo. But to be safe given today is null, maybe reachesToday=false with gapNote. Hmm. Let me think about what's expected.
+
+The phrase "Work backward from the end result to today" and "If reachesToday is false supply gapNote" suggests that we try to reach today; if we can't fully (e.g., missing info), we mark false with gapNote. Since today is explicitly null in input (not provided), I think we cannot confirm reaching today, so reachesToday = false with a gapNote. But we can still produce a plan back to "project kickoff" as the earliest node.
+
+Actually, I'll make the earliest node represent today's starting point (project kickoff, empty repo, requirements in hand) and set reachesToday = true with todayAssumptions listing what we assume about today. That seems more useful. But today is null... 
+
+Let me reconsider the whole thing. The task is a "backward PRD planning step." We need to produce nodes. Let me just build a sensible implementation plan tree backward from the end result (the v1 tracker with acceptance tests D1-D8) to today (start). I'll set reachesToday = true and provide todayAssumptions (e.g., developer available, browser with IndexedDB/localStorage, requirements approved). Or reachToday=false. 
+
+I'll go with reachesToday = true, todayAssumptions listing starting conditions, gapNote = null. Actually, the schema requires gapNote (type ["string","null"], x-required-nullable). So gapNote can be null. Good.
+
+Wait: "If reachesToday is false supply gapNote." If true, gapNote can be null. I'll set reachesToday=true, gapNote=null, todayAssumptions with a few assumptions.
+
+Now let me design nodes. I need each node to serve at least one DoD ID (D1-D8). Let me map acceptance tests to implementation steps:
+
+D1: Add task appears in list and search.
+D2: Edit task updates title and updatedAt.
+D3: Toggle complete persists after reload.
+D4: Search filters by title and tags.
+D5: Export downloads valid JSON with version.
+D6: Restore valid backup replaces live data and shows preview.
+D7: Restore duplicate ids rejected; live untouched.
+D8: Corrupt live doc on startup loads newest valid backup and shows notice.
+
+Plus the surviving findings (F9, F18-F23 surviving, etc.) should be integrated as risks/open questions. Let me note surviving risks:
+- F9: Concurrent tabs overwrite each other (cross-tab guard race) - surviving
+- F10: Backup pruning not atomic with writes - surviving (actually F10 status survived? Let me check: F10 status "surviving"? It says "status":"surviving" — yes)
+- F11: Browser data wipe total data loss - surviving
+- F12: Two-Phase Write Not Atomic - surviving
+- F16: IndexedDB disabled in private mode - surviving
+- F18: Backup Pruning Concurrency - surviving (new_after_revision)
+- F19: Fallback Lacks Transactions - surviving
+- F20: Backup Retention Not Atomic - surviving
+- F21: Private Browsing IndexedDB Block - surviving
+- F23: Cross-Tab Guard Race - surviving
+- F24: localStorage fallback has no crash recovery - surviving
+- F27: Corrupt Backup Loaded Without Validation - surviving
+- F32: Undo restore expires on next write - surviving
+- F34: Write transaction not atomic - surviving
+- F36: Corrupt backup loaded without check - surviving
+- F39: Restore Inconsistency After Crash - surviving
+- F40: localStorage fallback lacks atomic writes - surviving
+- F41: Quota retry inside transaction impossible - surviving
+- F42: Restore Preview Diff Stale On Concurrent Write - surviving
+- F44: Quota Exceeded Not Handled Gracefully - surviving
+- F45: Cross-Tab Write Overwrites Stale - surviving
+- F48: Same-millisecond backup keys collide - surviving
+- F49: Plaintext Backup Tampering - surviving
+- F50: Timestamp validation underspecified - surviving
+- F51: Undo restore lost on refresh - surviving
+- F52: Client clock skew - surviving
+- F53: Undo restore backup evicted by pruning - surviving
+- F54: Schema validation permits extra fields - surviving
+- F55: Schema Validation May Miss Corrupt Backups - surviving
+- F56: No import size limit - surviving
+- F57: Corrupt backup archive never pruned - surviving
+- F58: Corrupt backup keys accumulate unbounded - surviving
+- F59: Backup timestamp collision - surviving
+
+These are many. I should integrate the key ones as risks on relevant nodes, and some as open questions. Since risk field max 30 chars, I'll keep risks short.
+
+Let me now design the tree. I'll aim for about 10-14 nodes, depth 4.
+
+Let me define the end result as the goal. Working backward:
+
+Final step (parent=null, closest to end result): "All acceptance tests D1-D8 pass; v1 release ready." But nodes serve DoD IDs and have preconditions/deliverables. Let me make the leaf-most (parent=null) node be "Ship v1: acceptance tests D1-D8 green, recovery verified." served by D1-D8. Its precondition is all prior steps done.
+
+Actually, since child precedes parent, and parent=null precedes end result: the node with parent=null is the last implementation step before the end result. Let me structure:
+
+Level 1 (closest to end result, parent=null):
+- N_release: "V1 release: D1-D8 acceptance tests pass offline; recovery banner & export verified." serves D1-D8. Precondition: storage adapter + UI + restore complete.
+
+Then predecessors (children of N_release):
+- N_restore: "Restore flow: strict in-memory validation, preview/diff, two-phase swap, duplicate-id rejection." serves D6, D7. Precondition: validator + storage writes.
+- N_recovery: "Startup recovery: .tmp promote/delete, corrupt archival, backup chain, empty-state notice." serves D8, D10. Precondition: validator + storage.
+- N_writes: "Core add/edit/complete with two-phase IndexedDB writes, backup cap 7, quota handling." serves D1, D2, D3. Precondition: validator + storage probe.
+- N_search: "Search filter by title/description/tags; escaped rendering." serves D1, D4. Precondition: data model loaded.
+- N_export: "Export plaintext JSON with version + warning banner." serves D5. Precondition: data model.
+- N_validator: "Strict schema validator: types, enums, timestamps ISO-8601, duplicate ids." serves all (foundation). Precondition: none/today.
+- N_storage: "Storage probe IndexedDB vs localStorage fallback + banner." serves D14 (not in done list, but D1-D8). Hmm D1-D8 only. Let me serve D1-D3 (writes need storage) and D8 (recovery). Actually storage is needed for D3 persistence.
+
+Let me reconsider to keep serves within D1-D8 primarily, but can include "open questions" for surviving findings. The serves field should reference DoD IDs (D1-D8). Let me keep serves to D1-D8.
+
+Let me define nodes (working backward from end result):
+
+Node A (parent=null): "V1 launch gate — D1–D8 acceptance suite green in offline mode; recovery notices verified." serves [D1..D8]. Precondition: "All feature nodes complete and cross-tab/quota risks mitigated or accepted." Risk: "Residual surviving risks accepted." 
+
+Hmm but that's vague. Let me make concrete.
+
+Let me build the tree with explicit parent-child where child precedes parent (child earlier). So:
+
+Earliest (today) nodes (leaves, no children referencing them):
+- N1: Project kickoff / requirements baseline (today). serves maybe none? But every node must serve at least one DoD ID. Hmm. Even kickoff must serve a DoD. That's odd but required. Let me have N1 serve D8 (recovery notice needs empty state) — actually kickoff serves the overall. Let me assign N1 serves [D1] (add task needs project start). Eh. Better: make the earliest concrete node be "Schema validator" which serves all.
+
+Let me restructure so leaves serve specific DoDs and chain up.
+
+I'll define nodes with ids like "n1".."n14". Let me lay out chains:
+
+Chain for core writes (D1,D2,D3):
+n_validator (serves D1,D2,D3,D4,D6,D7,D8) — foundation, no parent? It needs a parent. Its parent = n_coreWrites. n_coreWrites serves D1,D2,D3, parent = n_storage? No, core writes need storage. Let me do:
+
+n_storage (serves D3, D8) — probe IndexedDB, localStorage fallback, banner. parent = n_coreWrites? Storage should be before writes. Child precedes parent, so n_storage (child) precedes n_coreWrites (parent). Good: n_storage.parent = n_coreWrites. And n_storage has no children (it's a leaf = today-ish). But n_storage depends on kickoff. Since every node needs parent except those with parent=null (which precede end result). Leaves are earliest. So n_storage can be a leaf (no children) with parent=n_coreWrites. Good. But n_storage itself — does it have a parent? Yes n_coreWrites. So n_storage is not "today" unless nothing references... Actually "today" is the earliest. The earliest nodes are those not depended upon... hmm.
+
+Let me re-establish direction clearly:
+- child precedes parent (child earlier)
+- parent=null node precedes end result (it's the last step before end result)
+
+So following parent pointers goes forward in time to end result. The start of time (today) = nodes that have no children (nothing precedes them). Wait, if child precedes parent, then a node with no children is not preceded by anything → it's the earliest (today). A node with parent=null is followed by end result → it's the latest before end result.
+
+So:
+- Leaves (no incoming child references, i.e., no node has parent = this node's id) = today/start.
+- Roots (parent=null) = just before end result.
+
+But each node has exactly one parent. So it's a set of chains. Leaves = start, root(parent=null) = end-preceding.
+
+Let me build chains from start (leaf) to end (parent=null).
+
+Chain 1 (storage + core writes → release):
+n1_storage: "Probe IndexedDB; localStorage fallback with banner." serves [D3, D8]. parent: n2_corewrites. (leaf = start)
+n2_corewrites: "Add/edit

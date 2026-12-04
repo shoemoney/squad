@@ -1,0 +1,45 @@
+We need to produce a correct backward PRD planning tree with max depth 4, no cycles, 3-20 nodes. The previous attempt had a cycle or depth >4. Let's analyze the structure: We have end result (the final product) and we work backward to today. The root node should have parent null (the end result). Then children have parent pointing to the node they precede (i.e., earlier step). Depth from root to leaves should be <=4. Also no cycles.
+
+We need to map the implementation plan (Day 1 to Day 7) and the acceptance tests. The end result is the final product ready for release. We need nodes representing steps (days) and maybe sub-steps. But max depth 4. So we can have root (final release), then maybe Day 7, Day 6, Day 5, Day 4, Day 3, Day 2, Day 1. That's 7 levels, too deep. Need to compress into at most 4 levels. Could group days into phases: e.g., Phase 1: Foundation (Day 1-2), Phase 2: Core UI & Storage (Day 3-4), Phase 3: Export/Import & Search (Day 5), Phase 4: Hardening & Release (Day 6-7). That's 4 levels (including root). Root (Release) -> Phase 4 -> Phase 3 -> Phase 2 -> Phase 1 -> Today? Actually root is end result (release). Then child is Phase 4 (final testing and bug fixes). Its child Phase 3 (export/import, search). Its child Phase 2 (UI shell, core ops, storage fallback). Its child Phase 1 (schema validator, IndexedDB protocol). Then today is before Phase 1. That's depth 5 (including root). But depth limit is 4. So we need at most 4 nodes from root to leaf (including root). That means root + up to 3 more levels. So we can have root (Release), then a node for "Final QA & Release", then "Feature Complete", then "Foundation & Core". That's 4 levels. Then today is before foundation. That's okay if we set reachesToday false and gapNote.
+
+We need 3-20 nodes. We'll create maybe 5 nodes: N0 (Release), N1 (Final QA & Release), N2 (Feature Complete: export/import, search, quota, cross-tab), N3 (Core UI & Storage: UI shell, core ops, localStorage fallback, search, recovery), N4 (Foundation: schema validator, IndexedDB two-phase write, backup pruning). That's 5 nodes, depth 4 (N0->N1->N2->N3->N4). Actually that's depth 5 if counting edges? Let's count: N0 parent null, N1 parent N0, N2 parent N1, N3 parent N2, N4 parent N3. That's 5 nodes, depth 4 edges (max depth 4). The spec says depth at most 4. Usually depth is number of edges from root to leaf. So root depth 0, leaf depth <=4. Here leaf N4 depth 4. Good.
+
+Now each node must serve at least one frozen DoD ID (D1-D8). We'll map.
+
+We need to include surviving findings as requirements, risks, open questions. The nodes should reflect those.
+
+We must keep fields concise: precondition <=40 words, deliverable <=40 words, ownerRole <=5, risk <=30.
+
+We also need todayAssumptions up to 5.
+
+We need gapNote if reachesToday false.
+
+We need to output JSON only.
+
+Let's craft nodes:
+
+Node N0 (Release): parent null, precondition: "All acceptance tests 1-14 pass; bugs fixed.", deliverable: "v1 release ready for user.", ownerRole: "PM", risk: "Late bugs delay release.", serves: ["D1","D2","D3","D4","D5","D6","D7","D8"] (all). But each node must serve at least one DoD ID. That's fine.
+
+Node N1 (Final QA & Release): parent N0, precondition: "Feature complete; acceptance tests 1-10 passing.", deliverable: "Run acceptance tests 11-14; fix bugs; sign off.", ownerRole: "QA", risk: "Cross-tab race may surface late.", serves: ["D1","D2","D3","D4","D5","D6","D7","D8"] maybe same.
+
+Node N2 (Feature Complete): parent N1, precondition: "Core UI, storage, export/import, search implemented.", deliverable: "Quota handling, cross-tab guard, export/import preview, search, recovery notices.", ownerRole: "Dev", risk: "Restore preview diff stale on concurrent write.", serves: ["D4","D5","D6","D7","D8"].
+
+Node N3 (Core UI & Storage): parent N2, precondition: "Schema validator and IndexedDB protocol ready.", deliverable: "UI shell with add/edit/complete, escape rendering, localStorage fallback, search, empty state, corrupt-live archival.", ownerRole: "Dev", risk: "XSS via unescaped text.", serves: ["D1","D2","D3","D4","D8"].
+
+Node N4 (Foundation): parent N3, precondition: "Project scaffold, dev environment ready.", deliverable: "Strict schema validator, ISO-8601 check, duplicate-id rejection; IndexedDB two-phase write, startup .tmp recovery, backup cap pruning in transaction.", ownerRole: "Dev", risk: "Timestamp validation underspecified; backup pruning atomicity.", serves: ["D1","D2","D3","D5","D6","D7","D8"].
+
+Check each node's serves includes at least one DoD ID. Yes.
+
+Now todayAssumptions: up to 5. Provide assumptions about today (pre-project). Eg: "No code written.", "Dev environment not set up.", "No IndexedDB data.", "No UI components.", "No test infra."
+
+reachesToday: false (since we stop at foundation, not today). gapNote: "Implementation starts at Foundation (N4); today is pre-project kickoff."
+
+Now ensure no cycles: parent chain linear.
+
+Depth: root N0 depth0, N1 depth1, N2 depth2, N3 depth3, N4 depth4. Good.
+
+Number of nodes: 5 (within 3-20).
+
+All fields within word limits.
+
+Now produce JSON.

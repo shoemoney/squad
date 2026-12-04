@@ -1,0 +1,56 @@
+The user wants me to write 3-8 observable acceptance tests for the finished state of the local-first task tracker. I need to base these on the current patched plan (the "Current best version" in the input). The tests should cover all explicitly requested capabilities, not just unresolved review items.
+
+Let me analyze the plan to identify the core capabilities that need acceptance tests:
+
+1. Add, edit, mark complete/incomplete tasks
+2. Search tasks
+3. Export backup
+4. Restore backup
+5. Offline operation (IndexedDB with localStorage fallback)
+4. Crash recovery (startup recovery)
+5. Backup retention (7 generations + .good)
+6. Cross-tab coordination
+7. Quota handling
+8. Rendering safety (XSS prevention)
+9. Data model validation (strict schema)
+10. Two-phase write protocol
+
+I need to create 3-8 tests, each with a unique localId, test description (≤30 words), and verifiedBy (≤15 words).
+
+Let me draft tests that cover the major capabilities:
+
+1. Add task appears in list and persists after reload
+2. Edit updates title and updatedAt timestamp
+3. Toggle complete/incomplete persists across reload
+4. Search filters by title, description, tags
+5. Export downloads valid JSON with version field
+6. Restore valid backup replaces live data with preview
+7. Restore with duplicate IDs rejected, live untouched
+8. Startup with corrupt live loads newest valid backup
+9. Startup with no valid copy starts empty with notice
+10. Write crash leaves .tmp; next start promotes valid temp
+11. Backup count never exceeds 7 plus .good after writes
+12. Quota exceeded shows specific error, no corruption
+13. Cross-tab concurrent edits: second commit aborts
+14. Private browsing shows fallback banner; add/export work
+
+I need to pick 3-8. The plan already lists 14 acceptance tests in the "Acceptance tests" section. I should create tests that cover the core capabilities, possibly consolidating some.
+
+Let me select 8 tests that cover the breadth:
+
+1. Add task appears in list, searchable, persists after reload
+2. Edit updates title and updatedAt; createdAt immutable
+3. Toggle complete/incomplete persists across reload
+4. Search filters by title, description, tags client-side
+5. Export downloads valid JSON with version; plaintext warning shown
+6. Restore validated backup shows preview/diff, confirms, replaces live
+7. Restore with duplicate IDs rejected; live data untouched
+8. Startup recovers from corrupt live via backup chain, shows notice
+
+That's 8 tests. Let me write them concisely.
+
+Each test ≤30 words, verifiedBy ≤15 words.
+
+I'll assign localIds like "AT1", "AT2", etc.
+
+Now output JSON with items array.

@@ -1,0 +1,232 @@
+The user wants me to perform a backward PRD planning step. I need to work backward from the end result to today, creating 3-20 nodes with depth at most 4, no cycles or unknown parents. Each node has: nodeId, precondition, deliverable, ownerRole, risk, serves (array of DoD IDs), parent (string or null).
+
+Key constraints:
+- 3 to 20 nodes
+- depth at most 4
+- no cycles or unknown parents
+- A null parent precedes the end result; a child precedes its parent
+- Every node serves at least one frozen DoD ID
+- precondition and deliverable at most 40 words each
+- ownerRole at most 5 chars
+- risk at most 30 chars
+- If reachesToday is false supply gapNote
+- At most five todayAssumptions
+- Use independent reasoning
+- Specify complete original request using current patched plan as baseline
+- Integrate surviving findings as requirements, risks or open questions
+
+The end result is the Original question plus current best version. The "done" items D1-D8 are acceptance tests that are verified.
+
+Let me map DoD IDs: D1-D8 from done items.
+
+I need to plan backward from end result to today. Since today is null, reachesToday should probably be false with a gapNote, OR I could set reachesToday to true if I start from today. But today is null, so I don't know what exists today. So reachesToday: false with gapNote explaining today's state is unknown.
+
+Wait, the schema says "If reachesToday is false supply gapNote." So I should set reachesToday: false and gapNote to something.
+
+Actually, let me think about what "today" means. Today is null in input, meaning we don't have info about current state. So reachesToday should be false with a gapNote saying current implementation state is unknown / nothing built yet.
+
+Let me design the tree. Depth at most 4. Root (end result) has parent null. Children precede parents. So:
+
+End result: Local-First Task Tracker v1 complete with all D1-D8 passing.
+
+Let me create nodes working backward:
+
+Level 0 (end result): nodeId "N0" - the complete patched plan end result. parent: null. serves: D1-D8 (or all). Actually every node serves at least one frozen DoD ID.
+
+But wait: "A null parent precedes the end result; a child precedes its parent." This phrasing is a bit confusing. Let me re-read.
+
+"Work backward from the end result to today. Return 3 to 20 nodes, depth at most 4, no cycles or unknown parents. A null parent precedes the end result; a child precedes its parent."
+
+I think this means: The end result is the ultimate parent (node with parent null). Then children are prerequisites that precede their parent. So parent null = end result node. Its children are things that must be done before it.
+
+Actually re-reading: "A null parent precedes the end result" - hmm. Maybe the node with parent null IS the end result? Or there's a virtual end result?
+
+Let me interpret: We have nodes. The node whose parent is null is the end result (the final state). Children precede parents (dependencies come before dependents). So depth: end result at depth 0 (or 1), its prerequisites at depth 1, etc.
+
+Depth at most 4 means longest chain from leaf to root ≤ 4.
+
+Let me design:
+
+Root (depth 0): "End result: v1 tracker with D1-D8 verified". parent: null. serves: D1-D8. But deliverable/precondition... For the end result node, what's the deliverable? Maybe the complete system. Precondition: all prerequisite nodes complete.
+
+Actually, in backward planning, each node represents a milestone. The root is the end result. Its precondition is that all children are done. Its deliverable is the end result itself.
+
+Let me think of a sensible chain:
+
+N1 (root, parent null): Full v1 tracker offline-capable; all acceptance tests D1-D8 pass; recovery, export/restore, fallback banner in place.
+  Precondition: N2, N3, N4 complete
+  Deliverable: Patched v1 tracker deployed, D1-D8 verified
+  OwnerRole: team (5 chars max: "team" or "dev" or "lead")
+  Risk: "Integration regressions" (<30)
+  Serves: D1-D8
+
+Children of N1 (depth 1):
+N2: Storage layer (IndexedDB + localStorage fallback, two-phase writes, backup cap)
+  parent: N1
+  serves: D1-D3, D5-D8 (storage-related)
+N3: UI + operations (add/edit/complete/search/render safety)
+  parent: N1
+  serves: D1-D4
+N4: Export/restore + recovery startup + quota/cross-tab handling
+  parent: N1
+  serves: D5-D8
+
+But depth at most 4, and I need children to precede parents. Let me go deeper to use depth.
+
+Actually, let me make a cleaner tree with depth 3-4.
+
+Level 0 (root, parent null): N_end - Complete v1 tracker, D1-D8 verified.
+Level 1:
+- N_storage: Persistent storage layer with two-phase writes, backup cap, .good snapshot, startup recovery, localStorage fallback.
+- N_ui: UI shell, add/edit/complete/search, escape rendering, empty/recovery states.
+- N_backup: Export/import backup, preview/diff, confirm restore, undo-restore session.
+Level 2 (children of level 1):
+- N_idx: IndexedDB adapter: docs/backups stores, readwrite transactions, quota try/catch.
+- N_fallback: localStorage fallback probe, banner, same shape reads/writes (no transactions yet - open risk F19/F40).
+- N_validator: Strict schema validator, ISO-8601 regex (open F50), duplicate-id rejection, additionalProperties gap (open F54).
+- N_ops: Core operations add/edit/complete with cross-tab updatedAt guard (open F23/F45).
+- N_render: textContent/escape rendering, XSS mitigation (F6 fixed).
+- N_export: Export plaintext JSON with warning banner (F7 accepted).
+- N_restore: Restore validation, preview/diff, two-phase swap, count-typed confirm + anyway.
+- N_recovery: Startup .tmp promotion/delete, corrupt live archival, backup chain to .good/empty.
+- N_quota: QuotaExceeded catch, prune+retry, specific notification (open F41/F44).
+- N_crosstab: Cross-tab coordination, reload/retry on abort (surviving F9/F23/F45).
+
+That's a lot. I have max 20 nodes. Let me count: root + 3 level1 + ~10 level2 = 14. That's fine. Depth = 3 (root is depth 0, level1 depth 1, level2 depth 2). Actually depth at most 4, so fine.
+
+But I need each node to serve at least one DoD ID. Let me map carefully.
+
+D1: Add task appears in list and search. Served by N_ops (add), N_ui (list/search), N_storage (persist), N_validator (schema).
+D2: Edit title updates title + updatedAt. N_ops, N_ui.
+D3: Toggle complete persists after reload. N_ops, N_storage, N_ui.
+D4: Search filters by title/tags. N_ui (client-side filter).
+D5: Export downloads JSON with version. N_export.
+D6: Restore valid backup preview diff atomic swap. N_restore, N_storage.
+D7: Restore duplicate ids rejected live unchanged. N_restore, N_validator.
+D8: Startup corrupt/missing recovers newest valid backup or empty with notice. N_recovery, N_storage.
+
+Let me assign serves to each node so every node has at least one, and collectively cover D1-D8.
+
+Now, surviving findings as open requirements/risks. The surviving ones (status "surviving" or "new_after_revision") should be integrated as risks or open questions. These include:
+- F9 (F23): Cross-tab guard race (R37) - surviving
+- F10 (F20): Backup pruning not atomic (R50) - surviving
+- F11: Browser data wipe total loss (R10) - surviving
+- F12 (F34): Two-phase write not atomic / crash - surviving (though partially handled)
+- F16 (F21): Private browsing IndexedDB block - surviving
+- F18 (F18): Backup pruning concurrency (R38) - surviving
+- F19 (F40): localStorage fallback lacks transactions - surviving
+- F21: same as F16
+- F23: Cross-tab guard race - surviving
+- F24: localStorage fallback no crash recovery - surviving
+- F27: Corrupt backup loaded without validation - surviving (but partially handled)
+- F36: Corrupt backup loaded without check - surviving
+- F39: Restore inconsistency after crash - surviving
+- F41: Quota retry inside transaction impossible - surviving
+- F42: Restore preview diff stale on concurrent write - surviving
+- F44: Quota exceeded not handled gracefully - surviving
+- F45: Cross-tab write overwrites stale - surviving
+- F48: Same-millisecond backup keys collide - surviving
+- F49: Plaintext backup tampering - surviving
+- F50: Timestamp validation underspecified - surviving
+- F51: Undo restore lost on refresh - surviving
+- F52: Client clock skew - surviving
+- F53: Undo restore backup evicted by pruning - surviving
+- F54: Schema permits extra fields - surviving
+- F55: Schema validation may miss corrupt backups - surviving
+- F56: No import size limit - surviving
+- F57: Corrupt backup archive never pruned - surviving
+- F58: Corrupt backup keys accumulate unbounded - surviving
+- F59: Backup timestamp collision - surviving
+
+I can't list all as separate nodes (max 20 nodes). I should integrate key surviving risks into node risk fields and/or as open questions. Since risk field max 30 chars, I'll put concise risk strings. Surviving findings can be mentioned in risk or as part of deliverable/precondition (open questions).
+
+Actually, the instruction: "Integrate surviving findings as requirements, risks or open questions; they do not replace the build." So I can include them in risk fields (max 30 chars) and maybe in gapNote/todayAssumptions.
+
+Let me pick the most critical surviving risks to put in node risk fields:
+- "Cross-tab stale overwrite" (F23/F45)
+- "Backup pruning not atomic" (F10/F20)
+- "localStorage fallback no transactions" (F19/F40)
+- "Private browsing IndexedDB blocked" (F16/F21)
+- "Timestamp validation underspecified" (F50)
+- "No import size limit" (F56)
+- "Schema permits extra fields" (F54)
+
+Each risk ≤ 30 chars. Good.
+
+Now, ownerRole ≤ 5 chars. Use short roles: "dev", "lead", "qa", "ux", "sec". 
+
+Let me now construct the JSON.
+
+Nodes (I'll aim for ~16 nodes):
+
+1. N0 root: parent null. end result.
+2. N1 storage layer (parent N0)
+3. N2 UI & operations (parent N0)
+4. N3 backup & restore (parent N0)
+5. N4 IndexedDB adapter (parent N1)
+6. N5 localStorage fallback (parent N1) - risk: no transactions
+7. N6 validator (parent N1? or N2?) Let's put validator under storage since it validates docs. Actually validator is used by ops and restore. Let me make validator a child of N1 (storage) or its own. Let me structure:
+
+N1 (Storage foundation) parent N0:
+  children: N4 (IndexedDB adapter), N5 (localStorage fallback), N6 (Validator)
+  
+N2 (UI & core ops) parent N0:
+  children: N7 (Add/edit/toggle ops + cross-tab guard), N8 (Render + search UI)
+
+N3 (Backup/restore) parent N0:
+  children: N9 (Export), N10 (Restore + preview), N11 (Startup recovery)
+
+N7 children: N12 (Quota handling) maybe. Actually quota is a write-path concern. Let me put N12 under N4 or N7.
+
+Let me keep depth ≤ 4. Root depth 0.
+
+Let me finalize list (max 20):
+
+N0: root end result (parent null)
+N1: Storage foundation (parent N0)
+N2: UI & core operations (parent N0)
+N3: Backup & restore flow (parent N0)
+N4: IndexedDB two-phase adapter (parent N1)
+N5: localStorage fallback probe & banner (parent N1)
+N6: Strict schema validator (parent N1)
+N7: Add/edit/complete ops + cross-tab guard (parent N2)
+N8: Render, search, empty/recovery UI (parent N2)
+N9: Export plaintext JSON + warning (parent N3)
+N10: Restore validate/preview/confirm/swap (parent N3)
+N11: Startup recovery .tmp/backup chain (parent N3)
+N12: Quota exceeded catch/retry/notify (parent N4)
+N13: Cross-tab coordination & reload/retry (parent N7)
+
+That's 14 nodes. Depth: N0(0) -> N1(1) -> N4(2) -> N12(3). Depth 3. Good. N0->N2->N7->N13 depth 3. Good.
+
+Now each node serves at least one DoD ID. Let me assign:
+
+N0 (root): serves D1-D8 (all). Deliverable: complete patched v1 tracker, D1-D8 verified. Precondition: N1,N2,N3 complete. Risk: "Integration regressions" (22 chars). OwnerRole: "lead".
+
+N1 Storage foundation: serves D1,D2,D3,D5,D6,D7,D8 (persistence). Precondition: N4,N5,N6 complete. Deliverable: bounded IndexedDB/localStorage doc store with validator. Risk: "Cross-tab stale overwrite" (25). OwnerRole: "dev".
+
+Wait risk should be specific to node. N1 risk: maybe "Backup pruning concurrency" (28) or general. Let me assign distinct risks.
+
+N4 IndexedDB adapter: serves D1,D2,D3,D6 (persist writes). Precondition: none (or N6 validator?). Actually adapter needs validator? Let me say precondition: N6 complete (validate before write). Deliverable: docs/backups stores, two-phase txns, .tmp/.good. Risk: "Txn not fully atomic" (21). OwnerRole: "dev".
+
+N5 localStorage fallback: serves D1,D4 (read/write in fallback). Precondition: none. Deliverable: startup probe, banner, same-shape localStorage store. Risk: "Fallback lacks transactions" (27). OwnerRole: "dev".
+
+N6 Validator: serves D1,D2,D3,D5,D7 (schema). Precondition: none. Deliverable: strict schema, ISO-8601 check, dup-id rejection. Risk: "Timestamp format underspecified" (33) - too long. Max 30. "ISO-8601 underspecified" (23). OwnerRole: "dev".
+
+N2 UI & core ops: serves D1-D4. Precondition: N7,N8 complete. Deliverable: shell, add/edit/toggle, search, empty states. Risk: "Integration regressions" - used. Let me use "UI state desync" (17). OwnerRole: "ux".
+
+N7 Add/edit/complete ops + cross-tab guard: serves D1,D2,D3. Precondition: N4,N6 complete (storage+validator). Deliverable: write ops with updatedAt guard, dup-id reject. Risk: "Cross-tab stale overwrite" (25). OwnerRole: "dev".
+
+N8 Render/search UI: serves D1,D4. Precondition: N7 complete. Deliverable: textContent rendering, client search, recovery notice. Risk: "XSS if escaping skipped" (24) - but F6 fixed. Maybe "Render escaping regressions" (27). OwnerRole: "ux".
+
+N3 Backup & restore: serves D5,D6,D7,D8. Precondition: N9,N10,N11 complete. Deliverable: export/import, preview/diff, atomic restore, startup recovery. Risk: "Restore preview stale diff" (26). OwnerRole: "dev".
+
+N9 Export: serves D5. Precondition: N4 complete. Deliverable: plaintext JSON download + plaintext warning banner. Risk: "Plaintext backup exposed" (24). OwnerRole: "dev".
+
+N10 Restore: serves D6,D7. Precondition: N6,N9 complete. Deliverable: in-memory validation, preview/diff, confirm+anyway, two-phase swap. Risk: "Duplicate id import risk" (25) - F35 fixed but F54 extra fields. Let me use "Extra fields not rejected" (26) - F54. OwnerRole: "dev".
+
+N11 Startup recovery: serves D8. Precondition: N4,N6 complete. Deliverable: .tmp promote/delete, corrupt archival, backup chain to .good/empty, notice. Risk: "Corrupt backup may load" (24) - F27/F36 surviving. OwnerRole: "dev".
+
+N12 Quota handling: serves D1,D2,D3 (writes). Precondition: N4 complete. Deliverable: QuotaExceeded catch, prune+retry, specific notification, refuse write. Risk: "Quota retry impossible in txn" (31) - too long. Max 30. "Quota retry in txn fails" (24). OwnerRole: "dev".
+
+N13 Cross-tab coordination: serves D1,D2,D3. Precondition: N7 complete. Deliverable: updatedAt guard, abort/reload/retry on concurrent commit. Risk: "Cross-tab guard

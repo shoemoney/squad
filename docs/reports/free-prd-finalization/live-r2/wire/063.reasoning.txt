@@ -1,0 +1,75 @@
+We need to output exactly one JSON object following schema: items array of objects each with localId (string), test (string <=30 words), verifiedBy (string <=15 words). Need 3 to 8 items. Cover all explicitly requested capabilities (add, edit, complete/incomplete, search, export, restore, backup retention, quota, cross-tab, fallback, etc.) but we must not infer models/authors. Use the current patched plan as baseline. Provide acceptance tests of the finished state. Each test at most 30 words. verifiedBy at most 15 words.
+
+We need to incorporate surviving findings as requirements/risks/open questions, not replace build. So acceptance tests should reflect core capabilities.
+
+We must also "Specify the complete original request using the current patched plan as the baseline. Integrate surviving findings as requirements, risks or open questions; they do not replace the build. Cover core capabilities even when acceptance-test support is single-source."
+
+Interpretation: The JSON output is just the list of acceptance tests. The instruction also says "Specify the complete original request using the current patched plan as the baseline." That seems contradictory because we are only allowed to output the JSON object. Maybe they want us to embed that specification within the JSON? But schema only allows items array. So maybe we need to embed the original request as a test? Not sure.
+
+Better: The instruction "Specify the complete original request using the current patched plan as the baseline." Might be describing the context for us, not to be output. But they say "Do not plan implementation." So we need to produce acceptance tests only.
+
+Thus produce 5-6 tests covering add, edit, complete, search, export, restore, backup retention, quota, fallback, cross-tab.
+
+Each test max 30 words. Let's craft:
+
+1. Add a new task with unique id appears in list and search results. verifiedBy: UI list rendering.
+
+2. Edit task title updates title and shows new updatedAt timestamp. verifiedBy: edit handler.
+
+3. Toggle complete/incomplete status persists after page reload. verifiedBy: state persistence.
+
+4. Search filters tasks by title and tags, showing only matching items. verifiedBy: search filter logic.
+
+5. Export creates downloadable JSON file containing version field and all tasks. verifiedBy: export function.
+
+6. Restore imports a valid backup, shows preview of up to five tasks and diff, and replaces live data atomically. verifiedBy: restore confirmation flow.
+
+7. Backup count never exceeds 7 plus .good snapshot after repeated writes. verifiedBy: backup pruning logic.
+
+8. Quota exceeded shows specific error and does not corrupt data. verifiedBy: quota error handling.
+
+We need 3-8 items, so 8 is okay.
+
+Now ensure each test <=30 words. Let's count words.
+
+Test 1: "Add a new task with unique id appears in list and search results." Count: Add(1) a2 new3 task4 with5 unique6 id7 appears8 in9 list10 and11 search12 results13. 13 words, ok.
+
+VerifiedBy: "UI list rendering after successful write." Count: UI1 list2 rendering3 after4 successful5 write6. 6 words <=15.
+
+Test 2: "Edit task title updates title and shows new updatedAt timestamp." Words: Edit1 task2 title3 updates4 title5 and6 shows7 new8 updatedAt9 timestamp10. 10 words.
+
+VerifiedBy: "Edit handler updates record and timestamp." Count: Edit1 handler2 updates3 record4 and5 timestamp6. 6 words.
+
+Test 3: "Toggle complete/incomplete status persists after page reload." Words: Toggle1 complete/incomplete2 status3 persists4 after5 page6 reload7. 7 words.
+
+VerifiedBy: "State saved in IndexedDB and restored on start." Count: State1 saved2 in3 IndexedDB4 and5 restored6 on7 start8. 8 words.
+
+Test 4: "Search filters tasks by title and tags, displaying only matching items." Words: Search1 filters2 tasks3 by4 title5 and6 tags,7 displaying8 only9 matching10 items11. 11 words.
+
+VerifiedBy: "Client‑side filter applied to task array." Count: Client‑side1 filter2 applied3 to4 task5 array6. 6 words.
+
+Test 5: "Export downloads plaintext JSON file with version field and all tasks." Words: Export1 downloads2 plaintext3 JSON4 file5 with6 version7 field8 and9 all10 tasks11. 11 words.
+
+VerifiedBy: "Export function generates downloadable file." Count: Export1 function2 generates3 downloadable4 file5. 5 words.
+
+Test 6: "Restore imports valid backup, shows preview of up to five tasks and diff, then swaps data atomically." Words: Restore1 imports2 valid3 backup,4 shows5 preview6 of7 up8 to9 five10 tasks11 and12 diff,13 then14 swaps15 data16 atomically17. 17 words.
+
+VerifiedBy: "Restore confirmation flow validates and swaps live document." Count: Restore1 confirmation2 flow3 validates4 and5 swaps6 live7 document8. 8 words.
+
+Test 7: "Backup count never exceeds 7 plus .good snapshot after repeated writes." Words: Backup1 count2 never3 exceeds4 75 plus6 .good7 snapshot8 after9 repeated10 writes11. 11 words.
+
+VerifiedBy: "Pruning runs inside write transaction before commit." Count: Pruning1 runs2 inside3 write4 transaction5 before6 commit7. 7 words.
+
+Test 8: "Quota exceeded shows specific error and prevents data corruption." Words: Quota1 exceeded2 shows3 specific4 error5 and6 prevents7 data8 corruption9. 9 words.
+
+VerifiedBy: "Write path catches QuotaExceededError and notifies user." Count: Write1 path2 catches3 QuotaExceededError4 and5 notifies6 user7. 7 words.
+
+All tests <=30 words, verifiedBy <=15 words.
+
+Now need unique localId values. Use e.g., "test-01", "test-02", etc.
+
+Now ensure JSON format: {"items": [ { "localId":"test-01", "test":"...", "verifiedBy":"..." }, ... ] }
+
+Make sure each test string <=30 words, verifiedBy <=15 words. Also ensure total items count 3-8. We have 8 items, okay.
+
+Now produce final answer with only JSON object, no extra text.

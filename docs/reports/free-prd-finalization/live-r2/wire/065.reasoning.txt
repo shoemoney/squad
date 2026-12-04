@@ -1,0 +1,150 @@
+We are given a complex input with a "done" object containing acceptance test items (D1-D8), an "endResult" which is the full revised PRD text, and a "today" field null.
+ We need to produce a backward PRD planning tree (BassAckwardsPrdTree) with nodes (3-20, depth <=4, no cycles, each node serves at least one frozen DoD ID from the done items).
+ The nodes should work backward from the end result to today. Since today is null, we assume we are planning from the current state (the revised PRD) back to today (which is the start of implementation?).
+ However, the instruction says: "Work backward from the end result to today." The end result is the revised PRD. Today is null, meaning we don't have a current state? We'll assume today is the starting point (no code written) and we need to plan steps to achieve the end result.
+
+ We have 8 acceptance tests (D1-D8) which are the frozen DoD IDs. Each node must serve at least one of these.
+
+ We need to create nodes that represent steps (or milestones) in the implementation plan, each with:
+   - nodeId: unique identifier
+   - precondition: what must be true before this step (max 40 words)
+   - deliverable: what this step produces (max 40 words)
+   - ownerRole: role responsible (max 5 words)
+   - risk: risk description (max 30 words)
+   - serves: array of DoD IDs (from D1-D8)
+   - parent: the node that comes after this (closer to end result). The final node (closest to end result) has parent null.
+
+ Since we are working backward, the end result is the final state. We'll create nodes that represent the implementation steps in reverse order (from the end result back to the first step).
+
+ The implementation plan in the PRD is a one-week plan (Day 1 to Day 7). We can use those as a basis, but we need to map them to the acceptance tests.
+
+ However, note: the acceptance tests are 8 items (D1-D8) but the PRD lists 14 acceptance tests (1-14). The done.items only have D1-D8. We must serve at least one of D1-D8 per node.
+
+ Let's list the done.items DoD IDs:
+   D1: Add task appears in list and search.
+   D2: Edit task updates title and updatedAt.
+   D3: Toggle complete/incomplete persists across reload.
+   D4: Search filters by title and tags.
+   D5: Export downloads valid JSON with version.
+   D6: Restore valid backup replaces live data and shows preview.
+   D7: Restore with duplicate ids rejected; live untouched.
+   D8: Corrupt live doc on startup loads newest valid backup and shows notice.
+
+ We have 8 DoD IDs.
+
+ We need to create nodes (3-20) that each serve at least one of these. We'll create nodes for each major component.
+
+ Since the implementation plan is 7 days, we can create 7 nodes (one per day) but we need to map them to the DoD IDs. However, the days are forward. We are working backward, so the last day (Day 7) is closest to the end result.
+
+ Let's think of the backward steps:
+
+ End result: All acceptance tests pass (D1-D8). Parent of the last node is null.
+
+ We'll create nodes for each day in reverse order (Day 7 to Day 1). But we also have other tasks like schema validator, storage, UI, etc.
+
+ Alternatively, we can group by functionality:
+
+ 1. Core data model and validation (serves D1, D2, D3, D4, D5, D6, D7, D8) - but we need to split.
+
+ Let's design nodes:
+
+ We'll create 10 nodes (within 3-20). Each node will have a parent (the next node toward the end result). The node with parent null is the final step (end result). We'll set reachesToday to false because we are not at today (today is null, but we assume we haven't started). We'll provide a gapNote.
+
+ However, the schema requires "reachesToday": boolean. If false, we must supply gapNote. Since today is null, we assume we haven't reached today (the start). So reachesToday: false, gapNote: "Starting from zero code; need to implement all steps."
+
+ TodayAssumptions: up to 5 assumptions about today's state. Since today is null, we can assume: no code, no storage, no UI, etc.
+
+ Let's define nodes in backward order (from end result to first step). We'll label them N1 (closest to end) to N10 (furthest). But the parent of N1 is null, N2's parent is N1, etc.
+
+ Actually, the schema: "A null parent precedes the end result; a child precedes its parent." So the node with parent null is the one just before the end result. Then its child (the one that has this node as parent) is the step before that.
+
+ So we can think of the tree as a linked list (since depth at most 4, but we can do a linear chain). We'll make a linear chain of nodes.
+
+ Let's define 10 nodes (N0 to N9) where N0 is the final step (parent null), N1's parent is N0, ..., N9's parent is N8. Then N9 is the first step (today). But we don't have a node for today because today is the starting point. The nodes are the steps to get from today to end result.
+
+ We'll create 10 nodes, each representing a milestone.
+
+ We need to assign each node at least one DoD ID. We'll distribute the 8 DoD IDs across the nodes, some nodes may serve multiple.
+
+ Let's map the implementation plan days to DoD IDs:
+
+ Day 1: strict schema validator, ISO-8601 profile check, duplicate-id rejection. -> serves D1 (add task), D2 (edit), D7 (duplicate ids rejected), D8 (corrupt backup validation)
+ Day 2: IndexedDB two-phase write protocol, startup .tmp recovery, backup cap + pruning inside transaction. -> serves D3 (persist), D5 (export), D6 (restore), D8 (recovery)
+ Day 3: UI shell, add/edit/complete, escape-all rendering, localStorage fallback probe and banner. -> serves D1, D2, D3
+ Day 4: search, empty state, recovery notice, corrupt-live archival. -> serves D4, D8
+ Day 5: export/import with preview, count-typed and “confirm anyway” restore, undo-restore session state. -> serves D5, D6, D7
+ Day 6: quota handling, cross-tab version guard, acceptance tests 1–10. -> serves D1-D8 (testing)
+ Day 7: acceptance tests 11–14, bug fixes, final review. -> serves D1-D8 (final testing)
+
+ But we only have D1-D8. The acceptance tests 1-14 in the PRD are more detailed, but our done.items are only 8.
+
+ We'll create nodes for each day, but in reverse order (Day 7 first, then Day 6, ...). However, the nodes are steps that produce something. We'll define deliverables accordingly.
+
+ Let's create 7 nodes (one per day) plus maybe a few more for cross-cutting concerns. But we need at least 3, at most 20. 7 is fine.
+
+ We'll assign each node a unique nodeId (e.g., "N1" to "N7"). Parent of N1 is null (final step). N2's parent is N1, etc. So N7 is the first step (Day 1). Then reachesToday is false because we haven't started Day 1? Actually, today is before Day 1. So the last node (N7) is the first day of implementation. We'll set reachesToday false and gapNote.
+
+ But the instruction: "If reachesToday is false supply gapNote." So we set reachesToday: false and gapNote: "Implementation not started; Day 1 is the first step."
+
+ TodayAssumptions: we can list assumptions about the starting state.
+
+ Let's define the nodes:
+
+ Node for Day 7 (final testing and bug fixes) -> parent null
+ Node for Day 6 (quota, cross-tab, acceptance tests 1-10) -> parent Day7
+ Node for Day 5 (export/import with preview, restore confirmation) -> parent Day6
+ Node for Day 4 (search, empty state, recovery notice) -> parent Day5
+ Node for Day 3 (UI shell, add/edit/complete, rendering, fallback) -> parent Day4
+ Node for Day 2 (IndexedDB write protocol, recovery, backup pruning) -> parent Day3
+ Node for Day 1 (schema validator, ISO-8601, duplicate-id rejection) -> parent Day2
+
+ That's 7 nodes.
+
+ Now, each node must have:
+   - deliverable: max 40 words
+   - precondition: max 40 words
+   - ownerRole: max 5 words (e.g., "Dev", "QA", "Lead")
+   - risk: max 30 words
+   - serves: array of DoD IDs (D1-D8)
+
+ We'll assign DoD IDs to each node based on the day's work.
+
+ Let's map:
+
+ Day 1 (Node N7): serves D1, D2, D7, D8 (schema validation underpins add, edit, duplicate rejection, corrupt backup validation)
+ Day 2 (Node N6): serves D3, D5, D6, D8 (persistence, export, restore, recovery)
+ Day 3 (Node N5): serves D1, D2, D3 (UI for add/edit/complete, rendering, fallback)
+ Day 4 (Node N4): serves D4, D8 (search, recovery notice)
+ Day 5 (Node N3): serves D5, D6, D7 (export/import preview, restore confirmation)
+ Day 6 (Node N2): serves D1-D8 (quota, cross-tab, acceptance tests 1-10)
+ Day 7 (Node N1): serves D1-D8 (acceptance tests 11-14, bug fixes, final review)
+
+ We'll adjust to ensure each node serves at least one. Some nodes serve many.
+
+ Now, write each node with concise fields.
+
+ We'll create the JSON object with nodes array, reachesToday false, gapNote, todayAssumptions.
+
+ Let's craft.
+
+ Note: The schema requires "parent" to be a string or null. We'll use nodeIds as strings.
+
+ We'll set nodeIds as "day7", "day6", ... but better to use "N1" to "N7". We'll set parent of N1 = null, N2 parent = "N1", N3 parent = "N2", etc.
+
+ Let's do:
+
+ N1: Day7
+ N2: Day6
+ N3: Day5
+ N4: Day4
+ N5: Day3
+ N6: Day2
+ N7: Day1
+
+ Then N7 is the first step (Day1). Its parent is N6. The chain goes N1 (final) <- N2 <- N3 <- N4 <- N5 <- N6 <- N7.
+
+ Now, write each node.
+
+ We'll need to keep fields concise.
+
+ Let's start.

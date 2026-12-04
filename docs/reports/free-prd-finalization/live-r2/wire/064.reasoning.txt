@@ -1,0 +1,58 @@
+We need answer only JSON object matching schema. Need group equivalent acceptance tests only. Include every source ref exactly once. text must be byte-identical to one item in its group. Need not decide groups qualify? We just group equivalent tests. Need include all items from input items. There are 24? Let's count A1 8, A2 8, A3 8 =24. Need group equivalent acceptance tests. Need sourceRefs exactly once across groups. text byte-identical to one item in group. We can group by semantic equivalence. Need be careful: "Group equivalent acceptance tests only." We need produce groups. We can choose text from one member. Must be exact string from item test. Need include every ref exactly once. We can group tests that are equivalent. Need not include labels? sourceRefs are ref strings.
+
+Need decide grouping. Equivalent tests across A1/A2/A3. Let's map.
+
+Items:
+A1:test-01 Add new task unique id appears list/search.
+A1:test-02 Edit title updates title and updatedAt.
+A1:test-03 Toggle complete/incomplete persists reload.
+A1:test-04 Search filters by title and tags.
+A1:test-05 Export plaintext JSON version all tasks.
+A1:test-06 Restore valid backup preview up to five/diff atomic swap.
+A1:test-07 Backup count never exceeds 7 plus .good after repeated writes.
+A1:test-08 Quota exceeded specific error prevents corruption.
+
+A2:AT-1 Offline add task title/tags appears list matches search.
+A2:AT-2 Edit title updates displayed title/updatedAt; after reload remains.
+A2:AT-3 Toggle done persists status/updatedAt reload.
+A2:AT-4 Search filters by title/tags; zero matches empty state.
+A2:AT-5 Export plaintext JSON version 1 tasks; banner warns.
+A2:AT-6 Restore valid backup replaces live after preview diff confirmation; prior data backed up.
+A2:AT-7 Restore duplicate ids rejected specific error live unchanged.
+A2:AT-8 Startup corrupt/missing live recovers newest valid backup or empty notice.
+
+A3:AT1 Add task appears list searchable persists reload.
+A3:AT2 Edit updates title/updatedAt; createdAt unchanged.
+A3:AT3 Toggle complete/incomplete persists reload.
+A3:AT4 Search filters by title, description, tags client-side.
+A3:AT5 Export valid JSON version and plaintext warning.
+A3:AT6 Restore validated backup preview/diff confirms replaces live.
+A3:AT7 Restore duplicate IDs rejected live untouched.
+A3:AT8 Startup recovers corrupt live via backup chain notice.
+
+Need group equivalent. Some tests not exactly equivalent due extra details. "Equivalent acceptance tests" likely group same behavior. We can group add tests (A1-01, A2-1, A3-1) though A1 unique id, A2 offline title/tags, A3 persists reload. Equivalent enough? Need text byte-identical to one item. Use A1 text. Group edit (A1-02, A2-2, A3-2) though A3 createdAt unchanged extra. Equivalent. Toggle (A1-03,A2-3,A3-3). Search (A1-04,A2-4,A3-4) though description extra. Export (A1-05,A2-5,A3-5). Restore valid (A1-06,A2-6,A3-6). Restore duplicate (A2-7,A3-7) (A1 no duplicate test? A1 test-? no). Startup corrupt (A2-8,A3-8). Backup count only A1-07. Quota only A1-08. That covers all 24. Need sourceRefs exactly once. Groups count 10. Need text exact from one item. Ensure JSON escaping. No prose.
+
+Need consider "never decide which groups qualify" means don't filter. We include all. "The application counts distinct member support and chooses up to twelve." We can return 10 groups. Good.
+
+Need ensure text byte-identical. Use exact strings from items. Need escape apostrophes? JSON strings can contain apostrophe. Need escape backslashes? None. Use double quotes around. Need exact punctuation. Let's copy carefully.
+
+Group1 text A1:test-01: "Add a new task with unique id appears in list and search results." sourceRefs ["A1:test-01","A2:AT-1","A3:AT1"].
+Group2 text A1:test-02: "Edit task title updates title and shows new updatedAt timestamp." refs A1:test-02,A2:AT-2,A3:AT2.
+Group3 text A1:test-03: "Toggle complete/incomplete status persists after page reload." refs A1:test-03,A2:AT-3,A3:AT3.
+Group4 text A1:test-04: "Search filters tasks by title and tags, displaying only matching items." refs A1:test-04,A2:AT-4,A3:AT4.
+Group5 text A1:test-05: "Export downloads plaintext JSON file with version field and all tasks." refs A1:test-05,A2:AT-5,A3:AT5.
+Group6 text A1:test-06: "Restore imports valid backup, shows preview of up to five tasks and diff, then swaps data atomically." refs A1:test-06,A2:AT-6,A3:AT6.
+Group7 text A2:AT-7: "Restore with duplicate ids is rejected with specific error; live data remains unchanged." refs A2:AT-7,A3:AT7.
+Group8 text A2:AT-8: "Startup with corrupt or missing live doc recovers newest valid backup or starts empty with recovery notice." refs A2:AT-8,A3:AT8.
+Group9 text A1:test-07: "Backup count never exceeds 7 plus .good snapshot after repeated writes." refs A1:test-07.
+Group10 text A1:test-08: "Quota exceeded shows specific error and prevents data corruption." refs A1:test-08.
+
+Need check all refs exactly once: A1 1-8 all; A2 AT1-8 all; A3 AT1-8 all. Yes.
+
+Need output exactly JSON object no fences. Ensure valid JSON. Use groups array. No additional props. Good.
+
+Need maybe "text must be byte-identical to one item in its group" For group with A2 text, exact includes semicolon. Good.
+
+Potential issue: grouping A1-06 with A2-6/A3-6: A1 says up to five tasks and diff; A2 says prior data backed up; A3 no prior. Equivalent enough. Fine.
+
+Need final only JSON.

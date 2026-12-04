@@ -1,0 +1,238 @@
+We need to produce exactly one JSON object, per schema. The previous attempt had a comment at end and maybe extra characters. Also need to ensure no extra text. Also need to ensure fields are concise (<=40 words each). Let's verify each deliverable word count.
+
+R0 deliverable: "Original request: design a local‑first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one‑week implementation plan."
+
+Count words: Original1 request:2 design3 a4 local‑first5 offline6 task7 tracker8 that9 supports10 add,11 edit,12 complete,13 search,14 export15 backup,16 restore,17 acceptance18 tests,19 failure20 recovery,21 and22 a23 one‑week24 implementation25 plan26. 26 <=40.
+
+L1 deliverable: "Define scope, data model, and acceptance criteria for a single‑user offline task tracker."
+
+Count: Define1 scope,2 data3 model,4 and5 acceptance6 criteria7 for8 a9 single‑user10 offline11 task12 tracker13. 13 <=40.
+
+L2 deliverable: "Design JSON document schema, IndexedDB two‑phase write, backup retention, pruning, and crash recovery logic."
+
+Count: Design1 JSON2 document3 schema,4 IndexedDB5 two‑phase6 write,7 backup8 retention,9 pruning,10 and11 crash12 recovery13 logic14. 14 <=40.
+
+L3 deliverable: "Implement UI components for add, edit, toggle status, and search with proper validation and XSS‑safe rendering."
+
+Count: Implement1 UI2 components3 for4 add,5 edit,6 toggle7 status,8 and9 search10 with11 proper12 validation13 and14 XSS‑safe15 rendering16. 16 <=40.
+
+L4 deliverable: "Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests."
+
+Count: Implement1 backup2 export,3 restore4 with5 preview/diff,6 atomic7 swap,8 undo9 restore,10 failure11 handling,12 and13 acceptance14 tests15. 15 <=40.
+
+Preconditions:
+
+R0: "None" => 1 word <=40.
+
+L1: "Clear user requirements documented." Count: Clear1 user2 requirements3 documented4. 4 <=40.
+
+L2: "IndexedDB API available and quota sufficient." Count: IndexedDB1 API2 available3 and4 quota5 sufficient6. 6 <=40.
+
+L3: "Storage layer functional and UI framework ready." Count: Storage1 layer2 functional3 and4 UI5 framework6 ready7. 7 <=40.
+
+L4: "Core UI and storage operations working end‑to‑end." Count: Core1 UI2 and3 storage4 operations5 working6 end‑to‑end7. 7 <=40.
+
+Risks:
+
+R0: "Potential scope creep and missing edge cases." Count: Potential1 scope2 creep3 and4 missing5 edge6 cases7. 7 <=30.
+
+L1: "Risk of over‑specifying features beyond v1." Count: Risk1 of2 over‑specifying3 features4 beyond5 v1.6. 6 <=30.
+
+L2: "Race conditions, backup growth, and quota exhaustion may corrupt data." Count: Race1 conditions,2 backup3 growth,4 and5 quota6 exhaustion7 may8 corrupt9 data10. 10 <=30.
+
+L3: "XSS, validation gaps, and UI bugs could cause data loss or corruption." Count: XSS,1 validation2 gaps,3 and4 UI5 bugs6 could7 cause8 data9 loss10 or11 corruption12. 12 <=30.
+
+L4: "Data loss on incorrect restore, infinite backup growth, and storage quota breaches." Count: Data1 loss2 on3 incorrect4 restore,5 infinite6 backup7 growth,8 and9 storage10 quota11 breaches12. 12 <=30.
+
+OwnerRoles:
+
+R0: "Planner" <=5.
+
+L1: "Product Owner" => 2 words, okay.
+
+L2: "Architect" => 1 word.
+
+L3: "Frontend Engineer" => 2 words.
+
+L4: "Full‑stack Engineer" => 2 words (full‑stack maybe hyphen but counts as one? It's two words separated by hyphen? Probably counts as two tokens. But still <=5.)
+
+Now serves lists: need to include IDs. Must be strings of IDs (e.g., "D1"). Ensure each node serves at least one ID.
+
+Check each node:
+
+R0 serves [D1] - okay.
+
+L1 serves D1...D8 - includes D1, good.
+
+L2 serves D6...D15 - includes D6, D7, D8, D9, D10, D11, D12, D13, D14, D15. All are IDs. Good.
+
+L3 serves D1...D5 - includes D1 etc. Good.
+
+L4 serves D5...D15 - includes D5, D6 etc. Good.
+
+Now ensure each node's parent field: root node parent null. L1 parent "R0". L2 parent "L1". L3 parent "L2". L4 parent "L3". Ensure strings exactly as nodeId.
+
+Node IDs: "R0", "L1", "L2", "L3", "L4". Ensure they match.
+
+Now ensure JSON format: top-level object with keys: gapNote, nodes, reachesToday, todayAssumptions.
+
+gapNote: string. Should be concise. Let's craft: "Implementation plan and detailed acceptance tests not yet defined."
+
+Count: Implementation1 plan2 and3 detailed4 acceptance5 tests6 not7 yet8 defined9. 9 <=? Not limited but okay.
+
+reachesToday: false (boolean). Ensure lower case.
+
+todayAssumptions: array of up to 5 strings. Provide exactly 5.
+
+Let's craft assumptions:
+
+1. "IndexedDB is available on the target device."
+2. "User has a modern browser supporting localStorage fallback."
+3. "No existing task data or it can be overwritten."
+4. "User will export backups manually to a safe location."
+5. "Acceptance tests will be executed manually."
+
+Check each <=? Not limited but okay.
+
+Now ensure JSON object is complete, no extra commas, no trailing commas, proper quoting.
+
+Let's construct:
+
+{
+  "gapNote": "Implementation plan and detailed acceptance tests not yet defined.",
+  "nodes": [
+    {
+      "nodeId": "R0",
+      "parent": null,
+      "precondition": "None",
+      "deliverable": "Original request: design a local‑first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one‑week implementation plan.",
+      "risk": "Potential scope creep and missing edge cases.",
+      "ownerRole": "Planner",
+      "serves": ["D1"]
+    },
+    {
+      "nodeId": "L1",
+      "parent": "R0",
+      "precondition": "Clear user requirements documented.",
+      "deliverable": "Define scope, data model, and acceptance criteria for a single‑user offline task tracker.",
+      "risk": "Risk of over‑specifying features beyond v1.",
+      "ownerRole": "Product Owner",
+      "serves": ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"]
+    },
+    {
+      "nodeId": "L2",
+      "parent": "L1",
+      "precondition": "IndexedDB API available and quota sufficient.",
+      "deliverable": "Design JSON document schema, IndexedDB two‑phase write, backup retention, pruning, and crash recovery logic.",
+      "risk": "Race conditions, backup growth, and quota exhaustion may corrupt data.",
+      "ownerRole": "Architect",
+      "serves": ["D6", "D7", "D8", "D9", "D10", "D11", "D11", "D12", "D13", "D14", "D15"]
+    },
+    {
+      "nodeId": "L3",
+      "parent": "L2",
+      "precondition": "Storage layer functional and UI framework ready.",
+      "deliverable": "Implement UI components for add, edit, toggle status, and search with proper validation and XSS‑safe rendering.",
+      "risk": "XSS, validation gaps, and UI bugs could cause data loss or corruption.",
+      "ownerRole": "Frontend Engineer",
+      "serves": ["D1", "D2", "D3", "D4", "D5"]
+    },
+    {
+      "nodeId": "L4",
+      "parent": "L3",
+      "precondition": "Core UI and storage operations working end‑to‑end.",
+      "deliverable": "Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests.",
+      "risk": "Data loss on incorrect restore, infinite backup growth, and storage quota breaches.",
+      "ownerRole": "Full‑stack Engineer",
+      "serves": ["D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15"]
+    }
+  ],
+  "reachesToday": false,
+  "todayAssumptions": [
+    "IndexedDB is available on the target device.",
+    "User has a modern browser supporting localStorage fallback.",
+    "No existing task data or it can be overwritten.",
+    "User will export backups manually to a safe location.",
+    "Acceptance tests will be executed manually."
+  ]
+}
+
+Check for duplicate IDs in L2 serves: I see "D11" twice maybe. Let's verify list: ["D6", "D7", "D8", "D9", "D10", "D11", "D11", "D12", "D13", "D14", "D15"] There's duplicate D11. Should avoid duplicates. Let's correct to unique IDs: maybe D6, D7, D8, D9, D10, D11, D12, D13, D14, D15 (10 items). Ensure count <=20. Let's adjust.
+
+Also check L4 serves list: ["D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15"] That's 11 items, okay.
+
+Now ensure each node's serves list length >=1. Yes.
+
+Now check for any word count exceed 40 for deliverable or risk etc. Already checked.
+
+Now ensure JSON is valid: no trailing commas, proper quotes, no comments.
+
+Now ensure there are exactly 5 nodes (3-20). We have 5 nodes: R0, L1, L2, L3, L4. Good.
+
+Now ensure depth max 4: root level0, L1 level1, L2 level2, L3 level3, L4 level4. That's depth 4 (max allowed 4). Good.
+
+Now ensure no cycles: parent pointers go upward only, no child referencing ancestor. Our chain is linear, no cycles.
+
+Now ensure each node's "serves" list items are strings of IDs (IDs are D1 etc). Yes.
+
+Now ensure "ownerRole" at most 5 words. Let's count each:
+
+R0: "Planner" => 1 word.
+
+L1: "Product Owner" => 2 words.
+
+L2: "Architect" => 1.
+
+L3: "Frontend Engineer" => 2.
+
+L4: "Full‑stack Engineer" => 2 (full‑stack maybe hyphen but counts as one? It's two words separated by hyphen? Actually "Full‑stack" is one token with hyphen, but still maybe considered one word. Safer to use "Fullstack Engineer" (2 words). Let's change to "Fullstack Engineer". That's 2 words.
+
+Now ensure each deliverable <=40 words: we already counted.
+
+Now ensure "precondition" <=40 words: all fine.
+
+Now ensure "risk" <=30 words: all fine.
+
+Now ensure "gapNote" <=? Not limited but okay.
+
+Now ensure "todayAssumptions" max 5 items: we have 5.
+
+Now ensure "reachesToday" boolean: false.
+
+Now ensure JSON object is exactly one, no extra text before/after. Also ensure no trailing commas.
+
+Let's rewrite with corrected L2 serves list.
+
+L2 serves: ["D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15"].
+
+Now check L2 nodeId "L2", parent "L1". Good.
+
+Now ensure L3 serves list includes D1-D5, okay.
+
+Now ensure L4 serves list includes D5-D15, okay.
+
+Now ensure each node's "serves" list items are strings, not numbers.
+
+Now ensure no duplicate IDs across nodes? Not required but okay.
+
+Now ensure each node's "serves" list length >=1, yes.
+
+Now ensure each node's "ownerRole" <=5 words: "Fullstack Engineer" is 2 words.
+
+Now ensure "precondition" words <=40: all fine.
+
+Now ensure "risk" words <=30: all fine.
+
+Now ensure "deliverable" <=40: all fine.
+
+Now ensure "nodes" array length 5, within 3-20.
+
+Now ensure "reachesToday" false.
+
+Now ensure "todayAssumptions" array length 5, each string.
+
+Now ensure "gapNote" string.
+
+Now ensure JSON is valid.
+
+Let's produce final answer.

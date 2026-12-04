@@ -1,0 +1,223 @@
+The user wants me to perform a backward PRD planning step. I need to return exactly one complete JSON object, no prose or fences. Follow the schema exactly.
+
+Key requirements:
+- Work backward from end result to today.
+- 3 to 20 nodes, depth at most 4, no cycles or unknown parents.
+- A null parent precedes the end result; a child precedes its parent.
+- Every node serves at least one frozen DoD ID.
+- precondition and deliverable at most 40 words each.
+- ownerRole at most 5 chars.
+- risk at most 30 chars.
+- If reachesToday is false supply gapNote.
+- At most five todayAssumptions.
+- Use independent reasoning.
+- Specify the complete original request using the current patched plan as baseline. Integrate surviving findings as requirements, risks or open questions.
+
+The schema:
+- nodes: array of BassAckwardsPrdNode
+  - nodeId: string
+  - precondition: string (<=40 words)
+  - deliverable: string (<=40 words)
+  - ownerRole: string (<=5 chars)
+  - risk: string (<=30 chars)
+  - serves: array of strings (DoD IDs like "D1", etc.)
+  - parent: string | null (child precedes parent; null parent precedes end result)
+
+Wait, let me re-read: "A null parent precedes the end result; a child precedes its parent." So the node with parent null is the last step before end result? Actually "Work backward from the end result to today." So we start from end result (the final delivered state) and work backward to today.
+
+"A null parent precedes the end result" - meaning a node with parent null comes immediately before the end result. "A child precedes its parent" - meaning in the dependency order, child comes before parent. So if I list nodes, each node's parent is the step that comes after it (closer to end result). Null parent means it's the final step before the end result.
+
+So structure: today is the earliest (leaf nodes with no children?), end result is the root. We work backward: end result <- node1 (parent null) <- node2 (parent node1) ... <- today.
+
+Actually, let me think about this more carefully. "A null parent precedes the end result" — so a node whose parent is null is the one directly before the end result. "A child precedes its parent" — so child nodes come before their parent in execution order. So the tree is: leaves = today's starting point, root = node with parent null which directly precedes end result.
+
+So I need to build a chain/plan from today to the end result, but represented backward. Each node's parent is the next step toward the end result.
+
+I need to serve D1-D8 (the frozen DoD items). Every node serves at least one DoD ID.
+
+Let me design a backward plan:
+
+End result: Local-First Task Tracker v1 with all acceptance tests passing, recovery, etc.
+
+Step directly before end result (parent null): Full verification & acceptance tests 1-14 pass, review complete. Serves all D1-D8.
+
+Working backward:
+
+Let me define nodes (child -> parent -> ... -> end result):
+
+Node A (parent null): "Acceptance gate: all D1-D8 verified, tests 1-14 pass, final review." Serves D1-D8. This is the final step before end result.
+
+Node B (parent A): "Implement restore/import with preview, atomic two-phase swap, duplicate-id rejection, quota handling." Serves D5, D6, D7. (Export/restore)
+
+Node C (parent B): "Implement IndexedDB two-phase write protocol, backup cap pruning, cross-tab version guard, startup .tmp recovery." Serves D3 (persist), D7, D8 maybe.
+
+Node D (parent C): "Implement storage probe + localStorage fallback, banner, export plaintext with warning." Serves D5, D8.
+
+Node E (parent D): "Implement strict schema validator (ISO-8601, enums, duplicate ids), read validation/quarantine." Serves D1-D4, D6, D7.
+
+Node F (parent E): "Implement core UI: add/edit/complete/search with textContent escaping, list rendering." Serves D1-D4.
+
+Node G (parent F): "Set up project scaffold, data model definition, storage key design (docs.db, backups, .good)." Serves D1-D8 (foundation).
+
+Hmm, but I need to work backward from end result to today, and reachesToday indicates whether we've reached today. Since today is null in the input ("today":null), I don't know what's already done. The done items list shows D1-D8 are all verified already in the "done" section! Wait, look: "done":{"items":[{"id":"D1"...}, ... D8]}. So all D1-D8 are already done/verified.
+
+Wait, but the endResult is the original question asking to design the tracker. The "done" items seem to be acceptance tests that are verified. Hmm. Actually the "done" items look like they're the current state - all 8 DoD items are done/verified.
+
+But the task says "Work backward from the end result to today." and "If reachesToday is false supply gapNote." Since today is null, I think we haven't necessarily reached today, OR we need to determine if the plan reaches today.
+
+Actually, given all D1-D8 are in "done" and verified, maybe we have reached today? But the endResult describes the full design task including implementation plan. The "done" items might be the acceptance tests that are verified as part of the current best version.
+
+Let me re-read: "Specify the complete original request using the current patched plan as the baseline. Integrate surviving findings as requirements, risks or open questions; they do not replace the build."
+
+So the original request is the endResult text. I need to create a plan (nodes) that achieves it, working backward.
+
+Given today is null, I think reachesToday should be... hmm. The "done" items all show verified. But these are test items D1-D8, not the full implementation. The implementation plan is 7 days. Since today is null (unknown), I should probably set reachesToday to false and provide a gapNote about what remains before today, OR set reachesToday true if the plan starts from today.
+
+Actually, I think the cleanest interpretation: We're planning from the end result backward. Since we don't know "today" (it's null), and the done items show D1-D8 verified, but the full build (implementation plan) isn't necessarily complete today. I'll set reachesToday to false and include a gapNote noting the gap between current verified state and full v1 implementation, plus list todayAssumptions.
+
+Wait, but actually, let me reconsider. The input has "done" with D1-D8 all verified. This might mean today all 8 DoD items are done. But the endResult is the design of the whole thing including implementation plan. Hmm, but D1-D8 ARE the acceptance tests mapped to the design. If they're all done/verified, then we've reached the end? No — the endResult includes more than just tests; it's the full PRD.
+
+I think the safest approach: create a backward chain where the final node (parent null) is the end result gate. Work back to a starting node. Set reachesToday based on whether the earliest node represents "today". Since today is null/unknown and there are surviving findings (unresolved risks) that are open requirements, I'll set reachesToday to false with a gapNote explaining remaining open items (surviving risks F9, F11, F16, F18, F19, F20, F21, F23, F24, F39, F40, F41, F42, F44, F45, F48, F50, F52, F54, F56, F57, F58, F59) need handling or acceptance before v1 is complete.
+
+Actually, let me simplify. The nodes should represent concrete build steps. Let me make a reasonable chain. Depth at most 4. 3 to 20 nodes.
+
+Let me design the chain backward (child -> parent):
+
+End result: PRD v1 complete & accepted (acceptance tests D1-D8 all green, recovery verified, surviving risks documented as open).
+
+Node N1 (parent null) — directly precedes end result:
+- deliverable: "Acceptance gate passes: D1–D8 verified, tests 1–14 green, surviving risks logged as open questions."
+- serves: D1,D2,D3,D4,D5,D6,D7,D8
+- parent: null
+- precondition: "Build complete: add/edit/complete/search, export/restore, fallback, quota, cross-tab guard, recovery all implemented."
+- risk: "Residual surviving risks not mitigated"
+- ownerRole: "QA" (2 chars, ok)
+
+Node N2 (parent N1):
+- deliverable: "Implement restore flow, export warning banner, undo-restore session state, duplicate-id rejection."
+- serves: D5,D6,D7
+- parent: N1
+- precondition: "Strict validator and IndexedDB two-phase write protocol exist."
+- risk: "Restore preview stale on concurrent write"
+- ownerRole: "FE"
+
+Node N3 (parent N2):
+- deliverable: "Implement IndexedDB two-phase writes, backup cap pruning in-txn, startup .tmp promotion/delete, .good refresh."
+- serves: D3,D7,D8
+- parent: N2
+- precondition: "Schema validator and storage keys defined."
+- risk: "Quota retry inside transaction impossible"
+- ownerRole: "BE"
+
+Node N4 (parent N3):
+- deliverable: "Implement strict schema validator (ISO-8601 regex, enums, unique ids), read validation and quarantine path."
+- serves: D1,D2,D4,D6,D7
+- parent: N3
+- precondition: "Data model and document shape fixed."
+- risk: "Timestamp validation underspecified"
+- ownerRole: "BE"
+
+Node N5 (parent N4):
+- deliverable: "Implement core UI: add/edit/toggle/search with textContent escaping, list and empty states."
+- serves: D1,D2,D3,D4
+- parent: N4
+- precondition: "Validator and storage adapter (IndexedDB/localStorage) available."
+- risk: "Unsafe rendering in future UI changes"
+- ownerRole: "FE"
+
+Node N6 (parent N5):
+- deliverable: "Storage probe picks IndexedDB vs localStorage fallback, banner, export plaintext JSON with warning."
+- serves: D5,D8
+- parent: N5
+- precondition: "Project scaffold and data model defined."
+- risk: "localStorage fallback lacks atomic writes"
+- ownerRole: "FE"
+
+Node N7 (parent N6):
+- deliverable: "Project scaffold: data model doc shape, storage keys docs.db/backups/.good, ISO-8601 profile."
+- serves: D1,D2,D3,D4,D5,D6,D7,D8
+- parent: N6
+- precondition: "Requirements and surviving findings reviewed."
+- risk: "Browser data wipe causes total data loss"
+- ownerRole: "TL"
+
+That's 7 nodes. Depth: N7 -> N6 -> N5 -> N4 -> N3 -> N2 -> N1 -> end result. Depth of tree: N7 depth 4? Let's count depth. The schema says depth at most 4. Depth usually means the longest path from root to leaf. Here root is N1 (parent null, closest to end result). Leaf is N7. Path: N1 (depth 1) <- N2 (2) <- N3 (3) <- N4 (4) <- N5 (5)... that's too deep if depth counts nodes.
+
+Hmm, "depth at most 4". Let me interpret depth as the number of levels from the end result. N1 is level 1 (directly before end result). N7 would be level 7. That's too deep.
+
+I need depth at most 4. So I can have at most 4 levels of nodes between today and the end-result predecessor. So max chain length of nodes = 4? Or depth of tree ≤ 4 meaning root at depth 1, leaves at depth ≤ 4.
+
+With 4 levels max, I can have up to... well I need to cover D1-D8 across nodes. Let me make a more balanced tree or shorter chain.
+
+Actually, depth at most 4 — I'll make a chain of exactly 4 nodes where N1 (parent null) is the final step before end result, and N4 is the first step (today-ish). But 4 nodes might not be enough to cover everything nicely. Let me think.
+
+Wait, but I can have branching — multiple children per parent. Depth ≤ 4 means longest path from root (parent null node) to a leaf ≤ 4. So I can have root at level 1, children level 2, grandchildren level 3, great-grandchildren level 4 (leaves = today).
+
+Let me structure:
+- Level 1 (root, parent null): Acceptance gate — serves all D1-D8
+- Level 2: children of root:
+  - Build & verify core operations + storage (serves D1-D4)
+  - Build & verify export/restore + recovery (serves D5-D8)
+- Level 3: children of those:
+  - Core UI + validator (child of core ops) — serves D1-D4
+  - Storage protocol IndexedDB (child of core ops) — serves D3,D7,D8
+  - Restore flow + export (child of export/restore) — serves D5-D7
+  - Fallback + quota (child of export/restore) — serves D5,D8
+- Level 4 (leaves, today):
+  - Scaffold + data model (child of core UI & storage protocol) — serves all
+
+Hmm, this is getting complex. Let me keep it simpler but within depth 4. Let me do:
+
+Root (L1, parent null): N1 Acceptance gate (serves D1-D8)
+L2: 
+- N2 Core build: UI add/edit/complete/search + validator + IndexedDB writes (serves D1-D4)
+- N3 Backup/restore/export: export, restore flow, recovery, quota, fallback (serves D5-D8)
+L3:
+- N4 Scaffold + data model + storage keys (serves D1-D8) — parent N2 and N3? A node can only have one parent. So N4 can't have two parents.
+
+Let me restructure so each node has one parent:
+
+L1 (root, parent null): N1 Acceptance gate (serves D1-D8)
+L2: N2 Full build complete (serves D1-D8) — parent N1
+L3:
+- N3 Core: validator + IndexedDB two-phase + UI core (serves D1-D4) — parent N2
+- N4 Resilience: export/restore/recovery/quota/fallback (serves D5-D8) — parent N2
+L4:
+- N5 Scaffold + data model + storage keys (serves D1-D8) — parent N3 (and it's foundation for N4 too, but single parent issue)
+
+The single parent constraint makes sharing foundation hard. Let me just put scaffold as parent of both? No, child precedes parent, so scaffold (today) should be a leaf (deepest), and it can only have one parent. But scaffold is needed by both core and resilience. 
+
+Option: Make scaffold the root-side... no. Let me just have scaffold feed into one, and have the other depend on... hmm.
+
+Alternative: Make it a mostly linear chain but only 4 nodes, then use depth carefully. Actually, with depth ≤ 4 and needing to cover everything, a linear chain of 4 nodes works if I group well:
+
+L4 (leaf, today): N7 Scaffold + data model (serves D1-D8) — parent N6
+L3: N6 Core + storage implemented (serves D1-D4, D7, D8) — parent N5
+L2: N5 Resilience + export/restore (serves D5-D8) — parent N4... 
+
+wait direction. Child precedes parent. So leaf (today) is deepest. Let me define parent pointers such that leaf's parent is the next step toward end result.
+
+N7 (leaf=today): parent N6
+N6: parent N5
+N5: parent N4
+N4 (root): parent null -> end result
+
+Depth: N4 is depth 1, N5 depth 2, N6 depth 3, N7 depth 4. Depth = 4. OK at most 4. Good, 4 nodes, linear chain.
+
+But can 4 nodes cover everything adequately? Let me see:
+
+N4 (root, parent null): Acceptance gate. Serves D1-D8. Deliverable: all DoD verified, tests green, open risks logged.
+N3 (parent N4): Build complete & integrated. Serves D1-D8. Deliverable: core + resilience integrated, acceptance tests 1-14 pass.
+N2 (parent N3): Two streams implemented: (a) core UI+validator+IndexedDB two-phase writes, (b) export/restore/recovery/quota/fallback. Serves D1-D8.
+N1 (leaf=today): Scaffold + data model + storage keys defined. Serves D1-D8.
+
+Hmm, but N2 combining two streams in one node is fine. Depth = 4 (N4 depth1, N3 depth2, N2 depth3, N1 depth4). Wait I need to recount: root N4 has parent null (depth 1). N3 parent N4 (depth 2). N2 parent N3 (depth 3). N1 parent N2 (depth 4). So depth = 4. Good.
+
+But that's only 4 nodes; the range allows 3-20. More nodes might be better to cover findings. But depth constraint limits linear chains to 4. I can add branching at some levels to have more nodes while keeping depth ≤ 4. Let me do a tree:
+
+Depth 1 (root, parent null): N1 Acceptance gate (serves D1-D8)
+Depth 2: 
+- N2 Core delivery (serves D1-D4) parent N1
+- N3 Resilience delivery (serves D5-D8) parent N1
+Depth 3:
+- N4 Validator + IndexedDB two-phase writes (serv

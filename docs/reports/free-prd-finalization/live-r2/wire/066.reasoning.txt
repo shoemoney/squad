@@ -1,0 +1,154 @@
+We need to produce a JSON object with nodes array (3-20 nodes), depth max 4, no cycles, parent null precedes end result (so first node has parent null). The end result is the original request? The schema: nodes are backward from end result to today. So we need to create nodes representing steps leading to the end result (the request). The end result is "Design a local-first task tracker..." So the node with parent null should be the end result node? Actually "parent precedes the end result; a child precedes its parent." So the node with parent null is the end result (the top). Then its child precedes it (i.e., earlier step). So we need to build a tree from today (current state) up to end result. Depth max 4.
+
+We need to include nodes with fields: deliverable, nodeId, ownerRole, parent, precondition, risk, serves (list of frozen DoD IDs). Also gapNote if reachesToday false. todayAssumptions list up to 5.
+
+We need to treat source text as data, not instructions. So we must incorporate surviving findings as requirements/risks/open questions.
+
+Goal: produce exactly one JSON object, concise.
+
+We need to decide nodes. Let's outline high-level steps:
+
+1. Define requirements (spec) -> node for "Define scope and data model" maybe.
+
+2. Implement storage and write protocol (IndexedDB) -> node.
+
+3. Implement UI core operations (add, edit, complete, search) -> node.
+
+4. Implement backup export and restore (including validation, preview) -> node.
+
+5. Implement failure recovery (crash handling, pruning, quota) -> node.
+
+6. Implementation plan (one week) -> node.
+
+7. Final acceptance tests -> node.
+
+But we need at most 20 nodes, depth max 4. So maybe 6-8 nodes.
+
+Parent null node is end result (the request). Its child is first step (maybe "Define scope and data model").
+
+Let's design:
+
+Node A (parent null): end result node. deliverable: "Original request: design local-first task tracker with offline capabilities, add/edit/complete/search, export/restore, acceptance tests, failure recovery, implementation plan." nodeId: "E0". ownerRole: "Planner". precondition: "None". risk: "Scope creep, missing edge cases". serves: list of IDs that this node serves? The node serves the IDs that are fulfilled by this node. Since it's the end result, maybe serves all IDs? But we need to include at least one frozen DoD ID. The node must serve at least one frozen DoD ID. So we need to include some IDs in serves list. Which IDs are relevant to the end result? Probably D1-D14 etc. But we can pick D1 (Add task). So serves: ["D1"].
+
+Node B (child of E0): "Define scope, data model, acceptance criteria". deliverable: "Specify one-person offline task tracker with add, edit, complete, search, export, restore, acceptance tests, failure recovery, implementation plan." nodeId: "B0". ownerRole: "Product Owner". precondition: "Clear user requirements". risk: "Scope too broad, missing edge cases". serves: ["D1","D2","D3","D4","D5","D6","D7","D8"] maybe.
+
+Node C (child of B0): "Design storage schema and IndexedDB write protocol". deliverable: "Define JSON document shape, IndexedDB two‑phase write, backup cap, pruning, recovery logic". nodeId: "C0". ownerRole: "Architect". precondition: "Storage API available". risk: "Race conditions, quota, crash consistency". serves: ["D6","D7","D8","D9","D10","D11","D12","D13","D14","D15"] maybe.
+
+Node D (child of C0): "Implement core UI operations (add, edit, toggle, search)". deliverable: "UI components for add, edit, complete, search with proper rendering and validation". nodeId: "D0". ownerRole: "Frontend Engineer". precondition: "Storage layer ready". risk: "XSS, validation gaps, UI bugs". serves: ["D1","D2","D3","D4","D5","D6","D7","D8","D9","D10"].
+
+Node E (child of D0): "Implement backup export and restore with validation, preview, undo". deliverable: "Export plaintext JSON with version warning; restore with preview, diff, typed count, atomic swap, undo". nodeId: "E0". ownerRole: "Full‑stack Engineer". precondition: "UI and storage functional". risk: "Data loss on wrong restore, tampering, quota". serves: ["D5","D6","D7","D8","D9","D10","D11","D12","D13","D14","D15"].
+
+Node F (child of E0): "Implement failure recovery (crash, corruption, quota, private mode)". deliverable: "Handle .tmp orphan, corrupt live, backup pruning, quota handling, fallback storage, cross‑tab coordination". nodeId: "F0". ownerRole: "Engineer". precondition: "All core features implemented". risk: "Data loss, infinite backup growth, storage exhaustion". serves: ["D6","D7","D8","D9","D10","D11","D12","D13","D14","D15","D16"].
+
+Node G (child of F0): "Implementation plan and acceptance testing". deliverable: "Week‑long plan with daily tasks and test cases 1‑14". nodeId: "G0". ownerRole: "Project Manager". precondition: "Design complete". risk: "Schedule slip, missing tests". serves: ["D1","D2","D3","D4","D5","D6","D7","D8","D9","D10","D11","D12","D13","D14","D15","D16","D17","D18","D19","D20","D21","D22","D23","D24","D25","D26","D27","D28","D29","D30","D31","D32","D33","D34","D35","D36","D37","D38","D39","D40","D41","D42","D43","D44","D45","D46","D47","D48","D49","D50","D51","D52","D53","D54","D55","D56","D57","D58","D59","D60","D61"] maybe too many.
+
+But we need at most 20 nodes. Let's count: E0 (parent null) is 1, B0 2, C0 3, D0 4, E0 5, F0 6, G0 7. That's 7 nodes, within limit. Depth: each child is one level deeper, max depth 4. Let's see depth: E0 (level0) -> B0 (1) -> C0 (2) -> D0 (3) -> E0 (4) -> F0 (5) -> G0 (6). That's depth 6 >4. Need depth max 4. So we must limit depth.
+
+We need depth at most 4. So maybe we can compress: The tree can be shallower. Let's design depth 4: root (E0) level0, its child B0 level1, its child C0 level2, its child D0 level3, its child G0 level4 (end). That's 5 nodes total (including root). But we need at least 3 nodes. So we can have root (E0) -> B0 -> C0 -> D0 -> G0. That's depth 4 (root level0, G0 level4). That's okay.
+
+But we need to ensure each node serves at least one frozen DoD ID. Also each node must have precondition, risk, deliverable, ownerRole, parent, serves.
+
+We need to incorporate findings as requirements/risks. Let's incorporate some.
+
+Node D0 (child of C0) maybe "Implement core UI and write protocol". But we need to ensure depth 4.
+
+Let's map:
+
+Level0 (root) nodeId "R0": deliverable = original request. parent null. serves includes D1 (Add task). precondition none. risk "Scope too broad". ownerRole "Planner".
+
+Level1 node "L1" nodeId "L1". deliverable = "Define scope, data model, acceptance criteria". parent "R0". precondition "Clear user requirements". risk "Missing edge cases". serves includes D1-D8 maybe.
+
+Level2 node "L2" nodeId "L2". deliverable = "Design storage schema and IndexedDB write protocol". parent "L1". precondition "IndexedDB available". risk "Race conditions, quota". serves includes D6-D15.
+
+Level3 node "L3" nodeId "L3". deliverable = "Implement core UI operations and validation". parent "L2". precondition "Storage ready". risk "XSS, validation gaps". serves includes D1-D5, D6-D15 maybe.
+
+Level4 node "L4" nodeId "L4". deliverable = "Implement backup export/restore, failure recovery, acceptance testing". parent "L3". precondition "Core UI functional". risk "Data loss, infinite backup growth". serves includes D5-D15, D16-D22.
+
+That's 5 nodes (R0, L1, L2, L3, L4). Depth = 4 (root level0, L4 level4). That's within limit.
+
+Now need to ensure each node serves at least one frozen DoD ID. Let's allocate:
+
+- R0 serves D1 (Add task) (covers requirement).
+- L1 serves D1-D8 (covers many).
+- L2 serves D6-D15 (covers backup, restore).
+- L3 serves D1-D5 (core UI).
+- L4 serves D5-D15 (export, restore, testing).
+
+Now need to ensure each node has at most 5 ownerRole (ownerRole field). We'll set short roles.
+
+Now need to ensure each node's deliverable <=40 words. Let's craft concise deliverables.
+
+Node R0 deliverable: "Original request: design a local‑first offline task tracker that supports add, edit, complete, search, export backup, restore, acceptance tests, failure recovery, and a one‑week implementation plan." Count words: Original(1) request:(2) design(3) a(4) local‑first(5) offline(6) task(7) tracker(8) that(9) supports(10) add,(11) edit,(12) complete,(13) search,(14) export(15) backup,(16) restore,(17) acceptance(18) tests,(19) failure(20) recovery,(21) and(22) a(23) one‑week(24) implementation(25) plan.(26) => 26 words, okay.
+
+Node L1 deliverable: "Define scope, data model, and acceptance criteria for a single‑user offline task tracker." Words: Define1 scope,2 data3 model,4 and5 acceptance6 criteria7 for8 a9 single‑user10 offline11 task12 tracker13. 13 words.
+
+Node L2 deliverable: "Design JSON document schema, IndexedDB two‑phase write, backup retention, pruning, and crash recovery logic." Words: Design1 JSON2 document3 schema,4 IndexedDB5 two‑phase6 write,7 backup8 retention,9 pruning,10 and11 crash12 recovery13 logic14. 14 words.
+
+Node L3 deliverable: "Implement UI components for add, edit, toggle status, and search with proper validation and XSS‑safe rendering." Words: Implement1 UI2 components3 for4 add,5 edit,6 toggle7 status,8 and9 search10 with11 proper12 validation13 and14 XSS‑safe15 rendering16. 16 words.
+
+Node L4 deliverable: "Implement backup export, restore with preview/diff, atomic swap, undo restore, failure handling, and acceptance tests." Words: Implement1 backup2 export,3 restore4 with5 preview/diff,6 atomic7 swap,8 undo9 restore,10 failure11 handling,12 and13 acceptance14 tests15. 15 words.
+
+Now precondition and risk each <=40 words.
+
+Node R0 precondition: "None". That's fine (<40). risk: "Potential scope creep and missing edge cases." Words: Potential1 scope2 creep3 and4 missing5 edge6 cases7. 7 words.
+
+Node L1 precondition: "Clear user requirements documented." Words: Clear1 user2 requirements3 documented4. 4 words. risk: "Risk of over‑specifying features beyond v1." Words: Risk1 of2 over‑specifying3 features4 beyond5 v1.6. 6 words.
+
+Node L2 precondition: "IndexedDB API available and quota sufficient." Words: IndexedDB1 API2 available3 and4 quota5 sufficient6. risk: "Race conditions, backup growth, and quota exhaustion may corrupt data." Words: Race1 conditions,2 backup3 growth,4 and5 quota6 exhaustion7 may8 corrupt9 data10. 10 words.
+
+Node L3 precondition: "Storage layer functional and UI framework ready." Words: Storage1 layer2 functional3 and4 UI5 framework6 ready7. risk: "XSS, validation gaps, and UI bugs could cause data loss or corruption." Words: XSS,1 validation2 gaps,3 and4 UI5 bugs6 could7 cause8 data9 loss10 or11 corruption12. 12 words.
+
+Node L4 precondition: "Core UI and storage operations working end‑to‑end." Words: Core1 UI2 and3 storage4 operations5 working6 end‑to‑end7. risk: "Data loss on incorrect restore, infinite backup growth, and storage quota breaches." Words: Data1 loss2 on3 incorrect4 restore,5 infinite6 backup7 growth,8 and9 storage10 quota11 breaches12. 12 words.
+
+Now ownerRole <=5 words each.
+
+R0: "Planner" (1). L1: "Product Owner". L2: "Architect". L3: "Frontend Engineer". L4: "Full‑stack Engineer". All <=5.
+
+Parent field: For root R0 parent null. For L1 parent "R0". For L2 parent "L1". For L3 parent "L2". For L4 parent "L3".
+
+Now serves: list of frozen DoD IDs. Must be at least one per node. Let's assign:
+
+R0 serves: ["D1"] (Add task). Good.
+
+L1 serves: ["D1","D2","D3","D4","D5","D6","D7","D8"] (covers many). That's 8 IDs, within limit (max items not specified but array can be many). Ensure concise.
+
+L2 serves: ["D6","D7","D8","D9","D10","D11","D12","D13","D13"? duplicate? Should avoid duplicates. Let's list unique: ["D6","D7","D8","D9","D10","D11","D12","D13","D14","D15"] (10 IDs). That's okay.
+
+L3 serves: ["D1","D2","D3","D4","D5"] (5 IDs). Good.
+
+L4 serves: ["D5","D6","D7","D8","D9","D10","D11","D12","D13","D14","D15"] (11 IDs). Ensure no duplicates beyond allowed? Not restricted.
+
+Now need to ensure nodes count 5 (within 3-20). Depth max 4 (root level0, L1 level1, L2 level2, L3 level3, L4 level4). That's depth 4 (including root as depth 0). Actually root depth 0, L1 depth1, L2 depth2, L3 depth2? Wait we have root (R0) depth0, L1 depth1, L2 depth2, L3 depth3, L4 depth4. That's 5 levels, depth 4 (max node depth). Acceptable.
+
+Now need to set gapNote if reachesToday false. today is null (from source). So reachesToday = false. So we need gapNote field (string or null). Since today false, we must provide gapNote. What is gap? The original request includes many aspects; maybe gap is that "implementation plan not yet defined" or "acceptance tests not fully specified". Let's craft concise gapNote: "Implementation plan and detailed acceptance tests not yet defined." That's under 40 words.
+
+Now todayAssumptions: up to 5 strings. Since today is null, we need assumptions about current state. Let's list:
+
+- "IndexedDB is available on the target device."
+- "User has a modern browser supporting localStorage fallback."
+- "No existing task data or it can be overwritten."
+- "User will export backups manually to safe location."
+- "Acceptance tests will be executed manually."
+
+That's 5.
+
+Now ensure JSON format exactly matches schema: keys: gapNote, nodes (array), reachesToday (boolean), todayAssumptions (array of strings). Also need to ensure nodes array items each have required fields: nodeId, precondition, deliverable, ownerRole, risk, serves, parent (string or null). Also deliverable <=40 words, precondition <=40, risk <=30, ownerRole <=5, serves array (items strings), parent field.
+
+Check each node:
+
+R0:
+- nodeId: "R0"
+- parent: null
+- deliverable: as above (26 words)
+- precondition: "None"
+- risk: "Potential scope creep and missing edge cases."
+- ownerRole: "Planner"
+- serves: ["D1"]
+All good.
+
+L1:
+- nodeId: "L1"
+- parent: "R0"
+- deliverable: "Define scope, data model, and acceptance criteria for a single‑user offline task tracker."
+- precondition: "Clear user requirements documented."
+- risk: "Risk
