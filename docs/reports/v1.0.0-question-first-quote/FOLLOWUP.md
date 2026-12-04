@@ -104,3 +104,31 @@ Test functions changed or added:
 No allowance-pause, failover or tournament-recovery function was edited. Their
 shared startup/drive caller changes are listed above. No CLI source was edited.
 The original report retains the full function inventory for the initial fix.
+
+For completeness, the other nine production functions introduced/touched by the
+initial fix remain on this branch unchanged in this follow-up:
+`router::picks::refresh`; `router::question_first::{is_quote,cancel}`; and
+`router::question_first_quote::{invalid,zero,maximum,model,debate,all_free}`.
+Together with the eighteen functions above, this lists all 27 production
+functions touched by the complete branch. The initial existing test changes
+`m5b_debate_audit::question_first_pick_confirms_frozen_sources_without_calling_provider`
+and `room_state::collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimate`
+and the seven original quote tests/four helpers remain documented in REPORT.md.
+
+## Generated files and environment
+
+Ran `python3 scripts/e2e/tui_inventory.py --write` after reviewing the interactive
+changes. The generated feature inventory has the same 785 rows and 11 existing
+gaps. Only two entries in `docs/e2e/tui-source-lock.json` changed: the hashes of
+`crates/squad-tui/src/event_loop.rs` and `crates/squad-tui/src/help/costs.rs`.
+No snapshot was accepted or assertion/deadline relaxed. `python3 docs/help/audit.py
+--check` passes with the existing 774 source sites / 716 approved contracts;
+help contracts needed no regeneration.
+
+All Cargo commands use the shared dev4 flock, 16 jobs, nice 10 and the single
+owned target `/home/shoemoney/.cache/squad-question-first-quote-target`. Test runs
+unset NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG; the full run also unsets
+INSTA_UPDATE and INSTA_FORCE_PASS. Dev/test debug information is disabled, with
+assertions, optimization and deadlines unchanged. No paid provider traffic or
+whole-workspace runtime suite is used. Boost remains off. Final cleanup follows
+completion of the full changed-crate suites and doctests.

@@ -1,0 +1,20 @@
+[
+  {
+    "mode": "grill",
+    "trunkSource": "d3577a5e9",
+    "fixtureSha256": "7f0128c983389691e39d0760ee63176f2c93696f031c945750ddbddde6db0d69",
+    "schemaVersion": 27,
+    "queuedWork": 3,
+    "attempts": 0,
+    "foreignKeyViolations": 0
+  },
+  {
+    "mode": "debate",
+    "trunkSource": "d3577a5e9",
+    "fixtureSha256": "330ffb2b42b11af519331d477c1a62e0f8663e3a6652496b552868138565698e",
+    "schemaVersion": 27,
+    "queuedWork": 3,
+    "attempts": 0,
+    "foreignKeyViolations": 0
+  }
+]
