@@ -1239,6 +1239,10 @@ pub fn files_location(root: &Path, id: &str) -> String {
                     .file_name()
                     .to_string_lossy()
                     .starts_with("squad.db.recovery-v")
+                    || entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(".squad-recovery-")
                 {
                     copies.push(entry.path());
                 }
@@ -2267,6 +2271,17 @@ mod tests {
         assert!(snapshot() == before);
         assert!(select(root.path(), Some(""), true).is_err());
         assert!(snapshot() == before);
+    }
+    #[test]
+    fn orphan_recovery_scratch_is_counted_and_named_for_removal() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("sessions/example");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(".squad-recovery-killed"), b"private conversation").unwrap();
+        let text = files_location(root.path(), "example");
+        assert!(text.contains("1 recovery copies remain"));
+        assert!(text.contains(".squad-recovery-killed"));
+        assert!(text.contains("rm -i --"));
     }
     #[test]
     fn startup_finishes_committed_with_files_cleanup_idempotently() {

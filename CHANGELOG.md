@@ -11,6 +11,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
 - **Fixed:** Interrupted deletions block room work and offer working restore, finish and later recovery commands.
 - **Fixed:** Committed deletions durably retain file-removal intent and resume ledger archiving and file cleanup on startup.
+- **Fixed:** Deletion disclosure counts orphan recovery scratch files and includes them in removal commands.
 - **Fixed:** Newer saved formats are checked without SQLite before writability probes, chmod, locks, WAL setup or legacy conversion.
 
 
