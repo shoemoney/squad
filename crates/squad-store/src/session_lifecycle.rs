@@ -902,11 +902,11 @@ mod tests {
             panic!("deletion did not reach {stop}");
         }
 
-        fn assert_holds(db: &Connection, reserved: i64, charged: i64, held: [i64; 2]) {
+        fn assert_holds(db: &Connection, reserved: i64, charged: i64, held: [i64; 3]) {
             let spend = crate::accounting::daily(db, DAY).unwrap();
             assert_eq!(spend.reserved_micros, reserved);
             assert_eq!(spend.spent_micros, 42);
-            assert_eq!(spend.unknown_calls, 1);
+            assert_eq!(spend.unknown_calls, 2);
             let debited = db
                 .query_row("SELECT debited_micros FROM admission_runs", [], |r| {
                     r.get::<_, i64>(0)
@@ -929,24 +929,35 @@ mod tests {
             let mut db = Connection::open(&path).unwrap();
             crate::schema::migrate(&mut db).unwrap();
             // The 17 micros and one unknown call already existed before these
-            // two job holds. They must survive retirement.
+            // jobs. The 220-micro sending hold must also survive retirement.
             db.execute_batch(
                 r#"
-                INSERT INTO spend_daily VALUES ('2026-12-04',42,317,1);
+                INSERT INTO spend_daily VALUES ('2026-12-04',42,757,2);
                 INSERT INTO admission_runs(run_id,ceiling_micros,debited_micros)
-                    VALUES ('retirement-test',1000,317);
+                    VALUES ('retirement-test',1000,757);
                 INSERT INTO admission_jobs
                     (run_id,job_id,fingerprint,contracts_json,original_fingerprint,
                      original_amount_micros,original_choice,amount_micros,remaining_micros,
                      held_micros,choice,day,approved)
-                    VALUES ('retirement-test','terminal','terminal-fingerprint','{"terminal-retry":"terminal-retry-fingerprint"}',
-                        'terminal-fingerprint',100,'paid',100,100,100,'paid','2026-12-04',1),
+                    VALUES ('retirement-test','terminal','terminal-fingerprint','{"terminal-retry":"terminal-retry-fingerprint","prepared-scope":"prepared-fingerprint"}',
+                        'terminal-fingerprint',320,'paid',320,100,100,'paid','2026-12-04',1),
                            ('retirement-test','unstarted','unstarted-fingerprint','{"unstarted-reply":"unstarted-reply-fingerprint"}',
-                        'unstarted-fingerprint',200,'paid',200,200,200,'paid','2026-12-04',1);
+                        'unstarted-fingerprint',200,'paid',200,200,200,'paid','2026-12-04',1),
+                           ('retirement-test','sending','sending-fingerprint','{"sending-scope":"sending-fingerprint"}',
+                        'sending-fingerprint',220,'paid',220,0,0,'paid','2026-12-04',1);
                 INSERT INTO admission_starts
                     (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at)
                     VALUES ('unknown-start','retirement-test','terminal','unknown-scope',
                         'terminal-fingerprint',17,'2026-12-04','unknown','2026-12-04T00:00:00Z');
+                INSERT INTO admission_starts
+                    (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at,
+                     sent_at,provider_request_id,generation_work_id,generation_attempt)
+                    VALUES ('prepared-start','retirement-test','terminal','prepared-scope',
+                        'prepared-fingerprint',220,'2026-12-04','prepared','2026-12-04T00:00:00Z',
+                        NULL,NULL,'01900000-0000-7000-8000-000000000001',1),
+                           ('sending-start','retirement-test','sending','sending-scope',
+                        'sending-fingerprint',220,'2026-12-04','sending','2026-12-04T00:00:00Z',
+                        '2026-12-04T00:00:01Z','fixture-request','01900000-0000-7000-8000-000000000003',1);
             "#,
             )
             .unwrap();
@@ -956,13 +967,16 @@ mod tests {
                     message_id,in_reply_to_message_id,status,epoch,attempt,scheduling_meta)
                     VALUES ('01900000-0000-7000-8000-000000000001','reply','member','member',1,
                         'trigger','message-1','parent','failed',1,1,
-                        '{"nativeJob":{"runId":"retirement-test","jobId":"terminal","scopes":{"2":{"scope":"terminal-retry","fingerprint":"terminal-retry-fingerprint","amountMicros":100}}}}'),
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"terminal","scopes":{"1":{"scope":"prepared-scope","fingerprint":"prepared-fingerprint","amountMicros":220,"consumed":true},"2":{"scope":"terminal-retry","fingerprint":"terminal-retry-fingerprint","amountMicros":100}}}}'),
                            ('01900000-0000-7000-8000-000000000002','reply','member','member',1,
                         'trigger','message-2','parent','queued',1,1,
-                        '{"nativeJob":{"runId":"retirement-test","jobId":"unstarted","scopes":{"1":{"scope":"unstarted-reply","fingerprint":"unstarted-reply-fingerprint","amountMicros":200}}}}');
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"unstarted","scopes":{"1":{"scope":"unstarted-reply","fingerprint":"unstarted-reply-fingerprint","amountMicros":200}}}}'),
+                           ('01900000-0000-7000-8000-000000000003','reply','member','member',1,
+                        'trigger','message-3','parent','running',1,1,
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"sending","scopes":{"1":{"scope":"sending-scope","fingerprint":"sending-fingerprint","amountMicros":220,"consumed":true}}}}');
             "#).unwrap();
             db.pragma_update(None, "foreign_keys", true).unwrap();
-            assert_holds(&db, 317, 317, [100, 200]);
+            assert_holds(&db, 757, 757, [0, 100, 200]);
             drop(db);
 
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -975,19 +989,30 @@ mod tests {
 
             let mut db = Connection::open(&path).unwrap();
             if committed {
-                assert_holds(&db, 17, 17, [0, 0]);
+                assert_holds(&db, 237, 237, [0, 0, 0]);
             } else {
-                assert_holds(&db, 317, 317, [100, 200]);
+                assert_holds(&db, 757, 757, [0, 100, 200]);
             }
             for _ in 0..2 {
                 super::delete(&mut db).unwrap();
-                assert_holds(&db, 17, 17, [0, 0]);
-                let unknown = db.query_row(
-                    "SELECT state,amount_micros FROM admission_starts WHERE start_id='unknown-start'",
-                    [],
-                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)),
-                ).unwrap();
-                assert_eq!(unknown, ("unknown".to_owned(), 17));
+                assert_holds(&db, 237, 237, [0, 0, 0]);
+                let starts = db
+                    .prepare("SELECT state,amount_micros FROM admission_starts ORDER BY start_id")
+                    .unwrap()
+                    .query_map([], |row| {
+                        Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+                    })
+                    .unwrap()
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .unwrap();
+                assert_eq!(
+                    starts,
+                    [
+                        ("abandoned".to_owned(), 220),
+                        ("sending".to_owned(), 220),
+                        ("unknown".to_owned(), 17)
+                    ]
+                );
             }
         }
     }
