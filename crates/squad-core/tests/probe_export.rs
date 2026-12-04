@@ -235,7 +235,12 @@ fn committed_probe_export_snapshot_and_scope_matching() {
             .collect(),
         ..Default::default()
     };
-    insta::assert_snapshot!(render(&snapshot, ExportScope::Probe, Some(contest)).unwrap());
+    let document = render(&snapshot, ExportScope::Probe, Some(contest)).unwrap();
+    assert!(
+        !document.contains("Check Check") && !document.contains("Explanation Explanation"),
+        "{document}"
+    );
+    insta::assert_snapshot!(document);
     let mut long_labels = snapshot.clone();
     for event in &mut long_labels.events {
         if let EnvelopePayload::CaseOpened(case) = &mut event.content

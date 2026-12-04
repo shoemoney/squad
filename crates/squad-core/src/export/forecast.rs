@@ -43,6 +43,60 @@ pub fn report_text(r: &ForecastReport) -> String {
             }
         );
     }
+    out.push_str("\n## Member evidence\n\n");
+    for member in &r.members {
+        let _ = writeln!(out, "### @{}\n", member.member);
+        out.push_str("Initial rationale:\n\n");
+        super::readable::verbatim(&mut out, member.first.rationale.as_str());
+        out.push_str("Reference class:\n\n");
+        super::readable::verbatim(&mut out, member.first.base_rate.reference_class.as_str());
+        let rate = member
+            .first
+            .base_rate
+            .rate_pct
+            .map_or_else(|| "Not supplied".into(), |p| format!("{p}%"));
+        let _ = writeln!(out, "Base rate: {rate}\n\nFactors:\n");
+        if member.first.factors.is_empty() {
+            out.push_str("None recorded.\n");
+        }
+        for factor in &member.first.factors {
+            let _ = writeln!(
+                out,
+                "Direction: {}\n",
+                squad_protocol::human::label(&factor.direction)
+            );
+            super::readable::verbatim(&mut out, factor.text.as_str());
+        }
+        if let Some(revision) = &member.revision {
+            let _ = writeln!(
+                out,
+                "Revision: {}%\n\nChange reason:\n",
+                revision.probability_pct
+            );
+            super::readable::verbatim(&mut out, revision.change_reason.as_str());
+            let names = revision
+                .cited_labels
+                .iter()
+                .map(|label| {
+                    r.members.iter().find(|m| &m.label == label).map_or_else(
+                        || "Unattributed forecast".into(),
+                        |m| format!("@{}", m.member),
+                    )
+                })
+                .collect::<Vec<String>>();
+            let _ = writeln!(
+                out,
+                "Cited forecasts: {}\n",
+                if names.is_empty() {
+                    "None".into()
+                } else {
+                    names.join(", ")
+                }
+            );
+        } else {
+            out.push_str("Revision: None recorded; initial forecast retained.\n");
+        }
+    }
     if let Some(c) = &r.cruxes {
         let label_names = |labels: &[String]| {
             if labels.is_empty() {

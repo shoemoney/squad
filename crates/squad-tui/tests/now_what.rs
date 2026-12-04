@@ -4047,3 +4047,15 @@ fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
         assert!(!trail.contains("Tournament"));
     }
 }
+
+#[test]
+fn ledger_d25_nancy_headline_attributes_review_without_execution_claim() {
+    let mut app = app();
+    let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let headline = app.now_what.menu.as_ref().unwrap().title.join(" ");
+    assert!(headline.contains("revised and reviewed"), "{headline}");
+    assert!(!headline.contains("tested") && !headline.contains("fixed"));
+}

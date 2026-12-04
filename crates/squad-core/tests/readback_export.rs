@@ -60,6 +60,12 @@ fn open_items_follow_the_document_title() {
         assert!(document.starts_with("# Readback: A spec\n"));
         assert!(document.contains("Complete with 1 open items"));
         assert!(document.contains("For how long?"));
+        let words = document.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            words.contains("revised spec") && words.contains("new Readback"),
+            "{document}"
+        );
+        assert!(!document.contains("/answer"));
         assert!(document.contains("A spec"));
     }
 }

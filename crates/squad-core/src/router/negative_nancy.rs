@@ -696,7 +696,18 @@ fn complete_stage(
             None,
             "Negative Nancy",
         );
-        if publish(&report, changes).is_err() {
+        let mut meta = crate::export::result::metadata(
+            &events,
+            s.contest_id,
+            ContestKind::NegativeNancy,
+            &setup.target,
+            false,
+        );
+        meta.session_id = crate::export::managed_session_id(tx);
+        meta.contributor_changes = changes;
+        let markdown =
+            crate::export::negative_nancy::saved_report_with_metadata(&report, &setup, &meta);
+        if publish(&report, &markdown).is_err() {
             report.finished.saved_result_path = None;
             report.summary.push_str(" The report could not be written to disk. Use /save or /export negative_nancy to keep it; /quit leaves.");
         }
@@ -936,10 +947,7 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
 }
 
 /// Same-directory atomic publication makes a repeated final engine move safe after a crash.
-fn publish(
-    report: &NegativeNancyReport,
-    changes: Vec<crate::export::result::ContributorChange>,
-) -> std::io::Result<()> {
+fn publish(report: &NegativeNancyReport, markdown: &str) -> std::io::Result<()> {
     use std::io::Write;
     let path = std::path::Path::new(
         report
@@ -970,10 +978,7 @@ fn publish(
             options.mode(0o600);
         }
         let mut f = options.open(&temporary)?;
-        f.write_all(
-            crate::export::negative_nancy::saved_report_with_contributors(report, changes)
-                .as_bytes(),
-        )?;
+        f.write_all(markdown.as_bytes())?;
         f.sync_all()?;
         drop(f);
         std::fs::rename(&temporary, path)?;

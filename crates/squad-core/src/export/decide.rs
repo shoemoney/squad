@@ -273,43 +273,46 @@ pub fn render(
         let m: DecideMatrix =
             serde_json::from_value(a.body.clone().ok_or(super::ExportError::InvalidSnapshot)?)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?;
-        fn collect_names(
-            value: &serde_json::Value,
-            key: &str,
-            names: &mut std::collections::BTreeMap<String, String>,
-        ) {
-            if let Some(id) = value.get(key).and_then(serde_json::Value::as_str)
-                && let Some(name) = value.get("name").and_then(serde_json::Value::as_str)
-            {
-                names.insert(id.into(), name.into());
-            }
-            match value {
-                serde_json::Value::Object(values) => {
-                    for value in values.values() {
-                        collect_names(value, key, names);
-                    }
-                }
-                serde_json::Value::Array(values) => {
-                    for value in values {
-                        collect_names(value, key, names);
-                    }
-                }
-                _ => {}
-            }
-        }
         let mut options = std::collections::BTreeMap::new();
         let mut criteria = std::collections::BTreeMap::new();
         for event in &events {
             if let EnvelopePayload::DecideSetup(setup) = &event.content
                 && setup.contest_id == id
+                && let Some(value) = setup.settings.get("options")
+                && let Ok(named) = serde_json::from_value::<Vec<DecideOption>>(value.clone())
             {
-                collect_names(&setup.settings, "optionId", &mut options);
+                for option in named {
+                    options.insert(option.option_id, option.name);
+                }
             }
         }
         for artifact in &artifacts {
-            if let Some(body) = &artifact.body {
-                collect_names(body, "optionId", &mut options);
-                collect_names(body, "criterionId", &mut criteria);
+            let Some(body) = artifact.body.as_ref() else {
+                continue;
+            };
+            match artifact.artifact_kind.as_str() {
+                "decide.shortlist" => {
+                    let named: DecideShortlist = serde_json::from_value(body.clone())
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                    for option in named.options {
+                        options.insert(option.option_id, option.name);
+                    }
+                }
+                "decide.freeze" => {
+                    let named: DecideFreeze = serde_json::from_value(body.clone())
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                    for criterion in named.criteria {
+                        criteria.insert(criterion.criterion_id, criterion.name);
+                    }
+                }
+                "decide.rubric" => {
+                    let named: DecideRubric = serde_json::from_value(body.clone())
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                    for c in named.kept.into_iter().chain(named.dropped) {
+                        criteria.insert(c.criterion.criterion_id, c.criterion.name);
+                    }
+                }
+                _ => {}
             }
         }
         out.push_str(&matrix_text_names(
@@ -333,6 +336,78 @@ pub fn render(
                     .unwrap_or_else(|| "Criterion unavailable".into())
             },
         ));
+    }
+    // Human evidence is projected from the accepted typed records before the
+    // archive boundary, so the shareable builder retains every definition and score.
+    let report = artifacts
+        .iter()
+        .find(|a| a.artifact_kind.as_str() == "decide.report")
+        .and_then(|a| a.body.clone())
+        .and_then(|v| serde_json::from_value::<DecideReport>(v).ok());
+    let option = |id: &str| {
+        report
+            .as_ref()
+            .and_then(|r| r.options.iter().find(|o| o.option_id == id))
+            .map_or("Option not named in retained report", |o| o.name.as_str())
+    };
+    let criterion = |id: &str| {
+        report
+            .as_ref()
+            .and_then(|r| {
+                r.rubric
+                    .kept
+                    .iter()
+                    .chain(&r.rubric.dropped)
+                    .find(|c| c.criterion.criterion_id == id)
+            })
+            .map_or("Criterion not named in retained report", |c| {
+                c.criterion.name.as_str()
+            })
+    };
+    out.push_str("\n## Accepted criterion and scoring evidence\n\n");
+    let mut recorded = false;
+    for artifact in &artifacts {
+        let Some(body) = artifact.body.as_ref() else {
+            continue;
+        };
+        if artifact.artifact_kind.as_str() == "decide.criteria" {
+            let proposal: DecideCriteria = serde_json::from_value(body.clone())
+                .map_err(|_| super::ExportError::InvalidSnapshot)?;
+            for c in proposal.criteria {
+                recorded = true;
+                let _ = writeln!(
+                    out,
+                    "### Criterion proposed by {}\n",
+                    squad_protocol::human::actor_label(&artifact.actor)
+                );
+                super::readable::verbatim(&mut out, &c.name);
+                super::readable::verbatim(&mut out, &c.definition);
+                let _ = writeln!(out, "Proposed weight: {}\n", c.weight);
+            }
+        } else if artifact.artifact_kind.as_str() == "decide.score" {
+            let scores: DecideScores = serde_json::from_value(body.clone())
+                .map_err(|_| super::ExportError::InvalidSnapshot)?;
+            for cell in scores.cells {
+                recorded = true;
+                let _ = writeln!(
+                    out,
+                    "### Score by {}\n\n{} / {}: {}\n",
+                    squad_protocol::human::actor_label(&artifact.actor),
+                    option(&cell.option_id),
+                    criterion(&cell.criterion_id),
+                    cell.score
+                );
+                if cell.evidence.trim().is_empty() {
+                    out.push_str("Evidence: None recorded.\n");
+                } else {
+                    out.push_str("Evidence:\n\n");
+                    super::readable::verbatim(&mut out, &cell.evidence);
+                }
+            }
+        }
+    }
+    if !recorded {
+        out.push_str("None recorded.\n");
     }
     out.push_str("\n## Committed proposals and tally inputs\n\n");
     for a in artifacts {

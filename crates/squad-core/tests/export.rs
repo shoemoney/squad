@@ -419,6 +419,15 @@ fn survey_exports_committed_sources_both_ballots_all_bands_and_observed_switches
     )
     .unwrap();
     insta::assert_snapshot!("survey_committed_export", output);
+    let source = "It fits the capacity budget.\n\n## Capacity evidence\n\nMeasurements retained.\n\n### Commands\n\n```text\npress Enter with MAX_RETRIES and M1.P2.L3\n```\nFinal source paragraph.";
+    let mut nested = snapshot.clone();
+    if let EnvelopePayload::SurveySetup(setup) = &mut nested.events[0].content {
+        setup.answers[0].text = source.into();
+    }
+    let full = render(&nested, ExportScope::Survey, Some(CONTEST.parse().unwrap())).unwrap();
+    let saved = squad_core::export::result::render(&full, ContestKind::Survey, &Default::default());
+    assert!(saved.contains(source), "{saved}");
+
     assert_eq!(
         render(
             &snapshot,
@@ -555,4 +564,21 @@ fn saved_debate_preserves_accepted_rebuttals_after_export_projection() {
     let saved = result::render(&full, ContestKind::Debate, &Default::default());
     assert!(saved.contains("Index the pages."), "{saved}");
     assert!(saved.contains("alpha · round 1"), "{saved}");
+}
+
+#[test]
+fn ledger_d06_nested_source_heading_keeps_the_entire_accepted_answer() {
+    let source = "Opening evidence.\n\n## Recovery design\n\nKeep MAX_RETRIES unchanged.\n\n### Failure test\n\nTail after nested headings; M1.P2.L3 is deliberate.\n\n```text\npress Enter\n```";
+    let mut snapshot = debate();
+    if let EnvelopePayload::DebateSetup(setup) = &mut snapshot.events[0].content {
+        setup.solutions[0].text = source.into();
+    }
+    let full = render(
+        &snapshot,
+        ExportScope::Debate,
+        Some(CONTEST.parse().unwrap()),
+    )
+    .unwrap();
+    let saved = squad_core::export::result::render(&full, ContestKind::Debate, &Default::default());
+    assert!(saved.contains(source), "{saved}");
 }

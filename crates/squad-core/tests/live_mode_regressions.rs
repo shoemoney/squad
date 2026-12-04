@@ -542,3 +542,44 @@ fn nancy_retains_latest_stage_when_evidence_duplicates_title() {
     );
     assert!(!visible.contains("stage not recorded"), "{visible}");
 }
+
+#[test]
+fn ledger_d24_merged_addition_resolves_whole_existing_cell() {
+    let source = captured("crosscheck", "headless");
+    let (id, target) = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::CrosscheckRuling(r) => {
+                r.ruling.additions.iter().find_map(|a| match a.decision {
+                    CrosscheckAdditionDecision::Merged { cell_id } => Some((r.contest_id, cell_id)),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .unwrap();
+    let report = source
+        .0
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::CrosscheckReport(r) => Some(r),
+            _ => None,
+        })
+        .unwrap();
+    let index = report
+        .ledger
+        .iter()
+        .position(|cell| cell.cell.cell_id == target)
+        .unwrap();
+    let saved = export::saved_document(&source, ExportScope::Crosscheck, Some(id)).unwrap();
+    assert!(
+        saved.contains(&format!("Merged with Case {}", index + 1)),
+        "{saved}"
+    );
+    for piece in target.to_string().split('-') {
+        assert!(!saved.contains(piece), "{saved}");
+    }
+}

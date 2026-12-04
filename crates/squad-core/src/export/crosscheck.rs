@@ -1,6 +1,70 @@
 //! Explicit public typed artifacts; private permutations and raw work never render.
 use squad_protocol::*;
 use std::fmt::Write;
+pub(super) fn render_committed(
+    payload: &EnvelopePayload,
+    events: &[&CommittedEnvelope],
+) -> Option<String> {
+    let EnvelopePayload::CrosscheckRuling(r) = payload else {
+        return render(payload);
+    };
+    let cells = events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::CrosscheckReport(report) if report.contest_id == r.contest_id => Some(
+                report
+                    .ledger
+                    .iter()
+                    .map(|cell| cell.cell.cell_id)
+                    .collect::<Vec<_>>(),
+            ),
+            _ => None,
+        })
+        .or_else(|| {
+            events.iter().rev().find_map(|event| match &event.content {
+                EnvelopePayload::CrosscheckGrid(grid) if grid.contest_id == r.contest_id => {
+                    Some(grid.cells.iter().map(|cell| cell.cell_id).collect())
+                }
+                _ => None,
+            })
+        })
+        .unwrap_or_default();
+    let mut out = String::from("### Ruling\n\n");
+    for review in &r.ruling.cells {
+        let _ = writeln!(out, "- {}", human::label(&review.status));
+        super::readable::verbatim(&mut out, review.reason.as_str());
+        if let Some(citation) = &review.citation {
+            out.push_str("Citation location:\n\n");
+            super::readable::verbatim(&mut out, citation.location.as_str());
+            super::readable::verbatim(&mut out, citation.quote.as_str());
+        }
+        if let Some(fix) = &review.proposed_fix {
+            out.push_str("Proposed fix:\n\n");
+            super::readable::verbatim(&mut out, fix.as_str());
+        }
+    }
+    for addition in &r.ruling.additions {
+        let decision = match addition.decision {
+            CrosscheckAdditionDecision::Added => "Added".into(),
+            CrosscheckAdditionDecision::Rejected => "Rejected".into(),
+            CrosscheckAdditionDecision::Merged { cell_id } => {
+                cells.iter().position(|id| *id == cell_id).map_or_else(
+                    || "Merged with an unavailable coverage case".into(),
+                    |i| format!("Merged with Case {}", i + 1),
+                )
+            }
+        };
+        let _ = writeln!(out, "- Addition {decision}\n");
+        super::readable::verbatim(&mut out, addition.reason.as_str());
+    }
+    for risk in &r.ruling.residual_risks {
+        out.push_str("Residual risk:\n\n");
+        super::readable::verbatim(&mut out, risk.as_str());
+    }
+    Some(out)
+}
+
 pub(super) fn render(payload: &EnvelopePayload) -> Option<String> {
     let mut out = String::new();
     match payload {

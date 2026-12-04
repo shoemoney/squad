@@ -141,8 +141,18 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
     let events = router
         .store
         .call(|db| squad_store::events::page(db, None, usize::MAX))?;
-    let changes = crate::export::result::contributor_changes(&events, Some(contest), None, "PRD");
-    crate::export::result::append_contributor_changes(&mut report.markdown, &changes);
+    let mut meta = crate::export::result::metadata(
+        &events,
+        contest,
+        ContestKind::BassAckwardsPrd,
+        &doc.title,
+        false,
+    );
+    meta.session_id = router
+        .store
+        .call(|db| Ok(crate::export::managed_session_id(db)))?;
+    report.markdown =
+        crate::export::result::render(&report.markdown, ContestKind::BassAckwardsPrd, &meta);
     let write = crate::export::write_export_file(
         std::path::Path::new(&setup.data_dir),
         &filename,

@@ -112,3 +112,33 @@ fn crux_reference_key_uses_frozen_labels_even_when_member_order_differs() {
             && saved.contains("@alpha (initial forecast 20%)")
     );
 }
+
+#[test]
+fn ledger_d23_member_evidence_and_revision_provenance_survive_save() {
+    let pooled = aggregate(&[20, 50, 80]).unwrap();
+    let report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({
+        "contestId": ContestId::new(),
+        "frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},
+        "firstAggregate":pooled,"finalAggregate":pooled,
+        "members":[{"member":"alpha","label":"F2","first":{"probabilityPct":20,"baseRate":{"referenceClass":"Comparable offline migrations","ratePct":25},"factors":[{"direction":"up","text":"Staffing approved"},{"direction":"down","text":"Migration untested"},{"direction":"up","text":"Rollback rehearsed"}],"rationale":"MAX_RETRIES remains a deliberate authored constant."},"revision":{"probabilityPct":30,"changeReason":"Beta supplied a concrete launch rehearsal.","citedLabels":["F1"]},"finalProbabilityPct":30,"notRevised":false,"uncitedMove":false},
+        {"member":"beta","label":"F1","first":{"probabilityPct":80,"baseRate":{"referenceClass":"Comparable launches","ratePct":null},"factors":[],"rationale":"Rehearsal evidence"},"revision":null,"finalProbabilityPct":80,"notRevised":true,"uncitedMove":false}],
+        "cruxes":null,"skipped":[]
+    })).unwrap();
+    let full = squad_core::export::forecast::report_text(&report);
+    let saved =
+        squad_core::export::result::render(&full, ContestKind::Forecast, &Default::default());
+    for text in [
+        "Comparable offline migrations",
+        "25%",
+        "Staffing approved",
+        "Migration untested",
+        "Rollback rehearsed",
+        "MAX_RETRIES remains a deliberate authored constant.",
+        "Beta supplied a concrete launch rehearsal.",
+        "Cited forecasts: @beta",
+        "Base rate: Not supplied",
+    ] {
+        assert!(saved.contains(text), "missing {text}: {saved}");
+    }
+    assert!(!saved.contains("F1") && !saved.contains("F2"));
+}

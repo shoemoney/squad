@@ -126,3 +126,71 @@ fn failed_decide_states_partial_status_before_its_computed_winner() {
     assert!(document.contains("The final judge explanation is missing."));
     assert!(document.contains("Winner: Markdown"));
 }
+
+#[test]
+fn ledger_d08_all_proposed_definitions_and_scoring_evidence_survive() {
+    use squad_core::export::{self, ExportSnapshot};
+    use squad_protocol::*;
+    let id = ContestId::new();
+    let bodies = [
+        (
+            "decide.criteria",
+            serde_json::json!({"criteria":[{"localId":"c1","name":"Recovery","definition":"Every committed write survives restart.","weight":100}]}),
+        ),
+        (
+            "decide.score",
+            serde_json::json!({"cells":[{"optionId":"opt-a","criterionId":"crit-a","score":7,"evidence":"Observed recovery after a power cut."},{"optionId":"opt-b","criterionId":"crit-a","score":4,"evidence":""}]}),
+        ),
+    ];
+    let mut events: Vec<CommittedEnvelope> = bodies.into_iter().enumerate().map(|(i,(kind,body))| serde_json::from_value(serde_json::json!({"version":1,"id":EventId::new(),"roomId":"main","correlationId":EventId::new(),"sender":"system","recipients":["me"],"createdAt":"2026-12-03T00:00:00Z","seq":(i+2).to_string(),"acceptedAt":"2026-12-03T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"contest.artifact","payload":{"contestId":id,"stepId":StepId::new(),"artifactKind":kind,"kind":"decide","round":0,"actor":Actor::Member("alpha".parse().unwrap()),"audience":ArtifactAudience::Human,"body":body,"data":body,"sourceRefs":[]}})).unwrap()).collect();
+    let setup = squad_core::router::envelope(
+        EventId::new(),
+        Actor::System,
+        vec![Recipient::Me],
+        EnvelopePayload::DecideSetup(ContestSetup {
+            contest_id: id,
+            kind: ContestKind::Decide,
+            script_version: Text::new("fixture").unwrap(),
+            participants: vec![],
+            source_event_ids: vec![],
+            settings: serde_json::json!({"decision":"Choose storage"}),
+        }),
+    );
+    events.insert(
+        0,
+        CommittedEnvelope {
+            base: setup.base,
+            content: setup.content,
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: chrono::Utc::now(),
+                commit_index: 0,
+                commit_size: 1,
+            },
+        },
+    );
+    struct Source(ExportSnapshot);
+    impl export::ExportSource for Source {
+        fn snapshot(&self) -> Result<ExportSnapshot, export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let saved = export::saved_document(
+        &Source(ExportSnapshot {
+            events,
+            ..Default::default()
+        }),
+        ExportScope::Decide,
+        Some(id),
+    )
+    .unwrap();
+    for text in [
+        "Recovery",
+        "Every committed write survives restart.",
+        "Observed recovery after a power cut.",
+        "Evidence: None recorded.",
+    ] {
+        assert!(saved.contains(text), "{text}: {saved}");
+    }
+    assert!(!saved.contains("opt-a") && !saved.contains("crit-a"));
+}

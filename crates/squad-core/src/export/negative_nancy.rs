@@ -133,6 +133,24 @@ pub fn saved_report_with_contributors(
         },
     )
 }
+/// Canonical native publication uses frozen setup and the same committed facts as Save.
+pub(crate) fn saved_report_with_metadata(
+    report: &NegativeNancyReport,
+    setup: &NegativeNancySetup,
+    meta: &super::result::ResultMeta,
+) -> String {
+    let mut full = report_text_for(report, true, false);
+    full.push_str("\n## Target snapshot\n\n");
+    super::readable::verbatim(&mut full, &setup.target);
+    full.push_str("\nScope:\n\n");
+    if setup.scope.trim().is_empty() {
+        full.push_str("None specified.\n");
+    } else {
+        super::readable::verbatim(&mut full, &setup.scope);
+    }
+    super::result::render(&full, ContestKind::NegativeNancy, meta)
+}
+
 pub fn render(
     snapshot: &super::ExportSnapshot,
     id: ContestId,

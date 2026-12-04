@@ -42,6 +42,11 @@ fn render_named(
             )
             .ok()?;
             for a in &s.answers {
+                if document {
+                    writeln!(out, "### Source @{}\n", a.nick).ok()?;
+                    super::readable::verbatim(&mut out, &a.text);
+                    continue;
+                }
                 writeln!(
                     out,
                     "### Source @{}{}\n\n{}\n",

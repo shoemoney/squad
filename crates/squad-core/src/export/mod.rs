@@ -787,7 +787,7 @@ fn render_public(
             out.push_str(&text);
             continue;
         }
-        if let Some(text) = crosscheck::render(&e.content) {
+        if let Some(text) = crosscheck::render_committed(&e.content, events) {
             out.push_str(&text);
             continue;
         }
@@ -1503,19 +1503,7 @@ impl ExportSource for squad_store::Store {
 fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSnapshot> {
     let tx = db.transaction()?;
     let events = squad_store::events::page(&tx, None, usize::MAX)?;
-    let session_id = tx
-        .prepare("SELECT id FROM session_meta ORDER BY created LIMIT 2")
-        .ok()
-        .and_then(|mut query| {
-            let ids = query
-                .query_map([], |row| row.get::<_, String>(0))
-                .ok()?
-                .collect::<Result<Vec<_>, _>>()
-                .ok()?;
-            (ids.len() == 1)
-                .then(|| ids[0].clone())
-                .filter(|id| uuid::Uuid::parse_str(id).is_ok())
-        });
+    let session_id = managed_session_id(&tx);
     let mut tournament_labels = BTreeMap::new();
     for e in &events {
         if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
@@ -1649,4 +1637,20 @@ pub fn write_export_file(
         let _ = std::fs::remove_file(&temporary);
     }
     result
+}
+
+/// Read only the persisted managed identity; absent legacy metadata stays absent.
+pub(crate) fn managed_session_id(db: &rusqlite::Connection) -> Option<String> {
+    db.prepare("SELECT id FROM session_meta ORDER BY created LIMIT 2")
+        .ok()
+        .and_then(|mut query| {
+            let ids = query
+                .query_map([], |row| row.get::<_, String>(0))
+                .ok()?
+                .collect::<Result<Vec<_>, _>>()
+                .ok()?;
+            (ids.len() == 1)
+                .then(|| ids[0].clone())
+                .filter(|id| uuid::Uuid::parse_str(id).is_ok())
+        })
 }

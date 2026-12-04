@@ -591,3 +591,91 @@ fn committed_takeover_keeps_its_stage_and_excludes_another_run() {
         );
     }
 }
+
+#[test]
+fn ledger_d17_leaf_only_probe_never_offers_discarded_checks() {
+    let full = "# PROBE\n\n## Decision tree\n\n### Step 1\n\nRemaining possibilities:\n- Loose connection\n- Regulator vibration\n\nReassess the brief.\n\n### Dropped check Observe light\n\nNo separating power.\n";
+    let saved = result::render(full, ContestKind::Probe, &Default::default());
+    assert!(
+        saved
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("No discriminating check survived"),
+        "{saved}"
+    );
+    assert!(saved.contains("revise the diagnostic brief") && saved.contains("new Probe"));
+    assert!(!saved.contains("Follow its checks"));
+}
+
+#[test]
+fn ledger_d14_accepted_survey_revote_is_not_a_noncontributor() {
+    let full = "# Survey\n\nQuestion\n\n### Second ballot · @alpha\n\n- The cache is bounded: agree\n\n### Call failure details · alpha · attempt 1\n\nRate limited in first vote.\n";
+    let saved = result::render(full, ContestKind::Survey, &Default::default());
+    assert!(saved.contains("accepted second ballot"), "{saved}");
+    assert!(
+        !saved.contains("alpha did not contribute")
+            && !saved.contains("alpha was rate limited; that reply did not contribute"),
+        "{saved}"
+    );
+}
+
+#[test]
+fn ledger_d13_latest_billed_receipt_counts_once_per_attempt() {
+    use squad_protocol::*;
+    let id = ContestId::new();
+    let work = WorkId::new();
+    let context = ContextId("fixture-context".into());
+    let events = [0.10, 0.25]
+        .into_iter()
+        .enumerate()
+        .map(|(i, cost)| {
+            let base = squad_core::router::envelope(
+                EventId::new(),
+                Actor::Member("alpha".parse().unwrap()),
+                vec![Recipient::Me],
+                EnvelopePayload::UsageRecord(UsageRecord {
+                    provider_metadata: Default::default(),
+                    work_id: work,
+                    attempt: 1,
+                    target: Target::Member("alpha".parse().unwrap()),
+                    context_id: context.clone(),
+                    provider_request_id: None,
+                    model: Text::new("fixture/member").unwrap(),
+                    started_at: chrono::Utc::now(),
+                    ended_at: None,
+                    outcome: UsageOutcome::Completed,
+                    usage: Some(Usage {
+                        input_tokens: 10,
+                        output_tokens: 20,
+                        cost_usd: Some(cost),
+                    }),
+                    estimated_cost_usd: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: Some(id),
+                    response_model: None,
+                    day: "2026-12-04".into(),
+                }),
+            );
+            CommittedEnvelope {
+                base: base.base,
+                content: base.content,
+                commit: CommitFields {
+                    seq: Cursor::new(i as i64 + 1).unwrap(),
+                    accepted_at: chrono::Utc::now(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
+        })
+        .collect::<Vec<_>>();
+    for kind in [
+        ContestKind::Rank,
+        ContestKind::Census,
+        ContestKind::Negotiate,
+    ] {
+        let meta = result::metadata(&events, id, kind, "Topic", false);
+        assert_eq!(meta.cost_usd, Some(0.25), "{kind:?}");
+    }
+}

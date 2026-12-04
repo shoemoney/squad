@@ -21,6 +21,14 @@ pub struct Driven {
 }
 
 async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
+    drive_with_session(command, scenario, kind, false).await
+}
+async fn drive_with_session(
+    command: &str,
+    scenario: &str,
+    kind: ContestKind,
+    managed: bool,
+) -> Driven {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -71,6 +79,10 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
     )
     .await
     .unwrap();
+    if managed {
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL); INSERT INTO session_meta VALUES ('01900000-0000-7000-8000-000000000099',0,0);").unwrap();
+    }
     let ctx = parser::ParseContext {
         roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
         vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
@@ -730,4 +742,71 @@ fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() 
     assert!(!readability::standalone_violations("# Result\n\nA cut-off wor…\n").is_empty());
     assert!(!readability::standalone_violations("# Result\n\nPROVIDER_ERROR\n").is_empty());
     assert!(readability::standalone_violations("# Result\n\nEnter a competition.\n\n````markdown\nPress Enter to view.\nPROVIDER_ERROR\n## Empty\n````\n\n> Press Esc to view.\n").is_empty());
+}
+
+#[tokio::test]
+async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_target() {
+    fn files(path: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(path).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                files(&path, found);
+            } else if path.extension().is_some_and(|s| s == "md") {
+                found.push(path);
+            }
+        }
+    }
+    for index in [17, 18] {
+        let (_, cmd, scenario, kind) = COMMANDS[index];
+        assert!(matches!(
+            kind,
+            ContestKind::NegativeNancy | ContestKind::BassAckwardsPrd
+        ));
+        let driven = drive_with_session(cmd, scenario, kind, true).await;
+        let source =
+            squad_core::export::StoreExportSource::new(driven._root.path().join("data/squad.db"));
+        let resaved = squad_core::export::saved_document(
+            &source,
+            squad_tui::actions::scope_for(kind),
+            Some(driven.contest),
+        )
+        .unwrap();
+        assert_eq!(
+            resaved
+                .matches("01900000-0000-7000-8000-000000000099")
+                .count(),
+            1,
+            "{resaved}"
+        );
+        assert!(
+            readability::standalone_violations(&resaved).is_empty(),
+            "{resaved}"
+        );
+        let mut native = Vec::new();
+        files(driven._root.path(), &mut native);
+        assert!(!native.is_empty(), "No native files for {kind:?}");
+        for path in native {
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(
+                text.trim_end()
+                    .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`"),
+                "{}: {text}",
+                path.display()
+            );
+            assert!(
+                text.contains("member0") && !text.contains("Members: Not recorded"),
+                "{text}"
+            );
+            assert!(
+                !text.contains("Session: Not recorded") && !text.contains("Date: Not recorded")
+            );
+            if kind == ContestKind::NegativeNancy {
+                assert!(
+                    text.contains("Target snapshot") && text.contains("All requests are accepted"),
+                    "{text}"
+                );
+            }
+        }
+        driven.room.shutdown().await.unwrap();
+    }
 }

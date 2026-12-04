@@ -61,10 +61,11 @@ pub fn metadata(
     let mut listed = std::collections::BTreeSet::new();
     let mut rounds = None;
     let mut judge = None;
-    let mut cost = None::<f64>;
     let mut attempt_costs = std::collections::BTreeMap::new();
     let mut date = None;
-    for event in events {
+    let mut ordered = events.iter().collect::<Vec<_>>();
+    ordered.sort_by_key(|event| event.commit.seq);
+    for event in ordered {
         match &event.content {
             EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
                 listed.extend(p.participants.iter().map(ToString::to_string));
@@ -107,13 +108,12 @@ pub fn metadata(
             .and_then(|u| u.cost_usd)
             .or(usage.estimated_cost_usd)
         {
-            *cost.get_or_insert(0.0) += c;
             attempt_costs.insert((usage.work_id, usage.attempt), c);
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
+    let cost = (!attempt_costs.is_empty()).then(|| attempt_costs.values().sum());
     if events.iter().any(|event| matches!(&event.content, EnvelopePayload::TournamentSetup(setup) if setup.contest_id == id && setup.jury == TournamentJury::Peers)) {
-        cost = (!attempt_costs.is_empty()).then(|| attempt_costs.values().sum());
         judge = Some("Entrants (peer voting)".into());
     }
     let label = {
@@ -440,6 +440,21 @@ fn clean(body: &str) -> String {
     let mut lines = body.lines().peekable();
     while let Some(line) = lines.next() {
         let t = line.trim_start();
+        let marker = t.chars().next().unwrap_or(' ');
+        let width = t.chars().take_while(|c| *c == marker).count();
+        // Source evidence is wrapped by verbatim() in a fence longer than any
+        // authored fence. Copy that whole range before interpreting inner text.
+        if matches!(marker, '`' | '~') && width >= 4 {
+            let _ = writeln!(out, "{line}");
+            for inner in lines.by_ref() {
+                let _ = writeln!(out, "{inner}");
+                let trimmed = inner.trim();
+                if trimmed.chars().all(|c| c == marker) && trimmed.len() >= width {
+                    break;
+                }
+            }
+            continue;
+        }
         if let Some(info) = t.strip_prefix("```").filter(|info| !info.contains('`')) {
             let lang = info.trim();
             let mut inner = String::new();
@@ -1200,7 +1215,10 @@ fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             "needs review"
         }
     );
-    let appendix = sec_md(&doc.secs[ledger_at], 0);
+    let mut appendix = sec_md(&doc.secs[ledger_at], 0);
+    for ruling in doc.secs.iter().filter(|section| section.title == "Ruling") {
+        appendix.push_str(&sec_md(ruling, 0));
+    }
     Some(Parts {
         summary,
         body,
@@ -1241,8 +1259,18 @@ fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 .map(str::to_owned),
         );
     }
+    let has_checks = doc.secs[tree..end].iter().any(|s| {
+        s.body
+            .lines()
+            .any(|line| line.starts_with("Check ") && line.contains(": measure "))
+    });
+    let guidance = if has_checks {
+        "Follow its checks within the diagnostic brief."
+    } else {
+        "No discriminating check survived. Inspect the accepted evidence, revise the diagnostic brief and start a new Probe, or stop."
+    };
     let summary = format!(
-        "{} remaining in the decision tree. Follow its checks within the diagnostic brief.{}",
+        "{} remaining in the decision tree. {guidance}{}",
         plural(possibilities.len(), "possibility", "possibilities"),
         limitation
             .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
@@ -1820,7 +1848,7 @@ fn readback(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .unwrap_or_default();
     Some(Parts {
         summary: format!(
-            "{status}. {} to settle before building from this spec.",
+            "{status}. {} to settle before building from this spec. Resolve open readings in a revised spec and start a new Readback; this completed run no longer accepts answers.",
             plural(open, "open question", "open questions")
         ),
         body: squeeze(&body),
@@ -2274,6 +2302,15 @@ fn failure_summary(doc: &Doc) -> Vec<String> {
             if line.starts_with('@') && line.contains("did not supply only failure reasons:") {
                 missing(line.split(',').next().unwrap_or(line), None);
             }
+        }
+    }
+    for section in doc.prefixed("Second ballot · @") {
+        let member = section.title.trim_start_matches("Second ballot · @").trim();
+        if let Some(failure) = members.get_mut(member) {
+            let reason = failure.split(';').next().unwrap_or(failure).to_owned();
+            *failure = format!(
+                "{reason}; that failed reply did not count, but the accepted second ballot contributed to the final tally."
+            );
         }
     }
     members.into_values().collect()

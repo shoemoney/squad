@@ -1168,7 +1168,7 @@ impl App {
                 result.status.label()
             )
         } else if good && result.kind == ContestKind::NegativeNancy {
-            "Negative Nancy revised and tested the plan".into()
+            "Negative Nancy revised and reviewed the plan".into()
         } else if good && result.kind == ContestKind::BlowItUp {
             "Blow it up tested the plan".into()
         } else {

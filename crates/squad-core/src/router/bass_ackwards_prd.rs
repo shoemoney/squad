@@ -1791,7 +1791,7 @@ fn full_document(
         )
     };
     let mut out = render_reconciled_document(setup, &done, d, checks);
-    let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
+    let gaps = script::request_gaps(d, &done, &setup.end_result);
     let dependencies = script::dependency_findings(d);
     let mut editorial = script::editorial_findings(d);
     editorial.extend(script::review_findings(d, &setup.end_result));
