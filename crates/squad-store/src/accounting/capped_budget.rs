@@ -110,7 +110,7 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
         return Err(invalid("Invalid capped plan balance"));
     }
     let used = cap_exposure(db, cap.contest)?;
-    let permitted = if approval_exhausted(db, cap)? {
+    let permitted = if approval_exhausted(db, cap.contest)? {
         0
     } else {
         cap.amount.saturating_sub(used).max(0)
@@ -228,25 +228,55 @@ pub fn trim_native_contest_pool_after_receipt(
             "INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES(?,?,json_object(
                 'code','COST_EXCEEDED_APPROVAL','startId',?,'approvedMicros',?,'exposureMicros',?))
              ON CONFLICT(contest_id,scope_key) DO NOTHING",
-            params![contest, approval_exhaustion_key(&plan, amount), start, amount, used],
+            params![contest, APPROVAL_EXHAUSTED, start, amount, used],
         )?;
         return Ok(Some(contest_id));
     }
     Ok(None)
 }
-fn approval_exhaustion_key(plan: &str, amount: i64) -> String {
-    format!("billing.approval.exceeded:{plan}:{amount}")
-}
+const APPROVAL_EXHAUSTED: &str = "billing.approval.exceeded";
 
-pub(super) fn approval_exhausted(db: &Connection, cap: &PlanCap) -> Result<bool> {
+pub(super) fn approval_exhausted(db: &Connection, contest: ContestId) -> Result<bool> {
     Ok(db.query_row(
-        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key=?)",
-        params![
-            cap.contest.to_string(),
-            approval_exhaustion_key(&cap.plan.to_string(), cap.amount)
-        ],
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps
+          WHERE contest_id=? AND (scope_key=? OR scope_key GLOB 'billing.approval.exceeded:*'))",
+        params![contest.to_string(), APPROVAL_EXHAUSTED],
         |row| row.get(0),
     )?)
+}
+
+/// Consume a new explicit paid continuation receipt and clear this contest's
+/// spending latch atomically. The caller has already validated the rebuilt quote.
+pub fn accept_contest_paid_receipt_in(
+    tx: &rusqlite::Transaction<'_>,
+    contest: ContestId,
+    receipt: EventId,
+) -> Result<()> {
+    let changed = tx.execute(
+        "UPDATE contest_private_maps AS receipt SET map_json=json_set(map_json,'$.used',json('true'))
+         WHERE contest_id=?1 AND scope_key=?2 AND json_type(map_json,'$.used')='false'
+           AND json_extract(map_json,'$.quoteId')=?3 AND json_extract(map_json,'$.contestId')=?1
+           AND EXISTS(SELECT 1 FROM contests c WHERE c.contest_id=?1 AND c.active=1
+             AND c.epoch=(SELECT epoch FROM room_meta)
+             AND c.epoch=json_extract(receipt.map_json,'$.epoch'))
+           AND json_type(map_json,'$.amountMicros')='integer'
+           AND json_type(map_json,'$.unitMicros')='integer'
+           AND json_extract(map_json,'$.unitMicros')>0
+           AND json_extract(map_json,'$.amountMicros')>=json_extract(map_json,'$.unitMicros')
+           AND EXISTS(SELECT 1 FROM contest_private_maps mapping
+             WHERE mapping.contest_id=?1 AND mapping.scope_key='quota.paid'
+               AND json(mapping.map_json)=json(json_extract(receipt.map_json,'$.mapping')))",
+        params![contest.to_string(), format!("quota.paid.quote:{receipt}"), receipt.to_string()],
+    )?;
+    if changed != 1 {
+        return Err(invalid("The contest requires a new accepted paid quote"));
+    }
+    tx.execute(
+        "DELETE FROM contest_private_maps WHERE contest_id=?
+          AND (scope_key=? OR scope_key GLOB 'billing.approval.exceeded:*')",
+        params![contest.to_string(), APPROVAL_EXHAUSTED],
+    )?;
+    Ok(())
 }
 
 pub(super) fn exceeded_approval() -> StoreError {
@@ -289,6 +319,12 @@ fn fit_output(
     input: Option<u64>,
     max: i64,
 ) -> Result<()> {
+    if let Some(contest) = grant.work.contest_id
+        && approval_exhausted(db, contest)?
+        && dispatch_unit(db, grant, input)? > 0
+    {
+        return Err(exceeded_approval());
+    }
     let Some(cap) = plan_cap(db, grant)? else {
         return Ok(());
     };
@@ -301,9 +337,7 @@ fn fit_output(
         return Ok(());
     }
     let available = refresh_pool(db, &cap, day, max)?;
-    if (approval_exhausted(db, &cap)? || cap_exposure(db, cap.contest)? > cap.amount)
-        && dispatch_unit(db, grant, input)? > 0
-    {
+    if cap_exposure(db, cap.contest)? > cap.amount && dispatch_unit(db, grant, input)? > 0 {
         return Err(exceeded_approval());
     }
     let available =
@@ -479,6 +513,46 @@ pub fn reserve_capped_plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exhausted_contest_does_not_reopen_when_the_plan_or_amount_changes() -> Result<()> {
+        let store = crate::Store::open(":memory:")?;
+        store.call(|db| {
+            let contest = ContestId::new();
+            let plan = PlanId::new();
+            let tx = db.transaction()?;
+            tx.execute(
+                "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
+                 VALUES (?,'tournament',1,1,'{}',1,?,?)",
+                params![contest.to_string(),plan.to_string(),r#"{"base":{"settings":{"remainingBudgetCapMicros":240}}}"#],
+            )?;
+            tx.execute("INSERT INTO contest_private_maps VALUES(?,?,'{}')",
+                params![contest.to_string(), format!("billing.approval.exceeded:{plan}:240")])?;
+            assert!(approval_exhausted(&tx, contest)?);
+            for (changed, amount) in [(plan, 350), (PlanId::new(), 240)] {
+                tx.execute("UPDATE contests SET plan_id=?,plan_json=json_set(plan_json,'$.base.settings.remainingBudgetCapMicros',?) WHERE contest_id=?",
+                    params![changed.to_string(),amount,contest.to_string()])?;
+                assert!(approval_exhausted(&tx, contest)?);
+            }
+            let receipt = EventId::new();
+            let mapping = serde_json::json!({"test/free":"test/paid"});
+            tx.execute("INSERT INTO contest_private_maps VALUES(?,'quota.paid',?)",
+                params![contest.to_string(),mapping.to_string()])?;
+            assert!(accept_contest_paid_receipt_in(&tx, contest, receipt).is_err());
+            assert!(approval_exhausted(&tx, contest)?);
+            tx.execute("INSERT INTO contest_private_maps VALUES(?,?,?)",
+                params![contest.to_string(),format!("quota.paid.quote:{receipt}"),
+                  serde_json::json!({"quoteId":receipt,"contestId":contest,"epoch":1,"mapping":mapping,"amountMicros":240,"unitMicros":20,"used":false}).to_string()])?;
+            accept_contest_paid_receipt_in(&tx, contest, receipt)?;
+            assert!(!approval_exhausted(&tx, contest)?);
+            tx.execute("INSERT INTO contest_private_maps VALUES(?,?,'{}')",
+                params![contest.to_string(),APPROVAL_EXHAUSTED])?;
+            assert!(accept_contest_paid_receipt_in(&tx, contest, receipt).is_err());
+            assert!(approval_exhausted(&tx, contest)?);
+            tx.commit()?;
+            Ok(())
+        })
+    }
 
     #[test]
     fn public_refresh_uses_saved_contest_plan_cap_across_days() {

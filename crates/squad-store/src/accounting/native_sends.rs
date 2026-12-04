@@ -662,16 +662,19 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
         return Err(invalid("Stale generation physical send"));
     }
     let approval = checked_paid_approval(db, &actual, binding.model.as_str(), &m)?;
+    let bound: i64 = db.query_row(
+        "SELECT amount_micros FROM admission_starts WHERE start_id=?",
+        [start],
+        |r| r.get(0),
+    )?;
+    if bound > 0
+        && let Some(contest) = actual.contest_id
+        && capped_budget::approval_exhausted(db, contest)?
+    {
+        return Err(capped_budget::exceeded_approval());
+    }
     if let Some(cap) = capped_budget::plan_cap_for_work(db, &actual, binding.model.as_str())? {
-        let bound: i64 = db.query_row(
-            "SELECT amount_micros FROM admission_starts WHERE start_id=?",
-            [start],
-            |r| r.get(0),
-        )?;
-        if bound > 0
-            && (capped_budget::approval_exhausted(db, &cap)?
-                || capped_budget::cap_exposure(db, cap.contest)? > cap.amount)
-        {
+        if bound > 0 && capped_budget::cap_exposure(db, cap.contest)? > cap.amount {
             return Err(capped_budget::exceeded_approval());
         }
         if approval.is_some_and(|approval| bound > approval.unit_micros) {

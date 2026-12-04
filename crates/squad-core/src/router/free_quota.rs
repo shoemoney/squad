@@ -222,7 +222,7 @@ pub fn paid(
         .ok_or_else(unavailable)?;
 
     let digest = material_digest(tx, &contest, &mapping)?;
-    let quote_id = if let Some(mut accepted) = reviewed {
+    let quote_id = if let Some(accepted) = reviewed {
         if accepted.amount_micros != quote
             || accepted.unit_micros != unit
             || accepted.mapping != mapping
@@ -270,14 +270,10 @@ pub fn paid(
         tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;
 
-        accepted.used = true;
-        tx.execute(
-            "UPDATE contest_private_maps SET map_json=? WHERE contest_id=? AND scope_key=?",
-            params![
-                serde_json::to_string(&accepted)?,
-                contest,
-                format!("{QUOTE_PREFIX}{}", accepted.quote_id)
-            ],
+        squad_store::accounting::accept_contest_paid_receipt_in(
+            tx,
+            contest.parse().map_err(|_| stale())?,
+            accepted.quote_id,
         )?;
         accepted.quote_id
     } else {
