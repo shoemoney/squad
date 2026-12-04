@@ -24,9 +24,9 @@ pub const KEY_INTRO: &str = "Squad compares model answers, has models review the
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
 
-/// Keep a positive paid price from rounding down to an apparent zero charge.
+/// A sample reply estimate for the stated token workload, not an actual-reply cap.
 fn reply_price_hint(price: f64) -> String {
-    format!("about {}", human_usd(price, MoneyRounding::Up))
+    format!("about {}", human_usd(price, MoneyRounding::Nearest))
 }
 
 /// The theme every first-run screen draws with, resolved like the room's: the environment
@@ -669,8 +669,8 @@ impl Picker {
         if let Some((low, high)) = self.paid_price_range {
             lines.push(format!(
                 "Sample reply range {}–{}; presets may overlap. Fees included.",
-                human_usd(low, MoneyRounding::Up),
-                human_usd(high, MoneyRounding::Up)
+                human_usd(low, MoneyRounding::Nearest),
+                human_usd(high, MoneyRounding::Nearest)
             ));
         }
         lines.extend(self.paid_reply_total());
@@ -1188,8 +1188,8 @@ impl Picker {
             if let Some((low, high)) = self.paid_price_range {
                 bottom.push(Line::raw(format!(
                     "Sample reply range {}–{}; presets may overlap. Fees included.",
-                    human_usd(low, MoneyRounding::Up),
-                    human_usd(high, MoneyRounding::Up)
+                    human_usd(low, MoneyRounding::Nearest),
+                    human_usd(high, MoneyRounding::Nearest)
                 )));
             }
         }

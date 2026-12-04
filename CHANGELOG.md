@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Round model-picker workload sample prices to nearest and keep their stated token assumptions visible.
+
 - **Fixed:** Name session-limit scope in room accounting and F1; distinguish a blocked step from spent funds, hide raw refusal identifiers, and keep complete ledger amounts visible.
 
 - **Fixed:** Describe an unaffordable step without falsely claiming the limit is spent, and explain each session’s local-day ledger scope.
