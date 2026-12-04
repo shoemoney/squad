@@ -80,6 +80,10 @@ async fn explicit_keep_is_verified_and_scoped_to_one_client() {
     assert!(original.check_model_retirement("openrouter/free").is_err());
     assert!(request().body().is_err());
     permitted
+        .with_price_limits(std::collections::BTreeMap::from([(
+            "openrouter/free".into(),
+            serde_json::json!({"prompt":0,"completion":0,"request":0}),
+        )]))
         .ping("openrouter/free", 16, None, Duration::from_secs(1))
         .await
         .unwrap();

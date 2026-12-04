@@ -407,14 +407,19 @@ async fn pin<S: ResolutionStore>(
     let effort = catalog
         .get(configured)
         .and_then(Model::lowest_reasoning_effort);
-    let ceiling = if let Some(model) = catalog.get(configured) {
+    // Legacy discovery has a transport-enforced zero-price filter. An
+    // unlisted tilde alias has no equivalent bound.
+    let zero = serde_json::json!({"prompt":"0","completion":"0","request":"0"});
+    let pricing = catalog
+        .get(configured)
+        .map(|model| &model.pricing)
+        .or_else(|| (!configured.starts_with('~')).then_some(&zero));
+    let ceiling = pricing.and_then(|price| {
         store
-            .before_priced_probe(nick, configured, 1, 16, &model.pricing)
+            .before_priced_probe(nick, configured, 1, 16, price)
             .ok()
             .flatten()
-    } else {
-        None
-    };
+    });
     let Some(ceiling) = ceiling else {
         return Ok(PinnedModel {
             nick: nick.into(),
@@ -441,9 +446,9 @@ async fn pin<S: ResolutionStore>(
         .after_probe(nick, configured, 1, &probes[0])
         .map_err(|_| ResolutionError::Persistence)?;
     if matches!(&response, Err(e) if e.http_status() == Some(400))
-        && let Some(model) = catalog.get(configured)
+        && let Some(pricing) = pricing
         && let Some(ceiling) = store
-            .before_priced_probe(nick, configured, 2, 2048, &model.pricing)
+            .before_priced_probe(nick, configured, 2, 2048, pricing)
             .ok()
             .flatten()
     {
