@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
+
 - **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
 - **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.
 - **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.
@@ -20,6 +22,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Use the ready-model action without ending up with an empty selection.
 
 ### Money and limits
+
+- **Fixed:** State capped follow-up cost once in three lines, preserving the Back default and spending guards.
 
 - **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
 - **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.
@@ -49,6 +53,9 @@ Changes since v0.9.0-beta.1.
 
 ### Modes
 
+- **Fixed:** Retry failed Debug, Trace and Census runs from their committed task fields.
+- **Fixed:** Complete, edit or cancel PRD human review without leaving acknowledgement stuck.
+
 - **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.
 - **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.
 - **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.
@@ -76,6 +83,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
 
 ### Reliability
+
+- **Fixed:** Keep key references unique to their actual context, including panel-close and transcript-quit actions.
 
 - **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.
 - **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.

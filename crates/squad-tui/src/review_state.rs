@@ -73,12 +73,21 @@ pub fn snapshot(app: &App) -> Value {
         .as_ref()
         .and_then(|m| m.options.get(m.selected))
         .map(|o| o.action);
+    let palette_entry = app
+        .palette
+        .as_ref()
+        .and_then(|palette| palette.selected_entry())
+        .map(|entry| {
+            json!({"title": &entry.title, "key": &entry.key,
+            "unavailable": &entry.unavailable, "effect": entry.effect.label()})
+        });
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
         "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(), "awaiting_ack":app.awaiting_ack,"pending_human":crate::help::pending_human(app).is_some(),"pending_pick":app.session.pick.is_some(),"patch_running":crate::help::patch_running(app),"focus_input":app.focus_input, "completion_open":app.completion_open,"completion_selected":app.completion.selected, "message_focus":app.msg_focus,"action_menu":app.action_menu, "search_current":app.search.current,"search_matches":app.search.matches.len(), "transcript_follow":app.session.transcript.follow,
         "export_open":app.export_path.is_some(),
         "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
         "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
+        "palette_entry":palette_entry,
         "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
         "theme_selected":app.theme_picker.as_ref().map(|picker| picker.menu.selected),
         "reader_scroll":app.now_what.read_scroll, "status_scroll":app.status_scroll,
@@ -201,12 +210,14 @@ pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
         static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
         let file = FRAMES.get_or_init(|| {
             let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
-            OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(path)
-                .ok()
-                .map(Mutex::new)
+            let mut options = OpenOptions::new();
+            options.create(true).append(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            options.open(path).ok().map(Mutex::new)
         });
         if let Some(file) = file
             && let Ok(mut file) = file.lock()

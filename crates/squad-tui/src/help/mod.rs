@@ -114,7 +114,7 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, ContextRefusal, MemberCount, ModelSelection, NoJudge, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
+dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, ContextRefusal, MemberCount, ModelSelection, NoJudge, CancelledReply, Error, Recipient, Validation, EmptyRoom, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
     pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
@@ -168,7 +168,6 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
         DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
-        DeadEnd::MissingKey => "Set the key and restart; run squad doctor.",
         DeadEnd::CapRefusal => {
             "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
         }

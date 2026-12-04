@@ -6,7 +6,7 @@ F1 before describes the integration base. F1 after describes this branch. A topi
 
 This inventory includes dynamic terminal-reason assignment sites explicitly: their possible values are not closed enums. It does not claim those values are exhaustively enumerable. MCP rows are static error construction sites; propagated runtime messages are represented by protocol refusal rows.
 
-Total source states/sites: 773. surface: 90; phase: 204; selection: 4; refusal: 70; recovery: 25; detail: 38; ping-failure: 14; readiness: 4; menu-action: 21; setup: 67; terminal: 86; terminal-call: 43; mcp: 107.
+Total source states/sites: 770. surface: 90; phase: 204; selection: 4; refusal: 70; recovery: 24; detail: 38; ping-failure: 14; readiness: 4; menu-action: 19; setup: 67; terminal: 86; terminal-call: 43; mcp: 107.
 
 | State | How reached / source | F1 before | F1 after | Footer names working keys? | Visible way out? |
 |---|---|---|---|---|---|
@@ -392,7 +392,6 @@ Total source states/sites: 773. surface: 90; phase: 204; selection: 4; refusal: 
 | recovery/Recipient | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
 | recovery/Validation | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
 | recovery/EmptyRoom | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
-| recovery/MissingKey | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
 | recovery/CapRefusal | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
 | recovery/Stopped | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
 | recovery/Failed | help::dead_end / classify_error / next_action | error or startup topic + grouped repair | error or startup topic + contextual repair | Next action, help and Ctrl+C in recovery line | Ctrl+C visible in recovery line |
@@ -475,8 +474,6 @@ Total source states/sites: 773. surface: 90; phase: 204; selection: 4; refusal: 
 | menu-action/Save | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
 | menu-action/Leave | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
 | menu-action/Back | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
-| menu-action/WithoutSmallest | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
-| menu-action/UseSummary | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
 | menu-action/FreshChain | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
 | menu-action/ChainFolder | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |
 | menu-action/EditPlan | crates/squad-tui/src/now_what.rs: Action | generic result menu | Result menu/approval help projects actual options, prices and unavailable reasons | Actual menu key, label and preselected Enter option | q/Esc leaves or goes back; Ctrl+C exits |

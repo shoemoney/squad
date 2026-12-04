@@ -262,9 +262,8 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     // F6 preserves a previous selection or leaves it for navigation. Clamp
     // forward to the completed member reply, rather than assuming an offset
     // from the earlier search. Exercise queued navigation before quoting.
-    // Case headers/rulings and contest reports can also receive focus. All
-    // committed events bound the selectable records without assuming their
-    // kinds or how many follow-up records have arrived in the latest frame.
+    // Every eligible focus record comes from a durable event. Use the event
+    // count as an upper bound so new case/report cards cannot shorten the clamp.
     let records = scalar(root.path(), "SELECT COUNT(*) FROM events");
     let mut focus_latest = b"\x1b[17~".to_vec();
     for _ in 0..records {
@@ -383,6 +382,16 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         screen.contains("AUDIT_RECOVERED")
     });
     assert!(!recovered.contents().contains("Now what?"));
+    // A visible delta is not a completed provider result. Wait for the store
+    // and the rendered idle control before exercising idle Ctrl+C exit.
+    recovered.wait_for("recovered work committed and idle", |screen| {
+        scalar(
+            root.path(),
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+        ) == 0
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
     recovered.send(b"\x03");
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);

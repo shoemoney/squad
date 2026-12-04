@@ -7,7 +7,6 @@ use ratatui::{
     text::Line,
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
-use std::path::Path;
 
 fn paragraph(area: Rect, buffer: &mut Buffer, text: &str) {
     // Remove control characters from caller-provided paths/status labels.
@@ -20,32 +19,6 @@ fn paragraph(area: Rect, buffer: &mut Buffer, text: &str) {
         .render(area, buffer);
 }
 
-pub fn missing_key(area: Rect, buffer: &mut Buffer, env_path: &Path) {
-    Clear.render(area, buffer);
-    paragraph(
-        area,
-        buffer,
-        &format!(
-            "Squad — missing API key\n\nOPENROUTER_API_KEY is required. Add it to .env or the process environment.\n\nSelected .env: {}\nRun squad doctor to check configuration.\n\n{}",
-            crate::startup::path_line(env_path, 48),
-            crate::help::next_action_line(crate::help::DeadEnd::MissingKey)
-        ),
-    );
-    if area.height > 0 {
-        Paragraph::new(format!(
-            "{:<width$}",
-            crate::widgets::menu::compact_text(
-                "> Run squad doctor to check configuration",
-                area.width as usize
-            ),
-            width = area.width as usize
-        ))
-        .style(Style::default().add_modifier(Modifier::REVERSED))
-        .render(Rect::new(area.x, area.bottom() - 1, area.width, 1), buffer);
-    }
-}
-
-/// The caller restores the terminal and exits after presenting this diagnostic.
 pub fn room_locked(area: Rect, buffer: &mut Buffer, pid: u32) {
     Clear.render(area, buffer);
     paragraph(

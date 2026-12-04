@@ -954,18 +954,6 @@
     "sites": 1
   },
   {
-    "key": "menu-action/UseSummary",
-    "state": "menu-action/UseSummary",
-    "cause": "",
-    "sites": 1
-  },
-  {
-    "key": "menu-action/WithoutSmallest",
-    "state": "menu-action/WithoutSmallest",
-    "cause": "",
-    "sites": 1
-  },
-  {
     "key": "phase/BassAckwardsPrd/Applying",
     "state": "phase/BassAckwardsPrd/Applying",
     "cause": "",
@@ -2360,12 +2348,6 @@
   {
     "key": "recovery/MemberCount",
     "state": "recovery/MemberCount",
-    "cause": "",
-    "sites": 1
-  },
-  {
-    "key": "recovery/MissingKey",
-    "state": "recovery/MissingKey",
     "cause": "",
     "sites": 1
   },

@@ -11,7 +11,7 @@ import sqlite3
 import time
 
 import journeys
-from harness import Run
+from harness import Run, cost_key
 
 HERE = Path(__file__).resolve().parent
 MAPPING = HERE / 'tui_slice_b.json'
@@ -184,7 +184,8 @@ def paging(r, mode):
     r.send('Enter', label='start-'+mode)
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'y')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.tm('send-keys','-t','review',control)
         text = screen(r)
         if mode == 'readback' and '[Enter]' in text and s.get('id') == 'contest.running':
             r.tm('send-keys', '-t', 'review', 'Enter')
@@ -540,5 +541,4 @@ def register(execute, binary, output, sizes):
             name = 'slice-b-'+case
             ids = [key for key, value in mapping.items() if value == name]
             execute(name+'-'+str(size), ids,
-                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u),
-                    'TUI-B001' if case == 'stop' else None)
+                    lambda n=name, z=size, s=scenario, f=fn, u=setup: owned_case(n, z, s, f, u))

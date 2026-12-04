@@ -23,7 +23,7 @@ pub fn lines(pending: &PendingHuman) -> Vec<String> {
     );
     out.push("> [Enter] Continue with /continue · /stop cancels".into());
     if pending.kind == squad_protocol::ContestKind::BassAckwardsPrd {
-        out.push("/answer <your note>, then /continue to save".into());
+        out.push("/answer your-note, then /continue to save".into());
         return out;
     }
     out.push(

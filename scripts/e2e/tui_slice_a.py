@@ -236,6 +236,7 @@ def controls(r):
 
 def confirm(r):
     chat(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command = '@all $tournament Design a synthetic bounded queue'
     for key in ('n', 'Escape', 'y'):
         r.command(command)
@@ -356,7 +357,8 @@ def finish(r):
         if s.get('id') in ('decision.ready', 'failure.ready') and not s.get('saving'):
             return s
         if s.get('id') == 'cost.confirmation':
-            r.send('y', label='approve-plan')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.send(control,label='approve-plan')
         elif '/answer O1' in text:
             r.command('/answer O1 resolver returned no address')
         elif '[Enter]' in text:
@@ -562,10 +564,9 @@ def register(execute, kit_case, sizes):
         case('slice-a-' + kind, lambda r, k=kind: setup_wait(r, k),
              'wizard-paid' if kind == 'catalogwait' else 'wizard-free', setup=True)
     for mode, topic in (('debate', 'case'), ('census', 'censusreport'), ('crosscheck', 'crosscheckreport')):
-        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t),
-             defect='TUI-A-CASE-FOCUS' if mode == 'debate' else None)
+        case('slice-a-report-' + mode, lambda r, m=mode, t=topic: report(r, m, t))
     case('slice-a-detail', lambda r: panel(r, 'debate', 'F7'))
-    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'), defect='TUI-A-GRID-COMPLETE')
+    case('slice-a-grid', lambda r: panel(r, 'crosscheck', 'F5'))
     case('slice-a-human', human)
     case('slice-a-modelcheck', modelcheck)
     case('slice-a-credits', credits)
@@ -581,7 +582,7 @@ def main():
     import argparse
     import subprocess
     import traceback
-    from harness import Run
+    from harness import Run, cost_key
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', type=Path)

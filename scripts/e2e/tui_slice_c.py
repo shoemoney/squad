@@ -4,6 +4,7 @@ Each registered case is run at both release geometries. No help-index navigation
 is used to manufacture an origin. Frames and state receipts remain with the run.
 """
 import json
+from harness import cost_key
 import hashlib
 import re
 import sqlite3
@@ -110,6 +111,24 @@ def help_at(r, topic):
         for line in prior.splitlines():
             if before.get('input_length',0)>0 and line.startswith('> '):
                 assert line in restored, f'{topic} changed visible draft'
+
+
+def enter_help(r, topic, palette=False):
+    before=r.state().copy()
+    if palette:
+        key(r,'C-p',lambda s:s.get('id')=='palette')
+        r.tm('send-keys','-t','review','-l','Enter')
+        r.wait(lambda s:s.get('palette_filter_length')==5)
+        entry=r.state().get('palette_entry')
+        assert entry and entry['title']=='Open / submit' and entry['unavailable'] is None,entry
+        visible(r,'Open / submit')
+    key(r,'Enter',lambda s:(s.get('help') or {}).get('topic')==topic)
+    assert r.state()['help']['origin']==topic
+    visible(r,'What can I do here?')
+    key(r,'Escape',lambda s:not s.get('help'))
+    for field in ('id','message_focus','focus_input','input_length','cursor','transcript_top'):
+        assert r.state().get(field)==before.get(field),f'Enter help changed {field}'
+    frame(r,'enter-help-return-'+topic)
 
 
 @case('room-help', 'tui-help-composer tui-help-palette tui-help-theme-picker tui-help-sessions tui-help-settings tui-help-status-details tui-help-participants tui-help-debug-panel tui-help-search tui-help-typeahead tui-help-quit-confirm tui-binding-global-f8-participants tui-binding-global-f12-debug tui-binding-participants-q-escape tui-binding-debug-q-escape tui-binding-settings-q-escape')
@@ -272,7 +291,8 @@ def composer(r):
 def finish(r):
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'y')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.tm('send-keys','-t','review',control)
         elif s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
         return s.get('id') == 'decision.ready' and not s.get('saving')
@@ -313,6 +333,7 @@ def reader(r):
 @case('confirm-n', 'tui-help-confirm tui-binding-global-n-cancel', extra={'SQUAD_DEBATE_CONFIRM_USD': '0.000001'})
 def confirm_n(r):
     room(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
     visible(r,'PREFLIGHT')
@@ -329,6 +350,7 @@ def confirm_n(r):
 @case('confirm-q', 'tui-binding-confirm-q-cancel', extra={'SQUAD_DEBATE_CONFIRM_USD': '0.000001'})
 def confirm_q(r):
     room(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command(r, '@all $tournament Design a synthetic bounded queue')
     r.wait(lambda s: s.get('id') == 'cost.confirmation' and not s.get('awaiting_ack'))
     visible(r,'PREFLIGHT')
@@ -408,7 +430,10 @@ def hold(r, suffix, status=None, transform=None, catalog_free=False, catalog_tra
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Gate)
+    class GateServer(http.server.ThreadingHTTPServer):
+        # Seven reachability probes may connect together while frames render.
+        request_queue_size = 64
+    server = GateServer(('127.0.0.1', 0), Gate)
     server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -464,6 +489,11 @@ def picker(r):
     with sqlite3.connect(r.state_dir / 'data/model-ping.db') as db:
         models = [row[0] for row in db.execute('SELECT model FROM model_ping')]
     assert any(not m.endswith(':free') and m != 'openrouter/free' for m in models)
+    # Keep j/k inside the viewport while retaining a ticked row to edit.
+    target=min(i for i,value in enumerate(r.state()['checked']) if value)
+    while r.state()['selected']>target:
+        before=r.state()['selected']
+        key(r,'Up',lambda state:state['selected']==before-1)
     before = r.state()['selected']
     prior = frame(r, 'selected-model')
     key(r, 'j', lambda s: s.get('selected') == before + 1)
@@ -527,6 +557,12 @@ def error(r):
     room(r)
     command(r, '@member0 A synthetic error')
     r.wait(lambda s: s.get('error'), 20)
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    def error_idle(state):
+        with sqlite3.connect(database) as db:
+            active=db.execute("SELECT count(*) FROM work WHERE status IN ('queued','running')").fetchone()[0]
+        return not active and not state.get('awaiting_ack') and 'Ctrl+C quit' in r.tm('capture-pane','-p','-t','review')
+    r.wait(error_idle,20)
     help_at(r, 'error')
 
 
@@ -599,6 +635,9 @@ def report_case(mode, topics, extra_ids=''):
             help_at(r, topic)
         for topic in topics:
             seek_topic(r, topic)
+            if topic=='reports':
+                enter_help(r,topic)
+                enter_help(r,topic,palette=True)
     return run
 
 
@@ -607,8 +646,6 @@ report_case('survey', ['surveyreport'], 'tui-help-detail')
 report_case('probe', ['probereport'])
 report_case('census', ['censusreport'])
 report_case('tournament', ['reports'])
-# Generic contest reports are rendered but absent from the live focus list.
-CASES[-1] = (*CASES[-1][:5], 'TUI-C-002: generic report cards are not selectable in the live transcript', CASES[-1][-1])
 report_case('trace', [], 'tui-help-traceclaim tui-binding-global-f9-trace')
 
 
@@ -631,7 +668,7 @@ def human_step(r):
     help_at(r, 'humanstep')
 
 
-@case('case-card', 'tui-help-case', defect='TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)')
+@case('case-card', 'tui-help-case')
 def case_card(r):
     room(r)
     command(r, '@all $tournament Design a synthetic bounded queue')
@@ -641,9 +678,11 @@ def case_card(r):
     with sqlite3.connect(dbpath) as db:
         assert db.execute("SELECT count(*) FROM events WHERE kind='case.opened'").fetchone()[0] > 0
     seek_topic(r, 'case')
+    enter_help(r,'case')
+    enter_help(r,'case',palette=True)
 
 
-@case('grid-collapse','tui-binding-global-f5-grid',defect='TUI-A-GRID-COMPLETE')
+@case('grid-collapse','tui-binding-global-f5-grid')
 def completed_grid_collapse(r):
     from tui import MATERIAL
     room(r);command(r,'@all $crosscheck '+MATERIAL['crosscheck'])
@@ -753,15 +792,17 @@ def retry_reply(r):
         assert db.execute('SELECT count(*) FROM superseded').fetchone()[0] == 1
 
 
-@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier',
-      defect='TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream')
-def stop_reply(r):
+def stop_stream(r, control):
     room(r)
     command(r, '@member0 Stop synthetic reply')
     visible(r, 'FIRST_TOKEN')
     key(r, 'F6')
     key(r, 'Up')
-    key(r, 'x')
+    if control=='Enter':
+        visible(r,'Enter Actions')
+        key(r,'Enter',lambda s:s.get('action_menu'))
+        visible(r,'Enter Stop')
+    key(r, control)
     dbpath = next((r.state_dir / 'data').glob('sessions/*/squad.db'))
     def stopped(s):
         with sqlite3.connect(dbpath) as db:
@@ -769,7 +810,19 @@ def stop_reply(r):
     try:
         r.wait(stopped, 3)
     except TimeoutError:
-        raise AssertionError('x did not stop the visible running reply; Up focused the user message') from None
+        raise AssertionError(control+' did not stop the visible running reply; Up focused the user message') from None
+    r.wait(lambda s:'cancelled' in r.tm('capture-pane','-p','-t','review').lower(),8)
+    frame(r,'stopped-stream-'+control)
+
+
+@case('stop-reply', 'tui-binding-global-x-stop', scenario='stream-barrier')
+def stop_reply(r):
+    stop_stream(r,'x')
+
+
+@case('stop-reply-enter','tui-binding-streaming-enter-stop',scenario='stream-barrier')
+def stop_reply_enter(r):
+    stop_stream(r,'Enter')
 
 
 @case('redraw', 'tui-binding-global-ctrl-l-redraw')
@@ -863,13 +916,15 @@ def startup_credits(r):
 
 def low_ready(r, choice):
     ready_model = 'baidu/ernie-5.5-flash-preview:free'
+    # Current fixture catalog ID, outside the pre-proven default roster.
+    shaky_model = 'google/gemma-4-31b-it:free'
     def mixed(body, data):
         request = json.loads(body)
         response = json.loads(data)
         content = response.get('choices', [{}])[0].get('message', {}).get('content', '')
         if content.startswith('{') and request['model'] != ready_model:
             response['choices'][0]['message']['content'] = ('```json\n' + content + '\n```'
-                if request['model'] == 'particle-ai/particle-1:free' else 'not JSON')
+                if request['model'] == shaky_model else 'not JSON')
         return json.dumps(response).encode()
     with hold(r, '/never-hold', transform=mixed):
         r.launch()
@@ -879,6 +934,15 @@ def low_ready(r, choice):
         r.wait('setup.picker', 35)
         frame(r, 'low-ready-origin')
         visible(r, 'Fewer than three ready models')
+        with sqlite3.connect(r.state_dir/'data/model-ping.db') as db:
+            checks=[]
+            for (raw,) in db.execute('SELECT response FROM model_ping'):
+                try:checks.append(json.loads(raw))
+                except ValueError:pass
+        if choice=='s':
+            assert any(check.get('status')=='shaky' for check in checks), 'Fixture produced no shaky readiness result'
+        else:
+            assert sum(check.get('status')=='ready' for check in checks)==1, 'Use-ready fixture needs exactly one ready model'
         before = r.state()['checked']
         assert sum(before) == 0, 'Fixture must start with the unproven ready model unselected'
         r.tm('send-keys', '-t', 'review', choice)
@@ -949,7 +1013,7 @@ def register(execute, binary, output, sizes):
                   for name, ids, _, _, _, defect, _ in CASES],
     }, indent=2) + '\n')
     def owned_case(name, size, scenario, fn, extra, setup):
-        from harness import Run
+        from harness import Run, cost_key
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
                 size, scenario, setup, extra)
         r.env['COLORFGBG']='15;0'

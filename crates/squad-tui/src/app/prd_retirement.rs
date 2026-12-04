@@ -4,6 +4,48 @@ use crate::session::PrdStageRetirement;
 impl App {
     fn prd_request_owner(&self, request: &Request) -> Option<Option<ContestId>> {
         match request {
+            Request::HumanAnswer { contest_id, .. }
+                if self
+                    .session
+                    .contests
+                    .get(contest_id)
+                    .and_then(|view| view.state.as_ref())
+                    .is_some_and(|state| matches!(state, ContestState::BassAckwardsPrd(_))) =>
+            {
+                Some(Some(*contest_id))
+            }
+            Request::UserMessage {
+                parsed:
+                    ParsedInput::Slash {
+                        action: parser::SlashAction::Continue { .. },
+                        ..
+                    },
+                ..
+            }
+            | Request::FreshMessage {
+                parsed:
+                    ParsedInput::Slash {
+                        action: parser::SlashAction::Continue { .. },
+                        ..
+                    },
+                ..
+            } if self
+                .session
+                .snapshot
+                .context
+                .pending_human
+                .as_ref()
+                .is_some_and(|pending| pending.kind == ContestKind::BassAckwardsPrd) =>
+            {
+                Some(
+                    self.session
+                        .snapshot
+                        .context
+                        .pending_human
+                        .as_ref()
+                        .map(|pending| pending.contest_id),
+                )
+            }
             Request::FollowupStart { source, .. }
             | Request::FollowupApprove { source, .. }
             | Request::FollowupQuote { source, .. }

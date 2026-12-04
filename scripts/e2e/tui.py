@@ -10,6 +10,7 @@ import threading
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import sqlite3
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/review-kit/v2"))
 from modes_a import Journey as KitJourney, MATERIAL as A_MATERIAL
 from modes_c import MATERIAL as C_MATERIAL
-from harness import Run
+from harness import Run, cost_key
 import journeys
 from tui_manifest import suite_manifest, verify_suite, feature_results
 
@@ -55,6 +56,11 @@ class ModeJourney(KitJourney):
         for key in ('id', 'selected', 'input_length', 'cursor', 'reader_scroll'):
             assert self.state.get(key) == before.get(key), f'Help changed {key}'
 
+    def drive_visible_cost(self, state, text):
+        if state.get('id')=='cost.confirmation' and not state.get('awaiting_ack'):
+            key=cost_key(text)
+            if key:self.send(key,label='cost-approval')
+
     def finish(self):
         deadline = time.monotonic() + 70
         last_continue = 0
@@ -67,7 +73,7 @@ class ModeJourney(KitJourney):
                 elif time.monotonic()-ready_since>=.3:return s
             else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
-                self.send('y', label='cost-approval')
+                self.drive_visible_cost(s,text)
             elif s.get('id') == 'decision.admission':
                 self.send('Enter', label='followup-admit')
             elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:
@@ -99,11 +105,17 @@ class ModeJourney(KitJourney):
             self.provider.mode={'rate':'429','network':'dropped','cancel':'cancelled'}.get(self.case,'happy')
             self.send('Enter', label='start')
             if self.case=='cancel':
-                self.wait(lambda s,t:s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests),'running-before-cancel',10)
+                def streaming(s,t):
+                    self.drive_visible_cost(s,t)
+                    return s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests)
+                self.wait(streaming,'running-before-cancel',15)
                 self.send('C-c',label='cancel-work')
                 if self.observe().get('surface')=='cancellation':self.send('Enter',label='confirm-cancel')
             if self.case in ('rate','network'):
-                self.wait(lambda s,t:bool(s.get('error')), 'provider-failure-visible', 25)
+                def failed(s,t):
+                    self.drive_visible_cost(s,t)
+                    return bool(s.get('error'))
+                self.wait(failed, 'provider-failure-visible', 25)
                 statuses={request.get('status') for request in self.provider.requests}
                 expected=429 if self.case=='rate' else 'connection-dropped'
                 assert expected in statuses, 'Fixture did not inject the requested failure class'
@@ -148,8 +160,10 @@ class ModeJourney(KitJourney):
                 self.send('g',label='reader-g');assert self.observe()['reader_scroll']==0
                 before=self.capture('reader-before-details',True)
                 self.send('d',label='reader-technical-details')
+                self.wait(lambda s,t:'Technical details ·' in t,'reader-details-proof',8)
                 assert self.capture('reader-details-proof')!=before, 'Technical details did not open'
                 self.send('d',label='reader-details-close')
+                self.wait(lambda s,t:t==before,'reader-details-restored',8)
                 assert self.capture('reader-details-restored')==before, 'Technical details did not restore the document'
             self.send('Escape', label='reader-close')
             self.send('Escape', label='result-close')
@@ -388,8 +402,11 @@ def main():
         candidates=[Path(supplied)] if supplied else [binary.parent/'e2e-pty',*binary.parent.glob('build/squad-cli/*/out/pty-*'),*binary.parent.glob('deps/pty-*')]
         candidates=sorted((p for p in candidates if p.is_file() and os.access(p,os.X_OK)),key=lambda p:p.stat().st_mtime,reverse=True)
         args.pty_harness=next((p for p in candidates if b'SQUAD_E2E_BINARY' in p.read_bytes()),None)
-    if args.pty_harness is not None and not args.pty_harness.is_file():
-        parser.error('The supplied PTY harness does not exist')
+    if args.pty_harness is not None:
+        if not args.pty_harness.is_file() or not os.access(args.pty_harness,os.X_OK):
+            parser.error('The supplied PTY harness is not an executable file')
+        if b'SQUAD_E2E_BINARY' not in args.pty_harness.read_bytes():
+            parser.error('The PTY harness cannot select the supplied candidate: SQUAD_E2E_BINARY support is required')
     if not binary.is_file():
         parser.error('Candidate binary does not exist')
     review_capable=b'SQUAD_REVIEW_STATE' in binary.read_bytes()
@@ -404,6 +421,8 @@ def main():
     if not review_capable and not args.installed:
         parser.error('Candidate has no review-state hook; use SQUAD_BIN or --installed to report required development journeys')
     manifest.update(installed=args.installed,review_state_compiled=review_capable,
+        host=dict(system=platform.system(),machine=platform.machine()),
+        candidate_path_source='SQUAD_BIN' if supplied_binary else 'argument',
         review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
         candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
     manifest.update(suite_manifest())
@@ -427,6 +446,7 @@ def main():
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
         requires_review=(not name.startswith('pty:') or name[4:] in {
+            'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery',
             'help_coverage_live_topics_and_origin_roundtrip',
             'help_coverage_live_setup_topics_and_origin_roundtrip',
             'help_coverage_live_results_and_reader_roundtrip'})
