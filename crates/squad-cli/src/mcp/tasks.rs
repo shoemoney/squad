@@ -102,7 +102,7 @@ impl Tasks {
             }
         }
         let manager = TaskManager::new();
-        let runtime = self.runtime;
+        let deadline = tokio::time::Instant::now() + self.runtime;
         let task = manager.spawn(
             TaskOptions::new()
                 .with_ttl_ms(self.runtime.as_millis() as u64)
@@ -112,16 +112,28 @@ impl Tasks {
                     #[cfg(feature = "e2e-hooks")]
                     if std::env::var_os("SQUAD_E2E_TASK_PENDING").is_some() {
                         Box::pin(std::future::pending())
-                    } else { make_future(context) }
+                    } else {
+                        make_future(context)
+                    }
                     #[cfg(not(feature = "e2e-hooks"))]
                     make_future(context)
                 };
                 Box::pin(async move {
+                    let expired = || {
+                        rmcp::task_manager::TaskExit::Error(ErrorData::internal_error(
+                            "Task runtime limit reached; review cancelled",
+                            None,
+                        ))
+                    };
+                    // Admission starts the clock, including time queued on the
+                    // executor. Never poll work whose deadline already passed.
+                    if tokio::time::Instant::now() >= deadline {
+                        return Err(expired());
+                    }
                     tokio::select! {
+                        biased;
+                        () = tokio::time::sleep_until(deadline) => Err(expired()),
                         result = future => result,
-                        () = tokio::time::sleep(runtime) => Err(rmcp::task_manager::TaskExit::Error(
-                            ErrorData::internal_error("Task runtime limit reached; review cancelled", None)
-                        )),
                     }
                 })
             },
@@ -263,6 +275,28 @@ mod tests {
             cancelled.load(std::sync::atomic::Ordering::SeqCst),
             "expiry must cancel work without any tasks/get request"
         );
+    }
+    #[tokio::test]
+    async fn expired_queued_task_never_starts_its_worker() {
+        let tasks = Tasks {
+            runtime: Duration::from_millis(1),
+            ..Tasks::default()
+        };
+        let started = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let observed = started.clone();
+        tasks
+            .spawn(move |_| {
+                Box::pin(async move {
+                    observed.store(true, std::sync::atomic::Ordering::SeqCst);
+                    Ok(rmcp::model::CallToolResult::default())
+                })
+            })
+            .unwrap();
+        // Deliberately keep the current-thread executor from polling the task
+        // until its admission-time deadline has passed.
+        std::thread::sleep(Duration::from_millis(20));
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        assert!(!started.load(std::sync::atomic::Ordering::SeqCst));
     }
     #[tokio::test]
     async fn running_task_limit_refuses_before_starting_more_work() {
