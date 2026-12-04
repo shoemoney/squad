@@ -1,5 +1,6 @@
 //! A pre-start refusal owns an explicit choice surface; headless clients receive
 //! the same options in ErrorPayload and never enter this input loop.
+pub mod debate;
 mod ordinary;
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
@@ -18,6 +19,9 @@ use squad_protocol::{
 /// only unscoped notices need this safe choice surface.
 pub fn ensure_decision(app: &mut App) {
     ordinary::ensure(app);
+    if app.debate_repair.is_none() {
+        debate::ensure(app);
+    }
     if let Some(error) = &mut app.session.error_payload
         && error.work_id.is_none()
         && (error.contest_id.is_none()
@@ -63,14 +67,30 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
 }
 
 pub fn key(app: &mut App, key: &KeyEvent) -> bool {
+    if debate::key(app, key) {
+        return true;
+    }
     ensure_decision(app);
     let Some(recovery) = decision(app).cloned() else {
         return false;
     };
+    if recovery.details["ordinaryWork"].is_string()
+        && crate::help::bindings::matches(key, crate::help::bindings::Action::Focus)
+    {
+        app.session.dismiss_error();
+        return false;
+    }
+    if recovery.details["ordinaryWork"].is_string()
+        && !app.focus_input
+        && crate::help::bindings::matches(key, crate::help::bindings::Action::Retry)
+    {
+        app.session.dismiss_error();
+        return false;
+    }
     if key.kind != KeyEventKind::Press {
         return true;
     }
-    if key.code == KeyCode::F(1) {
+    if app.transient.is_some() || matches!(key.code, KeyCode::F(1) | KeyCode::F(7)) {
         return false;
     }
     if let KeyCode::Char(marker @ ('$' | '@')) = key.code
@@ -220,7 +240,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             {
                 return true;
             }
-            if ordinary::choose(app, &option) {
+            if debate::choose(app, &option) || ordinary::choose(app, &option) {
                 return true;
             }
             let prd_refusal = recovery.details["prdProgression"].is_object()
@@ -530,7 +550,10 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
     menu
 }
 pub fn render(app: &App, frame: &mut Frame<'_>) {
-    if app.help.is_some() || app.palette.is_some() {
+    if app.help.is_some() || app.palette.is_some() || app.transient.is_some() {
+        return;
+    }
+    if debate::render(app, frame) {
         return;
     }
     let Some(recovery) = decision(app) else {
