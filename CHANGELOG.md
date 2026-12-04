@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Use setup’s model-check vocabulary for judge replacement, mark its recommended choice, and describe Enter’s selected action.
+
 - **Fixed:** Subtract active holds from displayed session funds in Core and CLI refusals; preserve unknown accounting instead of inventing available funds.
 
 - **Fixed:** Keep exact tiny thresholds and huge whole-dollar figures intact when rounding human prices.
