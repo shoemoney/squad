@@ -23,6 +23,22 @@ pub struct RunBudget {
     id: String,
 }
 impl RunBudget {
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn resume_in(tx: &Transaction<'_>, id: &str) -> Result<Self, Refusal> {
+        active(tx)?;
+        let ceiling: Option<i64> = tx
+            .query_row(
+                "SELECT ceiling_micros FROM admission_runs WHERE run_id=?",
+                [id],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
+        Self::open_in(tx, id, ceiling.map(|value| value as u64))
+    }
+
     /// Create/resume the run within the caller's existing commit.
     pub fn open_in(
         tx: &Transaction<'_>,
@@ -1090,6 +1106,9 @@ fn decide_on_day_in(
 // Replacing that row first would mix two contracts and can violate its CHECK.
 // Require the caller to abandon each definitely-unsent start before replacing.
 fn refuse_prepared_replacement(tx: &Transaction<'_>, run: &str, job: &str) -> Result<(), Refusal> {
+    if super::lifecycle::funded_native_work_exists(tx, run, job)? {
+        return Err(Refusal::InvalidQuote);
+    }
     let prepared: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE run_id=? AND job_id=? AND state='prepared')",
         params![run, job], |r| r.get(0),

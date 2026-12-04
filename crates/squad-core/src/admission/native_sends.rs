@@ -169,6 +169,38 @@ fn decide(
     let quote = contract.quote().clone();
     let bound = quote.upper_bound_micros();
     let cash = u64::try_from(hold.amount_micros()).map_err(|_| Refusal::InvalidDailyState)?;
+    let prepaid = hold.prepaid();
+    let parent_approved = if let Some(parent) = prepaid {
+        if parent.run_id() != run.id || u64::try_from(parent.amount_micros()).ok() != Some(bound) {
+            return Err(Refusal::InvalidQuote);
+        }
+        let current = DispatchContract::build(
+            tx,
+            DispatchSpec {
+                job_id: parent.job_id().to_owned(),
+                scope: parent.scope().to_owned(),
+                request: request.clone(),
+            },
+        )?;
+        if current.quote().fingerprint() != parent.fingerprint() {
+            return Err(Refusal::InvalidQuote);
+        }
+        let (contract, approved): (String, bool) = tx
+            .query_row(
+                "SELECT contracts_json, approved FROM admission_jobs WHERE run_id=? AND job_id=?",
+                params![parent.run_id(), parent.job_id()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .map_err(storage)?;
+        let members: BTreeMap<String, String> =
+            serde_json::from_str(&contract).map_err(|_| Refusal::InvalidQuote)?;
+        if members.get(parent.scope()).map(String::as_str) != Some(parent.fingerprint()) {
+            return Err(Refusal::InvalidQuote);
+        }
+        approved
+    } else {
+        false
+    };
     if bound > cash {
         return Err(Refusal::InvalidQuote);
     }
@@ -217,6 +249,7 @@ fn decide(
         false
     };
     let accepted = (contest_approved
+        || parent_approved
         || existing
             .as_ref()
             .is_some_and(|row| row.0 == quote.fingerprint() && row.2))
@@ -271,7 +304,8 @@ fn decide(
         } else {
             Approval::None
         },
-        caller_ceiling_micros: run.remaining(tx)?,
+        caller_ceiling_micros: run
+            .remaining_with_credit(tx, if prepaid.is_some() { bound } else { 0 })?,
     });
     let permitted = match decision {
         PolicyDecision::Refuse(reason) => return Err(reason),
@@ -328,11 +362,13 @@ fn decide(
         return Err(Refusal::InvalidDailyState);
     }
     checkpoint("native_send.cash");
-    tx.execute(
-        "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
-        params![bound as i64, run.id],
-    )
-    .map_err(storage)?;
+    if prepaid.is_none() {
+        tx.execute(
+            "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
+            params![bound as i64, run.id],
+        )
+        .map_err(storage)?;
+    }
     checkpoint("native_send.debit");
     tx.execute(
         "UPDATE admission_jobs SET remaining_micros=0,held_micros=0 WHERE run_id=? AND job_id=?",
@@ -727,7 +763,10 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                 // Lock only inside this serialized writer operation; never hold
                 // the budget lock while waiting for another Store callback.
                 let mut run=run.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                let decision=decide_native_send_in(&tx,&mut run,&current,request,&policy,None);
+                let original=GenerationHold::load(&tx,&current,chrono::Utc::now()).ok()
+                    .and_then(|hold|hold.prepaid().map(|scope|scope.run_id().to_owned()));
+                let mut prepaid=original.map(|id|RunBudget{id});
+                let decision=decide_native_send_in(&tx,prepaid.as_mut().unwrap_or(&mut run),&current,request,&policy,None);
                 checkpoint("native_send.before_commit");tx.commit()?;checkpoint("native_send.after_commit");
                 Ok(decision)
             });

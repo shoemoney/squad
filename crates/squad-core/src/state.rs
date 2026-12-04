@@ -231,7 +231,11 @@ pub fn snapshot(
     }
     let mut debates = Vec::new();
     let mut active_contest = None;
-    let mut pending_preflights = Vec::new();
+    let mut pending_preflights =
+        crate::router::questions::prepared::pending(db, chrono::Utc::now())?
+            .into_iter()
+            .map(PendingPreflight::Question)
+            .collect::<Vec<_>>();
     let mut q = db.prepare("SELECT kind,state_json,active,plan_json,expires_at FROM contests WHERE epoch=(SELECT epoch FROM room_meta) ORDER BY rowid")?;
     for row in q.query_map([], |r| {
         Ok((
