@@ -3997,3 +3997,34 @@ async fn legacy_self_confirmation_records_exact_quote_and_charge() {
         session.finish().await;
     }
 }
+
+#[tokio::test]
+async fn shipped_task_argument_failure_has_failed_status_and_error() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut params = initialize_params();
+    params["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+    let mut session =
+        StdioMcp::start_params(&mut configured_squad(root.path(), &provider), params).await;
+    let created=session.call("tools/call",json!({"name":"squad_negative_nancy","arguments":{"subject":"Plan","max_usd":-1},"_meta":{"io.modelcontextprotocol/clientCapabilities":{"extensions":{"io.modelcontextprotocol/tasks":{}}}}})).await;
+    let task = &created["task"];
+    let id = task
+        .get("taskId")
+        .or_else(|| created.get("taskId"))
+        .unwrap();
+    let state = squad_test_support::timeout(Duration::from_secs(5), "task error", async {
+        loop {
+            let state = session.call("tasks/get", json!({"taskId":id})).await;
+            if state["status"] != "working" {
+                break state;
+            }
+            sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(state["status"], "failed", "{state}");
+    assert!(state["error"].is_object(), "{state}");
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+}

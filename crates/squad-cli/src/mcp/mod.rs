@@ -516,6 +516,12 @@ impl SquadMcp {
                     }
                     .map_err(|_| TaskExit::Cancelled)?;
                     match response {
+                        CallToolResponse::Complete(r) if r.is_error == Some(true) => {
+                            Err(TaskExit::Error(rmcp::ErrorData::invalid_params(
+                                "The tool task failed. Read data.result for the cause and recovery choices.",
+                                Some(json!({"result":r})),
+                            )))
+                        }
                         CallToolResponse::Complete(r) => Ok(r),
                         _ => Err(TaskExit::Cancelled),
                     }

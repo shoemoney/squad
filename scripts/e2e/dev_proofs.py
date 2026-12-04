@@ -1,4 +1,4 @@
-"""Process proofs requiring explicit e2e-hooks builds; never claim a skip passes."""
+"""Shipping race/task-error proofs plus optional deterministic depth helpers."""
 import asyncio
 import os
 from pathlib import Path
@@ -12,7 +12,7 @@ def require(m, marker):
         raise m.NeedsDevBuild('needs dev build: cargo build -p squad-cli --features e2e-hooks')
 
 
-async def race_case(m):
+async def depth_race_case(m):
     await m.prove_transports("mcp-material-directory-swap", lambda transport: race_transport(m, transport))
 
 
@@ -38,7 +38,7 @@ async def race_transport(m, transport):
             m.check(not await provider.traffic(),'swapped material generated completions')
 
 
-async def clock_case(m):
+async def depth_clock_case(m):
     await m.prove_transports("mcp-output-task-error", lambda transport: clock_transport(m, transport))
 
 
@@ -72,3 +72,56 @@ def assert_race_entry(m,entered):
 def assert_expiry(m,state):
     m.check(state.get('status')=='failed' and 'TTL elapsed' in str(state.get('error')),
             'injected clock did not exercise SDK expiry/error: '+str(state))
+
+
+# Shipping proofs: these override only the runner entry points. The deterministic
+# hook helpers above remain available for optional depth/negative harness checks.
+async def race_case(m):
+    await m.prove_transports("mcp-material-directory-swap", lambda transport: shipping_race_transport(m, transport))
+
+async def shipping_race_transport(m, transport):
+    import threading
+    with tempfile.TemporaryDirectory(prefix="squad-shipping-race-") as directory:
+        home=Path(directory); material=home/"material"; material.mkdir()
+        (material/"input.txt").write_text("Allowed original plan")
+        parked=home/"parked"; outside=home/"outside"; outside.mkdir()
+        forbidden="OUTSIDE_MUST_NEVER_BE_READ"
+        (outside/"input.txt").write_text(forbidden)
+        stop=threading.Event(); swaps=[]
+        def swap():
+            while not stop.is_set():
+                material.rename(parked)
+                material.symlink_to(outside,target_is_directory=True)
+                swaps.append(1)
+                time.sleep(.001)
+                material.unlink(); parked.rename(material)
+                time.sleep(.001)
+        import time
+        async with m.Provider() as provider, m.Server(home,provider,transport,allow_path=str(material)) as server:
+            worker=threading.Thread(target=swap); worker.start()
+            try:
+                for _ in range(12):
+                    args=m.direct_args(m.DIRECT[0]); args.pop("subject",None); args["path"]=str(material/"input.txt")
+                    response=await server.call("tools/call",{"name":m.DIRECT[0],"arguments":args})
+                    m.check(forbidden not in str(response),"outside race content escaped in result")
+                    m.check(forbidden not in str(await provider.traffic()),"outside race content reached provider")
+            finally:
+                stop.set(); await asyncio.to_thread(worker.join)
+            m.check(bool(swaps),"shipping race performed no directory swaps")
+
+async def clock_case(m):
+    await m.prove_transports("mcp-output-task-error", lambda transport: shipping_task_error(m,transport))
+
+async def shipping_task_error(m,transport):
+    with tempfile.TemporaryDirectory(prefix="squad-shipping-task-error-") as directory:
+        async with m.Provider() as provider, m.Server(Path(directory),provider,transport,task_capable=True) as server:
+            args=m.direct_args(m.DIRECT[0]); args["max_usd"]=-1
+            created=await server.call("tools/call",m.task_call(args))
+            identifier=created.get("taskId",created.get("task",{}).get("taskId"))
+            m.check(bool(identifier),"validation failure did not create a task")
+            for _ in range(500):
+                state=await server.call("tasks/get",{"taskId":identifier})
+                if state["status"]!="working":break
+                await asyncio.sleep(.01)
+            m.check(state["status"]=="failed" and isinstance(state.get("error"),dict),"shipping validation task did not retain its error: "+str(state))
+            m.check(not await provider.traffic(),"validation task started generation")

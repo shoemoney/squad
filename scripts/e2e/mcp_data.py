@@ -477,6 +477,7 @@ def validate_output(value, home):
                 uuid.UUID(participant["workId"])
                 output_proof("workId", "presence")
             check(participant.get("errorCode") is None, "MCP emitted unsupported probe-derived presence error; review N/A claim")
+            output_proof("errorCode", "presence")
         output_proof("participants")
     if "modelChecks" in value:
         report = value["modelChecks"]
@@ -1701,7 +1702,7 @@ async def retained_task_limit_case(transport):
     with tempfile.TemporaryDirectory(prefix="squad-task-retention-") as directory:
         async with Provider() as provider, Server(directory, provider, transport, task_capable=True) as server:
             tasks = []
-            for _ in range(65):
+            for _ in range(64):
                 # Valid JSON/types but an insufficient roster: complete with a
                 # structured refusal, without paying for 65 real contests.
                 args = direct_args(DIRECT[0])
@@ -1711,17 +1712,19 @@ async def retained_task_limit_case(transport):
                       and created["pollIntervalMs"] == 250, "task metadata contract changed")
                 for _ in range(400):
                     state = await server.call("tasks/get", {"taskId": created["taskId"]})
-                    if state["status"] == "completed":
+                    if state["status"] == "failed":
                         break
                     await asyncio.sleep(.01)
-                check(state["status"] == "completed" and state["result"]["isError"] is True,
+                check(state["status"] == "failed" and state["error"]["data"]["result"]["isError"] is True,
                       "refusal task did not complete")
                 tasks.append(state)
                 await asyncio.sleep(.005)
-            evicted = await server.rpc("tasks/get", {"taskId": tasks[0]["taskId"]})
-            check(evicted.get("error", {}).get("code") == -32602, "sixty-fifth task did not evict oldest terminal task")
+            refused = await server.rpc("tools/call", task_call(args))
+            check(refused.get("error", {}).get("code") == -32602, "full retention store admitted new work")
+            first = await server.call("tasks/get", {"taskId": tasks[0]["taskId"]})
+            check(first["status"] == "failed", "capacity evicted a retained result early")
             survivor = await server.call("tasks/get", {"taskId": tasks[1]["taskId"]})
-            check(survivor["status"] == "completed", "eviction discarded too many tasks")
+            check(survivor["status"] == "failed", "capacity discarded a retained task")
             last = tasks[-1]
             await server.call("tasks/cancel", {"taskId": last["taskId"]})
             await server.call("tasks/update", {"taskId": last["taskId"], "inputResponses": {}})
