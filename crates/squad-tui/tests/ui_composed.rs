@@ -365,7 +365,14 @@ fn unsaved_quit_recommends_keep_editing() {
                 "An unsaved draft\nwith another line".into(),
             ))
             .unwrap();
-        app.quit_confirmation = true;
+        app.handle(
+            crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Char('c'),
+                crossterm::event::KeyModifiers::CONTROL,
+            )),
+            Duration::ZERO,
+        );
+        assert!(app.quit_confirmation);
         let output = screen(&mut app, width, height);
         assert!(output.contains("Keep editing (recommended)"), "{output}");
         assert!(output.contains("Discard and quit"));

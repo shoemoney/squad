@@ -1,0 +1,57 @@
+{
+  "scope": "Never-guess TUI/setup lane; protected-file hooks and paid row 21 remain pending",
+  "squad_tui": {
+    "command": "cargo test -p squad-tui --no-fail-fast",
+    "exit_code": 0,
+    "registered_tests": 1395,
+    "ignored": 13,
+    "failures": 0
+  },
+  "squad_cli": {
+    "command": "cargo test -p squad-cli --no-fail-fast",
+    "initial_passed": 800,
+    "initial_failed": 4,
+    "ignored": 2,
+    "corrected_complete_targets": {
+      "pty": {
+        "passed": 83,
+        "failed": 0
+      },
+      "release": {
+        "passed": 21,
+        "failed": 0
+      }
+    },
+    "aggregate_after_target_rechecks": {
+      "passed": 804,
+      "failed": 0,
+      "ignored": 2
+    }
+  },
+  "onramp": {
+    "passed": 54,
+    "failed": 0
+  },
+  "tool_server": {
+    "mcp_passed": 42,
+    "shutdown_passed": 2,
+    "failed": 0
+  },
+  "fmt": "cargo fmt --all -- --check: passed",
+  "clippy": "cargo clippy --workspace --all-targets -- -D warnings: passed",
+  "generated_audits": {
+    "tui_inventory": "785 rows, 11 existing coverage gaps; --check passed; Rust gate 2/2",
+    "help": "774 sites, 717 approved contracts; --check passed",
+    "cli_inventory": "837 features; --check passed",
+    "mcp_data_inventory": "489 rows; --check passed"
+  },
+  "row21_red_test": {
+    "name": "row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval",
+    "explicit_ignored_run": "failed at drawn-screen assertion, as intended",
+    "normal_suite": "ignored pending revised shared admission signature"
+  },
+  "known_slow_workflows": "Both named all-menu and large-tournament tests passed with the default timeout multiplier; no deadlines changed",
+  "build_target_deleted": true,
+  "providers": "Offline fixtures only; no live provider calls",
+  "integration_status": "unverified: signature hold and protected-file hooks remain"
+}
