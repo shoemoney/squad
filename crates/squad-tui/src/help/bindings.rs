@@ -570,6 +570,14 @@ pub const BINDINGS: &[Binding] = &[
     },
     Binding {
         context: Some(HelpContext::FreeQuota),
+        key: "b",
+        code: KeyCode::Char('b'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Back to room; account quota stays in force",
+    },
+    Binding {
+        context: Some(HelpContext::FreeQuota),
         key: "p",
         code: KeyCode::Char('p'),
         modifiers: M::NONE,

@@ -125,6 +125,7 @@ pub struct App {
     export_inflight: bool,
     pub awaiting_ack: bool,
     pub(crate) quota_quote_pending: bool,
+    pub(crate) quota_view: crate::free_quota::View,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub status_notices: Vec<String>,
@@ -254,7 +255,7 @@ impl App {
         self.session.snapshot.preflights.first()
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
-        if crate::free_quota::reset(self).is_some() {
+        if crate::free_quota::visible(self) {
             return crate::help::HelpContext::FreeQuota;
         }
         if self.guided_chain_review.is_some() {
@@ -473,6 +474,7 @@ impl App {
             export_inflight: false,
             awaiting_ack: false,
             quota_quote_pending: false,
+            quota_view: Default::default(),
             pending_updates: vec![],
             notice: None,
             status_notices: Vec::new(),
@@ -1712,6 +1714,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        crate::widgets::help::HelpState::sync_prompt(self);
         self.ensure_guided_chain_review();
         self.retire_prd_stage_admissions();
         crate::recovery::ensure_decision(self);
@@ -1955,7 +1958,7 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
-        if crate::free_quota::reset(self).is_some() {
+        if crate::free_quota::visible(self) {
             self.handle_review_inner(event, now);
             return;
         }
@@ -1983,6 +1986,7 @@ impl App {
         for event in events {
             self.handle_filtered(event, now);
         }
+        crate::widgets::help::HelpState::sync_prompt(self);
     }
     /// Interrupt work before considering application exit. Stored results are durable;
     /// only a local draft or an unfinished export needs discard confirmation.
@@ -2061,9 +2065,7 @@ impl App {
             && key.kind != KeyEventKind::Release
         {
             if self.quit_confirmation {
-                if let Some(help) = &mut self.help
-                    && help.opened_from() == crate::help::HelpContext::QuitConfirm
-                {
+                if let Some(help) = &mut self.help {
                     if help.key(key) {
                         self.help = self.quit_return_help.take();
                     }
@@ -2102,7 +2104,7 @@ impl App {
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Help)
             && (key.code == bindings::HELP_FUNCTION
-                || crate::free_quota::reset(self).is_some()
+                || crate::free_quota::visible(self)
                 || !self.text_entry_focused())
         {
             let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
@@ -2113,7 +2115,7 @@ impl App {
         }
         // Quota pauses use the same help reader and global interrupt/quit guard.
         // Keep underlying menus and editors paused while the quota surface owns input.
-        if crate::free_quota::reset(self).is_some() {
+        if crate::free_quota::visible(self) {
             if let Some(help) = &mut self.help {
                 match &event {
                     Event::Key(key) if key.kind == KeyEventKind::Press => {

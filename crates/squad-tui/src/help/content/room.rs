@@ -342,7 +342,7 @@ pub static FreeQuota: HelpTopic = HelpTopic {
         ),
         (
             "c",
-            "Approve only the exact displayed paid quote, when available",
+            "Approve only the exact displayed paid quote after reading every page",
         ),
         (
             "Esc",
@@ -356,6 +356,16 @@ pub static FreeQuota: HelpTopic = HelpTopic {
             "Ctrl+C",
             "Quit when idle; cancel active work first and keep the room open",
         ),
+        (
+            "b",
+            "Back to the room, saved result and recovery; quota stays in force",
+        ),
+        ("Up", "Scroll the quote up"),
+        ("Down", "Scroll the quote down"),
+        ("PgUp", "Read the previous quote page"),
+        ("PgDn", "Read the next quote page"),
+        ("Home", "Start of quote"),
+        ("End", "End of quote; skipped pages still need reading"),
         ("F1", "Open or close quota help"),
     ],
     commands: &[],

@@ -835,7 +835,7 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.quit_confirmation {
         return HelpContext::QuitConfirm;
     }
-    if crate::free_quota::reset(app).is_some() {
+    if crate::free_quota::visible(app) {
         return HelpContext::FreeQuota;
     }
     if app.readiness_admission.pending.is_some() {
