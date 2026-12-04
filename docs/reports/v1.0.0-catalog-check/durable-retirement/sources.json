@@ -1,0 +1,23 @@
+{
+  "base": "eb20381868282754ded3547acc2f2b56e7ca8f72",
+  "implementation_head": "b29889cdc2953c70617a8aa04a60d5e2fb3d6e6f",
+  "files": {
+    "crates/squad-agents/src/catalog/retirement.rs": "7b5f0a726231294067b2f1a0daef82934f77404be25f76d90acb1c7d72b1dc69",
+    "crates/squad-agents/src/openrouter.rs": "5d477950df1ad8e5ac11a96610836c472b94f89828ebbe1c15b785965b949538",
+    "crates/squad-cli/src/adapter.rs": "e78a5f81b01dd0194e7d68168d0e6178fe611ebbbf39a2d76bad9457f14424f8",
+    "crates/squad-cli/src/lib.rs": "6914c2413c246354bb274e6f0949c30f70bff1db3694621b46aa207dac225b4d",
+    "crates/squad-cli/src/retirement_backend.rs": "9d1459a78198c512a94315070ad573470444496f3c90a74b905eb14817b0c215",
+    "crates/squad-cli/src/saved_retirement.rs": "49a3d28a1cf69b9e6b9eb90f3a35e2da302cd56cee1e19c217b255f6bc4bbf4a",
+    "crates/squad-cli/src/sessions.rs": "919d1e6defa4be1268f5503c6ac0faf7b6ef14db47a150b020a6371d039501ad",
+    "crates/squad-cli/tests/pty.rs": "414263d1fd83fe936f8197c943b320271410daaf5e6e0ebab67014052333eb51",
+    "crates/squad-cli/tests/retirement_backend.rs": "214ce4e3fe48be9a43c7aa018a8fcc20d6d81ef1b5c9f04089f24d9ed75cfced",
+    "crates/squad-core/src/lib.rs": "bd8c1663d8e277a6e5129dcada083b72f9274c0e7956598e3ba304a742452871",
+    "crates/squad-core/src/ping.rs": "65ce00b8f5edc023ff4cacb1a1109c271d81bdd1bb25fb1b1db1a1e7ff299676",
+    "crates/squad-core/src/resolution.rs": "0d7025b442a54745a9f26c80c9f4ec0d8a79b5d4169acfaa1cf36878bb110964",
+    "crates/squad-core/src/retirement.rs": "b8bbfdb97933112c6be55fe6b83e1ca08d7c47c871b0b2f31512b52fe5da4542",
+    "crates/squad-core/src/room.rs": "14685658a976d9613c805a22ee77d52e674a15e5a0697f132add55a6a71294ac",
+    "crates/squad-core/tests/retired_catalog.rs": "43157e6be548422f876ca63b1ffcf0dffc3cb980eaf4d6d8bab819021743cf8d",
+    "crates/squad-core/tests/retirement_receipts.rs": "fda701f6c670f92994b9cfb4ceb5db2f222e8ebfc813aedc7debd003d3b5b6c4",
+    "crates/squad-core/tests/room_support.rs": "e447269baca1f8dab161cf813a8075c25a93124c57a9cdedff7fe010ee0a7a0c"
+  }
+}

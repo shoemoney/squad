@@ -225,15 +225,25 @@ through regeneration.
 Retirement checks also precede setup scan targets, every health/proof request,
 and durable attempt admission. Old work rechecks its frozen concrete model even
 when the current alias resolves elsewhere: it is refused without a provider body,
-attempt charge or silent replacement. Explicit proof Keep permissions reconfirm
-the exact ID in fresh provider metadata and apply only to that client for this run.
+attempt charge or silent replacement. Transport-local metadata permissions cannot
+bypass core retirement gates. Both configured and resolved bindings require a
+committed proof receipt from the selected session's ledger, matching the current
+provider, account, model, prices, limits and parameters.
 
-Plain `send` and plan commands also handle retired saved-session selections,
-including resumed direct and alias selections. The chooser labels replacement
-(recommended), Keep for this run and cancel. Enter opens the replacement list;
-FREE choices come first and a model number is required. Replacements are saved
-after a successful reopen. Keep verifies the current provider listing, retains
-the saved roster and pins the exact concrete model for the run; it sends no
-automatic health/readiness calls for that model. JSON, quiet and piped commands
-stop nonzero and name `squad setup`. See the
-[artifact and API report](reports/v1.0.0-catalog-check/saved-roster-adapter/report.md).
+Plain `send` and plan commands, terminal startup and session navigation handle
+retired saved-session selections, including direct and alias selections. Choices
+are labelled replacement (recommended), explicit Keep proof and cancel. A free
+seat never defaults to a paid replacement. Confirmed decisions are persisted one
+at a time; leaving later preserves earlier confirmations. JSON, quiet and piped
+commands stop nonzero, give the same refusal choices and name `squad setup`.
+
+Keep displays a finite total proof maximum before consent. Four existing strict
+contest probes must succeed under the person's daily limit and live provider
+price ceilings. Inspection, replacement, removal and cancel do not prove models.
+A failed or cancelled proof never authorizes Keep. Successful receipts start
+pending and become active atomically with the saved roster; editing a receipt
+string into `session-roster.json` cannot grant authority. The transactionally
+saved SQLite roster is authoritative after a committed choice. A receipt is
+scoped to that session, account and exact model, expires with the seven-day proof
+lifetime and is invalidated by metadata changes. Shared member/judge selections
+use one proof. See the [durable decision and API report](reports/v1.0.0-catalog-check/durable-retirement/report.md).

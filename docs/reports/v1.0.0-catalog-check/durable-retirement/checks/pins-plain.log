@@ -1,0 +1,21 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.33s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-cli/4d15b27dda124c4e/out/squad_cli-4d15b27dda124c4e)
+
+running 1 test
+test saved_retirement::tests::staged_decisions_preserve_or_replace_the_exact_saved_seat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 142 filtered out; finished in 1.48s
+

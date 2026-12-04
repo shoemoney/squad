@@ -293,8 +293,9 @@ def inventory():
     ]:
         add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota' if identifier == 'quota-paid-quote' else 'slice-d:quota-lifecycle')
     path='crates/squad-tui/src/retired_chooser.rs'; text=source(path)
-    # Offline tests cover the TUI port. Candidate-binary journeys remain GAP
-    # until the CLI host and durable runtime Keep authorization are connected.
+    # The CLI host and durable runtime authorization are connected. Assign only
+    # journeys exercised by the real-binary startup regression; remaining rows
+    # retain explicit release-binary gaps alongside their offline port tests.
     for identifier,description,test in [
         ('retirement-swap','Retired saved model: recommended same-or-cheaper replacement','saved_roster_enter_swaps_and_does_not_ask_again'),
         ('retirement-pick','Retired saved model: type-ahead models with explicit price classes','saved_roster_typeahead_can_explicitly_pick_another_price_class'),
@@ -305,8 +306,12 @@ def inventory():
         ('retirement-partial-exit','Several retired models: per-model progress, saved confirmations, explicit partial exit','two_retired_models_save_one_at_a_time_and_disclose_partial_exit'),
         ('retirement-proof-cancel','Esc during explicit proof settles accounting without saving Keep','escape_during_proof_finishes_accounting_without_authorizing_or_saving_keep'),
     ]:
-        add(identifier,description,path,text.index('pub struct RetirementChooser'))
-        rows['tui-'+identifier]['gap_reason']='Production host not connected; offline test retired_chooser::'+test
+        if identifier in ('retirement-swap','retirement-keep','retirement-alias'):
+            add(identifier,description,path,text.index('pub struct RetirementChooser'),
+                'pty:saved_retirement_startup_calls_the_production_chooser_before_any_model_request')
+        else:
+            add(identifier,description,path,text.index('pub struct RetirementChooser'))
+            rows['tui-'+identifier]['gap_reason']='Host connected; no supplied-binary journey yet; offline test retired_chooser::'+test
     from tui_slices import apply_mappings
     apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])

@@ -15,11 +15,11 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
-- **Fixed:** Connect plain saved-session startup to explicit retired-model replacement, run-local Keep or cancellation, with persisted replacements and safe piped refusal.
+- **Fixed:** Connect saved-session startup and room navigation to retired-model replacement, cancellation and explicit bounded Keep proofs. Persist roster decisions with ledger-backed proof receipts and validate them before configured or resolved models can send requests. Piped callers receive actionable refusal choices.
 
 - **Fixed:** Refuse retired setup scan targets and frozen resumed work before request formation; scope explicit proof Keep decisions to a freshly verified client.
 - **Fixed:** Stop catalog refresh before writing unpriced paid entries; offer explicit skip/stop choices and keep missing-price audits failing regardless of baseline.
-- **Added:** TUI retirement-review component with labelled price classes, type-ahead replacements, seat-count guards, explicit proof consent, and per-choice save contracts; live CLI wiring and durable Keep authorization remain pending.
+- **Added:** TUI retirement review with labelled price classes, type-ahead replacements, seat-count guards and explicit proof consent, connected to the CLI backend and durable per-model receipt authorization.
 
 - **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
 - **Fixed:** Baseline hint-only metadata and acknowledged catalog retirements; reject stale refresh captures and keep historical missing hints from blocking proposals.

@@ -1,0 +1,35 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `squad-cli` (bin "squad") generated 1 warning
+   Compiling squad-cli v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.77s
+     Running tests/pty.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-cli/feacbb7316f2d642/out/pty-feacbb7316f2d642)
+
+running 10 tests
+test malformed_writer_marker_does_not_leave_an_empty_startup_session ... ok
+test master_close_during_startup_exits ... ok
+test fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls ... ok
+test startup_draws_before_catalog_and_ctrl_c_cancels_and_restores ... ok
+test startup_picker_back_returns_to_recovery_instead_of_exiting ... ok
+test startup_reports_each_seat_before_the_last_probe_finishes ... ok
+test a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer ... ok
+test startup_signals_discard_empty_new_sessions ... ok
+test startup_ping_recovery_cases_at_both_sizes ... ok
+test saved_retirement_startup_calls_the_production_chooser_before_any_model_request ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 7.74s
+

@@ -1,0 +1,210 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling hashbrown v0.17.2
+   Compiling target-tuple v1.0.2
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling indexmap v2.14.2
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling h2 v0.4.21
+   Compiling termcolor v1.4.1
+   Compiling glob v0.3.4
+   Compiling trybuild v1.0.125
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling wiremock v0.6.5
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.66s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/b685daeb921d70ee/out/squad_agents-b685daeb921d70ee)
+
+running 1 test
+test catalog::retirement::replacement_tests::suggestions_are_explicit_and_never_qualify_a_free_successor_by_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+     Running tests/agents_attribution.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/b9df6c0772723dbd/out/agents_attribution-b9df6c0772723dbd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/agents_bass_ackwards_prd.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/de3d7ab4a20756c3/out/agents_bass_ackwards_prd-de3d7ab4a20756c3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/agents_blow_it_up.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/7d6f97e2b43d6b81/out/agents_blow_it_up-7d6f97e2b43d6b81)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/agents_census.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/d0d3888b1b96ce28/out/agents_census-d0d3888b1b96ce28)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/agents_context.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/9d4d4a6c3ccac186/out/agents_context-9d4d4a6c3ccac186)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/agents_debugging.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/e0b6008cc4715256/out/agents_debugging-e0b6008cc4715256)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_decide.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/ebd62bd981c0ea5a/out/agents_decide-ebd62bd981c0ea5a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_forecast.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/c444d594b9fd9cc4/out/agents_forecast-c444d594b9fd9cc4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/agents_forge.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/131c0906934a992f/out/agents_forge-131c0906934a992f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_integration.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/d3827a62140c8af2/out/agents_integration-d3827a62140c8af2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s
+
+     Running tests/agents_judge.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/5ff8fd5d32048439/out/agents_judge-5ff8fd5d32048439)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/agents_negotiate.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/e7f561ab0b3ec696/out/agents_negotiate-e7f561ab0b3ec696)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_openrouter.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/a592014b75d57090/out/agents_openrouter-a592014b75d57090)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+
+     Running tests/agents_rank.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/40b433781923a5d6/out/agents_rank-40b433781923a5d6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_readback.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/68b9cc62dab8dd5d/out/agents_readback-68b9cc62dab8dd5d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_registry.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/6983ce61ac96953b/out/agents_registry-6983ce61ac96953b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/agents_resolver.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/040f6a9370671ad3/out/agents_resolver-040f6a9370671ad3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+
+     Running tests/agents_survey.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/212f51ac5bd868d1/out/agents_survey-212f51ac5bd868d1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/agents_trace.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/b680d7956f9d3846/out/agents_trace-b680d7956f9d3846)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/agents_tune.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/2871d95ebf87ce68/out/agents_tune-2871d95ebf87ce68)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/agents_wire_schema.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/743bcb0da0b66988/out/agents_wire_schema-743bcb0da0b66988)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+     Running tests/agents_worker.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/5eff491aacb6a5dc/out/agents_worker-5eff491aacb6a5dc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+     Running tests/attempt_tracing_audit.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/11daceb3ffa7013e/out/attempt_tracing_audit-11daceb3ffa7013e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/catalog.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/0d3fce8b71545df4/out/catalog-0d3fce8b71545df4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+     Running tests/isolation.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/be16858c0dfe35d1/out/isolation-be16858c0dfe35d1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/openrouter_contract.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/80749dda3452aa91/out/openrouter_contract-80749dda3452aa91)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/probe_price_ceiling.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/82be7dc8b57d0248/out/probe_price_ceiling-82be7dc8b57d0248)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests/retired_request_boundaries.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/66ba72e0390606a1/out/retired_request_boundaries-66ba72e0390606a1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/retirement_choices.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-agents/5665ced146d3e3b1/out/retirement_choices-5665ced146d3e3b1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

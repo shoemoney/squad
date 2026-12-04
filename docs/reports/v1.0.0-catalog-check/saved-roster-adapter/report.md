@@ -1,5 +1,7 @@
 # Plain saved-roster retirement choices
 
+> Historical inventory-only Keep contract, superseded by the coordinator’s explicit proof requirement. See [durable retirement decisions](../durable-retirement/report.md) for the current API, persistence and validation.
+
 Base: `912ae90da3a6ecd4e6cd779e5ae0638955e153a6`. Branch: `fix/v1.0.0-catalog-refresh`. Implementation: `bf09813` (core/agents) and `77da06c` (CLI adapter), with `fe562d0` restoring shared room-error diagnostics.
 
 Plain `send` and plan execution now connect restored session rosters to the shared retirement chooser. This includes automatic session reuse and explicit resume, direct retired ids, normal `~` aliases and legacy unlisted `-latest` free aliases. The adapter retries room opening after the chosen decision. JSON, quiet and nonterminal callers never read a choice: they receive a nonzero MODEL_UNAVAILABLE / MODEL_RETIRED refusal naming `squad setup`.

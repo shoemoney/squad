@@ -1,0 +1,39 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.05s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-core/71effbd540f884d9/out/retired_catalog-71effbd540f884d9)
+
+running 8 tests
+test cached_alias_retirement_stops_before_health_or_runtime_calls ... ok
+test resumed_selection_retirement_is_disclosed ... ok
+test newly_probed_alias_retirement_stops_before_health_or_runtime_calls ... ok
+test setup_snapshot_cannot_ping_a_retired_saved_judge_or_member ... ok
+test explicitly_kept_retirement_opens_without_health_or_readiness_requests ... ok
+test saved_setting_retirement_is_disclosed_before_checks ... ok
+test skipped_health_checks_cannot_bypass_retirement ... ok
+test verified_keep_allows_only_explicit_work_after_open ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests/retirement_receipts.rs (/Users/shoemoney/squad-retirement-receipts-target/debug/build/squad-core/3b1a392371d51e76/out/retirement_receipts-3b1a392371d51e76)
+
+running 5 tests
+test a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves ... ok
+test pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_proof_passes_both_gates ... ok
+test inventory_membership_cannot_authorize_either_retirement_gate ... ok
+test proof_limits_and_unpriced_paid_models_form_no_request ... ok
+test failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_followup_request ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.90s
+

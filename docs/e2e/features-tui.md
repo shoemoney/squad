@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-793 feature rows; 774 mapped to candidate journeys; 19 GAP rows.
+793 feature rows; 777 mapped to candidate journeys; 16 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -515,8 +515,8 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-grill-resume | grill: resume | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-running | grill: running | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
 | tui-mode-grill-save | grill: save | crates/squad-tui/src/typeahead.rs:37 | mode:grill |
-| tui-mode-judge-followup | Quote a ruling and ask @judge; the follow-up preserves the sealed case identity | crates/squad-core/src/runtime/judge.rs:452 | slice-d:case-provider-recovery |
-| tui-mode-judge-quoted-question | Quote a source and ask @judge; recover a failed case to a real ruling | crates/squad-core/src/runtime/judge.rs:484 | slice-d:case-provider-recovery |
+| tui-mode-judge-followup | Quote a ruling and ask @judge; the follow-up preserves the sealed case identity | crates/squad-core/src/runtime/judge.rs:456 | slice-d:case-provider-recovery |
+| tui-mode-judge-quoted-question | Quote a source and ask @judge; recover a failed case to a real ruling | crates/squad-core/src/runtime/judge.rs:488 | slice-d:case-provider-recovery |
 | tui-mode-negative_nancy-failure | negative_nancy: failure | crates/squad-tui/src/typeahead.rs:33 | slice-d:failure-negative_nancy |
 | tui-mode-negative_nancy-input | negative_nancy: input | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
 | tui-mode-negative_nancy-reader | negative_nancy: reader | crates/squad-tui/src/typeahead.rs:33 | mode:negative_nancy |
@@ -667,14 +667,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-result-action-read | Result/recovery action Read | crates/squad-tui/src/now_what.rs:21 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-rematch | Result/recovery action Rematch | crates/squad-tui/src/now_what.rs:29 | slice-d:failure-tournament |
 | tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:34 | slice-d:save-action |
-| tui-retirement-alias | Configured alias identifies and reviews its retired concrete target | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::alias_target_is_disclosed_and_replaced_in_saved_binding |
-| tui-retirement-keep | Retired saved model: separate bounded proof consent and durable authorization | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::keep_requires_separate_explicit_proof_and_durable_authorization |
-| tui-retirement-partial-exit | Several retired models: per-model progress, saved confirmations, explicit partial exit | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::two_retired_models_save_one_at_a_time_and_disclose_partial_exit |
-| tui-retirement-pick | Retired saved model: type-ahead models with explicit price classes | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::saved_roster_typeahead_can_explicitly_pick_another_price_class |
-| tui-retirement-price-default | Enter cannot move a free seat to a costlier replacement | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::costlier_replacement_enter_never_turns_free_into_paid |
-| tui-retirement-proof-cancel | Esc during explicit proof settles accounting without saving Keep | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::escape_during_proof_finishes_accounting_without_authorizing_or_saving_keep |
-| tui-retirement-remove | Retired saved model: mode seat minimum and required judge are preserved | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::saved_roster_removal_requires_enough_seats_and_persists |
-| tui-retirement-swap | Retired saved model: recommended same-or-cheaper replacement | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Production host not connected; offline test retired_chooser::saved_roster_enter_swaps_and_does_not_ask_again |
+| tui-retirement-alias | Configured alias identifies and reviews its retired concrete target | crates/squad-tui/src/retired_chooser.rs:137 | pty:saved_retirement_startup_calls_the_production_chooser_before_any_model_request |
+| tui-retirement-keep | Retired saved model: separate bounded proof consent and durable authorization | crates/squad-tui/src/retired_chooser.rs:137 | pty:saved_retirement_startup_calls_the_production_chooser_before_any_model_request |
+| tui-retirement-partial-exit | Several retired models: per-model progress, saved confirmations, explicit partial exit | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Host connected; no supplied-binary journey yet; offline test retired_chooser::two_retired_models_save_one_at_a_time_and_disclose_partial_exit |
+| tui-retirement-pick | Retired saved model: type-ahead models with explicit price classes | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Host connected; no supplied-binary journey yet; offline test retired_chooser::saved_roster_typeahead_can_explicitly_pick_another_price_class |
+| tui-retirement-price-default | Enter cannot move a free seat to a costlier replacement | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Host connected; no supplied-binary journey yet; offline test retired_chooser::costlier_replacement_enter_never_turns_free_into_paid |
+| tui-retirement-proof-cancel | Esc during explicit proof settles accounting without saving Keep | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Host connected; no supplied-binary journey yet; offline test retired_chooser::escape_during_proof_finishes_accounting_without_authorizing_or_saving_keep |
+| tui-retirement-remove | Retired saved model: mode seat minimum and required judge are preserved | crates/squad-tui/src/retired_chooser.rs:137 | GAP — Host connected; no supplied-binary journey yet; offline test retired_chooser::saved_roster_removal_requires_enough_seats_and_persists |
+| tui-retirement-swap | Retired saved model: recommended same-or-cheaper replacement | crates/squad-tui/src/retired_chooser.rs:137 | pty:saved_retirement_startup_calls_the_production_chooser_before_any_model_request |
 | tui-session-browse-ctrl-c | Session browse: ctrl-c | crates/squad-tui/src/session_picker.rs:102 | slice-d:session-controls |
 | tui-session-browse-current-delete-refusal | Session browse: current-delete-refusal | crates/squad-tui/src/session_picker.rs:102 | slice-d:session-controls |
 | tui-session-browse-delete-d | Session browse: delete-d | crates/squad-tui/src/session_picker.rs:102 | slice-d:session-controls |
