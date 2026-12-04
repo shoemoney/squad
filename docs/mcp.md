@@ -182,8 +182,7 @@ Task handles/results live in memory and do not survive server restart; room exec
 and billing remain durable. Each HTTP session owns its tasks, even when two clients
 share a bearer token. Another session cannot read, update or cancel those handles.
 Each session retains at most 64 tasks, permits at most 16 running tasks, and removes
-finished results after five minutes or sooner when space is needed. Retention is swept
-when tasks are created or accessed; an idle session still has the same count limit.
+finished results only after at least 300 seconds from completion. Capacity refuses new tasks before starting work rather than evicting retained results. Retention uses monotonic time and is swept on access/admission; an idle session has the same count limit. Within the live owner/session, expired IDs return JSON-RPC -32602 with `error.data.code=TASK_EXPIRED`; unknown or foreign IDs return the same RPC code with `TASK_NOT_FOUND`. Expiry tombstones are bounded: after 4096 issued task IDs, new work is refused until a new legacy session or an operator restart after active work ends. Save answers before restarting.
 The task runtime has a 30-minute lifetime limit. A timer cancels the review and its provider-work token even if the client never polls; SDK expiry or a dropped task also cancels the worker. Keep the server running until
 completion or cancellation. The older durable room/run tools share the configured room
 and its history; task isolation does not make those room tools private to a client.
@@ -438,17 +437,13 @@ bytes in `data`, plus `result_id`, `offset`, `total_bytes`, `next_offset`, `done
 starts generation or incurs provider charges. Invalid offsets return
 `INVALID_COMMAND`; storage failures return `UNAVAILABLE`.
 
-Snapshots expire five minutes after creation, may be evicted when more than 64
-are retained, and do not survive server restart. `RESULT_EXPIRED` means use a
-saved local answer/report, or re-read a durable legacy result by run ID; doing so
-can create a fresh snapshot. Save direct answers and all chunks promptly.
+Issued snapshots remain available for at least 300 seconds after creation while the server runs. Capacity never evicts an unexpired snapshot; new snapshot delivery is refused when its count/byte budget is full. The legacy unavailable-delivery code `RESULT_EXPIRED` is retained, with a machine-readable `reason`: `RESULT_EXPIRED` for a known expired snapshot in this owner/session, or `RESULT_NOT_FOUND` for unknown/foreign IDs. Issued-ID tombstones are capped at 8192 per server lifetime; further oversized delivery is refused with saved-report/durable-run recovery guidance. Snapshots do not survive restart. Save answers and all chunks promptly.
 A report larger than the 1 MiB input limit cannot be chained whole: fetch it,
 select or shorten the relevant material, then submit that material explicitly.
 
 ### Preserve direct review results
 
-Full direct review results **cannot be fetched through MCP after task expiry,
-eviction or server restart**. Every completed direct answer includes
+Full direct review results **cannot be fetched through MCP after task expiry or server restart**. Every completed direct answer includes
 `result_recovery: {durable_mcp: false, task_retention_seconds: 300, report_path,
 instructions}`. Save the complete answer (and every continuation chunk) in the
 caller before that happens. `report_path` points to a saved Markdown report under
@@ -458,7 +453,7 @@ tool and needs its own saved copy. The report is not the full structured answer.
 
 History construction is bounded before projection. Above 4 MiB of encoded durable history, `squad_contests_list` and legacy result reads return `HISTORY_PAGED` with `truncated=true` and a `next_call` to `squad_contests_list(history_seq=0)`. Follow `next_call` to read bounded `events` pages (at most 64 events and 4 MiB encoded source bytes); `done=true` ends the history. Pages may themselves use the ordinary snapshot/chunk mechanism. Every page is scrubbed before its chunk representations are built. `history_seq` is an optional nonnegative integer and defaults to ordinary summaries when omitted. A single stored event exceeding the construction budget returns `UNAVAILABLE` with operator filesystem-export guidance. Reading never starts generation. These are pages of immutable committed events; new events may appear during traversal.
 
-Snapshots are streamed to temporary files, with a 16 MiB individual and total retained byte budget and a 64-snapshot count limit. Oldest snapshots are evicted to make room; an answer exceeding the individual budget is refused with recovery guidance. HTTP frame buffers retain at most 128 KiB before returning a bounded error or suppressing an oversized notification.
+Snapshots are streamed to temporary files, with a 16 MiB individual and total retained byte budget and a 64-snapshot count limit. Unexpired snapshots are reserved and new delivery is refused when full; an answer exceeding the individual budget is refused with recovery guidance. HTTP frame buffers retain at most 128 KiB before returning a bounded error or suppressing an oversized notification.
 
 `report_path` and chaining suggestions use paths relative to the server working folder. Resolve them against that folder, and pass them back unchanged for chaining. Outbound strings and object names mask common provider-key shapes, bearer tokens and JWTs even without a valid provider configuration. Home-directory prefixes are abbreviated to `~/`; this does not make arbitrary prose a guaranteed secret detector.
 

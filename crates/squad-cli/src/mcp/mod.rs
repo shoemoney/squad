@@ -403,7 +403,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read at most 4096 UTF-8 bytes of a retained RESPONSE_TRUNCATED snapshot. Concatenate data in offset order and parse as the original JSON CallToolResult. Use next_offset until done. Snapshots expire after five minutes, capacity eviction or restart; save chunks now. Never starts generation or paid work.",
+        description = "Read at most 4096 UTF-8 bytes of a retained RESPONSE_TRUNCATED snapshot. Concatenate data in offset order and parse as the original JSON CallToolResult. Use next_offset until done. Issued snapshots last at least five minutes unless the server restarts; capacity refuses new snapshots instead of evicting old ones. Save chunks now. Never starts generation or paid work.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_result_read(
@@ -655,7 +655,7 @@ async fn shutdown_signal() {
 fn direct_recovery_notice(answer: &mut Value) {
     answer["result_recovery"] = json!({
         "durable_mcp":false,"task_retention_seconds":300,"report_path":answer["report_path"],
-        "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry, eviction or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
+        "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
     });
 }
 

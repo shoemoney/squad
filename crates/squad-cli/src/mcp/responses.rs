@@ -2,7 +2,7 @@
 use rmcp::model::CallToolResult;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::File,
     io::{Read, Seek, SeekFrom, Write},
     sync::Mutex,
@@ -11,7 +11,8 @@ use std::{
 
 pub(super) const MAX_RESPONSE_BYTES: usize = 120 * 1024;
 const CHUNK_BYTES: usize = 4096;
-const RETENTION: Duration = Duration::from_secs(300);
+// One second of grace keeps the advertised 300-second minimum conservative.
+const RETENTION: Duration = Duration::from_secs(301);
 const MAX_SNAPSHOTS: usize = 64;
 const MAX_SNAPSHOT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 16 * 1024 * 1024;
@@ -24,6 +25,7 @@ struct Snapshot {
 #[derive(Default)]
 pub(super) struct Responses {
     entries: Mutex<BTreeMap<String, Snapshot>>,
+    expired: Mutex<BTreeSet<String>>,
 }
 fn error(code: &str, message: &str) -> CallToolResult {
     CallToolResult::structured_error(
@@ -51,8 +53,17 @@ impl Write for LimitedWriter<'_> {
     }
 }
 impl Responses {
-    fn sweep(entries: &mut BTreeMap<String, Snapshot>) {
-        entries.retain(|_, entry| entry.created.elapsed() < RETENTION);
+    fn sweep(&self, entries: &mut BTreeMap<String, Snapshot>) {
+        entries.retain(|id, entry| {
+            if entry.created.elapsed() < RETENTION {
+                return true;
+            }
+            self.expired
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(id.clone());
+            false
+        });
     }
     #[cfg(test)]
     pub fn bound(&self, result: CallToolResult) -> CallToolResult {
@@ -89,17 +100,27 @@ impl Responses {
             .entries
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        Self::sweep(&mut entries);
-        while entries.len() >= MAX_SNAPSHOTS
+        self.sweep(&mut entries);
+        if entries.len()
+            + self
+                .expired
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .len()
+            >= 8192
+        {
+            return error(
+                "UNAVAILABLE",
+                "Snapshot history capacity reached. Recover the saved server report or durable run; do not repeat generation to retrieve it. Save retained results before asking the operator to restart.",
+            );
+        }
+        if entries.len() >= MAX_SNAPSHOTS
             || entries.values().map(|v| v.bytes).sum::<u64>() + total > MAX_TOTAL_BYTES
         {
-            let oldest = entries
-                .iter()
-                .min_by_key(|(_, v)| v.created)
-                .map(|(k, _)| k.clone());
-            if let Some(oldest) = oldest {
-                entries.remove(&oldest);
-            }
+            return error(
+                "UNAVAILABLE",
+                "Snapshot delivery capacity is full. Existing continuations keep their retention period; recover this answer from the saved server report or durable run without repeating generation.",
+            );
         }
         entries.insert(
             format!("{owner}:{id}"),
@@ -112,7 +133,7 @@ impl Responses {
         let value = json!({"code":"RESPONSE_TRUNCATED","message":"Answer uses chunk delivery to reserve envelope space under the 128 KiB wire limit; fetch the complete original tool result with next_call.",
             "truncated":true,"result_id":id,"total_bytes":total,"expires_in_seconds":300,
             "next_call":next_call(&id, 0),"encoding":"utf-8-json",
-            "recovery":"Save every chunk now. Snapshots expire after five minutes, on capacity eviction, or server restart. Reading chunks never starts paid work."});
+            "recovery":"Save every chunk now. Issued snapshots remain available for at least five minutes unless the server restarts. New snapshots are refused when capacity is full. Reading chunks never starts paid work."});
         if result.is_error == Some(true) {
             CallToolResult::structured_error(value)
         } else {
@@ -128,12 +149,17 @@ impl Responses {
             .entries
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        Self::sweep(&mut entries);
+        self.sweep(&mut entries);
         let Some(entry) = entries.get_mut(&format!("{owner}:{id}")) else {
-            return error(
-                "RESULT_EXPIRED",
-                "Unknown or expired result snapshot. For legacy runs, fetch squad_contest_result again with the saved run_id. Direct results require a previously saved answer or server report file; repeating a review starts new work.",
-            );
+            let known = self
+                .expired
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .contains(&format!("{owner}:{id}"));
+            return CallToolResult::structured_error(json!({"code":"RESULT_EXPIRED",
+                "reason":if known {"RESULT_EXPIRED"} else {"RESULT_NOT_FOUND"},
+                "message":if known {"Result snapshot expired."} else {"Unknown result snapshot in this session."},
+                "fix":"Use a result_id returned in this session. Recover an expired result from your saved answer, durable run or operator report. Reading never starts generation."}));
         };
         if offset > entry.bytes {
             return error("INVALID_COMMAND", "offset exceeds total_bytes.");
@@ -203,6 +229,28 @@ mod tests {
         assert_eq!(Responses::default().read(id, 0).is_error, Some(true));
     }
     #[test]
+    fn snapshot_capacity_preserves_existing_continuations() {
+        let cache = Responses::default();
+        let first = cache
+            .bound(CallToolResult::structured(
+                json!({"text":"x".repeat(2*1024*1024)}),
+            ))
+            .structured_content
+            .unwrap();
+        for _ in 0..5 {
+            cache.bound(CallToolResult::structured(
+                json!({"text":"x".repeat(2*1024*1024)}),
+            ));
+        }
+        assert!(
+            cache
+                .read(first["result_id"].as_str().unwrap(), 0)
+                .structured_content
+                .unwrap()["data"]
+                .is_string()
+        );
+    }
+    #[test]
     fn total_snapshot_storage_is_bounded_by_bytes() {
         let cache = Responses::default();
         for _ in 0..5 {
@@ -218,6 +266,32 @@ mod tests {
             .map(|v| v.bytes)
             .sum();
         assert!(total <= 16 * 1024 * 1024, "snapshot bytes: {total}");
+    }
+    #[test]
+    fn expired_snapshot_and_unknown_snapshot_have_distinct_reasons() {
+        let cache = Responses::default();
+        let value = cache
+            .bound(CallToolResult::structured(
+                json!({"text":"x".repeat(MAX_RESPONSE_BYTES)}),
+            ))
+            .structured_content
+            .unwrap();
+        let id = value["result_id"].as_str().unwrap();
+        cache
+            .entries
+            .lock()
+            .unwrap()
+            .get_mut(&format!(":{id}"))
+            .unwrap()
+            .created = Instant::now() - RETENTION;
+        assert_eq!(
+            cache.read(id, 0).structured_content.unwrap()["reason"],
+            "RESULT_EXPIRED"
+        );
+        assert_eq!(
+            cache.read("invented", 0).structured_content.unwrap()["reason"],
+            "RESULT_NOT_FOUND"
+        );
     }
     #[test]
     fn snapshots_expire_without_running_work() {

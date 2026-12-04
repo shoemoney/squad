@@ -4,7 +4,11 @@ use rmcp::{
     model::{DetailedTask, Task},
     task_manager::{TaskContext, TaskFuture, TaskManager, TaskOptions},
 };
-use std::{collections::HashMap, sync::Mutex, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Mutex,
+    time::Duration,
+};
 
 fn rejection(message: &'static str, fix: &'static str) -> ErrorData {
     ErrorData::invalid_params(
@@ -25,6 +29,8 @@ const RETENTION: Duration = Duration::from_secs(300);
 
 pub(super) struct Tasks {
     entries: Mutex<HashMap<String, TaskManager>>,
+    finished: Mutex<HashMap<String, std::time::Instant>>,
+    expired: Mutex<HashSet<String>>,
     limit: usize,
     retention: Duration,
     runtime: Duration,
@@ -33,6 +39,8 @@ impl Default for Tasks {
     fn default() -> Self {
         Self {
             entries: Mutex::default(),
+            finished: Mutex::default(),
+            expired: Mutex::default(),
             limit: MAX_TASKS,
             retention: RETENTION,
             runtime: Duration::from_secs(1800),
@@ -41,21 +49,33 @@ impl Default for Tasks {
 }
 impl Tasks {
     fn sweep(&self, entries: &mut HashMap<String, TaskManager>) {
-        let now = chrono::Utc::now();
         entries.retain(|id, manager| {
             let keep = manager.get_task(id).is_ok_and(|task| {
-                !task.status().is_terminal()
-                    || chrono::DateTime::parse_from_rfc3339(&task.task.last_updated_at).is_ok_and(
-                        |updated| {
-                            (now - updated.with_timezone(&chrono::Utc))
-                                .to_std()
-                                .unwrap_or_default()
-                                < self.retention
-                        },
-                    )
+                if !task.status().is_terminal() {
+                    return true;
+                }
+                let mut finished = self
+                    .finished
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                // First observed completion is no earlier than completion. Use
+                // monotonic time, never a mutable wall-clock timestamp.
+                finished
+                    .entry(id.clone())
+                    .or_insert_with(std::time::Instant::now)
+                    .elapsed()
+                    < self.retention
             });
             if !keep {
                 manager.shutdown();
+                self.finished
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .remove(id);
+                self.expired
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .insert(id.clone());
             }
             keep
         });
@@ -69,6 +89,19 @@ impl Tasks {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
+        if entries.len()
+            + self
+                .expired
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .len()
+            >= 4096
+        {
+            return Err(rejection(
+                "Session task history limit reached",
+                "Save retained answers. Start a new legacy protocol session, or ask the operator to restart after active work finishes.",
+            ));
+        }
         if entries
             .values()
             .map(TaskManager::running_task_count)
@@ -80,26 +113,11 @@ impl Tasks {
                 "Wait for an active task to finish, or cancel one using its returned task identifier through tasks/cancel. Then submit the new request.",
             ));
         }
-        while entries.len() >= self.limit {
-            let oldest = entries
-                .iter()
-                .filter_map(|(id, manager)| {
-                    let task = manager.get_task(id).ok()?;
-                    task.status()
-                        .is_terminal()
-                        .then(|| (id.clone(), task.task.last_updated_at))
-                })
-                .min_by(|a, b| a.1.cmp(&b.1))
-                .map(|(id, _)| id);
-            let Some(id) = oldest else {
-                return Err(rejection(
-                    "Session task limit reached",
-                    "Wait for an active task to finish, or cancel a task through tasks/cancel using its returned identifier. Completed tasks are evicted before new work starts.",
-                ));
-            };
-            if let Some(manager) = entries.remove(&id) {
-                manager.shutdown();
-            }
+        if entries.len() >= self.limit {
+            return Err(rejection(
+                "Session task limit reached",
+                "Save retained results and wait for their retention period to expire. Completed results are never evicted early to admit new work.",
+            ));
         }
         let manager = TaskManager::new();
         let deadline = tokio::time::Instant::now() + self.runtime;
@@ -147,10 +165,13 @@ impl Tasks {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.sweep(&mut entries);
-        entries
-            .get(id)
-            .cloned()
-            .ok_or_else(|| rejection("Unknown or expired task", "Use a task identifier returned in this session. Full direct results cannot be recovered through MCP after expiry or restart. Use your saved answer or ask the server operator for the report under squad-mcp-reports. A legacy tournament projection can be read by run ID. Repeating a review starts new potentially paid work and needs fresh authorization."))
+        entries.get(id).cloned().ok_or_else(|| {
+            let expired=self.expired.lock().unwrap_or_else(std::sync::PoisonError::into_inner).contains(id);
+            let mut error=rejection(if expired {"Task result expired"} else {"Unknown task"},
+                "Use an identifier returned in this session. For expired results, use your saved answer or operator report; repeating a review starts new potentially paid work and requires fresh authorization.");
+            if let Some(data)=error.data.as_mut() {data["code"]=serde_json::json!(if expired {"TASK_EXPIRED"} else {"TASK_NOT_FOUND"});}
+            error
+        })
     }
     pub fn get_task(&self, id: &str) -> Result<DetailedTask, ErrorData> {
         self.manager(id)?.get_task(id)
@@ -230,10 +251,12 @@ mod tests {
         assert!(b.cancel_task(&first).is_err());
         assert!(b.update_task(&first, []).is_err());
         let second = completed(&a).await;
-        let third = completed(&a).await;
-        assert!(a.get_task(&first).is_err());
+        assert!(
+            a.spawn(|_| panic!("must preserve completed results"))
+                .is_err()
+        );
+        assert!(a.get_task(&first).is_ok());
         assert!(a.get_task(&second).is_ok());
-        assert!(a.get_task(&third).is_ok());
         assert_eq!(a.entries.lock().unwrap().len(), 2);
         let expired = Tasks {
             retention: Duration::ZERO,
@@ -298,6 +321,27 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(20)).await;
         assert!(!started.load(std::sync::atomic::Ordering::SeqCst));
     }
+    #[tokio::test]
+    async fn finished_results_are_not_evicted_and_expiry_is_distinct() {
+        let tasks = Tasks::default();
+        let first = completed(&tasks).await;
+        for _ in 1..MAX_TASKS {
+            completed(&tasks).await;
+        }
+        assert!(
+            tasks
+                .spawn(|_| panic!("capacity must refuse before work"))
+                .is_err()
+        );
+        assert!(tasks.get_task(&first).is_ok());
+        let mut expired = Tasks::default();
+        let id = completed(&expired).await;
+        expired.retention = Duration::ZERO;
+        let old = expired.get_task(&id).unwrap_err();
+        let unknown = expired.get_task("invented").unwrap_err();
+        assert_ne!(old.message, unknown.message);
+    }
+
     #[tokio::test]
     async fn running_task_limit_refuses_before_starting_more_work() {
         let tasks = Tasks::default();
