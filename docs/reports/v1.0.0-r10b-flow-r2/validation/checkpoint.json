@@ -8,8 +8,6 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
-    "guided PTYs nine additional repetitions",
-    "isolated installer check",
     "remote target cleanup",
     "final report and wiki"
   ],
@@ -118,9 +116,16 @@
   },
   "guided_pty": {
     "first_pass": "18/18 in full CLI gate; 17 journeys and one split-draw check",
-    "remaining_repetitions": 1,
-    "status": "completed rounds pass; continuing serially",
-    "completed_runs_per_journey": 9
+    "remaining_repetitions": 0,
+    "status": "passed",
+    "completed_runs_per_journey": 10,
+    "journeys": 17,
+    "runs_per_journey": 10,
+    "journey_passes": 170,
+    "split_draw_passes": 10,
+    "total_passes": 180,
+    "stress_seconds": 1738.247,
+    "stress_exit_code": 0
   },
   "cli": {
     "selected": 782,
@@ -140,6 +145,11 @@
       "ux_r5_install::latest_installer_and_readme_explain_published_version_independently_of_candidate"
     ],
     "host_evidence": "glibc 2.43 with /lib/ld-musl-x86_64.so.1 co-installed; unchanged install.sh classifies the host as musl; installer-unit successful-install fixtures fail too",
-    "scope": "installer and setup tests/scripts byte-identical to c1d41a628; no assertion modified"
+    "scope": "installer and setup tests/scripts byte-identical to c1d41a628; no assertion modified",
+    "isolated_installer": {
+      "status": "failed",
+      "seconds": 0.036,
+      "same_host_musl_refusal": true
+    }
   }
 }
