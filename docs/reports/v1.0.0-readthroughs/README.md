@@ -107,3 +107,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-words-6.md | terminal money words: checkpoint to approval-key fix | 9ceb72473..766c61277 |
 | fix-check-words-7.md | terminal money words: repairs after the sixth read | 766c61277..f301f2e91 |
 | fix-check-f6-5.md | deleting the only session: kill tests, landing, keys | d554061f5..c6f5482b9 (own commits) |
+| fix-check-words-8.md | terminal money words: frozen candidate | f301f2e91..3abe094ad |
