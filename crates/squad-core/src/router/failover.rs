@@ -97,6 +97,13 @@ pub(crate) fn try_next(
         }
     }
     tried.push(binding.model.to_string());
+    // Finalization is an optional addition pass over a saved valid document.
+    // One diagnostic repair per model, then one alternate model, is enough for
+    // automatic recovery. Further attempts require an explicit retained retry.
+    if !quota && work.kind == WorkKind::BassAckwardsPrdFinalize && tried.len() >= 2 {
+        return Ok(false);
+    }
+
     let mut ranks = std::collections::BTreeMap::new();
     let mut rankings =
         tx.prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")?;
@@ -160,7 +167,7 @@ pub(crate) fn try_next(
         });
         // Automatic Patch recovery stays in the admitted pricing class. An
         // explicit model change starts a newly checked request on that roster.
-        if patch {
+        if patch || work.kind == WorkKind::BassAckwardsPrdFinalize {
             let original_pricing: Option<String> = tx
                 .query_row(
                     "SELECT pricing_json FROM catalog WHERE slug=?",

@@ -270,7 +270,9 @@ impl Respond for Answers {
             event(
                 json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":content},"finish_reason":if truncated {"length"} else {"stop"}}]})
             ),
-            event(json!({"choices":[],"usage":usage()}))
+            event(
+                json!({"choices":[],"usage":if scenario.contains("BOUNDED_FINALIZATION_FREE") { json!({"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.0}) } else { usage() }})
+            )
         ))
     }
 }
@@ -2267,4 +2269,146 @@ fn retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards()
         .is_err(),
         "every supplied addition still needs an explicit decision"
     );
+}
+
+#[derive(Clone)]
+struct BoundedFinalizationAnswers(std::sync::Arc<std::sync::atomic::AtomicBool>);
+impl Respond for BoundedFinalizationAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let data = extract_data(body["messages"][1]["content"].as_str().unwrap());
+        if data.get("additions").is_some() && self.0.load(std::sync::atomic::Ordering::SeqCst) {
+            return raw_sse(format!(
+                "{}{}data: [DONE]\r\n\r\n",
+                event(
+                    json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":"{\"decisions\":[],\"edits\":[]}"},"finish_reason":"stop"}]})
+                ),
+                event(
+                    json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.0}})
+                )
+            ));
+        }
+        Answers.respond(request)
+    }
+}
+
+#[tokio::test]
+async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_checkpoint() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let fail = Arc::new(AtomicBool::new(true));
+    let f = Fixture::with_answers(BoundedFinalizationAnswers(fail.clone())).await;
+    let h = Harness::new(&f);
+    h.store.call(|db| {
+        db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug!='fixture/member0'", [])?;
+        for i in 0..6 {
+            db.execute("INSERT INTO models(nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at) SELECT ?,'member',?,slug,slug,context_length,pricing_json,fetched_at FROM catalog WHERE slug=?", rusqlite::params![format!("member{i}"), i, format!("fixture/member{i}")])?;
+        }
+        Ok(())
+    }).unwrap();
+    h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page");
+    h.pump().await;
+    let old = h.state();
+    assert_eq!(old.state, BassAckwardsPrdStatus::Failed);
+    let attempts: Vec<String> = h.store.call(move |db| {
+        let mut q = db.prepare("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.contest_id=? AND w.kind='bass_ackwards_prd.finalize' ORDER BY a.started_at")?;
+        Ok(q.query_map([old.contest_id.to_string()], |r| r.get(0))?.collect::<rusqlite::Result<Vec<String>>>()?)
+    }).unwrap();
+    assert_eq!(
+        attempts.len(),
+        4,
+        "one repair for each of two physical models, not the whole roster"
+    );
+    assert!(
+        !attempts.iter().any(|model| model == "fixture/member0"),
+        "automatic free recovery cannot select the paid member"
+    );
+    assert_eq!(
+        attempts
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+    let (question, document, additions): (EventId, Value, Value) = h.store.call(move |db| {
+        let raw: String = db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1", [old.contest_id.to_string()], |r| r.get(0))?;
+        Ok((raw.parse().unwrap(), squad_store::bass_ackwards_prd::get(db, old.contest_id, "document")?, squad_store::bass_ackwards_prd::get(db, old.contest_id, "additions")?))
+    }).unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+        leader: None,
+        summary: false,
+        prd_staged: false,
+        prd_free_roster: false,
+    };
+    fail.store(false, Ordering::SeqCst);
+    let before = f.fake.captured_bodies().await.len();
+    let quote = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(quote, RequestResult::Rejected { .. }),
+        "{quote:?}"
+    );
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        before,
+        "quoting a retained stage is read only"
+    );
+    let start = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(start, RequestResult::Rejected { .. }),
+        "{start:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    assert_ne!(current.contest_id, old.contest_id);
+    let (kinds, retained_document, retained_additions): (Vec<String>, Value, Value) = h
+        .store
+        .call(move |db| {
+            let mut q = db.prepare("SELECT kind FROM work WHERE contest_id=?")?;
+            Ok((
+                q.query_map([current.contest_id.to_string()], |r| r.get(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()?,
+                squad_store::bass_ackwards_prd::get(db, current.contest_id, "version:2")?,
+                squad_store::bass_ackwards_prd::get(db, current.contest_id, "additions")?,
+            ))
+        })
+        .unwrap();
+    assert_eq!(
+        kinds,
+        vec!["bass_ackwards_prd.finalize"],
+        "no earlier stage can run again"
+    );
+    assert_eq!(retained_document, document);
+    assert_eq!(retained_additions, additions);
+    assert_eq!(f.fake.captured_bodies().await.len(), before + 1);
+    f.assert_ledger();
 }

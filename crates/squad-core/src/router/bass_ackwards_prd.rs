@@ -428,12 +428,18 @@ pub fn prepare(
             .collect(),
     };
     let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
-    let retained = retained_merge_for_source(
+    let retained_finalization = retained_finalization_for_source(
         tx,
         source.as_ref(),
         &setup.end_result,
         setup.today.as_deref(),
     )?;
+    let retained = retained_finalization.or(retained_merge_for_source(
+        tx,
+        source.as_ref(),
+        &setup.end_result,
+        setup.today.as_deref(),
+    )?);
     let binding_is_free = |binding: &ExecutorBinding| -> bool {
         let row: rusqlite::Result<(String, String)> = tx.query_row(
             "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
@@ -464,6 +470,11 @@ pub fn prepare(
         // Retention reuses the exact authorized bytes, independent of a new judge's context.
         setup.end_result = prior.end_result;
         setup.today = prior.today;
+        if retained_finalization.is_some() {
+            setup.prd_words = prior.prd_words;
+            setup.plan_words = prior.plan_words;
+            setup.room_words = prior.room_words;
+        }
         for token in prior.redaction_tokens {
             if !setup.redaction_tokens.contains(&token) {
                 setup.redaction_tokens.push(token);
@@ -499,15 +510,41 @@ pub fn prepare(
                 setup.models.insert("judge".into(), judge);
             }
         }
-        assemble_only = !retained_merge_needs_provider(tx, previous, &setup)?
-            || (free_only
-                && !setup.models.values().any(|binding| {
-                    !failed.contains(binding.model.as_str()) && eligible_binding(binding)
-                }));
+        if retained_finalization.is_some()
+            && setup.models.get("judge").is_none_or(|judge| {
+                failed.contains(judge.model.as_str()) || !eligible_binding(judge)
+            })
+        {
+            return Err(StoreError::Domain(
+                ErrorCode::MODEL_UNAVAILABLE,
+                "No untried judge in the selected price class can finish this saved PRD. Choose another free judge, explicitly review a paid quote, or keep the partial PRD and leave.",
+            ));
+        }
+        assemble_only = retained_finalization.is_none()
+            && (!retained_merge_needs_provider(tx, previous, &setup)?
+                || (free_only
+                    && !setup.models.values().any(|binding| {
+                        !failed.contains(binding.model.as_str()) && eligible_binding(binding)
+                    })));
     }
     let mut admission_steps = steps(&setup, &pack)?;
     if let Some(previous) = retained {
-        if assemble_only {
+        if retained_finalization.is_some() {
+            admission_steps.retain(|step| {
+                matches!(
+                    step.kind,
+                    WorkKind::BassAckwardsPrdFinalize | WorkKind::BassAckwardsPrdApply
+                )
+            });
+            let mut state = store::state(tx, previous)?;
+            state.state = BassAckwardsPrdStatus::Finalizing;
+            let actual = projection(tx, &state, &setup, &Target::Judge)?;
+            for step in &mut admission_steps {
+                if step.kind == WorkKind::BassAckwardsPrdFinalize {
+                    step.data = serde_json::to_vec(&actual)?.len() as u64;
+                }
+            }
+        } else if assemble_only {
             admission_steps.clear();
         } else {
             admission_steps.retain(|step| {
@@ -578,7 +615,7 @@ pub fn prepare(
                 }
             }
         }
-        if !fits(&pricing) {
+        if !fits(&pricing) && retained_finalization.is_none() {
             // Saved trees remain usable even when no paid remainder fits.
             // This path performs local assembly/check/save, with no provider calls.
             assemble_only = true;
@@ -683,7 +720,11 @@ pub fn prepare(
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
     if let Some(previous) = retained {
-        copy_retained_merge(tx, previous, contest, &setup)?;
+        if retained_finalization.is_some() {
+            copy_retained_finalization(tx, previous, contest, &setup)?;
+        } else {
+            copy_retained_merge(tx, previous, contest, &setup)?;
+        }
         if assemble_only {
             store::put(tx, contest, "merge_assemble_only", &true)?;
         }
@@ -1145,9 +1186,18 @@ fn allocate(
         };
         w.history_through = squad_store::history::project(tx, &projection)?.ok_or_else(invalid)?;
         squad_store::work::insert(tx, &w, &binding, None)?;
-        if w.kind == WorkKind::BassAckwardsPrdMerge
-            && let Some(failed) = store::optional::<Value>(tx, s.contest_id, "merge_failed_models")?
-        {
+        if matches!(
+            w.kind,
+            WorkKind::BassAckwardsPrdMerge | WorkKind::BassAckwardsPrdFinalize
+        ) && let Some(failed) = store::optional::<Value>(
+            tx,
+            s.contest_id,
+            if w.kind == WorkKind::BassAckwardsPrdFinalize {
+                "finalization_failed_models"
+            } else {
+                "merge_failed_models"
+            },
+        )? {
             tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json(?)) WHERE work_id=?",params![failed.to_string(),w.work_id.to_string()])?;
         }
         squad_store::contest_steps::attach_work(tx, step, &w)?;
@@ -1236,7 +1286,9 @@ pub fn drive_move(
         let notes: Option<Vec<Value>> = store::optional(tx, s.contest_id, "notes")?;
         let resuming_merge =
             store::optional::<bool>(tx, s.contest_id, "resume_merge")?.unwrap_or(false);
-        if !resuming_merge {
+        let resuming_finalization =
+            store::optional::<bool>(tx, s.contest_id, "resume_finalization")?.unwrap_or(false);
+        if !resuming_merge && !resuming_finalization {
             for n in &setup.participants {
                 let busy:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;
                 if busy {
@@ -1244,7 +1296,9 @@ pub fn drive_move(
                 }
             }
         }
-        let next = if resuming_merge {
+        let next = if resuming_finalization {
+            Finalizing
+        } else if resuming_merge {
             Merging
         } else if let Some(notes) = notes {
             if notes.is_empty() { Checking } else { Applying }
@@ -1399,6 +1453,13 @@ pub fn drive_move(
         if s.state == Merging {
             assemble_retained_merge(tx, g, id, &mut s)?;
         } else if matches!(s.state, Revising | Finalizing | Applying) {
+            if s.state == Finalizing {
+                g.push(tx, super::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+                    code: Text::new("PRD_FINALIZATION_STOPPED").expect("notice code"),
+                    text: Text::new("Finalization stopped after bounded attempts. The last validated PRD is kept; final must-have decisions are missing. Retry only finalization with another free judge, review an explicitly chosen paid quote, or keep the saved partial PRD and stop.").expect("notice"),
+                    work_id: None, debate_id: None, case_id: None, contest_id: Some(s.contest_id),
+                })))?;
+            }
             store::put(tx, s.contest_id, "judge_failed", &true)?;
             store::put(tx, s.contest_id, "unfinished_stage", &s.state)?;
             advance(tx, g, id, &mut s, Checking, None)?;
@@ -1971,6 +2032,23 @@ pub fn retained_merge_for_source(
     end_result: &str,
     today: Option<&str>,
 ) -> Result<Option<ContestId>> {
+    retained_checkpoint_for_source(db, source, end_result, today, false)
+}
+pub fn retained_finalization_for_source(
+    db: &Connection,
+    source: Option<&SavedFollowup>,
+    end_result: &str,
+    today: Option<&str>,
+) -> Result<Option<ContestId>> {
+    retained_checkpoint_for_source(db, source, end_result, today, true)
+}
+fn retained_checkpoint_for_source(
+    db: &Connection,
+    source: Option<&SavedFollowup>,
+    end_result: &str,
+    today: Option<&str>,
+    finalization: bool,
+) -> Result<Option<ContestId>> {
     let floor = squad_store::events::boundaries(db)?
         .replay_floor
         .map_or(0, |floor| floor.get());
@@ -2019,9 +2097,19 @@ pub fn retained_merge_for_source(
         }
         let trees: Option<Vec<Value>> = store::optional(db, id, "trees")?;
         let done: Option<BassAckwardsPrdDone> = store::optional(db, id, "done")?;
+        let has_document = store::optional::<Value>(db, id, "document")?.is_some();
+        let finalization_failed = store::optional::<BassAckwardsPrdStatus>(db, id, "unfinished_stage")? == Some(BassAckwardsPrdStatus::Finalizing)
+            || db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' AND status='failed')", [id.to_string()], |r| r.get::<_, bool>(0))?;
         if trees.is_some_and(|trees| trees.len() >= 2)
             && done.is_some_and(|done| done.items.len() >= 2)
-            && store::optional::<Value>(db, id, "document")?.is_none()
+            && if finalization {
+                has_document
+                    && finalization_failed
+                    && store::optional::<Vec<Value>>(db, id, "additions")?
+                        .is_some_and(|v| !v.is_empty())
+            } else {
+                !has_document
+            }
         {
             return Ok(Some(id));
         }
@@ -2032,13 +2120,24 @@ pub fn retained_merge_failed_models(
     db: &Connection,
     contest: ContestId,
 ) -> Result<std::collections::BTreeSet<String>> {
-    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
+    let finalization = store::optional::<Value>(db, contest, "document")?.is_some();
+    let kind = if finalization {
+        "bass_ackwards_prd.finalize"
+    } else {
+        "bass_ackwards_prd.merge"
+    };
+    let key = if finalization {
+        "finalization_failed_models"
+    } else {
+        "merge_failed_models"
+    };
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND kind=? AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
     let mut failed = query
-        .query_map([contest.to_string()], |row| row.get::<_, String>(0))?
+        .query_map(params![contest.to_string(), kind], |row| {
+            row.get::<_, String>(0)
+        })?
         .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
-    if let Some(prior) =
-        store::optional::<std::collections::BTreeSet<String>>(db, contest, "merge_failed_models")?
-    {
+    if let Some(prior) = store::optional::<std::collections::BTreeSet<String>>(db, contest, key)? {
         failed.extend(prior);
     }
     Ok(failed)
@@ -2104,6 +2203,47 @@ pub fn copy_retained_merge(
         destination,
         "merge_assemble_only",
         &!retained_merge_needs_provider(db, source, setup)?,
+    )
+}
+/// Reuse only the validated checkpoint; no upstream model work is repeated.
+fn copy_retained_finalization(
+    db: &Connection,
+    source: ContestId,
+    destination: ContestId,
+    setup: &BassAckwardsPrdSetup,
+) -> Result<()> {
+    copy_retained_merge(db, source, destination, setup)?;
+    for key in [
+        "document",
+        "version",
+        "key_counter",
+        "comments",
+        "review_log",
+        "decisions:Revising",
+        "must_have_log",
+        "additions",
+        "skipped",
+        "assembled_without_judge_merge",
+    ] {
+        if let Some(value) = store::optional::<Value>(db, source, key)? {
+            store::put(db, destination, key, &value)?;
+        }
+    }
+    let version: u32 = store::get(db, source, "version")?;
+    for index in 1..=version {
+        let key = format!("version:{index}");
+        if let Some(value) = store::optional::<Value>(db, source, &key)? {
+            store::put(db, destination, &key, &value)?;
+        }
+    }
+    store::put(db, destination, "resume_merge", &false)?;
+    store::put(db, destination, "resume_finalization", &true)?;
+    store::put(db, destination, "retained_finalization_source", &source)?;
+    store::put(
+        db,
+        destination,
+        "finalization_failed_models",
+        &retained_merge_failed_models(db, source)?,
     )
 }
 fn assemble_retained_merge(
