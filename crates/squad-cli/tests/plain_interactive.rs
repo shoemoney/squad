@@ -1137,6 +1137,15 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
                     p.send("quit\n");
                 }
                 p.finish(0);
+                if mode == "bass_ackwards_prd" && matches!(answer, "1" | "2" | "3" | "\\back" | "\\quit") {
+                    let sessions = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+                    let db = rusqlite::Connection::open(&sessions[0].store_path).unwrap();
+                    let stored: String = db.query_row(
+                        "SELECT json_extract(payload,'$.text') FROM events WHERE kind='contest.human_answered' ORDER BY seq DESC LIMIT 1",
+                        [], |row| row.get(0),
+                    ).unwrap();
+                    assert_eq!(stored, answer.trim_start_matches('\\'), "The numeric or escaped human note was interpreted as navigation");
+                }
             }
         }
     })
