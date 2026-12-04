@@ -198,8 +198,9 @@ impl HoldRef {
 #[derive(Debug)]
 pub struct RunPermit {
     id: String,
-    contract: Option<DispatchContract>,
+    contract: Option<Box<DispatchContract>>,
     quote: Quote,
+    explicitly_approved: bool,
 }
 impl RunPermit {
     pub fn quote(&self) -> &Quote {
@@ -236,14 +237,35 @@ impl RunPermit {
             i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
         )
         .map_err(|_| Refusal::InvalidDailyState)?;
-        if amount > 0
-            && daily
-                .spent_micros
-                .checked_add(daily.reserved_micros)
-                .and_then(|v| v.checked_add(if saved_day == today { 0 } else { amount }))
-                .is_none_or(|n| n > limit)
-        {
-            return Err(Refusal::DailyLimitReached);
+        match evaluate_policy(AdmissionInput {
+            upper_bound_micros: current.quote().upper_bound_micros(),
+            confirmation_threshold_micros: policy.confirmation_threshold_micros,
+            force_review: policy.force_review,
+            daily: DailyLimitState {
+                spent_micros: daily.spent_micros as u64,
+                reserved_micros: daily.reserved_micros as u64,
+                limit_micros: limit as u64,
+                covered_reservation_micros: if saved_day == today { amount as u64 } else { 0 },
+            },
+            recorded_price_class: if self.quote.price_class() == PriceClass::Free {
+                PriceClassChoice::Free
+            } else {
+                PriceClassChoice::Paid
+            },
+            quote: current.quote(),
+            approval: if self.explicitly_approved {
+                Approval::Accepted {
+                    quote: &self.quote,
+                    unused_micros: amount as u64,
+                }
+            } else {
+                Approval::None
+            },
+            caller_ceiling_micros: None,
+        }) {
+            PolicyDecision::Run(_) => {}
+            PolicyDecision::Refuse(reason) => return Err(reason),
+            PolicyDecision::NeedsApproval { .. } => return Err(Refusal::InvalidQuote),
         }
         if saved_day != today {
             squad_store::accounting::release_daily(&tx, &saved_day, amount)
@@ -382,7 +404,7 @@ fn decide_on_day(
             Some(c),
         ),
     };
-    let existing:Option<(String,i64,i64,String,String,String)>=tx.query_row("SELECT fingerprint,amount_micros,remaining_micros,choice,day,contracts_json FROM admission_jobs WHERE run_id=? AND job_id=?",params![run.id,job],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(storage)?;
+    let existing:Option<(String,i64,i64,String,String,String,bool)>=tx.query_row("SELECT fingerprint,amount_micros,remaining_micros,choice,day,contracts_json,approved FROM admission_jobs WHERE run_id=? AND job_id=?",params![run.id,job],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).optional().map_err(storage)?;
     let mut covered = 0;
     let mut accepted = None;
     let mut unused = 0;
@@ -415,7 +437,7 @@ fn decide_on_day(
             },
         });
         if !changed {
-            accepted = Some(quote.clone());
+            accepted = saved.6.then(|| quote.clone());
         }
     } else if let Some(saved) = existing.as_ref() {
         if saved.0 == quote.fingerprint {
@@ -437,11 +459,10 @@ fn decide_on_day(
         });
     }
     let remaining = run.remaining(&tx)?;
-    let daily =
-        squad_store::accounting::daily(&tx, &day).map_err(|_| Refusal::InvalidDailyState)?;
+    let daily = squad_store::accounting::daily(&tx, day).map_err(|_| Refusal::InvalidDailyState)?;
     let limit = squad_store::accounting::effective_daily_max(
         &tx,
-        &day,
+        day,
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)? as u64;
@@ -467,15 +488,24 @@ fn decide_on_day(
         });
         approval_unused = bound;
     }
+    // A changed contract replaces its entire unused hold atomically. Ordinary
+    // dispatch only transfers B and therefore still clamps its own-hold credit.
+    let daily_reserved = if changed {
+        (daily.reserved_micros as u64)
+            .checked_sub(covered)
+            .ok_or(Refusal::InvalidDailyState)?
+    } else {
+        daily.reserved_micros as u64
+    };
     let decision = evaluate_policy(AdmissionInput {
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
         daily: DailyLimitState {
             spent_micros: daily.spent_micros as u64,
-            reserved_micros: daily.reserved_micros as u64,
+            reserved_micros: daily_reserved,
             limit_micros: limit,
-            covered_reservation_micros: covered,
+            covered_reservation_micros: if changed { 0 } else { covered },
         },
         recorded_price_class: choice,
         quote: &quote,
@@ -505,13 +535,13 @@ fn decide_on_day(
             tx.commit().map_err(storage)?;
             Ok(outcome)
         }
-        PolicyDecision::Run(_) => {
+        PolicyDecision::Run(policy_permit) => {
             if invalid_approval {
                 return Err(Refusal::InvalidQuote);
             }
-            if let Some(token) = approval {
-                if tx.execute("UPDATE admission_approvals SET consumed=1 WHERE approval_id=? AND consumed=0",[token.id]).map_err(storage)?!=1{return Err(Refusal::InvalidQuote);}
-            }
+            if let Some(token) = approval
+                && tx.execute("UPDATE admission_approvals SET consumed=1 WHERE approval_id=? AND consumed=0",[token.id]).map_err(storage)?!=1 {return Err(Refusal::InvalidQuote);}
+
             let id = uuid::Uuid::new_v4().to_string();
             if let Some(c) = dispatch.as_ref() {
                 let saved = existing.as_ref().ok_or(Refusal::InvalidQuote)?;
@@ -520,7 +550,7 @@ fn decide_on_day(
                     // portion. Every other old scope needs a new contract now.
                     squad_store::accounting::release_daily(&tx, &saved.4, saved.2)
                         .map_err(|_| Refusal::InvalidDailyState)?;
-                    reserve(&tx, &day, bound)?;
+                    reserve(&tx, day, bound)?;
                     let delta = bound as i64 - saved.2;
                     tx.execute(
                         "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
@@ -535,13 +565,13 @@ fn decide_on_day(
                         .checked_sub(saved.2)
                         .and_then(|n| n.checked_add(bound as i64))
                         .ok_or(Refusal::AmountOverflow)?;
-                    tx.execute("UPDATE admission_jobs SET fingerprint=?,amount_micros=?,remaining_micros=?,contracts_json=?,day=?,choice=? WHERE run_id=? AND job_id=?",params![quote.fingerprint,amount,bound as i64,members,day,if bound==0{"free"}else{"paid"},run.id,job]).map_err(storage)?;
+                    tx.execute("UPDATE admission_jobs SET fingerprint=?,amount_micros=?,remaining_micros=?,contracts_json=?,day=?,choice=?,approved=1 WHERE run_id=? AND job_id=?",params![quote.fingerprint,amount,bound as i64,members,day,if bound==0{"free"}else{"paid"},run.id,job]).map_err(storage)?;
                 } else if bound > saved.2 as u64 {
                     return Err(Refusal::AcceptedQuoteExhausted);
                 } else if saved.4 != day {
                     squad_store::accounting::release_daily(&tx, &saved.4, bound as i64)
                         .map_err(|_| Refusal::InvalidDailyState)?;
-                    reserve(&tx, &day, bound)?;
+                    reserve(&tx, day, bound)?;
                 }
                 tx.execute("UPDATE admission_jobs SET remaining_micros=remaining_micros-? WHERE run_id=? AND job_id=?",params![bound as i64,run.id,job]).map_err(storage)?;
                 tx.execute("INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,consumed) VALUES (?,?,?,?,?,?,?,0)",params![id,run.id,job,c.scope(),quote.fingerprint,bound as i64,day]).map_err(storage)?;
@@ -560,19 +590,20 @@ fn decide_on_day(
                     )
                     .map_err(storage)?;
                 }
-                reserve(&tx, &day, bound)?;
+                reserve(&tx, day, bound)?;
                 tx.execute(
                     "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
                     params![bound as i64, run.id],
                 )
                 .map_err(storage)?;
-                tx.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,amount_micros,remaining_micros,choice,day,contracts_json) VALUES (?,?,?,?,?,?,?,?)",params![run.id,job,quote.fingerprint,bound as i64,bound as i64,if quote.price_class==PriceClass::Free{"free"}else{"paid"},day,serde_json::to_string(&contracts).map_err(|_|Refusal::InvalidQuote)?]).map_err(storage)?;
+                tx.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,amount_micros,remaining_micros,choice,day,contracts_json,approved) VALUES (?,?,?,?,?,?,?,?,?)",params![run.id,job,quote.fingerprint,bound as i64,bound as i64,if quote.price_class==PriceClass::Free{"free"}else{"paid"},day,serde_json::to_string(&contracts).map_err(|_|Refusal::InvalidQuote)?,policy_permit.explicitly_approved]).map_err(storage)?;
             }
             tx.commit().map_err(storage)?;
             Ok(AdmissionDecision::Run(RunPermit {
                 id,
-                contract: dispatch,
+                contract: dispatch.map(Box::new),
                 quote,
+                explicitly_approved: policy_permit.explicitly_approved,
             }))
         }
     }

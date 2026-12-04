@@ -194,8 +194,12 @@ fn accepted_review_is_exact_durable_and_consumed_only_once() {
     let request = AdmissionRequest::Job(job(&db, "job", &["two"]));
     assert!(matches!(
         decide_admission(&mut db, &mut run, request, &p, Some(token)),
-        AdmissionDecision::Refuse(Refusal::InvalidQuote)
+        AdmissionDecision::NeedsApproval {
+            reason: ApprovalReason::ChangedQuote,
+            ..
+        }
     ));
+    assert_eq!(count(&db, "admission_jobs"), 0);
     // A rejected different contract does not consume the original acceptance.
     let request = AdmissionRequest::Job(job(&db, "job", &["one"]));
     assert!(matches!(
@@ -204,6 +208,40 @@ fn accepted_review_is_exact_durable_and_consumed_only_once() {
     ));
     assert!(lookup_approval(&db, &approval_id).is_err());
     assert_eq!(count(&db, "admission_jobs"), 1);
+}
+
+#[test]
+fn automatic_funding_is_not_an_explicit_approval_after_the_threshold_is_lowered() {
+    let mut db = database(true);
+    // This optional legacy table is created by ResolutionPersistence, not a
+    // numbered migration; seed its actual durable choice shape here.
+    db.execute_batch(
+        "CREATE TABLE startup_resolution(id INTEGER PRIMARY KEY,snapshot_json TEXT NOT NULL)",
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO startup_resolution VALUES(1,?)",
+        [json!({"roomProbeChoices":{"member":{"vendor/model":true}}}).to_string()],
+    )
+    .unwrap();
+    let mut run = RunBudget::open(&mut db, "auto", None).unwrap();
+    let p = policy(1000);
+    let request = AdmissionRequest::Job(job(&db, "job", &["one"]));
+    assert!(matches!(
+        decide_admission(&mut db, &mut run, request, &p, None),
+        AdmissionDecision::Run(_)
+    ));
+    let mut lower = policy(1000);
+    lower.confirmation_threshold_micros = 0;
+    let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
+    assert!(matches!(
+        decide_admission(&mut db, &mut run, request, &lower, None),
+        AdmissionDecision::NeedsApproval {
+            reason: ApprovalReason::AboveThreshold,
+            ..
+        }
+    ));
+    assert_eq!(count(&db, "admission_starts"), 0);
 }
 
 #[test]
@@ -334,8 +372,9 @@ fn accepting_changed_attempt_replaces_future_membership_and_preserves_consumed_b
     };
     let request = AdmissionRequest::Invocation(changed());
     let retry = changed();
+    let revised_policy = policy(unit * 2);
     let AdmissionDecision::NeedsApproval { review, .. } =
-        decide_admission(&mut db, &mut run, request, &p, None)
+        decide_admission(&mut db, &mut run, request, &revised_policy, None)
     else {
         panic!("same-cost prompt change must ask")
     };
@@ -345,7 +384,7 @@ fn accepting_changed_attempt_replaces_future_membership_and_preserves_consumed_b
             &mut db,
             &mut run,
             AdmissionRequest::Invocation(retry),
-            &p,
+            &revised_policy,
             Some(token)
         ),
         AdmissionDecision::Run(_)
@@ -482,7 +521,16 @@ fn concurrent_funding_connections_share_one_daily_ceiling() {
     let path = tmp.path().join("room.sqlite");
     let mut db = Connection::open(&path).unwrap();
     initialize(&mut db, true);
+    db.execute(
+        "UPDATE catalog SET pricing_json=?",
+        [json!({"prompt":"0","completion":"0","request":"0.000001"}).to_string()],
+    )
+    .unwrap();
     let unit = call(&db, "job", "one").quote().upper_bound_micros();
+    assert_eq!(
+        unit, 1,
+        "the two writers compete for exactly one microdollar"
+    );
     let mut a = RunBudget::open(&mut db, "a", None).unwrap();
     let mut b = RunBudget::open(&mut db, "b", None).unwrap();
     let request_a = AdmissionRequest::Job(job(&db, "a", &["one"]));
@@ -642,7 +690,6 @@ async fn paid_sixteen_token_probe_does_not_cover_a_later_2048_token_probe() {
 }
 
 #[tokio::test]
-#[ignore = "waiting on store owner admission-table retention whitelist commit"]
 async fn actual_session_delete_retires_retained_approval_and_precommitted_provider_start() {
     let server = wiremock::MockServer::start().await;
     let client =
@@ -690,3 +737,4 @@ async fn actual_session_delete_retires_retained_approval_and_precommitted_provid
     ));
     assert!(server.received_requests().await.unwrap().is_empty());
 }
+

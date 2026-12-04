@@ -39,6 +39,7 @@ CREATE TABLE admission_jobs (
     amount_micros INTEGER NOT NULL CHECK (amount_micros >= 0),
     remaining_micros INTEGER NOT NULL CHECK (remaining_micros >= 0 AND remaining_micros <= amount_micros),
     choice TEXT NOT NULL,
+    approved INTEGER NOT NULL CHECK (approved IN (0, 1)),
     day TEXT NOT NULL,
     PRIMARY KEY (run_id, job_id)
 ) STRICT;
