@@ -119,3 +119,166 @@ fn legacy_quota_replay_uses_its_saved_local_receipt() {
     // The old year-2100 fixture was implausible, independently of replay fixes.
     assert!(squad_tui::free_quota::reset(&app(4_102_444_800_000)).is_none());
 }
+
+fn held_app() -> (App, WorkId) {
+    let mut a = app(1); // The provider reset is long past.
+    let mut event = a.session.snapshot.events[0].clone();
+    let work = WorkId::new();
+    event.base.id = EventId::new();
+    event.commit.seq = Cursor::new(2).unwrap();
+    event.commit.accepted_at = "2026-12-01T12:00:00Z".parse().unwrap();
+    event.content = EnvelopePayload::SystemNotice(SystemNotice {
+        code: Text::diagnostic("FREE_QUOTA_AUTOMATIC_LIMIT"),
+        text: Text::diagnostic("Automatic retry limit"),
+        work_id: Some(work),
+        contest_id: Some(ContestId::new()),
+        case_id: None,
+        debate_id: None,
+    });
+    let EnvelopePayload::SystemNotice(n) = &event.content else {
+        panic!()
+    };
+    a.session.snapshot.context.active_contest =
+        Some(ContestState::Selection(ContestSelectionState {
+            contest_id: n.contest_id.unwrap(),
+            kind: ContestKind::Debate,
+            state: ContestSelectionStatus::AwaitingPick,
+            state_version: 1,
+            question_message_id: MessageId::new(),
+            addressed: vec![],
+            answers: vec![],
+            required_picks: 2,
+        }));
+    a.session.snapshot.events.push(event);
+    (a, work)
+}
+#[test]
+fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
+    let (mut a, _) = held_app();
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    key(&mut a, KeyCode::Esc); // Leaving the surface must not turn held work into running work.
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.pending.is_none());
+    assert!(a.quit);
+    let snapshot = a.session.snapshot.clone();
+    let (mut reopened, _) = held_app();
+    reopened.session.restore(snapshot);
+    assert!(squad_tui::free_quota::held(&reopened).is_some());
+    let mut screen = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    screen
+        .draw(|f| squad_tui::ui::render(&mut reopened, f, Duration::ZERO))
+        .unwrap();
+    let text = screen
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("Free work saved and held") && text.contains("[p] Review a PAID quote"));
+    key(&mut reopened, KeyCode::Enter);
+    assert!(reopened.quit);
+    assert!(reopened.pending.is_none());
+}
+#[test]
+fn held_clears_only_for_matching_work_or_paid_contest_approval() {
+    for status in [
+        WorkStatus::Running,
+        WorkStatus::Completed,
+        WorkStatus::Failed,
+        WorkStatus::Cancelled,
+    ] {
+        let (mut a, work) = held_app();
+        let mut e = a.session.snapshot.events[0].clone();
+        e.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::WorkState(w) = &mut e.content else {
+            panic!()
+        };
+        w.work_id = WorkId::new();
+        w.status = status.clone();
+        a.session.snapshot.events.push(e.clone());
+        assert!(squad_tui::free_quota::held(&a).is_some());
+        let EnvelopePayload::WorkState(w) = &mut e.content else {
+            panic!()
+        };
+        w.work_id = work;
+        e.commit.seq = Cursor::new(4).unwrap();
+        a.session.snapshot.events.push(e);
+        assert!(squad_tui::free_quota::held(&a).is_none());
+    }
+    let (mut a, _) = held_app();
+    let mut approval = a.session.snapshot.events.last().unwrap().clone();
+    approval.commit.seq = Cursor::new(3).unwrap();
+    let EnvelopePayload::SystemNotice(n) = &mut approval.content else {
+        panic!()
+    };
+    n.code = Text::diagnostic("FREE_QUOTA_PAID_APPROVED");
+    n.work_id = None;
+    a.session.snapshot.events.push(approval);
+    assert!(squad_tui::free_quota::held(&a).is_none());
+}
+#[test]
+fn held_paid_quote_is_explicit_and_discard_requires_confirmation() {
+    let (mut a, _) = held_app();
+    key(&mut a, KeyCode::Char('p'));
+    assert!(matches!(
+        a.pending,
+        Some(Request::FreeQuotaPaid { quote_id: None, .. })
+    ));
+    let (mut a, _) = held_app();
+    key(&mut a, KeyCode::Char('d'));
+    assert!(a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.pending.is_none());
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    let (mut a, _) = held_app();
+    key(&mut a, KeyCode::Char('d'));
+    key(&mut a, KeyCode::Char('d'));
+    assert!(matches!(a.pending, Some(Request::ContestStop { .. })));
+}
+#[test]
+fn held_screens_mark_recommended_without_colour() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let screen = t
+            .backend()
+            .buffer()
+            .content
+            .chunks(w as usize)
+            .map(|row| {
+                row.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
+        assert!(screen.contains("2026-12-01") && screen.contains("PAID quote"));
+        insta::assert_snapshot!(format!("quota_held_{w}x{h}"), screen);
+    }
+}
+
+#[test]
+fn held_enter_never_approves_an_above_limit_paid_quote() {
+    let (mut a, _) = held_app();
+    a.session.snapshot.daily_spend.limit_usd = 0.;
+    let mut quote = a.session.snapshot.events.last().unwrap().clone();
+    quote.commit.seq = Cursor::new(3).unwrap();
+    let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+        panic!()
+    };
+    n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new()));
+    n.text = Text::diagnostic("PAID quote: up to $100.00; above your current limit.");
+    a.session.snapshot.events.push(quote);
+    key(&mut a, KeyCode::Enter);
+    assert!(a.quit);
+    assert!(a.pending.is_none());
+}

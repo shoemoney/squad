@@ -7,7 +7,53 @@ use ratatui::{
 };
 use squad_protocol::*;
 
+/// Durable held identities, independent of an expired provider reset.
+pub fn held(app: &App) -> Option<DateTime> {
+    held_work(app).values().map(|(since, _)| *since).min()
+}
+
+fn held_work(app: &App) -> std::collections::BTreeMap<WorkId, (DateTime, Option<ContestId>)> {
+    let mut held = std::collections::BTreeMap::new();
+    let mut events = app.session.snapshot.events.iter().collect::<Vec<_>>();
+    events.sort_by_key(|e| e.commit.seq);
+    for event in events {
+        match &event.content {
+            EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" => {
+                if let Some(work) = n.work_id {
+                    held.insert(work, (event.commit.accepted_at, n.contest_id));
+                }
+            }
+            EnvelopePayload::WorkState(w)
+                if matches!(
+                    w.status,
+                    WorkStatus::Running
+                        | WorkStatus::Completed
+                        | WorkStatus::Failed
+                        | WorkStatus::Cancelled
+                ) =>
+            {
+                held.remove(&w.work_id);
+            }
+            EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" => {
+                held.retain(|_, (_, contest)| *contest != n.contest_id);
+            }
+            EnvelopePayload::RoomCleared(_) => held.clear(),
+            _ => {}
+        }
+    }
+    held
+}
+
+/// Compatibility surface predicate used by the existing dispatcher. A held
+/// timestamp identifies a durable surface; it is never presented as a reset.
 pub fn reset(app: &App) -> Option<DateTime> {
+    if let Some(since) = held(app) {
+        return (!app.session.quota_held_back).then_some(since);
+    }
+    provider_reset(app)
+}
+
+fn provider_reset(app: &App) -> Option<DateTime> {
     // Project approval identities once rather than rescanning the event history
     // for every WorkState on every key and rendered frame.
     let paid: std::collections::BTreeSet<_> = app
@@ -59,6 +105,35 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if !key.modifiers.is_empty() {
         return true;
     }
+    if held(app).is_some() {
+        match key.code {
+            bindings::ESCAPE => {
+                app.session.quota_held_back = true;
+                app.session.quota_discard_confirmation = false;
+            }
+            crossterm::event::KeyCode::Char('d') => {
+                if app.session.quota_discard_confirmation {
+                    app.session.quota_discard_confirmation = false;
+                    let contest = held_work(app).values().find_map(|(_, contest)| *contest);
+                    app.queue(contest.map_or_else(crate::actions::stop, |contest_id| {
+                        Request::ContestStop {
+                            request_id: EventId::new(),
+                            contest_id,
+                        }
+                    }));
+                } else {
+                    app.session.quota_discard_confirmation = true;
+                }
+            }
+            _ => {}
+        }
+        if matches!(
+            key.code,
+            bindings::ESCAPE | crossterm::event::KeyCode::Char('d')
+        ) {
+            return true;
+        }
+    }
     match key.code {
         bindings::ENTER | bindings::QUIT_LETTER => app.interrupt(),
         // Esc never exits Squad, abandons a quote, or approves paid work.
@@ -91,6 +166,19 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     let Some(reset) = reset(app) else {
         return false;
     };
+    if let Some(since) = held(app) {
+        let quote = latest_quote(app).map(|(_, text)| text).unwrap_or("");
+        let confirmation = if app.session.quota_discard_confirmation {
+            "Discard held work? Press d again to discard; Esc keeps it saved."
+        } else {
+            ""
+        };
+        Clear.render(frame.area(), frame.buffer_mut());
+        Paragraph::new(format!("Work saved and waiting since {}.\nAutomatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.\n\n> Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work\n[q] Quit and keep saved work · Ctrl+C keeps saved work\n[p] Review a PAID quote (optional; never the default)\n[c] Approve only the exact displayed paid quote within your limits\n[d] Discard held work (confirmation required)\n[Esc] Back; keep saved work\n\n{}\n{}", since.format("%Y-%m-%d %H:%M:%S UTC"), confirmation, quote))
+            .block(app.theme.panel_focused("Free work saved and held"))
+            .wrap(Wrap { trim: false }).render(frame.area(), frame.buffer_mut());
+        return true;
+    }
     let area = frame.area();
     Clear.render(area, frame.buffer_mut());
     let quote = latest_quote(app).map(|(_, text)| text);

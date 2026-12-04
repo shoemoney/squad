@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Automatically held free work stays saved after reset expiry and reopening; quitting preserves it, paid continuation requires a quote, and discard requires confirmation.
+
 ### Compatibility and scripting
 
 - **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.

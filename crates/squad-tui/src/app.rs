@@ -1944,7 +1944,9 @@ impl App {
     pub fn interrupt(&mut self) {
         self.guided_chain_review = None;
         self.retire_prd_stage_admissions();
-        if crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self) {
+        if crate::free_quota::held(self).is_some()
+            || (crate::free_quota::reset(self).is_some() && !crate::free_quota::running(self))
+        {
             // Waiting out an account quota keeps queued native work resumable.
             // A read-only quote is not paid approval or provider execution.
             self.help = None;

@@ -302,6 +302,8 @@ pub struct PickView {
 }
 #[derive(Debug, Default)]
 pub struct Session {
+    pub quota_held_back: bool,
+    pub quota_discard_confirmation: bool,
     pub presentation_epoch: u64,
     pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
@@ -384,6 +386,8 @@ impl Session {
     }
 
     pub fn restore(&mut self, mut snapshot: RoomSnapshot) {
+        self.quota_held_back = false;
+        self.quota_discard_confirmation = false;
         self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
         let anchor = self.transcript.anchor;
         let follow = self.transcript.follow;
@@ -2615,6 +2619,24 @@ impl Session {
                 } else {
                     self.transcript
                         .supersede(s.superseded_message_id, s.replacement_message_id);
+                }
+            }
+            EnvelopePayload::SystemNotice(notice)
+                if notice.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" =>
+            {
+                self.quota_held_back = false;
+                self.quota_discard_confirmation = false;
+                if let Ok(message) = base.id.to_string().parse::<MessageId>() {
+                    self.record(
+                        base,
+                        committed,
+                        "quota.report",
+                        Some(message),
+                        None,
+                        notice.text.to_string(),
+                    );
+                    self.transcript
+                        .complete(message, Actor::System, 1, notice.text.to_string());
                 }
             }
             EnvelopePayload::Error(e) => {
