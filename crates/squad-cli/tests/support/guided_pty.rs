@@ -910,22 +910,27 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             || s.contains("Scan for a cheaper proven free")
     });
     if repair.contents().contains("Run this step") {
-        repair.wait_for("drawn unfunded quote with safe Back default", |s| {
-            s.contains("Run this step")
-                && s.lines().any(|line| {
-                    line.contains("▶ [Enter: Back (recommended)]") && line.contains("Y Run")
-                })
+        let drawn_followup_back = |screen: &str| {
+            screen.lines().any(|line| {
+                line.contains("> [q]") && line.contains("Back") && line.contains("(recommended)")
+            }) && screen.lines().any(|line| {
+                line.contains("[y]")
+                    && line.contains("Run this step")
+                    && line.contains("Y approves")
+            }) && screen.contains("Enter Back")
+                && screen.contains("y Approve")
+        };
+        repair.wait_for("drawn unfunded follow-up with safe Back default", |s| {
+            drawn_followup_back(s)
         });
         let quote = repair.contents();
         assert!(
-            quote.lines().any(|line| {
-                line.contains("▶ [Enter: Back (recommended)]") && line.contains("Y Run")
-            }),
-            "the unfunded quote must select Back and disclose explicit approval: {quote}"
+            drawn_followup_back(&quote),
+            "the unfunded follow-up must select Back and disclose only explicit Y approval: {quote}"
         );
-        // Explicitly submit this quote to the core budget guard. Enter is the
-        // safe Back choice and must not approve an unfunded reservation.
-        repair.send(b"Y");
+        // Use the explicit lowercase approval key advertised by the drawn footer.
+        // Enter remains Back and cannot approve an unfunded reservation.
+        repair.send(b"y");
     }
     repair.wait_for("paid budget model repair", |s| {
         (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
@@ -2049,8 +2054,17 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
                 price_change_frames.remove(0);
             }
         }
+        let visible_words = screen
+            .lines()
+            .map(|line| line.replace('│', " "))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let visible_words = visible_words
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         disclosed_price_change |=
-            screen.contains("replacing the paid roster") && screen.contains("$0");
+            visible_words.contains("replacing the paid roster") && screen.contains("$0");
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
             break;
         }

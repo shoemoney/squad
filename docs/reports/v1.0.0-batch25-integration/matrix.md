@@ -230,3 +230,27 @@ The complete configuration target passed2/2 on19eeafd413602c8855311de4751a9edb68
 The literal adaptation881f1ddbc left `known` unused because human text no longer interpolates its six-decimal value. The original exact persisted tuple `(1, Some(123), 0)` (or unknown/None) is retained, and a second assertion now compares that raw persisted cost with `known` converted independently to microdollars. Human `$0.00012` must never replace raw123microdollars. No lint suppression or weakened accounting check.
 
 The noninteractive Census preflight now requires the full exact human line `census preflight: 28 model calls; estimate $0.85; reserved $2.67; remaining $150.00`, replacing the old rounded-down reserved-prefix expectation. This follows9499088a3's upward ceiling display. Exit2, confirmation-required guidance, no Accepted and zero provider calls remain unchanged; machine preflight and raw reservation assertions elsewhere are untouched. Focused/lint execution is pending the rehearsal helper turn.
+
+## Tiny paid price token adaptation, cause9499088a3
+
+The paid picker test now requires literal `about $0.000010 per reply` and `Ticked replies: about $0.000010;`, independently retains the raw `reply_prices["paid"] ==0.00001` value and checks every complete currency token has a nonzero digit. This rejects zero-valued tokens of any precision without incorrectly rejecting a nonzero amount merely because it starts `$0.000`. The original paid-model selection and frame remain; no formatter call or product edit. Runtime pending.
+
+## Wrapped price-class disclosure, cause9499088a3
+
+The8192 Enter-only chain's disclosure tracker strips only vertical border glyphs row by row and collapses whitespace for the single full phrase `replacing the paid roster`. It still requires the visible zero-price disclosure, and every original before-save class, Enter/Esc, progress, model/charge and original45-second deadline guard remains. `$0.00` changed the wrap position; no word or action was removed. Other screen predicates are untouched. Runtime pending.
+
+## Correction of the unfunded follow-up renderer wait
+
+Source tracing confirms this is not a formatter-induced new layout or key regression:138f7ee28 introduced `paid_disclosure::render_followup` and the `ui` dispatch for `now_what.confirmation + quoted_cost`. That exact saved-follow-up list path, footer and recommendation logic already exist at3ba9f3101; the separate native `PreflightView` renderer produces the bracketed `Enter: Back` footer. Existing app menu labels/over-limit selection originate in ceaf7ef364. Comparison through21191b11b changes money text, not this renderer choice or key/recommendation policy. My earlier be8d5e1a6 adaptation targeted the wrong preflight surface.
+
+The corrected wait requires the actual saved-follow-up form: selected `> [q] Back` row with `(recommended)`, the `[y] Run this step · Y approves` row and both `Enter Back`/`y Approve` footer controls. It then sends the explicit lowercase`y` from the drawn footer. Original$1 cap, native budget-refusal and no-user-message checks, zero PRD work after the attempted approval, free-only model scans, saved nonpartial result and all other guards/deadlines remain unchanged. It cannot approve through Enter or a hidden quote. No product change; runtime pending.
+
+## Protected CLI focused result and two harness corrections
+
+Source02d6ed8eb / words21191b11b completed16:54:27.278919Z:5passed,2failed,0ignored. Accessibility3, tiny-price1 and8192PTY1 passed. The resumed PRD test reached the fully drawn quote but uppercaseY received Shift and was rejected by `now_what_event` before case folding. The footer advertises lowercase`y`, now sent by repairaa7b49cd3 with all selected-Back/Enter-Back, explicit approval, cap and zero-work guards retained. The contradictory uppercase hint is a product defect routed to the words owner; the coordinator requires future y/Y support and an uppercase regression after its fix. No uppercase runtime success is claimed.
+
+The Census test compared a complete multiline warning to its expected first line. Repair5c8d163 compares exactly `lines().next()` while preserving the fee/participant/plan disclosures and every no-confirmation/no-call assertion. The numerical literal itself matched. These successor repairs have not yet run. Receipt `cli-protected-focused.json` pins the red run; no qualifying gate or trunk push.
+
+## Repaired protected checks verified
+
+Exact source0eda44585 / words21191b11b completed16:58:06.280923Z: both resumed paid-PRD journey and noninteractive Census preflight PASS (2/0/0). Original deadlines and all financial/refusal/no-start guards remain. The PRD runtime proves lowercase y only; uppercase coverage waits for the owner's product fix. Combined with the earlier five independent passes, all seven selected cases have passed, but not on one exact source and not as a full gate. `cli-protected-repair-focused.json` pins this successor check. Final words and qualifying gate remain pending; no trunk push.
