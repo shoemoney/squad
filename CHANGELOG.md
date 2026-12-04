@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Recovery plan caps include settled conservative estimates for earlier lost-receipt attempts, preserving the fresh quote and the existing late-correction accounting rules.
+
 - **Fixed:** Tournament recovery upper-bound prices show all six decimal places from integer microdollars, so small or large caps are never rounded below their admitted amount.
 
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
