@@ -2,12 +2,8 @@ use squad_core::export::result;
 use squad_protocol::*;
 
 fn committed(seq: i64, content: EnvelopePayload) -> CommittedEnvelope {
-    let envelope = squad_core::router::envelope(
-        EventId::new(),
-        Actor::System,
-        vec![Recipient::Me],
-        content,
-    );
+    let envelope =
+        squad_core::router::envelope(EventId::new(), Actor::System, vec![Recipient::Me], content);
     CommittedEnvelope {
         base: envelope.base,
         content: envelope.content,
@@ -54,14 +50,73 @@ fn repeated_system_accounting_snapshots_count_once_and_accept_downward_correctio
         committed(1, receipt(id, work, 0.10)),
         committed(2, receipt(id, work, 0.10)),
     ];
-    for kind in [ContestKind::Forecast, ContestKind::Census, ContestKind::Rank] {
-        assert_eq!(result::metadata(&events, id, kind, "Topic", false).cost_usd, Some(0.10));
+    for kind in [
+        ContestKind::Forecast,
+        ContestKind::Census,
+        ContestKind::Rank,
+    ] {
+        assert_eq!(
+            result::metadata(&events, id, kind, "Topic", false).cost_usd,
+            Some(0.10)
+        );
     }
     events.push(committed(3, receipt(id, work, 0.08)));
     // Input order is immaterial; the committed sequence determines the latest receipt.
     events.reverse();
     let meta = result::metadata(&events, id, ContestKind::Rank, "Topic", false);
     assert_eq!(meta.cost_usd, Some(0.08));
-    let saved = result::render(include_str!("fixtures/results/rank.healthy.md"), ContestKind::Rank, &meta);
+    let saved = result::render(
+        include_str!("fixtures/results/rank.healthy.md"),
+        ContestKind::Rank,
+        &meta,
+    );
     assert!(saved.contains("- **Cost:** $0.0800"), "{saved}");
+}
+
+#[test]
+fn system_usage_attributes_the_recorded_judge_and_executed_members() {
+    let id = ContestId::new();
+    let preflight = ContestPreflight {
+        contest_id: id,
+        kind: ContestKind::Forecast,
+        plan_id: PlanId::new(),
+        expires_at: chrono::Utc::now(),
+        estimate: DebateEstimate {
+            estimated_usd: 0.1,
+            reserved_usd: 0.2,
+            remaining_usd: 1.0,
+            model_calls: 3,
+        },
+        participants: vec!["alpha".parse().unwrap(), "beta".parse().unwrap()],
+        confirmation_required: false,
+        warning: None,
+        settings: serde_json::json!({}),
+    };
+    let mut judge = receipt(id, WorkId::new(), 0.02);
+    if let EnvelopePayload::UsageRecord(usage) = &mut judge {
+        usage.target = Target::Judge;
+        usage.model = Text::new("vendor/actual-judge").unwrap();
+    }
+    let events = vec![
+        committed(1, EnvelopePayload::ContestPreflight(preflight)),
+        committed(2, receipt(id, WorkId::new(), 0.01)),
+        committed(3, judge),
+    ];
+    let meta = result::metadata(&events, id, ContestKind::Forecast, "Topic", false);
+    assert_eq!(meta.judge.as_deref(), Some("vendor/actual-judge"));
+    assert_eq!(meta.members, ["alpha"]);
+    let saved = result::render(
+        include_str!("fixtures/results/forecast.healthy.md"),
+        ContestKind::Forecast,
+        &meta,
+    );
+    assert!(
+        saved.contains("- **Judge:** vendor/actual-judge"),
+        "{saved}"
+    );
+    assert!(saved.contains("- **Members:** alpha\n"), "{saved}");
+    assert!(
+        saved.contains("- **Planned members:** alpha, beta\n"),
+        "{saved}"
+    );
 }

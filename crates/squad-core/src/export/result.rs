@@ -39,6 +39,8 @@ pub struct ResultMeta {
     pub topic: String,
     pub partial: bool,
     pub members: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub planned_members: Vec<String>,
     pub judge: Option<String>,
     pub rounds: Option<u32>,
     pub cost_usd: Option<f64>,
@@ -97,12 +99,11 @@ pub fn metadata(
         if usage.contest_id != Some(id) {
             continue;
         }
-        match &event.base.sender {
-            Actor::Member(nick) => {
+        match &usage.target {
+            Target::Member(nick) => {
                 members.insert(nick.to_string());
             }
-            Actor::Judge => judge = Some(usage.model.to_string()),
-            _ => {}
+            Target::Judge => judge = Some(usage.model.to_string()),
         }
         if let Some(c) = usage
             .usage
@@ -132,9 +133,8 @@ pub fn metadata(
         scope: kind.as_str().into(),
         topic: prompt.to_owned(),
         partial,
-        members: if members.is_empty() { listed } else { members }
-            .into_iter()
-            .collect(),
+        members: members.into_iter().collect(),
+        planned_members: listed.into_iter().collect(),
         judge,
         rounds: rounds.and_then(|r| u32::try_from(r).ok()),
         cost_usd: cost,
@@ -3079,6 +3079,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         meta.members.join(", ")
     };
     let _ = writeln!(out, "- **Members:** {members}");
+    if !meta.planned_members.is_empty() && meta.planned_members != meta.members {
+        let _ = writeln!(
+            out,
+            "- **Planned members:** {}",
+            meta.planned_members.join(", ")
+        );
+    }
     for change in &meta.contributor_changes {
         let _ = writeln!(
             out,
