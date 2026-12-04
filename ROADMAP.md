@@ -100,6 +100,19 @@ Nothing here starts before 1.0 is out.
 The first three items are one piece of work: a layer that decides where each member's answer comes from, with three sources behind it.
 
 
+```mermaid
+flowchart TD
+    A[Member seat] --> B{Answer source?}
+    B --> C[Local model]
+    C -.->|or| D[Coding-plan client]
+    D -.->|or| E[OpenRouter]
+    E ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: for each seat Squad decides where the answer comes from: a local model, a coding-plan client you already pay for, or OpenRouter. One room can mix all three.</sub>
+
 Each seat's answer comes from a local model, from a coding-plan client you already pay for, or from OpenRouter, and one room can mix all three.
 
 | Source | Needs | Costs you |
@@ -120,6 +133,18 @@ The first choice is for the binary to serve the page itself: one process, nothin
 | 🔐 **Sign in with OpenRouter** instead of pasting a key at first run | Exploring. No decision, no design |
 
 ## 🙋 Plans, not promises
+
+```mermaid
+flowchart TD
+    A[💭 Exploring] --> B[⬜ Planned]
+    B --> C[Built, in verification]
+    C --> D[✅ Shipped]
+    D ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: an idea starts as Exploring, becomes Planned, is built and verified, and only then ships. Items can stop at any step.</sub>
 
 Only **Now** is a commitment. **Next** is planned work that is already built and in verification, with no dates. **Later** and **Exploring** are intent: order can change and items can drop.
 

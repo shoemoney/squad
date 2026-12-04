@@ -22,9 +22,12 @@
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-![Terminal recording of a peer-voted blind tournament: contrasting entries, an elimination, a named champion and a saved result. Synthetic offline fixture.](docs/media/v1.0.0/hero.gif)
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/hero-close.gif">
+  <img src="docs/media/v1.0.0/hero.gif" alt="Terminal recording of a peer-voted blind tournament: contrasting entries, an elimination, a named champion and a saved result. Synthetic offline fixture.">
+</picture>
 
-<sub>🎞️ Recording of the 1.0 candidate build on the synthetic offline fixture: the behavior is real, the answers and prices are synthetic. [Open the GIF file](docs/media/v1.0.0/hero.gif)</sub>
+<sub>🎞️ Recording of the 1.0 candidate build on the synthetic offline fixture: the behavior is real, the answers and prices are synthetic. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>
 
 ---
 
@@ -78,9 +81,28 @@ squad
 | 🎚️ **Paid presets** | Choose models yourself | **Cheap**, **Mid** (default) and **Premium** presets, prices shown |
 | 💸 **Price prompt** | A cost preview before paid contests | A likely and a maximum price before each paid chain step ([details](#-pricing-and-limits)) |
 
-![Terminal recording of first-run setup on a fresh home: automatic setup, a masked key, a key check, a model roster and an explicit save. Synthetic offline fixture.](docs/media/v1.0.0/setup.gif)
+**🆕 What a fresh `squad` does on the 1.0 candidate:**
 
-<sub>🎞️ 1.0 candidate on the synthetic offline fixture (placeholder key, no provider calls). [Open the GIF file](docs/media/v1.0.0/setup.gif)</sub>
+```mermaid
+flowchart TD
+    A[Fresh squad] --> B[Key check]
+    B --> C[Free or paid]
+    C --> D[Pick roster]
+    D --> E[Key saved if chosen]
+    E --> F[First room]
+    F ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: setup opens by itself, checks your key, asks free or paid, lets you pick a roster, saves the key only if you finish or choose to, then opens your first room.</sub>
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/setup-close.gif">
+  <img src="docs/media/v1.0.0/setup.gif" alt="Terminal recording of first-run setup on a fresh home: automatic setup, a masked key, a key check, a model roster and an explicit save. Synthetic offline fixture.">
+</picture>
+
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture (placeholder key, no provider calls). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/setup.gif)</sub>
 
 ## 🧭 The guided chain
 
@@ -110,9 +132,12 @@ flowchart TD
 
 Follow the highlighted action after each result. You can jump to Write the PRD earlier or open More actions. Refusals can offer a smaller summary, a staged PRD, different models or an editable brief; each change is checked again before anything is sent.
 
-![Terminal recording of the full guided chain: start menu, a whole-path price review, Blow it up, Patch, Negative Nancy and a saved PRD. Synthetic offline fixture.](docs/media/v1.0.0/chain.gif)
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/chain-close.gif">
+  <img src="docs/media/v1.0.0/chain.gif" alt="Terminal recording of the full guided chain: start menu, a whole-path price review, Blow it up, Patch, Negative Nancy and a saved PRD. Synthetic offline fixture.">
+</picture>
 
-<sub>🎞️ 1.0 candidate on the synthetic offline fixture, from Build a plan through the price review to the saved PRD. [Open the GIF file](docs/media/v1.0.0/chain.gif)</sub>
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture, from Build a plan through the price review to the saved PRD. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/chain.gif)</sub>
 
 <details>
 <summary>🎬 The start menu</summary>
@@ -126,6 +151,19 @@ Follow the highlighted action after each result. You can jump to Write the PRD e
 ## 💡 How it works
 
 The tournament starts blind. Later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.
+
+```mermaid
+flowchart TD
+    A[You ask] --> B[Models answer alone]
+    B --> C[Blind ranking]
+    C --> D[Champion]
+    D --> E[Saved result]
+    E ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: you ask, each model answers alone, the answers are ranked blind, a champion emerges and the result is saved.</sub>
 
 | 💡 Idea | What it means |
 |:--|:--|
@@ -170,10 +208,36 @@ The tournament starts blind. Later rounds deliberately share anonymous critiques
 
 19 ways to put models in a room. Run `squad modes` for the offline inventory.
 
+**Which mode do I pick?**
+
+```mermaid
+flowchart TD
+    A[Your task] --> B{Have a plan?}
+    B -->|No| C[Build]
+    B -->|Yes| D{Attack it?}
+    D -->|Yes| E[Challenge]
+    D -->|No| F{Compare answers?}
+    F -->|Yes| G[Compete]
+    F -->|No| H[Check]
+    H ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: no plan yet, go to Build; a plan to attack, Challenge; several answers to compare, Compete; otherwise Check evidence and specs. Jump to [Build](#-build-and-explore) · [Challenge](#-challenge-a-plan) · [Compete](#-compete) · [Check](#-check-evidence-and-specs).</sub>
+
+| 📊 Modes by group | Count | |
+|:--|--:|:--|
+| 🏆 Compete | 4 | `████████` |
+| 💣 Challenge a plan | 5 | `██████████` |
+| 🔨 Build and explore | 6 | `████████████` |
+| 🔍 Check evidence and specs | 4 | `████████` |
+| **All groups** | **19** | |
+
 <details open>
 <summary>🥊 All 19 modes, grouped</summary>
 
-**🏆 Compete**
+#### 🏆 Compete
 
 | Mode | What you get |
 |:--|:--|
@@ -182,7 +246,7 @@ The tournament starts blind. Later rounds deliberately share anonymous critiques
 | 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
 | 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
 
-**💣 Challenge a plan**
+#### 💣 Challenge a plan
 
 | Mode | What you get |
 |:--|:--|
@@ -192,7 +256,7 @@ The tournament starts blind. Later rounds deliberately share anonymous critiques
 | 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |
 | 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. Also accepts `$why_it_fails`. |
 
-**🔨 Build and explore**
+#### 🔨 Build and explore
 
 | Mode | What you get |
 |:--|:--|
@@ -203,7 +267,7 @@ The tournament starts blind. Later rounds deliberately share anonymous critiques
 | 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
-**🔍 Check evidence and specs**
+#### 🔍 Check evidence and specs
 
 | Mode | What you get |
 |:--|:--|
@@ -270,6 +334,20 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** It is not how the published v0.8.0 or the beta behave. Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
 
+```mermaid
+flowchart TD
+    A[Quote: likely, maximum] --> B{Fits remaining limit?}
+    B -->|Yes| C[Enter runs it]
+    B -->|No| D[Capped run, or Back]
+    C --> E[Never over limit]
+    D --> E
+    E ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; spending never passes the limit.</sub>
+
 | 🔒 Rule | What it means |
 |:--|:--|
 | 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
@@ -285,16 +363,38 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 The sets can overlap; their prices are shown before you pick.
 
-![Terminal recording of the price prompts: a whole-path review before paid work, an affordable run, and a follow-up quote offered as a capped run with Run this step selected. Synthetic offline fixture.](docs/media/v1.0.0/price-prompt.gif)
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/price-prompt-close.gif">
+  <img src="docs/media/v1.0.0/price-prompt.gif" alt="Terminal recording of the price prompts: a whole-path review before paid work, an affordable run, and a follow-up quote offered as a capped run with Run this step selected. Synthetic offline fixture.">
+</picture>
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so calls stop before exceeding it and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. [Open the GIF file](docs/media/v1.0.0/price-prompt.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so calls stop before exceeding it and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/price-prompt.gif)</sub>
 
 ### 📏 Measured on real models, 2026-12-03
 
-| 🎚️ Class | Full chain, question to saved PRD | What the figure includes |
-|:--|:--|:--|
-| 🪙 **Cheap** | **$0.293141** | Tournament, Blow it up, Patch, Negative Nancy and PRD, with Enter only (live acceptance round three) |
-| 💰 **Mid** | **$0.859450** | The same five stages, plus **$0.064547** of paid setup (round five-b). Stages: Tournament $0.087156, Blow it up $0.061356, Patch $0.009166, Negative Nancy $0.292955, PRD $0.344270 |
+Bars share one scale, so Cheap and Mid compare directly; the exact dollars are beside each.
+
+**🪙 Cheap, full chain: $0.293141** (live acceptance round three, Enter only). Includes $0.064445 of paid setup.
+
+| Step | Cost, one shared scale | Dollars |
+|:--|:--|--:|
+| Setup (paid scan) | `████` | $0.064445 |
+| Tournament | `██` | $0.022682 |
+| Blow it up | `█` | $0.018665 |
+| Patch | `█` | $0.003427 |
+| Negative Nancy | `██████` | $0.085815 |
+| PRD | `███████` | $0.098107 |
+
+**💰 Mid, full chain: $0.859450** (round five-b). Includes $0.064547 of paid setup.
+
+| Step | Cost, one shared scale | Dollars |
+|:--|:--|--:|
+| Setup (paid scan) | `████` | $0.064547 |
+| Tournament | `██████` | $0.087156 |
+| Blow it up | `████` | $0.061356 |
+| Patch | `█` | $0.009166 |
+| Negative Nancy | `████████████████████` | $0.292955 |
+| PRD | `████████████████████████` | $0.344270 |
 
 > 🧐 **What these runs prove:** the workflow completes to a saved PRD and what it costs. They do not prove the PRD is good: round three's quality check failed, and round five-b's PRD covered the whole build but its "risks addressed" contradicted its final tasks. Document quality is part of 1.0 qualification.
 
@@ -328,9 +428,12 @@ flowchart TD
 
 <sub>In words: a failed role passes to another member with the same role and input; if that gives a usable answer the work finishes and the result says so, and if no eligible member is left the result can be partial.</sub>
 
-![Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.](docs/media/v1.0.0/member-failover.gif)
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/media/v1.0.0/member-failover-close.gif">
+  <img src="docs/media/v1.0.0/member-failover.gif" alt="Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.">
+</picture>
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the saved patch reader itself does not name the member who took over. [Open the GIF file](docs/media/v1.0.0/member-failover.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the saved patch reader itself does not name the member who took over. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>
 
 Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept and the recovery is disclosed. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)
 
@@ -339,6 +442,19 @@ Paid replacements must fit the original call bound; free replacements stay free.
 ```bash
 squad mcp
 ```
+
+```mermaid
+flowchart TD
+    A[Coding agent] --> B[Squad server]
+    B --> C[The room]
+    C --> D[Models]
+    D --> E[Result to agent]
+    E ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
+```
+
+<sub>In words: your coding agent calls Squad's server, the server runs the room, the room asks the models, and the result goes back to the agent.</sub>
 
 Your coding client connects over stdio or authenticated Streamable HTTP and uses the same roster and daily budget. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
 
