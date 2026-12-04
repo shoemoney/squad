@@ -1,6 +1,7 @@
 //! Checked PRD continuations share material, model and spending admission.
 use super::*;
 use rusqlite::{Connection, OptionalExtension};
+use squad_protocol::human_money::{self, Rounding};
 
 /// Only seated, resolved models can be selected without another readiness scan.
 fn free_seats(
@@ -283,9 +284,9 @@ impl Router {
                 Ok(price) => (
                     None,
                     Some(format!(
-                        "PRD maximum ${:.2} exceeds the available ${:.2}",
-                        (price.reserved_usd * 100.).ceil() / 100.,
-                        (price.remaining_usd * 100.).floor() / 100.
+                        "PRD maximum {} exceeds the available {}",
+                        human_money::usd(price.reserved_usd, Rounding::Up),
+                        human_money::usd(price.remaining_usd, Rounding::Down)
                     )),
                 ),
                 Err(error) => (None, Some(checked_reason(&error))),
@@ -303,8 +304,8 @@ impl Router {
                 format!("{label} — unavailable: {reason}")
             } else if let Some(price) = price {
                 format!(
-                    "{label} (maximum ${:.2})",
-                    (price.reserved_usd * 100.).ceil() / 100.
+                    "{label} (maximum {})",
+                    human_money::usd(price.reserved_usd, Rounding::Up)
                 )
             } else {
                 return Err(StoreError::Unavailable);
@@ -353,8 +354,8 @@ impl Router {
                 entry_tokens: None,
                 key: "l".into(),
                 label: format!(
-                    "Raise today's limit to ${:.2} and review the PRD again",
-                    raised as f64 / 1e6
+                    "Raise session limit to {} and review the PRD again",
+                    human_money::micros(raised, Rounding::Up)
                 ),
                 selected: false,
                 action: RecoveryAction::RaiseLimit,
@@ -363,6 +364,7 @@ impl Router {
         }
         let preferred = selected.map(|(i, _)| i).unwrap_or(models);
         options[preferred].selected = true;
+        options[preferred].label.push_str(" (recommended)");
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "q".into(),
@@ -373,12 +375,16 @@ impl Router {
         });
         let message = if let Some(quote) = &original_price {
             format!(
-                "This PRD requires up to ${:.2}; ${:.2} is available. Choose a checked way to produce the PRD; complete originals remain saved.",
-                (quote.reserved_usd * 100.).ceil() / 100.,
-                (quote.remaining_usd * 100.).floor() / 100.
+                "This PRD requires up to {}; {} is available under this session limit. {} Choose a checked way to produce the PRD; complete originals remain saved.",
+                human_money::usd(quote.reserved_usd, Rounding::Up),
+                human_money::usd(quote.remaining_usd, Rounding::Down),
+                squad_store::accounting::SESSION_LIMIT_SCOPE
             )
         } else {
-            "The full PRD does not fit the selected models. Each summary and smaller-stage option below was checked against its actual material, members, judge and remaining budget. Complete originals remain saved.".into()
+            format!(
+                "The full PRD does not fit the selected models. Each summary and smaller-stage option below was checked against its actual material, members, judge and remaining session funds. {} Complete originals remain saved.",
+                squad_store::accounting::SESSION_LIMIT_SCOPE
+            )
         };
         failure.text = Text::new(message).map_err(|_| StoreError::Unavailable)?;
         let current_bindings = self.bindings.clone();
