@@ -60,7 +60,7 @@ class Replies:
                                       'likelihood': 'likely', 'exploit': 'Any outsider submits requests.', 'blastRadius': 'All stored data',
                                       'mitigation': 'Authenticate and authorize each request.', 'rebuttalStatus': 'survived',
                                       'residual': 'Credentials may still be abused.', 'challengeRejection': None}], 'killedNotes': []}, 'stop'
-        if 'Negative Nancy: give ONLY concrete reasons' in prompt or 'Rewrite the WHOLE' in prompt:
+        if 'Negative Nancy:' in prompt or 'Rewrite the WHOLE' in prompt:
             data = authorized(prompt)
             if 'Rewrite the WHOLE' in prompt:
                 with self.lock:

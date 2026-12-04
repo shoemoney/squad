@@ -482,9 +482,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         {
             return streaming("An incomplete patch", "length");
         }
-        if all_text.contains("Negative Nancy: give ONLY concrete reasons")
-            && model == "fixture/member0"
-        {
+        if all_text.contains("Negative Nancy:") && model == "fixture/member0" {
             return streaming(
                 "{\"reasons\":[],\"offTask\":\"partial critique\"}",
                 "length",
@@ -631,7 +629,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         return negative_nancy::Answers.respond_paid(&req);
     }
     if matches!(scenario, "chaos-chain-paid" | "chain-paid-8192")
-        && prompt.contains("Negative Nancy: give ONLY concrete reasons")
+        && prompt.contains("Negative Nancy:")
     {
         return negative_nancy::Answers.respond_paid(&req);
     }
