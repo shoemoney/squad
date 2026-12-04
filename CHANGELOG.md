@@ -93,6 +93,10 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
+
+- **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.
+
 - **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.
 
 - **Fixed:** Native rate-limit retries retain one logical reply attempt while each physical send has its own settled rejection and returned hold before the next admission.

@@ -935,12 +935,14 @@ impl OpenRouterClient {
         }
         let raw = String::from_utf8_lossy(&body);
         let parsed = serde_json::from_slice::<Value>(&body);
-        complete &= parsed.is_ok();
+        let envelope_complete = complete && parsed.is_ok();
+        // A fully received empty 429 has no body that can contain billing
+        // evidence. Nonempty malformed bodies cannot prove its absence.
+        complete &= parsed.is_ok() || (status == 429 && body.is_empty());
         let mut value = parsed.unwrap_or(Value::Null);
         if cost_post && let Some(gate) = &self.admission_gate {
             self.redact_value(&mut value);
             let diagnostic = self.redact_diagnostic(&value, 0);
-            let envelope_complete = complete;
             complete &= !diagnostic
                 .to_string()
                 .contains(rejection::DIAGNOSTIC_NESTING_LIMIT);
