@@ -93,6 +93,9 @@ flowchart TD
     P --> N[💁 Negative Nancy]
     N --> R[📋 Write the PRD]
     R --> F[(📄 Saved PRD)]
+    F ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: Tournament, then Blow it up, then Patch, then Negative Nancy, then Write the PRD, ending in a saved PRD file.</sub>
@@ -314,18 +317,16 @@ A reservation is headroom, not a charge. A run can start and later stop at the d
 When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the result says so.
 
 ```mermaid
-stateDiagram-v2
-    [*] --> Working
-    Working --> Done: usable answer
-    Working --> Failed: fails or empty
-    Failed --> Takeover: another member
-    Takeover --> Working: same role
-    Takeover --> Partial: none left
-    Done --> [*]
-    Partial --> [*]
+flowchart TD
+    F[Role fails] --> T[Another member<br/>takes over]
+    T --> D[Done:<br/>result says so]
+    T -.-> P[None left:<br/>partial result]
+    D ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a failed role passes to another member with the same input; if no eligible member is left, the result can be partial.</sub>
+<sub>In words: a failed role passes to another member with the same role and input; if that gives a usable answer the work finishes and the result says so, and if no eligible member is left the result can be partial.</sub>
 
 ![Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.](docs/media/v1.0.0/member-failover.gif)
 
@@ -428,6 +429,9 @@ flowchart TD
     A[✅ Shipped] --> B[🔨 Now: 1.0.0]
     B --> C[⬜ Next]
     C --> D[⬜ Later]
+    D ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 | When | What | Certainty |

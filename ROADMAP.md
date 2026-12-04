@@ -31,6 +31,9 @@ flowchart TD
     N --> X[⬜ Next: after 1.0]
     X --> L[⬜ Later: planned]
     N -.-> E[💭 Exploring]
+    E ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: Shipped leads to Now (1.0.0), then Next, then Later; Exploring hangs off Now with no commitment.</sub>
@@ -102,6 +105,9 @@ flowchart TD
     L --> A[🏠 Local model]
     L --> B[🤖 Coding-plan client]
     L --> C[🌐 OpenRouter]
+    C ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: each seat's answer comes from a local model, from a coding-plan client you already pay for, or from OpenRouter, and one room can mix all three.</sub>
@@ -119,6 +125,9 @@ flowchart TD
     B[Squad binary] --> W[Your browser]
     B --> D[(SQLite)]
     B -.-> R[Optional Redis bus]
+    R ~~~ Z1[" "] ~~~ Z2[" "]
+    style Z1 fill:none,stroke:none
+    style Z2 fill:none,stroke:none
 ```
 
 <sub>In words: the binary serves the page and streams room events to your browser, with SQLite as the source of truth; a Redis bus is an optional extra.</sub>
