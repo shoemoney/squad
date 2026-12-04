@@ -8,7 +8,7 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 | true only on a named unmerged branch | 39 |
 | false-fixed | 39 |
 
-Queue: 697 of 11,340 candidates disposed; 10,643 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 8,692 of 11,340 candidates disposed; 2,648 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|

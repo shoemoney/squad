@@ -8,9 +8,9 @@
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 10643,
+  "candidate_lines_without_disposition": 2648,
   "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context.",
   "queue_document_revision": "93a71f277",
   "queue_candidates": 11340,
-  "queue_disposed": 697
+  "queue_disposed": 8692
 }
