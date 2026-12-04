@@ -68,6 +68,15 @@ def text(r, value):
     frame(r, 'draft')
 
 
+def setup_key_text(r, value):
+    """Observe the masked editor without asking telemetry for credential length."""
+    r.tm('send-keys', '-t', 'review', '-l', value)
+    r.wait(lambda state: state.get('id') == 'setup.key'
+           and '•' * len(value) in r.tm('capture-pane', '-p', '-t', 'review'), 8)
+    assert 'input_length' not in r.state()
+    frame(r, 'masked-key')
+
+
 def room(r):
     r.launch()
     r.wait('wizard.start')
@@ -452,7 +461,7 @@ def key_check(r):
     with hold(r, '/key') as (entered, release):
         r.launch()
         r.wait('setup.key')
-        text(r, 'fixture-key')
+        setup_key_text(r, 'fixture-key')
         key(r, 'Enter', lambda s: s.get('id') == 'setup.key-check')
         assert entered.wait(5), 'Key validation never reached the offline fixture'
         help_at(r, 'key-check')
@@ -465,7 +474,7 @@ def scan_free(r):
     with hold(r, '/chat/completions') as (entered, release):
         r.launch()
         r.wait('setup.key')
-        text(r, 'fixture-key')
+        setup_key_text(r, 'fixture-key')
         key(r, 'Enter', lambda s: s.get('id') == 'setup.consent')
         key(r, 'f', lambda s: s.get('id') == 'setup.scan')
         assert entered.wait(5), 'Free scan never reached fixture'
@@ -482,7 +491,7 @@ def scan_free(r):
 def picker(r):
     r.launch()
     r.wait('setup.key')
-    text(r, 'fixture-key')
+    setup_key_text(r, 'fixture-key')
     key(r, 'Enter', lambda s: s.get('id') == 'setup.consent')
     key(r, 'a', lambda s: s.get('id') in ('setup.scan', 'setup.picker'))
     r.wait('setup.picker', 35)
@@ -847,10 +856,11 @@ def redraw(r):
 def open_key_page(r):
     r.launch()
     r.wait('setup.key')
-    text(r, 'synthetic-draft')
+    setup_key_text(r, 'synthetic-draft')
     r.tm('send-keys', '-t', 'review', 'M-o')
     visible(r, 'https://openrouter.ai/keys')
-    assert r.state()['input_length'] == len('synthetic-draft')
+    assert '•' * len('synthetic-draft') in r.tm('capture-pane', '-p', '-t', 'review')
+    assert 'input_length' not in r.state()
 
 
 @case('guided-member', 'tui-binding-guidedmenus-u0040-setup')
@@ -889,7 +899,7 @@ def catalog_wait(r):
     with hold(r, '/models') as (entered, release):
         r.launch()
         r.wait('setup.key')
-        text(r, 'fixture-key')
+        setup_key_text(r, 'fixture-key')
         r.tm('send-keys', '-t', 'review', 'Enter')
         assert entered.wait(5), 'Catalog lookup did not reach loopback fixture'
         visible(r, 'Reading model information. No model reply')
@@ -929,7 +939,7 @@ def low_ready(r, choice):
     with hold(r, '/never-hold', transform=mixed):
         r.launch()
         r.wait('setup.key')
-        text(r, 'fixture-key')
+        setup_key_text(r, 'fixture-key')
         key(r, 'Enter', lambda s: s.get('id') == 'setup.scan')
         r.wait('setup.picker', 35)
         frame(r, 'low-ready-origin')

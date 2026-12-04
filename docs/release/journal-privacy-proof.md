@@ -41,3 +41,16 @@ the scanner refuses it. The script never injects or fabricates a journal record.
 An output directory must be new; retain its results.json and logs as evidence.
 This screen matrix supplements the full publication-candidate controller; a
 passing matrix alone does not establish release acceptance.
+
+Run the companion overlay matrix with the same binary, provider and helper
+receipt. Give it a separate output directory.
+
+```sh
+nice -n 15 python3 scripts/release/journal_overlay_privacy.py /path/to/extracted/squad \
+  --provider "$CARGO_TARGET_DIR/debug/examples/mock_openrouter" \
+  --tools-manifest "$CARGO_TARGET_DIR/debug/squad-e2e-tools.json" \
+  --output /var/tmp/squad-journal-overlay-proof-new
+```
+
+It covers export, actions, completion, human input, participant selection,
+readiness, recovery, patch progress, acknowledgement and save failure.
