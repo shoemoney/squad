@@ -517,10 +517,28 @@ pub async fn run_started_navigable(
             break Ok(app.session_id.clone());
         };
         let current = app.session_id.clone().unwrap_or_default();
-        match navigation.open(&target).await {
-            Ok((next_config, next_room)) => {
+        let deletion = app.session_picker.as_ref().and_then(|picker| {
+            if let crate::session_picker::PickerEdit::Delete { choice, .. } = picker.edit {
+                picker
+                    .entries
+                    .get(picker.selected)
+                    .filter(|entry| Some(&entry.id) == app.session_id.as_ref() && choice > 0)
+                    .map(|entry| (entry.id.as_str(), choice == 2))
+            } else {
+                None
+            }
+        });
+        match crate::session_picker::navigate(
+            navigation.as_ref(),
+            &target,
+            config.clone(),
+            room.as_ref(),
+            deletion,
+        )
+        .await
+        {
+            Ok((target, next_config, next_room, notice, deleted)) => {
                 config = next_config;
-                let shutdown_error = room.shutdown().await.err();
                 app.session_switching.store(false, Ordering::Release);
                 room = next_room;
                 app.quit = false;
@@ -537,34 +555,28 @@ pub async fn run_started_navigable(
                 next.session_id = Some(target);
                 next.session_navigation = Some(navigation.clone());
                 next.session_picker = None;
-                if let Some(error) = shutdown_error {
-                    next.notice = Some(format!(
-                        "Previous session could not finish closing: {error}. Its draft is kept; repair storage before reopening it."
-                    ));
-                }
+                next.notice = notice;
                 next.quit = false;
                 next.dirty = true;
                 next.tips_enabled = config.tips;
                 next.configure_guidance(&config.data_dir, config.guided_menus);
                 next.input_events = app.input_events;
-                saved.insert(
-                    current,
-                    (
-                        std::mem::take(&mut app.input),
-                        std::mem::take(&mut app.quotes),
-                    ),
-                );
+                if !deleted {
+                    saved.insert(
+                        current,
+                        (
+                            std::mem::take(&mut app.input),
+                            std::mem::take(&mut app.quotes),
+                        ),
+                    );
+                } else {
+                    saved.remove(&current);
+                }
                 app = next;
             }
             Err(message) => {
-                // The old room stays open until the new one opens successfully.
-                app.session_switching.store(false, Ordering::Release);
-                app.quit = false;
-                app.session_picker = None;
-                app.notice = Some(format!(
-                    "Could not switch sessions: {message}. Current room and draft kept. /sessions tries another; Esc closes."
-                ));
-                app.dirty = true;
+                // Opening failed before the old room was closed.
+                app.session_navigation_failed(&message);
             }
         }
         // The next frame diffs against this terminal's previous buffer. Avoid

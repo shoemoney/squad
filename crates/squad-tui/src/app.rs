@@ -80,7 +80,7 @@ pub struct App {
     pub(crate) palette_return_help: Option<crate::widgets::help::HelpState>,
     pub session_picker: Option<crate::session_picker::SessionPicker>,
     pub session_navigation: Option<std::sync::Arc<dyn crate::session_picker::SessionNavigation>>,
-    pub switch_session: Option<String>,
+    pub switch_session: Option<crate::session_picker::SessionDestination>,
     pub session_switching: std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub storage_errors: Option<std::sync::Arc<std::sync::Mutex<Option<String>>>>,
     pub help: Option<crate::widgets::help::HelpState>,

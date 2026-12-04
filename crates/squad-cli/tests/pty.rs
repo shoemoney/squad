@@ -3296,7 +3296,9 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         assert!(other.data_dir.join("squad.db").exists());
         pty.send(b"d\x1b[B\r");
         pty.wait_for("conversation removed", |s| {
-            s.contains("Session deleted") && !s.contains("Renamed fixture")
+            s.contains("Deleted ")
+                && s.contains("spending ledger kept")
+                && !s.contains("Renamed fixture")
         });
         assert_eq!(
             std::fs::read_to_string(other.data_dir.join("result.md")).unwrap(),
@@ -3332,14 +3334,34 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         });
         pty.send(b"\r");
         pty.wait_for("explicit files deletion completes", |s| {
-            s.contains("Session deleted") && !s.contains("Disposable files")
+            s.contains("Deleted ")
+                && s.contains("spending ledger kept")
+                && !s.contains("Disposable files")
         });
         assert!(!disposable.data_dir.exists());
         pty.send(b"d");
-        pty.wait_for("current room protected", |s| {
-            s.contains("Cannot delete the currently open session")
+        pty.wait_for("open room has safe deletion choices", |s| {
+            s.contains("Delete session")
+                && s.contains("> Keep (recommended)")
+                && s.contains("new empty session")
         });
-        pty.send(b"\x1b\x03");
+        pty.send(b"\x1b");
+        pty.wait_for("Escape keeps open room", |s| s.contains("r rename"));
+        assert!(current.join("squad.db").exists());
+        pty.send(b"d\x1b[B\r");
+        pty.wait_for("only open room deleted into new destination", |s| {
+            s.contains("Deleted ")
+                && s.contains("spending ledger kept")
+                && !s.contains("Sessions ·")
+        });
+        let remaining = squad_cli::sessions::list(&root.path().join("data")).unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_ne!(
+            remaining[0].id,
+            current.file_name().unwrap().to_str().unwrap()
+        );
+        assert!(!current.join("squad.db").exists());
+        pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
         assert!(server.captured_bodies().await.is_empty());

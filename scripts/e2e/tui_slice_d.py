@@ -662,18 +662,19 @@ def session_controls(r):
     r.send('d',label='delete-keep');r.send('Enter',label='delete-default-keep');visible('r rename')
     assert (second/'squad.db').exists()
     r.send('d',label='delete-conversation');r.send('Down',label='keep-saved-files');r.send('Enter',label='confirm-conversation-delete')
-    visible('Session deleted');assert not (second/'squad.db').exists()
+    visible('spending ledger kept');assert not (second/'squad.db').exists()
     assert all((r.results/name).read_bytes()==body for name,body in saved.items())
     r.send('d',label='delete-other-with-files');visible('Delete session:')
     r.send('Down',label='delete-files-next');r.send('Down',label='delete-session-files');r.send('Enter',label='confirm-file-deletion')
-    visible('Session deleted');assert not first.exists()
+    visible('spending ledger kept');assert not first.exists()
     assert (current/'squad.db').exists()
     for identifier,before in ledgers.items():
         with sqlite3.connect(r.state_dir/'data/deleted-sessions'/identifier/'ledger.db') as db:
             assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==before
             assert db.execute('SELECT deleted FROM session_lifecycle').fetchone()==(1,)
             assert db.execute('SELECT count(*) FROM events').fetchone()==(0,)
-    r.send('d',label='protect-current-session');visible('Cannot delete the currently open session')
+    r.send('d',label='confirm-current-session');visible('Delete session:');visible('> Keep (recommended)');visible('new empty session')
+    r.send('Escape',label='keep-current-session');visible('r rename')
     r.send('Escape',label='close-session-picker');r.command('/sessions');r.send('r',label='current-session-rename')
     r.send('C-c',label='quit-from-session-rename');r.wait(lambda s:(r.out/'exit-code').exists(),8)
     with sqlite3.connect(current/'squad.db') as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
@@ -685,8 +686,7 @@ def session_controls(r):
 
 
 def session_empty_picker(r):
-    # A live current session is intentionally protected from deletion. Exercise
-    # the genuine empty-list producer by temporarily removing only this run's
+    # Exercise the genuine empty-list producer by temporarily removing only this run's
     # private data mount, then restore every original byte and continue the room.
     import shutil
     r.launch();r.wait('wizard.start');result=r.contest()

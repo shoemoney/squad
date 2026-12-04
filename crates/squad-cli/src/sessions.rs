@@ -1571,6 +1571,31 @@ pub struct Navigation {
     pub root: PathBuf,
 }
 impl squad_tui::session_picker::SessionNavigation for Navigation {
+    fn open_new(
+        &self,
+        mut config: squad_protocol::SquadConfig,
+    ) -> squad_tui::session::RoomFuture<'_, squad_tui::session_picker::NewSession> {
+        Box::pin(async move {
+            let snapshot = saved_resolution(&config.data_dir).map_err(|e| e.message)?
+                .ok_or_else(|| "Current resolved roster is unavailable. Keep or Esc returns; reopen Sessions to try again.".to_owned())?;
+            let session = select(&self.root, None, true).map_err(|e| e.message)?;
+            let mut allocation = StartupAllocation::new(&self.root, &session);
+            config.data_dir = session.data_dir.clone();
+            let room =
+                squad_core::room::RoomHandle::open_prepared_session(config.clone(), snapshot)
+                    .await
+                    .map_err(|e| e.message)?;
+            if let Err(error) = remember_config(&config) {
+                let _ = room.shutdown().await;
+                return Err(error.message);
+            }
+            let room =
+                std::sync::Arc::new(room) as std::sync::Arc<dyn squad_tui::session::RoomPort>;
+            allocation.preserve();
+            Ok((session.id, config, room))
+        })
+    }
+
     fn list(&self) -> Result<Vec<squad_tui::session_picker::SessionEntry>, String> {
         list_impl(&self.root, false, false)
             .map(|rows| {

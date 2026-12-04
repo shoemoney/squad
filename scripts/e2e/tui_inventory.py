@@ -66,12 +66,12 @@ def inventory():
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
     test='slice-d:session-controls'
-    for state,keys in [('rename',('escape','enter','home','end','left','right','backspace','delete','ctrl-u','text','paste','f1','ctrl-c')),('delete',('escape','q','up','left','down','right','tab','enter-keep','enter-conversation','enter-files','f1','ctrl-c')),('browse',('rename-r','delete-d','delete-key','current-delete-refusal','up','down','pageup','pagedown','enter','escape','q','f1','ctrl-c'))]:
+    for state,keys in [('rename',('escape','enter','home','end','left','right','backspace','delete','ctrl-u','text','paste','f1','ctrl-c')),('delete',('escape','q','up','left','down','right','tab','enter-keep','enter-conversation','enter-files','f1','ctrl-c')),('browse',('rename-r','delete-d','delete-key','current-delete-safe-confirmation','up','down','pageup','pagedown','enter','escape','q','f1','ctrl-c'))]:
         add('session-state-'+state,'Session picker '+state+' state',path,text.index('pub enum PickerEdit') if 'pub enum PickerEdit' in text else text.index('enum PickerEdit'),test)
         for key in keys:
             add('session-'+state+'-'+key,'Session '+state+': '+key,path,text.index('session_picker_event'),test)
     add('state-session-picker-empty','Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable',path,text.index('if picker.entries.is_empty()'))
-    add('session-delete-ledger-preservation','Delete keeps daily spend while removing conversation rows',path,text.index('Session deleted.'),test)
+    add('session-delete-ledger-preservation','Delete keeps daily spend while removing conversation rows',path,text.index('pub fn deletion_notice('),test)
     add('session-rename-empty-refusal','Empty rename is refused and draft retained',path,text.index('Name cannot be empty'),test)
     # Canonical state telemetry plus all help contexts: both detect additions.
     path='crates/squad-tui/src/review_state.rs'; text=source(path)

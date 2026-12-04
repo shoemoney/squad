@@ -311,7 +311,12 @@ fn finding_11_picker_has_forward_back_help_and_keeps_draft() {
     );
     a.awaiting_ack = false;
     press(&mut a, KeyCode::Enter);
-    assert_eq!(a.switch_session.as_deref(), Some("other"));
+    assert_eq!(
+        a.switch_session,
+        Some(squad_tui::session_picker::SessionDestination::Existing(
+            "other".into()
+        ))
+    );
     assert!(a.quit);
 }
 

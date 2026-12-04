@@ -1154,3 +1154,107 @@ async fn setup_quota_fixtures_preserve_plain_daily_and_mixed_availability_eviden
         }
     }
 }
+
+#[tokio::test]
+async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
+    use squad_tui::session_picker::{SessionDestination, SessionNavigation, navigate};
+    for others in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let first = squad_cli::sessions::select(root.path(), None, true).unwrap();
+        if others {
+            squad_cli::sessions::select(root.path(), None, true).unwrap();
+        }
+        let env = server
+            .environment()
+            .lines()
+            .map(|line| {
+                let (k, v) = line
+                    .strip_prefix("export ")
+                    .unwrap()
+                    .split_once('=')
+                    .unwrap();
+                (k.to_owned(), v.trim_matches('\'').to_owned())
+            })
+            .collect();
+        let options = config::LoadOptions {
+            env_file: None,
+            data_dir: Some(first.data_dir.clone()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let config = SquadConfig::load_with_env(&options, &env).unwrap();
+        let current = RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
+            .await
+            .unwrap();
+        let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("INSERT OR REPLACE INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+        drop(db);
+        let nav = squad_cli::sessions::Navigation {
+            config: config.clone(),
+            root: root.path().into(),
+        };
+        let requests_before = server.all_http_requests();
+        let mut invalid = config.clone();
+        invalid.judge.model = "fixture/missing-destination-model".into();
+        assert!(
+            navigate(
+                &nav,
+                &SessionDestination::New,
+                invalid,
+                &current,
+                Some((&first.id, false))
+            )
+            .await
+            .is_err()
+        );
+        assert!(current.try_state().await.is_ok());
+        assert_eq!(nav.list().unwrap().len(), if others { 2 } else { 1 });
+        let (id, next_config, room, notice, deleted) = navigate(
+            &nav,
+            &SessionDestination::New,
+            config.clone(),
+            &current,
+            Some((&first.id, false)),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            server.all_http_requests(),
+            requests_before,
+            "new destination must not contact the provider"
+        );
+        assert!(deleted);
+        assert_ne!(id, first.id);
+        assert_eq!(next_config.agents, config.agents);
+        assert_eq!(next_config.budget, config.budget);
+        assert!(notice.unwrap().contains("spending ledger kept"));
+        let rows = nav.list().unwrap();
+        assert_eq!(rows.len(), if others { 2 } else { 1 });
+        assert!(rows.iter().any(|row| row.id == id));
+        assert!(!rows.iter().any(|row| row.id == first.id));
+        let ledger = squad_store::open(
+            root.path()
+                .join("deleted-sessions")
+                .join(&first.id)
+                .join("ledger.db"),
+        )
+        .unwrap();
+        assert_eq!(
+            squad_store::accounting::daily(&ledger, "2026-12-04")
+                .unwrap()
+                .spent_micros,
+            42
+        );
+        let state = room.state().await;
+        assert_eq!(state.daily_spend.spent_usd, 0.0);
+        assert!(
+            state
+                .events
+                .iter()
+                .all(|e| !matches!(e.content, EnvelopePayload::UserMessage(_)))
+        );
+        room.shutdown().await.unwrap();
+    }
+}
