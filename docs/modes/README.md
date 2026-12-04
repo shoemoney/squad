@@ -30,7 +30,7 @@ Choose the result you need. `squad modes` lists the available mode commands with
 | --- | --- |
 | `@all` | Use the room roster; explicit `@members` select a subset. |
 | `--` | Separates mode-specific input sections; consult the guide before pasting. |
-| Cost confirmation | When offered, Enter or `y` confirms; Esc or `n` cancels. Confirm is preselected. Estimated spend and reserved money are different. |
+| Cost confirmation | Ordinary expert review preselects Cancel: Enter/Esc/`n` cancels and `y` approves. Guided checked review can preselect Confirm: Enter approves the displayed plan. Read the [price controls](../pricing-and-limits.md#-what-enter-approves). Estimated spend and reserved money are different. |
 | `/stop` | End active work and keep accepted evidence. |
 | `/save` | In the terminal UI, save a shareable result; an explicit path chooses the destination, otherwise a numbered filename is used. |
 | `/export <mode>` | Export the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`; Enter writes, Esc cancels. An optional contest ID selects a retained run. |
@@ -60,7 +60,7 @@ These are 1.0 release behaviors. An account-wide free-model daily quota is diffe
 
 A headless send reports the account-quota reset and exits with status 7. Reopen the saved session after the reset; accepted steps are retained. Paid switching is a separate explicit approval, not an automatic consequence of exhaustion. See [costs](../costs.md) for reservation and pricing details.
 
-Renaming a session does not rewrite its saved documents. Deleting a session retires its database from the active session list and retains its ledger; exports saved outside the session stay at their chosen paths. File removal is a separate delete option. See [session management](../cli.md#session-management-10).
+Renaming a session does not rewrite its saved documents. Deleting a session retires its database from the active session list and retains its ledger; exports saved outside the session stay at their chosen paths. File removal is a separate delete option. See [session management](../session-management.md).
 
 ## 🚧 Reading the result honestly
 

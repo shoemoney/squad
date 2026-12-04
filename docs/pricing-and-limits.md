@@ -20,25 +20,38 @@ Guided work shows likely and maximum cost before starting. The setup scan is dif
 
 ```mermaid
 flowchart TD
-    A[Read quote and remaining budget] --> B{Likely work fits?}
-    B -->|Yes| C[Choose highlighted run action]
-    C --> D{Full maximum fits?}
-    D -->|Yes| E[Run with quoted bounds]
-    D -->|No| F[Run with disclosed remaining-budget cap]
-    F --> G[Stop before exceeding cap; result may be partial]
-    B -->|No| H[Choose smaller work or cheaper models]
-    H --> A
-    B --> I[Deliberately select raise-limit option]
-    I --> A
-    A --> J[Esc: back without starting]
+    Quote[Read quote and remaining budget] --> Fits{Likely work fits?}
+    Fits -->|Yes| Bound{Full maximum fits?}
+    Bound -->|Yes| Run[Approve bounded run]
+    Bound -->|No| Cap[Approve disclosed remaining-budget cap]
+    Cap --> Partial[May stop with a partial result]
+    Fits -->|No| Repair[Select smaller work, cheaper models or explicit limit change]
+    Quote --> Back[Esc: leave without starting]
 ```
 
 ## ⌨️ What Enter approves
 
 - ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
-- 🛑 **Ordinary expert cost confirmation:** Cancel is normally preselected; Enter/Esc cancels and `y` confirms. A repaired guided plan can preselect Confirm. Read the footer, since Enter follows that screen's selected action.
+- 🛑 **Ordinary expert cost confirmation:** Cancel is preselected; Enter/Esc/`n` cancels and `y` confirms. A matching checked guided request or repaired guided plan can preselect Confirm. Read the footer, since Enter follows that screen's selected action.
 - 🧱 **Daily cap:** Enter does not raise it. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
 - 🎛️ **Price class:** Enter keeps the selected class. Cheap, Mid-price, Premium and Free changes require their labelled selection. An unavailable preset is not silently replaced by another class.
+
+These defaults are pinned by `paid_confirmation_defaults_to_cancel_and_requires_literal_y`
+in [preflight tests](../crates/squad-tui/tests/preflight.rs),
+`unrelated_stale_and_native_direct_confirmations_keep_enter_to_cancel` and
+`matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms`
+in [recovery tests](../crates/squad-tui/tests/context_recovery.rs), and
+`guided_paid_tournament_review_already_approves_its_exact_plan_once` in
+[stage admission tests](../crates/squad-cli/tests/stage_admission.rs).
+
+An above-limit panel cannot approve an uncapped run above the effective daily
+limit. When the likely cost fits but the maximum does not, the selected run may
+instead have a disclosed hard remaining-budget cap; Enter approves that capped
+plan and it may stop partial. If the likely cost does not fit, choose an offered
+repair or deliberately select a limit change. Enter never silently raises it.
+`captured_c_unchanged_capped_prd_quote_uses_one_explicit_approval` and
+`genuinely_unaffordable_quote_rolls_back_failed_speculation_before_forecasting`
+in the same stage admission tests pin these cases.
 
 ## 🛡️ Set your limit
 

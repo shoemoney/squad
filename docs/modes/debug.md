@@ -50,7 +50,7 @@ Empty-composer Enter takes the displayed default. Typing an answer is an explici
 
 | ⏸️ Pause | 🎛️ Options | 👉 Preselected |
 | --- | --- | --- |
-| Cost confirmation, when required | Enter or `y` confirms the frozen plan; Esc or `n` cancels. | Confirm. |
+| Cost confirmation, when required | Ordinary expert review: Enter/Esc/`n` cancels; `y` approves. Guided checked review: Enter approves the selected plan; Esc/`n` cancels. Read the [price controls](../pricing-and-limits.md#-what-enter-approves). | Cancel in ordinary review; Confirm only in guided checked review. |
 | Selected test | `/answer O1 <what you saw>` uses a listed outcome; `/answer other <observation>` records an unexpected result; `/answer unknown` or `/continue` records unknown. `/stop` ends the run. | Continue with an unknown test result. |
 | Account free quota exhausted, when encountered | Wait and resume later, review a paid-switch quote, or quit while retaining the session. See the [shared quota controls](README.md#-quota-and-session-controls). | Wait and resume later; Enter exits with the session saved. |
 
@@ -62,7 +62,7 @@ Live and eliminated hypotheses, anchored/unanchored quotes, proposed and selecte
 
 Accepted events and work stay in the session database. In the terminal UI, `/save debug.md` writes a shareable Markdown result at that path relative to the current working directory. It includes the result, supporting evidence and run details; partial output is labelled. `/save` without a path chooses a numbered filename. `/export debug` exports the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`: Enter writes the file, Esc cancels. This is distinct from saving the concise result.
 
-Session rename/delete controls affect the session record. Exports saved elsewhere stay at their chosen paths; see [session management](../cli.md#session-management-10).
+Session rename/delete controls affect the session record. Exports saved elsewhere stay at their chosen paths; see [session management](../session-management.md).
 
 ## 💸 Cost and request shape
 
