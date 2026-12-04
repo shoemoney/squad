@@ -1705,7 +1705,8 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
                      usage_json='{\"inputTokens\":2,\"outputTokens\":3,\"costUsd\":0.000013}'
                     WHERE work_id=?3 AND attempt=?4",
             rusqlite::params![LATEST,LATEST_AT,work_id.to_string(),attempt])?;
-        tx.commit()
+        tx.commit()?;
+        Ok(())
     }).unwrap();
 
     let mut receipt = account(&grant, Some(0.000017));
