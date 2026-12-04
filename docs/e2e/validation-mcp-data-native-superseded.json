@@ -1,0 +1,21 @@
+{
+  "sourceCommitAtStart": "a6a38393ce8defde8326a872a050da65455dee56",
+  "releaseBase": "2475c59818b9b17a1479f9477197ad264800e796",
+  "complete": false,
+  "status": "INTERRUPTED_SUPERSEDED",
+  "exitCode": 130,
+  "reason": "Safety repair reached release-1.0.0 at 39e923cf2 during the final TUI workflows; stopped only owned test process tree before merging and restarting the gate.",
+  "format": "PASS",
+  "clippy": "PASS",
+  "completedTargetSummaries": 357,
+  "reportedPassedTests": 4037,
+  "reportedFailedTests": 1,
+  "reportedIgnoredTests": 6,
+  "knownFailedTests": [
+    "checked_in_audit_covers_the_runtime_help_inventory"
+  ],
+  "defect": "E2E-MCP-006",
+  "isolation": "validation-mcp-data-help-isolation.json",
+  "log": "/tmp/squad-round3-final-gate.log",
+  "logSha256": "460e81daa05d759a5c12e051f9096a5c35dfe8a9b30e56bd604e0930650182bc"
+}

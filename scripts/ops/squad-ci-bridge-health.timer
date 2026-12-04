@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Squad CI host bridge every 30 seconds
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=2s
+Unit=squad-ci-bridge-health.service
+
+[Install]
+WantedBy=timers.target

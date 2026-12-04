@@ -965,3 +965,34 @@ async fn participant_fallback_never_rules_on_its_own_findings_and_report_disclos
     assert!(rendered.contains(&format!("Participant {member} ruled")));
     assert!(rendered.contains("Unruled, kept"));
 }
+
+#[tokio::test]
+async fn failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup() {
+    let f = Fixture::new(Scenario::InvalidAttacks).await;
+    let room = f.open().await;
+    f.start(&room).await;
+    f.wait(|| f.state().is_some_and(|state| state.state.is_terminal()))
+        .await;
+    let db = f.db();
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model'),error_json FROM work WHERE kind='blow_it_up.attack' AND status='failed'").unwrap();
+    let failures = query
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(!failures.is_empty());
+    for (model, error) in failures {
+        let error: Value = serde_json::from_str(&error).unwrap();
+        assert_eq!(
+            error["recovery"]["details"]["failedModel"], model,
+            "physical identity must survive even when a caller has no UsageRecord"
+        );
+        assert_eq!(
+            error["recovery"]["details"]["failedStage"],
+            "blow_it_up.attack"
+        );
+    }
+    room.shutdown().await.unwrap();
+}

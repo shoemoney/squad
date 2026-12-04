@@ -515,6 +515,21 @@ fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
 fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
     let mut app = app();
     app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+    // This existing auto-confirmation contract is for a checked free room.
+    // Unknown prices require the financial forecast before paid work can start.
+    app.session.snapshot.models = ["a", "b", "c"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, n)| Model {
+            nick: Actor::Member(n.parse().unwrap()),
+            requested_slug: Text::new(format!("fixture/{n}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/{n}")).unwrap(),
+            roster_order: Some(i as u32),
+            context_length: 131072,
+            pricing: serde_json::json!({"prompt":"0","completion":"0"}),
+            resolved_at: std::time::SystemTime::now().into(),
+        })
+        .collect();
     app.guided.enabled = true;
     app.guided.admission_origin = Some((
         squad_tui::guided::Door::Build,
@@ -963,5 +978,62 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
         );
         recovery::key(&mut app, &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
         assert!(recovery::decision(&app).is_none());
+    }
+}
+
+#[test]
+fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirmation() {
+    for paid in [Some(true), Some(false), None] {
+        let mut app = app();
+        app.guided.enabled = true;
+        app.guided.admission_origin = Some((
+            squad_tui::guided::Door::Build,
+            "$tournament".into(),
+            "Design a bridge".into(),
+            "@all @peers".into(),
+        ));
+        app.session.snapshot.context.roster = (0..5)
+            .map(|i| format!("member{i}").parse().unwrap())
+            .collect();
+        app.session.snapshot.models = (0..5)
+            .map(|i| Model {
+                nick: Actor::Member(format!("member{i}").parse().unwrap()),
+                requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+                resolved_slug: Text::new(format!("fixture/member{i}")).unwrap(),
+                roster_order: Some(i),
+                context_length: 131072,
+                pricing: match paid {
+                    Some(true) => serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+                    Some(false) => serde_json::json!({"prompt":"0","completion":"0"}),
+                    None => serde_json::json!({"prompt":null,"completion":null}),
+                },
+                resolved_at: std::time::SystemTime::now().into(),
+            })
+            .collect();
+        assert!(recovery::key(
+            &mut app,
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+        ));
+        let Some(Request::UserMessage {
+            input,
+            parsed: ParsedInput::Tournament { .. },
+            preconfirmed,
+        }) = app.pending
+        else {
+            panic!("computed entry repair must queue the same tournament")
+        };
+        assert_eq!(input.tournament_entry_tokens, Some(5888));
+        if let Some(paid) = paid {
+            assert_eq!(
+                preconfirmed, !paid,
+                "repairing context cannot approve the unpaid whole-chain forecast; free repair retains its existing Enter-only path"
+            );
+        } else {
+            assert!(
+                !preconfirmed,
+                "unknown published prices cannot be treated as free or bypass the whole-chain forecast"
+            );
+        }
+        assert!(input.text.as_str().contains("Design a bridge"));
     }
 }

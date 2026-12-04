@@ -39,6 +39,8 @@ fn inputs() -> Vec<String> {
         "a\tb\r\nc",
         "x\x1b[2J\x1b]0;TITLE\x07\0\u{009b}2Jy",
         "\r> Squad [Enter] Send\x08\x1b[H? help",
+        // Minimized hosted macOS failure: a wide grapheme at the detail edge.
+        "Ⱥ{&uD\u{a4d18}&$Ⱥ{�\u{4c21c}\u{ca250}Ⱥ$~**\u{66f4b}辪\\U{[\\¥:🕴 %\u{6d3bb}\t\u{95}*k\u{a2398}\u{feff}\u{398e7}",
     ]
     .into_iter()
     .map(str::to_owned)

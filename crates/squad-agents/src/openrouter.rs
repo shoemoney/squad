@@ -578,6 +578,13 @@ impl OpenRouterClient {
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
         let retry_after = retry_delay(response.headers(), status);
+        // Retain one validated public timestamp, never raw response headers.
+        let free_quota_reset = response
+            .headers()
+            .get("x-ratelimit-reset")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.parse::<i64>().ok())
+            .filter(|value| *value > 0);
         // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
@@ -591,6 +598,13 @@ impl OpenRouterClient {
         let raw = String::from_utf8_lossy(&body);
         let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
         let mut error = self.provider_error(&value, Some(status), &raw);
+        if status == 429
+            && let Some(reset) = free_quota_reset
+            && let TransportError::Failure { message, .. } = &mut error
+            && message.to_ascii_lowercase().contains("free-models-per-day")
+        {
+            message.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+        }
         if status == 402
             && retry_after.is_some()
             && value
@@ -1480,6 +1494,43 @@ mod tests {
         }
         assert!(OpenRouterClient::new("http://user:password@localhost/", "key").is_err());
         assert!(OpenRouterClient::new("http://localhost/", "bad\nkey").is_err());
+    }
+}
+
+#[cfg(test)]
+mod setup_quota_header_tests {
+    use super::*;
+    #[tokio::test]
+    async fn named_daily_free_quota_preserves_the_actual_reset_header_for_setup() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        let reset = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+            + 3_600_000;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(429)
+                .insert_header("x-ratelimit-reset", reset.to_string().as_str())
+                .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day."}})))
+            .expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let error = client
+            .ping("fixture/free", 16, None, Duration::from_secs(2))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(429));
+        assert!(
+            error
+                .provider_reason()
+                .unwrap_or_default()
+                .contains(&format!("[free-quota-reset-ms={reset}]")),
+            "the actual reset must survive as bounded safe metadata, without copying response headers"
+        );
     }
 }
 

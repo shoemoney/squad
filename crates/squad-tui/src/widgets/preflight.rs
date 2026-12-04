@@ -72,6 +72,17 @@ impl PreflightView {
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
     }
+    pub fn approval_reason(&self, limit: f64) -> String {
+        let estimate = match &self.plan {
+            PendingPreflight::Debate(plan) => &plan.estimate,
+            PendingPreflight::Contest(plan) => &plan.estimate,
+        };
+        if estimate.estimated_usd > limit {
+            format!("Y approval needed: above your ${limit} limit.")
+        } else {
+            "Y approval needed: review this plan before starting.".into()
+        }
+    }
     /// Composition of the authoritative count, derived from the plan's own fields.
     /// It explains the core's number and never replaces it.
     pub fn breakdown(&self) -> String {
@@ -333,7 +344,7 @@ impl PreflightView {
             } else if !self.confirmation_required() {
                 "Core auto-confirmed"
             } else {
-                "▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves"
+                "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
             }
             .to_owned(),
         );
@@ -525,7 +536,12 @@ pub fn dialog_rect(
 ) -> Rect {
     let width = area.width.min(100);
     let (rows, _) = table(view, source, width.saturating_sub(2), theme);
-    let height = (rows.len() as u16 + 3).min(area.height);
+    let footer_rows = if !view.pending && view.confirmation_required() {
+        4
+    } else {
+        3
+    };
+    let height = (rows.len() as u16 + footer_rows).min(area.height);
     Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
@@ -553,6 +569,25 @@ pub fn render_themed_with_default(
     theme: &crate::theme::Theme,
     confirm_selected: bool,
 ) {
+    render_themed_with_limit(
+        view,
+        source,
+        area,
+        buffer,
+        theme,
+        confirm_selected,
+        squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
+    );
+}
+pub fn render_themed_with_limit(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    buffer: &mut Buffer,
+    theme: &crate::theme::Theme,
+    confirm_selected: bool,
+    limit: f64,
+) {
     let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
@@ -563,14 +598,26 @@ pub fn render_themed_with_default(
     if confirm_selected && !view.pending && view.confirmation_required() {
         controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
     }
+    if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
+        controls = controls.replace("Y Confirm", "Y Run");
+    }
     // The composer can occupy eight rows. Keep plan-bound controls visible even
     // when the table exceeds the remaining height.
+    let reason = (!view.pending && view.confirmation_required() && !confirm_selected)
+        .then(|| view.approval_reason(limit));
+    let footer_rows = 1 + u16::from(reason.is_some());
+    if let Some(reason) = reason {
+        Paragraph::new(reason).render(
+            Rect::new(inner.x, inner.bottom().saturating_sub(2), inner.width, 1),
+            buffer,
+        );
+    }
     Paragraph::new(rows).render(
         Rect::new(
             inner.x,
             inner.y,
             inner.width,
-            inner.height.saturating_sub(1),
+            inner.height.saturating_sub(footer_rows),
         ),
         buffer,
     );

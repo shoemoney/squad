@@ -83,6 +83,7 @@ struct TerminalKey {
     reports: usize,
     width: u16,
     expanded: bool,
+    grid_collapsed: bool,
     export_with_id: bool,
     palette: crate::fx::ColorTier,
 }
@@ -239,6 +240,7 @@ impl Composed {
                         reports: contest.reports.len(),
                         width,
                         expanded: self.verdict_expanded,
+                        grid_collapsed: contest.crosscheck.report_collapsed,
                         export_with_id: widgets::contest_status::export_needs_id(session, state),
                         palette: palette.tier,
                     },
@@ -1037,6 +1039,7 @@ impl Composed {
                     reports: contest.reports.len(),
                     width,
                     expanded,
+                    grid_collapsed: contest.crosscheck.report_collapsed,
                     export_with_id: widgets::contest_status::export_needs_id(session, state),
                     palette: palette.tier,
                 };
@@ -1051,8 +1054,17 @@ impl Composed {
                 let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
                     continue;
                 };
-                if let Some(lifecycle) = session.contest_lifecycle(*id) {
+                let lifecycle = session.contest_lifecycle(*id);
+                let superseded = lifecycle.as_ref().filter(|lifecycle| {
+                    lifecycle.status == crate::session::LifecycleStatus::Superseded
+                });
+                if let Some(lifecycle) = &lifecycle {
                     lines[0] = lifecycle.status.label().into();
+                }
+                if superseded.is_some() {
+                    // The recorded refusal stays visible, but its old retry
+                    // instruction no longer describes the active stage.
+                    lines.truncate(2);
                 }
                 if matches!(state, ContestState::Debate(s) if matches!(s.state, DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed))
                     && contest.verdict.is_none()
@@ -1300,12 +1312,13 @@ impl Composed {
                         })
                         .collect();
                 }
-                let action =
-                    if !expanded && widgets::contest_status::export_needs_id(session, state) {
-                        "F7 details: export this earlier result".into()
-                    } else {
-                        widgets::contest_status::action_row(session, state)
-                    };
+                let action = if let Some(lifecycle) = superseded {
+                    lifecycle.next_actions.clone()
+                } else if !expanded && widgets::contest_status::export_needs_id(session, state) {
+                    "F7 details: export this earlier result".into()
+                } else {
+                    widgets::contest_status::action_row(session, state)
+                };
                 let show_action = !self.completion_footer
                     || widgets::contest_status::outcome(state)
                         != widgets::contest_status::RunOutcome::Complete;
@@ -1377,6 +1390,21 @@ impl Composed {
                     model.source.clear();
                     model.widget_rows = rows(&scratch, height);
                     model.presentation.expanded = expanded;
+                }
+                if contest.crosscheck.report_collapsed {
+                    let count = contest
+                        .crosscheck
+                        .grid
+                        .as_ref()
+                        .map_or(0, |grid| grid.cells.len());
+                    model.source = format!(
+                        "{}\nGrid: {count} cells collapsed · F5 Expand cells",
+                        widgets::contest_status::terminal_lines(state)
+                            .unwrap_or_default()
+                            .join("\n")
+                    );
+                    model.widget_rows.clear();
+                    model.presentation.expanded = false;
                 }
                 self.terminal_cache.insert(*id, (cache_key, model.clone()));
                 models.push(model);

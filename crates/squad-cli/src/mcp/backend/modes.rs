@@ -113,6 +113,18 @@ fn material_with_policy(
             }
             // The canonical spelling can change after policy validation. Open
             // every component without following links, including directories.
+            #[cfg(feature = "e2e-hooks")]
+            if let Some(root) = std::env::var_os("SQUAD_E2E_RACE_BARRIER") {
+                let root = std::path::PathBuf::from(root);
+                std::fs::write(root.join("entered"), b"validated").map_err(|_| refused())?;
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                while !root.join("release").exists() {
+                    if std::time::Instant::now() >= deadline {
+                        return Err(refused());
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(1));
+                }
+            }
             let file = open_material_file(&path).map_err(|_| {
                 BackendError::new(ErrorCode::INVALID_REFERENCE, "File cannot be read.")
             })?;

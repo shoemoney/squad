@@ -4,7 +4,7 @@ fail-fast = false
 retries = 0
 
 [profile.ci]
-test-threads = 1
+test-threads = 2
 fail-fast = false
 retries = 0
 # The largest scaled completion guard is 900s. Leave diagnostic/cleanup room.
@@ -31,3 +31,14 @@ filter = """
 """
 test-group = "wall-clock-completion"
 threads-required = "num-test-threads"
+
+# PTY fixtures have strict process/terminal timing. Session tests launch eight
+# cold workers themselves; release checks can invoke nested Cargo locally.
+# Reserve the runner during these lifecycle checks rather than multiplying them.
+[test-groups.cli-lifecycle]
+max-threads = 1
+
+[[profile.ci.overrides]]
+filter = 'binary(pty) | binary(release) | binary(onramp) | binary(sessions)'
+test-group = 'cli-lifecycle'
+threads-required = 'num-test-threads'

@@ -1,0 +1,81 @@
+{
+  "run_id": 47172394066,
+  "event": "pull_request",
+  "head_sha": "79a3953bd2ce6bcae396b218832f2f8584905713",
+  "head_branch": "ci/v1.0.0-faster",
+  "run_attempt": 1,
+  "jobs": [
+    {
+      "name": "setup (ubuntu-latest)",
+      "runner": "GitHub Actions 1000021892",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "setup-containers (debian:stable-slim)",
+      "runner": "GitHub Actions 1000021896",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (ubuntu-latest, 1/2)",
+      "runner": "GitHub Actions 1000021894",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "shellcheck",
+      "runner": "GitHub Actions 1000021893",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "setup (macos-latest)",
+      "runner": "GitHub Actions 1000021897",
+      "labels": [
+        "macos-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "setup-containers (fedora:latest)",
+      "runner": "GitHub Actions 1000021895",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (macos-latest, 1/2)",
+      "runner": "GitHub Actions 1000021900",
+      "labels": [
+        "macos-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (ubuntu-latest, 2/2)",
+      "runner": "GitHub Actions 1000021899",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "conclusion": "success"
+    },
+    {
+      "name": "rust (macos-latest, 2/2)",
+      "runner": "GitHub Actions 1000021898",
+      "labels": [
+        "macos-latest"
+      ],
+      "conclusion": "success"
+    }
+  ]
+}

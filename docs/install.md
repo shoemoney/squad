@@ -11,7 +11,7 @@
 | Installer with `--version` | That exact published tag, including prereleases if their assets exist |
 | Source instructions below | This **0.9.0-beta.1** development branch |
 
-Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting a prerelease tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
+Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting any tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
 
 ## 🧰 Prerequisites
 
@@ -101,7 +101,7 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory. Stable source-version bumps update these pinned examples to the prepared tag; confirm that tag exists on [Releases](https://github.com/shoemoney/squad/releases) before downloading.
 
 **macOS arm64:**
 
@@ -136,7 +136,7 @@ squad --help
 Requires Git, Rust **1.99.1** (the repository pins it in `rust-toolchain.toml`), a C compiler/linker and the native build tools. On macOS install Xcode Command Line Tools with `xcode-select --install` if absent. Rustup must already be installed; `rustup toolchain install 1.99.1 --profile minimal` installs the pinned compiler.
 
 ```bash
-git clone --branch v0.9.0-beta.1 https://github.com/shoemoney/squad.git
+git clone https://github.com/shoemoney/squad.git
 cd squad
 cargo install --locked --path crates/squad-cli --root "$HOME/.local"
 export PATH="$HOME/.local/bin:$PATH"
@@ -144,7 +144,7 @@ squad --version
 squad --help
 ```
 
-This builds the published beta tag. To build the latest stable documented here instead, clone with `--branch v0.8.0`.
+This builds the default branch from source. To build an immutable release instead, add `--branch TAG` to the clone command, using an exact published tag from [Releases](https://github.com/shoemoney/squad/releases). The branch can include work newer than the latest stable release.
 
 ## 🔑 Next
 

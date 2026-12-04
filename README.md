@@ -23,7 +23,7 @@
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
+![Recorded beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
 
 Independent entries become a named champion. **Synthetic offline fixture.**
 
@@ -33,11 +33,11 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 **Many minds, one room, a plan you can take away.**
 
-> 🧪 **Prerelease:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
+> **Source version:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
 
 ## What’s new in 0.9.0-beta.1
 
-The prerelease adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
+This version adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
 
 ## 🗺️ Contents
 
@@ -116,7 +116,7 @@ The app sends model requests through OpenRouter and persists room events in SQLi
 
 ## 🧭 The guided chain
 
-![Current beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture](docs/media/v0.9.0/start-menu.gif)
+![Recorded beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture](docs/media/v0.9.0/start-menu.gif)
 
 Choose Build a plan, Break something or Just chat. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/start-menu.gif).
 
@@ -179,7 +179,7 @@ Use `squad modes` for the offline inventory. [Input formats and detailed mode pa
 
 ## 📖 Read the result
 
-![Current beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture](docs/media/v0.9.0/result-reader.gif)
+![Recorded beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture](docs/media/v0.9.0/result-reader.gif)
 
 Read the saved answer before opening supporting details. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/result-reader.gif).
 
@@ -202,11 +202,11 @@ The saved document leads with the result. Supporting evidence and Run details st
 
 Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
 
-Paid models spend your OpenRouter credit. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
+Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
-![Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
+![Recorded beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
 
 Gemini fails; OpenAI takes over the patch and finishes. **Synthetic offline fixture.**
 
@@ -245,9 +245,13 @@ squad
 
 The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
 
-The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, bare `squad` can open key setup automatically. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
-![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
+Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
+
+Concrete fallback IDs are listed in the [configuration example](.env.example). The default free judge is Ernie, selected from its recorded judging evidence; this does not claim complete catalog proof.
+
+![Offline setup: masked fixture key followed by free model roster in the recorded beta](docs/media/v0.9.0/setup.gif)
 
 The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
 
@@ -292,7 +296,7 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 
 Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
 
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
+No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula; check `squad --version` after installing. The tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
 
 ## 🔧 Troubleshooting
 

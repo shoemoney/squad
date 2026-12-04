@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review the highlighted choice: the panel states what Enter selects. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
+    summary: "Enter runs work inside your limit and never approves work above it. Above your limit, Enter goes back to edit the request; Y approves. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -226,10 +226,13 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
 pub static AdmissionWaiting: HelpTopic = HelpTopic {
     id: "admission-wait",
     title: "Waiting for acknowledgement",
-    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C exits; the request may already have been accepted.",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C cancels the pending request and keeps this room open for its result and recovery choices.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
-        super::super::bindings::hint(super::super::bindings::Action::Quit),
+        (
+            super::super::bindings::hint(super::super::bindings::Action::Quit).0,
+            "Cancel pending request; keep the room open",
+        ),
     ],
     commands: &[],
     tips: &[
@@ -312,9 +315,9 @@ pub static PatchRunning: HelpTopic = HelpTopic {
     summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
     keys: &[
         ("Enter", "Keep waiting"),
-        ("Esc", "Press twice to stop active work"),
+        ("Esc", "Stop active work"),
         ("F1", "Help"),
-        ("Ctrl+C", "Quit choices"),
+        ("Ctrl+C", "Cancel active work"),
     ],
     commands: &[("/stop", "Stop the patch")],
     tips: &[

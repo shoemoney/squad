@@ -65,6 +65,10 @@ impl StoreError {
 // Never expose SQL, bound values or provider text in a storage diagnostic.
 fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     use rusqlite::ErrorCode as E;
+    if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-newer-schema")
+    {
+        return "this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over.";
+    }
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-development-schema")
     {
         return "this database came from a development build with an incompatible schema. Keep this directory as a backup; start fresh with squad --data-dir <new-directory>. Your released data in other session directories is unchanged.";

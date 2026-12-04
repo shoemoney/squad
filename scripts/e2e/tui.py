@@ -10,6 +10,7 @@ import threading
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import sqlite3
@@ -22,8 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/review-kit/v2"))
 from modes_a import Journey as KitJourney, MATERIAL as A_MATERIAL
 from modes_c import MATERIAL as C_MATERIAL
-from harness import Run
+from harness import Run, cost_key
 import journeys
+from tui_manifest import suite_manifest, verify_suite, feature_results
 
 BUILD = ['tournament', 'forge', 'debate', 'decide', 'forecast',
          'bass_ackwards_prd', 'negotiate', 'rank', 'survey', 'census']
@@ -54,6 +56,11 @@ class ModeJourney(KitJourney):
         for key in ('id', 'selected', 'input_length', 'cursor', 'reader_scroll'):
             assert self.state.get(key) == before.get(key), f'Help changed {key}'
 
+    def drive_visible_cost(self, state, text):
+        if state.get('id')=='cost.confirmation' and not state.get('awaiting_ack'):
+            key=cost_key(text)
+            if key:self.send(key,label='cost-approval')
+
     def finish(self):
         deadline = time.monotonic() + 70
         last_continue = 0
@@ -66,7 +73,7 @@ class ModeJourney(KitJourney):
                 elif time.monotonic()-ready_since>=.3:return s
             else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
-                self.send('y', label='cost-approval')
+                self.drive_visible_cost(s,text)
             elif s.get('id') == 'decision.admission':
                 self.send('Enter', label='followup-admit')
             elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:
@@ -98,11 +105,17 @@ class ModeJourney(KitJourney):
             self.provider.mode={'rate':'429','network':'dropped','cancel':'cancelled'}.get(self.case,'happy')
             self.send('Enter', label='start')
             if self.case=='cancel':
-                self.wait(lambda s,t:s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests),'running-before-cancel',10)
+                def streaming(s,t):
+                    self.drive_visible_cost(s,t)
+                    return s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests)
+                self.wait(streaming,'running-before-cancel',15)
                 self.send('C-c',label='cancel-work')
                 if self.observe().get('surface')=='cancellation':self.send('Enter',label='confirm-cancel')
             if self.case in ('rate','network'):
-                self.wait(lambda s,t:bool(s.get('error')), 'provider-failure-visible', 25)
+                def failed(s,t):
+                    self.drive_visible_cost(s,t)
+                    return bool(s.get('error'))
+                self.wait(failed, 'provider-failure-visible', 25)
                 statuses={request.get('status') for request in self.provider.requests}
                 expected=429 if self.case=='rate' else 'connection-dropped'
                 assert expected in statuses, 'Fixture did not inject the requested failure class'
@@ -147,8 +160,10 @@ class ModeJourney(KitJourney):
                 self.send('g',label='reader-g');assert self.observe()['reader_scroll']==0
                 before=self.capture('reader-before-details',True)
                 self.send('d',label='reader-technical-details')
+                self.wait(lambda s,t:'Technical details ·' in t,'reader-details-proof',8)
                 assert self.capture('reader-details-proof')!=before, 'Technical details did not open'
                 self.send('d',label='reader-details-close')
+                self.wait(lambda s,t:t==before,'reader-details-restored',8)
                 assert self.capture('reader-details-restored')==before, 'Technical details did not restore the document'
             self.send('Escape', label='reader-close')
             self.send('Escape', label='result-close')
@@ -362,37 +377,62 @@ def no_color(r):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('binary', type=Path)
+    parser.add_argument('binary', type=Path, nargs='?')
+    parser.add_argument('--installed', action='store_true', help='Installed artifact: explicitly report journeys requiring unavailable review hooks')
+    parser.add_argument('--provider', type=Path, help='Offline fixture executable; also SQUAD_E2E_PROVIDER')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--source-commit', help='Caller-supplied candidate revision; never inferred from the workspace')
-    parser.add_argument('--workers', type=int, choices=(1,2,3), default=2, help='Independent owned PTY journeys; builds remain serialized')
+    parser.add_argument('--workers', type=int, choices=(1,2,3,4,5,6), default=6, help='Independent owned PTY journeys; builds remain serialized')
     parser.add_argument('--fast', action='store_true', help='Only tournament at 80x24 and navigation; omitted rows remain NOT_RUN')
     parser.add_argument('--pty-harness', type=Path, help='Prebuilt squad-cli pty test executable; SQUAD_E2E_BINARY overrides its candidate')
     parser.add_argument('--only', nargs='+', help='Diagnostic journey-name prefixes; unselected features remain NOT_RUN')
     parser.add_argument('--modes', nargs='+', choices=MODES)
     args = parser.parse_args()
-    binary = args.binary.resolve()
-    provider = binary.parent/'examples/mock_openrouter'
+    supplied_binary=os.environ.get('SQUAD_BIN')
+    args.installed=args.installed or bool(supplied_binary)
+    if supplied_binary and not Path(supplied_binary).is_absolute():
+        parser.error('SQUAD_BIN must be an absolute path')
+    if not supplied_binary and args.binary is None:
+        parser.error('Supply BINARY or SQUAD_BIN=/absolute/path/to/squad')
+    binary = Path(supplied_binary or args.binary).resolve()
+    provider = (args.provider or Path(os.environ.get('SQUAD_E2E_PROVIDER',binary.parent/'examples/mock_openrouter'))).resolve()
+    os.environ['SQUAD_E2E_PROVIDER']=str(provider)
     if args.pty_harness is None:
         supplied=os.environ.get('SQUAD_E2E_PTY_HARNESS')
         candidates=[Path(supplied)] if supplied else [binary.parent/'e2e-pty',*binary.parent.glob('build/squad-cli/*/out/pty-*'),*binary.parent.glob('deps/pty-*')]
         candidates=sorted((p for p in candidates if p.is_file() and os.access(p,os.X_OK)),key=lambda p:p.stat().st_mtime,reverse=True)
         args.pty_harness=next((p for p in candidates if b'SQUAD_E2E_BINARY' in p.read_bytes()),None)
-    if args.pty_harness is not None and not args.pty_harness.is_file():
-        parser.error('The supplied PTY harness does not exist')
-    if not binary.is_file() or not provider.is_file():
-        parser.error('Build squad with review-state and example mock_openrouter beside it')
+    if args.pty_harness is not None:
+        if not args.pty_harness.is_file() or not os.access(args.pty_harness,os.X_OK):
+            parser.error('The supplied PTY harness is not an executable file')
+        if b'SQUAD_E2E_BINARY' not in args.pty_harness.read_bytes():
+            parser.error('The PTY harness cannot select the supplied candidate: SQUAD_E2E_BINARY support is required')
+    if not binary.is_file():
+        parser.error('Candidate binary does not exist')
+    review_capable=b'SQUAD_REVIEW_STATE' in binary.read_bytes()
+    if not provider.is_file() and (review_capable or not args.installed):
+        parser.error('Offline fixture missing; use --provider or SQUAD_E2E_PROVIDER')
     subprocess.run([sys.executable, str(Path(__file__).with_name('tui_inventory.py')), '--check'], check=True)
     out = (args.output or Path('/tmp')/('squad-e2e-tui-'+time.strftime('%Y%m%d-%H%M%S'))).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest(), driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    manifest = dict(pty_harness=str(args.pty_harness) if args.pty_harness else None, pty_harness_sha256=hashlib.sha256(args.pty_harness.read_bytes()).hexdigest() if args.pty_harness else None, binary=str(binary), binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), provider_sha256=hashlib.sha256(provider.read_bytes()).hexdigest() if provider.is_file() else None, driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), inventory_sha256=hashlib.sha256((ROOT/'docs/e2e/features-tui.md').read_bytes()).hexdigest(), candidate_source=args.source_commit, workspace_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), fast=args.fast)
+    # The hook name is compiled only with review-state. Absence proves these
+    # structured-state journeys need a different build; never guess their state.
+    if not review_capable and not args.installed:
+        parser.error('Candidate has no review-state hook; use SQUAD_BIN or --installed to report required development journeys')
+    manifest.update(installed=args.installed,review_state_compiled=review_capable,
+        host=dict(system=platform.system(),machine=platform.machine()),
+        candidate_path_source='SQUAD_BIN' if supplied_binary else 'argument',
+        review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
+        candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
+    manifest.update(suite_manifest())
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     import tui_inventory
-    feature_registry=tui_inventory.inventory()
+    feature_registry=manifest['feature_registry']
     rows=[]; started=time.monotonic(); result_lock=threading.Lock()
     def execute(name, ids, fn, defect=None):
         if args.only and not any(name.startswith(prefix) for prefix in args.only):return
-        test_groups=set()
+        test_groups={f['test'] for f in feature_registry if f['test'].startswith('slice-') and name.startswith(f['test']+'-')}
         if name.startswith('pty:'):test_groups.add(name)
         for mode in MODES:
             if name in (mode+'-80x24',mode+'-120x36'):test_groups.add('mode:'+mode)
@@ -405,8 +445,21 @@ def main():
         if defect:test_groups.add('expected:'+defect)
         ids=sorted(set(ids)|{f['id'] for f in feature_registry if f['test'] in test_groups})
         begin=time.monotonic()
+        requires_review=(not name.startswith('pty:') or name[4:] in {
+            'canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery',
+            'help_coverage_live_topics_and_origin_roundtrip',
+            'help_coverage_live_setup_topics_and_origin_roundtrip',
+            'help_coverage_live_results_and_reader_roundtrip'})
+        if args.installed and not review_capable and requires_review:
+            with result_lock:
+                rows.append(dict(journey=name,feature_ids=ids,status='NEEDS_DEV_BUILD',
+                    error='needs dev build: this journey asserts the review-state channel, absent from the installed artifact',
+                    defect=None,seconds=0))
+                print('NEEDS_DEV_BUILD',name,'needs dev build',flush=True)
+                (out/'journeys.json').write_text(json.dumps(rows,indent=2))
+            return
         try:
-            if begin-started > 19*60: raise TimeoutError('19 minute suite launch budget exhausted')
+            if begin-started > 24*60: raise TimeoutError('24 minute suite launch budget exhausted')
             fn(); status='XPASS' if defect else 'PASS'; error=None
         except Exception as exc:
             status='XFAIL' if defect and isinstance(exc,AssertionError) else 'FAIL'; error=str(exc)
@@ -452,42 +505,69 @@ def main():
             for name in ('setup-no-key','setup-bad-key','setup-good-key','setup-all-fail','paid-scan','malformed','save-repair','credential-repair','cost-confirmation','chaos-chain'):
                 scenario,fn,extra=journeys.SCENARIOS[name]
                 execute(name+'-'+str(size),['tui-journey-'+name]+(['tui-recovery-invalidoutput'] if name=='malformed' else []),lambda n=name,z=size,s=scenario,f=fn,e=extra:kit_case(n,z,s,f,e,n.startswith('setup-') or n=='paid-scan'))
-    if not args.fast:
-        for action in ('rename','delete'):
+    if not args.fast and any(f['test'].startswith('expected:TUI-00') for f in feature_registry):
+        for action,defect in [('rename','TUI-001'),('delete','TUI-002')]:
             def session_action(r,action=action):
                 journeys.ready(r);r.send('c',label='chat');r.command('/sessions')
                 text=r.tm('capture-pane','-p','-t','review')
                 assert action in text.lower(), 'Session picker has no '+action+' action'
             execute('session-'+action,['tui-session-'+action],lambda a=action,f=session_action:kit_case('session-'+a,(80,24),'happy',f))
-    if not args.fast and args.pty_harness:
+    if not args.fast:
         contracts={}
         for feature in tui_inventory.inventory():
             if feature['test'].startswith('pty:'):
                 contracts.setdefault(feature['test'][4:],[]).append(feature['id'])
+        contract_jobs=[]
         for name,ids in contracts.items():
             def run_contract(n=name):
+                if args.pty_harness is None:
+                    raise RuntimeError('Prebuilt PTY test kit missing: supply --pty-harness or SQUAD_E2E_PTY_HARNESS; no candidate is substituted')
                 result=subprocess.run([str(args.pty_harness.resolve()),'--exact',n,'--nocapture'],env={**os.environ,'SQUAD_E2E_BINARY':str(binary),'SQUAD_M3_CAPTURE_DIR':str(out/'pty-frames'),'SQUAD_ONRAMP_EVIDENCE':str(out/'pty-frames')},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=100)
                 (out/('pty-'+n.replace('::','-')+'.log')).write_text(result.stdout)
                 assert result.returncode==0, 'Existing PTY contract failed: '+n
                 assert '1 passed' in result.stdout, 'PTY harness did not execute the named test: '+n
-            execute('pty:'+name,ids,run_contract)
+            contract_jobs.append(('pty:'+name,ids,run_contract))
+        if args.installed:
+            with ThreadPoolExecutor(max_workers=args.workers) as pool:
+                futures=[pool.submit(execute,name,ids,fn) for name,ids,fn in contract_jobs]
+                for future in futures:future.result()
+        else:
+            for name,ids,fn in contract_jobs:execute(name,ids,fn)
+    from tui_slices import registrations, legacy_jobs
+    slice_jobs=registrations(Path(__file__).parent)
+    legacy=legacy_jobs(Path(__file__).parent,kit_case,binary,out,sizes)
+    available={name for _,name,_,_ in slice_jobs}|{name for name,_,_,_ in legacy}
+    required={f['test'] for f in feature_registry if f['test'].startswith('slice-')}
+    missing={group for group in required if not any(name==group or name.startswith(group+'-') for name in available)}
+    if missing:
+        raise ValueError('Mapped journeys have no registered implementation: '+', '.join(sorted(missing)))
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        futures=[]
+        for owner,name,fn,options in slice_jobs:
+            if args.fast and not options['fast']:continue
+            for size in options['sizes']:
+                if args.fast and size!=(80,24):continue
+                ids=[f['id'] for f in feature_registry if f['test']==name]
+                futures.append(pool.submit(execute,name+'-'+str(size[0])+'x'+str(size[1]),ids,
+                    lambda n=name,z=size,f=fn,o=options:kit_case(n.replace(':','-'),z,o['scenario'],f,o['extra'],o['setup']),options['defect']))
+        for name,ids,fn,defect in legacy:
+            if args.fast:continue
+            futures.append(pool.submit(execute,name,ids,fn,defect))
+        for future in futures:future.result()
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.
     import tui_inventory
-    features=[]
-    for feature in feature_registry:
-        evidence=[r for r in rows if feature['id'] in r['feature_ids']]
-        status='GAP' if feature['test']=='GAP' else 'NOT_RUN'
-        if evidence:
-            statuses={r['status'] for r in evidence}
-            status='PASS' if statuses=={'PASS'} else ('XFAIL' if statuses=={'XFAIL'} else 'FAIL')
-        features.append(dict(**feature,status=status,journeys=[r['journey'] for r in evidence]))
-    result=dict(manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
+    verify_suite(manifest, suite_manifest())
+    features=feature_results(feature_registry, rows)
+    from collections import Counter
+    summary=dict(features=dict(Counter(f['status'] for f in features)),journeys=dict(Counter(r['status'] for r in rows)))
+    result=dict(summary=summary,manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
     (out/'results.json').write_text(json.dumps(result,indent=2))
     print('FEATURE ID | STATUS')
     for feature in features: print(feature['id']+' | '+feature['status'])
+    print('TOTALS: '+json.dumps(summary,sort_keys=True))
     print('JSON: '+str(out/'results.json'))
-    return int(any(r['status'] in ('FAIL','XPASS','XFAIL') for r in rows) or (not args.fast and not args.modes and not args.only and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
+    return int(any(r['status'] in ('FAIL','XPASS','XFAIL','NEEDS_DEV_BUILD') for r in rows) or (not args.fast and not args.modes and not args.only and any(f['status'] in ('GAP','NOT_RUN') for f in features)))
 
 if __name__ == '__main__':
     sys.exit(main())

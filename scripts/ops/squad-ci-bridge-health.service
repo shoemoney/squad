@@ -1,0 +1,14 @@
+[Unit]
+Description=Read-only Squad CI host bridge health
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/squad-ci-bridge-health
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+TimeoutStartSec=10

@@ -1,0 +1,13 @@
+{
+  "scope": "Coordinator-approved first three real trunk CI runs after integration; replaces idle-window branch runs",
+  "merged_trunk_sha": "c09afb3f1b48a846ab39bfaa53ffb24187421ad9",
+  "source_merge_commit": "68c7dbcfe",
+  "landing_commit": null,
+  "runs": [],
+  "status": "awaiting integrator landing",
+  "selection": "First three CI release-trunk runs whose heads contain landing commit, in creation order. Retain cancelled/failed attempts and source/queue effects.",
+  "proof": "Per-run collector actual passing identities must equal current unpartitioned inventory exactly once across both partitions perOS; report summaries, names hashes, alljobdurations, workflowwall, disk endpoints.",
+  "reference_wall_seconds": 9355,
+  "reference_linux_job_seconds": 8921,
+  "target_wall_seconds": 1500
+}

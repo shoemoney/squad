@@ -4,17 +4,17 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opu…    responsive presentation should share one test harness.
+claude · 5.5            responsive presentation should share one test harness.
 ready                   Round 3 · @claude
 1 win, 0 losses         Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-fable · claude-fabl…    reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+fable · 5.2             reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
 ready                   contract: durability is the foundation, and latency is how people experience it.
-openai · gpt-sol-la…    Round 3 · @openai
+openai · 6.2-sol        Round 3 · @openai
 ready                   Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
 0 wins, 1 loss          release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
 gemini · 4-neon         product before a real provider is connected.
 ready                   /save · /export debate · F7 details
-grok · grok-latest
+grok · 4.7
 ready                 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 muse · muse-wonder    │VERDICT                                                                                                             │
 ready                 │Winner: @claude                                                                                                     │

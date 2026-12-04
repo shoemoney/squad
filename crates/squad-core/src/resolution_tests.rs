@@ -354,6 +354,10 @@ fn killed_scan_orphan_is_settled_on_reopen() {
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     };
+    // Darwin inherits O_NONBLOCK from the listener on accepted sockets. The
+    // request may not have arrived yet under concurrent fixtures, so explicitly
+    // restore blocking reads before applying the existing bounded read timeout.
+    received.set_nonblocking(false).unwrap();
     received
         .set_read_timeout(Some(std::time::Duration::from_secs(2)))
         .unwrap();

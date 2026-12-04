@@ -177,6 +177,7 @@ fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_re
                                     .result;
                                 let RequestResult::Internal(InternalResult::FollowupQuote {
                                     estimate,
+                                    approval: Some(_),
                                 }) = quote
                                 else {
                                     panic!("Enter returned another refusal: {quote:?}")
@@ -704,4 +705,84 @@ fn patch_retries_exhaust_bindings_for_identical_material_then_accept_a_current_r
         assert_eq!(model, "fixture/repaired");
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn prd_quality_three_requests_retain_checked_small_paid_context_admission() {
+    let captured: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let large: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/captured-c-costs.json")).unwrap();
+    let requests = [
+        ("evidence", captured["setup"]["endResult"].as_str().unwrap().to_owned()),
+        ("tiny", "Original question:\nBuild a counter. It must increment offline.\n\nCurrent best version:\nA local counter with an increment button and persisted count.".into()),
+        ("large", large["goal"].as_str().unwrap().to_owned()),
+    ];
+    for (name, material) in requests {
+        let (mut router, mut source, _root) = fixture(131_072, 3, 200_000_000, false);
+        let (question, plan) = material.split_once("\n\nCurrent best version:\n").unwrap();
+        let question = question
+            .strip_prefix("Original question:\n")
+            .unwrap()
+            .to_owned();
+        let plan = plan.to_owned();
+        let qid = source.question.to_string();
+        let pid = source.plan.unwrap().to_string();
+        router.store.call(move |db| {
+            db.execute("UPDATE events SET payload=json_set(payload,'$.input.text',?1,'$.body',?1) WHERE id=?2", rusqlite::params![question,qid])?;
+            db.execute("UPDATE events SET payload=json_set(payload,'$.data.body',?1) WHERE id=?2", rusqlite::params![plan,pid])?;
+            Ok(())
+        }).unwrap();
+        let mut admitted = false;
+        for _ in 0..3 {
+            let result = router
+                .process(
+                    Request::FollowupStart {
+                        request_id: EventId::new(),
+                        source: source.clone(),
+                    },
+                    None,
+                )
+                .unwrap()
+                .result;
+            match result {
+                RequestResult::Accepted { .. } | RequestResult::PendingConfirmation { .. } => {
+                    admitted = true;
+                    break;
+                }
+                RequestResult::Rejected { error, .. } => {
+                    assert_eq!(
+                        error.code,
+                        ErrorCode::CONTEXT_TOO_LARGE,
+                        "{name}: {error:?}"
+                    );
+                    let menu = error.recovery.expect("checked context choices");
+                    let chosen = menu
+                        .options
+                        .iter()
+                        .find(|o| o.selected && o.action == RecoveryAction::Submit)
+                        .unwrap_or_else(|| panic!("{name}: no checked start {menu:?}"));
+                    source = serde_json::from_str(chosen.draft.as_deref().unwrap()).unwrap();
+                }
+                other => panic!("{name}: {other:?}"),
+            }
+        }
+        assert!(
+            admitted,
+            "{name} must fit through the existing summary/staging choices"
+        );
+        // Starts and quotes use the same byte-based limits, including template,
+        // schema, output, reasoning, safety and the already reserved repair.
+        router
+            .store
+            .call(move |db| {
+                let attempts: i64 =
+                    db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?;
+                assert_eq!(attempts, 0, "admission proof never calls a provider");
+                Ok(())
+            })
+            .unwrap();
+    }
 }

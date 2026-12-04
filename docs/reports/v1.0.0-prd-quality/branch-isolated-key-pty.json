@@ -1,0 +1,12 @@
+{
+  "source": "38e1f73595d2b37168843d90caaec4b88035af95",
+  "package": "squad-cli",
+  "target": "pty",
+  "test": "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+  "command": "cargo test -j 6 -p squad-cli --test pty fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster -- --exact",
+  "buildJobs": 6,
+  "testThreads": 6,
+  "exitCode": 0,
+  "passed": 1,
+  "failed": 0
+}

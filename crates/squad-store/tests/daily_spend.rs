@@ -395,3 +395,83 @@ fn paid_fallback_keeps_known_and_unknown_charges_inside_the_original_quote() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn remaining_budget_cap_prices_actual_calls_and_recycles_only_its_own_refunds() {
+    use rusqlite::params;
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let contest = ContestId::new();
+    let plan = PlanId::new();
+    let mut first = grant();
+    first.work.trigger_event_id = event.base.id;
+    first.work.max_output_tokens = Some(100);
+    let mut second = first.clone();
+    second.work.work_id = WorkId::new();
+    second.work.message_id = MessageId::new();
+    let mut third = first.clone();
+    third.work.work_id = WorkId::new();
+    third.work.message_id = MessageId::new();
+    store.call(move|db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/model',1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\",\"request\":\"0.0001\"}','[\"reasoning\"]','2026-12-03T00:00:00Z')",[])?;
+        let settings=serde_json::json!({"settings":{"remainingBudgetCapMicros":4000,"worstCaseUsd":0.027}});
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'bass_ackwards_prd',1,1,'{}',0,?)",params![contest.to_string(),settings.to_string()])?;
+        for grant in [&mut first,&mut second,&mut third] {
+            squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+            grant.work.contest_id=Some(contest);
+            tx.execute("UPDATE work SET attempt=1,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',9000) WHERE work_id=?",params![contest.to_string(),plan.to_string(),grant.work.work_id.to_string()])?;
+        }
+        let pool=format!("plan:{plan}");
+        a::reserve(&tx,&pool,None,"2026-12-03",4000,20000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        a::start_priced(&tx,&first,chrono::Utc::now(),"2026-12-03",Some(20),20000).expect("likely-affordable capped work must price the actual call, rather than reject its9000-micro uncapped share");
+        let share:i64=tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1",[first.work.work_id.to_string()],|row|row.get(0))?;
+        assert_eq!(share,2368,"include the complete1024-token reasoning allowance and100-micro fixed fee");
+        let before=a::daily(&tx,"2026-12-03")?;
+        assert!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-12-03",Some(20),20000).is_err(),"a second concurrent call cannot borrow beyond the immutable4000-micro plan cap");
+        assert_eq!(a::daily(&tx,"2026-12-03")?,before,"failed concurrent start must be atomic");
+        let mut billed=usage(&first,"2026-12-03",Some(0.0005),UsageOutcome::Completed);billed.contest_id=Some(contest);a::reconcile(&tx,&billed)?;
+        a::start_priced(&tx,&second,chrono::Utc::now(),"2026-12-03",Some(20),20000)?;
+        let after=a::daily(&tx,"2026-12-03")?;
+        assert_eq!(after.spent_micros,500);assert!(after.spent_micros+after.reserved_micros<=4000);
+        assert!(a::start_priced(&tx,&third,chrono::Utc::now(),"2026-12-03",Some(20),20000).is_err(),"global daily headroom cannot raise this stage's cap");
+        assert_eq!(a::daily(&tx,"2026-12-03")?,after);
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|row|row.get::<_,i64>(0))?,2);
+        tx.commit()?;Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn capped_plan_rollover_uses_only_the_new_days_available_headroom() {
+    use rusqlite::params;
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let contest = ContestId::new();
+    let plan = PlanId::new();
+    let mut next = grant();
+    next.work.trigger_event_id = event.base.id;
+    next.work.max_output_tokens = Some(100);
+    store.call(move|db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/model',1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\",\"request\":\"0.0001\"}','[\"reasoning\"]','2026-12-03T00:00:00Z')",[])?;
+        let settings=serde_json::json!({"settings":{"remainingBudgetCapMicros":4000}});
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'bass_ackwards_prd',1,1,'{}',0,?)",params![contest.to_string(),settings.to_string()])?;
+        squad_store::work::insert(&tx,&next.work,&next.binding,None)?;
+        next.work.contest_id=Some(contest);
+        tx.execute("UPDATE work SET attempt=1,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',9000) WHERE work_id=?",params![contest.to_string(),plan.to_string(),next.work.work_id.to_string()])?;
+        let pool=format!("plan:{plan}");
+        a::reserve(&tx,&pool,None,"2026-12-03",4000,20000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        // A different stage already used most of the next day's limit.
+        tx.execute("INSERT INTO spend_daily VALUES ('2026-12-04',17000,0,0)",[])?;
+        a::start_budgeted(&tx,&mut next,chrono::Utc::now(),"2026-12-04",Some(20),20000)?;
+        assert_eq!(a::daily(&tx,"2026-12-03")?.reserved_micros,0);
+        let balance=a::daily(&tx,"2026-12-04")?;
+        assert_eq!(balance.reserved_micros,3000,"the old4000-micro pool must shrink to the new3000-micro headroom");
+        assert_eq!(balance.spent_micros+balance.reserved_micros,20000);
+        let share:i64=tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1",[next.work.work_id.to_string()],|row|row.get(0))?;
+        assert_eq!(share,2368,"the affordable call must not be refused just because the entire old pool cannot transfer");
+        tx.commit()?;Ok(())
+    }).unwrap();
+}

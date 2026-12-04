@@ -144,6 +144,9 @@ pub struct Priced {
     /// Frozen first-attempt input bound by work kind.
     pub input_bounds: BTreeMap<String, u64>,
     pub calls: u32,
+    pub uncapped_reserved_micros: Option<i64>,
+    pub remaining_budget_cap_micros: Option<i64>,
+    pub first_pass_upper_usd: Option<f64>,
 }
 impl Priced {
     pub fn reserved_usd(&self) -> f64 {
@@ -151,7 +154,19 @@ impl Priced {
     }
     /// Plan settings the store and the dispatch checks read.
     pub fn settings(&self) -> serde_json::Value {
-        serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds})
+        let mut settings =
+            serde_json::json!({"attemptShares":self.shares,"stepInputBounds":self.input_bounds});
+        if let Some(worst) = self.uncapped_reserved_micros {
+            settings["worstCaseUsd"] = (worst as f64 / 1e6).into();
+        }
+        if let Some(cap) = self.remaining_budget_cap_micros {
+            settings["remainingBudgetCapMicros"] = cap.into();
+        }
+        if let Some(first) = self.first_pass_upper_usd {
+            settings["firstPassUpperBoundUsd"] = first.into();
+            settings["estimateMethod"]="Likely forecast: UTF-8 bytes/4 input and one-quarter output/reasoning allowance, blended with up to 32 same-model/kind completed first attempts using three cold priors; hard dispatch bounds remain independent".into();
+        }
+        settings
     }
 }
 
@@ -181,6 +196,23 @@ pub fn price(
     tx: &Connection,
     bindings: &BTreeMap<String, ExecutorBinding>,
     steps: &[Step],
+) -> Result<Priced> {
+    price_internal(tx, bindings, steps, true)
+}
+/// Monetary projection of hypothetical future source ceilings. This never
+/// authorizes dispatch; actual source/context admission always calls price().
+pub(crate) fn price_projection(
+    tx: &Connection,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    steps: &[Step],
+) -> Result<Priced> {
+    price_internal(tx, bindings, steps, false)
+}
+fn price_internal(
+    tx: &Connection,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    steps: &[Step],
+    enforce_context: bool,
 ) -> Result<Priced> {
     let mut out = Priced::default();
     let mut failures = Vec::new();
@@ -299,7 +331,7 @@ pub fn price(
             .checked_add(step.calls)
             .ok_or_else(|| invalid("Reservation call count overflow"))?;
     }
-    if !failures.is_empty() {
+    if enforce_context && !failures.is_empty() {
         // Report every affected model and step, rather than hiding the rest behind
         // whichever loop iteration happened to fail first.
         let mut text = String::from(
@@ -617,5 +649,41 @@ mod catalog_limit_tests {
                 u32::try_from(good).unwrap()
             );
         }
+    }
+}
+
+/// Keep a likely-affordable request inside the balance currently available.
+/// Reservation shares still describe uncapped hard per-call bounds; capped
+/// dispatch reprices actual frozen inputs before any provider start.
+pub fn price_admission(
+    db: &Connection,
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    steps: &[Step],
+    max: i64,
+) -> Result<Priced> {
+    let mut priced = price(db, bindings, steps)?;
+    let first = priced.estimated_usd;
+    let likely = super::expected_cost::expected(db, bindings, steps)?.min(first);
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let max = squad_store::accounting::effective_daily_max(db, &day, max)?;
+    let spent = squad_store::accounting::daily(db, &day)?;
+    let remaining = max
+        .saturating_sub(spent.spent_micros)
+        .saturating_sub(spent.reserved_micros)
+        .max(0);
+    priced.uncapped_reserved_micros = Some(priced.reserved_micros);
+    priced.first_pass_upper_usd = Some(first);
+    priced.estimated_usd = likely;
+    let likely_micros = squad_store::accounting::reservation_micros(likely)
+        .map_err(|_| invalid("Invalid likely cost"))?;
+    if priced.reserved_micros > remaining && likely_micros <= remaining && remaining > 0 {
+        priced.remaining_budget_cap_micros = Some(remaining);
+        priced.reserved_micros = remaining;
+    }
+    Ok(priced)
+}
+impl Priced {
+    pub fn cap_warning(&self) -> Option<Text> {
+        self.remaining_budget_cap_micros.map(|cap|Text::diagnostic(format!("Likely ${:.2}; uncapped maximum ${:.2}.\nToday's remaining budget sets a hard remaining-budget cap of ${:.2}.\nCalls stop at the cap; saved result may be partial; limit is unchanged.",self.estimated_usd,self.uncapped_reserved_micros.unwrap_or(self.reserved_micros) as f64/1e6,cap as f64/1e6)))
     }
 }

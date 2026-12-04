@@ -107,7 +107,7 @@ pub fn render(view: &View) -> Vec<String> {
         .is_some_and(|s| s.state == BassAckwardsPrdStatus::AwaitingHuman)
     {
         out.push("LAST LOOK".into());
-        out.push("/answer <note>, or /continue to save".into());
+        out.push("/answer your-note, or /continue to save".into());
     }
     if out.len() == 1 {
         out.push("Waiting for committed state".into());

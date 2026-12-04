@@ -2778,6 +2778,7 @@ fn audited_picker_cause(category: &str, variant: &str) {
             "NoAccess" => "no access",
             "NeedsCredits" => "no access; needs credits",
             "NotFound" => "not found",
+            "PriceUnavailable" => "price unavailable; no current price is known",
             "TimedOut" => "timed out",
             "NotChecked" => "provider error; paid scan not approved",
             "CheckBlocked" => "budget/accounting refused",
@@ -2790,6 +2791,9 @@ fn audited_picker_cause(category: &str, variant: &str) {
             _ => panic!("new failure needs an audited fixture: {variant}"),
         }
         .into();
+        if variant == "PriceUnavailable" {
+            result.price_known = false;
+        }
         assert_eq!(
             format!("{:?}", FailureKind::from_detail(&result.detail)),
             variant
@@ -3674,4 +3678,38 @@ fn r10_initial_debate_and_grill_help_preserves_live_task_and_real_errors() {
         }
         assert_eq!(a.help_context(), HelpContext::Pick);
     }
+}
+
+#[test]
+fn new_recovery_dialog_failures_name_saved_material_and_a_specific_return_path() {
+    for cause in [
+        "Cannot draw judge recovery choices.",
+        "Cannot draw exhausted member recovery.",
+        "Cannot draw judge selection.",
+        "Cannot read exhausted recovery input.",
+        "Cannot read judge selection.",
+        "Cannot read judge recovery choices.",
+    ] {
+        let answer = help::setup::repair(cause)
+            .expect("new recovery I/O failure needs a cause-specific answer");
+        assert!(
+            answer.contains("terminal")
+                && answer.contains("saved")
+                && answer.contains("retained trees"),
+            "{cause}: {answer}"
+        );
+        assert!(
+            answer.contains("squad -r")
+                && answer.contains("Esc or q")
+                && answer.contains("highlighted action"),
+            "{cause}: {answer}"
+        );
+    }
+    let answer = help::setup::repair("Judge repair requires an active room.").unwrap();
+    assert!(
+        answer.contains("active saved room")
+            && answer.contains("squad -r <session-id>")
+            && answer.contains("Change the judge")
+    );
+    assert!(answer.contains("saved trees") && answer.contains("Esc or q"));
 }

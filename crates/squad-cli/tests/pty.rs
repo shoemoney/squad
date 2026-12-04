@@ -108,11 +108,19 @@ impl Pty {
         command.cwd(root);
         command.arg("--data-dir");
         command.arg(root.join("data"));
+        if let Some((_, path)) = extra.iter().find(|(key, _)| *key == "SQUAD_PTY_ENV_FILE") {
+            command.arg("--env-file");
+            command.arg(*path);
+        }
         if let Some((_, subcommand)) = extra.iter().find(|(key, _)| *key == "SQUAD_PTY_COMMAND") {
             command.arg(*subcommand);
         }
         // Recovery tests explicitly resume the last session after the first launch.
-        if root.join("data/sessions.db").exists() {
+        if root.join("data/sessions.db").exists()
+            && !extra
+                .iter()
+                .any(|(key, _)| *key == "SQUAD_TEST_NO_AUTO_RESUME")
+        {
             command.arg("-r");
         }
         if let Some(provider) = provider {
@@ -851,6 +859,10 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         deadline.check("recovered work never committed");
         std::thread::sleep(POLL);
     }
+    // The commit can precede delivery of its final WorkState to the view.
+    pty.wait_for("recovered room exposes idle quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Ctrl+C stop")
+    });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
@@ -1320,6 +1332,13 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     resumed.wait_for("recovered signal reply", |s| {
         s.contains("RECOVERED_SIGNAL_REPLY")
     });
+    resumed.wait_for("recovered billing work committed and idle", |screen| {
+        work_statuses(root.path())
+            .iter()
+            .all(|(_, status)| status == "completed")
+            && screen.contains("Ctrl+C quit")
+            && !screen.contains("Ctrl+C stop")
+    });
     resumed.send(b"\x03");
     assert_eq!(resumed.wait_exit().exit_code(), 0);
     let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
@@ -1356,6 +1375,60 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
 
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod onramp_provider;
+
+fn finish_recognized_populated_setup_key_check(pty: &mut Pty) {
+    let observed = std::cell::RefCell::new(None);
+    pty.wait_for(
+        "recognized populated-key check or next setup step",
+        |screen| {
+            let ready = screen.contains("Choose models")
+                || screen.contains("Free scan: $0.00")
+                || (screen.contains("Check this key")
+                    && screen.contains("•••")
+                    && !screen.contains("Checking your key")
+                    && !screen.contains("Checking saved key"));
+            if ready {
+                observed.replace(Some(screen.to_owned()));
+            }
+            ready
+        },
+    );
+    let screen = observed.into_inner().expect("accepted setup frame");
+    if screen.contains("Check this key")
+        && !screen.contains("Free scan: $0.00")
+        && !screen.contains("Choose models")
+    {
+        assert!(
+            screen.contains("•••"),
+            "a recognized key must stay populated and masked"
+        );
+        assert!(
+            !screen.contains("fixture-key"),
+            "credential text must not appear in setup"
+        );
+        let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("> [Enter] Check this key"),
+            "only the displayed preselected key check may advance: {screen}"
+        );
+        pty.send(b"\r");
+    }
+}
+fn finish_recognized_free_scan_to_picker(pty: &mut Pty) {
+    finish_recognized_populated_setup_key_check(pty);
+    pty.wait_for("explicit free scan choice or model picker", |screen| {
+        screen.contains("Choose models") || screen.contains("Free scan: $0.00")
+    });
+    let screen = pty.contents();
+    if !screen.contains("Choose models") {
+        let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            flat.contains("> Free scan: $0.00"),
+            "only the preselected free scan may advance: {screen}"
+        );
+        pty.send(b"\r");
+    }
+}
 
 fn onramp_capture(name: &str, pty: &Pty) {
     if let Some(directory) = std::env::var_os("SQUAD_ONRAMP_EVIDENCE") {
@@ -1551,23 +1624,63 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
-    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_defaults_to_free_seats") {
+async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
+    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_explicit_free_fallback") {
         return;
     }
     let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
         .await
         .unwrap();
     let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
+    let channel = root.path().join("paid-scan-review.jsonl");
+    // setup_catalog exposes all packaged free IDs with tools; the packaged
+    // hint deliberately hides Liquid. Explicit All free selects these nine.
+    let expected_free = std::collections::BTreeSet::from([
+        "baidu/ernie-5.5-flash-preview:free".to_owned(),
+        "particle-ai/particle-1:free".to_owned(),
+        "recursive/flint-v1.0:free".to_owned(),
+        "nvidia/nemotron-3.5-super-vl:free".to_owned(),
+        "nvidia/nemotron-3.5-lightning:free".to_owned(),
+        "nvidia/nemotron-3-ultra-550b-a55b:free".to_owned(),
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free".to_owned(),
+        "google/gemma-4-26b-a4b-it:free".to_owned(),
+        "google/gemma-4-31b-it:free".to_owned(),
+    ]);
+    let inventory: serde_json::Value = serde_json::from_str(include_str!(
+        "../../squad-agents/src/catalog/builtin-models.json"
+    ))
+    .unwrap();
+    let hints: serde_json::Value = serde_json::from_str(include_str!(
+        "../../squad-agents/src/catalog/builtin-catalog.json"
+    ))
+    .unwrap();
+    let eligible = inventory["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|model| {
+            squad_protocol::pricing_is_free(&model["pricing"])
+                && hints["models"][model["id"].as_str().unwrap()]["hidden"] != true
+        })
+        .map(|model| model["id"].as_str().unwrap().to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        eligible, expected_free,
+        "the expanded synthetic All free selection must have an explicit reviewed physical-ID set"
+    );
     let mut pty = Pty::spawn_sized(
         root.path(),
         None,
-        &[("OPENROUTER_BASE_URL", &server.base_url)],
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+        ],
         80,
         24,
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
     pty.wait_for("paid scan consent", |s| {
         s.contains("Free scan: $0.00")
             && s.contains("Optional paid scan (billed)")
@@ -1617,10 +1730,30 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
+    assert!(
+        pty.contents()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("Paid preset: Mid-price"),
+        "a paid scan must initially preselect the explicit Mid-price preset"
+    );
+    // Paid scanning and paid chat selection are separate choices. Retain this
+    // test's original free-room contract explicitly under the new Mid preset.
+    pty.send(b"f");
     pty.wait_for("free-only default selection", |s| {
-        s.contains("7 ticked.") && s.contains("tick up to 12")
+        s.contains("9 ticked.") && s.contains("tick up to 12")
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 7);
+    assert_eq!(
+        review_latest(&channel)["checked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|checked| checked.as_bool() == Some(true))
+            .count(),
+        expected_free.len(),
+        "count every selected row, including free models above the visible paid rows"
+    );
     onramp_capture("paid-default-free-only-80x24", &pty);
     let probes_before_retry = server.probe_requests().len();
     pty.send(b"r");
@@ -1634,10 +1767,24 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         "retry waits for renewed consent"
     );
     pty.send(b"a");
+    pty.wait_for(
+        "paid retry scan completed before explicit free choice",
+        |s| s.contains("Choose models") && server.probe_requests().len() == 2 * probes_before_retry,
+    );
+    pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("7 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("9 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 7);
+    assert_eq!(
+        review_latest(&channel)["checked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|checked| checked.as_bool() == Some(true))
+            .count(),
+        expected_free.len(),
+        "count every selected row, including free models above the visible paid rows"
+    );
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
     pty.wait_for("free room after approved paid scan", |s| {
@@ -1649,7 +1796,16 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
             .lines()
             .filter(|l| l.starts_with("SQUAD_MODEL_"))
             .count(),
-        7
+        expected_free.len()
+    );
+    let saved_ids = saved
+        .lines()
+        .filter(|line| line.starts_with("SQUAD_MODEL_"))
+        .map(|line| line.split_once('=').unwrap().1.to_owned())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        saved_ids, expected_free,
+        "saving the explicit free fallback must preserve every reviewed physical ID and no paid member"
     );
     assert!(
         saved
@@ -1681,6 +1837,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     quit.wait_for("key", |s| s.contains("Creating a key is free"));
     quit.send(b"fixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut quit);
     quit.wait_for("consent", |s| {
         s.contains("Optional paid scan (billed)")
             && s.contains("No paid model is called unless you choose a.")
@@ -1798,6 +1955,7 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
         80,
         24,
     );
+    finish_recognized_free_scan_to_picker(&mut pty);
     pty.wait_for("CLI model picker", |s| {
         s.contains("Choose models") && s.contains("FREE")
     });
@@ -1831,6 +1989,15 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     }
     let server = provider(vec![]).await;
     let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
+    // This existing profile explicitly saved the shipped roster. A truly
+    // fresh or key-only profile must take the separately tested setup path.
+    let settings = wizard_config_path(root.path());
+    std::fs::create_dir_all(settings.parent().unwrap()).unwrap();
+    let saved_roster = squad_protocol::config::DEFAULT_MODELS
+        .iter()
+        .map(|(nick, model)| format!("SQUAD_MODEL_{nick}={model}\n"))
+        .collect::<String>();
+    std::fs::write(&settings, saved_roster).unwrap();
     let base = server.base_url();
     let mut pty = Pty::spawn(
         root.path(),
@@ -1851,7 +2018,10 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     ];
     // The frame arrives in pieces: wait for the whole notice, not just its first line.
     pty.wait_for("the default roster upgrade notice", |s| {
-        s.contains("Squad 0.6.0 added @perplexity") && EXPECTED.iter().all(|e| s.contains(e))
+        s.contains(&format!(
+            "Squad {} default roster",
+            env!("CARGO_PKG_VERSION")
+        )) && EXPECTED.iter().all(|e| s.contains(e))
     });
     let screen = pty.contents();
     for expected in EXPECTED {
@@ -2350,6 +2520,15 @@ fn review_latest(path: &Path) -> serde_json::Value {
         .map(|record| record["state"].clone())
         .unwrap_or(serde_json::Value::Null)
 }
+fn review_frame_latest(path: &Path) -> serde_json::Value {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .next_back()
+        .unwrap_or(serde_json::Value::Null)
+}
+
 fn live_help_contract(
     pty: &mut Pty,
     channel: &Path,
@@ -2357,14 +2536,44 @@ fn live_help_contract(
     title: &str,
     key: &[u8],
 ) -> String {
-    let before = review_latest(channel);
+    live_help_contract_at(pty, channel, topic, title, key, None)
+}
+
+fn live_help_contract_at(
+    pty: &mut Pty,
+    channel: &Path,
+    topic: &str,
+    title: &str,
+    key: &[u8],
+    frames: Option<&Path>,
+) -> String {
+    let observed = || {
+        frames.map_or_else(
+            || review_latest(channel),
+            |path| review_frame_latest(path)["structural_state"].clone(),
+        )
+    };
+    let draw = || {
+        frames.map_or(0, |path| {
+            review_frame_latest(path)["draw"].as_u64().unwrap_or(0)
+        })
+    };
+    if frames.is_some() {
+        pty.wait_for("completed origin frame matches structural state", |_| {
+            draw() > 0 && observed() == review_latest(channel)
+        });
+    }
+    let before = observed();
+    let before_draw = draw();
     pty.send(key);
     pty.wait_for("specific live help title", |screen| {
         screen.contains(title)
             && screen.contains("What can I do here?")
-            && !review_latest(channel)["help"].is_null()
+            && !observed()["help"].is_null()
+            && (frames.is_none() || draw() > before_draw)
     });
-    let open = review_latest(channel);
+    let open = observed();
+    let open_draw = draw();
     assert_eq!(
         open["help"]["topic"], topic,
         "review channel must name the rendered topic: {open}"
@@ -2373,10 +2582,10 @@ fn live_help_contract(
     onramp_capture(&format!("r8-help-{topic}-80x24"), pty);
     pty.send(b"\x1b");
     pty.wait_for("help closed to originating surface", |_| {
-        review_latest(channel)["help"].is_null()
+        observed()["help"].is_null() && (frames.is_none() || draw() > open_draw)
     });
     assert_eq!(
-        review_latest(channel),
+        observed(),
         before,
         "help must preserve the entire structural origin"
     );
@@ -2607,6 +2816,7 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     assert!(!pty.contents().contains("F1/?"));
     live_help_contract(&mut pty, &channel, "setup-key", "OpenRouter key", b"\x1bOP");
     pty.send(b"\x7ffixture-key\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
     pty.wait_for("scan consent", |_| {
         review_latest(&channel)["id"] == "setup.consent"
     });
@@ -2625,10 +2835,18 @@ async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
     pty.wait_for("model roster", |_| {
         review_latest(&channel)["id"] == "setup.picker"
     });
+    let before_move = review_latest(&channel);
+    let selected = before_move["selected"].as_u64().unwrap();
     pty.send(b"\x1b[B");
     pty.wait_for("roster selection", |_| {
-        review_latest(&channel)["selected"] == 1
+        let current = review_latest(&channel);
+        current["id"] == "setup.picker" && current["selected"] == selected + 1
     });
+    assert_eq!(
+        review_latest(&channel)["checked"],
+        before_move["checked"],
+        "moving from the Mid preset must preserve its checked models"
+    );
     live_help_contract(&mut pty, &channel, "models", "Choose models", b"\x1bOP");
     pty.send(b"\x03");
     pty.wait_for("quit setup confirmation", |screen| {
@@ -2649,8 +2867,10 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             .unwrap();
         let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
         let channel = root.path().join("review.jsonl");
+        let frames = root.path().join("review-frames.jsonl");
         let mut environment = guided_pty::environment(&server.base_url);
         environment.push(("SQUAD_REVIEW_STATE", channel.to_str().unwrap()));
+        environment.push(("SQUAD_REVIEW_FRAMES", frames.to_str().unwrap()));
         let mut pty = Pty::spawn_sized(root.path(), None, &environment, 80, 24);
         pty.wait_for("root", |_| review_latest(&channel)["id"] == "wizard.start");
         pty.send(b"p");
@@ -2664,17 +2884,39 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             review_latest(&channel)["id"] == "wizard.participants"
         });
         pty.send(b"\r");
+        pty.wait_for("result or first whole-chain financial review", |screen| {
+            (review_latest(&channel)["id"] == "decision.ready"
+                && !screen.contains("Saving result")
+                && (scenario != "happy" || screen.contains("Saved to")))
+                || screen.contains("Whole guided path")
+        });
+        if pty.contents().contains("Whole guided path") {
+            let screen = pty.contents();
+            let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                flat.contains("> 3/t Continue to the paid tournament"),
+                "only a covered preselected forward review may advance: {screen}"
+            );
+            assert!(
+                screen.contains("Cancel")
+                    && screen.contains("all attempts")
+                    && screen.contains("first-pass bound"),
+                "the whole-chain bounds and exit must be visible"
+            );
+            pty.send(b"\r");
+        }
         pty.wait_for("result decision", |screen| {
             review_latest(&channel)["id"] == "decision.ready"
                 && !screen.contains("Saving result")
                 && (scenario != "happy" || screen.contains("Saved to"))
         });
-        let rendered = live_help_contract(
+        let rendered = live_help_contract_at(
             &mut pty,
             &channel,
             "result-menu",
             "Choose the next step",
             b"\x1bOP",
+            Some(&frames),
         );
         if scenario == "auth-401" {
             assert!(
@@ -2688,12 +2930,13 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
             pty.wait_for("result reader", |_| {
                 review_latest(&channel)["id"] == "reader.ready"
             });
-            live_help_contract(
+            live_help_contract_at(
                 &mut pty,
                 &channel,
                 "read-result",
                 "Read the result",
                 b"\x1bOP",
+                Some(&frames),
             );
             pty.send(b"\x1b");
             pty.wait_for("result menu restored", |_| {
@@ -2707,6 +2950,12 @@ async fn help_coverage_live_results_and_reader_roundtrip() {
 
 #[test]
 fn dumb_terminal_refuses_fullscreen_before_configuration() {
+    // Isolate this PTY as the other terminal journeys do. The portable-pty
+    // openpty/CLOEXEC interval can leak a slave into a concurrent fork in the
+    // test parent and prevent the unchanged strict reader-EOF check.
+    if pty_deadline::run_test("dumb_terminal_refuses_fullscreen_before_configuration") {
+        return;
+    }
     let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[("TERM", "dumb")]);
     assert_eq!(pty.wait_exit().exit_code(), 0);
@@ -2829,7 +3078,9 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
         pty.wait_for("safe delete confirmation", |s| {
             s.contains("Delete session: Renamed fixture")
                 && s.contains("> Keep")
-                && s.contains("Exports saved elsewhere")
+                // The physical temp path can wrap the next sentence at 80
+                // columns. Require the whole notice across display row breaks.
+                && s.split_whitespace().collect::<Vec<_>>().join(" ").contains("Exports saved elsewhere")
         });
         pty.send(b"\x1b");
         pty.wait_for("delete Escape keeps session", |s| {
@@ -2907,6 +3158,321 @@ async fn session_picker_rename_delete_at_both_terminal_sizes() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster() {
+    if pty_deadline::run_test(
+        "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+    ) {
+        return;
+    }
+    for scenario in ["wizard-free", "wizard-paid"] {
+        let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        assert!(!wizard_config_path(root.path()).exists());
+        let channel = root.path().join("first-run-setup-states.jsonl");
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        // Setup observations are deduplicated semantic states, emitted before
+        // drawing. Match both the state and its rendered decision, so a partial
+        // terminal redraw can never be mistaken for a newly entered decision.
+        let records = || {
+            std::fs::read_to_string(&channel)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                .map(|record| record["state"].clone())
+                .collect::<Vec<_>>()
+        };
+        let mut previous = None::<(String, usize, serde_json::Value, String)>;
+        let mut choices = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            let accepted = std::cell::RefCell::new(None);
+            let wait_label =
+                format!("fresh key-only next semantic setup decision; previous={previous:?}");
+            pty.wait_for(&wait_label, |screen| {
+                let observations = records();
+                let Some(state) = observations.last() else {
+                    return false;
+                };
+                let Some(id) = state["id"].as_str() else {
+                    return false;
+                };
+                let departed = previous.as_ref().is_none_or(|(prior, count, _, _)| {
+                    observations
+                        .iter()
+                        .skip(*count)
+                        .any(|state| state["id"].as_str() != Some(prior.as_str()))
+                });
+                if !departed || !state["help"].is_null() {
+                    return false;
+                }
+                let visible = match id {
+                    "setup.key" => {
+                        screen.contains("Check this key")
+                            && screen.contains("•••")
+                            && !screen.contains("Checking your key")
+                            && !screen.contains("Checking saved key")
+                    }
+                    "setup.consent" => {
+                        screen.contains("Free scan: $0.00")
+                            && (screen.contains("Optional paid scan")
+                                || screen.contains("Include paid models for this saved room"))
+                    }
+                    "setup.picker" => {
+                        screen.contains("Choose models") && screen.contains("Save and open")
+                    }
+                    _ => false,
+                };
+                if visible {
+                    accepted.replace(Some((
+                        id.to_owned(),
+                        observations.len(),
+                        state.clone(),
+                        screen.to_owned(),
+                    )));
+                }
+                visible
+            });
+            let (id, count, state, screen) = accepted
+                .into_inner()
+                .expect("recognized semantic decision and frame");
+            if id == "setup.picker" {
+                break;
+            }
+            if id == "setup.consent" {
+                assert!(
+                    choices.insert("free scan"),
+                    "the same scan default repeated; previous={previous:?}; new state={state}; new screen={screen}"
+                );
+                let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+                assert!(
+                    flat.contains("> Free scan: $0.00"),
+                    "a fresh profile must preselect free scanning even for a funded key: {screen}"
+                );
+            } else {
+                assert!(
+                    choices.insert("key check"),
+                    "the same key check repeated after a semantic departure; previous={previous:?}; new state={state}; new screen={screen}"
+                );
+                assert!(
+                    !state["problem"].as_bool().unwrap_or(false),
+                    "the fixture key unexpectedly failed validation; previous={previous:?}; new state={state}; screen={screen}"
+                );
+                assert!(
+                    screen.contains("•••"),
+                    "the process key must remain populated and masked"
+                );
+                assert!(
+                    !screen.contains("fixture-key"),
+                    "the supplied key must never be shown"
+                );
+            }
+            guided_pty::capture(&pty, &format!("first-run-{scenario}-recognized-default"));
+            previous = Some((id, count, state, screen));
+            pty.send(b"\r");
+        }
+        pty.wait_for("fresh key-only native model setup", |screen| {
+            screen.contains("Choose models") && screen.contains("Save and open")
+        });
+        let picker = pty.contents();
+        assert!(
+            !picker.contains("Squad 0.6.0"),
+            "fresh setup must not be intercepted by a historical upgrade notice"
+        );
+        assert!(
+            !picker.contains("0 answered") && !picker.contains("8 failed"),
+            "a fresh launch must not enter the missing-default retry loop"
+        );
+        assert!(
+            picker.contains("3 ticked."),
+            "default demo roster must have the three working proven entrants: {picker}"
+        );
+        guided_pty::capture(&pty, "first-run-key-present-free-picker");
+        pty.send(b"\r");
+        pty.wait_for("first-run saved room", |s| {
+            s.contains("What are you here to do?") || (s.contains("FREE:") && s.contains("Input"))
+        });
+        let session = session_dir(root.path());
+        let roster: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+                .unwrap();
+        assert_eq!(roster["judge"], "baidu/ernie-5.5-flash-preview:free");
+        assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+        assert!(
+            roster["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|m| m["model"].as_str().unwrap().ends_with(":free"))
+        );
+        assert!(wizard_config_path(root.path()).is_file());
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .all(|model| model.ends_with(":free"))
+        );
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|request| { request["model"].as_str().unwrap().ends_with(":free") }),
+            "the default free scan must never run paid readiness probes for a funded key"
+        );
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let money: (i64, i64) = db.query_row(
+            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0) FROM spend_daily", [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        ).unwrap();
+        assert_eq!(
+            money,
+            (0, 0),
+            "fresh free defaults must not spend or reserve paid money"
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config() {
+    if pty_deadline::run_test(
+        "session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("session-c-picker", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    // This known synthetic profile deliberately conflicts with C. The explicit
+    // null input must isolate the active room, and model changes stay session-only.
+    let global = wizard_config_path(root.path());
+    std::fs::create_dir_all(global.parent().unwrap()).unwrap();
+    let old_global = "# Synthetic previous room, no credential.\nSQUAD_MODEL_SUPER=nvidia/nemotron-3.5-super-vl:free\nSQUAD_MODEL_FABLE=anthropic/claude-fable-5.2\nSQUAD_JUDGE_MODEL=anthropic/claude-fable-5.2\n";
+    std::fs::write(&global, old_global).unwrap();
+    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
+    let exact = [
+        ("claude", "anthropic/claude-haiku-5.5"),
+        ("openai", "openai/gpt-6.1-sol"),
+        ("gemini", "google/gemini-4-neon"),
+        ("grok", "x-ai/grok-4.3"),
+        ("deepseek", "deepseek/deepseek-v4.1-flash"),
+    ];
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", null),
+            ("SQUAD_PING", "on"),
+            ("SQUAD_CATALOG", "on"),
+            ("SQUAD_FX", "off"),
+            ("SQUAD_DAILY_MAX_USD", "5"),
+            ("SQUAD_JUDGE_MODEL", exact[0].1),
+            ("SQUAD_MODEL_CLAUDE", exact[0].1),
+            ("SQUAD_MODEL_OPENAI", exact[1].1),
+            ("SQUAD_MODEL_GEMINI", exact[2].1),
+            ("SQUAD_MODEL_GROK", exact[3].1),
+            ("SQUAD_MODEL_DEEPSEEK", exact[4].1),
+            ("SQUAD_JUDGE_FALLBACKS", "openai,gemini,grok,deepseek"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("isolated session C room", |s| {
+        s.contains("What are you here to do?")
+    });
+    let session = session_dir(root.path());
+    let before: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    let wanted = exact
+        .iter()
+        .map(|(nick, model)| (nick.to_string(), model.to_string()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let pairs = |roster: &serde_json::Value| {
+        roster["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|member| {
+                (
+                    member["nick"].as_str().unwrap().to_owned(),
+                    member["model"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert_eq!(
+        pairs(&before),
+        wanted,
+        "native active C room must start on exactly its requested five paid members"
+    );
+    assert_eq!(before["judge"], exact[0].1);
+    pty.send(b"\x1b");
+    pty.wait_for("session C normal composer", ready_screen);
+    pty.send(b"/models\r");
+    pty.wait_for("session C saved paid scan consent or picker", |s| {
+        s.contains("Choose models") || s.contains("Include paid models for this saved room")
+    });
+    if !pty.contents().contains("Choose models") {
+        pty.send(b"\r");
+    }
+    pty.wait_for("session C actual roster in picker", |s| {
+        s.contains("Choose models") && s.contains("Save and open")
+    });
+    let frame = pty.contents();
+    assert!(
+        frame.contains("5 ticked."),
+        "proof sorting must not replace C's five members with a mixed old default: {frame}"
+    );
+    guided_pty::capture(&pty, "session-c-actual-roster-picker");
+    pty.send(b"\r");
+    pty.wait_for("session C session-only model save", |s| {
+        assert!(
+            !s.contains("Setup destination must be a regular"),
+            "/dev/null input must not become a global model-save destination: {s}"
+        );
+        ready_screen(s) || s.contains("What are you here to do?")
+    });
+    let after: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(session.join("session-roster.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        pairs(&after),
+        wanted,
+        "Enter must retain every actual C member and exact model binding"
+    );
+    assert_eq!(
+        after["judge"], exact[0].1,
+        "general model repair must retain the actual Haiku judge"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&global).unwrap(),
+        old_global,
+        "session model repair must not rewrite the unrelated previous profile"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
     if pty_deadline::run_test("malformed_writer_marker_does_not_leave_an_empty_startup_session") {
         return;
@@ -2942,4 +3508,1133 @@ async fn malformed_writer_marker_does_not_leave_an_empty_startup_session() {
         provider.captured_bodies().await.is_empty(),
         "no provider work is admitted on metadata failure"
     );
+}
+
+fn first_run_authority_surface(pty: &mut Pty) {
+    pty.wait_for(
+        "first-run setup authority before default-model startup",
+        |screen| {
+            screen.contains("Check this key")
+                || screen.contains("Free scan: $0.00")
+                || screen.contains("Choose where to keep setup")
+                || screen.contains("default roster includes")
+                || screen.contains("What are you here to do?")
+        },
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls() {
+    if pty_deadline::run_test(
+        "fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(!root.path().join(".env").exists());
+    // No SQUAD_PTY_ENV_FILE means the actual command has no --env-file flag.
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    assert!(
+        !pty.contents().contains("default roster includes"),
+        "a process credential does not approve paid default members"
+    );
+    assert!(
+        server.ping_requests().is_empty() && server.probe_requests().is_empty(),
+        "no model call may precede the explicit scan choice"
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("free/paid scan is an explicit choice", |screen| {
+        screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"q");
+    pty.wait_for("unsaved key retained after leaving scan", |screen| {
+        screen.contains("OpenRouter key")
+    });
+    pty.send(b"\x03");
+    pty.wait_for("explicit setup exit", |screen| {
+        screen.contains("Quit setup?") && screen.contains("Continue setup")
+    });
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn key_only_settings_file_is_not_a_saved_model_roster() {
+    if pty_deadline::run_test("key_only_settings_file_is_not_a_saved_model_roster") {
+        return;
+    }
+    for explicit in [false, true] {
+        let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let path = if explicit {
+            root.path().join("key-only.conf")
+        } else {
+            wizard_config_path(root.path())
+        };
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "OPENROUTER_API_KEY=fixture-key\n").unwrap();
+        let mut env = vec![
+            ("OPENROUTER_BASE_URL", server.base_url.as_str()),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ];
+        if explicit {
+            env.push(("SQUAD_PTY_ENV_FILE", path.to_str().unwrap()));
+        }
+        let mut pty = Pty::spawn_sized(root.path(), None, &env, 100, 36);
+        first_run_authority_surface(&mut pty);
+        assert!(
+            pty.contents().contains("Check this key")
+                || pty.contents().contains("Free scan: $0.00"),
+            "a key-only file must open first model setup, not a default-roster notice"
+        );
+        assert!(
+            server.ping_requests().is_empty() && server.probe_requests().is_empty(),
+            "credential persistence is not paid-model consent"
+        );
+        assert!(
+            pty.contents().contains("•••"),
+            "an accepted file credential must transfer in memory into fresh setup"
+        );
+        assert!(!pty.contents().contains("fixture-key"));
+        pty.send(b"\x03");
+        pty.wait_for("key-only setup exit choice", |screen| {
+            screen.contains("Quit setup?") && screen.contains("Continue setup")
+        });
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 130);
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "OPENROUTER_API_KEY=fixture-key\n",
+            "an abandoned model choice keeps the synthetic credential file unchanged"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice() {
+    if pty_deadline::run_test(
+        "bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    let screen = pty.contents();
+    assert!(
+        screen.contains("Choose where to keep setup")
+            && screen.contains("Continue for this session only")
+            && screen.contains("Choose a writable settings file")
+            && screen.contains("Exit setup"),
+        "null input is not a saved roster or a writable setup destination: {screen}"
+    );
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    assert!(!wizard_config_path(root.path()).exists());
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings() {
+    if pty_deadline::run_test(
+        "explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings",
+    ) {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        100,
+        36,
+    );
+    first_run_authority_surface(&mut pty);
+    let screen = pty.contents();
+    assert!(
+        screen.contains("Choose where to keep setup")
+            && screen.contains("Continue for this session only")
+            && screen.contains("Choose a writable settings file")
+            && screen.contains("Exit setup"),
+        "invalid destination needs actionable choices before any scan: {screen}"
+    );
+    assert!(
+        screen
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("> 1. [s] Continue for this session only"),
+        "session-only must be an explicit highlighted choice: {screen}"
+    );
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\x1bOP");
+    pty.wait_for("destination help opens without choosing", |screen| {
+        screen.contains("What can I do here?") && screen.contains("Choose where to keep setup")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\x1b");
+    pty.wait_for("Esc closes destination help before cancelling", |screen| {
+        screen.contains("Choose where to keep setup")
+            && screen.contains("> 1. [s] Continue for this session only")
+            && !screen.contains("What can I do here?")
+    });
+    pty.send(b"\r");
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("session-only explicit scan choice", |screen| {
+        screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"\r");
+    pty.wait_for("session-only roster", |screen| {
+        screen.contains("Choose models") && screen.contains("3 ticked.")
+    });
+    pty.send(b"\r");
+    pty.wait_for("session-only selected free room", |screen| {
+        screen.contains("What are you here to do?")
+            || screen.contains("FREE:") && screen.contains("Input")
+    });
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(
+        !root.path().join(".env").exists(),
+        "null-file setup must not silently choose another global or working-directory credential file"
+    );
+    let session = session_dir(root.path());
+    let roster = std::fs::read_to_string(session.join("session-roster.json")).unwrap();
+    assert!(
+        !roster.contains("fixture-key") && !roster.contains("OPENROUTER_API_KEY"),
+        "only nonsecret roster metadata may survive the session-only choice"
+    );
+    let roster: serde_json::Value = serde_json::from_str(&roster).unwrap();
+    assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+    assert!(
+        server
+            .probe_requests()
+            .iter()
+            .all(|request| request["model"].as_str().unwrap().ends_with(":free"))
+    );
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    assert_eq!(db.query_row("SELECT COALESCE(SUM(spent_micros),0)+COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn invalid_setup_parent_offers_choices_before_any_http_request() {
+    if pty_deadline::run_test("invalid_setup_parent_offers_choices_before_any_http_request") {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    for case in [
+        "readonly-parent",
+        "missing-under-readonly",
+        "parent-is-file",
+        "unreadable-existing-file",
+        "pseudo-filesystem",
+    ] {
+        if case == "pseudo-filesystem" && !cfg!(target_os = "linux") {
+            continue;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let server = FakeOpenRouter::start().await;
+        let base = server.base_url();
+        let parent = root.path().join("destination-parent");
+        let (destination, reason) = match case {
+            "parent-is-file" => {
+                std::fs::write(&parent, b"unrelated synthetic file").unwrap();
+                (
+                    parent.join("settings.conf"),
+                    "parent path is not a directory",
+                )
+            }
+            "unreadable-existing-file" => {
+                std::fs::create_dir(&parent).unwrap();
+                let target = parent.join("existing.conf");
+                std::fs::write(&target, b"SQUAD_USER_NAME=synthetic-fixture\n").unwrap();
+                std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o200)).unwrap();
+                (target, "cannot be read")
+            }
+            "pseudo-filesystem" => (
+                std::path::PathBuf::from(format!(
+                    "/sys/squad-first-run-{}.conf",
+                    uuid::Uuid::new_v4()
+                )),
+                "read-only",
+            ),
+            _ => {
+                std::fs::create_dir(&parent).unwrap();
+                std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+                (
+                    parent.join(if case == "readonly-parent" {
+                        "settings.conf"
+                    } else {
+                        "missing/child/settings.conf"
+                    }),
+                    "read-only",
+                )
+            }
+        };
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", base.as_str()),
+                ("SQUAD_PTY_ENV_FILE", destination.to_str().unwrap()),
+                ("SQUAD_PTY_COMMAND", "setup"),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        first_run_authority_surface(&mut pty);
+        let shown = pty.contents();
+        let correct = shown.contains("Choose where to keep setup")
+            && shown.contains("Continue for this session only")
+            && shown.contains("Choose a writable settings file")
+            && shown.contains("Exit setup")
+            && shown.contains(reason);
+        // Restore fixture permissions before a possible assertion panic/cleanup.
+        if parent.is_dir() {
+            std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        assert!(
+            correct,
+            "{case}: invalid parents need a plain cause and actionable choices BEFORE checking a key or scanning: {shown}"
+        );
+        assert_eq!(
+            server.server.received_requests().await.unwrap().len(),
+            0,
+            "{case}: destination preflight must precede ALL HTTP, including key and catalog endpoints"
+        );
+        if case == "unreadable-existing-file" {
+            std::fs::set_permissions(&destination, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(
+                std::fs::read(&destination).unwrap(),
+                b"SQUAD_USER_NAME=synthetic-fixture\n"
+            );
+        } else {
+            assert!(!destination.exists());
+        }
+        if case == "parent-is-file" {
+            assert_eq!(std::fs::read(&parent).unwrap(), b"unrelated synthetic file");
+        }
+        pty.send(b"\x1bOP");
+        pty.wait_for("unwritable destination help", |screen| {
+            screen.contains("What can I do here?") && screen.contains("Choose where to keep setup")
+        });
+        assert!(server.server.received_requests().await.unwrap().is_empty());
+        pty.send(b"\x1b");
+        pty.wait_for("Esc restores invalid-destination choices first", |screen| {
+            screen.contains("Choose where to keep setup")
+                && screen.contains("> 1. [s] Continue for this session only")
+                && !screen.contains("What can I do here?")
+        });
+        pty.send(b"q");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        assert!(server.server.received_requests().await.unwrap().is_empty());
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_destination_parent_is_rechecked_without_provider_requests_or_shell_exit() {
+    if pty_deadline::run_test(
+        "typed_destination_parent_is_rechecked_without_provider_requests_or_shell_exit",
+    ) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let server = FakeOpenRouter::start().await;
+    let base = server.base_url();
+    let parent = root.path().join("readonly-parent");
+    std::fs::create_dir(&parent).unwrap();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o555)).unwrap();
+    let candidate = parent.join("missing/settings.conf");
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", base.as_str()),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        36,
+    );
+    pty.wait_for("initial null-destination choices", |screen| {
+        screen.contains("Choose where to keep setup")
+    });
+    pty.send(b"p");
+    pty.wait_for("explicit path editor", |screen| {
+        screen.contains("Type an absolute path")
+    });
+    pty.send(format!("{}\r", candidate.display()).as_bytes());
+    pty.wait_for("invalid typed path returns to choices", |screen| {
+        screen.contains("Choose where to keep setup") && screen.contains("read-only")
+            || screen.contains("Check this key")
+    });
+    let shown = pty.contents();
+    std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o700)).unwrap();
+    assert!(
+        shown.contains("Choose where to keep setup")
+            && shown.contains("Continue for this session only")
+            && shown.contains("Choose a writable settings file")
+            && shown.contains("Exit setup")
+            && shown.contains("read-only"),
+        "failed typed-path preflight must return to the destination decision: {shown}"
+    );
+    assert!(
+        server.server.received_requests().await.unwrap().is_empty(),
+        "no key/catalog/model request may occur after a failed typed destination"
+    );
+    assert!(!candidate.exists());
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unreadable_existing_setup_input_can_continue_session_only_into_a_free_room() {
+    if pty_deadline::run_test(
+        "unreadable_existing_setup_input_can_continue_session_only_into_a_free_room",
+    ) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    for directory in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap();
+        let original = root.path().join(if directory {
+            "settings-directory"
+        } else {
+            "write-only-settings.conf"
+        });
+        if directory {
+            std::fs::create_dir(&original).unwrap();
+        } else {
+            std::fs::write(&original, b"SQUAD_USER_NAME=synthetic-preserved-settings\n").unwrap();
+            std::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o200)).unwrap();
+        }
+        let before = std::fs::metadata(&original).unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_PTY_ENV_FILE", original.to_str().unwrap()),
+                ("SQUAD_PTY_COMMAND", "setup"),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            36,
+        );
+        first_run_authority_surface(&mut pty);
+        assert!(
+            pty.contents().contains("Choose where to keep setup")
+                && pty
+                    .contents()
+                    .contains("> 1. [s] Continue for this session only")
+        );
+        assert_eq!(
+            server.all_http_requests(),
+            0,
+            "an existing unreadable input must stop before ALL HTTP checks"
+        );
+        pty.send(b"\r");
+        finish_recognized_populated_setup_key_check(&mut pty);
+        pty.wait_for("unreadable input session-only free consent", |screen| {
+            screen.contains("Free scan: $0.00") && screen.contains("Optional paid scan (billed)")
+        });
+        assert!(
+            server.all_http_requests() > 0,
+            "only the accepted session-only choice may begin key/catalog checks"
+        );
+        assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+        pty.send(b"\r");
+        pty.wait_for("unreadable input session-only roster", |screen| {
+            screen.contains("Choose models") && screen.contains("3 ticked.")
+        });
+        pty.send(b"\r");
+        pty.wait_for("unreadable input selected free session", |screen| {
+            screen.contains("What are you here to do?")
+                || screen.contains("FREE:") && screen.contains("Input")
+        });
+        assert!(!wizard_config_path(root.path()).exists());
+        assert!(!root.path().join(".env").exists());
+        let session = session_dir(root.path());
+        let raw = std::fs::read_to_string(session.join("session-roster.json")).unwrap();
+        assert!(!raw.contains("fixture-key") && !raw.contains("OPENROUTER_API_KEY"));
+        let roster: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(roster["members"].as_array().unwrap().len(), 3);
+        assert!(
+            roster["members"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|model| model["model"].as_str().unwrap().ends_with(":free"))
+        );
+        assert!(
+            server
+                .ping_requests()
+                .iter()
+                .all(|model| model.ends_with(":free"))
+        );
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|request| request["model"].as_str().unwrap().ends_with(":free"))
+        );
+        let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        assert_eq!(db.query_row("SELECT COALESCE(SUM(spent_micros),0)+COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|row|row.get::<_,i64>(0)).unwrap(),0);
+        let after = std::fs::metadata(&original).unwrap();
+        assert_eq!(before.modified().unwrap(), after.modified().unwrap());
+        assert_eq!(before.permissions(), after.permissions());
+        if directory {
+            assert_eq!(std::fs::read_dir(&original).unwrap().count(), 0);
+        } else {
+            std::fs::set_permissions(&original, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(
+                std::fs::read(&original).unwrap(),
+                b"SQUAD_USER_NAME=synthetic-preserved-settings\n"
+            );
+        }
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn validated_key_cancel_keeps_existing_credentials_and_model_settings_unchanged() {
+    if pty_deadline::run_test(
+        "validated_key_cancel_keeps_existing_credentials_and_model_settings_unchanged",
+    ) {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let path = root.path().join("explicit-setup.conf");
+    let original = "# retain existing choices\nOPENROUTER_API_KEY=old-synthetic-credential\nSQUAD_MODEL_CLAUDE=anthropic/claude-haiku-5.5\nSQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free\nSQUAD_DAILY_MAX_USD=17\nSQUAD_USER_NAME=Preserved user\n";
+    std::fs::write(&path, original).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", path.to_str().unwrap()),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        36,
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for(
+        "validated credential remains in memory at scan consent",
+        |s| {
+            s.contains("Free scan: $0.00")
+                && (s.contains("Optional paid scan (billed)") || s.contains("Include paid models"))
+        },
+    );
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o640
+    );
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    assert!(!pty.contents().contains("fixture-key"));
+    pty.send(b"q");
+    pty.wait_for("unsaved validated key retained on return", |s| {
+        s.contains("OpenRouter key")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("explicit setup cancellation", |s| {
+        s.contains("Quit setup?") && s.contains("Continue setup")
+    });
+    pty.send(b"\x1b[B\r");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocked_free_setup_saves_key_and_enter_can_try_later() {
+    if pty_deadline::run_test("blocked_free_setup_saves_key_and_enter_can_try_later") {
+        return;
+    }
+    for scenario in ["wizard-free-rate-limit", "wizard-free-account-quota"] {
+        let root = tempfile::tempdir().unwrap();
+        let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
+            .await
+            .unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            42,
+        );
+        finish_recognized_populated_setup_key_check(&mut pty);
+        pty.wait_for("free consent or blocked scan result", |s| {
+            s.contains("Free scan: $0.00") || s.contains("No usable models right now")
+        });
+        if pty.contents().contains("Free scan: $0.00") {
+            pty.send(b"\r");
+        }
+        pty.wait_for("blocked free scan choices", |s| {
+            s.contains("No usable models right now")
+                && s.contains("Save my key and try again later")
+        });
+        let screen = pty.contents();
+        assert!(
+            screen.contains("> 1. [s] Save my key and try again later")
+                && screen.contains("Choose paid models")
+                && screen.contains("Quit without saving the key")
+        );
+        if scenario == "wizard-free-account-quota" {
+            assert!(
+                screen.contains("daily") && screen.contains("local"),
+                "account-wide quota must disclose its cause and local reset time; screen was:\n{screen}"
+            );
+        } else {
+            assert!(!screen.contains("daily reset"));
+        }
+        assert!(!wizard_config_path(root.path()).exists());
+        assert!(server.ping_requests().iter().all(|m| m.ends_with(":free")));
+        assert!(
+            server
+                .probe_requests()
+                .iter()
+                .all(|r| r["model"].as_str().unwrap().ends_with(":free"))
+        );
+        let before = server.all_http_requests();
+        pty.send(b"\x1bOP");
+        pty.wait_for("blocked scan help", |s| {
+            s.contains("Help") && s.contains("Save my key and try again later")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("help closes before decision", |s| {
+            s.contains("No usable models right now") && !s.contains("Help ·")
+        });
+        pty.send(b"\r");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_eq!(
+            server.all_http_requests(),
+            before,
+            "save-later must not rescan or validate again"
+        );
+        assert_restored(&pty);
+        let settings = std::fs::read_to_string(wizard_config_path(root.path())).unwrap();
+        assert_eq!(settings, "OPENROUTER_API_KEY=fixture-key\n");
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(wizard_config_path(root.path()))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
+        assert!(
+            pty.contents().contains("Run squad again"),
+            "saved-key exit must explain retry: {}",
+            pty.contents()
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls() {
+    if pty_deadline::run_test(
+        "blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls",
+    ) {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-account-quota", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_DAILY_MAX_USD", "17"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        42,
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("first free consent", |s| s.contains("Free scan: $0.00"));
+    pty.send(b"\r");
+    pty.wait_for("account quota choices", |s| {
+        s.contains("No usable models right now")
+    });
+    assert!(!wizard_config_path(root.path()).exists());
+    let ping_before = server.ping_requests().len();
+    let probe_before = server.probe_requests().len();
+    pty.send(b"p");
+    pty.wait_for("new funded paid consent", |s| {
+        s.contains("Include paid models") && s.contains("> Enter/a")
+    });
+    assert!(!wizard_config_path(root.path()).exists());
+    assert_eq!(server.ping_requests().len(), ping_before);
+    assert_eq!(server.probe_requests().len(), probe_before);
+    assert!(
+        pty.contents().contains("Daily budget: $17.00"),
+        "the free scan must not erase the original approved daily limit"
+    );
+    pty.send(b"\r");
+    pty.wait_for("approved paid roster", |s| {
+        s.contains("Choose models") && s.contains("Mid")
+    });
+    assert!(server.ping_requests().iter().any(|m| !m.ends_with(":free")));
+    assert!(!wizard_config_path(root.path()).exists());
+    // Normal final model selection is the other explicitly authorized save.
+    pty.send(b"\r");
+    pty.wait_for("normal paid setup saved and room opened", |screen| {
+        screen.contains("What are you here to do?")
+            || screen.contains("Input") && screen.contains("PAID:")
+    });
+    let settings = std::fs::read_to_string(wizard_config_path(root.path())).unwrap();
+    assert!(settings.contains("OPENROUTER_API_KEY=fixture-key"));
+    let members = settings
+        .lines()
+        .filter(|line| line.starts_with("SQUAD_MODEL_"))
+        .collect::<Vec<_>>();
+    assert_eq!(members.len(), 3);
+    assert!(members.iter().all(|line| !line.ends_with(":free")));
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(
+        std::fs::metadata(wizard_config_path(root.path()))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600
+    );
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
+    if pty_deadline::run_test("mixed_free_quota_keeps_the_actual_usable_model_selectable") {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-mixed-quota", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        42,
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("mixed quota offers the one actually ready model", |s| {
+        s.contains("Fewer than three ready models")
+            && s.contains("1 models are ready for contests.")
+            && s.contains("> Enter/u Use the ones that are ready (default)")
+    });
+    assert!(!pty.contents().contains("No usable models right now"));
+    // Accept only the displayed free, ready-model selection. This acknowledges
+    // the tournament quorum warning; it does not save or launch a contest.
+    pty.send(b"\r");
+    pty.wait_for("mixed quota normal picker", |s| s.contains("Choose models"));
+    assert!(!pty.contents().contains("No usable models right now"));
+    assert!(pty.contents().contains("1 ticked."));
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(server.ping_requests().iter().all(|m| m.ends_with(":free")));
+    pty.send(b"\x1b");
+    pty.wait_for("mixed picker Back reaches retained key", |s| {
+        s.contains("OpenRouter key") && s.contains("Check this key")
+    });
+    pty.send(b"\x1b");
+    pty.wait_for("cancel mixed quota setup", |s| {
+        s.contains("Quit setup?") && s.contains("Continue setup")
+    });
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocked_free_setup_cannot_use_an_unfunded_key_to_skip_paid_consent() {
+    if pty_deadline::run_test("blocked_free_setup_cannot_use_an_unfunded_key_to_skip_paid_consent")
+    {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-rate-limit", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        42,
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("unfunded quota choices", |s| {
+        s.contains("No usable models right now")
+    });
+    let pings = server.ping_requests().len();
+    let probes = server.probe_requests().len();
+    pty.send(b"p");
+    pty.wait_for("paid requires funded key", |s| {
+        s.contains("OpenRouter key") && s.contains("no paid credits")
+    });
+    assert!(pty.contents().contains("•••"));
+    pty.send(b"\r");
+    pty.wait_for(
+        "same unfunded key remains an explicit funding decision",
+        |s| s.contains("This key still has no paid credits"),
+    );
+    assert_eq!(server.ping_requests().len(), pings);
+    assert_eq!(server.probe_requests().len(), probes);
+    assert!(!pty.contents().contains("Choose models"));
+    assert!(!wizard_config_path(root.path()).exists());
+    pty.send(b"\x1b");
+    pty.wait_for("unfunded exit choices", |s| s.contains("Quit setup?"));
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_key_saved_after_quota_restarts_bare_without_authorizing_a_roster() {
+    if pty_deadline::run_test(
+        "typed_key_saved_after_quota_restarts_bare_without_authorizing_a_roster",
+    ) {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-account-quota", 0, 0)
+        .await
+        .unwrap();
+    // Neither launch supplies a process key, env-file flag, model override,
+    // subcommand, or implicit resume. Only the credential typed below can survive.
+    let extra = [
+        ("OPENROUTER_BASE_URL", server.base_url.as_str()),
+        ("SQUAD_TEST_NO_AUTO_RESUME", "1"),
+        ("SQUAD_CATALOG", "off"),
+        ("SQUAD_FX", "off"),
+    ];
+    let mut first = Pty::spawn_sized(root.path(), None, &extra, 120, 42);
+    first.wait_for("empty first-run key entry", |s| {
+        s.contains("Check this key") && !s.contains("Checking")
+    });
+    assert!(!first.contents().contains("•••"));
+    assert_eq!(server.all_http_requests(), 0);
+    first.send(b"fixture-key\r");
+    first.wait_for("typed funded key free-first consent", |s| {
+        s.contains("> Free scan: $0.00")
+    });
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    first.send(b"\r");
+    first.wait_for("typed key account quota save-later", |s| {
+        s.contains("No usable models right now")
+            && s.contains("> 1. [s] Save my key and try again later")
+    });
+    assert!(!wizard_config_path(root.path()).exists());
+    first.send(b"\r");
+    assert_eq!(first.wait_exit().exit_code(), 0);
+    assert_restored(&first);
+    let settings = std::fs::read_to_string(wizard_config_path(root.path())).unwrap();
+    assert_eq!(settings, "OPENROUTER_API_KEY=fixture-key\n");
+    let pings = server.ping_requests().len();
+    let probes = server.probe_requests().len();
+    drop(first);
+    // The first scan may have created sessions.db. Opting out here is essential:
+    // this is a real fresh invocation, never a synthetic `squad -r` recovery.
+    let mut restarted = Pty::spawn_sized(root.path(), None, &extra, 120, 42);
+    restarted.wait_for("bare restart loads saved masked credential", |s| {
+        s.contains("Check this key") && s.contains("•••") && !s.contains("Checking")
+    });
+    assert!(!restarted.contents().contains("fixture-key"));
+    assert!(!restarted.contents().contains("default roster includes"));
+    restarted.send(b"\r");
+    restarted.wait_for(
+        "key-only settings never count as paid roster authority",
+        |s| s.contains("> Free scan: $0.00") && s.contains("Optional paid scan (billed)"),
+    );
+    assert!(
+        !restarted
+            .contents()
+            .contains("Include paid models for this saved room")
+    );
+    assert_eq!(server.ping_requests().len(), pings);
+    assert_eq!(server.probe_requests().len(), probes);
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+    restarted.send(b"q");
+    restarted.wait_for("bare restart exits through key choices", |s| {
+        s.contains("OpenRouter key")
+    });
+    restarted.send(b"\x1b");
+    restarted.wait_for("bare restart quit", |s| s.contains("Quit setup?"));
+    restarted.send(b"q");
+    assert_eq!(restarted.wait_exit().exit_code(), 0);
+    assert_restored(&restarted);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_only_quota_try_later_never_claims_or_writes_a_saved_key() {
+    if pty_deadline::run_test("session_only_quota_try_later_never_claims_or_writes_a_saved_key") {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-account-quota", 0, 0)
+        .await
+        .unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", "/dev/null"),
+            ("SQUAD_TEST_NO_AUTO_RESUME", "1"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        42,
+    );
+    pty.wait_for("null destination session-only choice", |s| {
+        s.contains("Choose where to keep setup")
+    });
+    assert_eq!(server.all_http_requests(), 0);
+    pty.send(b"\r");
+    pty.wait_for("session-only empty key field", |s| {
+        s.contains("Check this key") && s.contains("key stays in memory")
+    });
+    pty.send(b"fixture-key\r");
+    pty.wait_for("session-only free-first consent", |s| {
+        s.contains("> Free scan: $0.00")
+    });
+    pty.send(b"\r");
+    pty.wait_for("honest session-only try-later choice", |s| {
+        s.contains("No usable models right now") && s.contains("Try later (key is not saved)")
+    });
+    assert!(pty.contents().contains("forgotten on exit"));
+    assert!(
+        !pty.contents()
+            .contains("Your validated key is saved privately")
+    );
+    pty.send(b"\r");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+    assert!(!wizard_config_path(root.path()).exists() && !root.path().join(".env").exists());
+    let transcript = String::from_utf8_lossy(&pty.raw()).into_owned();
+    assert!(!transcript.contains("A validated key was saved privately"));
+    assert!(!transcript.contains("fixture-key"));
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocked_free_setup_quit_or_interrupt_never_saves_the_validated_key() {
+    if pty_deadline::run_test("blocked_free_setup_quit_or_interrupt_never_saves_the_validated_key")
+    {
+        return;
+    }
+    for (action, code) in [(b"q".as_slice(), 0), (b"\x03".as_slice(), 130)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = onramp_provider::OfflineServer::start("wizard-free-account-quota", 0, 0)
+            .await
+            .unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_API_KEY", "fixture-key"),
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_CATALOG", "off"),
+                ("SQUAD_FX", "off"),
+            ],
+            120,
+            42,
+        );
+        finish_recognized_populated_setup_key_check(&mut pty);
+        pty.wait_for("no-write free scan consent", |s| {
+            s.contains("> Free scan: $0.00")
+        });
+        assert!(!wizard_config_path(root.path()).exists());
+        pty.send(b"\r");
+        pty.wait_for("explicit key-save choice still unaccepted", |s| {
+            s.contains("No usable models right now")
+                && s.contains("Save my key and try again later")
+        });
+        assert!(!wizard_config_path(root.path()).exists());
+        let before = server.all_http_requests();
+        pty.send(action);
+        assert_eq!(pty.wait_exit().exit_code(), code);
+        assert_eq!(server.all_http_requests(), before);
+        assert!(!wizard_config_path(root.path()).exists() && !root.path().join(".env").exists());
+        assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
+        assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
+    if pty_deadline::run_test("blocked_free_setup_explicit_key_save_preserves_all_model_settings") {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let server = onramp_provider::OfflineServer::start("wizard-free-account-quota", 0, 0)
+        .await
+        .unwrap();
+    let path = root.path().join("explicit-settings.conf");
+    let old = "# retain settings\nOPENROUTER_API_KEY=old-fixture\nSQUAD_MODEL_CLAUDE=anthropic/claude-haiku-5.5\nSQUAD_JUDGE_MODEL=baidu/ernie-5.5-flash-preview:free\nSQUAD_DAILY_MAX_USD=17\nSQUAD_USER_NAME=Preserved user\n";
+    std::fs::write(&path, old).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o640)).unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PTY_ENV_FILE", path.to_str().unwrap()),
+            ("SQUAD_PTY_COMMAND", "setup"),
+            ("SQUAD_CATALOG", "off"),
+            ("SQUAD_FX", "off"),
+        ],
+        120,
+        42,
+    );
+    finish_recognized_populated_setup_key_check(&mut pty);
+    pty.wait_for("existing room still requires scan authorization", |s| {
+        s.contains("Free scan: $0.00") && s.contains("Include paid models")
+    });
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), old);
+    assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
+    pty.send(b"f");
+    pty.wait_for("explicit save without rebuilding existing roster", |s| {
+        s.contains("No usable models right now") && s.contains("Save my key and try again later")
+    });
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), old);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o640
+    );
+    pty.send(b"\r");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        old.replace("old-fixture", "fixture-key")
+    );
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert!(pty.contents().contains("Run squad again"));
+    assert!(
+        server
+            .ping_requests()
+            .iter()
+            .all(|model| model.ends_with(":free"))
+    );
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
+    assert_restored(&pty);
 }

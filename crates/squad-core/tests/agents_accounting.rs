@@ -465,3 +465,127 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
         })
         .unwrap();
 }
+
+#[tokio::test]
+async fn capped_dispatch_returns_a_funded_visible_ceiling_including_reasoning_and_fixed_fees() {
+    let fixture = Fixture::new(2, 20_000_000).await;
+    let (work_id, case) = fixture.final_case();
+    let plan = PlanId::new();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let reserve_day = day.clone();
+    fixture.store.call(move|db| {
+        let tx=db.transaction()?;
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\",\"request\":\"0.0001\"}'",[])?;
+        let (work,_)=squad_store::work::template(&tx,work_id)?.unwrap();let contest=work.contest_id.unwrap();
+        tx.execute("UPDATE contests SET plan_json=? WHERE contest_id=?",rusqlite::params![serde_json::json!({"settings":{"remainingBudgetCapMicros":2500,"worstCaseUsd":0.01}}).to_string(),contest.to_string()])?;
+        squad_store::accounting::reserve(&tx,&format!("plan:{plan}"),None,&reserve_day,2500,20_000_000)?;
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",rusqlite::params![contest.to_string(),plan.to_string(),format!("plan:{plan}")])?;
+        tx.execute("UPDATE work SET max_output_tokens=512,scheduling_meta=json_set(scheduling_meta,'$.binding.effort','low','$.planId',?,'$.attemptReservationMicros',10000) WHERE work_id=?",rusqlite::params![plan.to_string(),work_id.to_string()])?;
+        tx.commit()?;Ok(())
+    }).unwrap();
+    let submit = fixture.bus.executor_submit(ExecutorKey::Case(case));
+    let RequestResult::Internal(InternalResult::Claimed(grant)) =
+        submit.submit(ExecutorRequest::Claim { work_id }).await
+    else {
+        panic!("scoped judge claim")
+    };
+    let result = submit
+        .submit(ExecutorRequest::StartAttempt {
+            work_id,
+            attempt: grant.work.attempt,
+            fence: grant.fence,
+            input_tokens: Some(20),
+        })
+        .await;
+    let RequestResult::Internal(InternalResult::Started(started)) = result else {
+        panic!("immutable-input judge can use a smaller funded visible allowance: {result:?}")
+    };
+    let visible = started
+        .work
+        .max_output_tokens
+        .expect("effective wire ceiling must be returned to the executor");
+    assert!(visible > 0 && visible < 512);
+    let prices = squad_store::accounting::CatalogPrices::for_model(
+        "fixture/model",
+        &serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.0001"}),
+        &["reasoning".into()],
+    )
+    .unwrap();
+    assert!(prices.cost(20, u64::from(visible + constants::REASONING_LOW_TOKENS)) <= 0.0025);
+    fixture
+        .store
+        .call(move |db| {
+            let spend = squad_store::accounting::daily(db, &day)?;
+            assert!(spend.spent_micros + spend.reserved_micros <= 2500);
+            assert_eq!(spend.unknown_calls, 1);
+            let stored: u32 = db.query_row(
+                "SELECT max_output_tokens FROM work WHERE work_id=?",
+                [work_id.to_string()],
+                |row| row.get(0),
+            )?;
+            assert_eq!(
+                stored, visible,
+                "restart cannot restore a larger unfunded request allowance"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn capped_fixed_round_judge_refuses_without_breaking_its_sql_ceiling() {
+    let fixture = Fixture::new(2, 20_000_000).await;
+    let (work_id, case) = fixture.round_case();
+    let plan = PlanId::new();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    fixture.store.call(move|db| {
+        let tx=db.transaction()?;
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\",\"request\":\"0.0001\"}'",[])?;
+        let (work,_)=squad_store::work::template(&tx,work_id)?.unwrap();let contest=work.contest_id.unwrap();
+        tx.execute("UPDATE contests SET plan_json=? WHERE contest_id=?",rusqlite::params![serde_json::json!({"settings":{"remainingBudgetCapMicros":2500}}).to_string(),contest.to_string()])?;
+        squad_store::accounting::reserve(&tx,&format!("plan:{plan}"),None,&day,2500,20_000_000)?;
+        tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",rusqlite::params![contest.to_string(),plan.to_string(),format!("plan:{plan}")])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',10000) WHERE work_id=?",rusqlite::params![plan.to_string(),work_id.to_string()])?;
+        tx.commit()?;Ok(())
+    }).unwrap();
+    let submit = fixture.bus.executor_submit(ExecutorKey::Case(case));
+    let RequestResult::Internal(InternalResult::Claimed(grant)) =
+        submit.submit(ExecutorRequest::Claim { work_id }).await
+    else {
+        panic!("scoped round judge claim")
+    };
+    let result = submit
+        .submit(ExecutorRequest::StartAttempt {
+            work_id,
+            attempt: grant.work.attempt,
+            fence: grant.fence,
+            input_tokens: Some(20),
+        })
+        .await;
+    assert!(
+        matches!(result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
+        "fixed512-token contract must refuse cleanly before a provider call"
+    );
+    fixture
+        .store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT max_output_tokens FROM work WHERE work_id=?",
+                    [work_id.to_string()],
+                    |row| row.get::<_, u32>(0)
+                )?,
+                512
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work_id.to_string()],
+                    |row| row.get::<_, u32>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+}

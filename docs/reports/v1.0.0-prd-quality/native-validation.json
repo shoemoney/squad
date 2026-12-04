@@ -1,0 +1,36 @@
+{
+  "based_on": "5343ca92a",
+  "red_editorial": {
+    "passed": 4,
+    "failed": 4,
+    "expected": true,
+    "log": "native-editorial-red.log.gz"
+  },
+  "green_editorial": {
+    "passed": 8,
+    "failed": 0
+  },
+  "original_quality": {
+    "passed": 6,
+    "failed": 0
+  },
+  "workflow_replays": {
+    "passed": 7,
+    "failed": 0
+  },
+  "followup_recovery_context": {
+    "passed": 11,
+    "failed": 0,
+    "paid_context_tokens": 131072,
+    "requests": [
+      "captured task tracker",
+      "tiny offline counter",
+      "large captured status page"
+    ],
+    "real_provider_calls": 0
+  },
+  "clippy": "passed",
+  "base_proof": "base2380-isolated.json",
+  "final_base": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+  "base_equivalence": "e97894622 differs from 2380d62ae only in verification documents; production and tests identical"
+}
