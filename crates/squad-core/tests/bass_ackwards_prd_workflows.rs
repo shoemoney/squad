@@ -1,9 +1,9 @@
-#[path = "support/prd_retained_quota.rs"]
-mod prd_retained_quota;
 #[path = "support/committed_progress.rs"]
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/prd_retained_quota.rs"]
+mod prd_retained_quota;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
