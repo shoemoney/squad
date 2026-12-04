@@ -220,6 +220,7 @@ async fn guided_chain_enter_only_and_resume() {
         }
         assert!(transcript.contains("Saved file:"));
         assert!(transcript.contains("Patch"));
+        assert!(transcript.contains("Stage: Tournament. Round 1."));
         let patch_numbers = transcript
             .lines()
             .filter(|line| line.contains("Patch."))
@@ -1355,6 +1356,37 @@ async fn changed_save_destination_requires_fresh_consent_and_can_be_cancelled() 
                 .count(),
             0
         );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mode_descriptions_and_question_help_match_the_shared_catalogue() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        let modes = p.until("Choice:");
+        let description = squad_tui::typeahead::MODES
+            .iter()
+            .find(|(token, _)| *token == "$forge")
+            .unwrap()
+            .1;
+        assert!(modes.contains(description), "{modes}");
+        p.send("?\n");
+        let help = p.until("Choice:");
+        assert!(
+            help.contains("Help for Choose a mode")
+                && help.contains(description)
+                && help.contains("fresh answer"),
+            "{help}"
+        );
+        p.send("quit\n");
+        p.finish(0);
     })
     .await
     .unwrap();

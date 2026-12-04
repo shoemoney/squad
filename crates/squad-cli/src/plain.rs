@@ -101,6 +101,8 @@ fn narration(text: &str) -> String {
         }
     }
     output
+        .replace("...", ".")
+        .replace("..", ".")
         .replace(" .", ".")
         .replace("Write PRD", "Write the PRD")
         .trim()
@@ -127,6 +129,8 @@ struct Input {
     ids: Option<Vec<usize>>,
     working_line: Vec<u8>,
     file_text: bool,
+    help_context: String,
+    help_prefix: Option<String>,
 }
 impl Input {
     async fn line(
@@ -177,6 +181,7 @@ impl Input {
             }
             match line.to_ascii_lowercase().as_str() {
                 "?" | "help" => {
+                    say(&self.help_context)?;
                     say(HELP)?;
                     continue;
                 }
@@ -203,6 +208,16 @@ impl Input {
     ) -> Result<Answer, RoomError> {
         self.fresh = false;
         self.file_text = false;
+        let prefix = self.help_prefix.take().unwrap_or_default();
+        self.help_context = format!(
+            "Help for {}.\n{prefix}\nThis is a text prompt. Numbers are literal answers. Use back or quit to navigate, or prefix an answer with a backslash to enter a command word literally.",
+            label.trim_end_matches(':')
+        );
+        if !secret && !default.is_empty() {
+            self.help_context.push_str("\nDefault text:\n");
+            self.help_context
+                .push_str(&default.chars().take(1000).collect::<String>());
+        }
         if !secret {
             if default.is_empty() {
                 say("Enter uses the consequence stated for this question.")?;
@@ -269,6 +284,18 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
             .unwrap_or_else(|| (1..=options.len()).collect());
         let back = if stable { 98 } else { options.len() + 1 };
         let quit = if stable { 99 } else { options.len() + 2 };
+        let prefix = self.help_prefix.take().unwrap_or_default();
+        self.help_context = format!("Help for {title}.\n{prefix}\n");
+        for (index, option) in options.iter().enumerate() {
+            self.help_context.push_str(&format!(
+                "{}. {}{}\n",
+                ids[index],
+                narration(option),
+                if index == default { " (default)" } else { "" }
+            ));
+        }
+        self.help_context
+            .push_str(&format!("{back}. Back\n{quit}. Quit"));
         loop {
             say("Choice prompt. Enter chooses the marked default.")?;
             say(&narration(title))?;
@@ -326,10 +353,12 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                                     || option
                                         .replace('_', " ")
                                         .eq_ignore_ascii_case(&text.replace('_', " "))
-                                    || option
-                                        .split(". ")
-                                        .next()
-                                        .is_some_and(|name| name.eq_ignore_ascii_case(&text))
+                                    || option.split(". ").next().is_some_and(|name| {
+                                        name.eq_ignore_ascii_case(&text)
+                                            || name
+                                                .replace('_', " ")
+                                                .eq_ignore_ascii_case(&text.replace('_', " "))
+                                    })
                             })
                         })
                     {
@@ -438,14 +467,25 @@ pub async fn run(
     resume: Option<String>,
     setup: bool,
 ) -> Result<u8, RoomError> {
+    // Register before changing terminal attributes or printing any prompt.
+    #[cfg(unix)]
+    let mut signals = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::interrupt())
+        .map_err(io_error)?;
+    #[cfg(unix)]
+    let interrupt = async move {
+        signals
+            .recv()
+            .await
+            .ok_or_else(|| io::Error::other("Interrupt listener stopped."))
+    };
+    #[cfg(not(unix))]
+    let interrupt = tokio::signal::ctrl_c();
     #[cfg(unix)]
     let _input_terminal = Echo::line_mode()?;
     say(
         "Input limit: 65536 bytes per line. Text prompts also accept file: followed by a UTF-8 file path. Text is echoed only after submission. Backspace edits the current line.",
     )?;
     let mut input = Input::default();
-    // Install the signal listener before reading the first prompt.
-    let interrupt = tokio::signal::ctrl_c();
     tokio::pin!(interrupt);
     let mut current: Option<std::sync::Arc<RoomHandle>> = None;
     let result = tokio::select! {
@@ -667,7 +707,7 @@ async fn setup_plain(
     environment: &mut BTreeMap<String, String>,
 ) -> Result<bool, RoomError> {
     say(
-        "Setup.\nGet an OpenRouter key at https://openrouter.ai/keys.\nThe key will not be echoed.\nEnter without a key leaves setup.",
+        "Setup.\nAn OpenRouter key is needed for free and paid models.\nGet an OpenRouter key at https://openrouter.ai/keys.\nThe key will not be echoed.\nEnter without a key leaves setup.",
     )?;
     let mut path = crate::wizard::destination(options).map_err(error)?;
     let mut session_only = false;
@@ -709,6 +749,14 @@ async fn setup_plain(
     } else {
         path.clone()
     });
+    if session_only {
+        say("Setup is session-only. The key will not be written to a file.")?;
+    } else {
+        say(&format!(
+            "Setup destination:\n{}\nThe saved key file is private to its owner. Nothing is saved before a labelled save choice.",
+            path.display()
+        ))?;
+    }
     let mut key_default = String::new();
     let mut force_scan = false;
     'key: loop {
@@ -1433,7 +1481,7 @@ async fn session_loop(
         let labels = modes
             .iter()
             .map(|mode| {
-                if mode == "chat" {
+                let label: String = if mode == "chat" {
                     "Just chat".into()
                 } else if mode == "break" {
                     "Break something".into()
@@ -1445,6 +1493,14 @@ async fn session_loop(
                     "Write the PRD".into()
                 } else {
                     mode.replace('_', " ")
+                };
+                if let Some((_, description)) = squad_tui::typeahead::MODES
+                    .iter()
+                    .find(|(token, _)| token.trim_start_matches('$') == mode)
+                {
+                    format!("{label}. {description}")
+                } else {
+                    label
                 }
             })
             .collect::<Vec<_>>();
@@ -1543,7 +1599,7 @@ async fn session_loop(
             } else {
                 ("@all", task.as_str())
             };
-            say(&format!("Who takes part in {}?", mode.replace('_', " ")))?;
+            say(&format!("Who takes part in {}?", mode_name(&mode)))?;
             for (i, agent) in config.agents.iter().enumerate() {
                 say(&format!(
                     "{}. {}. Model {}.",
@@ -1634,6 +1690,13 @@ fn select_result(app: &mut App, index: usize) -> Option<Request> {
     app.pending.take()
 }
 
+fn mode_name(token: &str) -> String {
+    if token == "bass_ackwards_prd" {
+        "Write the PRD".into()
+    } else {
+        token.replace('_', " ")
+    }
+}
 fn money(value: f64) -> String {
     if value == 0.0 {
         "0".into()
@@ -1704,6 +1767,7 @@ async fn human(
         for (i, item) in pending.items.iter().enumerate() {
             say(&format!("Item {}. {item}", i + 1))?;
         }
+        input.help_prefix = Some(format!("{}\n{}", pending.prompt, pending.items.join("\n")));
         match input
             .menu(
                 "Human input",
@@ -1741,6 +1805,8 @@ async fn human(
                 _ => return Ok(None),
             },
             Answer::Text(_) => loop {
+                input.help_prefix =
+                    Some(format!("{}\n{}", pending.prompt, pending.items.join("\n")));
                 say(match &context.active_contest {
                     Some(ContestState::Debugging(_)) => "Enter reports an unknown test result.",
                     Some(ContestState::Readback(_)) => "Enter leaves these questions unresolved.",
@@ -1929,7 +1995,7 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                 .unwrap_or("working");
             let current = format!(
                 "Stage: {}. {}.",
-                value["kind"].as_str().unwrap_or("models").replace('_', " "),
+                mode_name(value["kind"].as_str().unwrap_or("models")),
                 phase.replace('_', " ")
             );
             if current != stage {
@@ -1946,6 +2012,21 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                 && notice.code.as_str() == "MODEL_FAILOVER"
             {
                 updates.push(narration(notice.text.as_str()));
+            }
+            if let EnvelopePayload::TournamentState(tournament) = &event.content {
+                let status = serde_json::to_value(&tournament.state)
+                    .ok()
+                    .and_then(|value| value.as_str().map(|text| text.replace('_', " ")))
+                    .unwrap_or_else(|| "working".into());
+                let current = if tournament.round > 0 {
+                    format!("Stage: Tournament. Round {}. {status}.", tournament.round)
+                } else {
+                    format!("Stage: Tournament. {status}.")
+                };
+                if current != stage {
+                    stage = current;
+                    updates.push(stage.clone());
+                }
             }
             if let EnvelopePayload::WorkState(work) = &event.content {
                 let who = match &work.target {
@@ -2169,6 +2250,11 @@ async fn recover(
                 .position(|o| o.action == RecoveryAction::Cancel)
         })
         .unwrap_or(0);
+    input.help_prefix = app
+        .session
+        .error_payload
+        .as_ref()
+        .map(|error| error.text.to_string());
     let index = match input.menu("Recovery", &labels, default).await? {
         Answer::Text(n) => n
             .parse::<usize>()
