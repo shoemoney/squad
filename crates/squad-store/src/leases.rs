@@ -74,12 +74,13 @@ fn recover_matching(
         }
         let managed_unsent =
             crate::accounting::generation_can_recover(db, work_id, record.attempt, true)?;
-        let started = db.query_row(
+        // A prepared native attempt is ledgered before any provider I/O.
+        // Exclude that proof here so every uncertainty path sees it as unsent.
+        let started = !managed_unsent && db.query_row(
             "SELECT provider_may_have_started=1 OR EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt) FROM work WHERE work_id=?",
             [&id], |r| r.get::<_, bool>(0),
         )?;
         if record.kind.grill_composition().is_some()
-            && !managed_unsent
             && started
             && (record.deadline.is_some_and(|deadline| now >= deadline)
                 || record.lease_until.is_some_and(|lease| now >= lease))
