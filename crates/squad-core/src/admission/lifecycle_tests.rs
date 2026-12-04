@@ -980,7 +980,14 @@ fn lifecycle_snapshot(db: &Connection) -> String {
 #[test]
 fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
     const DAY: &str = "2026-12-04";
-    for (cap, last) in [(64_000_i64, 45), (240, 45), (240, 1)] {
+    for (cap, first, last, prior_zero) in [
+        (64_000_i64, 45, 45, false),
+        (240, 45, 45, false),
+        (240, 45, 1, false),
+        (64_000, 7, 7, true),
+    ] {
+        let in_flight = if prior_zero { 0 } else { 2 };
+        let funded = 180 + 19 * i64::from(in_flight);
         let mut db = Connection::open_in_memory().unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
         let contest = squad_protocol::ContestId::new();
@@ -991,17 +998,17 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             params![contest.to_string(), plan.to_string(),
                 serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":cap}}}).to_string()],
         ).unwrap();
-        db.execute("INSERT INTO admission_runs VALUES('run',NULL,218)", [])
+        db.execute("INSERT INTO admission_runs VALUES('run',NULL,?)", [funded])
             .unwrap();
         db.execute(
-            "INSERT INTO spend_daily VALUES(?,180,?,2)",
-            params![DAY, cap - 180],
+            "INSERT INTO spend_daily VALUES(?,180,?,?)",
+            params![DAY, cap - 180, in_flight],
         )
         .unwrap();
         db.execute(
             "INSERT INTO reservations(reservation_id,day,amount_usd,amount_micros,unresolved,contest_id,plan_id,epoch)
              VALUES(?,?,?,?,0,?,?,1)",
-            params![format!("plan:{plan}"), DAY, (cap-218) as f64 / 1e6, cap-218, contest.to_string(), plan.to_string()],
+            params![format!("plan:{plan}"), DAY, (cap-funded) as f64 / 1e6, cap-funded, contest.to_string(), plan.to_string()],
         ).unwrap();
         for (index, (bound, settled)) in [
             (0, Some(0)),
@@ -1009,8 +1016,8 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             (18, Some(45)),
             (18, Some(45)),
             (17, Some(45)),
-            (19, None),
-            (19, None),
+            (19, prior_zero.then_some(0)),
+            (19, prior_zero.then_some(0)),
         ]
         .into_iter()
         .enumerate()
@@ -1036,9 +1043,10 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             ).unwrap();
         }
 
-        for (start, charge, spent, calls) in
-            [("send-5", 45, 225, 1), ("send-6", last, 225 + last, 0)]
-        {
+        for (start, charge, spent, calls) in [
+            ("send-5", first, 180 + first, if prior_zero { 0 } else { 1 }),
+            ("send-6", last, 180 + first + last, 0),
+        ] {
             let tx = db.transaction().unwrap();
             settle_in(&tx, start, &receipt(charge, start)).unwrap();
             let daily = squad_store::accounting::daily(&tx, DAY).unwrap();
@@ -1102,7 +1110,7 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             squad_store::accounting::daily(&db, DAY)
                 .unwrap()
                 .spent_micros,
-            225 + last
+            180 + first + last
         );
     }
 }
