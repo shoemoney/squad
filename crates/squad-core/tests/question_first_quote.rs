@@ -433,8 +433,10 @@ async fn expired_or_increased_quote_is_replaced_in_place_and_only_new_plan_can_s
                     plan_id: old.plan_id,
                 })
                 .await;
-            assert!(
-                matches!(late,RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE)
+            let current = pending(late);
+            assert_eq!(
+                current.plan_id, new.plan_id,
+                "old approval must show the replacement, never execute it"
             );
             assert_eq!(room.state().await.pending_preflights.len(), 1);
             assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
@@ -557,27 +559,47 @@ async fn trunk_collection_free_and_under_threshold_resume_and_cancel_retires_hel
             if action == "under" {
                 f.config.budget.debate_confirm_usd = 10_000.;
             }
-            if action=="budget" {f.config.budget.daily_max_usd=0.;}
+            if action == "budget" {
+                f.config.budget.daily_max_usd = 0.;
+            }
             std::fs::create_dir_all(&f.config.data_dir).unwrap();
             f.db().execute_batch(sql).unwrap();
             if action == "free" {
                 f.db().execute("UPDATE catalog SET pricing_json=json_object('prompt','0','completion','0')",[]).unwrap();
             }
             let room = f.open(OpenMode::Interactive).await;
-            if matches!(action,"cancel"|"budget") {
+            if matches!(action, "cancel" | "budget") {
                 let PendingPreflight::Contest(quote) =
                     room.state().await.pending_preflights[0].clone()
                 else {
                     panic!("expected quote")
                 };
-                let result=if action=="budget" {
-                    room.submit(Request::ContestConfirm {request_id:EventId::new(),contest_id:quote.contest_id,plan_id:quote.plan_id}).await
-                }else{
-                    room.submit(Request::ContestCancel {request_id:EventId::new(),contest_id:quote.contest_id,plan_id:quote.plan_id}).await
+                let result = if action == "budget" {
+                    room.submit(Request::ContestConfirm {
+                        request_id: EventId::new(),
+                        contest_id: quote.contest_id,
+                        plan_id: quote.plan_id,
+                    })
+                    .await
+                } else {
+                    room.submit(Request::ContestCancel {
+                        request_id: EventId::new(),
+                        contest_id: quote.contest_id,
+                        plan_id: quote.plan_id,
+                    })
+                    .await
                 };
-                if action=="budget" {
-                    assert!(matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),"{mode}: {result:?}");
-                }else{assert!(matches!(result,RequestResult::Accepted{..}),"{mode}: {result:?}");}
+                if action == "budget" {
+                    assert!(
+                        matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED),
+                        "{mode}: {result:?}"
+                    );
+                } else {
+                    assert!(
+                        matches!(result, RequestResult::Accepted { .. }),
+                        "{mode}: {result:?}"
+                    );
+                }
                 assert_eq!(
                     f.scalar("SELECT COUNT(*) FROM work WHERE status='cancelled'"),
                     3
@@ -601,7 +623,11 @@ async fn trunk_collection_free_and_under_threshold_resume_and_cancel_retires_hel
             );
             assert_eq!(
                 f.fake.captured_bodies().await.len(),
-                if matches!(action,"cancel"|"budget") { 0 } else { 3 }
+                if matches!(action, "cancel" | "budget") {
+                    0
+                } else {
+                    3
+                }
             );
             room.shutdown().await.unwrap();
         }

@@ -22,7 +22,7 @@ free admission. This also preserves access to cancellation after a model edit.
 Expiry and any increase in the expected or maximum price replace the review in
 place. The contest identity stays stable; the plan identity and expiry are fresh.
 The warning identifies expiry or shows old/new expected and maximum figures.
-Approval applies only to the replacement plan. Back/cancel remains the selected
+Approval applies only to the replacement plan. An approval carrying an older plan ID returns the current typed quote and never executes work. Back/cancel remains the selected
 safe choice and `y` is labelled as approval of the new figure only. No request is
 sent during renewal. Debate's native selected-pair event invariant stays strict;
 its replacement uses the existing pending result/snapshot plus price notice. A replacement-specific notice refreshes that authoritative snapshot in the live TUI, preserving the typed approval/back controls during background expiry.
@@ -59,7 +59,7 @@ the dumps in `crates/squad-core/tests/fixtures/question_first_trunk/`.
 The review, renewal and exact-equality tests were written first. Expiry/price
 replacement and legacy review failed before implementation; equality passed.
 
-The focused checkpoint passes **106/106** tests (83.729s): all 13 core quote regressions, the full 92-test help binary and the live background-renewal TUI regression. Final full-crate qualification follows.
+The focused checkpoint passes **106/106** tests (83.729s): all 13 core quote regressions, the full 92-test help binary and the live background-renewal TUI regression. After adding the stale-client race guard, final quote/live regressions pass **14/14** (15.128s). Final full-crate qualification follows.
 
 ## Every function touched in this follow-up
 

@@ -93,7 +93,7 @@ pub(super) fn prepare(
         Err(e) => return Err(e),
     };
     let spend = squad_store::accounting::daily(tx, &day)?;
-    let contest = resume.unwrap_or_else(ContestId::new);
+    let contest = resume.unwrap_or_default();
     let kind = if *mode == parser::QuestionFirstMode::Grill {
         ContestKind::Grill
     } else {
@@ -182,13 +182,33 @@ pub(super) fn resolve(
     max: i64,
     confirmation: Confirmation,
 ) -> Result<RequestResult> {
-    let row:Option<(Option<String>,String,bool)>=tx.query_row("SELECT plan_json,pending_request_json,active FROM contests WHERE contest_id=? AND plan_id=?",params![contest.to_string(),plan_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
+    let row: Option<(Option<String>, String, bool)> = tx
+        .query_row(
+            "SELECT plan_json,pending_request_json,active FROM contests WHERE contest_id=?",
+            params![contest.to_string()],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
     let (raw, pending, active) = row.ok_or_else(stale)?;
     let raw = raw.filter(|_| active).ok_or_else(stale)?;
     let PendingPreflight::Contest(plan) = serde_json::from_str(&raw)? else {
         return Err(stale());
     };
     let pending: Pending = serde_json::from_str(&pending)?;
+    if plan.plan_id != plan_id {
+        // A timer or another client may have renewed this review already.
+        // Old approval never executes work: return the current typed figure.
+        if g.accepted_at >= plan.expires_at {
+            return renew(tx, g, id, &plan, &pending, bindings, config, max, "expired");
+        }
+        let cursor = publish(tx, g, id, &plan, false, true)?;
+        return Ok(RequestResult::PendingConfirmation {
+            request_id: id,
+            preflight: PendingPreflight::Contest(plan),
+            cursor,
+        });
+    }
+
     if expire && g.accepted_at < plan.expires_at {
         return Err(StoreError::Domain(
             ErrorCode::INVALID_STATE_TRANSITION,
