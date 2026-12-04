@@ -500,16 +500,15 @@ impl App {
         }
         match key.code {
             KeyCode::Char('r') => {
-                picker.keep_current = false;
                 if let Some(entry) = picker.entries.get(picker.selected) {
                     if self
                         .session_navigation
                         .as_ref()
                         .is_some_and(|n| n.needs_recovery(&entry.id))
                     {
-                        picker.edit = PickerEdit::Recovery { choice: 0 };
                         return;
                     }
+                    picker.keep_current = false;
                     let text = self
                         .session_navigation
                         .as_ref()
@@ -520,7 +519,7 @@ impl App {
                     picker.notice = None;
                 }
             }
-            KeyCode::Char('d') | KeyCode::Delete => {
+            KeyCode::Char('d') => {
                 picker.keep_current = false;
                 if let Some(entry) = picker.entries.get(picker.selected) {
                     if self

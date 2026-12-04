@@ -83,7 +83,7 @@ fn unicode_rename_help_cancel_safe_delete_and_empty_state() {
     press(&mut app, KeyCode::Char('d'));
     press(&mut app, KeyCode::Enter);
     assert!(nav.1.lock().unwrap().is_empty());
-    press(&mut app, KeyCode::Delete);
+    press(&mut app, KeyCode::Char('d'));
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Down);
     press(&mut app, KeyCode::Enter);
@@ -630,7 +630,10 @@ fn unavailable_path_actions_never_read_or_mutate_the_store_at_both_sizes() {
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
         app.session_navigation = Some(Arc::new(Unavailable));
         app.open_sessions();
-        for code in [KeyCode::Char('r'), KeyCode::Char('d'), KeyCode::Enter] {
+        let before = matrix_frame(&app, w, h);
+        press(&mut app, KeyCode::Char('r'));
+        assert_eq!(matrix_frame(&app, w, h), before);
+        for code in [KeyCode::Char('d'), KeyCode::Enter] {
             press(&mut app, code);
             assert!(matches!(
                 app.session_picker.as_ref().unwrap().edit,
@@ -801,99 +804,274 @@ fn browser_shared_menu_recommends_only_keep_at_both_sizes() {
     }
 }
 
+struct MatrixNavigation {
+    calls: Mutex<[usize; 3]>,
+    saved: std::path::PathBuf,
+    recovery: bool,
+    label: String,
+}
+impl MatrixNavigation {
+    fn mutate(&self, index: usize) {
+        self.calls.lock().unwrap()[index] += 1;
+        std::fs::write(&self.saved, b"mutation").unwrap();
+    }
+}
+impl SessionNavigation for MatrixNavigation {
+    fn list(&self) -> Result<Vec<SessionEntry>, String> {
+        Ok(vec![SessionEntry {
+            id: "target".into(),
+            label: self.label.clone(),
+            unavailable: self.recovery,
+        }])
+    }
+    fn needs_recovery(&self, _: &str) -> bool {
+        self.recovery
+    }
+    fn delete(&self, _: &str, _: bool) -> Result<(), String> {
+        self.mutate(0);
+        Ok(())
+    }
+    fn recover(&self, _: &str, _: bool) -> Result<String, String> {
+        self.mutate(1);
+        Ok("Recovered".into())
+    }
+    fn recover_new(&self, _: &str) -> Result<String, String> {
+        self.mutate(2);
+        Ok("Restored files".into())
+    }
+    fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+        Box::pin(async { Err("unused".into()) })
+    }
+}
+fn matrix_app(
+    w: u16,
+    h: u16,
+    mode: usize,
+    current: bool,
+    path: &std::path::Path,
+) -> (App, Arc<MatrixNavigation>) {
+    std::fs::write(path, b"saved conversation and ledger").unwrap();
+    let nav = Arc::new(MatrixNavigation {
+        calls: Mutex::new([0; 3]),
+        saved: path.into(),
+        recovery: mode >= 4,
+        label: if mode == 9 {
+            "[Recovery] Unavailable: obstructed path"
+        } else if (6..=8).contains(&mode) {
+            "[Recovery] Restore destination unavailable"
+        } else if mode >= 4 {
+            "[Recovery] Retired: cleanup pending"
+        } else {
+            "Other room"
+        }
+        .into(),
+    });
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+    app.session_id = current.then(|| "target".into());
+    app.session_navigation = Some(nav.clone());
+    app.open_sessions();
+    let picker = app.session_picker.as_mut().unwrap();
+    picker.keep_current = false;
+    picker.notice = Some("Existing notice".into());
+    picker.edit = match mode {
+        0 | 1 | 10 => PickerEdit::Browse,
+        2 | 3 => PickerEdit::Delete {
+            choice: mode - 1,
+            files: "Saved files".into(),
+        },
+        4 | 5 => PickerEdit::Recovery { choice: mode - 4 },
+        6..=8 => PickerEdit::Recovery { choice: mode - 6 },
+        9 => PickerEdit::Recovery { choice: 0 },
+        11 => PickerEdit::Busy { choice: 1 },
+        12 => PickerEdit::Rename {
+            text: "Retained name".into(),
+            cursor: 4,
+        },
+        _ => PickerEdit::Outcome {
+            choice: 0,
+            message: "Retained outcome".into(),
+        },
+    };
+    (app, nav)
+}
+fn matrix_state(app: &App) -> String {
+    let picker = app.session_picker.as_ref().unwrap();
+    let edit = match &picker.edit {
+        PickerEdit::Browse => "Browse".into(),
+        PickerEdit::Delete { choice, files } => format!("Delete {choice} {files}"),
+        PickerEdit::Recovery { choice } => format!("Recovery {choice}"),
+        PickerEdit::Busy { choice } => format!("Busy {choice}"),
+        PickerEdit::Rename { text, cursor } => format!("Rename {text} {cursor}"),
+        PickerEdit::Outcome { choice, message } => format!("Outcome {choice} {message}"),
+    };
+    format!(
+        "{edit} {} {} {:?} {:?} {} {} {} {} {:?}",
+        picker.keep_current,
+        picker.selected,
+        picker.notice,
+        picker
+            .entries
+            .iter()
+            .map(|e| (&e.id, &e.label, e.unavailable))
+            .collect::<Vec<_>>(),
+        app.quit,
+        app.session_switching
+            .load(std::sync::atomic::Ordering::Acquire),
+        app.switch_session.is_some(),
+        app.input.text(),
+        app.notice
+    )
+}
+fn matrix_frame(app: &App, w: u16, h: u16) -> ratatui::buffer::Buffer {
+    let area = ratatui::layout::Rect::new(0, 0, w, h);
+    let mut buffer = ratatui::buffer::Buffer::empty(area);
+    render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+    buffer
+}
 #[test]
 fn destructive_session_keys_require_fresh_plain_press_modifier_matrix() {
     use crossterm::event::KeyEventKind;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    struct Mutations(AtomicUsize);
-    impl SessionNavigation for Mutations {
-        fn list(&self) -> Result<Vec<SessionEntry>, String> {
-            Ok(vec![SessionEntry {
-                id: "other".into(),
-                label: "Other room".into(),
-                unavailable: false,
-            }])
-        }
-        fn delete(&self, _: &str, _: bool) -> Result<(), String> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        }
-        fn recover(&self, _: &str, _: bool) -> Result<String, String> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            Ok("Recovered".into())
-        }
-        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
-            Box::pin(async { Err("unused".into()) })
-        }
-    }
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("saved-state");
     for (w, h) in [(80, 24), (120, 36)] {
-        // Every combination of Shift, Control, Alt, Super, Hyper and Meta.
-        for bits in 0..64 {
-            let modifiers = KeyModifiers::from_bits_truncate(bits);
-            for kind in [
-                KeyEventKind::Press,
-                KeyEventKind::Repeat,
-                KeyEventKind::Release,
-            ] {
-                for mode in 0..6 {
-                    let nav = Arc::new(Mutations(AtomicUsize::new(0)));
-                    let mut app =
-                        App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
-                    app.session_navigation = Some(nav.clone());
-                    app.open_sessions();
-                    let picker = app.session_picker.as_mut().unwrap();
-                    picker.keep_current = false;
-                    picker.edit = match mode {
-                        0 | 1 => PickerEdit::Browse,
-                        2 | 3 => PickerEdit::Delete {
-                            choice: mode - 1,
-                            files: "Saved files".into(),
-                        },
-                        _ => PickerEdit::Recovery { choice: mode - 4 },
-                    };
-                    let code = match mode {
-                        0 => KeyCode::Char('d'),
-                        1 => KeyCode::Delete,
-                        _ => KeyCode::Enter,
-                    };
-                    app.handle(
-                        Event::Key(KeyEvent {
-                            code,
-                            modifiers,
-                            kind,
-                            state: crossterm::event::KeyEventState::NONE,
-                        }),
-                        Duration::ZERO,
-                    );
-                    let allowed = modifiers.is_empty() && kind == KeyEventKind::Press;
-                    if mode < 2 {
-                        assert_eq!(
-                            matches!(
+        for current in [false, true] {
+            for bits in 0..64 {
+                let modifiers = KeyModifiers::from_bits_truncate(bits);
+                for kind in [
+                    KeyEventKind::Press,
+                    KeyEventKind::Repeat,
+                    KeyEventKind::Release,
+                ] {
+                    for mode in 0..11 {
+                        let (mut app, nav) = matrix_app(w, h, mode, current, &path);
+                        let before = matrix_frame(&app, w, h);
+                        let state = matrix_state(&app);
+                        let saved = std::fs::read(&path).unwrap();
+                        let code = match mode {
+                            0 => KeyCode::Char('d'),
+                            1 => KeyCode::Delete,
+                            10 => KeyCode::Char('r'),
+                            _ => KeyCode::Enter,
+                        };
+                        app.handle(
+                            Event::Key(KeyEvent {
+                                code,
+                                modifiers,
+                                kind,
+                                state: crossterm::event::KeyEventState::NONE,
+                            }),
+                            Duration::ZERO,
+                        );
+                        let allowed = modifiers.is_empty()
+                            && kind == KeyEventKind::Press
+                            && !matches!(mode, 1 | 10);
+                        let calls = *nav.calls.lock().unwrap();
+                        if !allowed {
+                            assert_eq!(
+                                matrix_state(&app),
+                                state,
+                                "{w}x{h} {mode} {current} {modifiers:?} {kind:?}"
+                            );
+                            assert_eq!(matrix_frame(&app, w, h), before);
+                            assert_eq!(std::fs::read(&path).unwrap(), saved);
+                            assert_eq!(calls, [0; 3]);
+                            assert!(app.switch_session.is_none());
+                        } else if mode == 0 {
+                            assert!(matches!(
                                 app.session_picker.as_ref().unwrap().edit,
                                 PickerEdit::Delete { .. }
-                            ),
-                            allowed,
-                            "{w}x{h} {mode} {modifiers:?} {kind:?}"
-                        );
-                    } else {
-                        assert_eq!(
-                            nav.0.load(Ordering::SeqCst),
-                            usize::from(allowed),
-                            "{w}x{h} {mode} {modifiers:?} {kind:?}"
-                        );
+                            ));
+                        } else if matches!(mode, 8 | 9) {
+                            assert_eq!(calls, [0; 3]);
+                            assert!(app.switch_session.is_none());
+                        } else if current {
+                            assert_eq!(calls, [0; 3]);
+                            assert!(app.switch_session.is_some());
+                        } else {
+                            let expected = match mode {
+                                2 | 3 => [1, 0, 0],
+                                6 => [0, 0, 1],
+                                _ => [0, 1, 0],
+                            };
+                            assert_eq!(calls, expected);
+                        }
                     }
-                    // Neither ignored modifiers nor a selected destructive row traps exits.
-                    press(&mut app, KeyCode::Esc);
-                    assert!(
-                        app.session_picker
-                            .as_ref()
-                            .is_none_or(|p| matches!(p.edit, PickerEdit::Browse))
-                    );
-                    app.handle(
-                        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
-                        Duration::ZERO,
-                    );
-                    assert!(app.quit);
+                }
+            }
+        }
+    }
+}
+#[test]
+fn session_picker_exits_directly_without_mutation_from_every_state() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("saved-state");
+    for (w, h) in [(80, 24), (120, 36)] {
+        for mode in 0..14 {
+            for draft in [false, true] {
+                for pending in [false, true] {
+                    for help in [false, true] {
+                        for ctrl_c in [false, true] {
+                            let (mut app, nav) = matrix_app(w, h, mode, true, &path);
+                            if draft {
+                                app.input
+                                    .apply(squad_tui::widgets::input::EditorAction::Insert(
+                                        "retained draft".into(),
+                                    ))
+                                    .unwrap();
+                            }
+                            app.awaiting_ack = pending;
+                            if help {
+                                press(&mut app, KeyCode::F(1));
+                                assert!(app.help.is_some());
+                            }
+                            let saved = std::fs::read(&path).unwrap();
+                            if ctrl_c {
+                                app.handle(
+                                    Event::Key(KeyEvent::new(
+                                        KeyCode::Char('c'),
+                                        KeyModifiers::CONTROL,
+                                    )),
+                                    Duration::ZERO,
+                                );
+                                if pending {
+                                    assert!(
+                                        app.session_picker.is_none()
+                                            && app
+                                                .notice
+                                                .as_deref()
+                                                .is_some_and(|v| v.contains("Cancelling work"))
+                                            && !app.quit
+                                    );
+                                } else if draft {
+                                    assert!(app.quit_confirmation && !app.quit);
+                                } else {
+                                    assert!(app.quit);
+                                }
+                            } else {
+                                press(&mut app, KeyCode::Esc);
+                                if help {
+                                    assert!(app.help.is_none());
+                                    assert!(app.session_picker.is_some());
+                                } else {
+                                    assert!(
+                                        app.session_picker
+                                            .as_ref()
+                                            .is_none_or(|p| matches!(p.edit, PickerEdit::Browse))
+                                    );
+                                }
+                            }
+                            assert_eq!(*nav.calls.lock().unwrap(), [0; 3]);
+                            assert_eq!(std::fs::read(&path).unwrap(), saved);
+                            assert!(app.switch_session.is_none());
+                            assert!(
+                                !app.session_switching
+                                    .load(std::sync::atomic::Ordering::Acquire)
+                            );
+                            if draft {
+                                assert!(app.input.text().contains("retained draft"));
+                            }
+                        }
+                    }
                 }
             }
         }
