@@ -1,5 +1,5 @@
 //! Shared CLI/plain/tool-server disclosure contract. No production store adapter
-//! is assumed here. Printing is not evidence of a user action.
+//! is assumed by the trait. Printing is not evidence of a user action.
 use std::{
     io::{self, Write},
     path::PathBuf,
@@ -11,6 +11,8 @@ pub enum Recovery {
     Created(PathBuf),
     /// Recovery creation failed; the record supplies no usable copy.
     Failed(String),
+    /// Upgrade completed, but the recorded image is no longer usable.
+    Unavailable(String),
 }
 #[derive(Clone, Debug)]
 pub struct Pending<Id> {
@@ -22,8 +24,9 @@ pub struct Pending<Id> {
     pub rollback_steps_at: String,
 }
 /// The store adapter must return pending records without consuming them.
-/// Acknowledge must atomically match the ID, must not clear a newer record, and
-/// must be idempotent for an already acknowledged ID. Errors preserve pending.
+/// Acknowledge rechecks the displayed ID and is idempotent. The store
+/// currently offers no atomic conditional acknowledgment: hosts must hold their
+/// room lease and report that limitation. Errors preserve pending.
 pub trait NoticeSource {
     type Id: Clone + Eq;
     fn pending(&self) -> io::Result<Option<Pending<Self::Id>>>;
@@ -108,7 +111,7 @@ fn line<Id>(pending: &Pending<Id>) -> io::Result<String> {
     }
     let facts = match &pending.recovery {
         Recovery::Created(path) => {
-            let copy = match std::fs::metadata(path) {
+            let copy = match std::fs::symlink_metadata(path) {
                 Ok(meta) if meta.is_file() => format!("Recovery copy: {:?}.", path.as_os_str()),
                 Ok(_) => {
                     "Recovery copy is unavailable: the recorded location is not a regular file."
@@ -127,6 +130,12 @@ fn line<Id>(pending: &Pending<Id>) -> io::Result<String> {
                 pending.from_version, pending.to_version
             )
         }
+        Recovery::Unavailable(reason) => format!(
+            "Session upgraded from saved-data version {} to {}. {}",
+            pending.from_version,
+            pending.to_version,
+            escaped(reason)
+        ),
         Recovery::Failed(reason) => format!(
             "Saved-data upgrade from version {} to {}. Recovery copy failed: {}.",
             pending.from_version,
@@ -138,4 +147,43 @@ fn line<Id>(pending: &Pending<Id>) -> io::Result<String> {
         "{facts} Rollback steps: {}\n",
         escaped(&pending.rollback_steps_at)
     ))
+}
+
+/// Production adapter using only the store owner's published calls. The host
+/// supplies the canonical rollback location used by its release documentation.
+pub struct StoreSource<'a> {
+    pub store: &'a squad_store::Store,
+    pub rollback_steps_at: &'a str,
+}
+impl NoticeSource for StoreSource<'_> {
+    type Id = (i64, i64, String);
+    fn pending(&self) -> io::Result<Option<Pending<Self::Id>>> {
+        self.store
+            .pending_upgrade_notice()
+            .map_err(io::Error::other)
+            .map(|notice| {
+                notice.map(|n| Pending {
+                    id: (n.from_version, n.to_version, n.created_at),
+                    from_version: n.from_version,
+                    to_version: n.to_version,
+                    recovery: n.recovery_copy.map(Recovery::Created).unwrap_or_else(|| {
+                        Recovery::Unavailable(
+                            n.recovery_problem
+                                .unwrap_or_else(|| "Recovery copy is unavailable.".into()),
+                        )
+                    }),
+                    rollback_steps_at: self.rollback_steps_at.into(),
+                })
+            })
+    }
+    fn acknowledge(&self, id: &Self::Id) -> io::Result<()> {
+        if self.pending()?.is_some_and(|n| &n.id != id) {
+            return Err(io::Error::other(
+                "Notice changed; display it again before acknowledgment.",
+            ));
+        }
+        self.store
+            .acknowledge_upgrade_notice()
+            .map_err(io::Error::other)
+    }
 }

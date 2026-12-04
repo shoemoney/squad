@@ -145,6 +145,12 @@ pub fn rejection_text(result: &RequestResult) -> Option<&str> {
     }
 }
 pub trait RoomPort: Send + Sync {
+    fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        Err(RoomError {
+            code: ErrorCode::NOT_READY,
+            message: "Durable upgrade acknowledgment is unavailable for this room.".into(),
+        })
+    }
     fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
         Ok(None)
     }

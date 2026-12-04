@@ -1800,7 +1800,7 @@ fn full_document(
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
     let (reported, estimated) =
         squad_store::accounting::settled_cost_totals(tx, Some(setup.contest_id), None)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: ${:.6}. Provider-reported: ${:.6}. Conservative estimates awaiting receipts: ${:.6}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.,reported as f64 / 1_000_000.,estimated as f64 / 1_000_000.));
+    out.push_str(&format!("\n### PRD stage accounting\n\nAccounted cost for this PRD stage at save: {}. Provider-reported: {}. Conservative estimates awaiting receipts: {}. Source: settled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", human_money::micros(cost_micros, Rounding::Nearest), human_money::micros(reported, Rounding::Nearest), human_money::micros(estimated, Rounding::Nearest)));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)

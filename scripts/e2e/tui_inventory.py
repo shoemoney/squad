@@ -300,7 +300,7 @@ def inventory():
         ('upgrade-copy','Explicit recovery-path copy uses native clipboard or terminal fallback'),
     ]:
         add(identifier,description,path,text.index('pub struct Screen'))
-        rows['tui-'+identifier]['gap_reason']='Store replay passes; durable UI acknowledgment and all-entry wiring pending; PTY not recorded'
+        rows['tui-'+identifier]['gap_reason']='Store replay and durable UI acknowledgment pass; shared plain/tool printer and PTY evidence pending'
     from tui_slices import apply_mappings
     apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])

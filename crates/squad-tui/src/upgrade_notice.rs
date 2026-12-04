@@ -73,6 +73,20 @@ impl Screen {
                 .insert(self.notice.recovery_copy.clone());
         }
     }
+    pub fn confirm(&mut self, acknowledge: impl FnOnce() -> Result<(), String>) -> bool {
+        match acknowledge() {
+            Ok(()) => {
+                self.acknowledge();
+                true
+            }
+            Err(error) => {
+                self.feedback = format!(
+                    "Could not save acknowledgment: {error}. Try Continue again, or Esc to leave."
+                );
+                false
+            }
+        }
+    }
     pub fn copy_completed(&mut self, result: Result<(), String>, confirmed: bool) {
         match result.and_then(|()| recovery_available(&self.notice.recovery_copy)) {
             Ok(()) => {
@@ -91,6 +105,12 @@ impl Screen {
         recovery_available(&self.notice.recovery_copy)
             .map_err(|error| format!("Copy failed: {error}"))?;
         Ok(text)
+    }
+    pub fn event(&mut self, key: crossterm::event::KeyEvent) -> Action {
+        if key.kind != KeyEventKind::Press || !key.modifiers.is_empty() {
+            return Action::Stay;
+        }
+        self.key(key.code)
     }
     pub fn key(&mut self, code: KeyCode) -> Action {
         match code {
@@ -165,7 +185,18 @@ impl Screen {
             ..inner
         };
         let headline = self.notice.text.lines().next().unwrap_or_default();
-        let text = if let Err(error) = recovery_available(&self.notice.recovery_copy) {
+        let text = if self.notice.recovery_copy.as_os_str().is_empty() {
+            let facts = if self.walkthrough {
+                self.notice.text.as_str()
+            } else {
+                headline
+            };
+            if self.feedback.is_empty() {
+                facts.to_owned()
+            } else {
+                format!("{}\n\n{facts}", self.feedback)
+            }
+        } else if let Err(error) = recovery_available(&self.notice.recovery_copy) {
             let quoted = format!("{:?}", self.notice.recovery_copy.as_os_str());
             let summary = if headline.contains(&quoted) {
                 headline.replace(&quoted, "(unavailable)")
@@ -189,7 +220,11 @@ impl Screen {
                 "{summary}\n\n{error} {copy_status}\nDo not attempt rollback using a missing or unverifiable file.\n{steps}"
             )
         } else if self.walkthrough {
-            self.notice.text.clone()
+            if self.feedback.is_empty() {
+                self.notice.text.clone()
+            } else {
+                format!("{}\n\n{}", self.feedback, self.notice.text)
+            }
         } else if self.feedback.is_empty() {
             headline.to_owned()
         } else {
@@ -222,7 +257,7 @@ fn terminal_copy_request(text: &str) -> Result<crate::clipboard::CopyRequest, St
 }
 
 fn recovery_available(path: &Path) -> Result<(), String> {
-    match std::fs::metadata(path) {
+    match std::fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => Ok(()),
         Ok(_) => {
             Err("Recovery copy is missing: the recorded location is not a regular file.".into())
@@ -264,6 +299,7 @@ impl Input<'_> {
 }
 pub async fn show(
     screen: Option<Screen>,
+    room: &dyn crate::session::RoomPort,
     terminal: &mut crate::startup::StartupTerminal,
     mut input: Input<'_>,
 ) -> std::io::Result<bool> {
@@ -288,9 +324,41 @@ pub async fn show(
         {
             return Ok(false);
         }
-        match screen.key(key.code) {
+        if !key.modifiers.is_empty() {
+            continue;
+        }
+        if key.code == KeyCode::Esc {
+            if screen.event(key) == Action::Leave {
+                return Ok(false);
+            }
+            continue;
+        }
+        // Fresh facts must match the frame just shown. A changed notice must be
+        // displayed and receive a new keypress before the no-argument ack.
+        if key.code == KeyCode::Enter {
+            match room.upgrade_notice() {
+                Ok(Some(notice))
+                    if notice.text != screen.notice.text
+                        || notice.recovery_copy != screen.notice.recovery_copy =>
+                {
+                    screen = Screen::new(notice);
+                    continue;
+                }
+                Err(error) => {
+                    screen.feedback = format!(
+                        "Could not read upgrade notice: {error}. Try again, or Esc to leave."
+                    );
+                    continue;
+                }
+                _ => (),
+            }
+        }
+        match screen.event(key) {
             Action::Continue => {
-                screen.acknowledge();
+                if !screen.confirm(|| room.acknowledge_upgrade_notice().map_err(|e| e.to_string()))
+                {
+                    continue;
+                }
                 return Ok(true);
             }
             Action::Leave => return Ok(false),
@@ -303,8 +371,7 @@ pub async fn show(
                         continue;
                     }
                 };
-                // Copy activation is an explicit notice action even if the clipboard later fails.
-                screen.acknowledge();
+
                 if let Some(tool) = crate::clipboard::select_local_tool(
                     &|key| std::env::var(key).ok(),
                     std::env::consts::OS,
@@ -315,6 +382,32 @@ pub async fn show(
                     .await
                     .map_err(|error| error.to_string())
                     .and_then(|result| result);
+                    if result.is_ok() {
+                        // Clipboard execution is asynchronous: check again before ack.
+                        match room.upgrade_notice() {
+                            Ok(Some(notice))
+                                if notice.text != screen.notice.text
+                                    || notice.recovery_copy != screen.notice.recovery_copy =>
+                            {
+                                screen = Screen::new(notice);
+                                continue;
+                            }
+                            Err(error) => {
+                                screen.feedback = format!(
+                                    "Path copied; could not reread notice: {error}. Try Continue again."
+                                );
+                                continue;
+                            }
+                            _ => (),
+                        }
+                        if let Err(error) = room.acknowledge_upgrade_notice() {
+                            screen.feedback = format!(
+                                "Path copied; could not save acknowledgment: {error}. Try Continue again."
+                            );
+                            continue;
+                        }
+                        screen.acknowledge();
+                    }
                     screen.copy_completed(result, true);
                     continue;
                 }
@@ -329,6 +422,7 @@ pub async fn show(
                     }
                     Err(error) => Err(error),
                 };
+                // OSC52 cannot confirm clipboard delivery; leave durable notice pending.
                 screen.copy_completed(result, false);
             }
         }

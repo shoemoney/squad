@@ -105,12 +105,16 @@ pub async fn history(
     }
 }
 impl RoomPort for RoomHandle {
+    fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        RoomHandle::acknowledge_upgrade_notice(self).map_err(error)
+    }
+
     fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
-        RoomHandle::upgrade_notice(self)
+        RoomHandle::pending_upgrade_notice(self)
             .map(|n| {
                 n.map(|n| crate::upgrade_notice::Notice {
                     text: n.text,
-                    recovery_copy: n.recovery_copy,
+                    recovery_copy: n.recovery_copy.unwrap_or_default(),
                 })
             })
             .map_err(error)
@@ -187,6 +191,9 @@ impl RoomPort for RoomHandle {
     }
 }
 impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
+    fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        (**self).acknowledge_upgrade_notice()
+    }
     fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
         (**self).upgrade_notice()
     }
@@ -425,9 +432,10 @@ pub async fn run_started_navigable(
     navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
     draft: Option<RoomDraft>,
 ) -> Result<(bool, Option<String>, SquadConfig, RoomDraft), Box<dyn std::error::Error>> {
-    let mut upgrade_presentations = crate::upgrade_notice::Presentations::default();
     if !crate::upgrade_notice::show(
-        upgrade_presentations.take(room.upgrade_notice()?),
+        room.upgrade_notice()?
+            .map(crate::upgrade_notice::Screen::new),
+        room.as_ref(),
         &mut terminal,
         crate::upgrade_notice::Input::Startup(&mut guard),
     )
@@ -547,7 +555,10 @@ pub async fn run_started_navigable(
         match navigation.open(&target).await {
             Ok((next_config, next_room)) => {
                 if !crate::upgrade_notice::show(
-                    upgrade_presentations.take(next_room.upgrade_notice()?),
+                    next_room
+                        .upgrade_notice()?
+                        .map(crate::upgrade_notice::Screen::new),
+                    next_room.as_ref(),
                     &mut terminal,
                     crate::upgrade_notice::Input::Room(&mut input),
                 )
@@ -638,6 +649,10 @@ struct SwitchableRoom {
     switching: Arc<AtomicBool>,
 }
 impl RoomPort for SwitchableRoom {
+    fn acknowledge_upgrade_notice(&self) -> Result<(), RoomError> {
+        self.inner.acknowledge_upgrade_notice()
+    }
+
     fn upgrade_notice(&self) -> Result<Option<crate::upgrade_notice::Notice>, RoomError> {
         self.inner.upgrade_notice()
     }

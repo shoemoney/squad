@@ -5,6 +5,8 @@ All notable changes to Squad will be documented in this file, following
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
+
+- **Fixed:** Acknowledge the terminal upgrade notice durably only after an explicit plain-key Continue or confirmed native copy; failed reads or acknowledgment writes keep the notice and a working exit.
 - Forward fresh durable upgrade notices and explicit acknowledgments through the open room, so terminal clients can preserve notices across reopen and report acknowledgment failures.
 
 
