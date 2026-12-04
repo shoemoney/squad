@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- **Tests:** Cover full shared billing estimate and correction notices, plus ordinary settled corrections, live and after reopening at both terminal sizes.
+- **Tests:** Cover all three shared billing notice codes, including ordinary settled corrections, live and after reopening at both terminal sizes.
 
 - **Fixed:** Late billing corrections for another day preserve today’s fixed over-limit warning, including after reopening, until today’s limit changes or the day rolls over.
 

@@ -6,11 +6,11 @@ expression: actual
 $0.12 ▰▱▱▱▱▱▱▱ $1.00 · pending $0.00 · remaining $0.87
 Members · claude · fable · openai · gemini · grok · muse · perplexity
  system · complete
-   A provider receipt corrected work 01900000-0000-7000-8000-000000000001:
-   spend for 2026-12-04 is now $0.125000, within its $1.000000 daily limit.
-   The $0.500000 estimate was replaced by the settled provider charge of $
-   0.125000.
-
+   A provider receipt corrected work 01900000-0000-7000-8000-000000000001: the
+   billing estimate of $0.500000 is replaced by an actual charge of $0.125000.
+   The original day's spend now uses the provider receipt. No action is
+   required; continue within the remaining limit, review your provider
+   receipts, or stop the run.
 
 
 

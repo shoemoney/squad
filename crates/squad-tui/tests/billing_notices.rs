@@ -93,15 +93,10 @@ async fn billing_notices_render_live_and_reopened_once() {
             0.,
             None,
         ),
-        // The producer's ordinary-correction event is a separate owner hand-off.
-        // Exercise the terminal contract with a hand-built event and its budget.
         (
             "ordinary_correction",
-            billing::CORRECTION_NOTICE_CODE,
-            format!(
-                "A provider receipt corrected work {work}: spend for {} is now $0.125000, within its $1.000000 daily limit. The $0.500000 estimate was replaced by the settled provider charge of $0.125000.",
-                local_day()
-            ),
+            billing::COST_CORRECTION_NOTICE_CODE,
+            billing::cost_correction_notice_text(work, 500_000, 125_000, true),
             0.5,
             0.5,
             Some(0.125),
@@ -121,6 +116,9 @@ async fn billing_notices_render_live_and_reopened_once() {
         live.snapshot.models = snapshot.models.clone();
         for e in snapshot.events.clone() {
             reduce(&mut live, e);
+            if code == billing::COST_CORRECTION_NOTICE_CODE {
+                assert!(live.snapshot.daily_spend.correction_day.is_none());
+            }
         }
         let duplicate = snapshot
             .events
