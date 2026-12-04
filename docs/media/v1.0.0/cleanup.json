@@ -1,0 +1,8 @@
+{
+  "build_target": "/data/cache/targets/squad-v100-media",
+  "build_bytes_removed": 1513335230,
+  "build_target_exists": false,
+  "binary_hash_rechecked_before_removal": true,
+  "owned_fixture_sessions_closed": true,
+  "services_stopped": []
+}

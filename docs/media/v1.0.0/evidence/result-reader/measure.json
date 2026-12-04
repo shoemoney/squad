@@ -16,5 +16,14 @@
     ".mp4": "03eb6ded458c157ebd468e9ece7a9c0db8b3e48afcedc7d61d3c69c480d5a444"
   },
   "full_size_frames": 6,
-  "visual_review": "passed"
+  "visual_review": "passed",
+  "tape_sha256": "4714d00edc4d750064a8a650b9c5ad5ed6483e8122c1dc32b20e0aeed8570194",
+  "review_frames": {
+    "frame-1.png": "4aa5717cba144bdd57a8a986a4231671162815ec39f389c02765552dda4ad80e",
+    "frame-2.png": "e68148a37e474bcd71202ed52a01be6238eeaaee9eaf0e7928e7716eb9c1a0a5",
+    "frame-3.png": "3f5e2aed2a18640e773b781a9d1fac9ee2c586e7ea892b04069be2a28f2a13c0",
+    "frame-4.png": "804840f2dcc4bcee4281d8236955f478e40f009f2dfb27018bd28156ac822641",
+    "frame-5.png": "a09dc81449a9701e1d940efb284450851a89d93d8c29eec5e9f8d66baaed2b66",
+    "frame-6.png": "bbcab3cd3b2e347556c0b1b4f2fd1efe867d5537b27bd9dfc19a4f72b1769d6b"
+  }
 }
