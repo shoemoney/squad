@@ -121,3 +121,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-core-unit-4.md | core unit: admission merge, counts, PRD sizing, privacy | e0fcb039e..2dd15b7d7 |
 | fix-check-free-quality-3.md | free-model quality edits, third read | 4c575571b..aa6bf7b04 |
 | fix-check-f6-7.md | deleting the only session: unprinted keys removed | c7c85b67c..316a8f055 |
+| fix-check-linux-tests-2.md | clean Linux release checks branch | 809fbf196 |
+| fix-check-one-admission-5.md | shared admission function: native physical-send bridge | 676486e66..3c97f8a9d |
