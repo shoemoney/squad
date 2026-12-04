@@ -282,6 +282,8 @@ struct Outcome {
     /// `(kind, state, reason)` of every contest at the end.
     terminal: Vec<String>,
     before: Option<Snapshot>,
+    cut_witness: Option<(usize, Rows)>,
+    terminal_errors: Rows,
     after: Snapshot,
     /// Completed attempts per work item at the end.
     completed_per_work: BTreeMap<String, i64>,
@@ -333,6 +335,7 @@ async fn execute(
     let deadline = squad_test_support::Deadline::new(allowance, "mode_recovery.rs completion");
     let mut crash_at = crash_at;
     let mut before = None;
+    let mut cut_witness = None;
     let mut answered = BTreeSet::new();
     let mut reopen_guard: Option<(usize, Rows, Rows)> = None;
     let mut expects_unknown = false;
@@ -389,6 +392,12 @@ async fn execute(
             // beyond its response limit; a human checkpoint need not have one.
             expects_unknown = due;
             before = Some(snapshot(&rig.config));
+            cut_witness = Some((state.seen.load(SeqCst), rows(&db(&rig.config),
+                "SELECT w.kind,w.status,w.attempt,COALESCE(s.state,''),
+                    COALESCE(s.sent_at,''),COALESCE(a.outcome,'')
+                 FROM work w LEFT JOIN attempts a ON a.work_id=w.work_id AND a.attempt=w.attempt
+                 LEFT JOIN admission_starts s ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+                 ORDER BY w.rowid,s.attempt_no")));
             crash(room).await;
             // Capture the post-shutdown send/physical-attempt boundary before
             // reopening. Recovery may settle the existing row, never buy another.
@@ -683,6 +692,10 @@ async fn execute(
         order,
         terminal,
         before,
+        cut_witness,
+        terminal_errors: rows(&db,
+            "SELECT kind,status,attempt,json_extract(error_json,'$.code'),json_extract(error_json,'$.text')
+             FROM work WHERE status='failed' ORDER BY rowid"),
         after: snapshot(&rig.config),
         completed_per_work,
         stopped_after_unknown,
@@ -771,7 +784,8 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
         } else {
             assert_eq!(
                 run.terminal, control.terminal,
-                "{label}: different outcome at a safe checkpoint"
+                "{label}: different outcome at a safe checkpoint; cut={:?}; final_posts={}; failed={:?}",
+                run.cut_witness, run.served, run.terminal_errors
             );
             assert_eq!(
                 run.kinds, control.kinds,
