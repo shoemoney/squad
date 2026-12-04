@@ -1412,7 +1412,11 @@ pub fn write_export_file(
     }
     let directory = export_dir(data_dir)?;
     let destination = directory.join(filename);
-    squad_store::document::write_export(&destination, bytes, squad_store::document::ExportChoice::KeepBoth)
+    squad_store::document::write_export(
+        &destination,
+        bytes,
+        squad_store::document::ExportChoice::KeepBoth,
+    )
 }
 
 #[cfg(test)]
