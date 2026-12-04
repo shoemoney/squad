@@ -382,29 +382,35 @@ fn report_save_error(
         ]}))
 }
 
+pub(super) struct ReviewRun {
+    tool: &'static str,
+    args: ModeArgs,
+    cwd: std::path::PathBuf,
+    uses_free: bool,
+}
+
+fn review_disconnected(backend: &Backend, ctx: &RequestContext<RoleServer>) -> bool {
+    ctx.ct.is_cancelled()
+        || backend.stopping.is_cancelled()
+        || (!ctx
+            .meta
+            .client_capabilities()
+            .is_some_and(|c| c.supports_tasks())
+            && (ctx.peer.is_transport_closed()
+                || ctx
+                    .extensions
+                    .get::<axum::http::request::Parts>()
+                    .and_then(|parts| parts.extensions.get::<crate::mcp::http::RequestLifetime>())
+                    .is_some_and(|lifetime| lifetime.0.is_cancelled())))
+}
+
 impl Backend {
     pub async fn mode(
         &self,
-        tool: &str,
+        tool: &'static str,
         mut args: ModeArgs,
         ctx: RequestContext<RoleServer>,
     ) -> Result<Value, BackendError> {
-        let disconnected = || {
-            ctx.ct.is_cancelled()
-                || self.stopping.is_cancelled()
-                || (!ctx
-                    .meta
-                    .client_capabilities()
-                    .is_some_and(|c| c.supports_tasks())
-                    && (ctx.peer.is_transport_closed()
-                        || ctx
-                            .extensions
-                            .get::<axum::http::request::Parts>()
-                            .and_then(|parts| {
-                                parts.extensions.get::<crate::mcp::http::RequestLifetime>()
-                            })
-                            .is_some_and(|lifetime| lifetime.0.is_cancelled())))
-        };
         let cwd = std::env::current_dir()
             .and_then(|p| p.canonicalize())
             .map_err(|_| {
@@ -421,12 +427,7 @@ impl Backend {
             .openrouter_api_key
             .redact(&text)
             .replace("Bearer [REDACTED]", "[REDACTED]");
-        if args.max_usd.is_some_and(|v| !v.is_finite() || v < 0.) {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "max_usd must be finite and at least 0 USD.",
-            ));
-        }
+        let ceiling = caller_ceiling(args.max_usd)?.or(Some(0));
         let max_rounds = if tool == "squad_grill" { 10 } else { 5 };
         if args.rounds.is_some_and(|r| !(1..=max_rounds).contains(&r))
             || (args.rounds.is_some() && !matches!(tool, "squad_negative_nancy" | "squad_grill"))
@@ -586,65 +587,81 @@ impl Backend {
                 focus: args.focus.clone(),
             }
         };
-        if disconnected() {
+        if review_disconnected(self, &ctx) {
             return Err(BackendError::new(
                 ErrorCode::NOT_READY,
                 "Cancelled before admission; 0 calls started.",
             ));
         }
-        let preflight = match room.submit(request).await {
-            RequestResult::PendingConfirmation {
-                preflight: PendingPreflight::Contest(p),
-                ..
-            } => p,
-            other => {
-                mode_submission(other)?;
-                return Err(BackendError::new(
-                    ErrorCode::INTERNAL_ERROR,
-                    "Expected a preview before dispatch (0 USD authorized).",
-                ));
-            }
+        args.subject = None;
+        args.path = None;
+        let review = ReviewRun {
+            tool,
+            args,
+            cwd,
+            uses_free,
         };
-        let contest = preflight.contest_id;
+        if !all_verified_free || review.args.max_usd.is_some() {
+            return self
+                .preview_contest(room, id, request, ceiling, Some(review))
+                .await;
+        }
+        // Verified-free direct reviews retain their blocking call. Core binds
+        // that call to a zero ceiling before any native work can start.
+        let quote = room
+            .quote_contest(request, Some(0))
+            .await
+            .map_err(|error| BackendError::new(error.code, error.message))?;
+        if review_disconnected(self, &ctx) {
+            return Err(BackendError::new(
+                ErrorCode::NOT_READY,
+                "Cancelled before admission; 0 calls started.",
+            ));
+        }
+        mode_submission(room.confirm_contest_quote(quote.receipt_id).await)?;
+        self.finish_confirmed_review(room_handle, id, 0, review, ctx)
+            .await
+    }
+
+    pub(super) async fn finish_confirmed_review(
+        &self,
+        room_handle: Arc<RoomHandle>,
+        id: EventId,
+        maximum_micros: u64,
+        review: ReviewRun,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<Value, BackendError> {
+        let ReviewRun {
+            tool,
+            args,
+            cwd,
+            uses_free,
+        } = review;
+        let room = room_handle.as_ref();
+        let snapshot = read_snapshot(room).await?;
+        let contest = snapshot
+            .events
+            .iter()
+            .filter(|event| event.base.correlation_id == id)
+            .find_map(|event| match &event.content {
+                EnvelopePayload::ContestPreflight(plan) => Some(plan.contest_id),
+                EnvelopePayload::TournamentPreflight(plan) => Some(plan.base.contest_id),
+                _ => None,
+            })
+            .ok_or_else(|| {
+                BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "The confirmed review could not be located.",
+                )
+            })?;
         let mut cleanup = Cleanup {
             room: room_handle.clone(),
             contest,
-            plan: Some(preflight.plan_id),
             armed: true,
             workers: self.mode_workers.clone(),
         };
-        let bound = preflight
-            .settings
-            .get("worstCaseUsd")
-            .and_then(Value::as_f64)
-            .unwrap_or(preflight.estimate.reserved_usd);
-        if !all_verified_free || bound != 0.0 || disconnected() {
-            mode_submission(
-                room.submit(Request::ContestCancel {
-                    request_id: EventId::new(),
-                    contest_id: contest,
-                    plan_id: preflight.plan_id,
-                })
-                .await,
-            )?;
-            if disconnected() {
-                return Err(BackendError::new(
-                    ErrorCode::NOT_READY,
-                    "Cancelled before admission; 0 calls started.",
-                ));
-            }
-            cleanup.armed = false;
-            return Err(contest_quote_unavailable());
-        }
-        mode_submission(
-            room.submit(Request::ContestConfirm {
-                request_id: EventId::new(),
-                contest_id: contest,
-                plan_id: preflight.plan_id,
-            })
-            .await,
-        )?;
-        cleanup.plan = None;
+        let disconnected = || review_disconnected(self, &ctx);
+        let bound = maximum_micros as f64 / 1_000_000.0;
         #[cfg(feature = "review-state")]
         if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
             return Err(BackendError::new(
@@ -653,7 +670,7 @@ impl Backend {
             ));
         }
         let mut count = 0;
-        let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
+        let mut cursor = 0;
         let mut last_round = String::new();
         let final_state = loop {
             if disconnected() {
@@ -1117,7 +1134,6 @@ fn mode_result(
 struct Cleanup {
     room: Arc<RoomHandle>,
     contest: ContestId,
-    plan: Option<PlanId>,
     armed: bool,
     workers: tokio_util::task::TaskTracker,
 }
@@ -1128,22 +1144,14 @@ impl Drop for Cleanup {
         }
         let room = self.room.clone();
         let contest = self.contest;
-        let plan = self.plan;
         let Ok(runtime) = tokio::runtime::Handle::try_current() else {
             // Without a runtime the durable work is left for startup recovery.
             return;
         };
         runtime.spawn(self.workers.track_future(async move {
-            let request = match plan {
-                Some(plan_id) => Request::ContestCancel {
-                    request_id: EventId::new(),
-                    contest_id: contest,
-                    plan_id,
-                },
-                None => Request::ContestStop {
-                    request_id: EventId::new(),
-                    contest_id: contest,
-                },
+            let request = Request::ContestStop {
+                request_id: EventId::new(),
+                contest_id: contest,
             };
             let _ = room.submit(request).await;
         }));

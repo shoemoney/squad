@@ -133,7 +133,10 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
-- **Fixed:** Question approval requires the receipt from the displayed quote. Tournaments and paid reviews stay unstarted when an exact quote is unavailable.
+- **Fixed:** Paid tournaments and direct reviews show the exact maximum cost and wait for a separate approval before starting.
+
+
+- **Fixed:** Question approval requires the receipt from the displayed quote.
 
 - **Fixed:** A question previews its exact price before a separate confirmation can start paid work.
 

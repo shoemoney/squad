@@ -703,6 +703,7 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
             participants: None,
             request_id: None,
             confirm: false,
+            max_usd: None,
         })
         .await
         .unwrap();

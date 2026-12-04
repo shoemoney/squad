@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 pub struct EmptyArgs {}
 
 /// Legacy run tools return different objects as a run changes phase. Direct
-/// reviews have a stable envelope; mode-specific evidence remains extensible.
+/// reviews return an exact preview or a completed report.
 pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value> {
     let value = if direct {
         serde_json::json!({
@@ -28,9 +28,18 @@ pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value>
         serde_json::json!({"type":"object","description":"Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema."})
     };
     let value = if direct {
-        // Some SDK versions validate structured tool errors too. Describe both
-        // envelopes so isError preserves a machine-readable refusal code.
+        // Some SDK versions validate structured tool errors too.
         serde_json::json!({"type":"object","anyOf":[value, {
+            "type":"object",
+            "required":["status","runId","receiptId","maximumMicros","expiresAt"],
+            "properties":{
+                "status":{"const":"pending_confirmation"},
+                "runId":{"type":"string"},
+                "receiptId":{"type":"string"},
+                "maximumMicros":{"type":"integer","minimum":0},
+                "expiresAt":{"type":"string"}
+            }
+        }, {
             "type":"object","required":["code","message"],"properties":{
                 "code":{"type":"string"},"message":{"type":"string"}
             }
@@ -58,6 +67,9 @@ pub struct StartArgs {
     /// Request a tournament preview. This flag never approves paid work.
     #[serde(default)]
     pub confirm: bool,
+    /// Hard USD ceiling for every bounded contest stage. The daily cap also applies.
+    #[schemars(range(min = 0))]
+    pub max_usd: Option<f64>,
 }
 
 // Keep ordinary questions independent of future tournament-only options.
@@ -82,7 +94,7 @@ pub struct AskArgs {
 #[serde(deny_unknown_fields)]
 pub struct ConfirmArgs {
     pub run_id: String,
-    /// Receipt from the exact question preview. Required to approve.
+    /// Receipt from the exact question or contest preview. Required to approve.
     pub quote_receipt: Option<String>,
     /// Approve the returned quote with true, or decline with false.
     pub confirm: bool,
