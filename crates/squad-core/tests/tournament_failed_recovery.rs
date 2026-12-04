@@ -84,6 +84,190 @@ async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
     (f, router, works)
 }
 
+/// Use native work insertion and the schema-28 seat index, keeping every
+/// predecessor queued to prove that only the final seat drives settlement.
+fn live_seat_chain(f: &Fixture, original: &Work, replacements: usize) -> Vec<Work> {
+    let original = original.clone();
+    let mut chain = vec![original.clone()];
+    for _ in 0..replacements {
+        let mut next = original.clone();
+        next.work_id = WorkId::new();
+        next.message_id = MessageId::new();
+        chain.push(next);
+    }
+    let committed_chain = chain.clone();
+    let id = EventId::new();
+    f.store
+        .commit(id, "test".into(), "live-seat-chain".into(), move |tx, group| {
+            let (_, binding) = squad_store::work::template(tx, original.work_id)?.unwrap();
+            let contest = original.contest_id.unwrap();
+            tx.execute(
+                "UPDATE work SET status='failed',runnable=0 WHERE contest_id=? AND work_id<>? AND status IN ('queued','running')",
+                rusqlite::params![contest.to_string(), original.work_id.to_string()],
+            )?;
+            let day = chrono::Utc::now().date_naive().to_string();
+            let future = (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339();
+            let expired = (chrono::Utc::now() - chrono::Duration::minutes(1)).to_rfc3339();
+            let predecessor_error = serde_json::json!({
+                "code":"PROVIDER_NETWORK_ERROR", "text":"predecessor connection failed",
+                "providerMessage":"old predecessor connection failure", "retryable":false
+            }).to_string();
+            let current_error = serde_json::json!({
+                "code":"PROVIDER_TIMEOUT", "text":"current replacement timed out",
+                "providerMessage":"produced no output for 137 seconds", "retryable":false
+            }).to_string();
+            let chain = committed_chain;
+            squad_store::accounting::reserve(tx, &format!("live-seat:{}", chain[0].work_id), Some(chain[0].work_id), &day, 101, 20_000_000)?;
+            for index in 0..replacements {
+                let previous = &chain[index];
+                let next = &chain[index + 1];
+                // A JSON-null marker is still present and frees the seat.
+                let marker = if index == 1 { serde_json::Value::Null } else { serde_json::json!(next.work_id) };
+                tx.execute(
+                    "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',json(?)),status='queued',runnable=0,execution_deadline=?,error_json=? WHERE work_id=?",
+                    rusqlite::params![marker.to_string(), future, predecessor_error, previous.work_id.to_string()],
+                )?;
+                squad_store::accounting::release_unstarted_work(tx, previous.work_id)?;
+                squad_store::work::insert(tx, next, &binding, None)?;
+                squad_store::accounting::reserve(tx, &format!("live-seat:{}", next.work_id), Some(next.work_id), &day, 102 + index as i64, 20_000_000)?;
+            }
+            let current = chain.last().unwrap();
+            tx.execute(
+                "UPDATE work SET status='queued',runnable=0,execution_deadline=?,error_json=? WHERE work_id=?",
+                rusqlite::params![expired, current_error, current.work_id.to_string()],
+            )?;
+            Ok(group.accepted(id))
+        })
+        .unwrap();
+    chain
+}
+
+async fn live_seat_settles_current_replacement(replacements: usize) {
+    let (f, mut router, works) = tournament().await;
+    let chain = live_seat_chain(&f, &works[0].0, replacements);
+    let current = chain.last().unwrap().clone();
+    let contest = current.contest_id.unwrap();
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            let entries = squad_store::tournaments::entries(db, contest, 1, 0)?;
+            assert_eq!(entries.len(), 3, "exactly one entry per admitted entrant");
+            let entry = &entries
+                .iter()
+                .find(|(_, e)| e.entrant.to_string() == current.target.to_string())
+                .unwrap()
+                .1;
+            assert_eq!(entry.generation.work_id, current.work_id);
+            assert_eq!(entry.generation.message_id, current.message_id);
+            assert_eq!(entry.generation.trigger_event_id, current.trigger_event_id);
+            assert_eq!(entry.generation.attempt, current.attempt);
+            let DebateTurnOutcome::Forfeit { reason_code, text } = &entry.outcome else {
+                panic!("current seat must forfeit")
+            };
+            assert_eq!(*reason_code, ForfeitReason::Timeout);
+            assert!(
+                text.as_str().contains("no response for 137 seconds"),
+                "{text}"
+            );
+            assert!(!text.as_str().contains("connection"));
+            let status: String = db.query_row(
+                "SELECT status FROM work WHERE work_id=?",
+                [current.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(status, "failed");
+            for predecessor in &chain[..chain.len() - 1] {
+                let (status, error, meta): (String, String, String) = db.query_row(
+                    "SELECT status,error_json,scheduling_meta FROM work WHERE work_id=?",
+                    [predecessor.work_id.to_string()],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+                assert_eq!(status, "queued", "predecessor evidence is untouched");
+                assert!(error.contains("old predecessor connection failure"));
+                assert!(
+                    serde_json::from_str::<serde_json::Value>(&meta)?
+                        .get("replacedBy")
+                        .is_some()
+                );
+                let (frozen, _) = squad_store::work::template(db, predecessor.work_id)?.unwrap();
+                assert_eq!(frozen.message_id, predecessor.message_id);
+                assert_eq!(frozen.context_id, predecessor.context_id);
+                assert_eq!(frozen.history_through, predecessor.history_through);
+            }
+            for work in &chain {
+                let held: i64 = db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE reservation_id=?",
+                    [format!("live-seat:{}", work.work_id)],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(held, 0, "unstarted hold released for {}", work.work_id);
+            }
+            let allocated: i64 = db.query_row(
+                "SELECT COUNT(*) FROM work WHERE contest_id=?",
+                [contest.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                allocated,
+                3 + replacements as i64,
+                "no duplicate seats or judge allocation"
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn live_seat_replacement_ignores_queued_predecessor() {
+    live_seat_settles_current_replacement(1).await;
+}
+
+#[tokio::test]
+async fn live_seat_replacement_chain_ignores_present_json_null_marker() {
+    live_seat_settles_current_replacement(2).await;
+}
+
+#[tokio::test]
+async fn live_seat_manual_recovery_retains_current_replacement_forfeit() {
+    let (f, mut router, works) = tournament().await;
+    accept_entry(&mut router, &works[1].0, &works[1].1);
+    let chain = live_seat_chain(&f, &works[0].0, 2);
+    let current = chain.last().unwrap().clone();
+    let contest = current.contest_id.unwrap();
+    fail(&f, contest);
+    let keep = draft(&f, "Continue with existing answers");
+    assert!(matches!(
+        submit(&f, &mut router, &keep),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.carry'",
+                [contest.to_string()],
+                |r| r.get(0),
+            )?;
+            let saved: serde_json::Value = serde_json::from_str(&raw)?;
+            let entries: Vec<TournamentEntry> = serde_json::from_value(saved["entries"].clone())?;
+            let entry = entries.iter().find(|e| e.entrant.to_string() == current.target.to_string()).unwrap();
+            assert_eq!(entry.generation.work_id, current.work_id);
+            assert_eq!(entry.generation.message_id, current.message_id);
+            let DebateTurnOutcome::Forfeit { reason_code, text } = &entry.outcome else {
+                panic!("retained current seat must forfeit")
+            };
+            assert_eq!(*reason_code, ForfeitReason::Timeout);
+            assert!(text.as_str().contains("no response for 137 seconds"), "{text}");
+            assert!(!text.as_str().contains("connection"));
+            assert!(entries.iter().all(|entry| chain[..chain.len()-1].iter().all(|old| entry.generation.work_id != old.work_id)));
+            Ok(())
+        })
+        .unwrap();
+}
+
 #[tokio::test]
 async fn all_failed_entries_end_failed_without_calling_a_judge() {
     let (f, mut router, _) = tournament().await;

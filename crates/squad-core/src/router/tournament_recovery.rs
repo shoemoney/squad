@@ -677,9 +677,13 @@ fn submit_choice(
             if entries.iter().any(|e| &e.entrant == nick) {
                 continue;
             }
-            let work_id: Option<String> = tx.query_row(
-                "SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid DESC LIMIT 1",
-                params![s.contest_id.to_string(),s.round,s.replay,nick.as_str()], |r|r.get(0)).optional()?;
+            let work_id = crate::orchestrator::tournament::live_reply_id(
+                tx,
+                s.contest_id,
+                s.round,
+                s.replay,
+                nick,
+            )?;
             if let Some(work_id) = work_id {
                 let (mut work, _) =
                     squad_store::work::template(tx, work_id.parse().map_err(|_| gate::invalid())?)?

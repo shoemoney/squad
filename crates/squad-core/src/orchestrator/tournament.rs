@@ -3,13 +3,28 @@ use crate::{
     prompts::PromptPack,
     router::{Router, tournaments as gate},
 };
-use rusqlite::{Transaction, params};
+use rusqlite::{OptionalExtension, Transaction, params};
 use squad_protocol::*;
 use squad_store::{
     Result, StoreError,
     commit::{CommitGroup, CommitOutcome},
 };
 use std::collections::BTreeMap;
+
+// Shared by automatic and explicitly requested recovery. Keep this selector
+// deterministic even when reading a legacy store with more than one candidate.
+pub(crate) fn live_reply_id(
+    db: &rusqlite::Connection,
+    contest: ContestId,
+    round: u32,
+    replay: u8,
+    target: &MemberNick,
+) -> Result<Option<String>> {
+    Ok(db.query_row(
+        "SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid DESC LIMIT 1",
+        params![contest.to_string(), round, replay, target.as_str()], |r| r.get(0),
+    ).optional()?)
+}
 
 pub fn call_counts(k: u32) -> (u32, u32) {
     if k < 2 {
@@ -213,7 +228,7 @@ impl Router {
                             let entries=squad_store::tournaments::entries(tx,contest,s.round,s.replay)?;
                             for nick in &s.survivors {
                                 if entries.iter().any(|(_,e)|&e.entrant==nick){continue;}
-                                let work_id:String=tx.query_row("SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid DESC LIMIT 1",params![contest.to_string(),s.round,s.replay,nick.as_str()],|r|r.get(0))?;
+                                let work_id=live_reply_id(tx,contest,s.round,s.replay,nick)?.ok_or_else(gate::invalid)?;
                                 let mut w=squad_store::work::template(tx,work_id.parse().map_err(|_|gate::invalid())?)?.ok_or_else(gate::invalid)?.0;
                                 w.attempt=tx.query_row("SELECT MAX(attempt,1) FROM work WHERE work_id=?",[work_id],|r|r.get(0))?;
                                 let entry=TournamentEntry{generation:GenerationIdentity{work_id:w.work_id,message_id:w.message_id,trigger_event_id:w.trigger_event_id,attempt:w.attempt},contest_id:contest,round:s.round,replay:s.replay,entrant:nick.clone(),outcome:gate::entry_forfeit(tx,&w,group.accepted_at)?};
@@ -271,5 +286,108 @@ impl Router {
             })?);
         }
         Ok(outcomes)
+    }
+}
+
+#[cfg(test)]
+mod live_seat_tests {
+    use super::*;
+
+    fn database() -> rusqlite::Connection {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        // Match the store owner's relaxed legacy-metadata fixture. Stock schema
+        // constraints disallow malformed JSON, but the live predicate is guarded.
+        db.execute_batch("CREATE TABLE work(work_id TEXT,contest_id TEXT,round INTEGER,replay INTEGER,target TEXT,kind TEXT,debate_id TEXT,scheduling_meta TEXT);").unwrap();
+        db
+    }
+
+    #[test]
+    fn live_seat_predicate_matches_store_for_legacy_metadata() {
+        let db = database();
+        let contest = ContestId::new();
+        let nick: MemberNick = "alice".parse().unwrap();
+        for metadata in [
+            None,
+            Some("{}"),
+            Some("[]"),
+            Some(r#"{"replacedBy":null}"#),
+            Some(r#"{"replacedBy":"retired"}"#),
+            Some(r#"{"replacedBy":false}"#),
+            Some(""),
+            Some("{malformed"),
+        ] {
+            db.execute("DELETE FROM work", []).unwrap();
+            db.execute(
+                "INSERT INTO work VALUES ('candidate',?,1,0,'alice','reply',NULL,?)",
+                params![contest.to_string(), metadata],
+            )
+            .unwrap();
+            let expected = squad_store::work::live_tournament_slot(
+                &db,
+                contest,
+                1,
+                0,
+                &Target::Member(nick.clone()),
+            )
+            .unwrap();
+            let actual = live_reply_id(&db, contest, 1, 0, &nick)
+                .expect("legacy metadata must follow the guarded store definition");
+            assert_eq!(actual.is_some(), expected, "metadata {metadata:?}");
+        }
+    }
+
+    #[test]
+    fn live_seat_selection_matches_store_kind_and_debate_scope() {
+        let db = database();
+        let contest = ContestId::new();
+        let nick: MemberNick = "alice".parse().unwrap();
+        for (kind, debate) in [
+            ("judge.tournament", None),
+            ("reply", Some("a-debate")),
+            ("reply", None),
+        ] {
+            db.execute("DELETE FROM work", []).unwrap();
+            db.execute(
+                "INSERT INTO work VALUES ('candidate',?,1,0,'alice',?,?, '{}')",
+                params![contest.to_string(), kind, debate],
+            )
+            .unwrap();
+            let expected = squad_store::work::live_tournament_slot(
+                &db,
+                contest,
+                1,
+                0,
+                &Target::Member(nick.clone()),
+            )
+            .unwrap();
+            assert_eq!(
+                live_reply_id(&db, contest, 1, 0, &nick).unwrap().is_some(),
+                expected,
+                "kind {kind}, debate {debate:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn live_seat_selection_uses_latest_live_reply_deterministically() {
+        let db = database();
+        let contest = ContestId::new();
+        let nick: MemberNick = "alice".parse().unwrap();
+        for (id, kind, meta) in [
+            ("retired", "reply", r#"{"replacedBy":null}"#),
+            ("earlier", "reply", "{}"),
+            ("latest", "reply", "{}"),
+            ("not-an-entrant", "judge.tournament", "{}"),
+        ] {
+            db.execute(
+                "INSERT INTO work VALUES (?,?,1,0,'alice',?,NULL,?)",
+                params![id, contest.to_string(), kind, meta],
+            )
+            .unwrap();
+        }
+        assert_eq!(
+            live_reply_id(&db, contest, 1, 0, &nick).unwrap().as_deref(),
+            Some("latest")
+        );
     }
 }
