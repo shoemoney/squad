@@ -25,7 +25,7 @@
     },
     {
       "claim": "squad --version",
-      "doc": "docs/release/notes-1.0.0-draft.md:32",
+      "doc": "docs/release/notes-1.0.0-draft.md:24",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal command/flag declaration; command group arguments checked in prior example scan"

@@ -12,7 +12,7 @@
     {
       "claim": "> \ud83c\udd95 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->",
       "doc": "docs/getting-started.md:9",
-      "source": "origin/fix/v1.0.0-tui-blind-c-r2:crates/squad-tui/src/guided_chain_review.rs:157; recovery.rs:264",
+      "source": "origin/fix/v1.0.0-tui-blind-c-words@5ec90dad1:crates/squad-tui/src/widgets/menu.rs:12; recovery.rs:47–129; guided_chain_review.rs:155",
       "verdict": "true only on a named unmerged branch",
       "note": "Owner-directed next batch rules; visible qualifier"
     },

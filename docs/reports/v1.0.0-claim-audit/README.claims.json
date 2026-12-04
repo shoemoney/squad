@@ -11,7 +11,7 @@
     },
     {
       "claim": "squad --version",
-      "doc": "README.md:60",
+      "doc": "README.md:34",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -25,21 +25,21 @@
     },
     {
       "claim": "squad --version",
-      "doc": "README.md:65",
+      "doc": "README.md:34",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:65",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:69",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -74,7 +74,7 @@
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:96",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -88,14 +88,14 @@
     },
     {
       "claim": "squad -r",
-      "doc": "README.md:337",
+      "doc": "README.md:73",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad sessions",
-      "doc": "README.md:337",
+      "doc": "README.md:90",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1058",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -130,7 +130,7 @@
     },
     {
       "claim": "squad send",
-      "doc": "README.md:447",
+      "doc": "README.md:445",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -144,7 +144,7 @@
     },
     {
       "claim": "squad --version",
-      "doc": "README.md:509",
+      "doc": "README.md:34",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -158,42 +158,42 @@
     },
     {
       "claim": "squad modes",
-      "doc": "README.md:509",
+      "doc": "README.md:233",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:514",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad modes",
-      "doc": "README.md:515",
+      "doc": "README.md:233",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad run",
-      "doc": "README.md:516",
+      "doc": "README.md:445",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1024",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. Command family requires subcommand/arguments."
     },
     {
       "claim": "squad send",
-      "doc": "README.md:517",
+      "doc": "README.md:445",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad mcp",
-      "doc": "README.md:518",
+      "doc": "README.md:481",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:334",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -221,7 +221,7 @@
     },
     {
       "claim": "squad sessions",
-      "doc": "README.md:522",
+      "doc": "README.md:90",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1058",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -242,21 +242,21 @@
     },
     {
       "claim": "squad doctor",
-      "doc": "README.md:525",
+      "doc": "README.md:509",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad theme list",
-      "doc": "README.md:526",
+      "doc": "README.md:355",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad theme new NAME",
-      "doc": "README.md:526",
+      "doc": "README.md:355",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
@@ -284,35 +284,35 @@
     },
     {
       "claim": "squad --version",
-      "doc": "README.md:553",
+      "doc": "README.md:34",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:559",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad modes",
-      "doc": "README.md:565",
+      "doc": "README.md:233",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad send",
-      "doc": "README.md:565",
+      "doc": "README.md:445",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "
     },
     {
       "claim": "squad setup",
-      "doc": "README.md:576",
+      "doc": "README.md:61",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
       "verdict": "true on trunk",
       "note": "Literal command/flag surface checked; example arguments are placeholders. "

@@ -39,28 +39,28 @@
     },
     {
       "claim": "squad --version",
-      "doc": "docs/install.md:117",
+      "doc": "docs/install.md:59",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
     },
     {
       "claim": "squad --help",
-      "doc": "docs/install.md:118",
+      "doc": "docs/install.md:60",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
     },
     {
       "claim": "squad --version",
-      "doc": "docs/install.md:141",
+      "doc": "docs/install.md:59",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"
     },
     {
       "claim": "squad --help",
-      "doc": "docs/install.md:142",
+      "doc": "docs/install.md:60",
       "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
       "verdict": "true on trunk",
       "note": "Literal CLI command/flag surface; arguments checked by captured-help checker"

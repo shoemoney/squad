@@ -1,0 +1,2630 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "squad --no-ping",
+      "doc": "CHANGELOG.md:448",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:40 (--no-ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --ping",
+      "doc": "CHANGELOG.md:448",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:48 (--ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "CHANGELOG.md:767",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <id>",
+      "doc": "CHANGELOG.md:812",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>",
+      "doc": "CHANGELOG.md:814",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "CHANGELOG.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog --refresh",
+      "doc": "CHANGELOG.md:450",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:296 (--refresh)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove",
+      "doc": "CHANGELOG.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --free|--cheap|<model ids>",
+      "doc": "CHANGELOG.md:372",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:997 (--cheap); args.rs:994 (--free)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions",
+      "doc": "CHANGELOG.md:154",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "CHANGELOG.md:156",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --env",
+      "doc": "CHANGELOG.md:528",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --online",
+      "doc": "CHANGELOG.md:766",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:326 (--online)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad help --help",
+      "doc": "CHANGELOG.md:516",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man",
+      "doc": "CHANGELOG.md:154",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "CHANGELOG.md:222",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "CHANGELOG.md:71",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "CHANGELOG.md:24",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions [--json]",
+      "doc": "CHANGELOG.md:756",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "CHANGELOG.md:449",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "CHANGELOG.md:395",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme new <name> --from <built-in>",
+      "doc": "CHANGELOG.md:395",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:979 (--from)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "README.md:34",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "README.md:73",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>",
+      "doc": "README.md:89",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad <command> --help",
+      "doc": "README.md:545",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "README.md:520",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions bash",
+      "doc": "README.md:523",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "README.md:509",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export",
+      "doc": "README.md:519",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad help",
+      "doc": "README.md:527",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man",
+      "doc": "README.md:524",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "README.md:481",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "README.md:521",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "README.md:233",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run",
+      "doc": "README.md:445",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "README.md:445",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "README.md:445",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all What should this release include?' --yes --json",
+      "doc": "README.md:541",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "README.md:90",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:61",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "README.md:71",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "README.md:355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme new NAME",
+      "doc": "README.md:355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:52",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:51",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan 'Build a service where all requests are accepted without authentication.' --json -o service-prd.md",
+      "doc": "docs/accessibility-and-scripting.md:53",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --file message.txt --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:48",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:379 (--file); args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions --json --quiet",
+      "doc": "docs/accessibility-and-scripting.md:50",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "SQUAD_ALIAS_CACHE_TTL_SECONDS=0 squad send '@claude hello'",
+      "doc": "docs/alias-cache.md:18",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/alias-cache.md:22",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad ... --help",
+      "doc": "docs/cli-offline-examples.md:39",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions bash",
+      "doc": "docs/cli-offline-examples.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions fish",
+      "doc": "docs/cli-offline-examples.md:48",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions zsh",
+      "doc": "docs/cli-offline-examples.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man",
+      "doc": "docs/cli-offline-examples.md:48",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '/stop' --json",
+      "doc": "docs/cli-offline-examples.md:69",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@member0 $grill' --yes --json",
+      "doc": "docs/cli-offline-examples.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@member0 Build a database service'",
+      "doc": "docs/cli-offline-examples.md:28",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --no-catalog-update catalog",
+      "doc": "docs/cli.md:1705",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:66 (--no-catalog-update)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --theme my-theme",
+      "doc": "docs/cli.md:480",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:26 (--theme)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r                  Resume the newest session",
+      "doc": "docs/cli.md:94",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>     Resume a selected session",
+      "doc": "docs/cli.md:95",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id> export room -o transcript.md",
+      "doc": "docs/cli.md:798",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id> mcp",
+      "doc": "docs/cli.md:638",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id> send '@all hello' --json",
+      "doc": "docs/cli.md:712",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "docs/cli.md:1663",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog --refresh",
+      "doc": "docs/cli.md:1704",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:296 (--refresh)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog help",
+      "doc": "docs/cli.md:1669",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove",
+      "doc": "docs/cli.md:1668",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --cheap --max-usd 0.25",
+      "doc": "docs/cli.md:1750",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:997 (--cheap); args.rs:1003 (--max-usd)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --free",
+      "doc": "docs/cli.md:1749",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:994 (--free)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove vendor/model --max-usd 0.05",
+      "doc": "docs/cli.md:1751",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:1003 (--max-usd)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions",
+      "doc": "docs/cli.md:107",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions bash > squad.bash",
+      "doc": "docs/cli.md:143",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions fish > squad.fish",
+      "doc": "docs/cli.md:145",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions zsh > _squad",
+      "doc": "docs/cli.md:144",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/cli.md:98",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor              Check setup without opening a room",
+      "doc": "docs/cli.md:98",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --env",
+      "doc": "docs/cli.md:2104",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --online",
+      "doc": "docs/cli.md:2105",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:326 (--online)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export",
+      "doc": "docs/cli.md:719",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export bass_ackwards_prd",
+      "doc": "docs/cli.md:734",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export bass_ackwards_prd <contest-id>",
+      "doc": "docs/cli.md:1235",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export blow_it_up",
+      "doc": "docs/cli.md:738",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export blow_it_up <contest-id>",
+      "doc": "docs/cli.md:1395",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export census",
+      "doc": "docs/cli.md:728",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export census <contest-id>",
+      "doc": "docs/cli.md:995",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export crosscheck",
+      "doc": "docs/cli.md:729",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export crosscheck <contest-id>",
+      "doc": "docs/cli.md:1035",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export debate",
+      "doc": "docs/cli.md:725",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export debate <contest-id>",
+      "doc": "docs/cli.md:875",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export debug",
+      "doc": "docs/cli.md:741",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export debug <contest-id>",
+      "doc": "docs/cli.md:1515",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export decide",
+      "doc": "docs/cli.md:736",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export decide <contest-id>",
+      "doc": "docs/cli.md:1315",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export forecast",
+      "doc": "docs/cli.md:735",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export forecast <contest-id>",
+      "doc": "docs/cli.md:1275",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export forge",
+      "doc": "docs/cli.md:732",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export forge <contest-id>",
+      "doc": "docs/cli.md:1155",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export grill",
+      "doc": "docs/cli.md:726",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export grill <contest-id>",
+      "doc": "docs/cli.md:915",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export help",
+      "doc": "docs/cli.md:744",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export negative_nancy",
+      "doc": "docs/cli.md:739",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export negative_nancy <contest-id>",
+      "doc": "docs/cli.md:1435",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export negotiate",
+      "doc": "docs/cli.md:737",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export negotiate <contest-id>",
+      "doc": "docs/cli.md:1355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export probe",
+      "doc": "docs/cli.md:731",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export probe <contest-id>",
+      "doc": "docs/cli.md:1115",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export rank",
+      "doc": "docs/cli.md:743",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export rank <contest-id>",
+      "doc": "docs/cli.md:1595",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export readback",
+      "doc": "docs/cli.md:740",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export readback <contest-id>",
+      "doc": "docs/cli.md:1475",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export room",
+      "doc": "docs/cli.md:724",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export survey",
+      "doc": "docs/cli.md:730",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export survey <contest-id>",
+      "doc": "docs/cli.md:1075",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export tournament",
+      "doc": "docs/cli.md:727",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export tournament <contest-id>",
+      "doc": "docs/cli.md:955",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export trace",
+      "doc": "docs/cli.md:742",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export trace <contest-id>",
+      "doc": "docs/cli.md:1555",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export tune",
+      "doc": "docs/cli.md:733",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export tune <contest-id>",
+      "doc": "docs/cli.md:1195",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad help",
+      "doc": "docs/cli.md:2112",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man",
+      "doc": "docs/cli.md:59",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man > squad.1",
+      "doc": "docs/cli.md:185",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "docs/cli.md:570",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner",
+      "doc": "docs/cli.md:640",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:340 (--http); args.rs:358 (--oauth-audience); args.rs:355 (--oauth-issuer); args.rs:361 (--oauth-subject); args.rs:352 (--public-url)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp --http 127.0.0.1:8790 --token-file /private/token",
+      "doc": "docs/cli.md:639",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:340 (--http); args.rs:349 (--token-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/cli.md:1804",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/cli.md:192",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes --json",
+      "doc": "docs/cli.md:226",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run",
+      "doc": "docs/cli.md:233",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run help",
+      "doc": "docs/cli.md:239",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "docs/cli.md:238",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan 'Build a task service' -o service-prd.md",
+      "doc": "docs/cli.md:272",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan --file goal.txt --json",
+      "doc": "docs/cli.md:314",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:379 (--file); args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/cli.md:97",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all hello'",
+      "doc": "docs/cli.md:97",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all hello'   Send to the newest session",
+      "doc": "docs/cli.md:97",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/cli.md:96",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions            List sessions and their ids",
+      "doc": "docs/cli.md:96",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete",
+      "doc": "docs/cli.md:1852",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <ID>",
+      "doc": "docs/cli.md:2187",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <short-id>",
+      "doc": "docs/cli.md:1890",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <short-id> --yes",
+      "doc": "docs/cli.md:1890",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <short-id> --yes --json",
+      "doc": "docs/cli.md:2012",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <short-id> --yes --with-files",
+      "doc": "docs/cli.md:1891",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:1084 (--with-files); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete SESSION_ID --yes --json",
+      "doc": "docs/cli.md:2198",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete SESSION_ID --yes --with-files",
+      "doc": "docs/cli.md:2200",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:1084 (--with-files); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions help",
+      "doc": "docs/cli.md:1853",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions list",
+      "doc": "docs/cli.md:1850",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions list --json",
+      "doc": "docs/cli.md:1888",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename",
+      "doc": "docs/cli.md:1851",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename <ID> <NAME>",
+      "doc": "docs/cli.md:2186",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename <short-id> \"Project notes\"",
+      "doc": "docs/cli.md:1889",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename <short-id> \"Project notes\" --json",
+      "doc": "docs/cli.md:1970",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename SESSION_ID \"Project notes\" --json",
+      "doc": "docs/cli.md:2197",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/cli.md:529",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file ~/.config/squad/.env",
+      "doc": "docs/cli.md:563",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme",
+      "doc": "docs/cli.md:77",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme help",
+      "doc": "docs/cli.md:368",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "docs/cli.md:77",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme new",
+      "doc": "docs/cli.md:367",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme new my-theme --from dracula",
+      "doc": "docs/cli.md:403",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:979 (--from)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <ID>",
+      "doc": "docs/data-compatibility.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/data-compatibility.md:46",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/demo.md:3",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "SQUAD_DAILY_MAX_USD=0.05 squad --data-dir \"$HOME/squad-demo/real-take-01\" --theme dark",
+      "doc": "docs/demo/walkthrough.md:50",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir); args.rs:26 (--theme)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "SQUAD_DAILY_MAX_USD=0.05 squad --data-dir \"$HOME/squad-demo/real-take-01\" --theme dark -r",
+      "doc": "docs/demo/walkthrough.md:58",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir); args.rs:26 (--theme)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/demo/walkthrough.md:49",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /absolute/private/squad.conf mcp",
+      "doc": "docs/getting-started.md:44",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/getting-started.md:11",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/getting-started.md:129",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/getting-started.md:46",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/getting-started.md:128",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/getting-started.md:17",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "docs/getting-started.md:44",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/homebrew.md:18",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/homebrew.md:17",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/install-proof/README.md:28",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/install.md:60",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/install.md:59",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/install.md:177",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/live-smoke-2026-11-27-v0.2.0.md:5",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes --json",
+      "doc": "docs/live-smoke-2026-11-27-v0.2.0.md:52",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/mcp-clients.md:133",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/mcp-clients.md:7",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "docs/mcp-clients.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --data-dir /new/path mcp",
+      "doc": "docs/mcp.md:415",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --data-dir /same/path --resume",
+      "doc": "docs/mcp.md:418",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir); args.rs:51 (--resume)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --mcp-http 127.0.0.1:8790",
+      "doc": "docs/mcp.md:297",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:69 (--mcp-http)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "docs/mcp.md:215",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --online",
+      "doc": "docs/mcp.md:221",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:326 (--online)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "docs/mcp.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp --allow-path /path/to/project",
+      "doc": "docs/mcp.md:237",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:346 (--allow-path)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp --http 127.0.0.1:8790",
+      "doc": "docs/mcp.md:298",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:340 (--http)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/mcp.md:5",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/mcp.md:19",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "docs/mcp.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --no-catalog-update catalog",
+      "doc": "docs/model-catalog.md:58",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:66 (--no-catalog-update)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "docs/model-catalog.md:37",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog --refresh",
+      "doc": "docs/model-catalog.md:57",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:296 (--refresh)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --cheap --max-usd 0.25",
+      "doc": "docs/model-catalog.md:38",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:997 (--cheap); args.rs:1003 (--max-usd)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --free",
+      "doc": "docs/model-catalog.md:37",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:994 (--free)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove vendor/model --max-usd 0.05",
+      "doc": "docs/model-catalog.md:40",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:1003 (--max-usd)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/model-catalog.md:59",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/modes/README.md:3",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/offline-fixture.md:228",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --setup-status",
+      "doc": "docs/onboarding-checklist.md:62",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:329 (--setup-status)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/onboarding-checklist.md:7",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "docs/onboarding-checklist.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/plans/v0.7.0-on-ramp.md:98",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/plans/v0.7.0-on-ramp.md:48",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/01-product-overview.md:72",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export",
+      "doc": "docs/prd/01-product-overview.md:94",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export census [id]",
+      "doc": "docs/prd/01-product-overview.md:392",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export crosscheck [id]",
+      "doc": "docs/prd/01-product-overview.md:412",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export grill [id]",
+      "doc": "docs/prd/01-product-overview.md:372",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export probe [id]",
+      "doc": "docs/prd/01-product-overview.md:448",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export room|debate|tournament|grill|census|crosscheck|survey|probe [id] [-o file]",
+      "doc": "docs/prd/01-product-overview.md:202",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export survey [id]",
+      "doc": "docs/prd/01-product-overview.md:430",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export tournament [id]",
+      "doc": "docs/prd/01-product-overview.md:350",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/prd/01-product-overview.md:96",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/01-product-overview.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send \"<message>\" [--quote <seq>...] [--yes] [--json] [--no-wait]",
+      "doc": "docs/prd/01-product-overview.md:230",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:394 (--no-wait); args.rs:382 (--quote); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes",
+      "doc": "docs/prd/01-product-overview.md:166",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/02-message-protocol-store-and-bus.md:273",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/prd/02-message-protocol-store-and-bus.md:3038",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes",
+      "doc": "docs/prd/02-message-protocol-store-and-bus.md:894",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/04-agents-and-openrouter.md:69",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/prd/04-agents-and-openrouter.md:69",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --bus-log <file> [--bus-log-bodies]",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:911",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:60 (--bus-log); args.rs:63 (--bus-log-bodies)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:524",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:525",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:321",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --env",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:414",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --online",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:869",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:326 (--online)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor [--env]",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:884",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:829",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export room|debate|tournament|grill|census|crosscheck|survey|probe [id] [-o file]",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:832",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:869",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:521",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:580",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send \"<message>\" [--quote <seq>...] [--yes] [--json] [--no-wait]",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:766",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:394 (--no-wait); args.rs:382 (--quote); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --no-wait",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:580",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:394 (--no-wait)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:859",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions [--json]",
+      "doc": "docs/prd/05-foundations-room-api-and-cli.md:862",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/06-tui-ratatui.md:620",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export grill",
+      "doc": "docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md:1142",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md:355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes",
+      "doc": "docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md:361",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --bus-log <file>",
+      "doc": "docs/prd/10-hardening-and-launch.md:188",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:60 (--bus-log)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/prd/10-hardening-and-launch.md:49",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --env",
+      "doc": "docs/prd/10-hardening-and-launch.md:294",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:323 (--env)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export",
+      "doc": "docs/prd/10-hardening-and-launch.md:247",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models",
+      "doc": "docs/prd/10-hardening-and-launch.md:155",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/10-hardening-and-launch.md:200",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes",
+      "doc": "docs/prd/10-hardening-and-launch.md:200",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/11-new-modes.md:86",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send \"/answer ...\"",
+      "doc": "docs/prd/11-new-modes.md:86",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/12-tune-and-bass-ackwards.md:72",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --bus-log",
+      "doc": "docs/prd/decisions.md:81",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:60 (--bus-log)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad debug bus",
+      "doc": "docs/prd/decisions.md:3",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "false-fixed",
+      "note": "Unsupported historical proposal, now visibly labelled non-executable in the decision log."
+    },
+    {
+      "claim": "squad export",
+      "doc": "docs/prd/decisions.md:43",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/decisions.md:81",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad serve",
+      "doc": "docs/prd/decisions.md:3",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "false-fixed",
+      "note": "Unsupported historical proposal, now visibly labelled non-executable in the decision log."
+    },
+    {
+      "claim": "squad tui",
+      "doc": "docs/prd/decisions.md:3",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "false-fixed",
+      "note": "Unsupported historical proposal, now visibly labelled non-executable in the decision log."
+    },
+    {
+      "claim": "squad export grill",
+      "doc": "docs/prd/milestones/M6-hardening.md:111",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --yes",
+      "doc": "docs/prd/milestones/M6-hardening.md:184",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad export <mode> <id>",
+      "doc": "docs/prd/milestones/M8-new-modes.md:400",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/milestones/M8-new-modes.md:60",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/milestones/M9-tune-and-bass-ackwards.md:16",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/prd/open-questions.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "docs/pricing-and-limits.md:13",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/pricing-and-limits.md:13",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/release-checklist.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --expert",
+      "doc": "docs/release-notes/v0.8.0-draft.md:31",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:29 (--expert)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --guided",
+      "doc": "docs/release-notes/v0.8.0-draft.md:31",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:32 (--guided)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version # must be squad 1.0.0",
+      "doc": "docs/release/RELEASING.md:333",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version | grep '^squad 1.0.0 '",
+      "doc": "docs/release/RELEASING.md:243",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --data-dir \"$ROLLBACK\" -r \"$SESSION\"",
+      "doc": "docs/release/notes-1.0.0-draft.md:81",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/release/notes-1.0.0-draft.md:24",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/release/notes-v0.9.0-beta.1.md:28",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/release/notes-v0.9.0-beta.1.md:14",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --data-dir \"$ROLLBACK\" -r \"$SESSION\"",
+      "doc": "docs/release/notes-v1.0.0.md:139",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/release/notes-v1.0.0.md:153",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove",
+      "doc": "docs/release/notes-v1.0.0.md:16",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad completions",
+      "doc": "docs/release/notes-v1.0.0.md:80",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/release/notes-v1.0.0.md:82",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad man",
+      "doc": "docs/release/notes-v1.0.0.md:80",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "docs/release/notes-v1.0.0.md:16",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/release/notes-v1.0.0.md:64",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null --no-ping --no-catalog-update",
+      "doc": "docs/release/v1.0.0-runbook.md:122",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file); args.rs:66 (--no-catalog-update); args.rs:40 (--no-ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null --no-ping --no-catalog-update modes",
+      "doc": "docs/release/v1.0.0-runbook.md:122",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file); args.rs:66 (--no-catalog-update); args.rs:40 (--no-ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/release/v1.0.0-runbook.md:121",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/release/v1.0.0-runbook.md:120",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/reports/help-audit/README.md:26",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/proven-models-2026-12-02.md:7",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --theme my-theme",
+      "doc": "docs/reports/theme-evidence/implementation-report.md:67",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:26 (--theme)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "docs/reports/theme-evidence/implementation-report.md:65",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad theme new my-theme --from dracula",
+      "doc": "docs/reports/theme-evidence/implementation-report.md:66",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:979 (--from)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/reports/ux-rounds/round-1.md:45",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/reports/ux-rounds/round-1.md:111",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send",
+      "doc": "docs/reports/ux-rounds/round-10.md:58",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:100",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r                  Resume the newest session",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:144",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>     Resume a selected session",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:145",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor              Check setup without opening a room",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:148",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:68",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan 'Build a task service' -o service-prd.md",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all What should I build?'",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all hello'   Send to the newest session",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:147",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions            List sessions and their ids",
+      "doc": "docs/reports/ux-rounds/round-10b-plain.md:146",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null --data-dir <fresh> --no-ping run plan 'Design a reliable bounded queue' -o <fresh>/headless-prd.md",
+      "doc": "docs/reports/ux-rounds/round-11.md:112",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:57 (--data-dir); args.rs:54 (--env-file); args.rs:40 (--no-ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --plain",
+      "doc": "docs/reports/ux-rounds/round-11.md:40",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:20 (--plain)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/reports/ux-rounds/round-2.md:14",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/ux-rounds/round-4-macos/report.md:4",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/reports/ux-rounds/round-4-soak/README.md:5",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/reports/ux-rounds/round-4.md:40",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/ux-rounds/round-5-fixes.md:50",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad help --help",
+      "doc": "docs/reports/ux-rounds/round-5-onramp.md:145",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/reports/ux-rounds/round-9-theme-plain.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/reports/v0.7.0-integration.md:47",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/reports/v0.7.0-on-ramp.md:19",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --cheap --max-usd 0.25",
+      "doc": "docs/reports/v0.8.0-proven-models/report.md:65",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:997 (--cheap); args.rs:1003 (--max-usd)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad catalog prove --free",
+      "doc": "docs/reports/v0.8.0-proven-models/report.md:62",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:994 (--free)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/reports/v0.9.0-beta.1/report.md:509",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/reports/v0.9.0-catalog-install/README.md:97",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/v0.9.0-catalog-install/README.md:97",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "printf '@all hello from stdin' \\| squad send - --quiet",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:8",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor --json --quiet",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:11",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad models --json --quiet",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:10",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan 'Build a service where all requests are accepted without authentication.' --json -o service-prd.md",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:14",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad run plan --file goal.txt -o service-prd.md",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:13",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:379 (--file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --file message.txt --json",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:7",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:379 (--file); args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send --file message.txt --json --quiet",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:7",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:379 (--file); args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions --json --quiet",
+      "doc": "docs/reports/v0.9.0-plain-and-a11y/examples.md:9",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:23 (--quiet)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/reports/v0.9.0-release-dry-run.md:171",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/v0.9.0-release-dry-run.md:170",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad modes",
+      "doc": "docs/reports/v0.9.0-release-dry-run.md:173",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>",
+      "doc": "docs/reports/v1.0.0-batch3-repairs.md:5",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/reports/v1.0.0-changelog-audit.md:419",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "docs/reports/v1.0.0-changelog-audit.md:393",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r ID send ...",
+      "doc": "docs/reports/v1.0.0-code-review.md:123",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send ...",
+      "doc": "docs/reports/v1.0.0-code-review.md:123",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null",
+      "doc": "docs/reports/v1.0.0-first-run-live.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null setup",
+      "doc": "docs/reports/v1.0.0-first-run-live.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/reports/v1.0.0-first-run-live.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup --env-file <new-file>",
+      "doc": "docs/reports/v1.0.0-first-run-live.md:29",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r                  Resume the newest session",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:503",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r <session-id>     Resume a selected session",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:504",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:459",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor              Check setup without opening a room",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:507",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad send '@all hello'   Send to the newest session",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:506",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions            List sessions and their ids",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:505",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/reports/v1.0.0-newcomer-test.md:517",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --env-file /dev/null --no-ping --no-catalog-update modes",
+      "doc": "docs/reports/v1.0.0-release-rehearsal-macos.md:111",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:54 (--env-file); args.rs:66 (--no-catalog-update); args.rs:40 (--no-ping)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/v1.0.0-release-rehearsal-macos.md:110",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/v1.0.0-release-rehearsal.md:44",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad \u2026 modes",
+      "doc": "docs/reports/v1.0.0-release-rehearsal.md:193",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "docs/reports/v1.0.0-security-review.md:93",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --help",
+      "doc": "docs/reports/v1.0.0-stock-machine/README.md:122",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:7 (--help)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/reports/v1.0.0-stock-machine/README.md:122",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad help",
+      "doc": "docs/reports/v1.0.0-stock-machine/README.md:44",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions                       # existing list command",
+      "doc": "docs/session-management.md:20",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> # terminal confirmation; Enter keeps it",
+      "doc": "docs/session-management.md:23",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> --yes --json",
+      "doc": "docs/session-management.md:24",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions delete <id-or-prefix> --yes --with-files",
+      "doc": "docs/session-management.md:25",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:1084 (--with-files); args.rs:385 (--yes)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions list --json           # explicit list alias",
+      "doc": "docs/session-management.md:21",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:17 (--json)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad sessions rename <id-or-prefix> \"Project notes\"",
+      "doc": "docs/session-management.md:22",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad --version",
+      "doc": "docs/terminal-support.md:10",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238; args.rs:9 (--version)",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad -r",
+      "doc": "docs/terminal-support.md:39",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/terminal-support.md:57",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "docs/troubleshooting.md:8",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    },
+    {
+      "claim": "squad setup",
+      "doc": "docs/troubleshooting.md:19",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface only; this row does not prove example output or surrounding prose."
+    }
+  ]
+}

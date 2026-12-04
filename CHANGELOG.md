@@ -23,6 +23,11 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Command results are readable text by default, including export, model proof and plan output; scripts must request `--json` for machine-readable records.
 - **Changed:** `squad send` exits with code 7 when the account-wide free quota is exhausted, without cycling through free members; wait for the displayed local reset time and resume the saved session.
 
+### Coming with the next batch
+
+- Approval requires a fresh press of the printed key; modified Enter does nothing on a spending review. <!-- pending: next-batch-approval -->
+- On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. <!-- pending: next-batch-approval -->
+
 ### PRD quality
 
 - **Fixed:** Limit PRD repairs to the retries already allowed.
@@ -182,6 +187,9 @@ Changes since v0.9.0-beta.1.
 - **Changed:** Split CI tests into two groups per platform and check that all tests ran with enough disk space.
 - **Fixed:** Invalidate terminal-test evidence when its test helpers, mappings or source code change.
 - **Fixed:** Compare help return behavior only after the screen finishes drawing, while still checking that the screen’s state is preserved.
+
+
+Versioned sections below are historical records for the named release builds, not current defaults, tariffs or benchmark results. Follow the adjacent source reports for the original workloads and measurement revisions.
 
 ## [0.9.0-beta.1] - 2026-12-03
 
@@ -437,7 +445,7 @@ Squad now starts you on a free path. With no key it walks you through getting on
 Read these if you are coming from 0.6.0.
 
 - **A new schema, and no way back.** The first start of 0.7.0 upgrades an existing 0.6.0 database (schema version 20) in one step to version 23, keeping all of its sessions, replies and spend records. A 0.6.0 build cannot open an upgraded database, so copy your data directory first if you may go back. A database written by a development build at version 21 is refused with a message that says how to back it up and start a new directory.
-- **Model checks run before the room opens.** Squad sends one tiny request (a few tokens; more for reasoning models) to every member and the judge and shows each result with its latency. Free models cost nothing; paid ones are charged against your daily cap like any other call. Passing checks are remembered for 15 minutes, so a quick restart does not repeat them. To skip them for one run use `squad --no-ping`; to turn them off set `SQUAD_PING=off`; to force fresh checks use `squad --ping` or `SQUAD_PING=force`. `SQUAD_PING_CACHE_TTL_SECONDS` (default 900) and `SQUAD_PING_TIMEOUT_SECONDS` (default 15, 1 to 60) tune them. `squad doctor` stays offline and never sends model requests: use `/ping` in a room for an explicit check.
+- **Model checks run before the room opens.** Squad sends one tiny request (a few tokens; more for reasoning models) to every member and the judge and shows each result with its latency. Catalog-priced free models are authorized as zero-price work; this is not a guarantee against unexpected provider charges. Paid checks are charged against the session’s daily cap like other paid calls. Passing checks are remembered for 15 minutes, so a quick restart does not repeat them. To skip them for one run use `squad --no-ping`; to turn them off set `SQUAD_PING=off`; to force fresh checks use `squad --ping` or `SQUAD_PING=force`. `SQUAD_PING_CACHE_TTL_SECONDS` (default 900) and `SQUAD_PING_TIMEOUT_SECONDS` (default 15, 1 to 60) tune them. `squad doctor` stays offline and never sends model requests: use `/ping` in a room for an explicit check.
 - **A first-run wizard.** If no key is found, or the one found is malformed, `squad` opens a guided setup instead of printing an error. It takes a masked paste of your key, validates it, can open the OpenRouter key page (and prints a link to copy when it cannot), and then shows a model checklist. Free-tier keys start with working free models selected. Scanning paid models happens only when you ask for it. `squad setup` and `/models` bring the wizard and the picker back later. Setup saves the key and your choices together, privately and atomically, and leaves your other settings alone; quitting leaves your files untouched.
 - **A new network request at startup: the public free-model catalog.** Squad fetches OpenRouter's public model list (no key, no account data, no user data) to learn which free models exist, with a three-second limit and a one-day cache, then falls back to the last good copy and a copy built into the program. Turn it off with `SQUAD_CATALOG=off` in your environment or `.env`, or per run with `--no-catalog-update`; either one makes zero catalog requests. `squad catalog` lists the free models it knows about and `squad catalog --refresh` updates the cache by hand. Neither changes your roster or your budget.
 - **Cost confirmation compares the forecast, not the worst case.** Squad now compares the calibrated expected cost of a request, including MCP requests, with your confirmation threshold. Your approval is permission to start at that forecast, not a promise that the full worst case fits. A tournament can therefore start when its worst case is above what is left of the daily cap and stop at the cap before it finishes. Every provider call must still fit the daily cap, and unknown charges keep their reservations.

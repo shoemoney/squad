@@ -1,0 +1,13 @@
+{
+  "source_revision": "0dd4b95f5",
+  "located_rows": 805,
+  "verdicts": {
+    "true on trunk": 763,
+    "true only on a named unmerged branch": 36,
+    "false-fixed": 6
+  },
+  "candidate_pages": 867,
+  "candidate_lines": 12203,
+  "candidate_lines_without_disposition": 11724,
+  "note": "Regex candidates are review queue, not claims proved by source presence. Duplicated command rows and page rows deduplicated by document/quote/verdict."
+}

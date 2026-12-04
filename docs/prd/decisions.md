@@ -1,5 +1,7 @@
 # Decision log
 
+> 📋 Historical proposals in this decision log are not executable CLI guidance. In particular, `squad debug bus`, `squad serve` and `squad tui` are not supported command names in the checked release trunk; use `squad --help` for the implemented command surface.
+
 > 📚 Design-decision history. Some earlier command proposals (`squad debug bus`, `squad serve`, `squad tui`) are absent from the current CLI. They remain recorded intent, not copy-paste instructions for this release; current commands come from `crates/squad-cli/src/args.rs` and the generated [CLI reference](../cli.md). Their absence is tracked as PF-06 in the [drift report](../reports/v1.0.0-docs-drift.md).
 
 
