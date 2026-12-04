@@ -2189,6 +2189,54 @@ mod exact_daily_identity_tests {
         error
     }
 
+    #[tokio::test]
+    async fn unit_review5_high_balance_header_is_daily() {
+        let error = http_rejection(
+            Some((
+                "x-ratelimit-resource",
+                "  FREE-MODELS-PER-DAY-HIGH-BALANCE  ",
+            )),
+            json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+        )
+        .await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_body_is_daily() {
+        let error = http_rejection(None,
+            json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance. "}}),
+        ).await;
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::FreeQuotaExhausted)
+        );
+        assert!(error.free_quota_reset_ms().is_some());
+    }
+
+    #[tokio::test]
+    async fn unit_review5_high_balance_resource_cousins_remain_ordinary() {
+        for resource in [
+            "free-models-per-min",
+            "free-models-per-day-high-balance-per-minute",
+            "free-models-per-day-high-balance2",
+            "not-free-models-per-day-high-balance",
+        ] {
+            assert_ordinary(
+                http_rejection(
+                    Some(("x-ratelimit-resource", resource)),
+                    json!({"error":{"code":429,"message":"Rate limit exceeded"}}),
+                )
+                .await,
+            );
+            assert_ordinary(http_rejection(None,json!({"error":{"code":429,"message":format!("Rate limit exceeded: {resource}.")}})).await);
+        }
+    }
+
     fn assert_ordinary(error: TransportError) {
         assert_eq!(
             error.failure_kind(),
