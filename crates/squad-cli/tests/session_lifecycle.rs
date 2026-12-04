@@ -165,7 +165,7 @@ fn failed_scrub_releases_only_its_uncommitted_receipt() {
 }
 
 #[test]
-fn abandoned_precommit_receipt_stays_live_and_can_be_reclaimed_under_room_lease() {
+fn preexisting_precommit_receipt_stays_live_and_is_never_reclaimed() {
     let root = tempfile::tempdir().unwrap();
     let session = create(root.path());
     let receipt = session.data_dir.join(".deleted");
@@ -189,11 +189,16 @@ fn abandoned_precommit_receipt_stays_live_and_can_be_reclaimed_under_room_lease(
     assert!(squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).is_err());
     assert_eq!(std::fs::read_to_string(&receipt).unwrap(), pending);
     drop(lease);
-    squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).unwrap();
-    assert!(squad_store::session_lifecycle::is_deleted(
+    let error =
+        squad_cli::sessions::delete(&root.path().join("data"), &session.id, false).unwrap_err();
+    assert_eq!(error.code, squad_protocol::ErrorCode::UNAVAILABLE);
+    assert_eq!(std::fs::read_to_string(&receipt).unwrap(), pending);
+    assert!(session.data_dir.join("squad.db").is_file());
+    assert!(!squad_store::session_lifecycle::is_deleted(
         &session.data_dir
     ));
-    assert!(!session.data_dir.join("squad.db").exists());
+    assert!(error.message.contains("Keep data (recommended):"));
+    assert!(error.message.contains("Recover:"));
 }
 #[test]
 fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions() {
