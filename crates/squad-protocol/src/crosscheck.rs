@@ -694,10 +694,26 @@ impl CrosscheckNormalization {
             seen.len() == sources.len(),
             "normalization omitted an inventory source",
         )?;
+        let actual = self.priority_order.iter().cloned().collect::<BTreeSet<_>>();
+        let missing = candidates
+            .difference(&actual)
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>();
+        let unexpected = actual
+            .difference(&candidates)
+            .take(8)
+            .cloned()
+            .collect::<Vec<_>>();
         ensure(
-            self.priority_order.len() == candidates.len()
-                && self.priority_order.iter().cloned().collect::<BTreeSet<_>>() == candidates,
-            "priority order must cover every candidate exactly once",
+            self.priority_order.len() == candidates.len() && actual == candidates,
+            &format!(
+                "priority order must cover every candidate exactly once (expected {}, received {}): missing keys {:?}; unexpected keys {:?}. Use single:ID and pair:LOWER_ID+HIGHER_ID with literal lexical order; cross-lens pairs only.",
+                candidates.len(),
+                self.priority_order.len(),
+                missing,
+                unexpected
+            ),
         )
     }
 }
