@@ -1,0 +1,196 @@
+:: Synchronizing package databases...
+ core downloading...
+ extra downloading...
+warning: bash-5.3.20-1 is up to date -- reinstalling
+warning: curl-8.23.0-2 is up to date -- reinstalling
+warning: tar-1.35-5 is up to date -- reinstalling
+warning: xz-5.8.4-1 is up to date -- reinstalling
+warning: ca-certificates-20240618-1 is up to date -- reinstalling
+warning: coreutils-9.12-3 is up to date -- reinstalling
+warning: util-linux-2.42.4-1 is up to date -- reinstalling
+:: Starting full system upgrade...
+resolving dependencies...
+looking for conflicting packages...
+
+Package (18)          Old Version     New Version     Net Change  Download Size
+
+core/expat            2.10.0-1        2.11.0-1          0.02 MiB       0.14 MiB
+core/libcap-ng        0.9.6-1         1.0-1             0.01 MiB       0.07 MiB
+core/libffi           3.8.1-1         3.8.2-1           0.00 MiB       0.06 MiB
+core/libpcap          1.11.0-1        1.11.1-1          0.00 MiB       0.31 MiB
+core/libunistring     1.4.2-1         1.5-1             0.04 MiB       0.72 MiB
+core/mpdecimal                        4.0.1-3           0.32 MiB       0.10 MiB
+core/openssl          4.1.0-1         4.1.1-1           0.01 MiB       5.65 MiB
+core/openssl-3                        3.5.10-1          8.54 MiB       2.48 MiB
+core/bash             5.3.20-1        5.3.20-1          0.00 MiB       1.91 MiB
+core/ca-certificates  20240618-1      20240618-1        0.00 MiB       0.00 MiB
+core/coreutils        9.12-3          9.12-3            0.00 MiB       2.93 MiB
+core/curl             8.23.0-2        8.23.0-2          0.00 MiB       1.31 MiB
+core/python                           3.14.10-1        74.02 MiB      13.60 MiB
+core/shadow           4.20.0.arch1-1  4.20.4.arch1-1    0.00 MiB       1.17 MiB
+core/tar              1.35-5          1.35-5            0.00 MiB       0.75 MiB
+core/util-linux       2.42.4-1        2.42.4-1          0.00 MiB       6.37 MiB
+extra/wget                            1.25.0-6          5.70 MiB       0.69 MiB
+core/xz               5.8.4-1         5.8.4-1           0.00 MiB       0.82 MiB
+
+Total Download Size:    39.08 MiB
+Total Installed Size:  164.23 MiB
+Net Upgrade Size:       88.67 MiB
+
+:: Proceed with installation? [Y/n]
+:: Retrieving packages...
+ python-3.14.10-1-x86_64 downloading...
+ util-linux-2.42.4-1-x86_64 downloading...
+ openssl-4.1.1-1-x86_64 downloading...
+ coreutils-9.12-3-x86_64 downloading...
+ openssl-3-3.5.10-1-x86_64 downloading...
+ bash-5.3.20-1-x86_64 downloading...
+ curl-8.23.0-2-x86_64 downloading...
+ shadow-4.20.4.arch1-1-x86_64 downloading...
+ xz-5.8.4-1-x86_64 downloading...
+ tar-1.35-5-x86_64 downloading...
+ libunistring-1.5-1-x86_64 downloading...
+ wget-1.25.0-6-x86_64 downloading...
+ libpcap-1.11.1-1-x86_64 downloading...
+ expat-2.11.0-1-x86_64 downloading...
+ mpdecimal-4.0.1-3-x86_64 downloading...
+ libcap-ng-1.0-1-x86_64 downloading...
+ libffi-3.8.2-1-x86_64 downloading...
+ ca-certificates-20240618-1-any downloading...
+checking keyring...
+checking package integrity...
+loading package files...
+checking for file conflicts...
+:: Processing package changes...
+reinstalling bash...
+upgrading expat...
+upgrading libffi...
+reinstalling xz...
+installing openssl-3...
+installing mpdecimal...
+upgrading openssl...
+installing python...
+Optional dependencies for python
+    python-setuptools: for building Python packages using tooling that is usually bundled with Python
+    python-pip: for installing Python packages using tooling that is usually bundled with Python
+    python-pipx: for installing Python software not packaged on Arch Linux
+    sqlite: for a default database integration [installed]
+    xz: for lzma [installed]
+    tk: for tkinter
+upgrading libcap-ng...
+reinstalling coreutils...
+reinstalling ca-certificates...
+upgrading libunistring...
+reinstalling curl...
+installing wget...
+Optional dependencies for wget
+    ca-certificates: HTTPS downloads [installed]
+reinstalling tar...
+upgrading shadow...
+reinstalling util-linux...
+upgrading libpcap...
+:: Running post-transaction hooks...
+(1/6) Creating system user accounts...
+(2/6) Creating temporary files...
+/usr/lib/tmpfiles.d/journal-nocow.conf:26: Failed to resolve specifier: uninitialized /etc/ detected, skipping.
+All rules containing unresolvable specifiers will be skipped.
+(3/6) Reloading system manager configuration...
+  Skipped: Current root is not booted.
+(4/6) Enqueuing marked services...
+  Skipped: Current root is not booted.
+(5/6) Reloading device manager configuration...
+  Skipped: Current root is not booted.
+(6/6) Arming ConditionNeedsUpdate...
+NAME="Arch Linux"
+PRETTY_NAME="Arch Linux"
+ID=arch
+BUILD_ID=rolling
+VERSION_ID=20261129.0.632636
+ANSI_COLOR="38;2;23;147;209"
+HOME_URL="https://archlinux.org/"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+SUPPORT_URL="https://bbs.archlinux.org/"
+BUG_REPORT_URL="https://gitlab.archlinux.org/groups/archlinux/-/issues"
+PRIVACY_POLICY_URL="https://terms.archlinux.org/docs/privacy-policy/"
+LOGO=archlinux-logo
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/ldd
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 79 passed, 0 failed, 0 skipped

@@ -1,0 +1,29 @@
+$ /bin/bash -c '(
+  curl -fSLO http://127.0.0.1:33393/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  curl -fSLO http://127.0.0.1:33393/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 &&
+  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '"'"'%s\n'"'"' '"'"'Verification failed; nothing installed.'"'"' >&2; exit 1; }; } &&
+  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
+  export PATH="$HOME/.local/bin:$PATH" &&
+  squad --version &&
+  squad --help
+)
+'
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100   220  100   220    0     0   285k      0 --:--:-- --:--:-- --:--:--  214k
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+100   108  100   108    0     0  51575      0 --:--:-- --:--:-- --:--:-- 54000
+squad-cli-x86_64-unknown-linux-gnu.tar.xz: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+Verification failed; nothing installed.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=False

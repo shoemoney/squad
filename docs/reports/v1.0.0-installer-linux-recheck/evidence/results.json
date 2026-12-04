@@ -1,0 +1,161 @@
+[
+  {
+    "case": "F1-manual-checksum",
+    "command": "/bin/bash -c '(\n  curl -fSLO http://127.0.0.1:33393/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  curl -fSLO http://127.0.0.1:33393/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 &&\n  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '\"'\"'%s\\n'\"'\"' '\"'\"'Verification failed; nothing installed.'\"'\"' >&2; exit 1; }; } &&\n  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  mkdir -p \"$HOME/.local/bin\" &&\n  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad \"$HOME/.local/bin/squad\" &&\n  export PATH=\"$HOME/.local/bin:$PATH\" &&\n  squad --version &&\n  squad --help\n)\n'",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": false,
+    "requests": [
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    ],
+    "output": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n100   220  100   220    0     0   285k      0 --:--:-- --:--:-- --:--:--  214k\n  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n100   108  100   108    0     0  51575      0 --:--:-- --:--:-- --:--:-- 54000\nsquad-cli-x86_64-unknown-linux-gnu.tar.xz: FAILED\nsha256sum: WARNING: 1 computed checksum did NOT match\nVerification failed; nothing installed.\n",
+    "pass": false
+  },
+  {
+    "case": "F1-manual-download",
+    "command": "/bin/bash -c '(\n  curl -fSLO http://127.0.0.1:33393/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  curl -fSLO http://127.0.0.1:33393/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 &&\n  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '\"'\"'%s\\n'\"'\"' '\"'\"'Verification failed; nothing installed.'\"'\"' >&2; exit 1; }; } &&\n  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&\n  mkdir -p \"$HOME/.local/bin\" &&\n  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad \"$HOME/.local/bin/squad\" &&\n  export PATH=\"$HOME/.local/bin:$PATH\" &&\n  squad --version &&\n  squad --help\n)\n'",
+    "exit": 22,
+    "expected_exit": 22,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": false,
+    "requests": [
+      "/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"
+    ],
+    "output": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0\ncurl: (22) The requested URL returned error: 404\n",
+    "pass": false
+  },
+  {
+    "case": "F2-newer-existing",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F2-newer-existing/bin",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [],
+    "output": "Installed version: 2.0.0; requested version: 1.0.0.\nerror: existing installation is newer or its version is unknown; nothing replaced.\nA \u2014 Keep the existing copy (recommended).\nB \u2014 Back up the complete data directory, then repeat with --allow-downgrade. Older versions may not open newer saved data.\nC \u2014 Cancel this installation.\n",
+    "pass": true
+  },
+  {
+    "case": "F3-real-noexec",
+    "command": "/bin/bash /repo/install.sh --dir /noexec/bin --allow-downgrade",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    ],
+    "output": "Installed version: unknown; requested version: 1.0.0.\nExplicit replacement override accepted. Older versions may not open newer saved data; keep your backup.\nInstalling squad v1.0.0 for x86_64-unknown-linux-gnu\nChecksum verified.\nerror: cannot run staged binary in /noexec/bin: /repo/install.sh: line 705: /noexec/bin/.squad.new.kGG2Iw: Permission denied. Any existing copy was kept.\nA \u2014 Use a compatible executable filesystem/platform (recommended).\nB \u2014 Retry with --dir a-compatible-directory.\nC \u2014 Cancel.\n",
+    "pass": true
+  },
+  {
+    "case": "F4-managed-install",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F4-managed-install/bin --allow-downgrade",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [],
+    "output": "error: Homebrew owns /tmp/squad-real-failures-pc6ruf7w/F4-managed-install/bin/squad. A \u2014 Use brew upgrade squad (recommended). B \u2014 Install separately with --dir a-user-directory. C \u2014 Cancel; nothing changed.\n",
+    "pass": true
+  },
+  {
+    "case": "F4-managed-uninstall",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F4-managed-uninstall/bin --uninstall --force-uninstall",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [],
+    "output": "error: Homebrew owns /tmp/squad-real-failures-pc6ruf7w/F4-managed-uninstall/bin/squad. A \u2014 Use brew uninstall squad (recommended). B \u2014 Cancel; no files removed.\n",
+    "pass": true
+  },
+  {
+    "case": "F6-dash",
+    "command": "/bin/dash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F6-dash/bin",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [],
+    "output": "Bash is required; nothing was changed.\nA \u2014 Retry with Bash (recommended): bash '/repo/install.sh' '--dir' '/tmp/squad-real-failures-pc6ruf7w/F6-dash/bin'\nB \u2014 Cancel: leave the existing installation unchanged.\n",
+    "pass": true
+  },
+  {
+    "case": "F7-installer-checksum",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F7-installer-checksum/bin",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    ],
+    "output": "Installing squad v1.0.0 for x86_64-unknown-linux-gnu\nerror: checksum mismatch for squad-cli-x86_64-unknown-linux-gnu.tar.xz (expected 0000000000000000000000000000000000000000000000000000000000000000, got 3e0db58f8ba7f0c55b1203965035ee7a82715b6fac6c36fbe6644a25032316e7). Nothing was installed. Retry with a trusted release source or choose another --version <tag>; do not bypass verification.\nA \u2014 Download again from the trusted release source (recommended).\nB \u2014 Choose another published --version TAG; never bypass verification.\nC \u2014 Cancel; nothing installed.\n",
+    "pass": true
+  },
+  {
+    "case": "F7-installer-download",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F7-installer-download/bin",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [
+      "/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"
+    ],
+    "output": "Installing squad v1.0.0 for x86_64-unknown-linux-gnu\ncurl: (22) The requested URL returned error: 404\nerror: download failed: http://127.0.0.1:33393/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz. Check your connection/proxy and the release tag at https://github.com/shoemoney/squad/releases; retry with --version <tag>. Nothing was installed; any existing copy was kept.\nA \u2014 Check the connection/proxy and retry (recommended).\nB \u2014 Select a published release with --version TAG.\nC \u2014 Cancel; keep any existing copy.\n",
+    "pass": true
+  },
+  {
+    "case": "F8-broken-uninstall",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F8-broken-uninstall/bin --uninstall",
+    "exit": 1,
+    "expected_exit": 1,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": true,
+    "requests": [],
+    "output": "error: version probe failed for /tmp/squad-real-failures-pc6ruf7w/F8-broken-uninstall/bin/squad (exit 127): /tmp/squad-real-failures-pc6ruf7w/F8-broken-uninstall/bin/squad: line 2: /definitely-missing-squad-runtime: No such file or directory\nA \u2014 Inspect and confirm this is your Squad file (recommended).\nB \u2014 Remove only this confirmed file: repeat --uninstall --dir with --force-uninstall.\nC \u2014 Cancel; no files removed.\n",
+    "pass": true
+  },
+  {
+    "case": "F8-confirmed-removal",
+    "command": "/bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F8-confirmed-removal/bin --uninstall --force-uninstall",
+    "exit": 0,
+    "expected_exit": 0,
+    "state_ok": true,
+    "choices_required": false,
+    "choices_ok": false,
+    "requests": [],
+    "output": "Removed /tmp/squad-real-failures-pc6ruf7w/F8-confirmed-removal/bin/squad (version probe skipped by explicit removal override).\nYour key, config and sessions were not touched:\n  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)\n  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)\nIf you added a PATH line to a shell rc file, you can delete it.\n",
+    "pass": true
+  },
+  {
+    "case": "F9-http-cut-after-main",
+    "command": "/bin/bash -c 'curl -fsSL http://127.0.0.1:33393/cut/install.sh | bash -s -- --uninstall --dir /tmp/squad-real-failures-pc6ruf7w/F9-http-cut-after-main/bin; status=(\"${PIPESTATUS[@]}\"); printf \"curl_exit=%s bash_exit=%s\\n\" \"${status[0]}\" \"${status[1]}\"; exit \"${status[1]}\"'",
+    "exit": 2,
+    "expected_exit": 2,
+    "state_ok": true,
+    "choices_required": true,
+    "choices_ok": false,
+    "requests": [
+      "/cut/install.sh"
+    ],
+    "output": "curl: (18) end of response with 9 bytes missing\nbash: line 761: syntax error: unexpected end of file\ncurl_exit=18 bash_exit=2\n",
+    "pass": false
+  }
+]

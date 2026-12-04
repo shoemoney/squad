@@ -1,0 +1,215 @@
+Rocky Linux 10 - BaseOS                         1.3 MB/s | 6.9 MB     00:05
+Rocky Linux 10 - AppStream                      494 kB/s | 2.6 MB     00:05
+Rocky Linux 10 - Extras                         1.2 kB/s | 6.2 kB     00:05
+Package bash-5.2.26-6.el10.x86_64 is already installed.
+Package python3-3.12.16-2.el10_3.x86_64 is already installed.
+Package curl-8.12.1-6.el10.x86_64 is already installed.
+Package tar-2:1.35-13.el10_2.x86_64 is already installed.
+Package ca-certificates-2026.2.92_v9.0.319-100.3.el10_2.noarch is already installed.
+Package util-linux-2.40.2-23.el10_3.x86_64 is already installed.
+Package shadow-utils-2:4.15.0-13.el10.x86_64 is already installed.
+Dependencies resolved.
+===============================================================================================
+ Package                   Arch    Version             Repository                          Size
+===============================================================================================
+Installing:
+ coreutils                 x86_64  9.5-14.el10_3       baseos                             1.1 M
+ wget                      x86_64  1.24.5-8.el10_2     appstream                          791 k
+ xz                        x86_64  1:5.6.2-5.el10      baseos                             456 k
+Upgrading:
+ curl                      x86_64  8.12.1-9.el10_3     baseos                             217 k
+ libblkid                  x86_64  2.40.2-24.el10_3.24 baseos                             124 k
+ libcurl-minimal           x86_64  8.12.1-9.el10_3     baseos                             296 k
+ libfdisk                  x86_64  2.40.2-24.el10_3.24 baseos                             160 k
+ libmount                  x86_64  2.40.2-24.el10_3.24 baseos                             157 k
+ libsmartcols              x86_64  2.40.2-24.el10_3.24 baseos                              82 k
+ libuuid                   x86_64  2.40.2-24.el10_3.24 baseos                              27 k
+ util-linux                x86_64  2.40.2-24.el10_3.24 baseos                             1.2 M
+ util-linux-core           x86_64  2.40.2-24.el10_3.24 baseos                             523 k
+Installing dependencies:
+ coreutils-common          x86_64  9.5-14.el10_3       baseos                             2.1 M
+ libpsl                    x86_64  0.21.5-6.el10       baseos                              64 k
+ publicsuffix-list-dafsa   noarch  20240107-5.el10     baseos                              58 k
+Removing dependent packages:
+ coreutils-single          x86_64  9.5-14.el10_3       @dc7f4d5e964c4d67b4642fa3f390ce56  1.3 M
+
+Transaction Summary
+===============================================================================================
+Install  6 Packages
+Upgrade  9 Packages
+Remove   1 Package
+
+Total download size: 7.2 M
+Downloading Packages:
+(1/15): coreutils-common-9.5-14.el10_3.x86_64.r 6.8 MB/s | 2.1 MB     00:00
+(2/15): libpsl-0.21.5-6.el10.x86_64.rpm         178 kB/s |  64 kB     00:00
+(3/15): publicsuffix-list-dafsa-20240107-5.el10 715 kB/s |  58 kB     00:00
+(4/15): coreutils-9.5-14.el10_3.x86_64.rpm      1.9 MB/s | 1.1 MB     00:00
+(5/15): xz-5.6.2-5.el10.x86_64.rpm              1.1 MB/s | 456 kB     00:00
+(6/15): curl-8.12.1-9.el10_3.x86_64.rpm         929 kB/s | 217 kB     00:00
+(7/15): libblkid-2.40.2-24.el10_3.24.x86_64.rpm 1.6 MB/s | 124 kB     00:00
+(8/15): libcurl-minimal-8.12.1-9.el10_3.x86_64. 3.3 MB/s | 296 kB     00:00
+(9/15): libfdisk-2.40.2-24.el10_3.24.x86_64.rpm 2.1 MB/s | 160 kB     00:00
+(10/15): libsmartcols-2.40.2-24.el10_3.24.x86_6 1.0 MB/s |  82 kB     00:00
+(11/15): libuuid-2.40.2-24.el10_3.24.x86_64.rpm 397 kB/s |  27 kB     00:00
+(12/15): libmount-2.40.2-24.el10_3.24.x86_64.rp 440 kB/s | 157 kB     00:00
+(13/15): util-linux-2.40.2-24.el10_3.24.x86_64. 6.5 MB/s | 1.2 MB     00:00
+(14/15): util-linux-core-2.40.2-24.el10_3.24.x8 5.1 MB/s | 523 kB     00:00
+(15/15): wget-1.24.5-8.el10_2.x86_64.rpm        151 kB/s | 791 kB     00:05
+--------------------------------------------------------------------------------
+Total                                           461 kB/s | 7.2 MB     00:15
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1
+  Upgrading        : libuuid-2.40.2-24.el10_3.24.x86_64                    1/25
+  Upgrading        : libblkid-2.40.2-24.el10_3.24.x86_64                   2/25
+  Upgrading        : libmount-2.40.2-24.el10_3.24.x86_64                   3/25
+  Upgrading        : libsmartcols-2.40.2-24.el10_3.24.x86_64               4/25
+  Upgrading        : util-linux-core-2.40.2-24.el10_3.24.x86_64            5/25
+  Upgrading        : libfdisk-2.40.2-24.el10_3.24.x86_64                   6/25
+  Upgrading        : libcurl-minimal-8.12.1-9.el10_3.x86_64                7/25
+  Installing       : publicsuffix-list-dafsa-20240107-5.el10.noarch        8/25
+  Installing       : libpsl-0.21.5-6.el10.x86_64                           9/25
+  Installing       : coreutils-common-9.5-14.el10_3.x86_64                10/25
+  Installing       : coreutils-9.5-14.el10_3.x86_64                       11/25
+  Upgrading        : util-linux-2.40.2-24.el10_3.24.x86_64                12/25
+  Running scriptlet: util-linux-2.40.2-24.el10_3.24.x86_64                12/25
+  Installing       : wget-1.24.5-8.el10_2.x86_64                          13/25
+  Upgrading        : curl-8.12.1-9.el10_3.x86_64                          14/25
+  Installing       : xz-1:5.6.2-5.el10.x86_64                             15/25
+  Running scriptlet: util-linux-2.40.2-23.el10_3.x86_64                   16/25
+  Cleanup          : util-linux-2.40.2-23.el10_3.x86_64                   16/25
+  Running scriptlet: util-linux-2.40.2-23.el10_3.x86_64                   16/25
+  Cleanup          : util-linux-core-2.40.2-23.el10_3.x86_64              17/25
+  Cleanup          : libfdisk-2.40.2-23.el10_3.x86_64                     18/25
+  Cleanup          : libmount-2.40.2-23.el10_3.x86_64                     19/25
+  Cleanup          : curl-8.12.1-6.el10.x86_64                            20/25
+  Cleanup          : libblkid-2.40.2-23.el10_3.x86_64                     21/25
+  Cleanup          : libuuid-2.40.2-23.el10_3.x86_64                      22/25
+  Cleanup          : libcurl-minimal-8.12.1-6.el10.x86_64                 23/25
+  Cleanup          : libsmartcols-2.40.2-23.el10_3.x86_64                 24/25
+  Erasing          : coreutils-single-9.5-14.el10_3.x86_64                25/25
+  Running scriptlet: coreutils-single-9.5-14.el10_3.x86_64                25/25
+
+Upgraded:
+  curl-8.12.1-9.el10_3.x86_64
+  libblkid-2.40.2-24.el10_3.24.x86_64
+  libcurl-minimal-8.12.1-9.el10_3.x86_64
+  libfdisk-2.40.2-24.el10_3.24.x86_64
+  libmount-2.40.2-24.el10_3.24.x86_64
+  libsmartcols-2.40.2-24.el10_3.24.x86_64
+  libuuid-2.40.2-24.el10_3.24.x86_64
+  util-linux-2.40.2-24.el10_3.24.x86_64
+  util-linux-core-2.40.2-24.el10_3.24.x86_64
+Installed:
+  coreutils-9.5-14.el10_3.x86_64 coreutils-common-9.5-14.el10_3.x86_64
+  libpsl-0.21.5-6.el10.x86_64    publicsuffix-list-dafsa-20240107-5.el10.noarch
+  wget-1.24.5-8.el10_2.x86_64    xz-1:5.6.2-5.el10.x86_64
+Removed:
+  coreutils-single-9.5-14.el10_3.x86_64
+
+Complete!
+NAME="Rocky Linux"
+VERSION="10.3 (Red Quartz)"
+RELEASE_TYPE="stable"
+ID="rocky"
+ID_LIKE="rhel centos fedora"
+VERSION_ID="10.3"
+PLATFORM_ID="platform:el10"
+PRETTY_NAME="Rocky Linux 10.3 (Red Quartz)"
+ANSI_COLOR="0;32"
+LOGO="fedora-logo-icon"
+CPE_NAME="cpe:/o:rocky:rocky:10::baseos"
+HOME_URL="https://rockylinux.org/"
+VENDOR_NAME="RESF"
+VENDOR_URL="https://resf.org/"
+BUG_REPORT_URL="https://bugs.rockylinux.org/"
+SUPPORT_END="2035-05-31"
+ROCKY_SUPPORT_PRODUCT="Rocky-Linux-10"
+ROCKY_SUPPORT_PRODUCT_VERSION="10.3"
+REDHAT_SUPPORT_PRODUCT="Rocky Linux"
+REDHAT_SUPPORT_PRODUCT_VERSION="10.3"
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/ldd
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 79 passed, 0 failed, 0 skipped

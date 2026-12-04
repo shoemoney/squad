@@ -1,0 +1,147 @@
+1614b518fb9aa33004ae6fac97851b38fc7d0cb79f36c4b5473c93c5f4601509
+Package "xz-1:5.8.3-2.fc45.x86_64" is already installed.
+
+[1/8] Verify package files              100% | 193.0   B/s |   6.0   B |  00m00s
+[2/8] Prepare transaction               100% | 400.0   B/s |   6.0   B |  00m00s
+[3/8] Installing expat-0:2.9.0-1.fc45.x 100% |  15.6 MiB/s | 351.7 KiB |  00m00s
+[4/8] Installing python-pip-wheel-0:26. 100% | 207.7 MiB/s |   1.2 MiB |  00m00s
+[5/8] Installing mpdecimal-0:4.0.1-4.fc 100% |  24.2 MiB/s | 222.7 KiB |  00m00s
+[6/8] Installing python3-libs-0:3.15.2- 100% | 371.7 MiB/s |  48.7 MiB |  00m00s
+[7/8] Installing python3-0:3.15.2-1.fc4 100% |   2.0 MiB/s |  30.4 KiB |  00m00s
+[8/8] Installing python-unversioned-com 100% |   3.9 KiB/s | 424.0   B |  00m00s
+Installing squad v0.8.0 for x86_64-unknown-linux-gnu
+Checksum verified.
+Installed squad 0.8.0 to /home/tester/.local/bin/squad
+Run squad --version and squad --help for this version; read documentation at its release tag.
+
+/home/tester/.local/bin is not on your PATH.
+A — Add this line to /home/tester/.bashrc, then open a new terminal (recommended):
+
+  export PATH=/home/tester/.local/bin:"$PATH"
+
+B — Repeat with SQUAD_MODIFY_PATH=1 to add it automatically.
+C — Leave PATH unchanged and run /home/tester/.local/bin/squad directly.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove this copy (your config and sessions are kept):
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /home/tester/.local/bin --version v0.8.0
+--- squad --version
+squad 0.8.0
+--- squad doctor
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /home/tester/.config/squad/.env
+Setup file: /home/tester/.config/squad/.env
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/home/tester/.config/squad/.env'
+mkdir -p '/home/tester/.config/squad'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor
+Credential presence: missing
+Online checks not run (use --online).
+Data directory: writable - /home/tester/.local/share/squad
+Data directory mode: 0700
+Terminal capabilities: unsuitable for TUI (noninteractive commands remain usable); colour: 16 colours; size: unavailable
+Store integrity: no store yet.
+Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+Overall: FAIL
+Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.
+doctor_rc=1
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/ldd
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 79 passed, 0 failed, 0 skipped

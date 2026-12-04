@@ -1,0 +1,115 @@
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/ldd
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 79 passed, 0 failed, 0 skipped
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_doctor_finds_cargo_home_without_hiding_missing_cargo (__main__.StockMachine.test_doctor_finds_cargo_home_without_hiding_missing_cargo) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... ok
+test_nextest_checks_cargo_after_adding_its_install_directory (__main__.StockMachine.test_nextest_checks_cargo_after_adding_its_install_directory) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_peer_recorder_missing_ffprobe_precedes_build_and_capture (__main__.StockMachine.test_peer_recorder_missing_ffprobe_precedes_build_and_capture) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.519s
+
+OK
+test_daily_subtracts_reservations_and_preserves_unknowns (test_demo.DemoTests.test_daily_subtracts_reservations_and_preserves_unknowns) ... ok
+test_damaged_or_absent_preparation_is_not_ready (test_demo.DemoTests.test_damaged_or_absent_preparation_is_not_ready) ... ok
+test_expensive_or_unknown_prices_prevent_completions (test_demo.DemoTests.test_expensive_or_unknown_prices_prevent_completions) ... ok
+test_launcher_uses_persistent_base_python_and_private_settings (test_demo.DemoTests.test_launcher_uses_persistent_base_python_and_private_settings) ... ok
+test_live_preparation_requires_a_separate_free_judge (test_demo.DemoTests.test_live_preparation_requires_a_separate_free_judge) ... ok
+test_missing_models_and_key_make_no_requests (test_demo.DemoTests.test_missing_models_and_key_make_no_requests) ... ok
+test_offline_default_never_probes_and_never_prints_key (test_demo.DemoTests.test_offline_default_never_probes_and_never_prints_key) ... ok
+test_provider_start_failure_never_launches_app (test_demo.DemoTests.test_provider_start_failure_never_launches_app) ... ok
+test_provider_uses_request_labels_and_quotes_rather_than_recorded_ids (test_demo.DemoTests.test_provider_uses_request_labels_and_quotes_rather_than_recorded_ids) ... ok
+test_resume_closes_loopback_server_on_success_and_app_error (test_demo.DemoTests.test_resume_closes_loopback_server_on_success_and_app_error) ... ok
+test_screen_wait_requires_named_marker_and_quiescence (test_demo.DemoTests.test_screen_wait_requires_named_marker_and_quiescence) ... ok
+test_two_tiny_calls_only_and_no_key_in_output (test_demo.DemoTests.test_two_tiny_calls_only_and_no_key_in_output) ... ok
+test_no_python_diagnosed_before_work (test_stock_machine.StockDemoTests.test_no_python_diagnosed_before_work) ... ok
+test_offline_preparation_missing_tmux_creates_nothing (test_stock_machine.StockDemoTests.test_offline_preparation_missing_tmux_creates_nothing) ... ok
+test_stock_help (test_stock_machine.StockDemoTests.test_stock_help) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.206s
+
+OK
+setup.sh checks passed.

@@ -1,0 +1,1 @@
+6530 6521 0:1528 / /noexec rw,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw,size=16384k,inode64

@@ -1,0 +1,1 @@
+PASS  alpine:latest/curl  refused: This looks like a musl system (for example Alpine). The Squad release is built

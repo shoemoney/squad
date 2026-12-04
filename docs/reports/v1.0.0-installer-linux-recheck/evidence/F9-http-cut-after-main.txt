@@ -1,0 +1,8 @@
+$ /bin/bash -c 'curl -fsSL http://127.0.0.1:33393/cut/install.sh | bash -s -- --uninstall --dir /tmp/squad-real-failures-pc6ruf7w/F9-http-cut-after-main/bin; status=("${PIPESTATUS[@]}"); printf "curl_exit=%s bash_exit=%s\n" "${status[0]}" "${status[1]}"; exit "${status[1]}"'
+curl: (18) end of response with 9 bytes missing
+bash: line 761: syntax error: unexpected end of file
+curl_exit=18 bash_exit=2
+
+EXIT=2
+STATE_OK=True
+LABELLED_CHOICES=False

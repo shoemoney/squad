@@ -1,0 +1,10 @@
+$ /bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F8-confirmed-removal/bin --uninstall --force-uninstall
+Removed /tmp/squad-real-failures-pc6ruf7w/F8-confirmed-removal/bin/squad (version probe skipped by explicit removal override).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.
+
+EXIT=0
+STATE_OK=True
+LABELLED_CHOICES=False

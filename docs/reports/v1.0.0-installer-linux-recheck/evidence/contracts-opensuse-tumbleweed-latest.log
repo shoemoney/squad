@@ -1,0 +1,233 @@
+Retrieving repository 'openSUSE-Tumbleweed-Non-Oss' metadata [....
+Looking for gpg keys in repository openSUSE-Tumbleweed-Non-Oss.
+  gpgkey=http://download.opensuse.org/tumbleweed/repo/non-oss/repodata/repomd.xml.key
+........done]
+Building repository 'openSUSE-Tumbleweed-Non-Oss' cache [....done]
+Retrieving repository 'Open H.264 Codec (openSUSE Tumbleweed)' metadata [...
+Looking for gpg keys in repository Open H.264 Codec (openSUSE Tumbleweed).
+  gpgkey=http://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/repodata/repomd.xml.key
+.......done]
+Building repository 'Open H.264 Codec (openSUSE Tumbleweed)' cache [....done]
+Retrieving repository 'openSUSE-Tumbleweed-Oss' metadata [....
+Looking for gpg keys in repository openSUSE-Tumbleweed-Oss.
+  gpgkey=http://download.opensuse.org/tumbleweed/repo/oss/repodata/repomd.xml.key
+...............................done]
+Building repository 'openSUSE-Tumbleweed-Oss' cache [....done]
+Retrieving repository 'openSUSE-Tumbleweed-Update' metadata [...
+Looking for gpg keys in repository openSUSE-Tumbleweed-Update.
+  gpgkey=http://download.opensuse.org/update/tumbleweed/repodata/repomd.xml.key
+........done]
+Building repository 'openSUSE-Tumbleweed-Update' cache [....done]
+Loading repository data...
+Reading installed packages...
+'coreutils' is already installed.
+No update candidate for 'coreutils-9.12-1.1.x86_64'. The highest available version is already installed.
+'curl' is already installed.
+No update candidate for 'curl-8.23.0-3.1.x86_64'. The highest available version is already installed.
+'tar' is already installed.
+No update candidate for 'tar-1.35-10.1.x86_64'. The highest available version is already installed.
+'python3' not found in package names. Trying capabilities.
+'xz' is already installed.
+No update candidate for 'xz-5.8.4-1.1.x86_64'. The highest available version is already installed.
+'bash' is already installed.
+No update candidate for 'bash-5.3.20-11.1.x86_64'. The highest available version is already installed.
+'util-linux' is already installed.
+No update candidate for 'util-linux-2.42.4-2.1.x86_64'. The highest available version is already installed.
+'shadow' is already installed.
+No update candidate for 'shadow-4.20.4-2.1.x86_64'. The highest available version is already installed.
+'ca-certificates' is already installed.
+No update candidate for 'ca-certificates-2+git20260727.241e0ff-1.1.noarch'. The highest available version is already installed.
+Resolving package dependencies...
+
+The following 18 NEW packages are going to be installed:
+  gio-branding-openSUSE glib2-tools libcares2 libduktape207 libelf1 libexpat1 libgio-2_0-0 libgmodule-2_0-0 libgobject-2_0-0 libmetalink3 libmpdec4 libproxy1 libpxbackend-1_0 libpython3_13-1_0 python313 python313-base shared-mime-info wget
+
+18 new packages to install.
+
+Package download size:    14.7 MiB
+
+Package install size change:
+              |      54.0 MiB  required by packages that will be installed
+    54.0 MiB  |  -      0 B    released by packages that will be removed
+
+Backend:  classic_rpmtrans
+Continue? [y/n/v/...? shows all options] (y): y
+Preloading Packages [..
+Preloading: glib2-tools-2.90.2-1.1.x86_64.rpm [Error: "The requested URL returned error: 404", trying next mirror.]
+.
+Preloading: libproxy1-0.5.12-2.5.x86_64.rpm [Error: "The requested URL returned error: 404", trying next mirror.]
+.
+Preloading: libpxbackend-1_0-0.5.12-2.4.x86_64.rpm [done]
+.
+Preloading: wget-1.25.0-7.1.x86_64.rpm [done]
+.
+Preloading: libproxy1-0.5.12-2.5.x86_64.rpm [done]
+.
+Preloading: gio-branding-openSUSE-42.1-6.7.noarch.rpm [done]
+.
+Preloading: libgio-2_0-0-2.90.2-1.1.x86_64.rpm [done]
+.
+Preloading: libcares2-1.34.9-1.1.x86_64.rpm [done]
+.
+Preloading: libmetalink3-0.1.3-5.5.x86_64.rpm [done]
+.
+Preloading: shared-mime-info-2.5.1-1.1.x86_64.rpm [done]
+.
+Preloading: libmpdec4-4.0.1-2.5.x86_64.rpm [done]
+.
+Preloading: python313-3.13.18-4.1.x86_64.rpm [done]
+.
+Preloading: libgobject-2_0-0-2.90.2-1.1.x86_64.rpm [done]
+.
+Preloading: libgmodule-2_0-0-2.90.2-1.1.x86_64.rpm [done]
+.
+Preloading: libexpat1-2.11.0-1.1.x86_64.rpm [done]
+.
+Preloading: libduktape207-2.7.0-3.9.x86_64.rpm [done]
+.
+Preloading: libelf1-0.196-2.1.x86_64.rpm [done]
+..
+Preloading: glib2-tools-2.90.2-1.1.x86_64.rpm [done]
+.
+Preloading: python313-base-3.13.18-4.1.x86_64.rpm [done]
+.
+Preloading: libpython3_13-1_0-3.13.18-4.1.x86_64.rpm [done]
+.done]
+Retrieving: libcares2-1.34.9-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (1/18), 138.2 KiB
+Retrieving: libduktape207-2.7.0-3.9.x86_64 (openSUSE-Tumbleweed-Oss) (2/18), 151.5 KiB
+Retrieving: libelf1-0.196-2.1.x86_64 (openSUSE-Tumbleweed-Oss) (3/18),  64.6 KiB
+Retrieving: libexpat1-2.11.0-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (4/18), 105.7 KiB
+Retrieving: libgmodule-2_0-0-2.90.2-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (5/18),  77.0 KiB
+Retrieving: libgobject-2_0-0-2.90.2-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (6/18), 219.1 KiB
+Retrieving: libmpdec4-4.0.1-2.5.x86_64 (openSUSE-Tumbleweed-Oss) (7/18),  90.7 KiB
+Retrieving: shared-mime-info-2.5.1-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (8/18), 397.1 KiB
+Retrieving: libmetalink3-0.1.3-5.5.x86_64 (openSUSE-Tumbleweed-Oss) (9/18),  30.0 KiB
+Retrieving: libpython3_13-1_0-3.13.18-4.1.x86_64 (openSUSE-Tumbleweed-Oss) (10/18),   2.2 MiB
+Retrieving: python313-base-3.13.18-4.1.x86_64 (openSUSE-Tumbleweed-Oss) (11/18),   9.3 MiB
+Retrieving: python313-3.13.18-4.1.x86_64 (openSUSE-Tumbleweed-Oss) (12/18), 513.9 KiB
+Retrieving: gio-branding-openSUSE-42.1-6.7.noarch (openSUSE-Tumbleweed-Oss) (13/18),  13.3 KiB
+Retrieving: libgio-2_0-0-2.90.2-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (14/18), 784.9 KiB
+Retrieving: glib2-tools-2.90.2-1.1.x86_64 (openSUSE-Tumbleweed-Oss) (15/18), 187.3 KiB
+Retrieving: libpxbackend-1_0-0.5.12-2.4.x86_64 (openSUSE-Tumbleweed-Oss) (16/18),  31.5 KiB
+Retrieving: libproxy1-0.5.12-2.5.x86_64 (openSUSE-Tumbleweed-Oss) (17/18),  15.7 KiB
+Retrieving: wget-1.25.0-7.1.x86_64 (openSUSE-Tumbleweed-Oss) (18/18), 384.9 KiB
+
+Checking for file conflicts: [..done]
+( 1/18) Installing: libcares2-1.34.9-1.1.x86_64 [..done]
+( 2/18) Installing: libduktape207-2.7.0-3.9.x86_64 [..done]
+( 3/18) Installing: libelf1-0.196-2.1.x86_64 [..done]
+( 4/18) Installing: libexpat1-2.11.0-1.1.x86_64 [..done]
+( 5/18) Installing: libgmodule-2_0-0-2.90.2-1.1.x86_64 [..done]
+( 6/18) Installing: libgobject-2_0-0-2.90.2-1.1.x86_64 [..done]
+( 7/18) Installing: libmpdec4-4.0.1-2.5.x86_64 [..done]
+( 8/18) Installing: shared-mime-info-2.5.1-1.1.x86_64 [..done]
+( 9/18) Installing: libmetalink3-0.1.3-5.5.x86_64 [..done]
+(10/18) Installing: libpython3_13-1_0-3.13.18-4.1.x86_64 [..done]
+(11/18) Installing: python313-base-3.13.18-4.1.x86_64 [...done]
+(12/18) Installing: python313-3.13.18-4.1.x86_64 [..done]
+(13/18) Installing: gio-branding-openSUSE-42.1-6.7.noarch [..done]
+(14/18) Installing: libgio-2_0-0-2.90.2-1.1.x86_64 [..done]
+(15/18) Installing: glib2-tools-2.90.2-1.1.x86_64 [..
+No schema files found: doing nothing.
+done]
+(16/18) Installing: libpxbackend-1_0-0.5.12-2.4.x86_64 [..done]
+(17/18) Installing: libproxy1-0.5.12-2.5.x86_64 [..done]
+(18/18) Installing: wget-1.25.0-7.1.x86_64 [..done]
+Running post-transaction scripts [...done]
+NAME="openSUSE Tumbleweed"
+# VERSION="20261202"
+ID="opensuse-tumbleweed"
+ID_LIKE="opensuse suse"
+VERSION_ID="20261202"
+PRETTY_NAME="openSUSE Tumbleweed"
+ANSI_COLOR="0;32"
+# CPE 2.3 format, boo#1217921
+CPE_NAME="cpe:2.3:o:opensuse:tumbleweed:20261202:*:*:*:*:*:*:*"
+#CPE 2.2 format
+#CPE_NAME="cpe:/o:opensuse:tumbleweed:20261202"
+BUG_REPORT_URL="https://bugzilla.opensuse.org"
+SUPPORT_URL="https://bugs.opensuse.org"
+HOME_URL="https://www.opensuse.org"
+DOCUMENTATION_URL="https://en.opensuse.org/Portal:Tumbleweed"
+LOGO="distributor-logo-Tumbleweed"
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/ldd
+PASS preflight/curl
+PASS preflight/sha256sum
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+PASS platform/musl
+PASS platform/old-glibc
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 79 passed, 0 failed, 0 skipped

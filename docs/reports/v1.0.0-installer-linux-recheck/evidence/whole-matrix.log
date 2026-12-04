@@ -1,0 +1,41 @@
+test_demo_missing_python_is_actionable (__main__.StockMachine.test_demo_missing_python_is_actionable) ... ok
+test_doctor_finds_cargo_home_without_hiding_missing_cargo (__main__.StockMachine.test_doctor_finds_cargo_home_without_hiding_missing_cargo) ... ok
+test_documented_recording_and_maintainer_help (__main__.StockMachine.test_documented_recording_and_maintainer_help) ... ok
+test_native_tar_checksum_install_upgrade_pipe_uninstall (__main__.StockMachine.test_native_tar_checksum_install_upgrade_pipe_uninstall) ... ok
+test_nextest_checks_cargo_after_adding_its_install_directory (__main__.StockMachine.test_nextest_checks_cargo_after_adding_its_install_directory) ... ok
+test_offline_room_bash32_full_launcher (__main__.StockMachine.test_offline_room_bash32_full_launcher) ... ok
+test_peer_recorder_missing_ffprobe_precedes_build_and_capture (__main__.StockMachine.test_peer_recorder_missing_ffprobe_precedes_build_and_capture) ... ok
+test_user_entry_points_help_and_prerequisite_diagnostics (__main__.StockMachine.test_user_entry_points_help_and_prerequisite_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.537s
+
+OK
+PASS  shellcheck  clean
+release under test: v0.8.0
+PASS  alpine:latest/curl  refused: This looks like a musl system (for example Alpine). The Squad release is built
+PASS  debian:12/curl  squad 0.8.0, doctor_rc=1
+PASS  debian:12/wget  squad 0.8.0, doctor_rc=1
+PASS  fedora:latest/curl  squad 0.8.0, doctor_rc=1
+PASS  fedora:latest/wget  squad 0.8.0, doctor_rc=1
+PASS  ubuntu:24.04/curl  squad 0.8.0, doctor_rc=1
+PASS  ubuntu:24.04/wget  squad 0.8.0, doctor_rc=1
+PASS  host/install  squad 0.8.0
+PASS  host/upgrade-over-existing  reinstalled, squad
+PASS  host/no-stray-files  only squad in dir
+PASS  host/dry-run  nothing created
+PASS  host/checksum-mismatch  refused, nothing installed
+PASS  host/non-writable-dir  refused cleanly
+PASS  host/home-unset  refused cleanly
+PASS  host/home-unset-with-dir  installed with --dir
+PASS  host/uninstall  binary removed, other file kept
+PASS  host/uninstall-twice  No squad found at /tmp/squad-install-test.2f2R1R/inst/squad. Nothing to remove.
+PASS  detect/Linux aarch64  unsupported, exit 1
+PASS  detect/Linux armv7l  unsupported, exit 1
+PASS  detect/Darwin x86_64  unsupported, exit 1
+PASS  detect/FreeBSD amd64  unsupported, exit 1
+PASS  detect/Linux riscv64  unsupported, exit 1
+PASS  detect/rosetta  x86_64 shell on Apple silicon picks aarch64-apple-darwin
+PASS  detect/macos-arm64  aarch64-apple-darwin
+
+passed: 25  failed: 0  skipped: 0

@@ -1,0 +1,6 @@
+$ /bin/bash /repo/install.sh --dir /tmp/squad-real-failures-pc6ruf7w/F4-managed-install/bin --allow-downgrade
+error: Homebrew owns /tmp/squad-real-failures-pc6ruf7w/F4-managed-install/bin/squad. A — Use brew upgrade squad (recommended). B — Install separately with --dir a-user-directory. C — Cancel; nothing changed.
+
+EXIT=1
+STATE_OK=True
+LABELLED_CHOICES=True
