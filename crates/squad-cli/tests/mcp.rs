@@ -1498,7 +1498,7 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     let markdown = result["markdown"].as_str().unwrap();
     assert!(markdown.contains("Participants judging:"), "{result}");
     assert!(markdown.contains("Ballot unavailable"), "{result}");
-    assert!(markdown.contains("Judge (fallback):"), "{result}");
+    assert!(markdown.contains("Honorary judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
     assert!(!markdown.contains("score 9.000/10"));
     session.finish().await;

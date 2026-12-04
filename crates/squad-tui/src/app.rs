@@ -1833,6 +1833,38 @@ impl App {
     }
     /// Keys a visible read-only surface lets through. `handle` and the palette
     /// both ask this, so the palette cannot offer a key `handle` swallows.
+    pub(crate) fn choose_tournament_field(&mut self, all: bool) -> bool {
+        if self.awaiting_ack {
+            return false;
+        }
+        let Some(PendingPreflight::Contest(plan)) = self.session.snapshot.preflights.first() else {
+            return false;
+        };
+        if !plan.settings["defaultField"].is_object() {
+            return false;
+        }
+        let Some(draft) = &self.submitted_draft else {
+            return false;
+        };
+        let draft = if all {
+            format!("@all {draft}")
+        } else {
+            format!("{draft} @")
+        };
+        let tokens = plan.settings["entryVisibleTokens"]
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let cancel = actions::preflight(&PendingPreflight::Contest(plan.clone()), false);
+        self.tournament_field_change = Some((draft, all, tokens));
+        self.guided_chain_review = None;
+        self.guided.admission_origin = None;
+        self.preflight_cancel_pending = true;
+        self.preflight_restore_pending = true;
+        self.queue(cancel);
+        true
+    }
+
     fn default_tournament_quote(&self) -> bool {
         matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Contest(plan)) if plan.settings["defaultField"].is_object())
     }
@@ -2721,29 +2753,8 @@ impl App {
                         return;
                     }
                     KeyCode::Char(choice @ ('2' | '3'))
-                        if !self.awaiting_ack
-                            && let Some(PendingPreflight::Contest(plan)) =
-                                self.session.snapshot.preflights.first()
-                            && plan.settings["defaultField"].is_object()
-                            && let Some(draft) = &self.submitted_draft =>
+                        if self.choose_tournament_field(choice == '2') =>
                     {
-                        let all = choice == '2';
-                        let draft = if all {
-                            format!("@all {draft}")
-                        } else {
-                            format!("{draft} @")
-                        };
-                        let tokens = plan.settings["entryVisibleTokens"]
-                            .as_u64()
-                            .and_then(|n| u32::try_from(n).ok())
-                            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
-                        self.tournament_field_change = Some((draft, all, tokens));
-                        self.preflight_cancel_pending = true;
-                        self.preflight_restore_pending = true;
-                        self.queue(actions::preflight(
-                            &PendingPreflight::Contest(plan.clone()),
-                            false,
-                        ));
                         return;
                     }
                     _ if (bindings::matches(key, Action::Confirm)

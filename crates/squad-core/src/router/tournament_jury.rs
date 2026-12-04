@@ -186,6 +186,18 @@ pub fn advance(
     bindings: &BTreeMap<String, ExecutorBinding>,
     completed: Option<TournamentBallot>,
 ) -> Result<()> {
+    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
+    if completed.is_none()
+        && entries
+            .iter()
+            .all(|(_, entry)| matches!(entry.outcome, DebateTurnOutcome::Forfeit { .. }))
+    {
+        let mut failed = s.clone();
+        failed.state_version = failed.state_version.saturating_add(1);
+        failed.state = TournamentStatus::Failed;
+        failed.terminal_reason = Some("No entrant submitted a usable entry".into());
+        return gate::save(tx, group, id, &failed, Some(s.state_version));
+    }
     let mut p = load(tx, s)?;
     if let Some(b) = completed {
         p.ballots.push(b);
@@ -228,7 +240,6 @@ pub fn advance(
             .map(|(i, n)| (((b'A' + i as u8) as char).to_string(), n.clone()))
             .collect()
     };
-    let entries = squad_store::tournaments::entries(tx, s.contest_id, s.round, s.replay)?;
     let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[s.contest_id.to_string()],|r|r.get(0))?;
     let tokens: Vec<String> =
         serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;

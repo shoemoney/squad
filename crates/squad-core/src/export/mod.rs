@@ -129,6 +129,15 @@ pub fn export(
     }
     let kind = scope_kind(&scope);
     let mut output = result::render_export(&body, kind);
+    if scope == ExportScope::Tournament
+        && let Some(id) = id
+    {
+        let evidence = tournament::verbatim_exchange(&snapshot.events, id);
+        if !evidence.is_empty() {
+            output.push_str("\n### Tournament exchange (verbatim)\n\n");
+            readable::verbatim(&mut output, &evidence);
+        }
+    }
     let originals = snapshot
         .events
         .iter()

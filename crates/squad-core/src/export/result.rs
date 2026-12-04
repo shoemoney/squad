@@ -730,6 +730,9 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .lines()
         .find(|l| l.starts_with("Final:"))
         .unwrap_or("");
+    if !final_vote.is_empty() {
+        let _ = writeln!(body, "{final_vote}\n");
+    }
     let table = clean(
         &doc.secs[at]
             .body
@@ -774,20 +777,38 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
     }
-    let missing_summary = missing_votes
+    let missing = missing_votes
         .split("Missing votes:")
-        .filter(|text| !text.trim().is_empty())
-        .map(|text| format!("{}.", text.split(':').next().unwrap_or(text).trim()))
-        .collect::<Vec<_>>()
-        .join(" ");
+        .flat_map(|text| text.split("; "))
+        .filter_map(|text| {
+            let detail = text.split(':').next()?.trim();
+            let (member, _) = detail.split_once(" did not vote in round ")?;
+            Some((member, detail))
+        })
+        .collect::<Vec<_>>();
+    let missing_summary = if missing.len() <= 2 {
+        missing
+            .iter()
+            .map(|(_, detail)| format!("{detail}. "))
+            .collect::<String>()
+    } else {
+        let members = missing
+            .iter()
+            .map(|(member, _)| *member)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("Ballots from {members} did not contribute in some rounds. ")
+    };
+    let replay = if rankings != rounds {
+        format!(" ({rankings} accepted rankings)")
+    } else {
+        String::new()
+    };
     let opening = format!(
-        "{missing_summary} {name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+        "{missing_summary}{name} won the tournament after {}{replay}.",
         plural(rounds, "elimination round", "elimination rounds"),
-        if jury.is_empty() {
-            String::new()
-        } else {
-            format!(" {final_vote}")
-        },
     );
     let with_preview = format!("{opening}{preview}");
     let failures = failure_summary(doc).join(" ");

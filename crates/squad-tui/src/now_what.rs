@@ -1589,6 +1589,12 @@ impl App {
                 }
             })
             .unwrap_or(0);
+        if good && result.kind == ContestKind::Tournament {
+            options[selected].label.push_str(" (recommended)");
+            if let Some(label) = &mut options[selected].compact_label {
+                label.push_str(" (recommended)");
+            }
+        }
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
         menu.icons = menu

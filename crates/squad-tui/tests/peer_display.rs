@@ -152,20 +152,20 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     ];
     let mut composed = Composed::default();
     composed.prepare(&s, 120, &Palette::new(ColorTier::NoColor));
-    // The same case with a different owner is not mistaken for a peer ballot.
-    let rendered = composed
-        .transcript
-        .message(id.to_string().parse().unwrap())
-        .unwrap()
-        .widget_rows
+    let ballot_id = MessageId::from_event(s.snapshot.events.last().unwrap().base.id);
+    let card = composed.transcript.message(ballot_id).unwrap();
+    let rendered = card
+        .before_body
         .iter()
-        .map(|l| l.to_string())
+        .chain(&card.after_body)
+        .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join("\n");
-    assert!(rendered.contains("1/2 ballots received"), "{rendered}");
-    assert!(rendered.contains("Voter 2"), "{rendered}");
-    assert!(!rendered.contains("@judge"), "{rendered}");
-    assert_eq!(rendered.matches("Peer vote ·").count(), 1);
+    assert!(rendered.contains("1 of 2 ballots resolved"), "{rendered}");
+    assert!(rendered.contains("Feedback from @alpha"), "{rendered}");
+    assert!(rendered.contains("Needs a rollback."), "{rendered}");
+    let internal_case = MessageId::from_event(s.snapshot.events[2].base.id);
+    assert!(composed.transcript.message(internal_case).is_none());
     let ranking = TournamentRanking {
         peer: Some(p.clone()),
         contest_id: id,
@@ -446,13 +446,14 @@ fn provider_raw_diagnostic_is_available_in_f7_details_at_80_columns() {
                 composed.toggle_verdict();
             }
             composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+            let event_id = MessageId::from_event(session.snapshot.events.last().unwrap().base.id);
             let text = composed
                 .transcript
-                .message(id.to_string().parse().unwrap())
+                .message(event_id)
                 .unwrap()
-                .widget_rows
+                .before_body
                 .iter()
-                .map(|l| l.to_string())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("\n");
             assert!(

@@ -210,7 +210,7 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
                 flat.contains(&format!(
-                    "Tournament: Likely ${likely:.2}; at most ${maximum:.2}"
+                    "likely ${likely:.2} · initial reserve ${maximum:.2}"
                 )),
                 "the first stage needs its current quote, independently of projected future-stage bounds; repaired={repaired}: {screen}"
             );

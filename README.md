@@ -176,6 +176,10 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 Start with `$tournament <brief>` to enter the first four available roster members.
 Use `@all $tournament <brief>` for everyone, or name the entrants.
 
+If a saved member uses the reserved nickname `judge` or `peers`, rename that seat
+with `squad sessions rename-member <session-id> <old-nick> <new-nick>`.
+The rename keeps the saved transcript.
+
 Tournament shows full submissions, revisions, and feedback as they arrive. Scroll
 back through the exchange, use F7 to toggle the compact scoreboard, or run
 `/export tournament` for the full saved transcript.

@@ -455,6 +455,15 @@ impl TranscriptView {
             self.reindex();
         }
     }
+    pub(crate) fn order_by_key(&mut self, key: impl Fn(&TranscriptMessage) -> (bool, MessageId)) {
+        if !self
+            .messages
+            .is_sorted_by_key(|message| key(&message.model))
+        {
+            self.messages.sort_by_key(|message| key(&message.model));
+            self.reindex();
+        }
+    }
     pub fn first_id(&self) -> Option<MessageId> {
         self.messages.first().map(|m| m.model.id)
     }

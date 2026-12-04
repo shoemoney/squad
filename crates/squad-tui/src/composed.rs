@@ -362,6 +362,7 @@ impl Composed {
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
         let mut models = Vec::new();
+        let mut tournament_order = None;
         let mut ids = if full {
             session.transcript.cards.keys().copied().collect::<Vec<_>>()
         } else {
@@ -718,10 +719,19 @@ impl Composed {
                     .collect::<std::collections::BTreeSet<_>>();
                 self.transcript.retain(|id| !hidden.contains(&id));
             }
-            models.extend(widgets::tournament::exchange::cards(
-                &session.snapshot.events,
-                expanded,
-            ));
+            let exchange = widgets::tournament::exchange::cards(&session.snapshot.events, expanded);
+            if !exchange.is_empty() {
+                let mut ids = exchange.iter().map(|card| card.id).collect::<Vec<_>>();
+                ids.sort_unstable();
+                tournament_order = Some(
+                    exchange
+                        .iter()
+                        .map(|card| card.id)
+                        .zip(ids)
+                        .collect::<std::collections::BTreeMap<_, _>>(),
+                );
+                models.extend(exchange);
+            }
             for (id, source) in &session.grills {
                 if session
                     .contests
@@ -1429,6 +1439,14 @@ impl Composed {
         }
         for model in models {
             self.transcript.upsert(model);
+        }
+        if let Some(order) = tournament_order {
+            self.transcript.order_by_key(|model| {
+                (
+                    model.author == "PICK",
+                    order.get(&model.id).copied().unwrap_or(model.id),
+                )
+            });
         }
     }
     pub fn graphic_rect(&self, id: MessageId, local: Rect, top: usize, area: Rect) -> Rect {

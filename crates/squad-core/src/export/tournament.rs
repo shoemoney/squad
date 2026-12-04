@@ -1,5 +1,6 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
+use std::{collections::BTreeSet, fmt::Write};
 pub(super) const ANSWER_MARKER: &str = "**Answer**";
 pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
@@ -158,7 +159,7 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         },
                     );
                     if let Some(judge) = super::tournament_votes::judge_critique(row) {
-                        paragraph(out, judge);
+                        paragraph(out, &judge.replacen("Judge (", "Honorary judge (", 1));
                     }
                 }
                 if let Some(last) = r.ranking.last() {
@@ -261,4 +262,90 @@ pub(super) fn has_comparison_reference(critique: &str) -> bool {
     regex::Regex::new(r"\b[A-Z]\b")
         .expect("constant blind comparison pattern")
         .is_match(critique)
+}
+
+/// Exact, ordered Tournament evidence, protected from prose formatting.
+pub(super) fn verbatim_exchange(events: &[CommittedEnvelope], id: ContestId) -> String {
+    let mut events = events
+        .iter()
+        .filter(|event| super::contest_id(&event.content) == Some(id))
+        .collect::<Vec<_>>();
+    events.sort_by_key(|event| event.commit.seq);
+    let mut out = String::new();
+    let mut reported = BTreeSet::new();
+    let write_ballot = |out: &mut String, round: u32, ballot: &TournamentBallot| {
+        let _ = writeln!(
+            out,
+            "Peer ballot · round {round} · {} · {}",
+            ballot.voter,
+            ballot.failure.as_deref().unwrap_or("accepted")
+        );
+        if let Some(response) = &ballot.response {
+            for note in &response.ranking {
+                if let Some((_, entrant)) =
+                    ballot.labels.iter().find(|(label, _)| label == &note.label)
+                {
+                    let _ = writeln!(out, "@{entrant} · {}/10\n{}", note.score, note.critique);
+                }
+            }
+        }
+        out.push('\n');
+    };
+    for event in events {
+        match &event.content {
+            EnvelopePayload::TournamentEntry(entry) => {
+                let _ = writeln!(
+                    out,
+                    "Round {} · replay {} · {} · attempt {}",
+                    entry.round, entry.replay, entry.entrant, entry.generation.attempt
+                );
+                match &entry.outcome {
+                    DebateTurnOutcome::Completed { content, .. } => {
+                        let _ = writeln!(out, "{content}\n");
+                    }
+                    DebateTurnOutcome::Forfeit { text, .. } => {
+                        let _ = writeln!(out, "Forfeit: {text}\n");
+                    }
+                }
+            }
+            EnvelopePayload::ContestReport(report) => {
+                if let (Some(round), Some(ballot)) = (
+                    report.data["round"]
+                        .as_u64()
+                        .and_then(|round| u32::try_from(round).ok()),
+                    report.data.get("peerBallot").and_then(|value| {
+                        serde_json::from_value::<TournamentBallot>(value.clone()).ok()
+                    }),
+                ) {
+                    reported.insert((round, ballot.voter.clone()));
+                    write_ballot(&mut out, round, &ballot);
+                }
+            }
+            EnvelopePayload::TournamentRanking(ranking) => {
+                if let Some(peer) = &ranking.peer {
+                    for ballot in &peer.ballots {
+                        if !reported.contains(&(ranking.round, ballot.voter.clone())) {
+                            write_ballot(&mut out, ranking.round, ballot);
+                        }
+                    }
+                }
+                for row in &ranking.ranking {
+                    let note = if ranking.peer.is_some() {
+                        super::tournament_votes::judge_critique(row)
+                    } else {
+                        row.critique.as_deref()
+                    };
+                    if let Some(note) = note {
+                        let _ = writeln!(
+                            out,
+                            "Round {} · @{} feedback\n{note}\n",
+                            ranking.round, row.nick
+                        );
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }

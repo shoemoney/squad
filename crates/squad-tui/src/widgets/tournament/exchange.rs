@@ -64,6 +64,27 @@ fn card(event: &CommittedEnvelope, heading: String, body: &str) -> TranscriptMes
     message
 }
 
+fn ballot_lines(message: &mut TranscriptMessage, ballot: &TournamentBallot) {
+    if let Some(response) = &ballot.response {
+        for row in &response.ranking {
+            if let Some((_, entrant)) = ballot.labels.iter().find(|(label, _)| label == &row.label)
+            {
+                message
+                    .before_body
+                    .push(Line::raw(format!("  @{entrant} · {}/10", row.score)));
+                message
+                    .before_body
+                    .push(Line::raw(format!("    {}", row.critique)));
+            }
+        }
+    } else {
+        message.before_body.push(Line::raw(format!(
+            "  Ballot unavailable · {}",
+            ballot.failure.as_deref().unwrap_or("no ballot")
+        )));
+    }
+}
+
 pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<TranscriptMessage> {
     let mut setups = BTreeMap::new();
     let mut rankings = BTreeMap::new();
@@ -88,6 +109,7 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
     let mut received = BTreeMap::<RoundKey, (usize, usize)>::new();
     let mut ballots = BTreeMap::<(ContestId, u32), usize>::new();
     let mut cards = Vec::new();
+    let mut reported = std::collections::BTreeSet::new();
     for event in events {
         let message = match &event.content {
             EnvelopePayload::TournamentState(state) => {
@@ -98,6 +120,9 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                 let remaining = state.survivors.len();
                 match state.state {
                     TournamentStatus::Answering => {
+                        if received.contains_key(&key) {
+                            continue;
+                        }
                         received.insert(key, (0, remaining));
                         let scoring = if setup.jury == TournamentJury::Peers {
                             tournament_peer_jury(&setup.judge_model, None)
@@ -206,25 +231,8 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     format!("Feedback from @{} · Round {round}", ballot.voter),
                     "",
                 );
-                if let Some(response) = ballot.response {
-                    for row in response.ranking {
-                        if let Some((_, entrant)) =
-                            ballot.labels.iter().find(|(label, _)| label == &row.label)
-                        {
-                            message
-                                .before_body
-                                .push(Line::raw(format!("  @{entrant} · {}/10", row.score)));
-                            message
-                                .before_body
-                                .push(Line::raw(format!("    {}", row.critique)));
-                        }
-                    }
-                } else {
-                    message.before_body.push(Line::raw(format!(
-                        "  Ballot unavailable · {}",
-                        ballot.failure.as_deref().unwrap_or("no ballot")
-                    )));
-                }
+                reported.insert((report.contest_id, round, ballot.voter.clone()));
+                ballot_lines(&mut message, &ballot);
                 let expected = setups[&report.contest_id].entrants.len();
                 message.after_body.push(Line::raw(if *received == expected {
                     format!("Now: tallying the round · {received} of {expected} ballots resolved")
@@ -232,6 +240,35 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     format!("Now: voting · {received} of {expected} ballots resolved")
                 }));
                 message
+            }
+            EnvelopePayload::UsageRecord(usage)
+                if usage.contest_id.is_some_and(|id| setups.contains_key(&id))
+                    && let Some(raw) = usage
+                        .provider_metadata
+                        .get("provider_error")
+                        .and_then(|error| error["raw"].as_str()) =>
+            {
+                card(
+                    event,
+                    format!("Provider diagnostics · {} · F7 details", usage.model),
+                    if compact { raw } else { "" },
+                )
+            }
+            EnvelopePayload::CaseOpened(case)
+                if let Some(contest) = case.contest_id
+                    && let CaseMaterial::Tournament { material } = &case.material
+                    && let Some(setup) = setups.get(&contest)
+                    && setup.jury == TournamentJury::Peers
+                    && ballots.get(&(contest, material.round)) == Some(&setup.entrants.len()) =>
+            {
+                card(
+                    event,
+                    format!(
+                        "Now: honorary judge {} · tie or insufficient ballots",
+                        case.judge_model
+                    ),
+                    "",
+                )
             }
             EnvelopePayload::TournamentRanking(round) => {
                 let key = (round.contest_id, round.round, round.replay);
@@ -251,6 +288,20 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     format!("Round {} results · {scoring}", round.round),
                     "",
                 );
+                if !compact && let Some(peer) = &round.peer {
+                    for ballot in &peer.ballots {
+                        if !reported.contains(&(
+                            round.contest_id,
+                            round.round,
+                            ballot.voter.clone(),
+                        )) {
+                            message
+                                .before_body
+                                .push(Line::raw(format!("Feedback from @{}", ballot.voter)).bold());
+                            ballot_lines(&mut message, ballot);
+                        }
+                    }
+                }
                 for row in &round.ranking {
                     message
                         .before_body
@@ -262,6 +313,11 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                             row.critique.as_deref()
                         };
                         if let Some(note) = note {
+                            let note = if round.peer.is_some() {
+                                note.replacen("Judge (", "Honorary judge (", 1)
+                            } else {
+                                note.into()
+                            };
                             message.before_body.push(Line::raw(format!("  {note}")));
                         }
                     }

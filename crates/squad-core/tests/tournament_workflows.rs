@@ -1017,7 +1017,10 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
     // failed ballots. Every complete fixture entry and critique is exported.
     let mut events = room.page_events(None, 500).await.unwrap();
     events.sort_by_key(|event| event.commit.seq);
-    let mut rest = exported.as_str();
+    let mut rest = exported
+        .split_once("### Tournament exchange (verbatim)")
+        .unwrap()
+        .1;
     let mut submissions = 0;
     let mut critiques = 0;
     let mut failures = 0;
@@ -1037,7 +1040,7 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
                     entry.round, entry.replay, entry.entrant, entry.generation.attempt
                 );
                 rest = rest.split_once(&section).unwrap().1;
-                rest = rest.split_once(&format!("> {content}")).unwrap().1;
+                rest = rest.split_once(&content).unwrap().1;
                 submissions += 1;
             }
             EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
@@ -1051,10 +1054,7 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
                 if let Some(response) = ballot.response {
                     for note in response.ranking {
                         assert_eq!(note.critique, "Supported proposal");
-                        rest = rest
-                            .split_once(&format!("| {} |", note.critique))
-                            .unwrap()
-                            .1;
+                        rest = rest.split_once(&note.critique).unwrap().1;
                         critiques += 1;
                     }
                 } else {
@@ -1276,13 +1276,18 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
             .collect::<Result<Vec<_>, _>>()
             .unwrap()
     };
+    room.shutdown().await.unwrap();
+    f.db().execute_batch(
+        "UPDATE events SET payload=json_remove(payload,'$.jury') WHERE kind='tournament.setup';
+         UPDATE events SET payload=json_remove(payload,'$.base.settings.jury') WHERE kind='tournament.preflight';
+         UPDATE contest_private_maps SET map_json=json_remove(map_json,'$.jury') WHERE scope_key='tournament.setup';"
+    ).unwrap();
     let old_events = events(&f.db());
     assert!(
         old_events
             .iter()
             .all(|s| !s.contains("\"jury\"") && !s.contains("\"peer\""))
     );
-    room.shutdown().await.unwrap();
     // Restore the complete version-20 schema, including removing every later migration object.
     f.db().execute_batch("DROP TRIGGER tournament_judge_round_slot; DROP TRIGGER tournament_judge_round_slot_update; DROP INDEX question_reply_trigger; DROP TABLE room_questions; DROP TABLE negative_nancy_ballots; DROP TABLE negative_nancy_runs; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
     let room = f.open(OpenMode::Interactive).await;
@@ -1399,7 +1404,7 @@ async fn entry_admission_bound_covers_the_question_in_history_and_current_task()
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
     let question = "Explain milestones, owners and acceptance checks. ".repeat(150);
-    let command = format!("@member0 @member1 @member2 $tournament {question}");
+    let command = format!("@member0 @member1 @member2 $tournament {question} @judge");
     assert!(matches!(
         room.submit(request(&f.config, &command)).await,
         RequestResult::Accepted { .. }
