@@ -146,6 +146,8 @@ def main():
     parser.add_argument('--guard', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--runs', type=int, default=20)
+    parser.add_argument('--lines', default='0,1000,10000')
+    parser.add_argument('--max-load', type=float, help='wait before each side until 1m and 5m load are below this value')
     parser.add_argument('--cases', default='cli,terminal,store,catalog')
     parser.add_argument('--profile', action='store_true', help='separate diagnostic run: sample session listing')
     args = parser.parse_args()
@@ -312,13 +314,15 @@ def main():
                     assert output.count(b'"id"') >= 200
             for run in range(args.runs):
                 for name, binary in builds.items():
+                    while args.max_load is not None and max(os.getloadavg()[:2]) > args.max_load:
+                        time.sleep(5)
                     emit(name, run, 'binary_bytes', binary.stat().st_size)
                     if 'cli' in args.cases.split(','):
                         for flag in ('--version', '--help'):
                             elapsed, _ = cli(binary, root / 'unused', flag)
                             emit(name, run, flag + '_ms', elapsed)
                     if {'terminal', 'startup'} & set(args.cases.split(',')):
-                        for lines in (0, 1000, 10000):
+                        for lines in map(int, args.lines.split(',')):
                             data = root / f'run-{name}-{run}-{lines}'
                             if lines:
                                 shutil.copytree(root / f'{name}-{lines}', data)

@@ -1,0 +1,64 @@
+{"build": "beta", "run": 0, "metric": "binary_bytes", "value": 96939712, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "first_frame_0_ms", "value": 53.212082995742094, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "room_ready_0_ms", "value": 920.8289579983102, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "peak_rss_0_kib", "value": 31728.0, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "first_frame_1000_ms", "value": 65.55679200391751, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "room_ready_1000_ms", "value": 895.2142920024926, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "peak_rss_1000_kib", "value": 41680.0, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "first_frame_10000_ms", "value": 62.82854200253496, "load": [3.9814453125, 3.810546875, 9.0458984375]}
+{"build": "beta", "run": 0, "metric": "room_ready_10000_ms", "value": 946.0200829998939, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 0, "metric": "peak_rss_10000_kib", "value": 57440.0, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 0, "metric": "store_empty_ms", "value": 60.460583, "load": [3.90283203125, 3.796875, 9.01025390625], "events": 0}
+{"build": "beta", "run": 0, "metric": "store_populated_ms", "value": 1.629958, "load": [3.90283203125, 3.796875, 9.01025390625], "events": 12}
+{"build": "beta", "run": 0, "metric": "catalog_0_ms", "value": 11.569915994186886, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 0, "metric": "catalog_200_ms", "value": 491.588041993964, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "binary_bytes", "value": 98723696, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "first_frame_0_ms", "value": 69.28300000436138, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "room_ready_0_ms", "value": 164.53933300363133, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "peak_rss_0_kib", "value": 34704.0, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "first_frame_1000_ms", "value": 63.07908299640985, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "room_ready_1000_ms", "value": 118.4339169994928, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "peak_rss_1000_kib", "value": 42416.0, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "first_frame_10000_ms", "value": 65.11187500291271, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "room_ready_10000_ms", "value": 165.23541700007627, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "peak_rss_10000_kib", "value": 57968.0, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "store_empty_ms", "value": 58.771125, "load": [3.90283203125, 3.796875, 9.01025390625], "events": 0}
+{"build": "trunk", "run": 0, "metric": "store_populated_ms", "value": 1.692458, "load": [3.90283203125, 3.796875, 9.01025390625], "events": 12}
+{"build": "trunk", "run": 0, "metric": "store_upgrade_ms", "value": 2.08775, "load": [3.90283203125, 3.796875, 9.01025390625], "events": 12}
+{"build": "trunk", "run": 0, "metric": "catalog_0_ms", "value": 12.735333002638072, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "trunk", "run": 0, "metric": "catalog_200_ms", "value": 424.4477910033311, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "binary_bytes", "value": 96939712, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "first_frame_0_ms", "value": 69.20970899955137, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "room_ready_0_ms", "value": 912.3752499945113, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "peak_rss_0_kib", "value": 32272.0, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "first_frame_1000_ms", "value": 51.137791997462045, "load": [3.90283203125, 3.796875, 9.01025390625]}
+{"build": "beta", "run": 1, "metric": "room_ready_1000_ms", "value": 860.8325000022887, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "peak_rss_1000_kib", "value": 42320.0, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "first_frame_10000_ms", "value": 135.65250000101514, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "room_ready_10000_ms", "value": 999.5713329990394, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "peak_rss_10000_kib", "value": 58208.0, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "store_empty_ms", "value": 60.054333, "load": [3.75, 3.7666015625, 8.96875], "events": 0}
+{"build": "beta", "run": 1, "metric": "store_populated_ms", "value": 1.476084, "load": [3.75, 3.7666015625, 8.96875], "events": 12}
+{"build": "beta", "run": 1, "metric": "catalog_0_ms", "value": 13.621208003314678, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 1, "metric": "catalog_200_ms", "value": 638.6924580001505, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "binary_bytes", "value": 98723696, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "first_frame_0_ms", "value": 64.5209580034134, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "room_ready_0_ms", "value": 158.24166699894704, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "peak_rss_0_kib", "value": 33056.0, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "first_frame_1000_ms", "value": 60.06945799890673, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "room_ready_1000_ms", "value": 140.35899999726098, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "peak_rss_1000_kib", "value": 42832.0, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "first_frame_10000_ms", "value": 57.84083400067175, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "room_ready_10000_ms", "value": 163.87254200526513, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "peak_rss_10000_kib", "value": 58560.0, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "store_empty_ms", "value": 70.5275, "load": [3.75, 3.7666015625, 8.96875], "events": 0}
+{"build": "trunk", "run": 1, "metric": "store_populated_ms", "value": 1.685167, "load": [3.75, 3.7666015625, 8.96875], "events": 12}
+{"build": "trunk", "run": 1, "metric": "store_upgrade_ms", "value": 2.128625, "load": [3.75, 3.7666015625, 8.96875], "events": 12}
+{"build": "trunk", "run": 1, "metric": "catalog_0_ms", "value": 14.715750003233552, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "trunk", "run": 1, "metric": "catalog_200_ms", "value": 568.0194589949679, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 2, "metric": "binary_bytes", "value": 96939712, "load": [3.75, 3.7666015625, 8.96875]}
+{"build": "beta", "run": 2, "metric": "first_frame_0_ms", "value": 92.9140419975738, "load": [6.17236328125, 4.26806640625, 9.115234375]}
+{"build": "beta", "run": 2, "metric": "room_ready_0_ms", "value": 949.3538329988951, "load": [6.17236328125, 4.26806640625, 9.115234375]}
+{"build": "beta", "run": 2, "metric": "peak_rss_0_kib", "value": 33152.0, "load": [6.17236328125, 4.26806640625, 9.115234375]}
+{"build": "beta", "run": 2, "metric": "first_frame_1000_ms", "value": 79.33420899644261, "load": [6.17236328125, 4.26806640625, 9.115234375]}
+{"build": "beta", "run": 2, "metric": "peak_rss_1000_kib", "value": 29408.0, "load": [6.17236328125, 4.26806640625, 9.115234375]}

@@ -1,0 +1,20 @@
+running 17 tests
+test sessions::tests::invalid_copy_is_rejected ... ok
+test sessions::tests::session_lease_unlocks_while_an_inherited_descriptor_is_still_open ... ok
+test sessions::tests::resume_rejects_empty_saved_resolution_without_substituting_launch_roster ... ok
+test sessions::tests::missing_migration_source_is_never_created_empty ... ok
+test sessions::tests::startup_discard_receipt_finishes_index_cleanup_after_folder_removal ... ok
+test sessions::tests::migration_validates_and_syncs_before_publication ... ok
+test sessions::tests::migration_notice_explains_older_binary_behavior ... ok
+test sessions::tests::interrupted_rename_cleans_empty_sidecars_but_preserves_data ... ok
+test sessions::tests::interrupted_rename_reuses_migration_id ... ok
+test sessions::tests::review_live_startup_survives_discovery_before_room_lock ... ok
+test sessions::tests::hard_startup_exit_is_pruned_after_the_room_lock_is_released ... ok
+test sessions::tests::rebuild_keeps_bad_stores_and_missing_metadata_visible ... ok
+test sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild ... ok
+test sessions::tests::exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt ... ok
+test sessions::tests::catalog_snapshot_observes_another_writers_metadata_change ... ok
+test sessions::tests::picker_preserves_microdollars_and_separate_session_ledgers ... ok
+test sessions::tests::listing_bounds_database_opens_per_session ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 2.19s

@@ -1,0 +1,5 @@
+{
+  "first_parent_good": "97b1a2184f59c3f4ae465ca673e078fb6024e694",
+  "first_parent_bad": "c632b0b7dd676a48929abbc775a58a1f13d53c9b",
+  "note": "20 paired samples per step, >10% median threshold; noisy classifications are retained"
+}

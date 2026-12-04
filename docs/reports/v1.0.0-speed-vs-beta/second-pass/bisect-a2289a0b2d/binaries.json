@@ -1,0 +1,12 @@
+{
+  "beta": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-second-binaries/beta/squad",
+    "bytes": 98056736,
+    "sha256": "055dfdf25193d9e922f6380d82281b6c08b0bc0f3afcc820b2318a1d0cabf35d"
+  },
+  "trunk": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-second-binaries/candidate/squad",
+    "bytes": 98650432,
+    "sha256": "01bba0185b476068b5e317273294ba77d0fed24ba026bd344f689e5c29d10b1b"
+  }
+}

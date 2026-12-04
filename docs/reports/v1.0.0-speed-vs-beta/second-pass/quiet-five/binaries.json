@@ -1,0 +1,12 @@
+{
+  "beta": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-quiet-binaries/beta/squad",
+    "bytes": 96939712,
+    "sha256": "067b3c644c45aedea6bac63f90f42c3f79126b450052f73cadd75fa94c3574e0"
+  },
+  "trunk": {
+    "path": "/Users/shoemoney/squad-build-internal/speed-quiet-binaries/fixed/squad",
+    "bytes": 98723696,
+    "sha256": "9a3efbb0cdd24e00cab3ef90fd9e282c8ca59db79026a81219693e614c61c061"
+  }
+}
