@@ -250,11 +250,20 @@ pub struct TuneHoldout {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneReport {
+    #[serde(default)]
+    pub grade_source: TuneGradeSource,
     pub reason: String,
     pub result_line: String,
     pub winner: String,
     pub prompt: String,
     pub diff: String,
+}
+/// Tune scores are assigned by a model, including reports saved before this field.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TuneGradeSource {
+    #[default]
+    Model,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

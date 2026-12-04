@@ -1581,6 +1581,7 @@ fn finish(
         _ => crate::export::tune::failure_result_line(&reason),
     };
     run.report = Some(TuneReport {
+        grade_source: TuneGradeSource::Model,
         reason: reason.clone(),
         result_line,
         winner,

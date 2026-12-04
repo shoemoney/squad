@@ -163,3 +163,13 @@ fn proposal_and_freeze_enforce_distinct_member_case_caps() {
     let frozen = json!({"cases":["P1:a","P1:b","P1:c","P2:a"],"dropped":[],"rubric":[{"name":"Accuracy","description":"Be correct","sourceRefs":["P1:r"]},{"name":"Clarity","description":"Be clear","sourceRefs":["P2:r"]}]});
     assert!(input.validate_output(&frozen).is_err());
 }
+
+#[test]
+fn reports_disclose_model_grading_and_load_legacy_reports() {
+    let old = serde_json::json!({"reason":"tuned","resultLine":"Tuned","winner":"c1","prompt":"answer","diff":""});
+    let report: squad_protocol::tune::TuneReport = serde_json::from_value(old).unwrap();
+    assert_eq!(
+        serde_json::to_value(report).unwrap()["gradeSource"],
+        "model"
+    );
+}

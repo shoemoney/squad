@@ -62,6 +62,7 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
         digests: vec![],
         holdout: None,
         report: Some(TuneReport {
+            grade_source: TuneGradeSource::Model,
             reason: "tuned".into(),
             result_line: "Tuned: 0.50 to 0.75 on held-out cases.".into(),
             winner: "c1".into(),

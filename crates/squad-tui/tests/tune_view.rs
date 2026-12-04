@@ -28,6 +28,7 @@ fn human_view_dividers_and_report_are_committed_only() {
     view.apply(EventId::new(), &EnvelopePayload::TuneState(old));
     assert!(render(&view).contains(&"RESULT".into()));
     let r = TuneReport {
+        grade_source: TuneGradeSource::Model,
         reason: "tuned".into(),
         result_line: "Tuned: 0.58 to 0.81 on held-out cases.".into(),
         winner: "c1".into(),
