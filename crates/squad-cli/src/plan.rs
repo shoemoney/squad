@@ -380,26 +380,28 @@ async fn execute(
         let before = room.state().await;
         let has_events = !crate::causal::related(&before.events, id).is_empty();
         let mut patch_bound = None;
-        if !has_events && stage == 2 {
-            if let Request::FollowupStart { source, .. } = &request {
-                match room
-                    .room
-                    .submit(Request::FollowupQuote {
-                        request_id: EventId::new(),
-                        source: source.clone(),
-                    })
-                    .await
-                {
-                    RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => {
-                        patch_bound = Some(estimate.reserved_usd)
-                    }
-                    RequestResult::Rejected { error, .. } => {
-                        return Err(failure(error.code, error.text.as_str()));
-                    }
-                    _ => return Err(cost::unknown()),
+        if !has_events
+            && stage == 2
+            && let Request::FollowupStart { source, .. } = &request
+        {
+            match room
+                .room
+                .submit(Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source: source.clone(),
+                })
+                .await
+            {
+                RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) => {
+                    patch_bound = Some(estimate.reserved_usd)
                 }
+                RequestResult::Rejected { error, .. } => {
+                    return Err(failure(error.code, error.text.as_str()));
+                }
+                _ => return Err(cost::unknown()),
             }
         }
+
         let result = if !has_events && stage != 2 {
             Some(room.room.submit(request.clone()).await)
         } else {

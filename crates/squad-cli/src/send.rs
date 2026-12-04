@@ -260,7 +260,7 @@ async fn execute<R: RoomApi>(
         input.tournament_entry_tokens = args.tournament_entry_tokens;
     }
     let mut result = match room.submit_admitted(request, args, output).await? {
-        crate::room_api::Admission::Submitted(result) => result,
+        crate::room_api::Admission::Submitted(result) => *result,
         crate::room_api::Admission::Stopped(code) => return Ok(code),
     };
     let mut requested_reserve = None;

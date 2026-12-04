@@ -283,7 +283,7 @@ pub async fn bounded_send(
         | Request::SetVars { .. }
         | Request::Stop { .. }
         | Request::Clear { .. } => {
-            return Ok(Admission::Submitted(room.room.submit(request).await));
+            return Ok(Admission::submitted(room.room.submit(request).await));
         }
         _ => return Err(unknown()),
     };
@@ -304,15 +304,15 @@ pub async fn bounded_send(
         }
         let result = room.room.submit(request).await;
         if matches!(result, RequestResult::Rejected { .. }) {
-            return Ok(Admission::Submitted(result));
+            return Ok(Admission::submitted(result));
         }
         accepted(&result)?;
         room.gate.allow(None);
-        return Ok(Admission::Submitted(result));
+        return Ok(Admission::submitted(result));
     }
     let result = room.room.submit(request).await;
     if matches!(result, RequestResult::Rejected { .. }) {
-        return Ok(Admission::Submitted(result));
+        return Ok(Admission::submitted(result));
     }
     let id = accepted(&result)?;
     let p = pending(&room.room, id).await;
@@ -340,11 +340,11 @@ pub async fn bounded_send(
                 result
             };
             if matches!(result, RequestResult::Rejected { .. }) {
-                return Ok(Admission::Submitted(result));
+                return Ok(Admission::submitted(result));
             }
             accepted(&result)?;
             room.gate.allow(None);
-            Ok(Admission::Submitted(result))
+            Ok(Admission::submitted(result))
         }
         decision => {
             if let Some(p) = p {

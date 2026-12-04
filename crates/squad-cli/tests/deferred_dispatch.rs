@@ -79,7 +79,7 @@ async fn auto_admitted_question_is_quoted_without_any_provider_dispatch() {
     let (deferred, server) = open(config(root.path()), false).await;
     let gate = deferred.gate.clone();
     let room = &deferred.room;
-    let id = question(&room, "@a Hold this request for review").await;
+    let id = question(room, "@a Hold this request for review").await;
     let quote = room.question(id).await.unwrap().unwrap();
     assert!(quote["worstCaseUsd"].as_f64().unwrap() > 0.0, "{quote}");
     assert!(!gate.pending().is_empty());
@@ -105,9 +105,9 @@ async fn recovered_work_can_be_released_selectively_without_replaying_requests()
     let (deferred, server) = open(cfg.clone(), false).await;
     let first = deferred.gate.clone();
     let room = &deferred.room;
-    let a = question(&room, "@a Resume this job").await;
+    let a = question(room, "@a Resume this job").await;
     let a_work = first.pending();
-    let b = question(&room, "@b Leave the other job queued").await;
+    let b = question(room, "@b Leave the other job queued").await;
     assert_eq!(first.pending().len(), 2);
     room.shutdown().await.unwrap();
     assert!(server.captured_bodies().await.is_empty());

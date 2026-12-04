@@ -31,8 +31,14 @@ pub enum Progress {
 }
 
 pub enum Admission {
-    Submitted(RequestResult),
+    Submitted(Box<RequestResult>),
     Stopped(u8),
+}
+
+impl Admission {
+    pub fn submitted(result: RequestResult) -> Self {
+        Self::Submitted(Box::new(result))
+    }
 }
 
 /// Mirror of RoomHandle; the final three projection hooks bridge the temporary
@@ -56,7 +62,7 @@ pub trait RoomApi {
             if args.max_usd.is_some() {
                 return Err(RoomError {code:ErrorCode::COST_UNKNOWN,message:"This room has no deferred cost admission. Use the squad CLI (recommended), or cancel without dispatch.".into(),retryable:false});
             }
-            Ok(Admission::Submitted(if args.no_wait {
+            Ok(Admission::submitted(if args.no_wait {
                 self.submit_commit_only(request).await
             } else {
                 self.submit(request).await

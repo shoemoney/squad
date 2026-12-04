@@ -601,3 +601,71 @@ async fn a_resumed_chain_does_not_replenish_an_admitted_stage_allowance() {
         "a consumed stage allowance funded additional requests"
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn json_plan_and_budgeted_send_stay_clean_with_a_terminal() {
+    for args in [
+        vec!["run", "plan", "Design a durable queue"],
+        vec!["send", "@member0 Explain this queue"],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let configured = command(root.path(), &server);
+        let mut cmd = tokio::process::Command::new("python3");
+        cmd.env_clear()
+            .current_dir(root.path())
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+        for (key, value) in configured.as_std().get_envs() {
+            if let Some(value) = value {
+                cmd.env(key, value);
+            }
+        }
+        let script = r#"
+import errno,json,os,pty,selectors,subprocess,sys,time
+master,slave=pty.openpty()
+assert os.isatty(slave)
+p=subprocess.Popen([sys.argv[1],'--env-file','/dev/null','--data-dir',sys.argv[2],*json.loads(sys.argv[3]),'--max-usd','0','--json'],stdin=slave,stderr=slave,stdout=subprocess.PIPE,env=dict(os.environ),start_new_session=True)
+os.close(slave)
+selector=selectors.DefaultSelector();selector.register(master,selectors.EVENT_READ);selector.register(p.stdout,selectors.EVENT_READ)
+try:
+    # Read while the slave is open: macOS can discard its queued output on close.
+    stdout=bytearray();stderr=bytearray();deadline=time.monotonic()+30
+    while selector.get_map():
+        assert time.monotonic()<deadline, ('terminal JSON command stalled',stdout,stderr)
+        for key,_ in selector.select(.05):
+            try:
+                chunk=os.read(key.fd,65536)
+            except OSError as e:
+                if key.fileobj==master and e.errno==errno.EIO:chunk=b''
+                else:raise
+            if not chunk:selector.unregister(key.fileobj)
+            elif key.fileobj==master:stderr.extend(chunk)
+            else:stdout.extend(chunk)
+    p.wait(timeout=1)
+    assert p.returncode==6,(p.returncode,stdout,stderr)
+    assert not stderr, ('machine stderr was not clean',stderr)
+    records=[json.loads(line) for line in stdout.splitlines()]
+    assert records and all(r.get('schemaVersion')==1 for r in records),records
+finally:
+    selector.close();os.close(master)
+    if p.poll() is None:p.kill();p.wait()
+"#;
+        let result = cmd
+            .args(["-c", script, env!("CARGO_BIN_EXE_squad")])
+            .arg(root.path().join("data"))
+            .arg(serde_json::to_string(&args).unwrap())
+            .output()
+            .await
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(server.chat_bodies().is_empty());
+    }
+}

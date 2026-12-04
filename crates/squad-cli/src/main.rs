@@ -999,11 +999,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         code
                     }),
                 Some(Command::Send(args)) => {
-                    if !cli.quiet && !args.json && std::io::stderr().is_terminal() {
+                    let json = plan.as_ref().map_or(args.json, |p| p.json);
+                    if !cli.quiet && !json && std::io::stderr().is_terminal() {
                         eprintln!("Resolving {} models...", config.agents.len() + 1);
                     }
                     let mut stdout = std::io::stdout();
-                    let json = plan.as_ref().map_or(args.json, |p| p.json);
                     let mut human_stdout = squad_tui::accessibility::TextOutput { inner: std::io::stdout(), ascii: presentation.ascii };
                     let mut human_stderr = squad_tui::accessibility::TextOutput { inner: std::io::stderr(), ascii: presentation.ascii };
                     let mut sink_out = std::io::sink();
