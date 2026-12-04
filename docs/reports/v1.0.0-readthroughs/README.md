@@ -103,3 +103,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-never-guess-3.md | terminal app "never guess" lane, third read (delta) | 51516d880..7cac09580 |
 | fix-check-markdown-zero-width.md | zero-width characters in wrapped Markdown rows | 84e200624 |
 | fix-check-store-3.md | store crate delta, third read | a263ffe40 |
+| fix-check-help-truth-5.md | in-app help, final delta | 5cd03e2cb..8650ad4fb |
