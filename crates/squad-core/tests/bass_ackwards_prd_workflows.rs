@@ -271,7 +271,7 @@ impl Respond for Answers {
                 json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":content},"finish_reason":if truncated {"length"} else {"stop"}}]})
             ),
             event(
-                json!({"choices":[],"usage":if scenario.contains("BOUNDED_FINALIZATION_FREE") { json!({"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.0}) } else { usage() }})
+                json!({"choices":[],"usage":if scenario.contains("NO_COST_RECEIPT") {json!({"prompt_tokens":11,"completion_tokens":17,"total_tokens":28})} else if scenario.contains("BOUNDED_FINALIZATION_FREE") { json!({"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.0}) } else { usage() }})
             )
         ))
     }
@@ -816,6 +816,24 @@ async fn invalid_member_output_repairs_once_then_fails_quorum_without_file() {
             .contains("Repair your prior response")
     }));
     assert!(!f.config.data_dir.join("exports").exists());
+    let (notices, before_next_timer): (i64, i64) = h.store.call(|db| {
+        Ok((
+            db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.text') LIKE '%PRD done criteria: attempt 1 failed: /items: minItems%Repair attempt 2%'", [], |r|r.get(0))?,
+            db.query_row("SELECT count(*) FROM events retry WHERE retry.kind='system.notice' AND json_extract(retry.payload,'$.code')='PRD_STEP_RETRY' AND EXISTS(SELECT 1 FROM events limits WHERE limits.seq>retry.seq AND limits.kind='system.notice' AND json_extract(limits.payload,'$.code')='PROVIDER_LIMITS' AND json_extract(limits.payload,'$.workId')=json_extract(retry.payload,'$.workId'))", [], |r|r.get(0))?,
+        ))
+    }).unwrap();
+    let recorded: Vec<String> = h.store.call(|db| {
+        let mut query = db.prepare("SELECT payload FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY'")?;
+        Ok(query.query_map([],|row|row.get(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
+    }).unwrap();
+    assert_eq!(
+        notices, 6,
+        "each member repair must name its rejected check, purpose and attempt: {recorded:?}"
+    );
+    assert_eq!(
+        before_next_timer, 6,
+        "the cause must be committed before the new provider timer"
+    );
     f.assert_ledger();
 }
 #[tokio::test]
@@ -2329,6 +2347,28 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
             .len(),
         2
     );
+    let (notices, replacement_before_queue): (i64, i64) = h.store.call(move |db| {
+        Ok((
+            db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.text') LIKE '%PRD finalization:%failed: missing decision%'", [old.contest_id.to_string()], |r|r.get(0))?,
+            db.query_row("SELECT count(*) FROM events retry WHERE retry.kind='system.notice' AND json_extract(retry.payload,'$.code')='PRD_STEP_RETRY' AND json_extract(retry.payload,'$.contestId')=? AND json_extract(retry.payload,'$.text') LIKE '%Replacement attempt 1%' AND EXISTS(SELECT 1 FROM events queued WHERE queued.seq>retry.seq AND queued.kind='work.state' AND json_extract(queued.payload,'$.workId')=json_extract(retry.payload,'$.workId') AND json_extract(queued.payload,'$.status')='queued')", [old.contest_id.to_string()], |r|r.get(0))?,
+        ))
+    }).unwrap();
+    assert_eq!(
+        notices, 3,
+        "each repair and the one replacement retain their precise cause and purpose"
+    );
+    assert_eq!(
+        replacement_before_queue, 1,
+        "a replacement cause must precede its queued timer"
+    );
+    let replacement_repair_actor: i64 = h.store.call(move |db| Ok(db.query_row(
+        "SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.text') LIKE 'member1 PRD finalization: attempt 1 failed:%Repair attempt 2%'",
+        [old.contest_id.to_string()], |row|row.get(0),
+    )?)).unwrap();
+    assert_eq!(
+        replacement_repair_actor, 1,
+        "a judge replacement's repair must name its actual member binding"
+    );
     let (question, document, additions): (EventId, Value, Value) = h.store.call(move |db| {
         let raw: String = db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1", [old.contest_id.to_string()], |r| r.get(0))?;
         Ok((raw.parse().unwrap(), squad_store::bass_ackwards_prd::get(db, old.contest_id, "document")?, squad_store::bass_ackwards_prd::get(db, old.contest_id, "additions")?))
@@ -2567,4 +2607,102 @@ fn captured_free_finalization_accepts_real_reply_and_preserves_immutable_guards(
     let mut missing = output;
     missing["decisions"].as_array_mut().unwrap().pop();
     assert!(squad_protocol::bass_ackwards_prd::validate_output(&kind, data, &missing).is_err());
+}
+
+#[tokio::test]
+async fn prd_cost_receipt_wait_is_named_before_result_without_repeating_generation() {
+    let f = Fixture::new().await;
+    Mock::given(method("GET")).and(path("/api/v1/generation"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":{"native_tokens_prompt":11,"native_tokens_completion":17,"total_cost":0.0}})).set_delay(Duration::from_millis(30)))
+        .mount(&f.fake.server).await;
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd NO_COST_RECEIPT status page");
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let (pending,done,bad_order):(i64,i64,i64)=h.store.call(|db| Ok((
+        db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='COST_RECEIPT_WAIT'",[],|r|r.get(0))?,
+        db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='COST_RECEIPT_DONE'",[],|r|r.get(0))?,
+        db.query_row("SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND json_extract(e.payload,'$.code')='COST_RECEIPT_DONE' AND e.seq>=w.completed_event_seq",[],|r|r.get(0))?,
+    ))).unwrap();
+    assert!(pending > 0);
+    assert_eq!(pending, done);
+    assert_eq!(bad_order, 0);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        28,
+        "cost lookup must not regenerate a reply"
+    );
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn prd_participant_wait_names_blocker_once_and_preserves_queued_work() {
+    let f = Fixture::new().await;
+    let h = Harness::new(&f);
+    h.send("@member0 finish this earlier reply");
+    h.send("@all $bass_ackwards_prd status page");
+    for _ in 0..2 {
+        let state = h.state();
+        assert_eq!(state.state, BassAckwardsPrdStatus::WaitingForParticipants);
+        let id = EventId::new();
+        h.store
+            .commit(id, "fixture-engine".into(), id.to_string(), move |tx, g| {
+                squad_core::router::bass_ackwards_prd::drive_move(tx, g, id, state)
+            })
+            .unwrap();
+    }
+    let notices:Vec<String>=h.store.call(|db| {
+        let mut q=db.prepare("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PARTICIPANTS_WAIT'")?;
+        Ok(q.query_map([],|r|r.get(0))?.collect::<rusqlite::Result<_>>()?)
+    }).unwrap();
+    assert_eq!(
+        notices.len(),
+        1,
+        "polling the barrier must not duplicate notices"
+    );
+    assert!(
+        notices[0].contains("member0")
+            && notices[0].contains("queued")
+            && notices[0].contains("No overall time limit")
+    );
+    assert_eq!(f.fake.captured_bodies().await.len(), 0);
+    h.store.call(|db| {db.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE kind='reply' AND step_id IS NULL",[])?;Ok(())}).unwrap();
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+}
+
+#[tokio::test]
+async fn nancy_participant_gate_wakes_to_name_blocker_without_polling_or_dispatch() {
+    let f = Fixture::new().await;
+    let h = Harness::new(&f);
+    h.send("@member0 finish this earlier reply");
+    h.send("@all $negative_nancy --rounds 1 All requests are accepted without authentication.");
+    let id: ContestId = h
+        .store
+        .call(|db| {
+            let raw: String = db.query_row(
+                "SELECT contest_id FROM contests WHERE kind='negative_nancy'",
+                [],
+                |r| r.get(0),
+            )?;
+            Ok(raw.parse().unwrap())
+        })
+        .unwrap();
+    // Normal admission already ran the real engine and published the first wait.
+    squad_core::orchestrator::negative_nancy::drive(&mut h.router.lock().unwrap()).unwrap();
+    assert!(
+        !h.store
+            .call(move |db| squad_core::router::negative_nancy::needs_advance(db, id))
+            .unwrap(),
+        "unchanged blockers must not spin engine receipts"
+    );
+    let count:i64=h.store.call(|db|Ok(db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PARTICIPANTS_WAIT' AND json_extract(payload,'$.text') LIKE '%member0%'",[],|r|r.get(0))?)).unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 0);
+    h.store.call(|db|{db.execute("UPDATE work SET status='cancelled',runnable=0 WHERE kind='reply' AND step_id IS NULL",[])?;Ok(())}).unwrap();
+    assert!(
+        h.store
+            .call(move |db| squad_core::router::negative_nancy::needs_advance(db, id))
+            .unwrap()
+    );
 }

@@ -122,6 +122,12 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                     let input:serde_json::Value=squad_store::decide::get(&tx,contest,&format!("input:{next}"))?;
                     assert_eq!(input["data"],"EXACT_ADMITTED_PLAN_AND_FINDINGS");
                 }
+                if kind.new_mode_kind()==Some(ContestKind::BassAckwardsPrd) {
+                    let (retry_seq,text):(i64,String)=tx.query_row("SELECT seq,json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.workId')=?",[next.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
+                    let queued_seq:i64=tx.query_row("SELECT seq FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='queued'",[next.to_string()],|row|row.get(0))?;
+                    assert!(retry_seq<queued_seq,"the PRD replacement cause must precede its timer reset");
+                    assert!(text.contains("fixture exhausted repair or cut-off") && text.contains("Replacement attempt 1 uses saved input"),"{kind:?}: {text}");
+                }
                 // Exhaustion is bounded by models tried, even when the failure
                 // was a cut-off/format error and a fresh work ID was allocated.
                 assert!(!try_next(&tx,&mut group,id,&replacement,&failure)?);

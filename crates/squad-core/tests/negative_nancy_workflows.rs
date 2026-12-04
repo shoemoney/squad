@@ -29,6 +29,7 @@ enum Scenario {
     InvalidAuthor,
     InvalidAllAuthors,
     UnknownDuplicate,
+    MissingCost,
 }
 struct Answers {
     scenario: Scenario,
@@ -131,7 +132,17 @@ impl Respond for Answers {
         if matches!(self.scenario, Scenario::UnknownDuplicate) && !revision && count == 1 {
             output["reasons"][0]["duplicateOf"] = json!("not-a-collected-reason");
         }
-        let response = if matches!(self.scenario, Scenario::Free | Scenario::InvalidAllAuthors) {
+        let response = if matches!(self.scenario, Scenario::MissingCost) {
+            raw_sse(format!(
+                "{}{}data: [DONE]\r\n\r\n",
+                event(
+                    json!({"id":GENERATION,"model":MODEL,"choices":[{"delta":{"content":output.to_string()},"finish_reason":"stop"}]})
+                ),
+                event(
+                    json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28}})
+                )
+            ))
+        } else if matches!(self.scenario, Scenario::Free | Scenario::InvalidAllAuthors) {
             raw_sse(
                 stream_body(&output.to_string(), "stop")
                     .replace(&format!("\"cost\":{}", json!(0.000045)), "\"cost\":0"),
@@ -833,5 +844,36 @@ async fn nancy_generation_copy_and_grants_share_the_180_second_cap() {
         [], |row| row.get(0),
     ).unwrap();
     assert_eq!(oversized, 0);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn nancy_cost_receipt_wait_is_named_without_regenerating_finished_answers() {
+    let f = Fixture::new(Scenario::MissingCost).await;
+    Mock::given(method("GET")).and(path("/api/v1/generation"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":{"native_tokens_prompt":11,"native_tokens_completion":17,"total_cost":0.0}})).set_delay(Duration::from_millis(30)))
+        .mount(&f.fake.server).await;
+    let room = f.open().await;
+    room.submit(f.request(
+        "@all $negative_nancy --rounds 1 All requests are accepted without authentication.",
+    ))
+    .await;
+    f.wait(|| {
+        f.state()
+            .is_some_and(|s| s.state == NegativeNancyStatus::Complete)
+    })
+    .await;
+    let db = f.db();
+    let count = |code: &str| {
+        db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')=?",[code],|r|r.get::<_,i64>(0)).unwrap()
+    };
+    assert_eq!(count("COST_RECEIPT_WAIT"), 7);
+    assert_eq!(count("COST_RECEIPT_DONE"), 7);
+    let calls = f.fake.captured_bodies().await;
+    assert_eq!(
+        calls.iter().filter(|b| b["stream"] == true).count(),
+        7,
+        "receipt lookup must not repeat a generation"
+    );
     room.shutdown().await.unwrap();
 }

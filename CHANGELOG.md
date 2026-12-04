@@ -57,9 +57,14 @@ Changes since v0.9.0-beta.1.
 
 ### The guided chain
 
+- **Fixed:** Name PRD member and judge repair/replacement causes before the next attempt, retaining the exact failing check and actor.
+- **Fixed:** Show Negative Nancy's effective 180-second generation deadline separately from its model-cooldown allowance.
+- **Fixed:** Name PRD and Negative Nancy cost-receipt waits with elapsed time and their 15-second lookup limit.
+- **Fixed:** Name earlier replies blocking PRD and Negative Nancy, preserve total wait age and show cancellation and details controls.
+
 - **Fixed:** Stop PRD finalization after two failed models and offer a free retry, an explicitly approved paid quote, or the saved partial without repeating completed stages.
 
-- **Fixed:** Keep a failed Negative Nancy revision and its reason visible in the main viewport when the retry timer restarts.
+- **Fixed:** Keep Negative Nancy critique reminders and revision failures visible with their reason, actor and durable attempt clock when progress updates restart.
 
 - **Fixed:** Preserve the rejecting PRD validation check in failed-attempt diagnostics, including exhausted repairs.
 - **Fixed:** Mark an unfinished PRD prominently and name the review, finalization or human-note work still missing.

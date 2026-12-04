@@ -435,6 +435,18 @@ pub(crate) fn try_next(
                 replacement.work_id.to_string()
             ],
         )?;
+        if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) && !quota {
+            super::bass_ackwards_prd::publish_retry_notice(
+                tx,
+                group,
+                id,
+                work,
+                &replacement,
+                failure,
+                false,
+                Some(&nick),
+            )?;
+        }
         super::contests::queued(tx, group, &replacement)?;
         let failed_nick: Option<String> = tx
             .query_row(

@@ -158,8 +158,17 @@ impl AttemptAccounting {
         self.record.outcome = outcome;
         self.record.ended_at = Some(ended_at);
     }
-    /// Unknown values remain unknown. Generation lookups merge into this call,
-    /// retaining the original local billing day and requested concrete identity.
+    /// Whether reconciliation will actually make a provider receipt request.
+    pub fn needs_reconciliation(&self) -> bool {
+        self.record.provider_request_id.is_some()
+            && !self
+                .record
+                .usage
+                .as_ref()
+                .is_some_and(|usage| usage.cost_usd.is_some())
+    }
+    /// Unknown values remain unknown. Lookups retain the original billing day
+    /// and requested concrete identity.
     pub async fn reconcile(
         &mut self,
         client: &OpenRouterClient,

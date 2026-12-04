@@ -95,6 +95,82 @@ pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
         attempt: grant.work.attempt,
     }
 }
+
+fn nancy_work(kind: &WorkKind) -> bool {
+    matches!(
+        kind,
+        WorkKind::NegativeNancyAttack | WorkKind::NegativeNancyRevision
+    )
+}
+
+fn effective_limits(kind: &WorkKind, class: DeadlineClass, reasoning: bool) -> String {
+    if nancy_work(kind) {
+        format!(
+            "{}\nModel cooldown can add up to {} s per attempt; generation remains capped at 180 s.",
+            DeadlineClass::DebateTurn.footer(reasoning),
+            constants::TOURNAMENT_WAIT_CREDIT_MS / 1000
+        )
+    } else {
+        class.footer(reasoning)
+    }
+}
+
+fn authorized_generation_deadline(
+    kind: &WorkKind,
+    saved: Option<DateTime>,
+    utc_now: DateTime,
+    now: tokio::time::Instant,
+) -> Option<tokio::time::Instant> {
+    let saved = saved.map(|deadline| {
+        now.checked_add((deadline - utc_now).to_std().unwrap_or_default())
+            .unwrap_or(now)
+    });
+    if nancy_work(kind) {
+        let cap = now + std::time::Duration::from_millis(constants::DEBATE_TURN_DEADLINE_MS);
+        Some(saved.map_or(cap, |deadline| deadline.min(cap)))
+    } else {
+        saved
+    }
+}
+/// Label only real receipt lookups, without changing accounting or cancellation.
+async fn reconcile_with_wait_notice(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    account: &mut AttemptAccounting,
+    client: &OpenRouterClient,
+    cancel: &CancellationToken,
+) {
+    let visible = account.needs_reconciliation()
+        && matches!(
+            grant.work.kind.new_mode_kind(),
+            Some(ContestKind::BassAckwardsPrd | ContestKind::NegativeNancy)
+        );
+    if visible {
+        let _ = provider_status(context, grant, false, format!(
+            "Waiting for cost receipt from {} (generation finished; lookup limit {} s). /stop cancels.",
+            grant.work.target, constants::RECONCILE_TIMEOUT_MS / 1000,
+        )).await;
+    }
+    tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
+    if visible && !cancel.is_cancelled() {
+        let detail = if account.needs_reconciliation() {
+            "charge remains unresolved and saved"
+        } else {
+            "charge recorded"
+        };
+        let _ = provider_status(
+            context,
+            grant,
+            false,
+            format!(
+                "Cost receipt lookup finished for {}: {detail}.",
+                grant.work.target
+            ),
+        )
+        .await;
+    }
+}
+
 /// One durable generation attempt; pre-generation 429s are paced by the transport.
 /// Reasoning never crosses the
 /// transport boundary. Structured judge output may disable provisional deltas.
@@ -212,7 +288,7 @@ pub async fn stream_attempt(
             context,
             grant,
             true,
-            class.footer(request.supports_reasoning),
+            effective_limits(&grant.work.kind, class, request.supports_reasoning),
         )
         .await?;
     }
@@ -265,16 +341,16 @@ pub async fn stream_attempt(
         account.attribution(grant, pass);
     }
     account.submit(context.submit.as_ref()).await?;
-    let authorized_deadline = grant.deadline.map(|deadline| {
-        let now = tokio::time::Instant::now();
-        // An unrepresentable saved deadline expires immediately, through the timeout path.
-        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
-            .unwrap_or(now)
-    });
+    let authorized_deadline = authorized_generation_deadline(
+        &grant.work.kind,
+        grant.deadline,
+        chrono::Utc::now(),
+        tokio::time::Instant::now(),
+    );
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
-    let limits_text = class.footer(request.supports_reasoning);
+    let limits_text = effective_limits(&grant.work.kind, class, request.supports_reasoning);
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
     let mut stream = client.stream_until(request, cancel.clone(), authorized_deadline);
     let mut last_activity = tokio::time::Instant::now();
@@ -436,7 +512,7 @@ pub async fn stream_attempt(
                 if !cancel.is_cancelled() {
                     // Failure to reconcile leaves a durable unknown-cost record.
                     let previous = account.record.clone();
-                    tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
+                    reconcile_with_wait_notice(context, grant, &mut account, client, &cancel).await;
                     if account.record != previous {
                         account.submit(context.submit.as_ref()).await?;
                     }
@@ -465,6 +541,18 @@ pub async fn stream_attempt(
                 });
             }
             StreamEvent::AttemptFailed { error: failure, .. } => {
+                let failure = if nancy_work(&grant.work.kind) {
+                    match failure {
+                        TransportError::FirstTokenTimeout { seconds } => {
+                            TransportError::FirstTokenTimeout {
+                                seconds: seconds.min(constants::DEBATE_TURN_DEADLINE_MS / 1000),
+                            }
+                        }
+                        other => other,
+                    }
+                } else {
+                    failure
+                };
                 if failure.provider_raw().is_some() || failure.http_status().is_some() {
                     account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
                         "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(), "kind": format!("{:?}",failure.failure_kind()), "recovery": format!("{:?}",failure.recovery_class()),
@@ -487,7 +575,7 @@ pub async fn stream_attempt(
     account.submit(context.submit.as_ref()).await?;
     if !cancel.is_cancelled() {
         let previous = account.record.clone();
-        tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
+        reconcile_with_wait_notice(context, grant, &mut account, client, &cancel).await;
         if account.record != previous {
             account.submit(context.submit.as_ref()).await?;
         }
@@ -848,6 +936,43 @@ mod property_tests {
             output.finish_reason = FinishReason::Length;
             prop_assert!(complete_json(&output).is_err());
             prop_assert!(complete_object(&output).is_err());
+        }
+    }
+}
+
+#[cfg(test)]
+mod nancy_deadline_tests {
+    use super::*;
+
+    #[test]
+    fn effective_nancy_limits_keep_member_cap_and_explicit_cooldown() {
+        for kind in [
+            WorkKind::NegativeNancyAttack,
+            WorkKind::NegativeNancyRevision,
+        ] {
+            let class = DeadlineClass::TournamentEntry {
+                visible_tokens: 8192,
+            };
+            let text = effective_limits(&kind, class, true);
+            assert!(text.starts_with("each model has up to 3 min\n"), "{text}");
+            assert!(text.contains("Model cooldown can add up to 180 s"));
+            assert!(text.contains("generation remains capped at 180 s"));
+            let now = tokio::time::Instant::now();
+            let utc = chrono::Utc::now();
+            let later = utc + chrono::Duration::seconds(600);
+            assert_eq!(
+                authorized_generation_deadline(&kind, Some(later), utc, now),
+                Some(now + std::time::Duration::from_secs(180))
+            );
+            assert_eq!(
+                authorized_generation_deadline(&kind, None, utc, now),
+                Some(now + std::time::Duration::from_secs(180))
+            );
+            let earlier = utc + chrono::Duration::seconds(60);
+            assert_eq!(
+                authorized_generation_deadline(&kind, Some(earlier), utc, now),
+                Some(now + std::time::Duration::from_secs(60))
+            );
         }
     }
 }

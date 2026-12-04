@@ -80,6 +80,8 @@ impl ExecutorSubmit for QualitySubmit {
                     &self.kind, &self.data, body,
                 );
                 if !findings.is_empty() {
+                    let detail = findings[0].split_whitespace().collect::<Vec<_>>().join(" ");
+                    let detail: String = detail.chars().take(240).collect();
                     let repaired = self
                         .work
                         .repair_for_attempt(work_id, attempt)
@@ -104,17 +106,33 @@ impl ExecutorSubmit for QualitySubmit {
                             })
                             .collect(),
                     });
-                    return self.inner.submit(ExecutorRequest::Failed {
-                        work_id, attempt, fence, epoch, repair,
-                        error: ErrorPayload {
-                            code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
-                            text: Text::new("PRD requirements or producer dependencies failed structure checks.").expect("constant error"),
-                            retryable: false, related_event_id: Some(self.trigger),
-                            work_id: Some(work_id), debate_id: None, case_id: self.case,
-                            earliest_cursor: None, retry_action: None, contest_id: self.contest,
-                            provider_status: None, recovery: None, provider_message: None,
-                        },
-                    }).await;
+                    return self
+                        .inner
+                        .submit(ExecutorRequest::Failed {
+                            work_id,
+                            attempt,
+                            fence,
+                            epoch,
+                            repair,
+                            error: ErrorPayload {
+                                code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
+                                text: Text::diagnostic(format!(
+                                    "PRD structure checks failed: {detail}"
+                                )),
+                                retryable: false,
+                                related_event_id: Some(self.trigger),
+                                work_id: Some(work_id),
+                                debate_id: None,
+                                case_id: self.case,
+                                earliest_cursor: None,
+                                retry_action: None,
+                                contest_id: self.contest,
+                                provider_status: None,
+                                recovery: None,
+                                provider_message: None,
+                            },
+                        })
+                        .await;
                 }
             }
             self.inner.submit(request).await
@@ -332,6 +350,14 @@ mod quality_submit_tests {
                 (work_id, attempt, 7, 9)
             );
             assert_eq!(error.code, ErrorCode::JUDGE_INVALID_MODE_OUTPUT);
+            assert!(
+                error
+                    .text
+                    .as_str()
+                    .contains("Original request terms missing"),
+                "the current quality check remains visible even after all transport attempts: {}",
+                error.text
+            );
             if attempt == limit {
                 assert!(
                     repair.is_none(),

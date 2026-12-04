@@ -8,6 +8,7 @@ pub mod debate;
 pub mod debug;
 pub mod grill;
 pub mod input;
+pub mod owned_waits;
 pub mod participants;
 pub mod pick;
 pub mod preflight;

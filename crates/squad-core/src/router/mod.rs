@@ -19,6 +19,7 @@ mod free_quota;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod guided_chain;
+mod owned_waits;
 pub mod picks;
 mod prd_recovery;
 pub mod preflight;
@@ -1011,11 +1012,39 @@ impl Router {
                                 Actor::System,
                                 vec![Recipient::Me],
                                 EnvelopePayload::SystemNotice(SystemNotice {
-                                    code: Text::new(if limits {
-                                        "PROVIDER_LIMITS"
-                                    } else {
-                                        "PROVIDER_RETRY"
-                                    })
+                                    code: Text::new(
+                                        if !limits
+                                            && matches!(
+                                                work.kind.new_mode_kind(),
+                                                Some(
+                                                    ContestKind::BassAckwardsPrd
+                                                        | ContestKind::NegativeNancy
+                                                )
+                                            )
+                                            && text
+                                                .as_str()
+                                                .starts_with("Waiting for cost receipt from ")
+                                        {
+                                            "COST_RECEIPT_WAIT"
+                                        } else if !limits
+                                            && matches!(
+                                                work.kind.new_mode_kind(),
+                                                Some(
+                                                    ContestKind::BassAckwardsPrd
+                                                        | ContestKind::NegativeNancy
+                                                )
+                                            )
+                                            && text
+                                                .as_str()
+                                                .starts_with("Cost receipt lookup finished for ")
+                                        {
+                                            "COST_RECEIPT_DONE"
+                                        } else if limits {
+                                            "PROVIDER_LIMITS"
+                                        } else {
+                                            "PROVIDER_RETRY"
+                                        },
+                                    )
                                     .expect("notice code"),
                                     text,
                                     work_id: Some(work_id),

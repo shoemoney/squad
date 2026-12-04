@@ -1228,6 +1228,91 @@ fn allocate(
     next.state_version = next.state_version.saturating_add(1);
     save(tx, g, id, &next, Some(s.state_version))
 }
+/// Announce authorized repair/replacement before a new provider timer starts.
+/// The notice belongs to the active work so clients can compose its own clock.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn publish_retry_notice(
+    db: &Transaction<'_>,
+    group: &mut CommitGroup,
+    event: EventId,
+    failed: &Work,
+    active: &Work,
+    failure: &ErrorPayload,
+    repairing: bool,
+    replacement_actor: Option<&str>,
+) -> Result<()> {
+    let purpose = match failed.kind {
+        WorkKind::BassAckwardsPrdDone => "PRD done criteria",
+        WorkKind::BassAckwardsPrdFreeze => "PRD acceptance criteria",
+        WorkKind::BassAckwardsPrdTree => "PRD backward plan",
+        WorkKind::BassAckwardsPrdMerge => "PRD merge",
+        WorkKind::BassAckwardsPrdReview => "PRD review",
+        WorkKind::BassAckwardsPrdRevise => "PRD revision",
+        WorkKind::BassAckwardsPrdMustHave => "PRD must-have check",
+        WorkKind::BassAckwardsPrdFinalize => "PRD finalization",
+        WorkKind::BassAckwardsPrdApply => "PRD human-note application",
+        _ => return Err(invalid()),
+    };
+    let repair = if repairing {
+        squad_store::judge_repairs::get_mode(db, failed.work_id, failed.attempt + 1)?
+    } else {
+        None
+    };
+    let cause = if failure.text.as_str().contains("answer was cut off") {
+        failure.text.as_str()
+    } else {
+        repair
+            .as_ref()
+            .and_then(|repair| repair.validation_errors.first())
+            .map(String::as_str)
+            .unwrap_or(failure.text.as_str())
+    };
+    let cause = cause
+        .strip_prefix("The build specification failed validation: ")
+        .or_else(|| cause.strip_prefix("PRD structure checks failed: "))
+        .unwrap_or(cause)
+        .split(". Review the saved work")
+        .next()
+        .unwrap_or(cause);
+    let cause = cause.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cause: String = cause.chars().take(120).collect();
+    let actor = db.query_row(
+        "SELECT models.nick FROM models JOIN work ON models.resolved_slug=json_extract(work.scheduling_meta,'$.binding.model') WHERE work.work_id=? ORDER BY CASE WHEN models.role='member' THEN 0 ELSE 1 END LIMIT 1",
+        [failed.work_id.to_string()],
+        |row| row.get::<_, String>(0),
+    ).unwrap_or_else(|_| failed.target.to_string());
+    let text = if let Some(next_actor) = replacement_actor {
+        format!(
+            "{next_actor} {purpose}: replacing {actor} after attempt {} failed: {cause}. Replacement attempt 1 uses saved input; /stop cancels.",
+            failed.attempt
+        )
+    } else {
+        format!(
+            "{actor} {purpose}: attempt {} failed: {cause}. {} attempt {} uses saved input; /stop cancels.",
+            failed.attempt,
+            if repairing { "Repair" } else { "Retry" },
+            failed.attempt + 1
+        )
+    };
+    group.push(
+        db,
+        super::envelope(
+            event,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("PRD_STEP_RETRY").expect("notice code"),
+                text: Text::diagnostic(text),
+                work_id: Some(active.work_id),
+                debate_id: active.debate_id,
+                case_id: active.case_id,
+                contest_id: active.contest_id,
+            }),
+        ),
+    )?;
+    Ok(())
+}
+
 fn binding_context(db: &Connection, model: &Text) -> Result<u32> {
     Ok(db.query_row(
         "SELECT context_length FROM catalog WHERE slug=?",
@@ -1288,13 +1373,18 @@ pub fn drive_move(
             store::optional::<bool>(tx, s.contest_id, "resume_merge")?.unwrap_or(false);
         let resuming_finalization =
             store::optional::<bool>(tx, s.contest_id, "resume_finalization")?.unwrap_or(false);
-        if !resuming_merge && !resuming_finalization {
-            for n in &setup.participants {
-                let busy:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;
-                if busy {
-                    return Ok(g.accepted(id));
-                }
-            }
+        if !resuming_merge
+            && !resuming_finalization
+            && super::owned_waits::participants(
+                tx,
+                g,
+                id,
+                s.contest_id,
+                &setup.participants,
+                false,
+            )?
+        {
+            return Ok(g.accepted(id));
         }
         let next = if resuming_finalization {
             Finalizing

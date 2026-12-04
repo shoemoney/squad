@@ -340,21 +340,27 @@ pub fn failed(
         }
         if work.kind.new_mode_kind().is_some()
             && let crate::orchestrator::types::AttemptDecision::Retry {repair: needs_repair,..}=decision {
+                let nancy_check = repair.as_ref().and_then(|repair| repair.validation_errors.first()).cloned();
                 if needs_repair {
                     let repair=repair.ok_or(StoreError::Domain(ErrorCode::INVALID_STATE_TRANSITION,"Invalid mode output requires repair diagnostics"))?;
                     let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=?)",params![work_id.to_string(),attempt,epoch as i64],|r|r.get(0))?;
                     if !started || repair_used || repair.attempt!=attempt+1 {return Err(super::authorization::forbidden());}
                     squad_store::judge_repairs::save_mode(tx,&work,&repair)?;
                 } else if repair.is_some() {return Err(super::authorization::forbidden());}
-                if work.kind == WorkKind::NegativeNancyRevision {
+                if matches!(work.kind, WorkKind::NegativeNancyAttack | WorkKind::NegativeNancyRevision) {
                     // A retry does not publish a terminal work event. Preserve
-                    // its cause explicitly before the provider timer restarts.
-                    let cause = if failure.code == ErrorCode::PROVIDER_TIMEOUT { "timed out".to_owned() } else { crate::contest_failure::reason(&failure) };
+                    // its rejecting check before the provider timer restarts.
+                    let revision = work.kind == WorkKind::NegativeNancyRevision;
+                    let cause = if failure.code == ErrorCode::PROVIDER_TIMEOUT { "timed out".to_owned() } else { nancy_check.unwrap_or_else(|| crate::contest_failure::reason(&failure)) };
+                    let cause: String = cause.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(160).collect();
                     group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
-                        code: Text::new("NANCY_REVISION_RETRY").expect("notice code"),
-                        text: Text::diagnostic(format!("{} revision attempt {attempt} failed: {cause}; retrying attempt {}. /stop cancels.", work.target, attempt + 1)),
+                        code: Text::new(if revision { "NANCY_REVISION_RETRY" } else { "NANCY_ATTACK_RETRY" }).expect("notice code"),
+                        text: Text::diagnostic(format!("{} {} attempt {attempt} failed: {cause}; retrying attempt {}. /stop cancels.", work.target, if revision { "revision" } else { "critique" }, attempt + 1)),
                         work_id: Some(work_id), debate_id: work.debate_id, case_id: work.case_id, contest_id: work.contest_id,
                     })))?;
+                }
+                if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
+                    super::bass_ackwards_prd::publish_retry_notice(tx, group, id, &work, &work, &failure, needs_repair, None)?;
                 }
                 tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
                 return Ok(group.accepted(id));
@@ -468,7 +474,7 @@ pub(crate) fn start_with_budget(
             && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND ((w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL) OR (w.kind='reply' AND w.context_id LIKE 'followup:%')) AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
         if reminder {
             let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
-            let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
+            let ms = if work.kind == WorkKind::NegativeNancyAttack { constants::DEBATE_TURN_DEADLINE_MS } else { squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) };
             record.deadline = Some(group.accepted_at + chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
         }
@@ -484,9 +490,11 @@ pub(crate) fn start_with_budget(
             work.attempt = attempt;
         }
         if matches!(work.kind,WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
-            let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
-            let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
-            tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
+            let nancy = matches!(work.kind, WorkKind::NegativeNancyAttack | WorkKind::NegativeNancyRevision);
+            let ms=if nancy {constants::DEBATE_TURN_DEADLINE_MS} else if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
+            let limit=group.accepted_at+chrono::Duration::milliseconds(ms as i64);
+            let deadline=record.deadline.unwrap_or(limit);
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };

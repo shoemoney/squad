@@ -166,14 +166,23 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     let active_replacement = app.session.active_replacement_notice();
     let replacing = active_replacement.is_some();
-    let primary = crate::widgets::negative_nancy::revision_retry_notice(&app.session)
+    let wait_now = squad_protocol::DateTime::from(std::time::SystemTime::now());
+    let owned_retry = crate::widgets::negative_nancy::retry_notice(&app.session)
+        .or_else(|| crate::widgets::bass_ackwards_prd::retry_notice(&app.session));
+    let owned_primary = crate::widgets::owned_waits::receipt_notice(&app.session, wait_now)
+        .or_else(|| crate::widgets::owned_waits::participant_notice(&app.session, wait_now))
         .or_else(|| {
-            active_replacement.as_ref().and_then(|_| {
-                app.session
-                    .provider_wait_hint(
-                        squad_protocol::DateTime::from(std::time::SystemTime::now()),
-                    )
+            owned_retry.map(|(work, text)| {
+                crate::widgets::owned_waits::timed_work_notice(&app.session, work, text, wait_now)
             })
+        })
+        .or_else(|| crate::widgets::owned_waits::generation_notice(&app.session, wait_now));
+    let owned_wait = owned_primary.is_some();
+    let primary = owned_primary
+        .or_else(|| {
+            active_replacement
+                .as_ref()
+                .and_then(|_| app.session.provider_wait_hint(wait_now))
         })
         .or_else(|| {
             app.session
@@ -181,10 +190,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .as_ref()
                 .map(|(_, text)| text.clone())
         })
-        .or_else(|| {
-            app.session
-                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
-        })
+        .or_else(|| app.session.provider_wait_hint(wait_now))
         .or_else(|| {
             app.awaiting_ack.then(|| {
                 app.working
@@ -298,6 +304,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.status_notices.push(primary);
         }
         notice.truncate(usize::from(available));
+        if owned_wait && let Some(last) = notice.last_mut() {
+            *last = compact_notice(last, area.width, " · F7 details · /stop cancels");
+        }
     }
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);

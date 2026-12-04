@@ -746,8 +746,7 @@ pub fn advance(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, c: Contes
     tx.execute("UPDATE work SET held_by_contest_id=?,runnable=0 WHERE kind='reply' AND step_id IS NULL AND status='queued' AND held_by_contest_id IS NULL AND trigger_event_seq>(SELECT MIN(e.seq) FROM events e JOIN contest_events ce ON ce.event_seq=e.seq WHERE ce.contest_id=? AND e.kind='user.message') AND target IN (SELECT value FROM json_each(?))",params![c.to_string(),c.to_string(),serde_json::to_string(&setup.participants)?])?;
     if s.state == NegativeNancyStatus::WaitingForParticipants {
         let setup = squad_store::negative_nancy::setup(tx, c)?;
-        let waiting:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND step_id IS NULL AND held_by_contest_id IS NULL AND status IN ('queued','running') AND json_type(scheduling_meta,'$.openModeDormant') IS NULL AND target IN (SELECT value FROM json_each(?)))",[serde_json::to_string(&setup.participants)?],|r|r.get(0))?;
-        if waiting {
+        if super::owned_waits::participants(tx, g, id, c, &setup.participants, true)? {
             return Ok(());
         }
         s.state = NegativeNancyStatus::Attacking;
@@ -915,8 +914,7 @@ pub fn needs_advance(db: &Connection, c: ContestId) -> Result<bool> {
         return Ok(true);
     }
     if s.state == NegativeNancyStatus::WaitingForParticipants {
-        let waiting:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE kind='reply' AND step_id IS NULL AND held_by_contest_id IS NULL AND status IN ('queued','running') AND json_type(scheduling_meta,'$.openModeDormant') IS NULL AND target IN (SELECT value FROM json_each(?)))",[serde_json::to_string(&setup.participants)?],|r|r.get(0))?;
-        return Ok(!waiting);
+        return super::owned_waits::needs_advance(db, c, &setup.participants, true);
     }
     let Some(step) = s.step_id else {
         return Ok(true);

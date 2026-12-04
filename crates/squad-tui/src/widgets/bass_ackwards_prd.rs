@@ -6,6 +6,24 @@ pub fn lines(state: &BassAckwardsPrdState) -> Vec<String> {
         squad_protocol::human::label(&state.state),
     ]
 }
+
+/// Keep the rejecting check and next purpose while this exact PRD work runs.
+/// A caller can attach its own elapsed/limit display using the returned work ID.
+pub fn retry_notice(session: &crate::session::Session) -> Option<(WorkId, String)> {
+    session.snapshot.events.iter().rev().find_map(|event| {
+        let EnvelopePayload::SystemNotice(notice) = &event.content else {
+            return None;
+        };
+        let work = notice.work_id?;
+        if notice.code.as_str() != "PRD_STEP_RETRY" || !session.work_in_flight(work) {
+            return None;
+        }
+        let view = session.contests.get(&notice.contest_id?)?;
+        matches!(&view.state, Some(ContestState::BassAckwardsPrd(state)) if !state.state.is_terminal())
+            .then(|| (work, crate::markdown::sanitize(notice.text.as_str())))
+    })
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct View {
     pub state: Option<BassAckwardsPrdState>,
