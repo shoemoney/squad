@@ -101,6 +101,17 @@ async fn native_sender_and_member_executor_keep_unknown_generation_to_one_post()
 }
 
 #[tokio::test]
+async fn idless_sse_stop_with_no_answer_cannot_authorize_another_generation() {
+    let failure = fake_openrouter::raw_sse(format!(
+        "{}data: [DONE]\n\n",
+        fake_openrouter::event(serde_json::json!({
+            "choices": [{"delta": {}, "finish_reason": "stop"}]
+        }))
+    ));
+    check_native_member_failure(failure, false, false, Some(1_000_000)).await;
+}
+
+#[tokio::test]
 async fn complete_503_permits_next_logical_attempt_while_holding_possible_cost() {
     check_native_member_failure(
         wiremock::ResponseTemplate::new(503),
@@ -336,6 +347,22 @@ async fn check_native_member_failure(
             .unwrap();
         assert_eq!(second.0, "settled");
         assert!(second.1.is_some());
+    }
+    if !can_retry {
+        let logical = db
+            .query_row(
+                "SELECT unresolved,reported_cost_micros FROM attempts WHERE attempt=1",
+                [],
+                |row| Ok((row.get::<_, bool>(0)?, row.get::<_, Option<i64>>(1)?)),
+            )
+            .unwrap();
+        assert_eq!(logical, (true, None));
+        let physical = db.query_row(
+            "SELECT attempt_no,generation_no_charge FROM admission_starts WHERE generation_attempt=1",
+            [],
+            |row| Ok((row.get::<_, u32>(0)?, row.get::<_, bool>(1)?)),
+        ).unwrap();
+        assert_eq!(physical, (1, false));
     }
     let (reserved, accounted, unknown, unresolved): (i64,i64,i64,i64) = db.query_row(
         "SELECT COALESCE(SUM(reserved_micros),0),
