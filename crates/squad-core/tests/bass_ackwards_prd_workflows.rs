@@ -2827,7 +2827,7 @@ async fn every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_kee
         if failed_kind == WorkKind::BassAckwardsPrdApply {
             h.send("/set PRD_HUMAN_REVIEW 0");
         }
-        let source = SavedFollowup {
+        let mut source = SavedFollowup {
             mode: FollowupMode::Prd,
             question,
             plan: None,
@@ -2839,6 +2839,9 @@ async fn every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_kee
             prd_staged: false,
             prd_free_roster: true,
         };
+        if failed_kind == WorkKind::BassAckwardsPrdDone {
+            source.participants.truncate(3);
+        }
         drop(h);
         let original_judge = f.config.judge.model.clone();
         f.config.judge.model = "fixture/member3".into();
