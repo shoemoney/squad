@@ -434,7 +434,6 @@ pub(crate) fn try_next(
                 replacement_meta["failedModels"] = failed.clone();
             } else if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
                 replacement_meta["failedModels"] = serde_json::json!([]);
-
             }
         }
         replacement_meta["fallbackBudgetMicros"] = serde_json::json!(fallback_budget);

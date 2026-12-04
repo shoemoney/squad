@@ -2414,7 +2414,6 @@ pub fn retained_merge_failed_models(
         }
     }
     if let Some(prior) = store::optional::<std::collections::BTreeSet<String>>(db, contest, key)? {
-
         failed.extend(prior);
     }
     Ok(failed)
