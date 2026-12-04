@@ -1,0 +1,23 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.60s
+     Running tests/session_lifecycle.rs (/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/session_lifecycle-4f063a43836d6011)
+
+running 4 tests
+test busy_session_index_does_not_claim_the_session_list_is_empty ... ok
+test enter_retries_unavailable_session_list_without_starting_work ... ok
+test long_selected_name_and_metadata_fit_at_both_sizes ... ok
+test unicode_rename_help_cancel_safe_delete_and_empty_state ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-tui)
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.80s
+     Running tests/pty.rs (/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/pty-bf18acdd8ce7743b)
+
+running 2 tests
+test session_switch_index_wait_ctrl_c_withdraws_request ... ok
+test session_switch_index_wait_escape_withdraws_request ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 2.05s
+

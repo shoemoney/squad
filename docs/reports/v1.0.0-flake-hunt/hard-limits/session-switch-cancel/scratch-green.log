@@ -1,0 +1,8 @@
+Proved scratch dead: no live cwd/root/open-file/job-marker owners: /tmp/tmp.BqZA0s6g6D/empty/squad-nextest-tmpfs.empty
+Proved scratch dead: no live cwd/root/open-file/job-marker owners: /tmp/tmp.BqZA0s6g6D/proc-proof/scratch
+Proved scratch dead: no live cwd/root/open-file/job-marker owners: /tmp/tmp.BqZA0s6g6D/proc-proof/scratch
+cancel-int: descendants reaped and scratch removed in 0.212s
+cancel-term: descendants reaped and scratch removed in 0.542s
+workflow-cancel-term: descendants reaped and scratch removed in 0.578s
+Scratch runtime passed: normal statuses, INT/TERM, detached descendants, reap-before-unmount, and supervisor failure.
+Scratch cleanup passed: empty directories, failure propagation and symlink isolation.

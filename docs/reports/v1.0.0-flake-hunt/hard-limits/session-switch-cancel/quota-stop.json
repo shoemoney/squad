@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-04T16:44:47.519453+00:00",
+  "source": "6dd43534a000692903c1b341dbb9f20c4d5c8e15",
+  "reason": "Coordinator quota-triage stop: stop own builds/tests and delete own target now. Incomplete gate excluded from qualification.",
+  "complete_suite": false,
+  "qualifies": false,
+  "completed_target_passes": 598,
+  "completed_target_failures": 0,
+  "current_target": "Running tests/offline_fixture.rs (/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/deps/offline_fixture-81a792ae4691e4c1)",
+  "loaded_confirmations_started": 0,
+  "owned_services_stopped": [
+    "squad-flakes-switch-qualify-receipt.service",
+    "squad-flakes-switch-finalize-receipt.service"
+  ],
+  "other_workers_or_application_services_stopped": false
+}

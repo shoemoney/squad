@@ -1,0 +1,15 @@
+{
+  "updated_at": "2026-12-04T15:36:03.172100+00:00",
+  "source": "6dd43534a000692903c1b341dbb9f20c4d5c8e15",
+  "branch": "test/v1.0.0-flake-hunt",
+  "service": "squad-flakes-switch-qualify-receipt.service",
+  "invocation": "eb9b8d5b942842c287183589dae94ddc",
+  "stage": "standard gate on corrected list-state test; then three loaded suites",
+  "results": "docs/reports/v1.0.0-flake-hunt/hard-limits/session-switch-cancel",
+  "private_target": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+  "cleanup_pending": true,
+  "push_policy": "Coordinator will fetch over SSH and push workflows from dev1. No credential request or authentication workaround.",
+  "finalizer_service": "squad-flakes-switch-finalize-receipt.service",
+  "finalizer_log": "/var/tmp/squad-flake-switch-finalizer-63866e6baba8dcdc.log",
+  "finalizer_behavior": "After complete green source-pinned gate and three loaded runs, verifies receipts, cleans only owned roots, commits report-only changes and prints exact SSH handoff. Does not push."
+}

@@ -1,0 +1,18 @@
+{
+  "current_task_menu_diff": "empty",
+  "references": {
+    "HEAD": {
+      "head": "41ae1c56e54b5515a5d522498c34f5324ede525e",
+      "expression": [
+        "crate::markdown::wrap_chrome_lines(&ratatui::text::Text::from(text).lines, usize::from(width))"
+      ]
+    },
+    "origin/fix/v1.0.0-tui-never-guess": {
+      "head": "0a38806aa8dba4248f79bd20c4307e70828d1e17",
+      "expression": [
+        "crate::markdown::wrap_chrome_lines(&ratatui::text::Text::from(text).lines, usize::from(width))"
+      ]
+    }
+  },
+  "policy": "Keep recommendation fields/labels/tests from the widget owner; current switch renderer is separate from widgets/menu.rs. Regenerate source inventory after integration."
+}

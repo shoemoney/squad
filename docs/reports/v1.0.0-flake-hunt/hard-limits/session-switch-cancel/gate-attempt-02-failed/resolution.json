@@ -1,0 +1,9 @@
+{
+  "source": "a3d7adb5afe4f51204814ec338e1c09f87d10622",
+  "passed": 4808,
+  "failed": 1,
+  "ignored": 17,
+  "failure": "squad-tui::dead_end$session_picker_empty_and_listing_failure_keep_a_way_back",
+  "cause": "This test opens the picker with no navigation backend, which is an unavailable list. It still required No saved sessions, contrary to the new accurate error state.",
+  "fix": "Exercise both actual-empty and unavailable states, keep Esc/q/Ctrl+C labels, assert empty-state Start work only for actual-empty, require Enter retries and no empty claim for unavailable, exercise both Esc and q closing."
+}

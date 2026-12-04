@@ -1,0 +1,28 @@
+{
+  "source": "a3d7adb5afe4f51204814ec338e1c09f87d10622",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "exit_code": 101,
+  "duration_s": 2707.6132085323334,
+  "artifact": {
+    "path": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc/debug/squad",
+    "version": "squad 0.9.0-beta.1 (commit a3d7adb5afe4f51204814ec338e1c09f87d10622; built 2026-12-04T15:43:32Z; target x86_64-unknown-linux-gnu)",
+    "sha256": "53f504d26b66e74e08dcc6082a00f4b005c6feeb28e97dea1d3feb134517411f"
+  },
+  "artifact_identity_valid": true,
+  "shared_build_lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "cargo_target_dir": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+  "finished_at": "2026-12-04T16:28:31.114251+00:00"
+}

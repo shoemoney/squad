@@ -1,0 +1,7 @@
+{
+  "source": "f20d1e37c8a641706880ab017849be93503236af",
+  "at": "2026-12-04T15:40:51.121529+00:00",
+  "reason": "Own transient gate job interrupted to correct a related list-error empty-state message introduced into the immediate-busy navigation path. Partial run is not a receipt; no failed test caused this interruption.",
+  "qualifies": false,
+  "application_services_or_other_workers_stopped": false
+}

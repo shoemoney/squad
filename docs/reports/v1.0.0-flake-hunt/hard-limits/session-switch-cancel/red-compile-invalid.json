@@ -1,0 +1,19 @@
+{
+  "head": "9595446453c9f5d0ec8642432bd869fedb32f69b",
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "squad-cli",
+    "--test",
+    "pty",
+    "session_switch_index_wait_",
+    "--",
+    "--test-threads=1"
+  ],
+  "exit_code": 101,
+  "duration_s": 36.95687389373779,
+  "finished_at": "2026-12-04T15:15:18.735576+00:00",
+  "provider_calls": "loopback fixtures only",
+  "target": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc"
+}

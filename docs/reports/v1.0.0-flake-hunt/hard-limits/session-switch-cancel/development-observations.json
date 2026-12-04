@@ -1,0 +1,13 @@
+{
+  "host_process_churn": {
+    "observed": "Scratch ownership proof failed: Process births prevented a complete ownership inspection",
+    "result": "Safe refusal; self-test assertions were not isolated from unrelated host forks",
+    "fix": "Self-test private PID/proc namespace; production census remains unchanged"
+  },
+  "busy_list_intermediate": {
+    "test": "unicode_rename_help_cancel_safe_delete_and_empty_state",
+    "observed": "A successful deletion also carries a notice, so inferring list failure from any notice hid the legitimate empty state.",
+    "fix": "Explicit list_unavailable state; existing assertion kept, all four lifecycle cases pass."
+  },
+  "qualified_source": "a3d7adb5afe4f51204814ec338e1c09f87d10622"
+}

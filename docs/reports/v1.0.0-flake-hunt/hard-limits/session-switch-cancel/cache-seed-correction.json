@@ -1,0 +1,7 @@
+{
+  "at": "2026-12-04T15:16:21.544753+00:00",
+  "reason": "Seed included stale workspace fingerprints/libraries. Compilation caught absent branch-only realtime_fixture_root before tests. All workspace fingerprints, build scripts and libraries purged only from the owned target; third-party cache retained.",
+  "removed_owned_artifacts": 3268,
+  "tests_executed": false,
+  "shared_cache_modified": false
+}

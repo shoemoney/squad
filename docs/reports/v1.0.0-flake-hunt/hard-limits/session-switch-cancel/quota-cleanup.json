@@ -1,0 +1,13 @@
+{
+  "source": "6dd43534a000692903c1b341dbb9f20c4d5c8e15",
+  "at": "2026-12-04T16:44:49.103355+00:00",
+  "owned_paths_removed": {
+    "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc": true,
+    "/home/shoemoney/squad-targets/flakes-tools": true,
+    "/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/target": true,
+    "/dev/shm/squad-flakes-matrix": true,
+    "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc": true
+  },
+  "shared_target_preserved": "/home/shoemoney/squad-targets/flakes",
+  "shared_build_lock_preserved": true
+}
