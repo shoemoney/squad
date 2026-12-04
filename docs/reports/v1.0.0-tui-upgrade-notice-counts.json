@@ -1,0 +1,1786 @@
+{
+  "totals": {
+    "cli": [
+      755,
+      30,
+      1
+    ],
+    "tui": [
+      1383,
+      1,
+      13
+    ]
+  },
+  "targets": [
+    [
+      "Running unittests src/lib.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/f3b89d23c2c34d61/out/squad_cli-f3b89d23c2c34d61)",
+      [
+        152,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running unittests src/main.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/49bde3b020c6dfa3/out/squad-49bde3b020c6dfa3)",
+      [
+        9,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/accessibility_scripting.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/3f3ad4c5c4c878a4/out/accessibility_scripting-3f3ad4c5c4c878a4)",
+      [
+        60,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/admission_recovery.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/a1c13277b3f8110d/out/admission_recovery-a1c13277b3f8110d)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/alias_cache_offline.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/a1b59a95e60b6926/out/alias_cache_offline-a1b59a95e60b6926)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/attack_chain.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/1fe8d42724e59b36/out/attack_chain-1fe8d42724e59b36)",
+      [
+        24,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/catalog.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/59c69cedb4470c45/out/catalog-59c69cedb4470c45)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/cli_errors.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/6fd3d416bc040a2b/out/cli_errors-6fd3d416bc040a2b)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/cli_surface.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/e2370bea63aeaa03/out/cli_surface-e2370bea63aeaa03)",
+      [
+        6,
+        2,
+        0
+      ]
+    ],
+    [
+      "Running tests/commands.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/03c1c2f3ffe9f32e/out/commands-03c1c2f3ffe9f32e)",
+      [
+        22,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/configuration.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/6c4a5617caaf3408/out/configuration-6c4a5617caaf3408)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/doctor.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/7065bc022ad74097/out/doctor-7065bc022ad74097)",
+      [
+        14,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/e2e_inventory.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/bd7d542f7f12a515/out/e2e_inventory-bd7d542f7f12a515)",
+      [
+        1,
+        2,
+        0
+      ]
+    ],
+    [
+      "Running tests/e2e_mcp_data_inventory.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/c82f693a8add718a/out/e2e_mcp_data_inventory-c82f693a8add718a)",
+      [
+        1,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/export.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/862554803205a247/out/export-862554803205a247)",
+      [
+        9,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/foundations_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/efd618cadff9acee/out/foundations_audit-efd618cadff9acee)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/free_judge.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/db898b1a274e144f/out/free_judge-db898b1a274e144f)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/lifecycle.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/9df3a17c258c2c91/out/lifecycle-9df3a17c258c2c91)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m3_diagnostics_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/beaf1f374d7b5b14/out/m3_diagnostics_audit-beaf1f374d7b5b14)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m3_output_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/a23f817ca92ad7b7/out/m3_output_audit-a23f817ca92ad7b7)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_credential_safety.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/2d70194285e6c186/out/m6_credential_safety-2d70194285e6c186)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_observability.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/d6285dadc16e9a7b/out/m6_observability-d6285dadc16e9a7b)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_output_safety.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/8dcc190491f7adee/out/m6_output_safety-8dcc190491f7adee)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_performance.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/48bf32ae8d0c01ca/out/m6_performance-48bf32ae8d0c01ca)",
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    [
+      "Running tests/m6_setup.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/8300a636d1d64066/out/m6_setup-8300a636d1d64066)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/mcp.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/d522b29e7c33a3cd/out/mcp-d522b29e7c33a3cd)",
+      [
+        37,
+        5,
+        0
+      ]
+    ],
+    [
+      "Running tests/mcp_shutdown.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/c260551f20673d94/out/mcp_shutdown-c260551f20673d94)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/models.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/85d392fcfb234efa/out/models-85d392fcfb234efa)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/offline_fixture.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/b5ada20cac238ab3/out/offline_fixture-b5ada20cac238ab3)",
+      [
+        68,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/offline_launcher.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/d998f4f8d8beb055/out/offline_launcher-d998f4f8d8beb055)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/onboarding.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/a1ff7938d588c1d5/out/onboarding-a1ff7938d588c1d5)",
+      [
+        11,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/onramp.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/51c773286b44efd7/out/onramp-51c773286b44efd7)",
+      [
+        54,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/output.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/32bf91f4a6a20b34/out/output-32bf91f4a6a20b34)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/property_arguments.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/adb57babb9bb69e7/out/property_arguments-adb57babb9bb69e7)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/pty.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0e805cc8a38acc93/out/pty-0e805cc8a38acc93)",
+      [
+        77,
+        5,
+        0
+      ]
+    ],
+    [
+      "Running tests/real_room.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/322eead3a0568452/out/real_room-322eead3a0568452)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/release.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/0a759db68c9a8224/out/release-0a759db68c9a8224)",
+      [
+        20,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/save_artifacts.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/081b78d9cb940722/out/save_artifacts-081b78d9cb940722)",
+      [
+        26,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/send_commands.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/2690b0e76dc68558/out/send_commands-2690b0e76dc68558)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/send_no_wait.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/a6616f634ecc4505/out/send_no_wait-a6616f634ecc4505)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/session_lifecycle.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/fbd350ff661b1043/out/session_lifecycle-fbd350ff661b1043)",
+      [
+        24,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/sessions.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/e030d887c6936ead/out/sessions-e030d887c6936ead)",
+      [
+        18,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/stage_admission.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/c16b630e6fab7c1b/out/stage_admission-c16b630e6fab7c1b)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/streaming_memory_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/cd2cef1a8743f248/out/streaming_memory_audit-cd2cef1a8743f248)",
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/themes.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/aaedef4ef461ed5f/out/themes-aaedef4ef461ed5f)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_cli.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/98287483879bc305/out/ux_r4_cli-98287483879bc305)",
+      [
+        28,
+        2,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_recovery.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/710626d399ed7e24/out/ux_r4_recovery-710626d399ed7e24)",
+      [
+        8,
+        4,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_setup.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/6fe2666c6a30ca26/out/ux_r4_setup-6fe2666c6a30ca26)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r5_install.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-cli/c794b194bb9699d4/out/ux_r5_install-c794b194bb9699d4)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running unittests src/lib.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/a178b165cedea9ae/out/squad_tui-a178b165cedea9ae)",
+      [
+        76,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/accessibility.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e04d8c010d0cc56b/out/accessibility-e04d8c010d0cc56b)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/actions_retry_stop.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/138a7b550fdb1529/out/actions_retry_stop-138a7b550fdb1529)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/actions_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/73fb830ed0767408/out/actions_shell-73fb830ed0767408)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/app_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/004ca2c012ee6e77/out/app_shell-004ca2c012ee6e77)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/banners.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/eb53fd9924f707df/out/banners-eb53fd9924f707df)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/bass_ackwards_prd_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/0111e1ebf9ade1a6/out/bass_ackwards_prd_view-0111e1ebf9ade1a6)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/blind_c.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6f1a59c5fada11c0/out/blind_c-6f1a59c5fada11c0)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/blow_it_up_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/3e2cf8488589b291/out/blow_it_up_view-3e2cf8488589b291)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/budget.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/578b4030b979a7ba/out/budget-578b4030b979a7ba)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/census.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/8dae0a135aa5f606/out/census-8dae0a135aa5f606)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/chain_b.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/644d4c031d7e4987/out/chain_b-644d4c031d7e4987)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/chain_d.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c1f85ed725b5dcd3/out/chain_d-c1f85ed725b5dcd3)",
+      [
+        9,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/clipboard.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b4aba00b56931205/out/clipboard-b4aba00b56931205)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/composer_editor.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/1308d134c4561d93/out/composer_editor-1308d134c4561d93)",
+      [
+        19,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/composer_grow.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/31b0ee0e8b169bf3/out/composer_grow-31b0ee0e8b169bf3)",
+      [
+        11,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/contest_actions.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/95aa2e9b7199abb5/out/contest_actions-95aa2e9b7199abb5)",
+      [
+        14,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/contest_completion_runtime.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/309dbaba4d392ef2/out/contest_completion_runtime-309dbaba4d392ef2)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/context_recovery.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/a672ce61dd8ed380/out/context_recovery-a672ce61dd8ed380)",
+      [
+        26,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/crosscheck.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/18a23287625d05fd/out/crosscheck-18a23287625d05fd)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/dead_end.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e278bb38427cd94f/out/dead_end-e278bb38427cd94f)",
+      [
+        28,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/debugging_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/da8db9c30d1c1cf2/out/debugging_view-da8db9c30d1c1cf2)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/decide_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/053da5e7ef515ce0/out/decide_view-053da5e7ef515ce0)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/dirty_cards.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/3be35798baa1e5b5/out/dirty_cards-3be35798baa1e5b5)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/e2e_inventory.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2b6a17f303f32271/out/e2e_inventory-2b6a17f303f32271)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/event_loop_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4922dffd710cecba/out/event_loop_shell-4922dffd710cecba)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/event_loop_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4922dffd710cecba/out/event_loop_shell-4922dffd710cecba)",
+      [
+        9,
+        0,
+        2
+      ]
+    ],
+    [
+      "Running tests/failed_work.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/da6fde2f3f0efb35/out/failed_work-da6fde2f3f0efb35)",
+      [
+        22,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/forecast_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/62a82dc8692732c4/out/forecast_view-62a82dc8692732c4)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/forge_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/57811d390ce7d816/out/forge_view-57811d390ce7d816)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/frame_scheduling.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/d4051c2d243b7175/out/frame_scheduling-d4051c2d243b7175)",
+      [
+        8,
+        0,
+        1
+      ]
+    ],
+    [
+      "Running tests/free_quota.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/233dc56f69dcd461/out/free_quota-233dc56f69dcd461)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/free_room_wording.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/623ab553879977e1/out/free_room_wording-623ab553879977e1)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_banner.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/3b3805a5909c562d/out/fx_banner-3b3805a5909c562d)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_bubble.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/d5dbedb8096b5d3f/out/fx_bubble-d5dbedb8096b5d3f)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_caps.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/98592d05c79bfbd1/out/fx_caps-98592d05c79bfbd1)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_census.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/14c7e831645cb3ec/out/fx_census-14c7e831645cb3ec)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_chrome.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/9cd3ffc3328ebc23/out/fx_chrome-9cd3ffc3328ebc23)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_command.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/dd9a661ace646a08/out/fx_command-dd9a661ace646a08)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_crosscheck.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/0ae3254399d87524/out/fx_crosscheck-0ae3254399d87524)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_debate.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/1c811544496f9859/out/fx_debate-1c811544496f9859)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_dispatch.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/67be0836ab81346f/out/fx_dispatch-67be0836ab81346f)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_filter.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/321ef3e1893f7026/out/fx_filter-321ef3e1893f7026)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_governor.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/9b33d128de7d59bb/out/fx_governor-9b33d128de7d59bb)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_grill.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c59b53185637b78f/out/fx_grill-c59b53185637b78f)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_invariants.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/9324b6143b31a638/out/fx_invariants-9324b6143b31a638)",
+      [
+        30,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_meter.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/85f2e6b91e6eb3fa/out/fx_meter-85f2e6b91e6eb3fa)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_palette.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2dfcde416cd5b2c9/out/fx_palette-2dfcde416cd5b2c9)",
+      [
+        12,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_particles.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4a7b574f9c10a472/out/fx_particles-4a7b574f9c10a472)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_pick.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/0bde6d3bdfc8419c/out/fx_pick-0bde6d3bdfc8419c)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_probe.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ad8c15ab70e3e05e/out/fx_probe-ad8c15ab70e3e05e)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_status.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/d5ec652b6e36e8c1/out/fx_status-d5ec652b6e36e8c1)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_survey.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b8e4e8a95c73f757/out/fx_survey-b8e4e8a95c73f757)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_tournament.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/df14c774a24fbdea/out/fx_tournament-df14c774a24fbdea)",
+      [
+        8,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/fx_verdict.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/3e71bcd15657a862/out/fx_verdict-3e71bcd15657a862)",
+      [
+        12,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/grill_runtime.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/8b9fecdc3810113f/out/grill_runtime-8b9fecdc3810113f)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/guided_chain_forecast.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b5e6b5404b252a30/out/guided_chain_forecast-b5e6b5404b252a30)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/guided_menus.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ea27eb21507e535c/out/guided_menus-ea27eb21507e535c)",
+      [
+        39,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/help_coverage.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7a1558851f3b8e9c/out/help_coverage-7a1558851f3b8e9c)",
+      [
+        92,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/input.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7ba7c364dddb80f7/out/input-7ba7c364dddb80f7)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/layout.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/948bc7cbca111190/out/layout-948bc7cbca111190)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/legacy_theme_snapshot.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/355d55dc9ef51904/out/legacy_theme_snapshot-355d55dc9ef51904)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4_expansion.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/9bf7495d73146e3c/out/m4_expansion-9bf7495d73146e3c)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4_incomplete.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/25912a3e384a61c2/out/m4_incomplete-25912a3e384a61c2)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4_paging.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f965ad2e52ad626b/out/m4_paging-f965ad2e52ad626b)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4_reply_keys.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4e02efa22d0e8543/out/m4_reply_keys-4e02efa22d0e8543)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4_search_copy.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/73d48af13c29ae91/out/m4_search_copy-73d48af13c29ae91)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4a_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7bc42f4d64e55751/out/m4a_audit-7bc42f4d64e55751)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4a_conversation_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e79ea15c787db4eb/out/m4a_conversation_audit-e79ea15c787db4eb)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_conversation_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/54644c9b9cc3ddb8/out/m4b_conversation_audit-54644c9b9cc3ddb8)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_debate_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c81475d1060d026e/out/m4b_debate_audit-c81475d1060d026e)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_export_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4d75dfa451762a8c/out/m4b_export_audit-4d75dfa451762a8c)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_fx_input_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2a44cb298cb556b1/out/m4b_fx_input_audit-2a44cb298cb556b1)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_fx_integration_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c3bc2b2fdd0c5c90/out/m4b_fx_integration_audit-c3bc2b2fdd0c5c90)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_pty_e2e_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e56202d66f6a9e40/out/m4b_pty_e2e_audit-e56202d66f6a9e40)",
+      [
+        4,
+        0,
+        1
+      ]
+    ],
+    [
+      "Running tests/m4b_recovery_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6c206bf4290d7424/out/m4b_recovery_audit-6c206bf4290d7424)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_session_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/cdc7e7bc14ef2474/out/m4b_session_audit-cdc7e7bc14ef2474)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m4b_tournament_runtime_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/be697182638d1125/out/m4b_tournament_runtime_audit-be697182638d1125)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_effects.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c527bbc83c8e74d4/out/m6_effects-c527bbc83c8e74d4)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/m6_terminal_safety.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/20e30c0acd91b6a7/out/m6_terminal_safety-20e30c0acd91b6a7)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/markdown.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7eb02ff954a07994/out/markdown-7eb02ff954a07994)",
+      [
+        21,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/memory_audit.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/42f4cf193b551267/out/memory_audit-42f4cf193b551267)",
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/mode_summaries.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f9b704f16ac23b8e/out/mode_summaries-f9b704f16ac23b8e)",
+      [
+        19,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/negative_nancy_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/841797b92f6b7e1f/out/negative_nancy_view-841797b92f6b7e1f)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/negotiate_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f4b78c448d80b98f/out/negotiate_view-f4b78c448d80b98f)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/no_debug_leaks.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/d0398afcb8734b6a/out/no_debug_leaks-d0398afcb8734b6a)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/now_what.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ca3cbe89fb4c8b97/out/now_what-ca3cbe89fb4c8b97)",
+      [
+        79,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/now_what_workflows.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/54b973883491e9ca/out/now_what_workflows-54b973883491e9ca)",
+      [
+        17,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/palette.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/498caaa17e56a1a6/out/palette-498caaa17e56a1a6)",
+      [
+        22,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/palette_safety.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/905fd536f7de4a92/out/palette_safety-905fd536f7de4a92)",
+      [
+        15,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/participants.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6c71339f16c99403/out/participants-6c71339f16c99403)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/peer_display.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2c828861f0694bcc/out/peer_display-2c828861f0694bcc)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/pick_live_roster.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/78e55f81feef96ca/out/pick_live_roster-78e55f81feef96ca)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/picker_current_status.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/1b4f7431ac5a2586/out/picker_current_status-1b4f7431ac5a2586)",
+      [
+        9,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/plan_chains.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/85ad30390e3f68c4/out/plan_chains-85ad30390e3f68c4)",
+      [
+        14,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/polish_d.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/8a1536458b963883/out/polish_d-8a1536458b963883)",
+      [
+        8,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/polish_e.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/20a55bc20d8b5233/out/polish_e-20a55bc20d8b5233)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/polish_f.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/783f7b95cbd2a6fa/out/polish_f-783f7b95cbd2a6fa)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/polish_g.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/3e9d11215c999956/out/polish_g-3e9d11215c999956)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/prd_stage_retirement.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/d8353e9c5b92408b/out/prd_stage_retirement-d8353e9c5b92408b)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/preflight.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ff6af3fc6157857b/out/preflight-ff6af3fc6157857b)",
+      [
+        14,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/preflight_cancel.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6dae354c9085ac0f/out/preflight_cancel-6dae354c9085ac0f)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/probe.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/eef3f38eebae81ab/out/probe-eef3f38eebae81ab)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/property_markdown.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/52d0f54fedd0a7b9/out/property_markdown-52d0f54fedd0a7b9)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/property_theme.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c628cd46daf21a75/out/property_theme-c628cd46daf21a75)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/proven_models.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2a1e9f61f87ad960/out/proven_models-2a1e9f61f87ad960)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/quota_help_contract.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/1883fbea0f9adf3b/out/quota_help_contract-1883fbea0f9adf3b)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/rank_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/584e316cb55095a1/out/rank_view-584e316cb55095a1)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/readback_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4c14cd84b868ca9a/out/readback_view-4c14cd84b868ca9a)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/render_budget.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f67eca08c3a08878/out/render_budget-f67eca08c3a08878)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/render_path.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2e31db6c73d4d716/out/render_path-2e31db6c73d4d716)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/replacement_identity.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e99af8b18d0bb5d1/out/replacement_identity-e99af8b18d0bb5d1)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/review_chain_recovery.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/fc2667cb02430ab7/out/review_chain_recovery-fc2667cb02430ab7)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/review_help_views.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e5cad560554672be/out/review_help_views-e5cad560554672be)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/review_r2.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/08335bb1a002807a/out/review_r2-08335bb1a002807a)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/room_adapter.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/5bf230aebc6ac89c/out/room_adapter-5bf230aebc6ac89c)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/room_ux.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f7ea0ac9698b265f/out/room_ux-f7ea0ac9698b265f)",
+      [
+        22,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/round6_status.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e094916eaf7df93e/out/round6_status-e094916eaf7df93e)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/save.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/cbafcb4cc594c5b2/out/save-cbafcb4cc594c5b2)",
+      [
+        19,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/screens.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/dab7ef1d34307ad2/out/screens-dab7ef1d34307ad2)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/search.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4ea29b24f24f3cc0/out/search-4ea29b24f24f3cc0)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/selection.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f85f764d9e6735d1/out/selection-f85f764d9e6735d1)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/session_lifecycle.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2c956cea2ec6abbf/out/session_lifecycle-2c956cea2ec6abbf)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/session_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6ba02aef5e06659a/out/session_shell-6ba02aef5e06659a)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/shutdown_signal.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/58a7135119577001/out/shutdown_signal-58a7135119577001)",
+      [
+        1,
+        0,
+        1
+      ]
+    ],
+    [
+      "Running tests/snapshots.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/cba0683f6857904c/out/snapshots-cba0683f6857904c)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/startup_cleanup.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/2897c2523e452343/out/startup_cleanup-2897c2523e452343)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/survey.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ef2ad6debe744030/out/survey-ef2ad6debe744030)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/terminal.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b4473afb833f62f7/out/terminal-b4473afb833f62f7)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/terminal_states.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/5280bacca9bc77f3/out/terminal_states-5280bacca9bc77f3)",
+      [
+        32,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/text_cell_columns.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/c9ae7be27af132b3/out/text_cell_columns-c9ae7be27af132b3)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/text_menu_handoff.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7c943e027606c439/out/text_menu_handoff-7c943e027606c439)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/text_safety.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b25816302e824f29/out/text_safety-b25816302e824f29)",
+      [
+        8,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/text_surfaces.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/616a2c1204d4cacb/out/text_surfaces-616a2c1204d4cacb)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/theme_contrast.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/41e345c0fd8eb342/out/theme_contrast-41e345c0fd8eb342)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/theme_detection.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e7c9a6aad13aef63/out/theme_detection-e7c9a6aad13aef63)",
+      [
+        14,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/theme_render.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/5d5f5d4b3ee2e1b0/out/theme_render-5d5f5d4b3ee2e1b0)",
+      [
+        11,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/tournament.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/35c85e5c74545ba0/out/tournament-35c85e5c74545ba0)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/trace_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/4827e775db9f3c23/out/trace_view-4827e775db9f3c23)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/transcript.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/5e6fe6c73985016d/out/transcript-5e6fe6c73985016d)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/tui_expected_failures.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/fd95a2aa03d4dc68/out/tui_expected_failures-fd95a2aa03d4dc68)",
+      [
+        3,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/tune_view.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/dcd3494e2c73726e/out/tune_view-dcd3494e2c73726e)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/typeahead.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/56c700db5261baac/out/typeahead-56c700db5261baac)",
+      [
+        22,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ui_composed.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/afe19091491528f1/out/ui_composed-afe19091491528f1)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/untrusted_render_paths.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e460b03ee1d62dab/out/untrusted_render_paths-e460b03ee1d62dab)",
+      [
+        1,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/upgrade_notice.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/8553ab4342ec7794/out/upgrade_notice-8553ab4342ec7794)",
+      [
+        13,
+        1,
+        0
+      ]
+    ],
+    [
+      "Running tests/upgrade_notice_plain.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/40eaea4b402b1904/out/upgrade_notice_plain-40eaea4b402b1904)",
+      [
+        11,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_c_layout.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/40a7f7d3d5ef1df7/out/ux_c_layout-40a7f7d3d5ef1df7)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r10_flow.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/640f7eab2363b488/out/ux_r10_flow-640f7eab2363b488)",
+      [
+        9,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_help.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/018075a6f655fc0b/out/ux_r4_help-018075a6f655fc0b)",
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_interactions.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/7b74594d5045769d/out/ux_r4_interactions-7b74594d5045769d)",
+      [
+        8,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_modes.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/9d27d131f1ef0681/out/ux_r4_modes-9d27d131f1ef0681)",
+      [
+        36,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_outcomes.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/31a68c8190607646/out/ux_r4_outcomes-31a68c8190607646)",
+      [
+        19,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r4_speed.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/ffc90a0d61421675/out/ux_r4_speed-ffc90a0d61421675)",
+      [
+        3,
+        0,
+        4
+      ]
+    ],
+    [
+      "Running tests/ux_r4_terminal.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/622d2d47a32894fb/out/ux_r4_terminal-622d2d47a32894fb)",
+      [
+        37,
+        0,
+        4
+      ]
+    ],
+    [
+      "Running tests/ux_r5_findings.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f8370b5524035049/out/ux_r5_findings-f8370b5524035049)",
+      [
+        13,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/ux_r5_polish.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b09087980238abca/out/ux_r5_polish-b09087980238abca)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/validation_shell.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/5e4e883266565319/out/validation_shell-5e4e883266565319)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_banner.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/f259d36cb66732cc/out/widget_banner-f259d36cb66732cc)",
+      [
+        2,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_case.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/6bbc7871847f4fd8/out/widget_case-6bbc7871847f4fd8)",
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_debate.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/b7b7b05acadecb85/out/widget_debate-b7b7b05acadecb85)",
+      [
+        11,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_grill.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/1e9809e7f344600b/out/widget_grill-1e9809e7f344600b)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_pick.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/e64e0c4708ef8af1/out/widget_pick-e64e0c4708ef8af1)",
+      [
+        5,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_tournament.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/fcdce9253a727906/out/widget_tournament-fcdce9253a727906)",
+      [
+        7,
+        0,
+        0
+      ]
+    ],
+    [
+      "Running tests/widget_verdict.rs (/Users/shoemoney/squad-build-internal/upgrade-notice/debug/build/squad-tui/646e0d6784507f18/out/widget_verdict-646e0d6784507f18)",
+      [
+        6,
+        0,
+        0
+      ]
+    ],
+    [
+      "Doc-tests squad_cli",
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    [
+      "Doc-tests squad_tui",
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  ],
+  "incomplete_target": "squad-cli --test send (quota test hung; own binary terminated after 2 minutes)",
+  "head": "1a58cc5719d46d0bbb5b216065b4cd10c2445202"
+}
