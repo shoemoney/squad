@@ -524,37 +524,63 @@ fn corrupted_catalog_timestamps_do_not_wrap_into_valid_dates() {
     }
 }
 
-
 #[tokio::test]
 async fn quick_reopen_rechecks_probe_orphan_after_grace_without_another_open() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("probe.db");
     let store = Store::open(&path).unwrap();
     let mut original = ResolutionPersistence::new(store.clone(), 1_000_000).unwrap();
-    original.before_probe("alice", "fixture/model", 1, 16).unwrap();
+    original
+        .before_probe("alice", "fixture/model", 1, 16)
+        .unwrap();
     assert_eq!(totals(&store), (10_000, 1, 0));
     // Simulate losing the process's ownership map; its destructor must not settle
     // the call. The existing killed-child regression covers actual process death.
     original.probes.clear();
     drop(original);
-    store.call(|db| {
-        db.execute("UPDATE attempts SET started_at=?", [(chrono::Utc::now()-chrono::Duration::seconds(60)).to_rfc3339()])?;
-        Ok(())
-    }).unwrap();
+    store
+        .call(|db| {
+            db.execute(
+                "UPDATE attempts SET started_at=?",
+                [(chrono::Utc::now() - chrono::Duration::seconds(60)).to_rfc3339()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     drop(store);
     let reopened = Store::open(&path).unwrap();
     let _quick_open = ResolutionPersistence::new(reopened.clone(), 1_000_000).unwrap();
-    assert_eq!(totals(&reopened), (10_000, 1, 0), "the live-scan grace must be retained");
+    assert_eq!(
+        totals(&reopened),
+        (10_000, 1, 0),
+        "the live-scan grace must be retained"
+    );
     // Advance only the persisted fixture age, never the host clock or real sleep.
-    reopened.call(|db| {
-        db.execute("UPDATE attempts SET started_at=?", [(chrono::Utc::now()-chrono::Duration::seconds(121)).to_rfc3339()])?;
-        Ok(())
-    }).unwrap();
+    reopened
+        .call(|db| {
+            db.execute(
+                "UPDATE attempts SET started_at=?",
+                [(chrono::Utc::now() - chrono::Duration::seconds(121)).to_rfc3339()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     let fake = FakeOpenRouter::start().await;
     let client = OpenRouterClient::new(&fake.base_url(), "fixture-key").unwrap();
     reconcile_probes(&reopened, &client).await.unwrap();
-    assert_eq!(totals(&reopened), (0, 0, 10_000), "normal receipt recovery must revisit an orphan missed by the quick open");
+    assert_eq!(
+        totals(&reopened),
+        (0, 0, 10_000),
+        "normal receipt recovery must revisit an orphan missed by the quick open"
+    );
     reconcile_probes(&reopened, &client).await.unwrap();
-    assert_eq!(totals(&reopened), (0, 0, 10_000), "settlement must be idempotent");
-    assert!(fake.server.received_requests().await.unwrap().is_empty(), "a missing ID must not trigger a provider query");
+    assert_eq!(
+        totals(&reopened),
+        (0, 0, 10_000),
+        "settlement must be idempotent"
+    );
+    assert!(
+        fake.server.received_requests().await.unwrap().is_empty(),
+        "a missing ID must not trigger a provider query"
+    );
 }
