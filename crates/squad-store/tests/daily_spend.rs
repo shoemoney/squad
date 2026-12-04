@@ -476,3 +476,38 @@ fn capped_plan_rollover_uses_only_the_new_days_available_headroom() {
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+#[test]
+fn ended_no_id_failures_keep_unknown_hold_until_an_authoritative_receipt() {
+    for outcome in [UsageOutcome::Failed, UsageOutcome::Cancelled] {
+        let store = Store::open(":memory:").unwrap();
+        let grant = grant();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            let day = "2026-12-04";
+            a::reserve(&tx, "ambiguous-call", Some(grant.work.work_id), day, 500_000, 1_000_000)?;
+            a::start(&tx, &grant, chrono::Utc::now(), day, 1_000_000)?;
+            let record = usage(&grant, day, None, outcome.clone());
+            a::reconcile(&tx, &record)?;
+            a::reconcile(&tx, &record)?;
+            let spend = a::daily(&tx, day)?;
+            assert_eq!((spend.spent_micros, spend.reserved_micros, spend.unknown_calls),
+                (0, 500_000, 1), "an absent generation ID is not a zero-cost receipt");
+            let attempt: (Option<i64>, bool, bool) = tx.query_row(
+                "SELECT reported_cost_micros,unresolved,ended_at IS NOT NULL FROM attempts WHERE work_id=? AND attempt=1",
+                [grant.work.work_id.to_string()], |row|Ok((row.get(0)?,row.get(1)?,row.get(2)?)))?;
+            assert_eq!(attempt, (None,true,true));
+            assert!(a::admit(&tx,day,500_001,1_000_000).is_err(),"unknown paid work cannot fund another request");
+            let receipt=usage(&grant,day,Some(0.125),outcome.clone());
+            a::reconcile(&tx,&receipt)?;
+            a::reconcile(&tx,&receipt)?;
+            let spend=a::daily(&tx,day)?;
+            assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(125_000,0,0));
+            // An authoritative zero remains a valid idempotent correction.
+            a::reconcile(&tx,&usage(&grant,day,Some(0.0),outcome))?;
+            let spend=a::daily(&tx,day)?;
+            assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(0,0,0));
+            tx.commit()?; Ok(())
+        }).unwrap();
+    }
+}

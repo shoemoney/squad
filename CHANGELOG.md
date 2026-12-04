@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
+
 - **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
 
 ### Judging evidence

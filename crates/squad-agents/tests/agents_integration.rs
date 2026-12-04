@@ -1744,3 +1744,25 @@ async fn first_patch_estimate_includes_every_server_appended_message() {
     );
 }
 
+#[tokio::test]
+async fn abandon_before_dispatch_reports_explicit_zero_cost() {
+    let fixture = Fixture::new("alice", "unsent fixture");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    squad_agents::agents::abandon(&context, &grant).await;
+    let requests = fixture.requests.lock().unwrap();
+    let record = requests
+        .iter()
+        .find_map(|request| match request {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .expect("abandon submits accounting");
+    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(record.provider_request_id, None);
+    assert_eq!(
+        record.usage.as_ref().and_then(|usage| usage.cost_usd),
+        Some(0.0),
+        "a known unstarted call carries positive zero-cost evidence"
+    );
+}

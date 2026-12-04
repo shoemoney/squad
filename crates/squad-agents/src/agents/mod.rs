@@ -506,6 +506,13 @@ pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
         chrono::Utc::now(),
         chrono::Local::now().format("%Y-%m-%d").to_string(),
     );
+    // This path is entered only before the HTTP call. Make that positive
+    // evidence explicit; missing generation metadata elsewhere is ambiguous.
+    account.record.usage = Some(squad_protocol::Usage {
+        input_tokens: 0,
+        output_tokens: 0,
+        cost_usd: Some(0.0),
+    });
     account.finish(UsageOutcome::Cancelled, chrono::Utc::now());
     let _ = account.submit(context.submit.as_ref()).await;
 }
