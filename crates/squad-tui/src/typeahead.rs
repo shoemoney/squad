@@ -126,8 +126,8 @@ pub fn describe(token: &str, models: &[Model]) -> String {
 pub fn examples(ctx: &ParseContext) -> Vec<String> {
     let mut examples = vec![
         "@all what's the most underrated Unix command?".into(),
-        "@all $tournament plan a falling-block puzzle game".into(),
-        "@all $tournament plan a falling-block puzzle game".into(),
+        "$tournament plan a falling-block puzzle game".into(),
+        "$tournament plan a falling-block puzzle game".into(),
         "/set ROUNDS 3".into(),
         "/who".into(),
         "/help".into(),

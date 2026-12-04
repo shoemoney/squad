@@ -173,6 +173,9 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
+Start with `$tournament <brief>` to enter the first four available roster members.
+Use `@all $tournament <brief>` for everyone, or name the entrants.
+
 Tournament shows full submissions, revisions, and feedback as they arrive. Scroll
 back through the exchange, use F7 to toggle the compact scoreboard, or run
 `/export tournament` for the full saved transcript.

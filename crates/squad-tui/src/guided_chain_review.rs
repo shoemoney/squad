@@ -80,6 +80,7 @@ impl App {
         if !self.guided.enabled
             || tournament.kind != ContestKind::Tournament
             || tournament.estimate.reserved_usd == 0.
+            || tournament.settings["defaultField"].is_object()
             // The kind alone is not authority to replace a native review or
             // another guided editor. Only the planner's whole-chain contract
             // owns this overlay; legacy previews keep their normal controls.

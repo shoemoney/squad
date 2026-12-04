@@ -232,7 +232,15 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         }
         .error(token.span.clone(), &[]));
     }
-    let recipients = resolved?;
+    let mut recipients = resolved?;
+    if command == Some(Verb::Tournament) && !has_all && explicit.is_empty() {
+        recipients.extend(
+            ctx.roster
+                .iter()
+                .take(crate::constants::DEFAULT_TOURNAMENT_FIELD_SIZE)
+                .cloned(),
+        );
+    }
     let pick_candidate = command.is_none()
         && ctx.pending_pick.is_some()
         && ctx.metadata.quote.is_empty()
@@ -956,7 +964,8 @@ pub const HELP_EXAMPLES: &[&str] = &[
     "@grok @gemini $debate Compare these @judge",
     "@all $debate Design a backup plan",
     "@all $tournament Design a useful CLI",
-    "@all $tournament Design a useful CLI @peers",
+    "$tournament Design a useful CLI",
+    "@all $tournament Design a useful CLI",
     "@grok $grill",
     "@all $grill Design a backup plan",
     "@all $census Plan text",

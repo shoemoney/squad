@@ -346,6 +346,10 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 ### Tournament scoring
 
+Omit `participants` to enter the first four available members in roster order.
+Use `"participants":["@all"]` for everyone or pass a list of member nicknames.
+The preview lists the selected members.
+
 `squad_tournament_start` accepts optional `jury`: `"peers"` (default, participants judging) or
 `"judge"` (single judge). Unknown values return `INVALID_COMMAND` with the allowed values.
 For example: `{"prompt":"Design a bridge","jury":"peers"}`.

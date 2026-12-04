@@ -267,6 +267,24 @@ pub fn prepare(
             "A contest is already running",
         ));
     }
+    let tokens = parser::lexer::tokenize(&conversation.raw).map_err(|_| invalid())?;
+    let default_field = parser::uses_default_tournament_field(&conversation.raw);
+    let available = config.filter(|_| default_field).map(|config| {
+        config
+            .agents
+            .iter()
+            .filter(|agent| bindings.contains_key(agent.nick.as_str()))
+            .map(|agent| agent.nick.clone())
+            .collect::<Vec<_>>()
+    });
+    let default_members = available.as_deref().unwrap_or(entrants);
+    let entrants = if default_field {
+        &default_members[..default_members
+            .len()
+            .min(constants::DEFAULT_TOURNAMENT_FIELD_SIZE)]
+    } else {
+        entrants
+    };
     if entrants.len() < 2 || !validation::unique(entrants) {
         return Err(StoreError::DomainOwned(
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
@@ -277,8 +295,7 @@ pub fn prepare(
         ));
     }
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
-    let jury = if parser::lexer::tokenize(&conversation.raw)
-        .map_err(|_| invalid())?
+    let jury = if tokens
         .iter()
         .any(|t| matches!(&t.kind, parser::lexer::TokenKind::Mention(n) if n == "judge"))
     {
@@ -646,6 +663,12 @@ pub fn prepare(
                 settings["estimateMethod"] = "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations".into();
                 settings["reservedCalls"] = reserved.into();
                 settings["jury"] = serde_json::to_value(setup.jury)?;
+                if default_field {
+                    settings["defaultField"] = serde_json::json!({
+                        "selected": entrants.len(),
+                        "available": default_members.len(),
+                    });
+                }
                 if setup.jury == TournamentJury::Peers {
                     settings["honoraryJudgeCalls"] = honorary_calls.into();
                     settings["honoraryJudgeReservedCalls"] = (honorary_calls * 3).into();

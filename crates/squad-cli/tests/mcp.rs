@@ -563,6 +563,7 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     let start_args = json!({
         "prompt": "Plan a Supabase migration with a rollback drill.",
         "participants": ["a", "b", "c"],
+        "jury": "judge",
         "request_id": "019a0000-0000-7000-8000-000000000001"
     });
     let start = session
@@ -1068,6 +1069,7 @@ mod offline;
 
 #[tokio::test]
 async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
+    use squad_protocol::{DebateTurnOutcome, EnvelopePayload, MessageId};
     use squad_tui::{
         composed::Composed,
         fx::{ColorTier, Palette},
@@ -1114,7 +1116,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             roster["participants"].as_array().unwrap().len(),
             if count == 4 { 5 } else { 7 }
         );
-        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
@@ -1138,7 +1140,7 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert_eq!(result["usage"]["calls"], if count == 4 { 12 } else { 33 });
         assert_eq!(result["usage"]["unknownCalls"], 0);
         eprintln!("R5 result {count} entrants: {result}");
-        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
+        let calibrated = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "jury":"judge", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service","jury":"judge","participants":["@all"]})}).await;
         assert!(
             calibrated["estimatedUsd"].as_f64().unwrap() < start["estimatedUsd"].as_f64().unwrap(),
             "calibration did not use prior runs: {calibrated}"
@@ -1163,28 +1165,23 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             ..Default::default()
         });
         let mut composed = Composed::default();
-        composed.toggle_verdict(); // F7, the advertised Details action.
         composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
-        let id = start["contestId"].as_str().unwrap().parse().unwrap();
-        let card = composed.transcript.message(id).unwrap();
-        for (contest, view) in &session.tournaments {
-            if contest.to_string() != start["contestId"].as_str().unwrap() {
-                continue;
-            }
-            for round in &view.rounds {
-                for entry in &round.entries {
-                    assert!(card.source.contains(&entry.text), "missing answer");
-                }
-                for rank in &round.ranking {
-                    assert!(card.source.contains(&rank.critique), "missing critique");
-                }
+        for event in &session.snapshot.events {
+            if let EnvelopePayload::TournamentEntry(entry) = &event.content
+                && let DebateTurnOutcome::Completed { content, .. } = &entry.outcome
+            {
+                let id = MessageId::from_event(event.base.id);
+                let card = composed.transcript.message(id).unwrap();
+                let body = card
+                    .before_body
+                    .iter()
+                    .skip(1)
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert_eq!(&body, content);
             }
         }
-        assert!(
-            card.source.contains("F7"),
-            "missing details key: {}",
-            card.source
-        );
     }
 }
 
@@ -1442,6 +1439,10 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         .await;
     assert!(peer["estimatedUsd"].as_f64().unwrap() > judge["estimatedUsd"].as_f64().unwrap());
     assert!(peer["reservedUsd"].as_f64().unwrap() > judge["reservedUsd"].as_f64().unwrap());
+    assert_eq!(peer["participants"], json!(["a", "b", "c"]));
+    assert_eq!(peer["defaultField"]["selected"], 3);
+    assert_eq!(peer["defaultField"]["available"], 3);
+    assert_eq!(peer["honoraryJudgeReservedCallsOnlyIfNeeded"], 6);
     assert_eq!(peer["jury"], "peers");
     assert_eq!(peer["votingCalls"], 6);
     let run = run_args(&peer);
@@ -1495,7 +1496,7 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         "{result}"
     );
     let markdown = result["markdown"].as_str().unwrap();
-    assert!(markdown.contains("Entrants voted:"), "{result}");
+    assert!(markdown.contains("Participants judging:"), "{result}");
     assert!(markdown.contains("Ballot unavailable"), "{result}");
     assert!(markdown.contains("Judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));

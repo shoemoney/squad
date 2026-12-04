@@ -106,12 +106,16 @@ impl PreflightView {
                 match p.kind {
                     ContestKind::Tournament => {
                         let answers: u32 = (2..=n).sum();
+                        let field =
+                            tournament_field(p).map_or_else(String::new, |(picked, available)| {
+                                format!(" · default: first {picked} of your {available} members")
+                            });
                         let ceiling = p.settings["worstCaseUsd"]
                             .as_f64()
                             .map_or_else(String::new, |usd| format!(" · full ceiling ${usd:.4}"));
                         if p.settings["jury"] == "peers" {
                             return format!(
-                                "Participants judging · {answers} answer calls · {} voting calls · honorary judge only if needed ({} reserved attempts){ceiling}",
+                                "Participants judging · {answers} answer calls · {} voting calls · honorary judge only if needed ({} reserved attempts){field}{ceiling}",
                                 p.settings["votingCalls"],
                                 p.settings["honoraryJudgeReservedCalls"]
                                     .as_u64()
@@ -119,7 +123,7 @@ impl PreflightView {
                             );
                         }
                         format!(
-                            "{n} entrants · {answers} answer calls · {} judge calls{ceiling}",
+                            "{n} entrants · {answers} answer calls · {} judge calls{field}{ceiling}",
                             n.saturating_sub(1)
                         )
                     }
@@ -603,6 +607,14 @@ pub fn render_themed_with_limit(
     if confirm_selected && !view.pending && view.confirmation_required() {
         controls = "▶ [Enter/Y Confirm] · [N Cancel] · Esc cancels; review the cost above".into();
     }
+    if !view.pending
+        && let PendingPreflight::Contest(plan) = &view.plan
+        && let Some((picked, available)) = tournament_field(plan)
+    {
+        controls = format!(
+            "▶ [1] {picked} models (recommended) · [2] All {available} models · [3] Choose… · [Esc] Back"
+        );
+    }
     if unicode_width::UnicodeWidthStr::width(controls.as_str()) > usize::from(inner.width) {
         controls = controls.replace("Y Confirm", "Y Run");
     }
@@ -630,4 +642,9 @@ pub fn render_themed_with_limit(
         Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
         buffer,
     );
+}
+
+fn tournament_field(plan: &ContestPreflight) -> Option<(u64, u64)> {
+    let field = &plan.settings["defaultField"];
+    Some((field["selected"].as_u64()?, field["available"].as_u64()?))
 }

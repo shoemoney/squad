@@ -149,6 +149,7 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    tournament_field_change: Option<(String, bool, u32)>,
     pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
@@ -485,6 +486,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            tournament_field_change: None,
             submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
@@ -524,6 +526,11 @@ impl App {
                 .recovery_entry_tokens
                 .take()
                 .or(input.tournament_entry_tokens);
+            if squad_protocol::parser::uses_default_tournament_field(input.text.as_str()) {
+                input
+                    .tournament_entry_tokens
+                    .get_or_insert(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+            }
         }
         if self.palette_replay
             && !matches!(
@@ -988,6 +995,21 @@ impl App {
         self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
+        if let Some((draft, all, tokens)) = self.tournament_field_change.take()
+            && cancelled_admission
+        {
+            self.input.restore_submission(&draft);
+            self.recovery_entry_tokens = Some(tokens);
+            self.refresh_preview();
+            if all {
+                self.submit();
+            } else {
+                self.completion_open = true;
+                self.notice = Some(
+                    "Choose entrants with @ mentions, then Enter to get a fresh quote.".into(),
+                );
+            }
+        }
         if std::mem::take(&mut self.interrupt_pending) {
             if cancelled_preflight {
                 self.request_quit();
@@ -1811,6 +1833,9 @@ impl App {
     }
     /// Keys a visible read-only surface lets through. `handle` and the palette
     /// both ask this, so the palette cannot offer a key `handle` swallows.
+    fn default_tournament_quote(&self) -> bool {
+        matches!(self.session.snapshot.preflights.first(), Some(PendingPreflight::Contest(plan)) if plan.settings["defaultField"].is_object())
+    }
     pub(crate) fn read_only_allows(&self, key: &crossterm::event::KeyEvent) -> bool {
         if self.debug_open {
             bindings::matches(key, Action::Debug)
@@ -1820,7 +1845,8 @@ impl App {
             bindings::matches(key, Action::Participants)
                 || matches!(key.code, KeyCode::Up | KeyCode::Down)
         } else if !self.session.snapshot.preflights.is_empty() {
-            bindings::matches(key, Action::Confirm)
+            matches!(key.code, KeyCode::Char('1' | '2' | '3'))
+                || bindings::matches(key, Action::Confirm)
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
         } else {
@@ -2694,15 +2720,44 @@ impl App {
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
+                    KeyCode::Char(choice @ ('2' | '3'))
+                        if !self.awaiting_ack
+                            && let Some(PendingPreflight::Contest(plan)) =
+                                self.session.snapshot.preflights.first()
+                            && plan.settings["defaultField"].is_object()
+                            && let Some(draft) = &self.submitted_draft =>
+                    {
+                        let all = choice == '2';
+                        let draft = if all {
+                            format!("@all {draft}")
+                        } else {
+                            format!("{draft} @")
+                        };
+                        let tokens = plan.settings["entryVisibleTokens"]
+                            .as_u64()
+                            .and_then(|n| u32::try_from(n).ok())
+                            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+                        self.tournament_field_change = Some((draft, all, tokens));
+                        self.preflight_cancel_pending = true;
+                        self.preflight_restore_pending = true;
+                        self.queue(actions::preflight(
+                            &PendingPreflight::Contest(plan.clone()),
+                            false,
+                        ));
+                        return;
+                    }
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
-                        || key.code == KeyCode::Enter)
+                        || key.code == KeyCode::Enter
+                        || (key.code == KeyCode::Char('1') && self.default_tournament_quote()))
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
                         let confirm = bindings::matches(key, Action::Confirm)
-                            || (key.code == KeyCode::Enter && self.recovery_review);
+                            || (key.code == KeyCode::Enter && self.recovery_review)
+                            || (matches!(key.code, KeyCode::Enter | KeyCode::Char('1'))
+                                && self.default_tournament_quote());
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {

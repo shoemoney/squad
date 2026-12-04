@@ -599,7 +599,9 @@ fn room_command(
         ));
     }
     let mut raw = match participants {
+        None if tournament => String::new(),
         None => "@all".to_owned(),
+        Some([all]) if tournament && all == "@all" => "@all".to_owned(),
         Some(names) => {
             let mut seen = BTreeSet::new();
             let mut mentions = Vec::new();
@@ -640,7 +642,12 @@ fn room_command(
             mentions.join(" ")
         }
     };
-    raw.push_str(if tournament { " $tournament " } else { " " });
+    if !raw.is_empty() {
+        raw.push(' ');
+    }
+    if tournament {
+        raw.push_str("$tournament ");
+    }
     for ch in prompt.chars() {
         // Treat the brief as text even if it contains Squad control syntax.
         if matches!(ch, '@' | '$' | '\\' | '`') {
@@ -864,6 +871,12 @@ impl<'a> Run<'a> {
                     p.settings["honoraryJudgeReservedCalls"].clone();
             }
             summary["modelCalls"] = p.estimate.model_calls.into();
+            if let Some(field) = p.settings.get("defaultField") {
+                summary["defaultField"] = json!({
+                    "selected": field["selected"], "available": field["available"],
+                    "change": "Pass participants: [\"@all\"] for everyone, or a list of member nicknames."
+                });
+            }
         }
         summary
     }
@@ -1012,7 +1025,7 @@ mod command_tests {
         };
         assert_eq!(
             tournament_command(&args).unwrap(),
-            "@all $tournament Compare \\@peers and \\$tournament literally @peers"
+            "$tournament Compare \\@peers and \\$tournament literally @peers"
         );
         args.jury = None;
         assert!(!tournament_command(&args).unwrap().ends_with(" @peers"));

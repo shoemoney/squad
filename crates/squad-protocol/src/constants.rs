@@ -52,6 +52,7 @@ pub const PLAN_WORDS: u32 = 1_200;
 pub const REPLY_VISIBLE_TOKENS: u32 = 2_048;
 
 /// Complete tournament plans may use a larger visible answer allowance.
+pub const DEFAULT_TOURNAMENT_FIELD_SIZE: usize = 4;
 pub const TOURNAMENT_ENTRY_VISIBLE_TOKENS: u32 = 8_192;
 
 /// Debate turn visible output ceiling.

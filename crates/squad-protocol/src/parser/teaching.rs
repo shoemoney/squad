@@ -72,7 +72,7 @@ pub fn command_help() -> String {
             v.description
         ));
     }
-    text.push_str("\nTournament: @all $tournament <brief> — participants judging, with an honorary judge only if needed. Add @judge for a single judge.\n");
+    text.push_str("\nTournament: $tournament <brief> — first four available members, with participants judging and an honorary judge only if needed. Add @all for everyone or @judge for a single judge.\n");
     text.push_str("\nModes\n");
     for mode in export_scopes().into_iter().filter(|m| *m != "room") {
         if mode == "negative_nancy" {

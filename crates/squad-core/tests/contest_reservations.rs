@@ -313,7 +313,7 @@ const MODES: [Scenario; 7] = [
 const EXPECTED: [(&str, f64, f64); 6] = [
     ("debate", 7.62, 0.01),
     // Includes 8,192-token entries and full answers carried into later rounds.
-    ("tournament", 43.27, 0.01),
+    ("tournament", 69.33901, 0.01),
     ("grill", 4.19, 0.01),
     ("census", 19.56, 0.01),
     ("crosscheck", 13.12, 0.01),
@@ -1015,18 +1015,23 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
 
 #[tokio::test]
 async fn twelve_paid_entrants_compare_default_and_single_judge_ceilings() {
-    let mut f = Fixture::new(10_000.).await;
-    let agent = f.config.agents[0].clone();
-    f.config.agents = (0..12)
-        .map(|i| config::AgentConfig {
-            nick: format!("member{i}").parse().unwrap(),
-            ..agent.clone()
-        })
-        .collect();
-    let single = f
+    async fn fixture() -> Fixture {
+        let mut fixture = Fixture::new(10_000.).await;
+        let agent = fixture.config.agents[0].clone();
+        fixture.config.agents = (0..12)
+            .map(|i| config::AgentConfig {
+                nick: format!("member{i}").parse().unwrap(),
+                ..agent.clone()
+            })
+            .collect();
+        fixture
+    }
+    let single = fixture()
+        .await
         .quote(&[], "@all $tournament Design a bridge @judge")
         .await
         .unwrap();
+    let f = fixture().await;
     let peers = f
         .quote(&[], "@all $tournament Design a bridge")
         .await
@@ -1039,4 +1044,32 @@ async fn twelve_paid_entrants_compare_default_and_single_judge_ceilings() {
     assert_eq!(peers.calls, 209);
     assert!(peers.worst_case > single.worst_case);
     assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn implicit_tournament_quotes_the_selected_roster() {
+    let fixture = Fixture::new(1000.).await;
+    let room = fixture.open().await;
+    let command = "$tournament Design a bridge";
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = room.submit(fixture.request(&room, command).await).await
+    else {
+        panic!("expected a tournament preview");
+    };
+    assert_eq!(
+        plan.participants
+            .iter()
+            .map(MemberNick::as_str)
+            .collect::<Vec<_>>(),
+        ["claude", "fable", "openai", "gemini"]
+    );
+    assert_eq!(
+        plan.settings["defaultField"],
+        serde_json::json!({"selected":4,"available":6})
+    );
+    assert_eq!(plan.settings["votingCalls"], 12);
+    assert_eq!(plan.estimate.model_calls, 21);
+    assert!(fixture.fake.captured_bodies().await.is_empty());
 }

@@ -71,8 +71,8 @@ pub static Tournament: HelpTopic = HelpTopic {
     ],
     commands: &[
         (
-            "@all $tournament Design a puzzle game",
-            "Participants judging with an honorary judge only if needed. Add @judge for one judge.",
+            "$tournament Design a puzzle game",
+            "Enter the first four available members. Add @all for everyone or name the entrants.",
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
