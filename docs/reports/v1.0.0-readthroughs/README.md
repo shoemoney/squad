@@ -110,3 +110,10 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-words-8.md | terminal money words: frozen candidate | f301f2e91..3abe094ad |
 | fix-check-core-unit-3.md | core unit after its full run: 80 reclassified tests, private proof, allowance names | 26bc366b5..e0fcb039e |
 | fix-check-one-admission-4.md | shared admission function, third revision | ce3f072c6..676486e66 |
+| fix-check-words-9.md | terminal money words: modified Enter guard and repair-row navigation | 3abe094ad..b7a87a690 |
+| pre-main-batch-25.md | combined branch before main: merges, integrator test changes, release notes | 920c14846 |
+| fix-check-plain-mode-2.md | plain terminal mode (post-1.0 lane), second read | 5d3e43531..357caa1df |
+| fix-check-docs-3.md | README, changelog and upgrade notes, third read | 81152d37f..08067a147 |
+| fix-check-f6-6.md | deleting the only session: modified keys | c6f5482b9..c7c85b67c (own commits) |
+| fix-check-linux-tests.md | Linux artifact and installer test branches | 61b162084, 13907609e |
+| fix-check-never-guess-4.md | setup wizard on the shared admission function | 7cac09580..19f912656 |
