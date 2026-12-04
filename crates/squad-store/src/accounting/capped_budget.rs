@@ -27,18 +27,9 @@ pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option
     let Some(raw) = raw else {
         return Ok(None);
     };
-    let saved: serde_json::Value = serde_json::from_str(&raw)?;
-    let settings = saved
-        .get("base")
-        .and_then(|base| base.get("settings"))
-        .or_else(|| saved.get("settings"));
-    let Some(value) = settings.and_then(|settings| settings.get("remainingBudgetCapMicros")) else {
+    let Some(amount) = saved_cap(&raw)? else {
         return Ok(None);
     };
-    let amount = value
-        .as_i64()
-        .filter(|amount| *amount >= 0)
-        .ok_or_else(|| invalid("Invalid remaining-budget cap"))?;
     let plan = plan
         .as_str()
         .and_then(|plan| plan.parse().ok())
@@ -48,6 +39,54 @@ pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option
         contest,
         amount,
     }))
+}
+fn saved_cap(raw: &str) -> Result<Option<i64>> {
+    let saved: serde_json::Value = serde_json::from_str(raw)?;
+    let settings = saved
+        .get("base")
+        .and_then(|base| base.get("settings"))
+        .or_else(|| saved.get("settings"));
+    let Some(value) = settings.and_then(|settings| settings.get("remainingBudgetCapMicros")) else {
+        return Ok(None);
+    };
+    value
+        .as_i64()
+        .filter(|amount| *amount >= 0)
+        .map(Some)
+        .ok_or_else(|| invalid("Invalid remaining-budget cap"))
+}
+
+/// Refresh the saved contest plan's pool and return its available microdollars.
+/// Call within the transaction that admits work against the returned balance.
+/// An absent or mismatched plan, missing cap, or missing pool is an error.
+pub fn refresh_capped_plan_pool(
+    tx: &rusqlite::Transaction<'_>,
+    contest: ContestId,
+    plan: PlanId,
+    day: &str,
+    max: i64,
+) -> Result<i64> {
+    let raw: Option<String> = tx.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=? AND plan_id=?",
+        params![contest.to_string(), plan.to_string()],
+        |row| row.get(0),
+    )?;
+    let amount = raw
+        .as_deref()
+        .map(saved_cap)
+        .transpose()?
+        .flatten()
+        .ok_or_else(|| invalid("Missing saved remaining-budget cap"))?;
+    refresh_pool(
+        tx,
+        &PlanCap {
+            plan,
+            contest,
+            amount,
+        },
+        day,
+        max,
+    )
 }
 /// Reuse only this stage's unspent shares, never increase its original cap.
 /// Global headroom can restrict this pool further; it can never enlarge the cap.
@@ -308,6 +347,36 @@ pub fn reserve_capped_plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_refresh_uses_saved_contest_plan_cap_across_days() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store.call(|db| {
+            let tx = db.transaction()?;
+            let contest = ContestId::new();
+            let plan = PlanId::new();
+            let day = "2026-12-04";
+            let next_day = "2026-12-05";
+            let max = 10_000;
+            tx.execute(
+                "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
+                 VALUES (?,'tournament',1,1,'{}',1,?,?)",
+                params![contest.to_string(), plan.to_string(), r#"{"base":{"settings":{"remainingBudgetCapMicros":500}}}"#],
+            )?;
+            reserve(&tx, &format!("plan:{plan}"), None, day, 500, max)?;
+            tx.execute(
+                "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+                params![plan.to_string(), contest.to_string(), format!("plan:{plan}")],
+            )?;
+            assert!(refresh_capped_plan_pool(&tx, contest, PlanId::new(), next_day, max).is_err());
+            assert_eq!(daily(&tx, day)?.reserved_micros, 500);
+            assert_eq!(refresh_capped_plan_pool(&tx, contest, plan, next_day, max)?, 500);
+            assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+            assert_eq!(daily(&tx, next_day)?.reserved_micros, 500);
+            tx.commit()?;
+            Ok(())
+        }).unwrap();
+    }
 
     #[test]
     fn unsafe_legacy_estimate_exhausts_cap_saturating_across_days() {
