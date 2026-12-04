@@ -782,6 +782,17 @@ impl RoomHandle {
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
     }
+    /// Upgrade disclosure to present once on the first screen after room open.
+    pub fn upgrade_notice(&self) -> Result<Option<squad_store::schema::UpgradeNotice>, RoomError> {
+        let store = self.store()?;
+        Ok(store
+            .recovery_copy()
+            .zip(store.upgrade_notice())
+            .map(|(path, text)| squad_store::schema::UpgradeNotice {
+                recovery_copy: path.to_owned(),
+                text: text.to_owned(),
+            }))
+    }
     pub async fn page_events(
         &self,
         before: Option<Cursor>,
