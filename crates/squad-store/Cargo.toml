@@ -21,6 +21,7 @@ rusqlite = { version = "0.41", features = ["bundled"] }
 libc = "0.2"
 
 [dev-dependencies]
+proptest.workspace = true
 rusqlite = { version = "0.41", features = ["trace"] }
 squad-test-support.workspace = true
 tempfile.workspace = true

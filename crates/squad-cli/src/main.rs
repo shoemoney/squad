@@ -48,7 +48,7 @@ fn main() -> ExitCode {
     resource_limits::warn_if_low();
     let json = cli.json
         || matches!(&cli.command, Some(Command::Send(args)) if args.json)
-        || matches!(&cli.command, Some(Command::Sessions { json: true }))
+        || matches!(&cli.command, Some(Command::Sessions { json: true, .. }))
         || matches!(&cli.command, Some(Command::Run { command: cli::RunCommand::Plan(args) }) if args.json);
     let result = run(cli);
     squad_tui::startup::discard_handoff();
@@ -455,8 +455,41 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         eprintln!("{}", human_text(notice));
     }
 
-    if let Some(Command::Sessions { json }) = &cli.command {
+    if let Some(Command::Sessions { json, command }) = &cli.command {
         let root = root.map_err(|error| error.to_string())?;
+        use squad_cli::args::SessionCommand;
+        let outcome = match command {
+            Some(SessionCommand::Rename { id, name }) => {
+                squad_cli::sessions::rename(&root, id, name).map(|()| format!("Renamed session {id} to {}.", name.trim()))
+            }
+            Some(SessionCommand::Delete { id, yes, with_files }) => {
+                let session = squad_cli::sessions::select_named(&root, id).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                if !yes {
+                    if *json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+                        return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Deletion needs confirmation. Use --yes (required with --json or without a terminal), or omit --json and confirm in a terminal.".into() });
+                    }
+                    let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
+                    let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
+                    eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
+                    let mut answer = String::new();
+                    std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
+                    if answer.trim() != "delete" { return Ok(0); }
+                }
+                squad_cli::sessions::delete(&root, id, *with_files)
+            }
+            _ => Ok(String::new()),
+        }.map_err(|e| CliFailure { code: e.code, message: e.message })?;
+        if !outcome.is_empty() {
+            if *json {
+                println!(
+                    "{}",
+                    serde_json::json!({"schemaVersion":1,"type":"session.updated","message":outcome})
+                );
+            } else {
+                emit(false, cli.quiet, "session.updated", &outcome)?;
+            }
+            return Ok(0);
+        }
         let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
             code: error.code,
             message: error.message,
