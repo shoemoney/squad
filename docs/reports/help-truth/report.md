@@ -26,3 +26,9 @@ Text fixed: 6 FALSE audit rows (two Confirm claims; Confirm Ctrl+C footer; Pick 
 - help/mod.rs:130: `open its page with Alt+o` (plain o edits the credential).
 - help/mod.rs:786: composer `/` means `Start a slash command`; only the help reader filters topics.
 - session_picker.rs: browser footer add `PgUp/PgDn page`; rename add `Left/Right/Home/End move · Delete next character`; delete add `Left/Right/Tab choose`.
+
+## Group 2 — remaining FALSE and DEAD
+
+Corrected 24 /save command rows plus Reports prose: latest finished/picked contest takes priority over focus and Space selection. Palette no longer advertises a swallowed Ctrl+P. Admission waiting permits editing the next draft. Error F6 is explicitly outside recovery choices. KeyCheck footer and highlighted action now say wait/back rather than offering a dead validation or browser action. Catalog discovery omits dead ? pending dispatch handoff. Room footers now name the input owner, omit swallowed search/focus controls and omit transcript End and commands tails while an overlay owns input. This covers Participants, Debug, Actions, Confirm, ExportPath, Search and StatusDetails.
+
+Outside owned files: help/mod.rs composer / and stored plain-o text remain exact handoffs above. help/setup.rs:209 must say `Wait for the provider retry time before pressing Enter again. Esc opens Quit setup choices; Keep editing is recommended. Retrying immediately may hit the same limit.` This file was not included in the assigned content/bindings/footer surfaces.

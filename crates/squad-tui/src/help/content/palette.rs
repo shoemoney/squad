@@ -6,9 +6,8 @@ use crate::help::{
 pub static Palette: HelpTopic = HelpTopic {
     id: "palette",
     title: "Command palette",
-    summary: "Ctrl+P opens commands from any focus. Type or paste to filter. Rows say runs or inserts; inserted drafts are never sent. Dimmed rows explain why they are unavailable.",
+    summary: "Ctrl+P opens commands from the room when no modal owns input. Type or paste to filter; Backspace removes the last filter character. Rows say runs or inserts; inserted drafts are never sent. Dimmed rows explain why they are unavailable.",
     keys: &[
-        hint(Action::Palette),
         hint(Action::Up),
         hint(Action::Down),
         hint(Action::PageUp),

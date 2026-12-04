@@ -80,7 +80,7 @@ pub static Verdict: HelpTopic = HelpTopic {
 pub static Reports: HelpTopic = HelpTopic {
     id: "reports",
     title: "Reports",
-    summary: "Reports remain in the transcript and use its paging and search. /save saves selected content; /export writes a core-rendered Markdown report.",
+    summary: "Reports remain in the transcript and use its paging and search. /save saves the latest finished or picked contest first, otherwise the focused message; Space selections do not choose the saved result; /export writes a core-rendered Markdown report.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::PageUp),
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
@@ -115,7 +115,7 @@ pub static Case: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
     ],
     commands: &[
-        ("/save", "Save selected result"),
+        ("/save", "Save latest finished/picked contest; otherwise focused message"),
         ("/export room", "Export transcript and evidence"),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
@@ -132,7 +132,7 @@ pub static CensusReport: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
     ],
     commands: &[
-        ("/save", "Save selected result"),
+        ("/save", "Save latest finished/picked contest; otherwise focused message"),
         (
             "/export census",
             "Export latest contest transcript and evidence for this mode",
@@ -152,7 +152,7 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
     ],
     commands: &[
-        ("/save", "Save selected result"),
+        ("/save", "Save latest finished/picked contest; otherwise focused message"),
         (
             "/export crosscheck",
             "Export latest contest transcript and evidence for this mode",
@@ -172,7 +172,7 @@ pub static SurveyReport: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
     ],
     commands: &[
-        ("/save", "Save selected result"),
+        ("/save", "Save latest finished/picked contest; otherwise focused message"),
         (
             "/export survey",
             "Export latest contest transcript and evidence for this mode",
@@ -192,7 +192,7 @@ pub static ProbeReport: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
     ],
     commands: &[
-        ("/save", "Save selected result"),
+        ("/save", "Save latest finished/picked contest; otherwise focused message"),
         (
             "/export probe",
             "Export latest contest transcript and evidence for this mode",

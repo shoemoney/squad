@@ -210,7 +210,7 @@ impl StartupScreen {
         let footer: &[(&str, &str)] = if self.setup {
             &[("Esc", "Back"), ("?", "Help")]
         } else {
-            &[("Ctrl+C", "Quit"), ("?", "Help")]
+            &[("Ctrl+C", "Quit")]
         };
         let body = crate::wizard::frame(
             theme,

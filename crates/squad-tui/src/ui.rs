@@ -861,51 +861,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(notice_area, frame.buffer_mut());
-    let mut footer = crate::help::bindings::key_strip(app.text_entry_focused());
-    if !app.composer_active() && !app.text_entry_focused() {
-        let owner = if app.quit_confirmation {
-            "DIALOG"
-        } else if app.help.is_some() {
-            "HELP"
-        } else if app.guided.screen.is_some() || app.now_what.menu.is_some() {
-            "MENU"
-        } else if app.read_only_surface() {
-            "PANEL"
-        } else {
-            "TRANSCRIPT"
-        };
-        footer = footer.replacen("TRANSCRIPT", owner, 1);
-    }
-    if !app.session.snapshot.preflights.is_empty() {
-        footer = footer.replace("Ctrl+C quit", "Ctrl+C cancel plan");
-    } else if app.session.active_contest() || app.session.execution_in_flight() {
-        footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
-    }
-    if app.quit_confirmation
-        && !app
-            .help
-            .as_ref()
-            .is_some_and(|help| help.opened_from() == crate::help::HelpContext::QuitConfirm)
-    {
-        use crate::help::bindings::{Action, key};
-        footer = format!(
-            "DIALOG · {} / {} / {} keep editing · {} discard and quit",
-            key(Action::Enter),
-            key(Action::Escape),
-            key(Action::Cancel),
-            key(Action::Confirm)
-        );
-    }
+    let footer = room_key_help(app);
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
-    let prefix = if app.session.transcript.follow {
+    let prefix = if app.session.transcript.follow || !room_navigation_available(app) {
         ""
     } else {
         "End: back to live · "
     };
     let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
     let used = prefix.chars().count() + footer.chars().count();
-    let footer = if used + commands.chars().count() <= usize::from(geometry.help.width) {
+    let footer = if room_navigation_available(app)
+        && used + commands.chars().count() <= usize::from(geometry.help.width) {
         format!("{prefix}{footer}{commands}")
     } else {
         format!("{prefix}{footer}")
@@ -1865,4 +1832,44 @@ pub fn clear_overlay_rows(rect: Rect, canvas: Rect, buffer: &mut ratatui::buffer
         Rect::new(canvas.x, rect.y, canvas.width, rect.height).intersection(canvas),
         buffer,
     );
+}
+
+/// A room footer advertises only the input owner’s controls.
+pub fn room_key_help(app: &App) -> String {
+    if app.quit_confirmation {
+        return "DIALOG · Enter / Esc / n keep editing · y discard and quit · F1 help".into();
+    }
+    if app.help.is_some() {
+        return "HELP · Esc / F1 close help".into();
+    }
+    let interrupt = if !app.session.snapshot.preflights.is_empty() {
+        "Ctrl+C cancel plan"
+    } else if app.session.active_contest() || app.session.execution_in_flight() || app.awaiting_ack {
+        "Ctrl+C stop"
+    } else {
+        "Ctrl+C quit (draft: confirm)"
+    };
+    let controls = if app.search_open {
+        "SEARCH · Enter / Down next · Up previous · Esc close · F1 help".to_owned()
+    } else if app.export_path.is_some() {
+        if app.awaiting_ack {
+            "EXPORT · Waiting · F1 help".to_owned()
+        } else {
+            "EXPORT · Enter write · Esc cancel · F1 help".to_owned()
+        }
+    } else if !app.session.snapshot.preflights.is_empty() {
+        "PLAN · y approve · n / q cancel · Esc back · F1 help".to_owned()
+    } else if app.read_only_surface() {
+        "PANEL · Esc back · F1 help".to_owned()
+    } else {
+        return crate::help::bindings::key_strip(app.text_entry_focused())
+            .replace("Ctrl+C quit", interrupt);
+    };
+    format!("{controls} · {interrupt}")
+}
+
+fn room_navigation_available(app: &App) -> bool {
+    !app.read_only_surface() && !app.search_open && app.export_path.is_none()
+        && app.help.is_none() && !app.quit_confirmation
+        && app.palette.is_none() && app.guided_chain_review.is_none()
 }

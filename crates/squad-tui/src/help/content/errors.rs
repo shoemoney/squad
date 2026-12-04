@@ -7,7 +7,7 @@ pub static Error: HelpTopic = HelpTopic {
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
-        super::super::bindings::hint(super::super::bindings::Action::Focus),
+        ("F6", "Outside recovery choices: focus transcript"),
     ],
     commands: &[("/help", "Open contextual help")],
     tips: &[
