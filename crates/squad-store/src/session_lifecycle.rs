@@ -320,6 +320,22 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
+        let prepaid_work = tx
+            .prepare("SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeJob') IS NOT NULL")?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for work in prepaid_work {
+            let work = work.parse::<squad_protocol::WorkId>().map_err(|error| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    0,
+                    rusqlite::types::Type::Text,
+                    Box::new(std::io::Error::new(std::io::ErrorKind::InvalidData, error)),
+                )
+            })?;
+            crate::accounting::release_unstarted_work(&tx, work)
+                .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+        }
+        checkpoint("prepaid_released")?;
         let tables = tx
             .prepare(
                 "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'",
@@ -558,6 +574,9 @@ mod tests {
             Authorization::Allow
         }))
         .unwrap();
+        // The schema runner installs this compatibility column before applying 0028.
+        db.execute_batch("ALTER TABLE attempts ADD COLUMN settled_cost_micros INTEGER CHECK (settled_cost_micros >= 0);")
+            .unwrap();
         db.execute_batch(include_str!("../migrations/0028_settled_cost.sql"))
             .unwrap();
         db.execute_batch(extra_sql).unwrap();
@@ -920,9 +939,9 @@ mod tests {
                     (run_id,job_id,fingerprint,contracts_json,original_fingerprint,
                      original_amount_micros,original_choice,amount_micros,remaining_micros,
                      held_micros,choice,day,approved)
-                    VALUES ('retirement-test','terminal','terminal-fingerprint','[]',
+                    VALUES ('retirement-test','terminal','terminal-fingerprint','{"terminal-retry":"terminal-retry-fingerprint"}',
                         'terminal-fingerprint',100,'paid',100,100,100,'paid','2026-12-04',1),
-                           ('retirement-test','unstarted','unstarted-fingerprint','[]',
+                           ('retirement-test','unstarted','unstarted-fingerprint','{"unstarted-reply":"unstarted-reply-fingerprint"}',
                         'unstarted-fingerprint',200,'paid',200,200,200,'paid','2026-12-04',1);
                 INSERT INTO admission_starts
                     (start_id,run_id,job_id,scope,fingerprint,amount_micros,day,state,prepared_at)
@@ -937,10 +956,10 @@ mod tests {
                     message_id,in_reply_to_message_id,status,epoch,attempt,scheduling_meta)
                     VALUES ('01900000-0000-7000-8000-000000000001','reply','member','member',1,
                         'trigger','message-1','parent','failed',1,1,
-                        '{"admissionOrigin":{"runId":"retirement-test","jobId":"terminal","fingerprint":"terminal-fingerprint","amountMicros":100,"priceClass":"Paid"}}'),
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"terminal","scopes":{"2":{"scope":"terminal-retry","fingerprint":"terminal-retry-fingerprint","amountMicros":100}}}}'),
                            ('01900000-0000-7000-8000-000000000002','reply','member','member',1,
                         'trigger','message-2','parent','queued',1,1,
-                        '{"admissionOrigin":{"runId":"retirement-test","jobId":"unstarted","fingerprint":"unstarted-fingerprint","amountMicros":200,"priceClass":"Paid"}}');
+                        '{"nativeJob":{"runId":"retirement-test","jobId":"unstarted","scopes":{"1":{"scope":"unstarted-reply","fingerprint":"unstarted-reply-fingerprint","amountMicros":200}}}}');
             "#).unwrap();
             db.pragma_update(None, "foreign_keys", true).unwrap();
             assert_holds(&db, 317, 317, [100, 200]);
