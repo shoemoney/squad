@@ -1,5 +1,9 @@
 # Saved collections and quote renewal follow-up
 
+All three requested behaviors are implemented and their focused checks pass.
+Combined qualification remains unverified: two unchanged workflow guards fail
+alone and on a clean rebuild of the exact release base.
+
 Branch: `fix/v1.0.0-question-first-quote`, continuing the independently reviewed `ffa0be01a`.
 Review source: `origin/review/v1.0.0-readthroughs:docs/reports/v1.0.0-readthroughs/fix-check-question-first.md`.
 
@@ -59,7 +63,7 @@ the dumps in `crates/squad-core/tests/fixtures/question_first_trunk/`.
 The review, renewal and exact-equality tests were written first. Expiry/price
 replacement and legacy review failed before implementation; equality passed.
 
-The focused checkpoint passes **106/106** tests (83.729s): all 13 core quote regressions, the full 92-test help binary and the live background-renewal TUI regression. After adding the stale-client race guard, final quote/live regressions pass **14/14** (15.128s). Final full-crate qualification follows.
+The focused checkpoint passes **106/106** tests (83.729s): all 13 core quote regressions, the full 92-test help binary and the live background-renewal TUI regression. After adding the stale-client race guard, final quote/live regressions pass **14/14** (15.128s). Final full-crate results are recorded below.
 
 ## Every function touched in this follow-up
 
@@ -130,27 +134,58 @@ owned target `/home/shoemoney/.cache/squad-question-first-quote-target`. Test ru
 unset NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG; the full run also unsets
 INSTA_UPDATE and INSTA_FORCE_PASS. Dev/test debug information is disabled, with
 assertions, optimization and deadlines unchanged. No paid provider traffic or
-whole-workspace runtime suite is used. Boost remains off. Final cleanup follows
-completion of the full changed-crate suites and doctests.
+whole-workspace runtime suite is used. Boost remains off. Final cleanup is complete; its receipt follows the full-suite results.
 
-## Full-run receipt and pending isolated checks
+## Final qualification
 
-The full changed-crate command `cargo nextest run --offline --profile ci
---test-threads 2 -p squad-core -p squad-tui` completed in **1494.404s**:
-**2,481 selected, 2,478 passed, three failed, 14 skipped**. All **1,124 core**
-tests passed. TUI has **1,354 passes / three failures** in that run.
+Production source is `b9bbac82c`; the final legacy test setup is `a375785fc`.
+Later commits contain qualification receipts and documentation. No production
+source changed after the final 14-regression check or during full-suite recovery.
 
-The immediate failure is the legacy TUI setup in
+| Check | Result |
+|---|---|
+| Final quote/live regressions | 14/14 passed, 15.128s |
+| Focused core/help/live checkpoint | 106/106 passed, 83.729s |
+| Full core + TUI command | 2,481 selected: 2,478 passed, three failed, 14 skipped; 1494.404s |
+| Core cases in the full run | 1,124/1,124 passed |
+| TUI cases in the full run | 1,354/1,357 passed |
+| Corrected legacy TUI binary, alone | 3/3 passed, 2.611s |
+| Final formatting | Passed |
+| Final workspace/all-targets Clippy, warnings denied | Passed |
+| Core and TUI doctests | Passed; zero cases in each crate |
+
+The immediate full-run failure was the old setup in
 `m4a_conversation_audit::question_first_chat_pick_preflight_debate_verdict_and_restart`:
-it expected direct acceptance but received the required initial whole-job quote.
-Its setup now checks the combined six calls and zero provider requests, accepts
-the quote and retains all original collection/pick/contest/verdict/restart assertions.
-That entire three-test binary will run alone; this is one additional test
-function touched, with no production-source change.
+it expected direct acceptance and received the required whole-job quote. Its
+setup now checks the combined six calls and zero provider requests, accepts the
+quote, and retains every original collection/pick/contest/verdict/restart
+assertion. The whole three-test binary passes. This is one additional test
+function touched; no production source or timeout changed.
 
-The two large journeys failed at the existing 45-second follow-up guard:
-`now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`
-and `now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`.
-Each will run serially with one test thread and unchanged deadlines before
-classification. Their full-run failures alone are not evidence of a product fault
-on this known slow machine. The final isolated results follow below.
+The two remaining cases fail at their unchanged 45-second follow-up guard:
+
+- `now_what_workflows::offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`
+- `now_what_workflows::realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`
+
+Both were rerun serially with one test thread and unchanged deadlines. They
+failed in 91.891s and 74.278s. A forced clean/rebuild of this branch's exact
+release base **d3577a5e9** reproduced the same failures in 91.970s and 75.116s.
+The test source matches that base byte for byte. Source checks, both package-clean
+receipts, explicit archive compilation paths and the absence of the lane's unique
+replacement marker in the baseline binary qualify that control; no cached lane
+binary was accepted as a baseline. These are inherited, baseline-reproducible
+failures, not evidence of a new QuestionFirst regression. Their underlying cause
+is not established here. There is no clean full-suite invocation: combined-gate
+qualification remains **unverified**. No guard, assertion, skip or deadline was
+weakened to obtain a pass.
+
+All other selected cases have passed across the full run and targeted follow-up.
+The 14 full-run skips are retained from the default suite selection. Logs and
+control metadata are under `validation/followup/`.
+
+The single owned target, temporary trunk-source archive and named fixture scratch
+files are removed. CPU boost is confirmed off. The shared Cargo lock, Cargo cache
+and sccache remain intact. No paid provider traffic or whole-workspace runtime
+suite was run. `CHANGELOG.md` has the unreleased update. There were no merge
+conflicts; this remains a separate release-based branch. All three requested
+behavioral follow-ups are implemented; the two baseline guards remain unqualified.

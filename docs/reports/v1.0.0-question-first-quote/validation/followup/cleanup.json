@@ -1,0 +1,7 @@
+{
+  "ownedTargetExists": false,
+  "baselineSourceExists": false,
+  "scratchExists": false,
+  "cpuBoost": "0",
+  "sharedCargoLockAndCaches": "retained"
+}
