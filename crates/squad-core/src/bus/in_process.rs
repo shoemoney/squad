@@ -6,6 +6,7 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 struct RequestIngress {
     request: Request,
     owner: Option<ExecutorKey>,
+    options: Option<crate::room::QuestionAdmissionOptions>,
     reply: oneshot::Sender<RequestResult>,
 }
 type AccountingOperation = Box<
@@ -247,7 +248,11 @@ impl InProcessBus {
                         )) => Some(EnvelopePayload::Presence(presence.clone())),
                         _ => None,
                     };
-                    match router.process(ingress.request, ingress.owner.clone()) {
+                    match router.process_with_question_options(
+                        ingress.request,
+                        ingress.owner.clone(),
+                        ingress.options,
+                    ) {
                         Ok(outcome) => {
                             let notify = !outcome.events.is_empty();
                             // The router returns only after COMMIT. Failures cannot reach this path.
@@ -337,7 +342,20 @@ impl InProcessBus {
             .unwrap_or(Err(squad_store::StoreError::Unavailable))
     }
 
-    async fn submit(&self, request: Request, owner: Option<ExecutorKey>) -> RequestResult {
+    pub(crate) async fn submit_question(
+        &self,
+        request: Request,
+        options: crate::room::QuestionAdmissionOptions,
+    ) -> RequestResult {
+        self.submit(request, None, Some(options)).await
+    }
+
+    async fn submit(
+        &self,
+        request: Request,
+        owner: Option<ExecutorKey>,
+        options: Option<crate::room::QuestionAdmissionOptions>,
+    ) -> RequestResult {
         let id = request_id(&request);
         let (reply, receiver) = oneshot::channel();
         if self
@@ -345,6 +363,7 @@ impl InProcessBus {
             .send(Ingress::Request(Box::new(RequestIngress {
                 request,
                 owner,
+                options,
                 reply,
             })))
             .await
@@ -359,7 +378,7 @@ impl InProcessBus {
 }
 impl Bus for InProcessBus {
     fn send(&self, request: Request) -> SubmitFuture<'_> {
-        Box::pin(self.submit(request, None))
+        Box::pin(self.submit(request, None, None))
     }
     fn subscribe(&self) -> FeedReceiver {
         self.feed.subscribe()
@@ -384,6 +403,7 @@ impl ExecutorSubmit for ScopedSubmit {
         Box::pin(self.bus.submit(
             Request::Internal(InternalRequest::Executor(request)),
             Some(self.owner.clone()),
+            None,
         ))
     }
 }

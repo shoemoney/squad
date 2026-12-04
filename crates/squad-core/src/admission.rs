@@ -174,6 +174,7 @@ pub enum Refusal {
     InvalidDailyState,
     AmountOverflow,
     DailyLimitReached,
+    ContestApprovalExceeded,
     CallerCeilingExceeded,
     AcceptedQuoteExhausted,
     SessionRetired,
@@ -207,6 +208,9 @@ impl Refusal {
             }
             Self::InvalidDailyState | Self::AmountOverflow => {
                 "The saved budget cannot safely admit this request. Review the ledger, reopen the room, or stop."
+            }
+            Self::ContestApprovalExceeded => {
+                "The provider charged more than this contest approved. [r] Review a new quote (recommended); [k] keep results and stop; [Esc] cancel."
             }
             Self::DailyLimitReached => {
                 "This request does not fit the daily limit. Choose cheaper or free models, review a separately approved limit change, or stop."

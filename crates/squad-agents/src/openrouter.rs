@@ -1471,7 +1471,7 @@ impl OpenRouterClient {
                 let first_ms = class.first_output_ms();
                 let silent_ms = class.silent_ms(request.supports_reasoning);
                 let mut retry_after = None;
-                let mut call = this.call(&body, attempt, &mut retry_after);
+                let mut call = this.call(&body, attempt, deadline, &mut retry_after);
                 let mut activity_deadline = Instant::now() + Duration::from_millis(silent_ms);
                 let mut got_activity = false;
                 let mut got_token = false;
@@ -1537,10 +1537,22 @@ impl OpenRouterClient {
         &'a self,
         body: &'a Value,
         attempt: u8,
+        deadline: Instant,
         retry_after: &'a mut Option<Duration>,
     ) -> Pin<Box<dyn Stream<Item = Result<StreamEvent, TransportError>> + Send + 'a>> {
         Box::pin(async_stream::try_stream! {
-            if let Some(gate) = &self.admission_gate { gate.before_send(body)?; }
+            if Instant::now() >= deadline {
+                Err(TransportError::Deadline)?;
+            }
+            if let Some(gate) = &self.admission_gate {
+                gate.before_send(body)?;
+                // A queued writer may finish after the cutoff. Return the
+                // funds as proved unsent before yielding any possible charge.
+                if Instant::now() >= deadline {
+                    gate.request_not_sent()?;
+                    Err(TransportError::Deadline)?;
+                }
+            }
             let response = self.http.post(self.endpoint.clone())
                 .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
                 .json(body).send().await.map_err(|error| {

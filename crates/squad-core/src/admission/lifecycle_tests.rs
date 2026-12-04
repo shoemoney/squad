@@ -976,3 +976,133 @@ fn lifecycle_snapshot(db: &Connection) -> String {
     }
     format!("{tables:?}")
 }
+
+#[test]
+fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
+    const DAY: &str = "2026-12-04";
+    for (cap, last) in [(64_000_i64, 45), (240, 45), (240, 1)] {
+        let mut db = Connection::open_in_memory().unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        let contest = squad_protocol::ContestId::new();
+        let plan = squad_protocol::PlanId::new();
+        db.execute(
+            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
+             VALUES(?,'tournament',1,1,'{}',1,?,?)",
+            params![contest.to_string(), plan.to_string(),
+                serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":cap}}}).to_string()],
+        ).unwrap();
+        db.execute("INSERT INTO admission_runs VALUES('run',NULL,218)", [])
+            .unwrap();
+        db.execute(
+            "INSERT INTO spend_daily VALUES(?,180,?,2)",
+            params![DAY, cap - 180],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO reservations(reservation_id,day,amount_usd,amount_micros,unresolved,contest_id,plan_id,epoch)
+             VALUES(?,?,?,?,0,?,?,1)",
+            params![format!("plan:{plan}"), DAY, (cap-218) as f64 / 1e6, cap-218, contest.to_string(), plan.to_string()],
+        ).unwrap();
+        for (index, (bound, settled)) in [
+            (0, Some(0)),
+            (18, Some(45)),
+            (18, Some(45)),
+            (18, Some(45)),
+            (17, Some(45)),
+            (19, None),
+            (19, None),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let work = squad_protocol::WorkId::new().to_string();
+            let start = format!("send-{index}");
+            let state = if settled.is_some() {
+                "settled"
+            } else {
+                "unknown"
+            };
+            db.execute(
+                "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,
+                  unresolved,contest_id,reported_cost_micros,settled_cost_micros)
+                 VALUES(?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','unknown',?,?,?,?)",
+                params![work,DAY,settled.is_none(),contest.to_string(),settled,settled],
+            ).unwrap();
+            db.execute(
+                "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
+                 state,prepared_at,generation_work_id,generation_attempt,settled_cost_micros,provider_request_id)
+                 VALUES(?,'run','job',?,'quote',?,? ,?,'2026-12-04T00:00:00Z',?,1,?,?)",
+                params![start,start,bound,DAY,state,work,settled,"generation"],
+            ).unwrap();
+        }
+
+        for (start, charge, spent, calls) in
+            [("send-5", 45, 225, 1), ("send-6", last, 225 + last, 0)]
+        {
+            let tx = db.transaction().unwrap();
+            settle_in(&tx, start, &receipt(charge, start)).unwrap();
+            let daily = squad_store::accounting::daily(&tx, DAY).unwrap();
+            assert_eq!(daily.spent_micros, spent);
+            assert_eq!(daily.unknown_calls, calls);
+            assert_eq!(
+                daily.reserved_micros,
+                if cap == 240 {
+                    i64::from(calls) * 19
+                } else {
+                    cap - spent
+                }
+            );
+            let remainder: i64 = tx
+                .query_row("SELECT amount_micros FROM reservations", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(
+                remainder,
+                if cap == 240 {
+                    0
+                } else {
+                    cap - spent - i64::from(calls) * 19
+                }
+            );
+            assert_eq!(
+                squad_store::accounting::refresh_capped_plan_pool(
+                    &tx, contest, plan, DAY, 1_000_000,
+                )
+                .unwrap(),
+                remainder,
+            );
+            let recorded: Vec<(String, String)> =
+                {
+                    let mut rows = tx.prepare(
+                    "SELECT json_extract(map_json,'$.code'),json_extract(map_json,'$.startId')
+                     FROM contest_private_maps WHERE contest_id=?",
+                ).unwrap();
+                    rows.query_map([contest.to_string()], |row| Ok((row.get(0)?, row.get(1)?)))
+                        .unwrap()
+                        .collect::<rusqlite::Result<_>>()
+                        .unwrap()
+                };
+            assert_eq!(
+                recorded,
+                if cap == 240 {
+                    vec![("COST_EXCEEDED_APPROVAL".to_owned(), "send-5".to_owned())]
+                } else {
+                    vec![]
+                }
+            );
+            tx.commit().unwrap();
+        }
+        assert!(
+            !settle(&mut db, "send-6", &receipt(last, "send-6"))
+                .unwrap()
+                .changed
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&db, DAY)
+                .unwrap()
+                .spent_micros,
+            225 + last
+        );
+    }
+}
