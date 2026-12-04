@@ -132,6 +132,17 @@ impl Backend {
         };
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
         scrub(&mut value, &config.openrouter_api_key);
+        // The SDK text mirror contains serialized JSON: decode before cleaning,
+        // then rebuild it from the same scrubbed structured value.
+        if let Some(structured) = value.get("structuredContent").cloned()
+            && let Some(content) = value.get_mut("content").and_then(Value::as_array_mut)
+        {
+            for block in content {
+                if block["type"] == "text" {
+                    block["text"] = json!(structured.to_string());
+                }
+            }
+        }
         let result = serde_json::from_value(value).unwrap_or_else(|_| {
             // A credential matching a protocol discriminator can make the
             // scrubbed result invalid. Never fall back to the secret-bearing copy.
@@ -958,6 +969,33 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
         .map_err(|e| BackendError::new(e.code, "Could not read question."))
 }
 
+pub(super) fn annotate_quota(value: &mut Value, reset: Option<DateTime>) {
+    let Some(reset) = reset else {
+        return;
+    };
+    if let Some(runs) = value.get_mut("runs").and_then(Value::as_array_mut) {
+        for run in runs {
+            annotate_quota(run, Some(reset));
+        }
+    }
+    if value["status"] == "running" && value["work"]["queued"].as_u64().unwrap_or(0) > 0 {
+        if value["work"]["running"].as_u64().unwrap_or(0) == 0 {
+            value["status"] = json!("blocked_by_free_quota");
+        }
+        let mut quota = quota_response(reset);
+        quota["next_call"] =
+            json!({"name":"squad_contest_status", "arguments":{"run_id":value["runId"]}});
+        value["freeQuota"] = quota;
+    }
+}
+
+pub(super) fn quota_response(reset: DateTime) -> Value {
+    json!({"code":"FREE_QUOTA_EXHAUSTED", "message":"Daily free-request allowance exhausted.",
+        "reset_at":reset, "paid_continuation":false,
+        "fix":"Wait until reset_at, then poll the retained run. MCP cannot approve paid continuation; only a separately reviewed operator quote can authorize it.",
+        "options":[{"action":"wait_until", "at":reset}, {"action":"cancel", "tool":"squad_contest_cancel"}]})
+}
+
 #[cfg(test)]
 mod command_tests {
     use super::*;
@@ -1009,6 +1047,81 @@ mod command_tests {
     }
 
     #[test]
+    fn both_mcp_mirrors_and_chunk_snapshots_scrub_decoded_terminal_material() {
+        fn inspect(value: &Value, key: &str) {
+            match value {
+                Value::String(s) => assert!(!squad_tui::markdown::sanitize(s).contains(key)),
+                Value::Array(a) => a.iter().for_each(|v| inspect(v, key)),
+                Value::Object(o) => {
+                    for (k, v) in o {
+                        assert!(!squad_tui::markdown::sanitize(k).contains(key));
+                        inspect(v, key);
+                    }
+                }
+                _ => {}
+            }
+        }
+        fn mirrors(result: rmcp::model::CallToolResult, key: &str) {
+            let wire = serde_json::to_value(result).unwrap();
+            inspect(&wire["structuredContent"], key);
+            let decoded: Value =
+                serde_json::from_str(wire["content"][0]["text"].as_str().unwrap()).unwrap();
+            inspect(&decoded, key);
+        }
+        let synthetic = format!("sk-or-v1-{}", "d".repeat(64));
+        let key = synthetic.as_str();
+        let root = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), key.into())]);
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: None,
+                working_dir: root.path().to_owned(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            },
+            &env,
+        )
+        .unwrap();
+        let backend = Backend::new(Ok(config), false);
+
+        for separator in ["\0", "\x1b[31m"] {
+            let split = format!("s{separator}{}", &key[1..]);
+            for padding in [0, 150000] {
+                let answer = rmcp::model::CallToolResult::structured(
+                    json!({(split.clone()): split, "padding":"x".repeat(padding)}),
+                );
+                let output = backend.redact_result(answer);
+                if output.structured_content.as_ref().unwrap()["truncated"] == true {
+                    let id = output.structured_content.unwrap()["result_id"]
+                        .as_str()
+                        .unwrap()
+                        .to_owned();
+                    let mut offset = 0;
+                    let mut joined = String::new();
+                    loop {
+                        let chunk = backend
+                            .read_response(super::super::types::ReadResultArgs {
+                                result_id: id.clone(),
+                                offset,
+                            })
+                            .structured_content
+                            .unwrap();
+                        joined.push_str(chunk["data"].as_str().unwrap());
+                        if chunk["done"] == true {
+                            break;
+                        }
+                        offset = chunk["next_offset"].as_u64().unwrap();
+                    }
+                    mirrors(serde_json::from_str(&joined).unwrap(), key);
+                } else {
+                    mirrors(output, key);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn invalid_redacted_protocol_result_fails_closed() {
         let root = tempfile::tempdir().unwrap();
         let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "text".into())]);
@@ -1056,33 +1169,6 @@ mod command_tests {
             "@all Compare \\@peers and \\$tournament literally"
         );
     }
-}
-
-pub(super) fn annotate_quota(value: &mut Value, reset: Option<DateTime>) {
-    let Some(reset) = reset else {
-        return;
-    };
-    if let Some(runs) = value.get_mut("runs").and_then(Value::as_array_mut) {
-        for run in runs {
-            annotate_quota(run, Some(reset));
-        }
-    }
-    if value["status"] == "running" && value["work"]["queued"].as_u64().unwrap_or(0) > 0 {
-        if value["work"]["running"].as_u64().unwrap_or(0) == 0 {
-            value["status"] = json!("blocked_by_free_quota");
-        }
-        let mut quota = quota_response(reset);
-        quota["next_call"] =
-            json!({"name":"squad_contest_status", "arguments":{"run_id":value["runId"]}});
-        value["freeQuota"] = quota;
-    }
-}
-
-pub(super) fn quota_response(reset: DateTime) -> Value {
-    json!({"code":"FREE_QUOTA_EXHAUSTED", "message":"Daily free-request allowance exhausted.",
-        "reset_at":reset, "paid_continuation":false,
-        "fix":"Wait until reset_at, then poll the retained run. MCP cannot approve paid continuation; only a separately reviewed operator quote can authorize it.",
-        "options":[{"action":"wait_until", "at":reset}, {"action":"cancel", "tool":"squad_contest_cancel"}]})
 }
 
 #[cfg(test)]
