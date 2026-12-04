@@ -452,7 +452,7 @@ impl SendTrace {
             ),
         ] {
             let mut query = tx.prepare(sql).unwrap();
-            let columns: Vec<String> = query.column_names().iter().map(|s| s.to_string()).collect();
+            let columns: Vec<String> = query.column_names().map(|s| s.to_string()).collect();
             let values = query
                 .query_map([], |row| {
                     let mut object = serde_json::Map::new();
