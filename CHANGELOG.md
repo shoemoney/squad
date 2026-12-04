@@ -22,6 +22,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Fixed:** Pause tournament non-answer reminders on daily free quota refusals instead of settling the seat with a fallback answer; retain completed entries for resume.
+
 - **Fixed:** Keep Blow it up rulings resumable on quota exhaustion without inventing a participant judge or replacing retained fallback material.
 
 - **Fixed:** Keep question-first debates collecting while a quota-paused answer resumes, and include the resumed answer in the participant picker.

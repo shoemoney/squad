@@ -284,6 +284,17 @@ impl WorkExecutor for MemberExecutor {
                         Err(ExecutionError::Reader(error)) => return Err(error),
                         Err(ExecutionError::RetryAfter(_, _)) => unreachable!("normalized retry delay"),
                         Err(ExecutionError::Transport(error)) => {
+                            if fallback.is_some()
+                                && error.failure_kind()
+                                    == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
+                            {
+                                // A daily allowance refusal must reach the router's durable
+                                // pause path, never become a completed fallback entry.
+                                fallback = None;
+                                failed_with(context, &grant, ErrorCode::RATE_LIMITED, Some(&error))
+                                    .await?;
+                                return Err(ReaderError::NotRunnable);
+                            }
                             if fallback.is_some() {
                                 if error.request_rejected() {
                                     provider_status(context, &grant, false, format!("{}'s provider rejected the request: {}. Keeping the first answer; provider details are retained.", grant.work.target, error.provider_reason().unwrap_or("invalid provider request"))).await?;
