@@ -281,8 +281,9 @@ def select_action(r, action):
 
 def result_followup(r, action):
     from provider import Provider
+    provider_binary = r.fixture.binary
     r.fixture.close()
-    r.fixture=Provider(r.binary.parent/'examples/mock_openrouter',r.state_dir,'modes-a')
+    r.fixture=Provider(provider_binary,r.state_dir,'modes-a')
     r.env={key:value for key,value in r.env.items() if not key.startswith('SQUAD_MODEL_')}
     r.env.update(r.fixture.exports)
     r.launch();r.wait('wizard.start');result=r.contest()
@@ -591,6 +592,8 @@ def overlay_help_priority(r, panel):
 
 
 def overlay_quits(r):
+    # This roundtrip compares identical frames; test background detection separately.
+    r.env['SQUAD_THEME'] = 'dark'
     for index,(action,marker,topic) in enumerate((('F8','member0','participants'),('/set','ROUNDS','settings'),('/sessions','Sessions','sessions'),('/help commands','Commands','commands'))):
         r.launch(resume=bool(index));r.wait('wizard.start');r.send('c',label='overlay-quit-composer')
         if action.startswith('/'):r.command(action)

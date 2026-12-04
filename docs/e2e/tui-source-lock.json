@@ -89,7 +89,7 @@
   "crates/squad-tui/src/quotes.rs": "eccaff4e48c66f41548db9492ee4c19490177a4c9eb503b2c05f3b8ce3fdb882",
   "crates/squad-tui/src/readiness_admission.rs": "5eb705a51834245a3a0ebcaba94690aaee1c3be8ddb991dc98fed3e02c813159",
   "crates/squad-tui/src/recovery.rs": "8796d64b1d503d957525f13c3fb108459dafde0bcb658289f84fc5f8b6fe853e",
-  "crates/squad-tui/src/review_state.rs": "d5ed82a5665ed326a0e5f68f6e19c29c569c8293c046f133fdbcaef1c9ade1bc",
+  "crates/squad-tui/src/review_state.rs": "6c65fe2ddd3199bd65bc24dc9bbe30c269449f9318d39a6654ea7a9adb2c3e47",
   "crates/squad-tui/src/room_adapter.rs": "08867cb7474af657a443ce6cbb2e62cf6d8de4bfd1e0c3124945935f5a317d90",
   "crates/squad-tui/src/save.rs": "e959e85fe39ad75951a0feee4497cc1995c036d831ce493ff54c78e4446f54e0",
   "crates/squad-tui/src/save_peer.rs": "006c059a14ca4004e3f79ebfcb38e95303eae54d626ce2a8fd016d4b72b79006",

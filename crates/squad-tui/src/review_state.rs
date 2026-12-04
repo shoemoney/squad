@@ -60,7 +60,13 @@ pub fn snapshot(app: &App) -> Value {
             Some(Screen::Offer) => ("wizard.expert_offer", None),
             None if app.now_what.reading => ("reader.ready", None),
             None if app.now_what.confirmation.is_some() => ("decision.admission", None),
-            None if app.cost_review().is_some() => ("cost.confirmation", None),
+            None if app.cost_review().is_some_and(|plan| match plan {
+                squad_protocol::PendingPreflight::Debate(plan) => plan.confirmation_required,
+                squad_protocol::PendingPreflight::Contest(plan) => plan.confirmation_required,
+            }) =>
+            {
+                ("cost.confirmation", None)
+            }
             None if app.now_what.menu.is_some() => ("decision.ready", None),
             None if app.session.active_contest() => ("contest.running", None),
             None if app.session.last_error.is_some() => ("failure.ready", None),
@@ -310,6 +316,32 @@ mod tests {
             crate::fx::TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24))
                 .unwrap(),
         )
+    }
+    #[test]
+    fn auto_confirmed_preflight_is_not_a_confirmation_screen() {
+        use squad_protocol::*;
+        let mut app = app();
+        let mut plan = ContestPreflight {
+            contest_id: ContestId::new(),
+            kind: ContestKind::Decide,
+            plan_id: PlanId::new(),
+            expires_at: "2099-01-01T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 0.0,
+                reserved_usd: 0.0,
+                remaining_usd: 10.0,
+                model_calls: 3,
+            },
+            participants: vec!["a".parse().unwrap()],
+            confirmation_required: false,
+            warning: None,
+            settings: json!({}),
+        };
+        app.session.snapshot.preflights = vec![PendingPreflight::Contest(plan.clone())];
+        assert_eq!(snapshot(&app)["id"], "room.ready");
+        plan.confirmation_required = true;
+        app.session.snapshot.preflights = vec![PendingPreflight::Contest(plan)];
+        assert_eq!(snapshot(&app)["id"], "cost.confirmation");
     }
     #[test]
     fn disabled_observers_do_not_build_snapshots() {

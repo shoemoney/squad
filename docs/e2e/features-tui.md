@@ -9,7 +9,7 @@
 
 785 feature rows; 774 mapped to candidate journeys; 11 GAP rows.
 
-Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
+Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). Supply `SQUAD_E2E_PROVIDER` or `--provider` for a separately prepared offline fixture; `examples/mock_openrouter` beside BINARY is only a development-layout fallback. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
 Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.
 
@@ -756,16 +756,16 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
 | tui-startup-early-input | Typing and Enter while the room opens are visibly refused; ready room starts a saved task | crates/squad-tui/src/startup.rs:432 | slice-d:startup-early-input |
 | tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:636 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
-| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:65 | mode:tournament |
-| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:63 | kit:cost-confirmation |
+| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:71 | mode:tournament |
+| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:344 | kit:cost-confirmation |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:62 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-decision-ready | decision.ready | crates/squad-tui/src/review_state.rs:64 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-decision-ready | decision.ready | crates/squad-tui/src/review_state.rs:70 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-details-status | details.status | crates/squad-tui/src/review_state.rs:51 | commands |
-| tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:66 | slice-d:input-recovery |
+| tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:72 | slice-d:input-recovery |
 | tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:53 | slice-d:palette-actions |
-| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:71 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:437 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:67 | navigation |
+| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:77 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:469 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:341 | navigation |
 | tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:412 | slice-d:session-empty-picker |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1003 | kit:paid-scan |
 | tui-state-setup-destination | Setup structural step setup.destination | crates/squad-cli/src/wizard/setup_destination.rs:276 | slice-d:setup-destination |
@@ -779,7 +779,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:60 | slice-c:guided-offer |
 | tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:58 | mode:tournament |
 | tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:57 | mode:tournament |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:494 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:526 | mode:tournament |
 | tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:56 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |

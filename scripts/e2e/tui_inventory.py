@@ -310,7 +310,7 @@ def document(rows):
         '- A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.',
         '- Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.',
         '',f'{len(rows)} feature rows; {len(rows)-gaps} mapped to candidate journeys; {gaps} GAP rows.','',
-        'Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.',
+        'Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). Supply `SQUAD_E2E_PROVIDER` or `--provider` for a separately prepared offline fixture; `examples/mock_openrouter` beside BINARY is only a development-layout fallback. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.',
         '', 'Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table against code and the source lock. The lock deliberately also flags changed handlers, unregistered keys, and new Rust modules. Review changes, then run `python3 scripts/e2e/tui_inventory.py --write`.',
         '', '| Feature ID | Behavior | Code | Candidate journey |','|---|---|---|---|']
     for r in rows:
