@@ -5,15 +5,15 @@ expression: visible
 
  Request cannot start as configured
 
- The selected configuration exceeds the remaining funds. Choose a fitting
- option below, reduce the request, or wait for the next daily reset. Approval
- cannot bypass the daily limit.
+ The selected step cannot fit the available session funds. Choose a fitting
+ option below, reduce the request, or wait until the next local calendar day.
+ Approval cannot bypass the session limit. Applies to this session only; resets
+ each local calendar day. New sessions have separate ledgers.
 
  This step may cost up to $0.00011; $0.000001 is left of this session limit of
  $0.00010. Applies to this session only; resets each local calendar day. New
  sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper
  models, or go back.
-
 
 
 

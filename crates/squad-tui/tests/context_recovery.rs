@@ -913,7 +913,7 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
             .map(|c| c.symbol())
             .collect::<String>();
         assert!(
-            text.contains("selected configuration exceeds the remaining funds"),
+            text.contains("The selected step cannot fit the available session funds."),
             "{text}"
         );
         assert!(!text.contains("budget is exhausted"), "{text}");

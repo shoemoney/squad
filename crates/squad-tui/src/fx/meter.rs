@@ -165,7 +165,10 @@ impl Meter {
         }
         let compact = rect.width < 40;
         let label = if compact {
-            let [actual, maximum] = squad_protocol::human_money::compare_micros((i128::from(spend.actual),MoneyRounding::Nearest),(i128::from(spend.max),MoneyRounding::Up));
+            let [actual, maximum] = squad_protocol::human_money::compare_micros(
+                (i128::from(spend.actual), MoneyRounding::Nearest),
+                (i128::from(spend.max), MoneyRounding::Up),
+            );
             format!(
                 "{}{} / {}{}",
                 if spend.unknown_calls > 0 { "~" } else { "" },
