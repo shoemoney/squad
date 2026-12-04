@@ -4113,6 +4113,18 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
                     .unwrap()
                     .contains("Fresh confirmation key")
             );
+            paint(&mut a, &mut t);
+            let visible: String = t
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect();
+            assert!(
+                visible.contains("Fresh confirmation key required"),
+                "rearm instructions hidden at {size:?}: {visible}"
+            );
             if enhanced {
                 let mut release = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
                 release.kind = KeyEventKind::Release;
