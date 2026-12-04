@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- Save standalone documents with accepted evidence, readable labels, ledger costs and persistent locations; qualify model advice, expose ballots and model provenance, and give completion menus explicit reader guidance.
+- Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations; retain unjudged Debate status and Rank cycles, qualify model advice, expose ballots and model provenance, and give completion menus explicit reader guidance.
 
 ### PRD quality
 

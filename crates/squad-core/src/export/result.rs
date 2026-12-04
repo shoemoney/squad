@@ -3075,12 +3075,22 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .unwrap_or((parts.appendix.as_str(), ""));
     let appendix = appendix.trim();
     if !appendix.is_empty() && !appendix.contains("```json") {
-        let nested = parse(appendix)
-            .secs
-            .iter()
-            .map(|section| sec_md(section, usize::from(section.level <= 2)))
-            .collect::<String>();
-        let _ = write!(out, "## Supporting evidence\n\n{nested}\n\n");
+        let evidence = parse(appendix);
+        let mut nested = if evidence.preamble.trim().is_empty() {
+            String::new()
+        } else {
+            format!("{}\n\n", evidence.preamble.trim())
+        };
+        nested.push_str(
+            &evidence
+                .secs
+                .iter()
+                .map(|section| sec_md(section, usize::from(section.level <= 2)))
+                .collect::<String>(),
+        );
+        if !nested.trim().is_empty() {
+            let _ = write!(out, "## Supporting evidence\n\n{nested}\n\n");
+        }
     }
     out.push_str("## Run details\n\n### How this was produced\n\n");
     let members = if meta.members.is_empty() {
