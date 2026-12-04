@@ -266,7 +266,10 @@ fn partial_prd_points_to_its_complete_machine_record_without_dumping_it() {
     assert!(
         !appendix.contains("<details>")
             && !appendix.contains("```json")
-            && appendix.contains("/export forecast 01a228a1-1f30-70dd-a385-6e9fd6dd5abd")
+            && appendix
+                .trim_end()
+                .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`")
+            && !appendix.contains("01a228a1-1f30-70dd-a385-6e9fd6dd5abd")
     );
 }
 
