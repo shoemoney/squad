@@ -2528,3 +2528,43 @@ async fn completed_finalization_is_not_reoffered_when_later_human_note_applicati
     );
     f.assert_ledger();
 }
+
+#[test]
+fn captured_free_finalization_accepts_real_reply_and_preserves_immutable_guards() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "fixtures/free-prd-finalization/live-r2-accepted-input.json"
+    ))
+    .unwrap();
+    let output = validation::json_object(include_str!(
+        "fixtures/free-prd-finalization/live-r2-accepted.reply.txt"
+    ))
+    .unwrap();
+    let kind = WorkKind::BassAckwardsPrdFinalize;
+    let data = &fixture["data"];
+    assert_eq!(fixture["finishReasons"], json!(["stop"]));
+    squad_protocol::bass_ackwards_prd::validate_output(&kind, data, &output).unwrap();
+    assert!(
+        squad_agents::agents::bass_ackwards_prd::prose_words(&output)
+            <= fixture["words"].as_u64().unwrap() as usize
+    );
+    assert!(
+        squad_core::orchestrator::bass_ackwards_prd::quality_findings(&kind, data, &output)
+            .is_empty()
+    );
+
+    let mut changed = output.clone();
+    let key = data["document"]["milestones"][0]["phases"][0]["lineItems"][0]["key"].clone();
+    changed["edits"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"op":"setText","key":key,"field":"text","value":"Changed existing text"}));
+    assert_eq!(
+        squad_protocol::bass_ackwards_prd::validate_output(&kind, data, &changed)
+            .unwrap_err()
+            .message,
+        "final assembly changed existing text"
+    );
+    let mut missing = output;
+    missing["decisions"].as_array_mut().unwrap().pop();
+    assert!(squad_protocol::bass_ackwards_prd::validate_output(&kind, data, &missing).is_err());
+}

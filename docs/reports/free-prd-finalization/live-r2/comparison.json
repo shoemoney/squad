@@ -1,0 +1,109 @@
+{
+  "oldDurableAttempts": 95,
+  "newDurableAttempts": 81,
+  "newForwardedCompletionPosts": 83,
+  "comparisons": {
+    "Setup/readiness": {
+      "old": {
+        "attempts": 17,
+        "seconds": 16.41,
+        "first": "2026-12-04T06:49:24.361745+00:00",
+        "last": "2026-12-04T06:49:40.772159+00:00"
+      },
+      "new": {
+        "attempts": 15,
+        "seconds": 12.157,
+        "first": "2026-12-04T08:27:05.307579+00:00",
+        "last": "2026-12-04T08:27:17.464244+00:00"
+      }
+    },
+    "Tournament": {
+      "old": {
+        "attempts": 7,
+        "seconds": 115.647,
+        "first": "2026-12-04T06:50:12.160442+00:00",
+        "last": "2026-12-04T06:52:07.806996+00:00"
+      },
+      "new": {
+        "attempts": 7,
+        "seconds": 165.196,
+        "first": "2026-12-04T08:28:23.592248+00:00",
+        "last": "2026-12-04T08:31:08.787781+00:00"
+      }
+    },
+    "Blow it up": {
+      "old": {
+        "attempts": 10,
+        "seconds": 217.425,
+        "first": "2026-12-04T06:52:20.396244+00:00",
+        "last": "2026-12-04T06:55:57.821642+00:00"
+      },
+      "new": {
+        "attempts": 8,
+        "seconds": 160.888,
+        "first": "2026-12-04T08:31:51.465542+00:00",
+        "last": "2026-12-04T08:34:32.353395+00:00"
+      }
+    },
+    "Patch": {
+      "old": {
+        "attempts": 2,
+        "seconds": 103.217,
+        "first": "2026-12-04T06:56:12.454446+00:00",
+        "last": "2026-12-04T06:57:55.671173+00:00"
+      },
+      "new": {
+        "attempts": 1,
+        "seconds": 50.491,
+        "first": "2026-12-04T08:35:35.567678+00:00",
+        "last": "2026-12-04T08:36:26.059128+00:00"
+      }
+    },
+    "Nancy": {
+      "old": {
+        "attempts": 28,
+        "seconds": 1105.107,
+        "first": "2026-12-04T06:58:12.371775+00:00",
+        "last": "2026-12-04T07:16:37.478959+00:00"
+      },
+      "new": {
+        "attempts": 28,
+        "seconds": 686.644,
+        "first": "2026-12-04T08:38:11.407077+00:00",
+        "last": "2026-12-04T08:49:38.050970+00:00"
+      }
+    },
+    "PRD": {
+      "old": {
+        "attempts": 31,
+        "seconds": 929.026,
+        "first": "2026-12-04T07:17:20.379308+00:00",
+        "last": "2026-12-04T07:32:49.405563+00:00"
+      },
+      "new": {
+        "attempts": 22,
+        "seconds": 479.97,
+        "first": "2026-12-04T08:51:06.707184+00:00",
+        "last": "2026-12-04T08:59:06.677106+00:00"
+      }
+    },
+    "Finalization": {
+      "old": {
+        "attempts": 8,
+        "seconds": 328.968,
+        "first": "2026-12-04T07:27:20.437409+00:00",
+        "last": "2026-12-04T07:32:49.405563+00:00"
+      },
+      "new": {
+        "attempts": 1,
+        "seconds": 49.535,
+        "first": "2026-12-04T08:58:17.142011+00:00",
+        "last": "2026-12-04T08:59:06.677106+00:00"
+      }
+    }
+  },
+  "scope": "one observation per pin; stage intervals use durable attempt timestamps; inputs/model outputs differ; whole-journey operator pauses excluded from stage intervals; old exact wire POST count unavailable",
+  "originalFinalizationRepliesAvailable": false,
+  "newFinalizationOutcome": "accepted first Ernie reply, finish stop; saved final PRD",
+  "quotaPauseObservedLive": false
+}
