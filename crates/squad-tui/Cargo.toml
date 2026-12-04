@@ -30,6 +30,7 @@ unicode-segmentation = "1"
 rustix = { version = "1", default-features = false, features = ["std", "event", "stdio"] }
 
 [dev-dependencies]
+rusqlite = { version = "0.41", features = ["bundled"] }
 squad-test-support.workspace = true
 squad-agents.workspace = true
 squad-store.workspace = true
