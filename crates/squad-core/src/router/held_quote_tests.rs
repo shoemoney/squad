@@ -893,3 +893,68 @@ fn unit_review7_legacy_paid_approval_refuses_a_quote_after_its_contest_is_unheld
         Ok(())
     });
 }
+
+#[test]
+fn unit_review7_legacy_paid_approval_refuses_a_matching_pre_fix_unheld_quote() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        paid(tx, group, EventId::new(), None, 1_000_000)?;
+        let quote = latest_quote(tx)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        // Model a saved quote the old preview path could issue AFTER the hold
+        // was already absent. Its digest therefore matches the unheld state;
+        // approval eligibility must refuse independently of the stale guard.
+        let key = format!("{QUOTE_PREFIX}{quote}");
+        let raw: String = tx.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE scope_key=?",
+            [&key],
+            |r| r.get(0),
+        )?;
+        let mut saved_quote: PaidQuote = serde_json::from_str(&raw)?;
+        assert!(!saved_quote.targeted);
+        saved_quote.material_digest =
+            material_digest(tx, &j.contest.to_string(), &saved_quote.mapping, false)?;
+        tx.execute(
+            "UPDATE contest_private_maps SET map_json=? WHERE scope_key=?",
+            params![serde_json::to_string(&saved_quote)?, key],
+        )?;
+        let saved = snapshot(tx, j.seat)?;
+        let reserved: i64 = tx.query_row(
+            "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )?;
+        let result = paid(tx, group, EventId::new(), Some(quote), 1_000_000);
+        assert!(
+            result.is_err(),
+            "matching old quote material is not authority to pay for a contest whose own work is not held"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key='quota.paid'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT coalesce(sum(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            reserved
+        );
+        assert!(!tx.query_row(
+            "SELECT json_extract(map_json,'$.used') FROM contest_private_maps WHERE scope_key=?",
+            [format!("{QUOTE_PREFIX}{quote}")],
+            |r| r.get::<_, bool>(0)
+        )?);
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+            0
+        );
+        Ok(())
+    });
+}
