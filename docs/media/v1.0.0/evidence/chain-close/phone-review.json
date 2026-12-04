@@ -1,0 +1,28 @@
+{
+  "display_width": 324,
+  "result": "readable",
+  "words_read": [
+    "Likely $0.17; at most $0.25",
+    "[b] Blow it up",
+    "[p] Patch the holes",
+    "[n] Negative Nancy",
+    "[w] Write the PRD",
+    "PRD saved"
+  ],
+  "frames": {
+    "phone-critical-1.png": "e60b1aa535ce0536674499980901149c5543aeb7dfc4b8dfcbd346baec29510a",
+    "phone-critical-2.png": "6219b5f25af8430a7b397d31c367ef100a7acda49ea5d362f4caa64bcb36b36d",
+    "phone-critical-3.png": "8fdedc39e374aa41cbfcb262dc71791028781e09063437c57a911eedb11d029b",
+    "phone-critical-4.png": "4863d836a83ee6eed81415960c34f57e6aaad385f5799085bdede573c7ce8980",
+    "phone-critical-5.png": "a5022093a6430db82941e035d926ab917937916aa19ea303da64ca37c4f9cc0a",
+    "phone-critical-6.png": "64428de30bf4e52fa47dcd8b24dc7309914c39c94dc5ec318b11cc2e63afb208",
+    "phone-critical-7.png": "75223fd2e90953f061a3b54fbb26585cb9d634664df745ffcbca00965c29a8eb",
+    "phone-frame-1.png": "9e1b553c287459fe8e9fa58c3b759ce1cb77b4e313e26f4dba4f22ead4db90d8",
+    "phone-frame-2.png": "cf509afc3f231e03e0171a0376acac72b254a475f342fe2381d996c19915baf4",
+    "phone-frame-3.png": "7f56aa91b314da8b0c4ee3da9cad9d9491635ae814a92ba37ae69fb640bcd517",
+    "phone-frame-4.png": "d64965ddbfcbc9177e2884009e6f1882820561c40f81a24d2679f621e0d29564",
+    "phone-frame-5.png": "06771144fe62b40995b1021ca712f6a4a6089233a9be74f81e7f8f77decc1557",
+    "phone-frame-6.png": "aefd25e5ccddf19d3c63a07f4864f5fc50fe977517694f10c1d582d4efc55c5d"
+  },
+  "limits": "Full paragraphs, off-crop filenames, price explanations and roster columns need the wide version."
+}

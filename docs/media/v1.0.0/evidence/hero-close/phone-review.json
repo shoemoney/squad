@@ -1,0 +1,19 @@
+{
+  "display_width": 324,
+  "result": "readable",
+  "words_read": [
+    "Claude is your champion",
+    "[b] Blow it up"
+  ],
+  "frames": {
+    "phone-critical-1.png": "c39175a40916a0f4fd4a01096a41c9b78402b001ae298141cbf01bb5e287eebe",
+    "phone-critical-2.png": "2604f18b46bec9da87d58d88e62f96dbae73b98f4ad768c92365b4f3efde5813",
+    "phone-frame-1.png": "37e27f7e487709a58f20040c9955cce176a56220f9906d6d7cb080bd1c66c776",
+    "phone-frame-2.png": "aac69d2893c28c438f5eb89ffe1cad9d334acb0fe168f35234aee2182c6df725",
+    "phone-frame-3.png": "e28bf956ef7e2b238768eb2a8cd8f940cbc53657fa5e5122705c16c2ed8ed3cd",
+    "phone-frame-4.png": "937cd3f3062dc176aab8cbc85370800944fd7eaf40b6040173e681cabd2d6363",
+    "phone-frame-5.png": "5818976fced7990844e0870dac99689c5f3dbf75cb19eb7844b4334db33f0517",
+    "phone-frame-6.png": "784d0289930d2c995d9e51611a18dfae452078e912df3986fa35dc723e07867f"
+  },
+  "limits": "Full paragraphs, off-crop filenames, price explanations and roster columns need the wide version."
+}

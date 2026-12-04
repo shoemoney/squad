@@ -21,5 +21,10 @@ for name in sys.argv[1:]:
  with tempfile.NamedTemporaryFile(suffix='.tape',mode='w') as resolved:
   resolved.write(tape); resolved.flush()
   with (d/'capture.log').open('w') as log: subprocess.run(['vhs',resolved.name],cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ if name.endswith('-close'):
+  stem=name.removesuffix('-close');source=base/f'{name}-source.mp4'
+  if stem=='hero': subprocess.run([sys.executable,str(base/'edit-hero.py')],env={**env,'REC_HERO_MEDIA':str(source),'REC_HERO_EVIDENCE':str(d)},check=True)
+  subprocess.run([sys.executable,str(base/'close.py'),stem,'--source',str(source)],check=True)
+  source.unlink()
  if name=='hero': subprocess.run([sys.executable,str(base/'edit-hero.py')],check=True)
  print('captured '+name,flush=True)

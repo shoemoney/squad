@@ -4,5 +4,7 @@
   "build_target_exists": false,
   "binary_hash_rechecked_before_removal": true,
   "owned_fixture_sessions_closed": true,
-  "services_stopped": []
+  "services_stopped": [],
+  "phone_closeups_derived_without_rebuild": true,
+  "phone_crop_scratch_removed": true
 }

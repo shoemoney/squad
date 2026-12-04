@@ -1,0 +1,29 @@
+{
+  "name": "chain-close",
+  "seconds": 36.4,
+  "width": 648,
+  "height": 396,
+  "gif_bytes": 1067736,
+  "mp4_bytes": 1018513,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "a7e9a10476279cdb26b821afdebd867d08d1302e6c7615425fef8948e5e467a3",
+    ".mp4": "4a907d32828cbe99145a5f568f4d7235d957e8cf9b06c53ed750ce43e94eac93"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed",
+  "tape_sha256": "2cdfc7824a012b2c56ec7e7be73ca1c41792af9b68874c811a9510742fe5e653",
+  "review_frames": {
+    "frame-1.png": "9f51e7b4fd6d07d53f111ca6d68d4fc1d31d48c74c64dad0675614a83053f66b",
+    "frame-2.png": "ce54a7137f1e7c8a0e45fca8dc6ad0344f5e930c7130bc3c296c3e5a28f5910f",
+    "frame-3.png": "f37b6a9ac2b8a93dce5f4e1ad3e4014119c9e8a046f5620d915c41b933362724",
+    "frame-4.png": "ce184de256931aedfb5d0f012ece05283e1882b9a3cb80402cfbf95f613f39f0",
+    "frame-5.png": "f366297b7251519f35a454cc4f30c2ff55e15c9ea8f5f4b89a2555b3f1ee9e6d",
+    "frame-6.png": "8e143ae336b43809c22a5f0ec756ae1260f7530310166b19f384a2a576678c8a"
+  }
+}

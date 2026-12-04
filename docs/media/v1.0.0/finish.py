@@ -18,8 +18,16 @@ for name in sys.argv[1:]:
  with tempfile.TemporaryDirectory() as extracted:
   run('ffmpeg','-v','error','-threads','2','-i',str(gif),'-vsync','0',str(Path(extracted)/'%05d.png'))
   frames=sorted(Path(extracted).glob('*.png')); assert len(frames)>=6
+  indices=[round((len(frames)-1)*i/5) for i in range(6)]
+  if name.endswith('-close'):
+   times=json.loads((b/'close-plan.json').read_text())[name.removesuffix('-close')]['review_times']
+   g=Image.open(gif);starts=[];elapsed=0
+   for j in range(g.n_frames):
+    g.seek(j);starts.append(elapsed);elapsed+=g.info.get('duration',0)/1000
+   assert len(starts)==len(frames)
+   indices=[max(j for j,start in enumerate(starts) if start<=t) for t in times]
   for i in range(6):
-   frame=d/f'frame-{i+1}.png';shutil.copyfile(frames[round((len(frames)-1)*i/5)],frame)
+   frame=d/f'frame-{i+1}.png';shutil.copyfile(frames[indices[i]],frame)
    texts.append(run('tesseract',str(frame),'stdout','--psm','11').decode()); im=Image.open(frame).convert('RGB'); samples.append(im.resize((656,round(im.height/2))))
  (d/'frames.txt').write_text('\n\n'.join(texts))
  w,h=samples[0].size; sheet=Image.new('RGB',(w*2,(h+24)*3),'#181825');draw=ImageDraw.Draw(sheet)

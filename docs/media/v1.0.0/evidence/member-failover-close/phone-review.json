@@ -1,0 +1,23 @@
+{
+  "display_width": 324,
+  "result": "readable",
+  "words_read": [
+    "[y] Run this step",
+    "claude is patching",
+    "@gemini failed",
+    "Champion patched the plan"
+  ],
+  "frames": {
+    "phone-critical-1.png": "9a2c0aa442a611e80531bed81aebf9e57792a43bcba548ed077b7d3528447b64",
+    "phone-critical-2.png": "333aa964208e5594528021caf6cb0ce7e54c3763613ada08d434fb44f6d72b41",
+    "phone-critical-3.png": "b0db7c4c2bfe00a5e7e4c608b5f52e465fccd2aa5e6028325327936da6db4006",
+    "phone-critical-4.png": "17e07a86401e1f47176d20c32d46aa67c34ad3e2dece8f9a73f5350698d28874",
+    "phone-frame-1.png": "9ab3821bda837ff1a4b838137b54a2474c7f1017eb30c8aa8ae8c1216e68e96b",
+    "phone-frame-2.png": "37692619f93f5ea363565141cf6c5614b6c0de987acf7bc8e3508107498f1979",
+    "phone-frame-3.png": "18e8be8b1e33b1bd1bdd49e50975bb532eb0bda3daccd1945725b98894ed92de",
+    "phone-frame-4.png": "d7b68a05ffac0bf106c1edd2ce9ba0d95162f5d64328b30c8a5855ed83d0baf1",
+    "phone-frame-5.png": "e1ca25715ee0d9ecdfda9bfb4fa7b00e7de9eb715934d4244defc5ff3e5034c2",
+    "phone-frame-6.png": "5f3d86a53ef923a6ed7152c35fa3fbca1234f083bcae9516868c0fbe2a108eee"
+  },
+  "limits": "Full paragraphs, off-crop filenames, price explanations and roster columns need the wide version."
+}

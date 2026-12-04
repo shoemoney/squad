@@ -1,0 +1,88 @@
+Likely $0.17; at most $0.25
+
+
+[b] &
+
+Blow it up : quote at start
+
+[n]
+
+Negative Nancy + quote at start
+
+[p]
+
+Patch the holes
+
+unavailable
+
+Iq] -
+
+Back to the room
+
+free
+
+
+Patch the holes
+
+[p]
+
+priced when you s’
+
+[n]
+
+Negative Nancy + quote at start
+
+[g]
+
+Grill the plan
+
+priced when you sti
+
+[q]
+
+Back to the room
+
+free
+
+
+[n]
+
+Negative Nancy - quote at start
+
+Patch the holes
+
+[p]
+
+priced when you s
+
+[g]
+
+Grill the plan
+
+priced when you sti
+
+[q]
+
+Back to the room
+
+Gee
+
+
+[w] & Write the PRD (build spec) - quote «
+
+[b] «& Blow it up
+
+quote at start
+
+[n] !
+
+Negative Nancy - quote at start
+
+[q] -
+
+Back to the room
+
+free
+
+
+PRD saved: save-a-job-safely-af-1-prd.md

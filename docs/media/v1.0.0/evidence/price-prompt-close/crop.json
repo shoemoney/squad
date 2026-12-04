@@ -1,0 +1,85 @@
+{
+  "source": "price-prompt.mp4",
+  "source_sha256": "1ba1d05e9383b17678d6c307ede5c907708662575cb04565024aa21719f2c2d4",
+  "source_seconds": 14.76,
+  "build": {
+    "source_commit": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+    "binary_version": "squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-12-04T00:12:35Z; target x86_64-unknown-linux-gnu)",
+    "binary_sha256": "fdb166bc84e48e403ada99507226f08a82e416d501277d7a11d3a1010ba8a070",
+    "fixture_path": "/data/cache/targets/rc09/debug/examples/mock_openrouter",
+    "fixture_sha256": "1a4b571b8bd059dff89c07b0738a8274d22f7b88b03d1010cbda598780bdaa42",
+    "fixture": "synthetic offline fixture",
+    "live_provider_calls": false
+  },
+  "segments": [
+    {
+      "at": 0,
+      "rect": [
+        255,
+        112,
+        430,
+        38
+      ],
+      "focus": "Likely $0.17 and at most $0.25"
+    },
+    {
+      "at": 2.5,
+      "rect": [
+        75,
+        395,
+        648,
+        230
+      ],
+      "focus": "Chosen models and cancel options"
+    },
+    {
+      "at": 4.5,
+      "rect": [
+        75,
+        380,
+        648,
+        340
+      ],
+      "focus": "Tournament progress"
+    },
+    {
+      "at": 7,
+      "rect": [
+        50,
+        70,
+        648,
+        240
+      ],
+      "focus": "Saved champion"
+    },
+    {
+      "at": 9,
+      "rect": [
+        50,
+        150,
+        648,
+        42
+      ],
+      "focus": "Capped quote figures"
+    },
+    {
+      "at": 11,
+      "rect": [
+        50,
+        390,
+        648,
+        80
+      ],
+      "focus": "Run [y] or Back [q]"
+    }
+  ],
+  "output": [
+    648,
+    396
+  ],
+  "phone_width": 324,
+  "native_font_px": 26,
+  "minimum_phone_font_px": 13,
+  "additional_time_cuts": false,
+  "playback_speed": 1
+}
