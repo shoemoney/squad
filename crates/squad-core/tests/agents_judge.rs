@@ -596,3 +596,79 @@ async fn final_debate_verdict_survives_two_rate_limits() {
     );
     runtime.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn structured_capable_round_judge_prices_and_sends_plain_wire_request() {
+    let f = Fixture::new(2, 20_000_000).await;
+    f.use_paid_prices();
+    enable_structured_catalog(&f);
+    f.fake
+        .completions(vec![tied_round_score("member0", "member1")])
+        .await;
+    let (id, _) = f.round_case();
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| matches!(f.status(id), WorkStatus::Completed | WorkStatus::Failed))
+        .await;
+    assert_eq!(f.status(id), WorkStatus::Completed);
+    let requests = f.fake.captured_bodies().await;
+    assert_eq!(requests.len(), 1);
+    assert!(requests[0].get("response_format").is_none());
+    let paid_send = f
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT COUNT(*) FROM admission_starts
+                 WHERE generation_work_id=? AND amount_micros>0 AND state='settled'",
+                [id.to_string()],
+                |row| row.get::<_, i64>(0),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(paid_send, 1);
+    runtime.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn round_judge_without_quoted_capability_gets_a_typed_refusal_before_send() {
+    let mut f = Fixture::new(2, 20_000_000).await;
+    f.use_paid_prices();
+    enable_structured_catalog(&f);
+    let disable = |model: &mut squad_agents::resolver::Model| {
+        model.supported_parameters.retain(|p| p == "reasoning");
+    };
+    disable(f.snapshot.judge.model.as_mut().unwrap());
+    for model in f.snapshot.catalog.models.values_mut() {
+        disable(model);
+    }
+    let (id, _) = f.round_case();
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| f.status(id) == WorkStatus::Failed).await;
+    let error = f
+        .store
+        .call(move |db| Ok(squad_store::work::record(db, id)?.unwrap().error.unwrap()))
+        .unwrap();
+    assert_eq!(error.code, ErrorCode::COST_UNKNOWN);
+    assert!(error.text.as_str().contains("quote does not cover"));
+    assert!(
+        error
+            .recovery
+            .unwrap()
+            .options
+            .iter()
+            .any(|option| option.selected)
+    );
+    assert!(f.fake.captured_bodies().await.is_empty());
+    runtime.shutdown().await.unwrap();
+}
+
+fn enable_structured_catalog(f: &Fixture) {
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+}
