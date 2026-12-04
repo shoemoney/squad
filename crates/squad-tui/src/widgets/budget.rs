@@ -3,7 +3,12 @@ use crate::fx::{
     ColorTier, FxLevel, Palette,
     meter::{Heat, Meter, Palette as MeterPalette, Spend},
 };
-use ratatui::{buffer::Buffer, layout::Rect, style::Style};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::Style,
+    widgets::{Paragraph, Widget, Wrap},
+};
 use squad_protocol::BudgetStateEvent;
 use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
@@ -173,11 +178,16 @@ impl DailySpendView {
         if compact.width() <= usize::from(width) {
             return compact;
         }
-        format!(
-            "{}: resize to {} columns for all amounts.",
-            self.limit_title(),
-            compact.width()
-        )
+        let instruction = format!("Resize to {} cols for amounts.", compact.width());
+        if instruction.width() <= usize::from(width) {
+            instruction
+        } else if "Resize for amounts.".width() <= usize::from(width) {
+            "Resize for amounts.".into()
+        } else if "Resize".width() <= usize::from(width) {
+            "Resize".into()
+        } else {
+            String::new()
+        }
     }
 }
 fn money(n: Option<u64>, rounding: MoneyRounding) -> String {
@@ -231,6 +241,31 @@ pub fn render_effect(
     // Text owns the whole financial disclosure. A one-row graphic uses only
     // spare cells after all the amounts, so it cannot clip or overwrite them.
     let label = view.status_label(area.width);
+    if label.starts_with("Resize") || label.is_empty() {
+        // A partial price is not a disclosure. Keep the recovery instruction
+        // and scope complete instead of clipping them into unusable fragments.
+        buf.set_stringn(
+            area.x,
+            area.y,
+            &label,
+            usize::from(area.width),
+            Style::default(),
+        );
+        if area.height > 1 {
+            let scope = "Session only; local-day reset.";
+            if scope.width() <= usize::from(area.width) {
+                buf.set_string(area.x, area.y + 1, scope, Style::default());
+            }
+        }
+        if area.height > 2 {
+            let next = "Amounts appear after resizing.";
+            if next.width() <= usize::from(area.width) {
+                buf.set_string(area.x, area.y + 2, next, Style::default());
+            }
+        }
+        return rects;
+    }
+    let displayed = view.amounts();
     let text_width = label.width().min(usize::from(area.width)) as u16;
     buf.set_stringn(
         area.x,
@@ -318,7 +353,7 @@ pub fn render_effect(
             (view.heat() == Some(Heat::Max)).then(|| {
                 format!(
                     "Session limit of {} reached. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD or go back.",
-                    money(view.max, MoneyRounding::Up)
+                    displayed[1]
                 )
             })
         });
@@ -327,7 +362,7 @@ pub fn render_effect(
                 format!(
                     "{} Remaining {} · in-flight calls continue.",
                     crate::widgets::preflight::SESSION_LIMIT_SCOPE,
-                    money(view.remaining(), MoneyRounding::Down)
+                    displayed[3]
                 )
             },
             |s| {
@@ -338,19 +373,14 @@ pub fn render_effect(
                 )
             },
         );
-        let rows = crate::text::wrap(&text, usize::from(area.width));
-        let height = rows.len().min(usize::from(area.height - 2)) as u16;
+        // Currency tokens that fit this width stay whole. The generic
+        // grapheme wrapper can split a number at the right edge of a row.
+        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+        let height = paragraph
+            .line_count(area.width)
+            .min(usize::from(area.height - 2)) as u16;
         rects.refusal = Rect::new(area.x, area.y + 2, area.width, height);
-        for (i, row) in rows.iter().take(usize::from(height)).enumerate() {
-            let text: String = row.cells.iter().map(|cell| cell.display.as_str()).collect();
-            buf.set_stringn(
-                area.x,
-                area.y + 2 + i as u16,
-                text,
-                usize::from(area.width),
-                Style::default(),
-            );
-        }
+        paragraph.render(rects.refusal, buf);
     }
     rects
 }
