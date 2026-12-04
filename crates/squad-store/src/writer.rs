@@ -66,7 +66,8 @@ impl Store {
         }
         let mut connection = crate::open(path)?;
         let upgrade_notice = crate::schema::migrate_with_notice(&mut connection)?;
-        if let Some(notice) = &upgrade_notice {
+        let pending_notice = crate::upgrade_notice::pending_upgrade_notice(&connection)?;
+        if let Some(notice) = &pending_notice {
             crate::schema::show_upgrade_notice(&notice.text);
         }
         connection.execute_batch("INSERT OR IGNORE INTO room_meta VALUES ('main',2,1,1,1,NULL); INSERT OR IGNORE INTO vars(name,value) VALUES ('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);")?;
@@ -110,8 +111,18 @@ impl Store {
             recovery_copy: upgrade_notice
                 .as_ref()
                 .map(|notice| Arc::new(notice.recovery_copy.clone())),
-            upgrade_notice: upgrade_notice.map(|notice| Arc::new(notice.text)),
+            upgrade_notice: pending_notice.map(|notice| Arc::new(notice.text)),
         })
+    }
+    /// Re-read durable facts and check the recovery file on every call.
+    pub fn pending_upgrade_notice(
+        &self,
+    ) -> Result<Option<crate::upgrade_notice::PendingUpgradeNotice>> {
+        self.call(|db| Ok(crate::upgrade_notice::pending_upgrade_notice(db)?))
+    }
+    /// Explicit Continue/Copy acknowledgment; errors leave the notice pending.
+    pub fn acknowledge_upgrade_notice(&self) -> Result<()> {
+        self.call(|db| Ok(crate::upgrade_notice::acknowledge_upgrade_notice(db)?))
     }
     pub fn recovery_copy(&self) -> Option<&std::path::Path> {
         self.recovery_copy

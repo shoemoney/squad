@@ -100,13 +100,43 @@ pub(crate) fn json_path(path: &Path) -> Result<&str, crate::room_api::RoomError>
 #[cfg(all(test, unix))]
 mod path_tests {
     #[test]
-    fn private_export_tightens_existing_permissions_and_refuses_symlinks() {
+    fn private_export_preserves_original_and_secures_numbered_copy() {
         use std::os::unix::fs::{PermissionsExt, symlink};
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("report.md");
         std::fs::write(&path, "old longer content").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
-        super::write_private(&path, b"private").unwrap();
+        let saved = super::write_private(&path, b"private").unwrap();
+        assert_ne!(saved, path);
+        assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
+        assert_eq!(std::fs::read(&saved).unwrap(), b"private");
+        assert_eq!(
+            std::fs::metadata(&saved).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let link = root.path().join("link.md");
+        symlink(&path, &link).unwrap();
+        assert!(super::write_private(&link, b"replaced").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"old longer content");
+        assert_eq!(std::fs::read(&saved).unwrap(), b"private");
+    }
+
+    #[test]
+    fn explicit_replace_export_tightens_permissions_and_refuses_symlinks() {
+        use squad_store::document::{ExportChoice, write_export};
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("report.md");
+        std::fs::write(&path, b"old longer content").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        assert_eq!(
+            write_export(&path, b"private", ExportChoice::Replace).unwrap(),
+            path
+        );
         assert_eq!(std::fs::read(&path).unwrap(), b"private");
         assert_eq!(
             std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
@@ -114,7 +144,7 @@ mod path_tests {
         );
         let link = root.path().join("link.md");
         symlink(&path, &link).unwrap();
-        assert!(super::write_private(&link, b"replaced").is_err());
+        assert!(write_export(&link, b"replacement", ExportChoice::Replace).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"private");
     }
 
