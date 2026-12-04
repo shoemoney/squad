@@ -76,3 +76,10 @@ CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
   created_at TEXT NOT NULL,
   CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))
 ) STRICT;
+
+-- Minimal billing facts survive conversation deletion; no runtime schema DDL.
+CREATE TABLE IF NOT EXISTS retired_billing_evidence (
+    work_id TEXT NOT NULL, attempt INTEGER NOT NULL,
+    selected_price_class TEXT, selected_price_model TEXT,
+    PRIMARY KEY(work_id,attempt)
+) STRICT;

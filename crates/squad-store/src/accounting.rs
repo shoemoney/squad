@@ -1332,6 +1332,7 @@ pub fn approve_daily_limit(db: &Connection, day: &str, limit: i64) -> Result<()>
     if limit < 0 {
         return Err(invalid("Invalid daily amount"));
     }
+    // Connection-local TEMP state only; persistent tables belong to numbered migrations.
     db.execute_batch("CREATE TEMP TABLE IF NOT EXISTS approved_daily_limits(day TEXT PRIMARY KEY, limit_micros INTEGER NOT NULL CHECK(limit_micros>=0)) STRICT")?;
     db.execute(
         "INSERT INTO approved_daily_limits VALUES (?,?) ON CONFLICT(day) DO UPDATE SET limit_micros=excluded.limit_micros",
