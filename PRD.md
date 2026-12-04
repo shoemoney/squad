@@ -82,19 +82,13 @@ time @judge decides which is better` skips the picking step.
 
 ```mermaid
 flowchart LR
-  TUI[Ratatui TUI] -- Request --> R[router task<br/>only writer]
-  CLI[squad send / export] -- Request --> R
-  R -- one transaction --> DB[(one local SQLite file<br/>events · history · work · contests)]
-  R -- feed: events + token deltas --> TUI
-  R -- wake --> M1[mailbox claude] --> A1[agent claude]
-  R -- wake --> M2[mailbox grok] --> A2[agent grok]
-  R -- wake --> M3[mailbox ...] --> A3[more agents]
-  A1 & A2 & A3 -- replies + deltas --> R
-  O[debate orchestrator] -- turns, state --> R
-  O -. summons .-> J[judge: fresh Fable]
-  J -- verdict --> R
-  A1 & A2 & A3 & J --> OR[(OpenRouter)]
-  DB -. scoped history for assigned work .-> A1 & A2 & A3 & J
+    UI[Terminal UI and CLI] --> Router[Router: sole writer]
+    Router --> DB[(SQLite events and work)]
+    Router --> Agents[Scoped member workers]
+    Router --> Modes[Workflow orchestration]
+    Modes --> Judge[Fresh judge]
+    Agents & Judge --> Provider[OpenRouter]
+    Agents & Judge --> Router
 ```
 
 Each agent builds its prompt only from its own private history. The router is the only writer.

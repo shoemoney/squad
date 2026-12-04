@@ -112,16 +112,13 @@ links every full-size PNG and its terminal text.
 ## 🎨 Choosing and saving a palette
 
 ```mermaid
-flowchart LR
-    A[NO_COLOR nonempty] --> M[Monochrome]
-    B[Theme choice] --> C[CLI theme]
-    C -->|Absent| D[SQUAD_THEME]
-    D -->|Absent| E[Saved theme]
-    E -->|Absent| F[Auto detection]
-    F --> G[OSC 11, COLORFGBG, then dark]
-    H[Picker preview] --> I{Accept?}
-    I -->|Enter| J[Save selected theme]
-    I -->|Esc| K[Restore previous palette]
+flowchart TD
+    Input[Theme selection] --> Override{NO_COLOR nonempty?}
+    Override -->|Yes| Mono[Monochrome]
+    Override -->|No| Resolve[CLI, environment, saved theme, then auto]
+    Resolve --> Preview[Picker previews palette]
+    Preview -->|Enter| Save[Save selection]
+    Preview -->|Esc| Restore[Restore previous palette]
 ```
 
 | Command | Result |

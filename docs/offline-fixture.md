@@ -31,6 +31,38 @@ and passes `--env-file /dev/null`. Quit the TUI to remove its files and stop its
 provider. Detached tmux uses a private named server, disables its status row for exact capture geometry, and prints an attach command; killing that session also
 terminates its launcher and provider. Captures must be saved outside temporary HOME.
 
+## 🧪 Use an external build directory
+
+The launcher above deliberately uses this checkout's `target/`. To keep binaries
+elsewhere, use two terminals from the repository root. In terminal 1:
+
+```bash
+export FIXTURE_BUILD="$HOME/squad-targets/offline-fixture"
+CARGO_TARGET_DIR="$FIXTURE_BUILD" CARGO_BUILD_JOBS=4 cargo build --locked -p squad-cli --bin squad --example mock_openrouter
+"$FIXTURE_BUILD/debug/examples/mock_openrouter" --scenario happy --port 0
+```
+
+Leave it running. It prints `export` lines for a synthetic key, loopback URL,
+roster and limits. In terminal 2, open a shell with no inherited credentials:
+
+```bash
+fixture_home=$(mktemp -d)
+env -i PATH="$PATH" HOME="$fixture_home" TERM="${TERM:-xterm-256color}" FIXTURE_BUILD="$HOME/squad-targets/offline-fixture" /bin/bash --noprofile --norc
+# Paste EVERY export line printed by terminal 1, including OPENROUTER_BASE_URL.
+case "${OPENROUTER_BASE_URL:-}" in http://127.0.0.1:*/api/v1/) ;; *) echo 'Missing loopback URL; stop here.'; exit 1 ;; esac
+"$FIXTURE_BUILD/debug/squad" --env-file /dev/null --data-dir "$HOME/data" --no-ping --no-catalog-update
+exit
+rm -rf -- "$fixture_home"
+```
+
+The URL check must succeed before starting Squad. Choose **Build a plan** and
+follow the [first saved result](getting-started.md#-make-your-first-saved-result).
+After quitting, `exit` closes the isolated shell and the last line removes its
+temporary settings and results. Save anything you want to keep outside that
+folder first. Ctrl+C in terminal 1 stops the fixture. Port 0 avoids collisions.
+
+## 🎨 Presentation variables
+
 Only three caller variables cross that boundary, because they decide how the room is
 drawn: `NO_COLOR`, `COLORTERM` and `SQUAD_THEME`. Each is passed through when it is set
 (an empty value included) and left out when it is not; `--tmux` hands them to the tmux

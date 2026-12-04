@@ -19,14 +19,11 @@ CI runs on pull requests, manual dispatch, and pushes to `main`, `release-*`, `i
 
 ```mermaid
 flowchart TD
-    Trigger[CI push, pull request or dispatch] --> Rust[Rust: Linux and macOS]
-    Trigger --> Shell[Shellcheck and demo script contracts]
-    Trigger --> Setup[Native setup: Linux and macOS]
-    Trigger --> Containers[Setup containers: Debian and Fedora]
-    Rust --> Format[Formatting]
-    Format --> Clippy[Clippy: all targets, warnings denied]
-    Clippy --> Nextest[Nextest workspace, CI profile]
-    Nextest --> Docs[Documentation tests]
+    Trigger[CI trigger] --> Rust[Rust: Linux and macOS]
+    Rust --> Checks[Format, Clippy, Nextest, doctests]
+    Trigger --> Shell[Shellcheck and demo contracts]
+    Trigger --> Native[Native setup: Linux and macOS]
+    Trigger --> Containers[Setup: Debian and Fedora]
 ```
 
 | Job | Checks |

@@ -15,22 +15,28 @@ squad setup
 
 > 👀 **You should see:** the key-entry screen, or **Choose where to keep setup** if the settings destination is unusable. On this branch, a fresh bare `squad` also opens setup when no roster has been chosen, including when a key was supplied through the environment.
 
+No key yet? From a source checkout with the pinned Rust toolchain, try the
+[offline fixture](offline-fixture.md) with synthetic replies and prices:
+
+```bash
+cd /path/to/squad
+scripts/offline-room.sh --scenario happy
+```
+
+The fixture supplies its own fake key and isolated settings; it does not validate
+an OpenRouter key or demonstrate real model quality.
+
 ## 🧭 The first-run decision tree
 
 ```mermaid
 flowchart TD
-    A[Launch setup] --> B{Settings destination writable?}
-    B -->|Yes| C[Enter key and validate]
-    B -->|No| D[Session only / choose file / exit]
-    D -->|Continue| C
-    C --> E[Choose scan: free by default]
-    E --> F{Usable models?}
-    F -->|Yes| G[Review roster and judge]
-    G --> H[Enter: finish setup explicitly]
-    H --> I[Build a plan and review quote]
-    I --> J[Run within limit]
-    J --> K[Saved result and next actions]
-    F -->|No| L[Save key for later / paid consent / quit]
+    Start[Launch setup] --> Destination[Choose writable settings or session only]
+    Destination --> Key[Enter and validate key]
+    Key --> Scan[Scan free models or explicitly approve paid scan]
+    Scan --> Ready{Usable models?}
+    Ready -->|Yes| Run[Finish setup, review quote and run]
+    Run --> Saved[Saved result and next actions]
+    Ready -->|No| Later[Try later, paid consent or quit]
 ```
 
 ## 🔐 Choose where the key lives
@@ -66,6 +72,7 @@ These are three action rows plus help on this branch. There is no automatic paid
 1. 🧱 In the room choose **Build a plan**, then **Tournament**, using arrows and `Enter`.
 2. ✍️ Type a small question, for example “Design a local checklist app for one person.” Submit it and review the participant selection.
 3. 💰 Read the checked summary, **likely** cost, **maximum** cost and remaining budget. In guided review, `Enter` accepts the highlighted run choice; `Esc` goes back. A limit refusal offers a smaller/cheaper choice or an explicitly selected limit change. Enter never approves spend above the limit.
+   Ordinary expert cost review uses a different default: Enter cancels; `y` approves. See [what Enter approves](pricing-and-limits.md#-what-enter-approves).
 4. ⏳ Let the contest finish. The result menu saves the result and shows its filename. If saving fails, use the offered retry or choose a writable path with `/save <path>`; do not treat an error as a saved file.
 5. 📖 Choose the labelled read action to inspect the saved result. You already have your first saved output; continuing the chain is optional.
 

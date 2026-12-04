@@ -31,14 +31,12 @@ brew upgrade squad
 
 ```mermaid
 flowchart TD
-    A[Release announcement succeeds] --> B{Published latest stable?}
-    B -->|No: beta, draft or superseded| C[Skip formula update]
-    B -->|Yes| D[Read published platform checksums]
-    D --> E[Render formula template]
-    E --> F[Push version branch in tap]
-    F --> G[Open or reuse tap PR]
-    G --> H[Review and merge]
-    H --> I[brew update and brew upgrade squad]
+    Release[Published release] --> Stable{Latest stable?}
+    Stable -->|No| Skip[Skip formula update]
+    Stable -->|Yes| Render[Verify checksums and render formula]
+    Render --> PR[Push tap branch and open or reuse PR]
+    PR --> Review[Review and merge]
+    Review --> Upgrade[brew update and upgrade]
 ```
 
 The source is [dist/homebrew/squad.rb](../dist/homebrew/squad.rb). It installs the binary, shell completions and manual page for macOS arm64 and Linux x64. Its test checks version and help. [update-homebrew-tap.sh](../scripts/update-homebrew-tap.sh) reads release metadata and published checksum sidecars, renders the template, pushes `chore/squad-<tag>` to `shoemoney/homebrew-tap`, and opens or reuses a PR. It does not push the tap default branch or force-push a reused branch.
