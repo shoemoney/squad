@@ -10,10 +10,10 @@ expression: visible
 │ Whole path worst case $17.384600 exceeds available session funds $4.000000;  │
 │ quote stages separately.                                                     │
 │ Explicit paid approval required: Enter goes back; 3/t approves this plan.    │
-│   1/f Free models · $0; keep the brief                                       │
+│   1/f Free models · $0; keep the brief (recommended)                         │
 │   2/c Choose cheaper paid models; keep the brief                             │
 │   3/t Keep chosen models · run stage by stage                                │
-│ > 4/q Cancel · keep the brief (recommended)                                  │
+│ > 4/q Cancel · keep the brief                                                │
 │ tournament: first-pass $2.349800; all attempts $3.524600                     │
 │ attack: first-pass $4.740000; all attempts $12.660000                        │
 │ patch: first-pass $0.100000; all attempts $0.200000                          │

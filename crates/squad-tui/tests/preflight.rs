@@ -218,7 +218,11 @@ fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     ));
     let mut pending = view.clone();
     pending.pending = true;
-    assert!(pending.text().ends_with("Waiting for acknowledgement…"));
+    assert!(
+        pending
+            .text()
+            .ends_with("Waiting for acknowledgement · Wait (recommended) · Ctrl+C cancel")
+    );
     let mut auto = contest(ContestKind::Probe, 2, 4, json!({}));
     if let PendingPreflight::Contest(p) = &mut auto.plan {
         p.confirmation_required = false;

@@ -81,14 +81,13 @@ fn footer_contract(size: (u16, u16)) {
                 if within {
                     assert!(visible.contains("Enter Use selected"), "{visible}");
                     assert!(
-                        visible
-                            .contains("3/t Keep chosen models · run stage by stage (recommended)"),
+                        visible.contains("1/f Free models · $0; keep the brief (recommended)"),
                         "{visible}"
                     );
                 } else {
                     assert!(visible.contains("Enter Back; 3/t approves"), "{visible}");
                     assert!(
-                        visible.contains("4/q Cancel · keep the brief (recommended)"),
+                        visible.contains("1/f Free models · $0; keep the brief (recommended)"),
                         "{visible}"
                     );
                     assert!(!visible.contains("Enter Use selected"), "{visible}");

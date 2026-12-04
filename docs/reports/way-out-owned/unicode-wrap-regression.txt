@@ -1,0 +1,1 @@
+cc 9002242d83f896008e46ebe3e2e3033186cdd0b8d82e64955566ad36e9cefa4b # shrinks to spans = ["0क़¡ः a0A0a\u{3fffe}\u{3fffe} \u{3fffe} \u{feff}", "\tͰ"], width = 1
