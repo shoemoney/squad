@@ -2296,7 +2296,7 @@ impl Respond for BoundedFinalizationAnswers {
 async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_checkpoint() {
     use std::sync::atomic::{AtomicBool, Ordering};
     let fail = Arc::new(AtomicBool::new(true));
-    let f = Fixture::with_answers(BoundedFinalizationAnswers(fail.clone())).await;
+    let mut f = Fixture::with_answers(BoundedFinalizationAnswers(fail.clone())).await;
     let h = Harness::new(&f);
     h.store.call(|db| {
         db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug!='fixture/member0'", [])?;
@@ -2347,6 +2347,38 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     };
     fail.store(false, Ordering::SeqCst);
     let before = f.fake.captured_bodies().await.len();
+    // An explicitly selected paid judge gets a read-only quote for this one
+    // retained stage; changing the price class cannot dispatch work by itself.
+    drop(h);
+    let original_judge = f.config.judge.model.clone();
+    f.config.judge.model = "fixture/member0".into();
+    let paid = Harness::new(&f);
+    let paid_quote = paid
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupQuote {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    if let RequestResult::Internal(InternalResult::FollowupQuote { estimate, approval }) =
+        paid_quote
+    {
+        assert_eq!(estimate.model_calls, 1);
+        assert!(estimate.estimated_usd > 0.0 && estimate.reserved_usd > 0.0);
+        assert!(approval.is_some());
+    } else {
+        panic!("paid selection must obtain an exact retained-stage quote: {paid_quote:?}");
+    }
+    assert_eq!(f.fake.captured_bodies().await.len(), before);
+    drop(paid);
+    f.config.judge.model = original_judge;
+    let h = Harness::new(&f);
     let quote = h
         .router
         .lock()
@@ -2364,6 +2396,16 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
         !matches!(quote, RequestResult::Rejected { .. }),
         "{quote:?}"
     );
+    if let RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) = &quote {
+        assert_eq!(
+            estimate.model_calls, 1,
+            "only the retained finalization is quoted"
+        );
+        assert_eq!(estimate.estimated_usd, 0.0);
+        assert_eq!(estimate.reserved_usd, 0.0);
+    } else {
+        panic!("expected exact stage quote: {quote:?}");
+    }
     assert_eq!(
         f.fake.captured_bodies().await.len(),
         before,
@@ -2410,5 +2452,21 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     assert_eq!(retained_document, document);
     assert_eq!(retained_additions, additions);
     assert_eq!(f.fake.captured_bodies().await.len(), before + 1);
+    let remaining = h
+        .store
+        .call(move |db| {
+            let setup = squad_store::bass_ackwards_prd::setup(db, old.contest_id)?;
+            squad_core::router::bass_ackwards_prd::retained_finalization_for_source(
+                db,
+                None,
+                &setup.end_result,
+                setup.today.as_deref(),
+            )
+        })
+        .unwrap();
+    assert_eq!(
+        remaining, None,
+        "a successful retained finalization retires old checkpoints"
+    );
     f.assert_ledger();
 }

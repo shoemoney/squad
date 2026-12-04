@@ -484,7 +484,7 @@ pub fn prepare(
         if setup
             .models
             .get("judge")
-            .is_some_and(|judge| failed.contains(judge.model.as_str()))
+            .is_some_and(|judge| failed.contains(judge.model.as_str()) || !eligible_binding(judge))
         {
             let mut fresh: Vec<_> = setup
                 .models
@@ -1615,6 +1615,19 @@ pub fn drive_move(
                 &format!("decisions:{:?}", s.state),
                 &expanded,
             )?;
+            if s.state == Finalizing {
+                let mut previous =
+                    store::optional::<ContestId>(tx, s.contest_id, "retained_finalization_source")?;
+                let mut seen = std::collections::BTreeSet::new();
+                while let Some(prior) = previous {
+                    if !seen.insert(prior) {
+                        break;
+                    }
+                    store::put(tx, prior, "finalization_recovered_by", &s.contest_id)?;
+                    previous =
+                        store::optional::<ContestId>(tx, prior, "retained_finalization_source")?;
+                }
+            }
             if s.state == Revising {
                 MustHaves
             } else if s.state == Applying {
@@ -2097,6 +2110,11 @@ fn retained_checkpoint_for_source(
         }
         let trees: Option<Vec<Value>> = store::optional(db, id, "trees")?;
         let done: Option<BassAckwardsPrdDone> = store::optional(db, id, "done")?;
+        if finalization
+            && store::optional::<ContestId>(db, id, "finalization_recovered_by")?.is_some()
+        {
+            continue;
+        }
         let has_document = store::optional::<Value>(db, id, "document")?.is_some();
         let finalization_failed = store::optional::<BassAckwardsPrdStatus>(db, id, "unfinished_stage")? == Some(BassAckwardsPrdStatus::Finalizing)
             || db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' AND status='failed')", [id.to_string()], |r| r.get::<_, bool>(0))?;
