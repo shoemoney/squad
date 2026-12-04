@@ -19,6 +19,9 @@ struct Fixture {
 }
 impl Fixture {
     async fn new() -> Self {
+        Self::with_answers(Answers).await
+    }
+    async fn with_answers(answers: impl Respond + 'static) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let options = config::LoadOptions {
             env_file: None,
@@ -48,7 +51,7 @@ impl Fixture {
         fake.catalog(serde_json::json!({"data":models})).await;
         Mock::given(method("POST"))
             .and(path("/api/v1/chat/completions"))
-            .respond_with(Answers)
+            .respond_with(answers)
             .mount(&fake.server)
             .await;
         Self {
@@ -1612,5 +1615,613 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
         .call(move |db| squad_store::bass_ackwards_prd::get(db, current.contest_id, "report"))
         .unwrap();
     assert!(report.markdown.contains("assembled without a judge merge"));
+    f.assert_ledger();
+}
+
+/// Loopback-only replay: the captured bad merge is rejected and its existing
+/// repair grant receives a scripted complete build. No provider is contacted.
+#[derive(Clone)]
+struct QualityReplay {
+    repair_succeeds: bool,
+    editorial_defect: bool,
+    native_defect: bool,
+    round_six_defect: bool,
+    fixed_review_defect: bool,
+}
+impl Respond for QualityReplay {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let text = body["messages"][1]["content"].as_str().unwrap();
+        let data = extract_data(text);
+        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        if schema.get("items").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&json!({"items":[
+                    {"localId":"a","test":captured["done"]["items"][0]["test"],"verifiedBy":"Captured restore check"},
+                    {"localId":"b","test":captured["done"]["items"][1]["test"],"verifiedBy":"Captured migration check"},
+                    {"localId":"c","test":captured["items"][1]["test"],"verifiedBy":"Captured export check"}
+                ]}).to_string(), "stop");
+            }
+            return streaming(&json!({"items":[
+                {"localId":"a","test":"Offline, add a task, edit its title, complete it, search its notes and restart; the exact task and status persist.","verifiedBy":"Browser offline acceptance test"},
+                {"localId":"b","test":"Export a backup, change tasks, restore it and compare every persisted field with the exported snapshot.","verifiedBy":"Backup round-trip equality test"},
+                {"localId":"c","test":"Inject write and restore failure; recovery retains prior records, rejects stale edits and clears migration backups only after commit.","verifiedBy":"Crash and quota fault tests"}
+            ]}).to_string(), "stop");
+        }
+        if schema.get("nodes").is_some() {
+            if !self.repair_succeeds {
+                let captured: Value = serde_json::from_str(include_str!(
+                    "fixtures/prd-quality/captured-task-tracker.json"
+                ))
+                .unwrap();
+                return streaming(&captured["trees"][0]["tree"].to_string(), "stop");
+            }
+            let mut tree = fixtures::tree();
+            tree["nodes"][0]["deliverable"] =
+                json!("Offline task workflow with add, edit, complete and search");
+            tree["nodes"][1]["deliverable"] =
+                json!("Export and restore validated backup snapshots");
+            tree["nodes"][2]["deliverable"] =
+                json!("Transactional Store interface with failure recovery and migration cleanup");
+            return streaming(&tree.to_string(), "stop");
+        }
+        if schema.get("milestones").is_none() {
+            return Answers.respond(request);
+        }
+        let f: Value = serde_json::from_str(include_str!(
+            "fixtures/prd-quality/captured-task-tracker.json"
+        ))
+        .unwrap();
+        let mut doc = f["document"].clone();
+        // Canonicalize captured identities to this replay's newly assigned sources.
+        let mut keys = BTreeMap::new();
+        for m in doc["milestones"].as_array().unwrap() {
+            for p in m["phases"].as_array().unwrap() {
+                for l in p["lineItems"].as_array().unwrap() {
+                    keys.insert(l["key"].as_str().unwrap().to_owned(), l["localId"].clone());
+                }
+            }
+        }
+        for m in doc["milestones"].as_array_mut().unwrap() {
+            m["key"] = Value::Null;
+            m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+            for p in m["phases"].as_array_mut().unwrap() {
+                p["key"] = Value::Null;
+                for l in p["lineItems"].as_array_mut().unwrap() {
+                    l["key"] = Value::Null;
+                    l["sources"] = json!([data["sourceIds"][0]]);
+                    l["serves"] = json!(["D1"]);
+                    for dep in l["dependsOn"].as_array_mut().unwrap() {
+                        *dep = keys[dep.as_str().unwrap()].clone();
+                    }
+                }
+            }
+        }
+        if self.repair_succeeds
+            && (self.editorial_defect
+                || self.native_defect
+                || self.round_six_defect
+                || self.fixed_review_defect
+                || text.contains("Repair your prior response"))
+        {
+            doc = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/repaired-task-tracker.json"
+            ))
+            .unwrap();
+            for m in doc["milestones"].as_array_mut().unwrap() {
+                m["provenance"]["sourceLabels"] = data["sourceLabels"].clone();
+                for p in m["phases"].as_array_mut().unwrap() {
+                    for l in p["lineItems"].as_array_mut().unwrap() {
+                        l["sources"] = json!([data["sourceIds"][0]]);
+                        l["serves"] = json!(["D1", "D2", "D3"]);
+                    }
+                }
+            }
+        }
+        if self.editorial_defect && !text.contains("Repair your prior response") {
+            let line = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            let text = line["text"].as_str().unwrap().to_owned();
+            line["text"] = json!(format!(
+                "{text} Restore file limit is 16 MB. Implement one-step revert and clear the snapshot after use."
+            ));
+            line["risk"] = json!(
+                "Restore file limit is 5 MB. Snapshot rollback uses a two-slot last/prev ring."
+            );
+            doc["openQuestions"] = json!(["What is the restore file limit?"]);
+        }
+        if self.native_defect {
+            let f: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-native-consistency.json"
+            ))
+            .unwrap();
+            let lines = doc["milestones"][0]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap();
+            let prior = lines[0]["text"].as_str().unwrap().to_owned();
+            lines[0]["text"] = json!(format!("{prior} {}", f["finalTask"].as_str().unwrap()));
+            lines[1]["text"] = f["registerTask"].clone();
+            lines[1]["dependsOn"] = json!([]);
+            lines[1]["precondition"] = json!("The original request is recorded.");
+            if text.contains("Repair your prior response") {
+                let register = lines[1]["localId"].as_str().unwrap().to_owned();
+                let consumer = lines[0]["localId"].as_str().unwrap().to_owned();
+                lines[1]["text"] =
+                    json!("Creates: unresolved-requirement register. Approve it before Task 1.");
+                lines[0]["dependsOn"] = json!([register]);
+                lines[0]["precondition"] = json!("Consumes: unresolved-requirement register.");
+                assert_ne!(register, consumer);
+                let prior = doc["overview"].as_str().unwrap();
+                doc["overview"] = json!(format!("{prior} {}", f["replacement"].as_str().unwrap()));
+            }
+        }
+        if self.native_defect {
+            let store = doc["milestones"][0]["phases"][0]["lineItems"][0]["localId"].clone();
+            let first = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            first["text"] = json!(
+                first["text"]
+                    .as_str()
+                    .unwrap()
+                    .replace(
+                        "Creates: offline shell;",
+                        "Creates: offline shell, Store interface;"
+                    )
+                    .replace("TypeScript PWA", "packaged TypeScript frontend")
+                    .replace("versioned shell cache", "bundled offline assets")
+            );
+            doc["overview"] = json!(doc["overview"].as_str().unwrap().replace(
+                "Use the patched IndexedDB/PWA plan as the baseline.",
+                "Use the patched native SQLite service plan as the baseline."
+            ));
+            if text.contains("Repair your prior response") {
+                for m in doc["milestones"].as_array_mut().unwrap() {
+                    for p in m["phases"].as_array_mut().unwrap() {
+                        for line in p["lineItems"].as_array_mut().unwrap() {
+                            if line["precondition"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Store interface")
+                            {
+                                let deps = line["dependsOn"].as_array_mut().unwrap();
+                                if !deps.contains(&store) {
+                                    deps.push(store.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if self.fixed_review_defect {
+            let f: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-fixed-remedy-reconciliation.json"
+            ))
+            .unwrap();
+            let line = &mut doc["milestones"][0]["phases"][0]["lineItems"][0];
+            let prior = line["text"].as_str().unwrap();
+            line["text"] = json!(format!("{prior} {}", f["finalTask"].as_str().unwrap()));
+            if text.contains("Repair your prior response") {
+                let prior = doc["overview"].as_str().unwrap();
+                doc["overview"] =
+                    json!(format!("{prior} {}", f["reconciliation"].as_str().unwrap()));
+            }
+        }
+        if self.round_six_defect {
+            let gate: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-aggregate-prerequisites.json"
+            ))
+            .unwrap();
+            let risk: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-open-risk-state.json"
+            ))
+            .unwrap();
+            let base = doc["milestones"][0]["phases"][0]["lineItems"][1].clone();
+            let core = base["localId"].as_str().unwrap().to_owned();
+            let repaired = text.contains("Repair your prior response");
+            let mut lock = base.clone();
+            lock["localId"] = json!("required_lock");
+            lock["text"] = gate["fixes"][0].clone();
+            lock["precondition"] = json!("Consumes: Store interface.");
+            lock["dependsOn"] = json!([core]);
+            lock["risk"] = if repaired {
+                risk["pendingRisk"].clone()
+            } else {
+                risk["badRisk"].clone()
+            };
+            let mut race = base.clone();
+            race["localId"] = json!("preview_race");
+            race["text"] = gate["fixes"][1].clone();
+            race["precondition"] = json!("Consumes: Store interface.");
+            race["dependsOn"] = json!([core]);
+            race["risk"] = json!("Race mitigation requires implementation and a regression test.");
+            doc["milestones"][0]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap()
+                .extend([lock, race]);
+            let mut unit = base.clone();
+            unit["localId"] = json!("unit_gate");
+            unit["text"] = if repaired {
+                gate["fixedGate"].clone()
+            } else {
+                gate["badGate"].clone()
+            };
+            unit["precondition"] = if repaired {
+                json!("Consumes: Store interface, mandatory lock hooks, race fix.")
+            } else {
+                json!("Consumes: Store interface.")
+            };
+            unit["dependsOn"] = if repaired {
+                json!([core, "required_lock", "preview_race"])
+            } else {
+                json!([core])
+            };
+            unit["risk"] = json!("Unit evidence is limited to its named producer results.");
+            let mut release = base;
+            release["localId"] = json!("release_gate");
+            release["text"] = gate["release"].clone();
+            release["precondition"] = json!("Consumes: unit evidence.");
+            release["dependsOn"] = json!(["unit_gate"]);
+            release["risk"] = json!("Release must wait for the named unit evidence.");
+            doc["milestones"][1]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap()
+                .extend([unit, release]);
+        }
+        streaming(&doc.to_string(), "stop")
+    }
+}
+#[tokio::test]
+async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let command = format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    );
+    let result = h.send(&command);
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    h.pump().await;
+    let db = f.db();
+    let doc: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let doc: Value = serde_json::from_str(&doc).unwrap();
+    assert_eq!(doc["title"], "Local-First Task Tracker v1");
+    let repairs: i64 = db.query_row("SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%Restore and Upgrade Gates%'", [], |r| r.get(0)).unwrap();
+    assert_eq!(repairs, 1);
+    let checks: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='checks'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let checks: Value = serde_json::from_str(&checks).unwrap();
+    assert_eq!(checks["covered"], true, "{checks}");
+    assert_eq!(checks["dependencies"], true, "{checks}");
+    let (cost_micros, unresolved) =
+        squad_core::router::bass_ackwards_prd::stage_accounting(&db, h.state().contest_id).unwrap();
+    let reported: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(cost_micros, reported);
+    assert_eq!(unresolved, 0);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains(&format!(
+        "PRD stage at save: ${:.6}",
+        reported as f64 / 1_000_000.
+    )));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: false,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    let result = h.send(&format!(
+        "@all $bass_ackwards_prd {}",
+        captured["setup"]["endResult"].as_str().unwrap()
+    ));
+    assert!(matches!(result, RequestResult::Accepted { .. }));
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        state.terminal_reason.as_ref().unwrap().as_str(),
+        "saved_with_findings"
+    );
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, state.contest_id, "report"))
+        .unwrap();
+    assert!(!report.checks.covered);
+    let coverage = report
+        .markdown
+        .lines()
+        .find(|line| line.starts_with("Coverage incomplete:"))
+        .expect("explicit residual coverage finding");
+    assert!(coverage.contains("offline"), "{coverage}");
+    assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
+    f.assert_ledger();
+}
+
+/// Round-five report descriptions, scripted locally; not the unavailable wick file.
+#[tokio::test]
+async fn captured_report_editorial_conflicts_use_existing_repair_path() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: true,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let captured: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/captured-task-tracker.json"
+    ))
+    .unwrap();
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!(
+            "@all $bass_ackwards_prd {}",
+            captured["setup"]["endResult"].as_str().unwrap()
+        )),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let rejected: String = db
+        .query_row(
+            "SELECT rejected_output FROM mode_repairs WHERE rejected_output LIKE '%two-slot%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(rejected.contains("5 MB"));
+    assert!(rejected.contains("What is the restore file limit?"));
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    let current = report.markdown.split("## Appendix").next().unwrap();
+    assert!(!current.contains("two-slot"));
+    assert!(!current.contains("What is the restore file limit?"));
+    assert!(current.contains("## Risks addressed"));
+    assert!(report.markdown.contains("### Historical review evidence"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    assert_eq!(report.markdown.matches("## Risks addressed").count(), 1);
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_native_remedies_and_prerequisite_prose_use_bounded_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: true,
+        round_six_defect: false,
+        fixed_review_defect: false,
+    })
+    .await;
+    let cases: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-native-consistency.json"
+    ))
+    .unwrap();
+    let mut goal = format!(
+        "Original question:\nDesign a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include concrete acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n{}\n\nFinding ledger (fixed):",
+        format_args!(
+            "{} {}",
+            cases["finalTask"].as_str().unwrap(),
+            cases["registerTask"].as_str().unwrap()
+        )
+    );
+    for (i, handling) in cases["fixedRemedies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        goal.push_str(&format!("\nSaved evidence {i}\n{}",json!({"status":"fixed","handling":handling,"detail":{"title":"Prior browser safeguard","exploit":"A previous revision could lose a consistent backup."}})));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repaired: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%before affected work%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repaired, 1);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    assert!(
+        report
+            .markdown
+            .contains("superseded by single-owner SQLite")
+    );
+    let risks = report
+        .markdown
+        .split("## Risks addressed")
+        .nth(1)
+        .unwrap()
+        .split("## Appendix")
+        .next()
+        .unwrap();
+    assert!(!risks.contains("IndexedDB"));
+    assert!(!risks.contains("Web Worker"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_aggregate_fixes_and_open_risk_state_use_existing_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: true,
+        fixed_review_defect: false,
+    })
+    .await;
+    let risk: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-open-risk-state.json"
+    ))
+    .unwrap();
+    let mut goal = String::from(
+        "Original question:\nDesign a local-first task tracker. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\nAn offline tracker with a mandatory write lock and a preview/confirmation race fix. Unit evidence for core storage and both safety fixes is required before release.\n\nFinding ledger (open):",
+    );
+    for (i, entry) in risk["history"].as_array().unwrap().iter().enumerate() {
+        goal.push_str(&format!("\nSaved evidence {i}\n{entry}"));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repairs: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%core store and fixes%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repairs, 1);
+    let raw: String = db
+        .query_row(
+            "SELECT body FROM bass_ackwards_prd_records WHERE record_key='document'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let doc: bass_ackwards_prd::BassAckwardsPrdDocument = serde_json::from_str(&raw).unwrap();
+    let lines = doc.lines();
+    let unit = lines.iter().find(|l| l.local_id == "unit_gate").unwrap();
+    for id in ["required_lock", "preview_race"] {
+        let producer = lines.iter().find(|l| l.local_id == id).unwrap();
+        assert!(unit.depends_on.contains(&producer.key.clone().unwrap()));
+    }
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    let risks = report
+        .markdown
+        .split("## Risks still open")
+        .nth(1)
+        .unwrap()
+        .split("## Appendix")
+        .next()
+        .unwrap();
+    assert!(risks.contains("lock remains unimplemented"));
+    assert!(!risks.contains("lock is implemented"));
+    assert!(report.markdown.contains("#### Previously marked open"));
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_fixed_limits_and_snapshot_remedies_use_existing_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: false,
+        round_six_defect: false,
+        fixed_review_defect: true,
+    })
+    .await;
+    let cases: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-fixed-remedy-reconciliation.json"
+    ))
+    .unwrap();
+    let mut goal = format!(
+        "Original question:\nDesign a local-first task tracker. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n{}\n\nFinding ledger (fixed):",
+        cases["finalTask"].as_str().unwrap()
+    );
+    for (i, handling) in cases["remedies"].as_array().unwrap().iter().enumerate() {
+        goal.push_str(&format!("\nSaved evidence {i}\n{}",json!({"status":"fixed","handling":handling,"detail":{"title":"Prior restore safeguard","exploit":"Earlier restore behavior could lose recovery state."}})));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repairs: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%one-step revert%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repairs, 1);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    let current = report.markdown.split("## Appendix").next().unwrap();
+    assert!(current.contains("5 MB is replaced by 16 MB"));
+    assert!(current.contains("snapshot ring is superseded"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
     f.assert_ledger();
 }

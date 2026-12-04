@@ -1,0 +1,26 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-prd-quality-b67ecda722bf6111/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.03s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/prd-quality/debug/build/squad-core/c2c52d8a9889da37/out/squad_core-c2c52d8a9889da37)
+
+running 6 tests
+test orchestrator::bass_ackwards_prd::quality_regressions::request_capability_with_single_support_stays_in_main_requirements ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::structured_acceptance_tests_do_not_need_to_echo_the_word_test ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_diagnostics_cover_each_missing_edge_once ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_edges_put_consumers_at_later_levels ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.01s
+

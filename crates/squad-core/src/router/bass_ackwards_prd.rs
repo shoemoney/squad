@@ -901,13 +901,9 @@ fn projection(
         | BassAckwardsPrdStatus::Finalizing
         | BassAckwardsPrdStatus::Applying => {
             let d = document(db, s.contest_id)?;
-            let checks = script::checks(&d, &done(db, s.contest_id)?);
-            let rendered = crate::export::bass_ackwards_prd::render_document(
-                setup,
-                &done(db, s.contest_id)?,
-                &d,
-                &checks,
-            );
+            let checks =
+                script::checks_for_request(&d, &done(db, s.contest_id)?, &setup.end_result);
+            let rendered = render_reconciled_document(setup, &done(db, s.contest_id)?, &d, &checks);
             data["rendered"] = rendered.into();
             data["uncovered"] = serde_json::to_value(checks.uncovered)?;
             // Member steps receive one common document, never another member's contribution.
@@ -1260,7 +1256,7 @@ pub fn drive_move(
     }
     if s.state == Checking {
         let d = document(tx, s.contest_id)?;
-        let checks = script::checks(&d, &done(tx, s.contest_id)?);
+        let checks = script::checks_for_request(&d, &done(tx, s.contest_id)?, &setup.end_result);
         if s.step_id.is_none() {
             empty_step(tx, g, id, &mut s, 11)?;
         }
@@ -1457,7 +1453,7 @@ pub fn drive_move(
                     group.text = original.into();
                 }
             }
-            let frozen = script::freeze(&grouping, &items)?;
+            let frozen = script::freeze_for_request(&grouping, &items, &setup.end_result)?;
             store::put(tx, s.contest_id, "grouping", &grouping)?;
             store::put(tx, s.contest_id, "done", &frozen)?;
             artifact(tx, g, id, &s, "definition", serde_json::to_value(&frozen)?)?;
@@ -1646,15 +1642,10 @@ fn enter_human(
     s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, s, Some(version))?;
     let d = document(tx, s.contest_id)?;
-    let checks = script::checks(&d, &done(tx, s.contest_id)?);
+    let checks = script::checks_for_request(&d, &done(tx, s.contest_id)?, &setup.end_result);
     let prompt = format!(
         "LAST LOOK\n{}\n/answer your-note, or /continue to save",
-        crate::export::bass_ackwards_prd::render_document(
-            setup,
-            &done(tx, s.contest_id)?,
-            &d,
-            &checks
-        )
+        render_reconciled_document(setup, &done(tx, s.contest_id)?, &d, &checks)
     );
     tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[s.contest_id.to_string()])?;
     super::human::request(
@@ -1748,18 +1739,61 @@ pub fn produce(_tx: &Transaction<'_>, _g: &mut CommitGroup, _e: ProducerEnvelope
 pub fn barrier(_tx: &Transaction<'_>, _g: &mut CommitGroup, _c: BarrierCommit) -> Result<()> {
     Err(invalid())
 }
+/// Reconciled attempt rows are the billing authority. Usage events are updates,
+/// so summing them counts the same attempt more than once.
+pub fn stage_accounting(db: &Connection, contest: ContestId) -> Result<(i64, i64)> {
+    Ok(db.query_row(
+        "SELECT COALESCE(SUM(reported_cost_micros),0), COALESCE(SUM(unresolved),0) FROM attempts WHERE contest_id=?",
+        [contest.to_string()], |r| Ok((r.get(0)?, r.get(1)?)),
+    )?)
+}
+fn render_reconciled_document(
+    setup: &BassAckwardsPrdSetup,
+    done: &BassAckwardsPrdDone,
+    d: &BassAckwardsPrdDocument,
+    checks: &BassAckwardsPrdChecks,
+) -> String {
+    let history = crate::export::bass_ackwards_prd::readable_risks(&setup.end_result);
+    let (setup, doc, sections) = script::reconciled_view(setup, d);
+    let history = if history.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n### Historical review evidence\n\nThese imported dispositions describe earlier revisions. Final tasks govern the build; earlier limits, designs and dispositions are not current requirements or verified results.\n{}",
+            history
+                .replace("\n## Risks addressed", "\n#### Previously marked addressed")
+                .replace("\n## Risks still open", "\n#### Previously marked open")
+        )
+    };
+    crate::export::bass_ackwards_prd::render_document(&setup, done, &doc, checks).replacen(
+        "\n## Appendix",
+        &format!("{sections}\n## Appendix{history}\n"),
+        1,
+    )
+}
 fn full_document(
     tx: &Connection,
     setup: &BassAckwardsPrdSetup,
     d: &BassAckwardsPrdDocument,
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
-    let mut out = crate::export::bass_ackwards_prd::render_document(
-        setup,
-        &done(tx, setup.contest_id)?,
-        d,
-        checks,
-    );
+    let mut out = render_reconciled_document(setup, &done(tx, setup.contest_id)?, d, checks);
+    let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
+    let dependencies = script::dependency_findings(d);
+    let mut editorial = script::editorial_findings(d);
+    editorial.extend(script::review_findings(d, &setup.end_result));
+    editorial.extend(script::state_findings(d, &setup.end_result));
+    out.push_str("\n### Original request, dependency and review checks\n\n");
+    if gaps.is_empty() {
+        out.push_str("Named request terms are covered by requirements or tasks. This lexical check does not establish semantic completeness.\n");
+    } else {
+        out.push_str(&format!("Coverage incomplete: original request terms missing from requirements/tasks: {}. Review before implementation.\n", gaps.join(", ")));
+    }
+    for finding in dependencies.into_iter().chain(editorial) {
+        out.push_str(&format!("- {finding}\n"));
+    }
+    let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
+    out.push_str(&format!("\n### PRD stage accounting\n\nProvider-reported cost for this PRD stage at save: ${:.6}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.));
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)

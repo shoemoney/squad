@@ -8,6 +8,12 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+### PRD quality
+
+- **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
+- **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
+- **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
+
 ### First run and setup
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.

@@ -1,0 +1,21 @@
+{
+  "source": "de349d204029f7660f6a92eaccb355a873b5c944",
+  "base": "c293a7ff829e0fa7d260dd7aea297dcc207a7be1",
+  "format": "passed",
+  "clippy": "passed",
+  "exitCode": 101,
+  "buildJobs": 6,
+  "testThreads": "default",
+  "testTargets": 430,
+  "passed": 4018,
+  "failed": 5,
+  "ignored": 15,
+  "failedTests": [
+    "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+    "one_shot_default_launcher_drives_tune_to_report",
+    "restart_keeps_seed_suite_and_accepted_execution_pairs",
+    "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+    "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
+  ],
+  "counting": "Last Rust result per top-level Cargo Running/Doc-tests block; nested PTY child summaries are excluded."
+}

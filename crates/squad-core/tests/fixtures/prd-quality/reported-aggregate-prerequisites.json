@@ -1,0 +1,11 @@
+{
+  "description": "Own-word regression modelled on round-six report 5ec820da3, not the saved wick document.",
+  "badGate": "The core store and fixes pass unit tests before release.",
+  "narrowGate": "Run unit tests for the core store only; this task does not certify the separate safety work.",
+  "fixedGate": "Run unit tests for the core store, mandatory lock hooks and race fix. Creates: unit evidence.",
+  "fixes": [
+    "Implement mandatory lock acquire and release hooks. Creates: mandatory lock hooks.",
+    "Fix the preview and confirmation race. Creates: race fix."
+  ],
+  "release": "Release only when the unit evidence is available."
+}

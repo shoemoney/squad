@@ -26,14 +26,98 @@ pub async fn execute(
     let request = registry
         .work_request(member, &model, grant)
         .map_err(ExecutionError::Transport)?;
+    // Reuse the executor's streaming, context guard, deadlines and repair path.
+    // Only candidate document validation is supplied by core.
+    let scoped = AgentContext {
+        executor: context.executor.clone(),
+        mailbox: tokio::sync::mpsc::channel(1).1,
+        history: context.history.clone(),
+        work: context.work.clone(),
+        render: context.render.clone(),
+        cancel: context.cancel.clone(),
+        submit: std::sync::Arc::new(QualitySubmit {
+            inner: context.submit.clone(),
+            work: context.work.clone(),
+            kind: grant.work.kind.clone(),
+            data: material["data"].clone(),
+            trigger: grant.work.trigger_event_id,
+            case: grant.work.case_id,
+            contest: grant.work.contest_id,
+        }),
+    };
     squad_agents::agents::bass_ackwards_prd::BassAckwardsPrdExecutor {
         client: client.clone(),
         request,
         context_length: u64::from(model.context_length),
     }
-    .execute(context, grant.clone(), cancel)
+    .execute(&scoped, grant.clone(), cancel)
     .await?;
     Ok(())
+}
+struct QualitySubmit {
+    inner: std::sync::Arc<dyn ExecutorSubmit>,
+    work: std::sync::Arc<dyn WorkReader>,
+    kind: WorkKind,
+    data: serde_json::Value,
+    trigger: EventId,
+    case: Option<CaseId>,
+    contest: Option<ContestId>,
+}
+impl ExecutorSubmit for QualitySubmit {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            if let ExecutorRequest::Result {
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                ref output,
+            } = request
+                && let EnvelopePayload::ContestArtifact(artifact) = output
+                && let Some(body) = &artifact.body
+            {
+                let findings = crate::orchestrator::bass_ackwards_prd::quality_findings(
+                    &self.kind, &self.data, body,
+                );
+                if !findings.is_empty() {
+                    let repaired = self
+                        .work
+                        .repair_for_attempt(work_id, attempt)
+                        .await
+                        .map(|repair| repair.is_some())
+                        .unwrap_or(true);
+                    let repair = (!repaired).then(|| JudgeRepairData {
+                        attempt: attempt + 1,
+                        rejected_output: body.to_string(),
+                        validation_errors: findings
+                            .into_iter()
+                            .take(8)
+                            .map(|f| {
+                                f.chars()
+                                    .scan(0, |bytes, c| {
+                                        *bytes += c.len_utf8();
+                                        (*bytes <= 200).then_some(c)
+                                    })
+                                    .collect()
+                            })
+                            .collect(),
+                    });
+                    return self.inner.submit(ExecutorRequest::Failed {
+                        work_id, attempt, fence, epoch, repair,
+                        error: ErrorPayload {
+                            code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
+                            text: Text::new("PRD requirements or producer dependencies failed structure checks.").expect("constant error"),
+                            retryable: false, related_event_id: Some(self.trigger),
+                            work_id: Some(work_id), debate_id: None, case_id: self.case,
+                            earliest_cursor: None, retry_action: None, contest_id: self.contest,
+                            provider_status: None, recovery: None, provider_message: None,
+                        },
+                    }).await;
+                }
+            }
+            self.inner.submit(request).await
+        })
+    }
 }
 pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Result<CommitOutcome> {
     use sha2::{Digest, Sha256};
