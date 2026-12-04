@@ -464,3 +464,61 @@ fn provider_raw_diagnostic_is_available_in_f7_details_at_80_columns() {
         }
     }
 }
+
+#[test]
+fn ballot_cards_follow_commit_order_after_scoreboard_toggle_and_restore() {
+    let id = ContestId::new();
+    let setup = event(
+        EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            jury: TournamentJury::Peers,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Ordering fixture".into(),
+            entrants: vec![nick("alpha"), nick("beta")],
+            judge_model: String::new(),
+            total_rounds: 1,
+        }),
+        1,
+    );
+    let [first, second]: [TournamentBallot; 2] = peer().ballots.try_into().unwrap();
+    let make_ballot = |seq, ballot| {
+        event(
+            EnvelopePayload::ContestReport(ContestReport {
+                contest_id: id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: json!({"round":1,"peerBallot":ballot}),
+            }),
+            seq,
+        )
+    };
+    let mut late = make_ballot(3, second);
+    let mut early = make_ballot(2, first);
+    let ids = if early.base.id < late.base.id {
+        (late.base.id, early.base.id)
+    } else {
+        (early.base.id, late.base.id)
+    };
+    early.base.id = ids.0;
+    late.base.id = ids.1;
+    let mut session = Session::default();
+    session.snapshot.events = vec![setup, late, early];
+    session.restore(session.snapshot.clone());
+    let first = MessageId::from_event(ids.0);
+    let second = MessageId::from_event(ids.1);
+    let palette = Palette::new(ColorTier::NoColor);
+    let mut composed = Composed::default();
+    for _ in 0..2 {
+        composed.prepare(&session, 80, &palette);
+        assert!(
+            composed.transcript.start_row(first).unwrap()
+                < composed.transcript.start_row(second).unwrap()
+        );
+        composed.toggle_verdict();
+        composed.prepare(&session, 80, &palette);
+        assert!(composed.transcript.message(first).is_none());
+        composed.toggle_verdict();
+    }
+}

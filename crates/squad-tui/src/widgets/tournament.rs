@@ -1,7 +1,6 @@
 //! Static tournament presentation. M5 adapters supply committed values; no local ranking.
 pub(crate) mod exchange;
 pub(crate) mod paint;
-pub(crate) mod progress;
 pub(crate) mod votes;
 use crate::fx::Palette;
 use paint::{Painter, heading};

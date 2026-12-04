@@ -86,6 +86,7 @@ pub struct App {
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub session_name: Option<String>,
+    pub(crate) tournament_archive: Option<crate::tournament_scrollback::LogPage>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -422,6 +423,7 @@ impl App {
             session: Session::default(),
             session_id: None,
             session_name: None,
+            tournament_archive: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),
@@ -1986,6 +1988,9 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.tournament_archive_event(&event) {
+            return;
+        }
         if crate::free_quota::reset(self).is_some() {
             self.handle_review_inner(event, now);
             return;
@@ -2662,6 +2667,15 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self
+                            .session
+                            .latest_lifecycle()
+                            .is_some_and(|lifecycle| lifecycle.kind == ContestKind::Tournament)
+                        {
+                            self.composed.toggle_verdict();
+                            self.dirty = true;
+                            return;
+                        }
                         if self.open_followup_details() {
                             return;
                         }
@@ -2847,6 +2861,95 @@ impl App {
             }
         }
     }
+    fn open_tournament_archive(&mut self, next_end: Option<usize>, bottom: bool) {
+        let (Some(path), Some(through)) = (
+            &self.session.full_log_path,
+            self.session.archived_tournament_through,
+        ) else {
+            return;
+        };
+        match crate::tournament_scrollback::LogPage::open(
+            path,
+            through.get(),
+            next_end,
+            self.composed.viewport.width,
+        ) {
+            Ok(mut page) if !page.rows.is_empty() => {
+                if bottom {
+                    page.top = page.rows.len().saturating_sub(usize::from(
+                        self.composed.viewport.height.saturating_sub(3),
+                    ));
+                }
+                self.tournament_archive = Some(page);
+            }
+            Ok(_) => {}
+            Err(_) => {
+                self.notice =
+                    Some("Could not load earlier Tournament text from the session log.".into())
+            }
+        }
+        self.dirty = true;
+    }
+
+    fn tournament_archive_event(&mut self, event: &Event) -> bool {
+        let Some(page) = &mut self.tournament_archive else {
+            return false;
+        };
+        if let Event::Resize(width, _) = event {
+            page.reflow(*width);
+            return false;
+        }
+        let Event::Key(key) = event else {
+            return true;
+        };
+        if key.kind == KeyEventKind::Release {
+            return true;
+        }
+        let height = usize::from(self.composed.viewport.height.saturating_sub(3)).max(1);
+        let page_size = crate::tournament_scrollback::TOURNAMENT_SCROLLBACK_LINES;
+        match key.code {
+            KeyCode::Esc | KeyCode::End => self.tournament_archive = None,
+            KeyCode::Up | KeyCode::PageUp => {
+                if page.top > 0 {
+                    page.top =
+                        page.top
+                            .saturating_sub(if key.code == KeyCode::Up { 1 } else { height });
+                } else if page.first > 0 {
+                    let end = page.first;
+                    self.open_tournament_archive(Some(end), true);
+                }
+            }
+            KeyCode::Down | KeyCode::PageDown => {
+                let bottom = page.rows.len().saturating_sub(height);
+                if page.top < bottom {
+                    page.top =
+                        (page.top + if key.code == KeyCode::Down { 1 } else { height }).min(bottom);
+                } else if page.end < page.total {
+                    let end = page.end.saturating_add(page_size).min(page.total);
+                    let overlap = page_size.saturating_sub(end.saturating_sub(page.end));
+                    self.open_tournament_archive(Some(end), false);
+                    if let Some(page) = &mut self.tournament_archive {
+                        page.top = page
+                            .line_starts
+                            .get(overlap)
+                            .copied()
+                            .unwrap_or(0)
+                            .min(page.rows.len().saturating_sub(height));
+                    }
+                } else {
+                    self.tournament_archive = None;
+                }
+            }
+            _ if bindings::matches(key, Action::Quit) => {
+                self.tournament_archive = None;
+                return false;
+            }
+            _ => {}
+        }
+        self.dirty = true;
+        true
+    }
+
     /// Scrolls by rows, anchored to source; reaching the bottom resumes live following.
     pub fn scroll_transcript(&mut self, delta: isize) {
         if self.session.transcript.follow {
@@ -2856,6 +2959,11 @@ impl App {
                 .transcript
                 .total_rows()
                 .saturating_sub(usize::from(self.composed.viewport.height));
+        }
+        if delta < 0 && self.composed.top == 0 && self.session.archived_tournament_through.is_some()
+        {
+            self.open_tournament_archive(None, true);
+            return;
         }
         if self.composed.scroll(delta) && delta > 0 {
             self.resume_live();

@@ -56,11 +56,7 @@ fn rank(
 fn card(event: &CommittedEnvelope, heading: String, body: &str) -> TranscriptMessage {
     let mut message = TranscriptMessage::new(MessageId::from_event(event.base.id), "", "");
     message.before_body.push(Line::raw(heading).bold());
-    if !body.is_empty() {
-        message
-            .before_body
-            .extend(body.split('\n').map(|line| Line::raw(line.to_owned())));
-    }
+    message.push_literal(body);
     message
 }
 
@@ -69,12 +65,11 @@ fn ballot_lines(message: &mut TranscriptMessage, ballot: &TournamentBallot) {
         for row in &response.ranking {
             if let Some((_, entrant)) = ballot.labels.iter().find(|(label, _)| label == &row.label)
             {
-                message
-                    .before_body
-                    .push(Line::raw(format!("  @{entrant} · {}/10", row.score)));
-                message
-                    .before_body
-                    .push(Line::raw(format!("    {}", row.critique)));
+                message.before_body.push(Line::raw(format!(
+                    "  @{entrant} · blind entry {} · {}/10",
+                    row.label, row.score
+                )));
+                message.push_literal(&row.critique);
             }
         }
     } else {
@@ -85,10 +80,18 @@ fn ballot_lines(message: &mut TranscriptMessage, ballot: &TournamentBallot) {
     }
 }
 
-pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<TranscriptMessage> {
+pub(crate) fn cards(
+    events: &[CommittedEnvelope],
+    compact: bool,
+    full_log: Option<&std::path::Path>,
+    entry_changes: &BTreeMap<MessageId, bool>,
+    archived_through: Option<Cursor>,
+) -> Vec<TranscriptMessage> {
+    let mut events = events.iter().collect::<Vec<_>>();
+    events.sort_by_key(|event| event.commit.seq);
     let mut setups = BTreeMap::new();
     let mut rankings = BTreeMap::new();
-    for event in events {
+    for event in &events {
         match &event.content {
             EnvelopePayload::TournamentSetup(setup) => {
                 setups.insert(setup.contest_id, setup);
@@ -107,10 +110,13 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
     };
     let mut prior_entries = BTreeMap::new();
     let mut received = BTreeMap::<RoundKey, (usize, usize)>::new();
-    let mut ballots = BTreeMap::<(ContestId, u32), usize>::new();
+    let mut ballots = BTreeMap::<RoundKey, usize>::new();
     let mut cards = Vec::new();
     let mut reported = std::collections::BTreeSet::new();
     for event in events {
+        if archived_through.is_some_and(|cursor| event.commit.seq < cursor) {
+            continue;
+        }
         let message = match &event.content {
             EnvelopePayload::TournamentState(state) => {
                 let Some(setup) = setups.get(&state.contest_id) else {
@@ -173,6 +179,16 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     }
                     _ => "",
                 };
+                let change =
+                    entry_changes
+                        .get(&entry.generation.message_id)
+                        .map_or(change, |revised| {
+                            if *revised {
+                                " · revised"
+                            } else {
+                                " · unchanged"
+                            }
+                        });
                 if complete {
                     prior_entries.insert(entry_key, (entry.round, body));
                 }
@@ -192,7 +208,8 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                 let mut message = card(
                     event,
                     format!(
-                        "{heading}{change}{}",
+                        "{heading}{change} · attempt {}{}",
+                        entry.generation.attempt,
                         if complete { "" } else { " · forfeit" }
                     ),
                     body,
@@ -221,7 +238,15 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                 ) else {
                     continue;
                 };
-                let received = ballots.entry((report.contest_id, round)).or_default();
+                let replay = report.data["replay"]
+                    .as_u64()
+                    .and_then(|n| u8::try_from(n).ok())
+                    .unwrap_or(0);
+                let key = (report.contest_id, round, replay);
+                if !reported.insert((key, ballot.voter.clone())) {
+                    continue;
+                }
+                let received = ballots.entry(key).or_default();
                 *received += 1;
                 if compact {
                     continue;
@@ -231,7 +256,6 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     format!("Feedback from @{} · Round {round}", ballot.voter),
                     "",
                 );
-                reported.insert((report.contest_id, round, ballot.voter.clone()));
                 ballot_lines(&mut message, &ballot);
                 let expected = setups[&report.contest_id].entrants.len();
                 message.after_body.push(Line::raw(if *received == expected {
@@ -259,7 +283,8 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     && let CaseMaterial::Tournament { material } = &case.material
                     && let Some(setup) = setups.get(&contest)
                     && setup.jury == TournamentJury::Peers
-                    && ballots.get(&(contest, material.round)) == Some(&setup.entrants.len()) =>
+                    && ballots.get(&(contest, material.round, 0))
+                        == Some(&setup.entrants.len()) =>
             {
                 card(
                     event,
@@ -290,11 +315,7 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                 );
                 if !compact && let Some(peer) = &round.peer {
                     for ballot in &peer.ballots {
-                        if !reported.contains(&(
-                            round.contest_id,
-                            round.round,
-                            ballot.voter.clone(),
-                        )) {
+                        if !reported.contains(&(key, ballot.voter.clone())) {
                             message
                                 .before_body
                                 .push(Line::raw(format!("Feedback from @{}", ballot.voter)).bold());
@@ -306,6 +327,20 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     message
                         .before_body
                         .push(Line::raw(rank(round, row, previous(key))));
+                    if !compact
+                        && let Some(score) = round.peer.as_ref().and_then(|peer| {
+                            peer.scores.iter().find(|score| score.entrant == row.nick)
+                        })
+                    {
+                        message.before_body.push(Line::raw(format!(
+                            "  {} ballots · median {} · {} last-place votes",
+                            score.ballots,
+                            score
+                                .median
+                                .map_or_else(|| "unavailable".into(), |median| median.to_string()),
+                            score.last_place_votes
+                        )));
+                    }
                     if !compact {
                         let note = if round.peer.is_some() {
                             display::judge_critique(row)
@@ -318,7 +353,7 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                             } else {
                                 note.into()
                             };
-                            message.before_body.push(Line::raw(format!("  {note}")));
+                            message.push_literal(&note);
                         }
                     }
                 }
@@ -374,7 +409,7 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                     .get(&(champion.contest_id, champion.champion.clone()))
                     .filter(|(round, _)| *round == final_round.round)
                     .map_or("", |(_, text)| *text);
-                card(
+                let mut message = card(
                     event,
                     format!(
                         "Champion @{} · {} · {path}",
@@ -382,7 +417,13 @@ pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<Transcri
                         score(final_round, winner)
                     ),
                     if compact { "" } else { answer },
-                )
+                );
+                if let Some(path) = full_log {
+                    message
+                        .after_body
+                        .push(Line::raw(format!("Full log: {}", path.display())));
+                }
+                message
             }
             _ => continue,
         };

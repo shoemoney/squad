@@ -158,6 +158,19 @@ impl HelpState {
             .notice
             .clone()
             .or_else(|| app.session.last_error.clone());
+        if let Some(log) = &app.session.full_log_path {
+            let path = format!("Full log: {}", log.display());
+            help.notice = Some(help.notice.map_or_else(
+                || path.clone(),
+                |notice| {
+                    if notice == path {
+                        notice
+                    } else {
+                        format!("{notice}\n{path}")
+                    }
+                },
+            ));
+        }
         if matches!(
             routed,
             HelpContext::ResultReader

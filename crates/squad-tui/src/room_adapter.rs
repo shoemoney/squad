@@ -436,6 +436,9 @@ pub async fn run_started_navigable(
         .zip(session_id.as_deref())
         .and_then(|(n, id)| n.title(id));
     app.session_id = session_id;
+    let full_log = config.data_dir.join("log.md");
+    app.notice = Some(format!("Full log: {}", full_log.display()));
+    app.session.full_log_path = Some(full_log);
     app.tips_enabled = config.tips;
     app.configure_guidance(&config.data_dir, config.guided_menus);
     if let Some(draft) = draft {

@@ -180,9 +180,10 @@ If a saved member uses the reserved nickname `judge` or `peers`, rename that sea
 with `squad sessions rename-member <session-id> <old-nick> <new-nick>`.
 The rename keeps the saved transcript.
 
-Tournament shows full submissions, revisions, and feedback as they arrive. Scroll
-back through the exchange, use F7 to toggle the compact scoreboard, or run
-`/export tournament` for the full saved transcript.
+Tournament streams submissions and shows each saved ballot and critique. The
+session's `log.md` sits beside `squad.db`. Page Up past the live transcript reads
+earlier rounds from that file. F7 toggles the compact scoreboard, and
+`/export tournament` writes the full saved exchange.
 
 </details>
 

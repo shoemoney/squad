@@ -60,6 +60,7 @@ pub struct Composed {
     signature: Option<(usize, usize, usize, u16)>,
     /// Number of reply cards inspected, independent of widget/anchor work.
     pub prepared_cards: usize,
+    pub prepared_tournament_cards: usize,
     card_revision: u64,
     pub started: bool,
     pub verdict_expanded: bool,
@@ -75,6 +76,7 @@ pub struct Composed {
     epoch: u64,
     transcript_epoch: u64,
     artifact_signature: Option<(usize, usize, u16)>,
+    exchange_ids: std::collections::BTreeSet<MessageId>,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct TerminalKey {
@@ -399,11 +401,7 @@ impl Composed {
                 let mut model =
                     TranscriptMessage::new(card.id, format!("{} · submitting", card.author), "");
                 model.complete = false;
-                model.before_body.extend(
-                    card.text
-                        .split('\n')
-                        .map(|line| Line::raw(format!("│ {line}"))),
-                );
+                model.push_literal(&card.text);
                 models.push(model);
                 continue;
             }
@@ -741,7 +739,23 @@ impl Composed {
                     .collect::<std::collections::BTreeSet<_>>();
                 self.transcript.retain(|id| !hidden.contains(&id));
             }
-            let exchange = widgets::tournament::exchange::cards(&session.snapshot.events, expanded);
+            let exchange = widgets::tournament::exchange::cards(
+                &session.snapshot.events,
+                expanded,
+                session.full_log_path.as_deref(),
+                &session.tournament_entry_changes,
+                session.archived_tournament_through,
+            );
+            self.prepared_tournament_cards += exchange.len();
+            let exchange_ids = exchange
+                .iter()
+                .map(|card| card.id)
+                .collect::<std::collections::BTreeSet<_>>();
+            if self.exchange_ids != exchange_ids {
+                self.transcript
+                    .retain(|id| !self.exchange_ids.contains(&id) || exchange_ids.contains(&id));
+                self.exchange_ids = exchange_ids;
+            }
             if !exchange.is_empty() {
                 let mut ids = exchange.iter().map(|card| card.id).collect::<Vec<_>>();
                 ids.sort_unstable();
