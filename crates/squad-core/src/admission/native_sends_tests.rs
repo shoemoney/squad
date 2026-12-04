@@ -558,22 +558,21 @@ fn public_unknown_retains_resend_barrier_after_receipt() {
     .unwrap()
     .unwrap();
     settle(&mut db, send.start_id(), &receipt).unwrap();
+    assert!(squad_store::accounting::native_failure_unconfirmed(&db, send.start_id()).unwrap());
+    let paid = squad_store::accounting::daily(&db, &day).unwrap();
+    assert_eq!((paid.spent_micros, paid.unknown_calls), (7, 0));
+
     let tx = db.transaction().unwrap();
-    squad_store::leases::recover(&tx, true, now).unwrap();
-    let mut next = squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)
-        .unwrap()
-        .unwrap();
-    assert_eq!(next.work.attempt, 2);
-    assert!(
-        prepare_native_generation_in(
-            &tx,
-            &mut next,
-            now,
-            &day,
-            Some(squad_agents::context::estimate_request(&request())),
-            1_000_000
-        )
-        .is_err()
+    let mut run = RunBudget::resume_in(&tx, "public-unknown").unwrap();
+    assert!(matches!(
+        decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None),
+        NativeSendDecision::Refuse(_),
+    ));
+    assert_eq!(
+        tx.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
     );
 }
 
@@ -1287,7 +1286,7 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                 assert!(events.iter().any(|event| matches!(
                     event,
                     StreamEvent::AttemptFailed {
-                        error: squad_agents::openrouter::TransportError::AdmissionRefused { message, .. },
+                        error: squad_agents::openrouter::TransportError::ContestApprovalExceeded { message },
                         ..
                     } if message.contains("charged more than this contest approved")
                 )), "{events:?}");

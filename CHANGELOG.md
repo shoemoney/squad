@@ -8,6 +8,12 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Paid retries and regenerations ask for a fresh quote when the earlier price choice cannot be established.
+- **Fixed:** Provider timeouts keep their explanation and possible charge without triggering an automatic resend when the result is unknown.
+- **Fixed:** Ordinary replies held by a contest stay queued without funding until release.
+- **Fixed:** Input remains available for export even when every selected member's queue is full.
+- **Fixed:** Lease recovery preserves unsent attempts and carries confirmed-failure timing forward without releasing unresolved charges.
+
 - **Fixed:** Admission includes published prompt cache-write premiums in request quotes.
 - **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
 - **Fixed:** Reopened native work keeps its original spending run across retries.
