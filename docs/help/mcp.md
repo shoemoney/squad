@@ -1,13 +1,13 @@
-# Repair a request from an MCP client
+# 📚 Repair a request from an MCP client
 
-## What can I do here?
+## 📚 What can I do here?
 
 Read the failed tool's message before submitting another request. A headless client has no F1 surface. Cancel its task through the client when it is still running. Keep returned report identifiers and saved paths so you can inspect partial evidence.
 
 | What happened | Repair | What to do next |
 |---|---|---|
 | Material or file could not be read | Supply inline material or a readable regular file inside the permitted directory. Use the documented source field. | Send a corrected request. |
-| A path escaped the allowed directory | Choose an input and report destination within the configured root. | Retry with the corrected paths. |
+| A path escaped the allowed directory | Choose a file inside the project or an explicit `--allow-path` root. Reports are written by the server under `squad-mcp-reports/`. | Retry with the corrected paths. |
 | Material is empty or too large | Supply the required question and plan. Shorten large material. | Review the new cost preview. |
 | Participant or author is invalid | Choose configured member nicknames and enough available models for that mode. | Retry with the corrected participants. |
 | A model selector needs resolution | Configure explicit catalog model identifiers as requested by the diagnostic. | Retry after correcting configuration. |
@@ -26,3 +26,27 @@ Read the failed tool's message before submitting another request. A headless cli
 | OAuth issuer, audience or signing keys are invalid | Correct the trusted issuer, audience and provider discovery configuration. | Reconnect the client. |
 
 Transport startup failures and authentication rejections occur before any contest help can open. Their source sites are listed separately in the [audit](../reports/help-audit/states.md). This guide supplies repairs; it does not add new MCP tool fields or change authorization policy.
+
+## 🔁 Request recovery flow
+
+```mermaid
+flowchart TD
+    A[Tool error or partial result] --> B[Read code, fix and options]
+    B --> C{Execution still active?}
+    C -->|Yes| D[Cancel through the matching task or run API]
+    C -->|No| E[Inspect retained evidence]
+    D --> E
+    E --> F[Correct material, members or configuration]
+    F --> G[Choose fresh paid authorization if needed]
+    G --> H[Submit corrected request]
+```
+
+| Execution kind | Inspect | Cancel |
+| --- | --- | --- |
+| Blocking direct review | Returned structured result and saved report | Client protocol cancellation |
+| Explicit MCP task | `tasks/get` in its owning HTTP session | `tasks/cancel` |
+| Durable question or tournament start | `squad_contest_status`, `squad_contest_result` | `squad_contest_cancel` |
+
+Cancellation can retain charges for provider requests already started. A direct
+paid retry needs a newly chosen `max_usd`; suggested calls omit it. Exact fields
+come from `tools/list`, summarized in [the MCP reference](../mcp.md).

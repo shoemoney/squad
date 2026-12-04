@@ -1,4 +1,4 @@
-# Offline command examples
+# 📚 Offline command examples
 
 The executable examples use the same `mock_openrouter` provider as the
 [review kit](review-kit/README.md). The runner starts its own loopback fixture,
@@ -33,25 +33,40 @@ pauses for a human observation: the runner requires exit 1 together with the
 `contest.awaiting_human` record, then exports the saved investigation. This is an
 expected pause, not a completed diagnosis.
 
-To regenerate the command reference, release completions, and manual after a help
-change:
+## 🔧 Maintaining the command reference
 
-```sh
-python3 scripts/generate-cli-reference.py --binary "$CARGO_TARGET_DIR/debug/squad"
-cargo test -p squad-cli --test cli_surface
+Build the binary once, then compare each expandable help block in
+[the CLI reference](cli.md) with `squad ... --help`. The existing
+`scripts/generate-cli-reference.py --check` compares an unadorned generated page
+byte-for-byte and currently rejects the navigable reference layout. Running the
+generator without `--check` overwrites that navigation and also writes release
+assets outside this page. Update the generator and its freshness check together
+when maintaining the layout; do not silently discard the contents grid.
+
+The committed CLI help snapshots separately cover every subcommand. Completion
+and manual generation use `squad completions bash`, `squad completions zsh`,
+`squad completions fish` and `squad man`; generation itself needs no provider.
+
+## 🔁 Offline execution flow
+
+```mermaid
+flowchart LR
+    A[Build binary and provider example] --> B[Start private loopback fixture]
+    B --> C[Use isolated HOME and data directory]
+    C --> D[Run commands and validate exits]
+    D --> E[Read saved contest IDs and export]
+    E --> F[Stop provider and remove temporary data]
 ```
 
-The test checks the committed help snapshots, reference, and all four generated
-release files. Bash and zsh syntax are checked on wick; fish syntax is checked
-when fish is installed (fish is absent on wick). Generation is tested for all
-three shells regardless of which shells are installed. `dist-workspace.toml`
-includes the generated files in both release archives; the Homebrew formula
-installs them into its completion and man directories. The generator uses the
-package version for the manual, so build timestamps and commits do not make the
-committed asset stale on every build.
+| Check | Expected behavior |
+| --- | --- |
+| Help, modes, themes, completions, manual | No generation calls |
+| Catalog proof | Synthetic fixture generations and accounting |
+| Debug example | Exit 1 with `contest.awaiting_human`, then export saved investigation |
+| Noninteractive setup | Exit 2 with terminal requirement |
+| Mode exports | Use IDs obtained from the example's own session |
 
-Out-of-territory observation: an idle `squad send '/stop' --json` currently returns
-exit 1 with `INVALID_ENVELOPE` / `Unexpected local command response.` This audit
-leaves the command execution handler unchanged. The README also needs a link to
-the generated CLI reference and mention of `completions` and `man`; README edits
-were excluded from this worker's territory.
+An idle `squad send '/stop' --json` returns exit 1 with `INVALID_ENVELOPE` and
+`Unexpected local command response.` This is a command-handler issue, not a
+fixture requirement. Session rename/delete examples in [the 1.0 reference](cli.md#session-management-10)
+are checked against the unmerged feature branch's source and tests, not this runner.
