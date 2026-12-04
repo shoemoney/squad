@@ -1915,11 +1915,11 @@
       "document_revision": "93a71f277",
       "queue_id": "5d7c2e3e84dc0f3c",
       "source": "`crates/squad-protocol/src/tune.rs:6`, `crates/squad-protocol/src/bass_ackwards_prd.rs:6`",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "reader wrong",
       "reader_verdict": "false",
       "reader_wording": "Both protocol modules now set `ENABLED = true`.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-3-verdicts.md:162",
-      "note": "Imported reader verdict."
+      "note": "The cited constants prove the current enabled state. This checked task describes the disabled registry scaffold before implementation and the evidence does not contradict that phase requirement."
     },
     {
       "claim": "  - [x] M9.P1.L1.T3 \u2014 Add the per-mode `<mode>.setup`, `<mode>.state` and `<mode>.preflight` envelope kinds, two `ContestTransition` variants and two `CaseMaterial` variants in crate `squad-protocol`, file `crates/squad-protocol/src/envelopes.rs`.",

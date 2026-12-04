@@ -51442,6 +51442,12 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "crates/squad-protocol/src/parser/types.rs:659\u2013681 and crates/squad-protocol/src/parser/parser.rs:81\u201396"
+    },
+    {
+      "id": "5d7c2e3e84dc0f3c",
+      "classification": "claim",
+      "verdict": "reader wrong",
+      "source": "`crates/squad-protocol/src/tune.rs:6`, `crates/squad-protocol/src/bass_ackwards_prd.rs:6`"
     }
   ]
 }
