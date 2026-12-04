@@ -31,6 +31,7 @@ pub fn exit_code(code: ErrorCode) -> u8 {
 pub fn fix(code: ErrorCode) -> String {
     use ErrorCode::*;
     match code {
+        COST_EXCEEDED_APPROVAL => "review the recorded provider charge before starting more work.".into(),
         INVALID_ENVELOPE | UNSUPPORTED_VERSION => {
             "update squad and any MCP client to the same version, then retry.".into()
         }

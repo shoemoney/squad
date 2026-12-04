@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 Changes since v0.9.0-beta.1.
 
 - **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
+- **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.
 
 - **Fixed:** Native provider sends use the confirmation already granted for their logical quote while continuing to enforce the current spending limits.
 

@@ -1134,6 +1134,44 @@ impl RoomHandle {
             crate::router::questions::get(&tx, id)
         })?)
     }
+    /// Replace a pending question review with a fresh, explicitly reviewed quote.
+    pub async fn refresh_question(&self, run_id: EventId) -> RequestResult {
+        let request_id = EventId::new();
+        let input = async {
+            let _guard = self.gate.read().await;
+            Ok::<_, RoomError>(self.store()?.call(move |db| {
+                crate::router::questions::prepared::refresh_input(db, run_id, request_id)
+            })?)
+        }
+        .await;
+        let Ok(Some((request, ceiling_micros))) = input else {
+            return crate::router::rejected(
+                request_id,
+                squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "No pending question to refresh. Cancel or reopen the room.",
+                ),
+            );
+        };
+        let cancelled = self
+            .submit(Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id,
+                confirm: false,
+            })
+            .await;
+        if !matches!(cancelled, RequestResult::Accepted { .. }) {
+            return cancelled;
+        }
+        self.submit_bounded_question(
+            request,
+            QuestionAdmissionOptions {
+                ceiling_micros,
+                force_review: true,
+            },
+        )
+        .await
+    }
     pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
         let _guard = self.gate.read().await;
         Ok(self.store()?.call(|db| {

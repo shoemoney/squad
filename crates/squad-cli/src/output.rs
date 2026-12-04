@@ -169,6 +169,7 @@ impl Output<'_> {
         preflight: &PendingPreflight,
     ) -> io::Result<()> {
         let (kind, mut value) = match preflight {
+            PendingPreflight::Question(p) => ("question".to_owned(), json!(p)),
             PendingPreflight::Debate(p) => ("debate".to_owned(), json!(p)),
             PendingPreflight::Contest(p) => (
                 serde_json::to_value(p.kind)?
@@ -183,7 +184,18 @@ impl Output<'_> {
             value["requestId"] = json!(request_id);
             self.record(value)
         } else {
+            if let PendingPreflight::Question(p) = preflight {
+                let amount = p.quote.upper_bound_micros;
+                return writeln!(
+                    self.stdout,
+                    "Question {} maximum: ${}.{:06}",
+                    p.run_id,
+                    amount / 1_000_000,
+                    amount % 1_000_000
+                );
+            }
             let estimate = match preflight {
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => &p.estimate,
                 PendingPreflight::Contest(p) => &p.estimate,
             };
@@ -200,6 +212,7 @@ impl Output<'_> {
                 "Search fees: Sonar Pro Search per request; unbounded fees refused."
             )?;
             match preflight {
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => {
                     writeln!(
                         self.stdout,
