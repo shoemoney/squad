@@ -1048,26 +1048,61 @@ fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .iter()
         .filter(|s| s.title.starts_with('@') && s.title.contains(" · question "))
         .count();
+    let leader = doc
+        .secs
+        .iter()
+        .find_map(|s| s.title.strip_prefix("Grill · leader @"));
+    let mut sources = String::new();
+    for section in &doc.secs[..at] {
+        if let Some(member) = section.title.strip_prefix("Answer · ") {
+            let label = if leader == Some(member) {
+                "Selected source proposal, not the selected final plan"
+            } else if leader.is_some() {
+                "Unselected source proposal"
+            } else {
+                "Source proposal; selection unknown"
+            };
+            let _ = writeln!(
+                sources,
+                "### {label} by {member}\n\nLater questions and rebuilding did not validate this source proposal.\n\n{}\n",
+                super::advice::GRILL
+            );
+            super::readable::verbatim(&mut sources, section.body.trim());
+        } else if section.title.starts_with("Plan v") {
+            let _ = writeln!(
+                sources,
+                "### Earlier plan version\n\n{}\n",
+                super::advice::GRILL
+            );
+            sources.push_str(&sec_md(section, 1));
+        }
+    }
     Some(Parts {
         summary: format!(
-            "The final plan was revised through {}. Review the answers before using it.",
+            "{} The final plan was revised through {}. Review the answers before using it.",
+            super::advice::GRILL_SUMMARY,
             plural(questions, "attributed question", "attributed questions")
         ),
         body: format!(
-            "### {}\n\n{}\n",
+            "### Selected final plan — {}\n\n{}\n\n{}\n",
             doc.secs[at]
                 .title
                 .split(" · ")
                 .next()
                 .unwrap_or("Final plan"),
+            super::advice::GRILL,
             clean(&doc.secs[at].body)
         ),
-        appendix: doc.span(
-            end,
-            doc.secs[end..]
-                .iter()
-                .position(|s| s.title.starts_with("Grill round "))
-                .map_or(doc.secs.len(), |i| end + i),
+        appendix: format!(
+            "{}{}",
+            doc.span(
+                end,
+                doc.secs[end..]
+                    .iter()
+                    .position(|s| s.title.starts_with("Grill round "))
+                    .map_or(doc.secs.len(), |i| end + i),
+            ),
+            sources
         ),
     })
 }

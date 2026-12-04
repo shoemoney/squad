@@ -1154,11 +1154,14 @@ fn render_public(
                     terminal_reason_archive(&mut out, reason);
                 }
             }
-            EnvelopePayload::GrillPlan(v) => block(
-                &mut out,
-                &format!("Plan v{} · round {}", v.version, v.round),
-                &v.text,
-            ),
+            EnvelopePayload::GrillPlan(v) => {
+                heading(
+                    &mut out,
+                    &format!("Plan v{} · round {}", v.version, v.round),
+                );
+                paragraph(&mut out, advice::GRILL);
+                readable::verbatim(&mut out, &v.text);
+            }
             EnvelopePayload::GrillQuestion(v) => {
                 heading(
                     &mut out,
@@ -1179,6 +1182,7 @@ fn render_public(
                         &format!("Answer {}", answer.question_index + 1),
                         &answer.answer,
                     );
+                    paragraph(&mut out, advice::GRILL);
                     block(&mut out, "Plan changes", &answer.plan_changes);
                 }
             }
@@ -1197,6 +1201,11 @@ fn render_public(
             ),
             EnvelopePayload::GrillComplete(v) => {
                 heading(&mut out, &format!("FINAL PLAN v{}", v.final_plan_version));
+                paragraph(
+                    &mut out,
+                    "Selected final plan; earlier source proposals are not validated by this selection.",
+                );
+                paragraph(&mut out, advice::GRILL);
                 if let Some(plan) = events.iter().find_map(|e| match &e.content {
                     EnvelopePayload::GrillPlan(p) if e.base.id == v.final_plan_event_id => Some(p),
                     _ => None,
@@ -1226,6 +1235,7 @@ fn render_public(
                         &item.question,
                     );
                     if let Some(answer) = &item.answer {
+                        paragraph(&mut out, advice::GRILL);
                         block(&mut out, "Answer", answer);
                     }
                     if let Some(changes) = &item.plan_changes {
@@ -1448,6 +1458,7 @@ fn render_artifact(out: &mut String, artifact: &PublicArtifact) {
         }
         PublicArtifact::Grill { plans, questions } => {
             for p in plans {
+                paragraph(out, advice::GRILL);
                 block(
                     out,
                     &format!(
@@ -1466,6 +1477,7 @@ fn render_artifact(out: &mut String, artifact: &PublicArtifact) {
                     &format!("Round {} · {} asks", q.round, q.griller),
                     &q.question,
                 );
+                paragraph(out, advice::GRILL);
                 block(out, &format!("{} answers", q.leader), &q.answer);
                 block(out, "Resulting plan changes", &q.plan_changes);
             }
@@ -1550,6 +1562,8 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
         ..Default::default()
     })
 }
+
+pub mod advice;
 
 pub mod forge;
 

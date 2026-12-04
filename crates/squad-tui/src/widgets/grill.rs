@@ -86,6 +86,7 @@ pub struct GrillRects {
 }
 fn exchange(p: &mut Painter<'_>, item: &Exchange) {
     p.text(&format!("Q: {}", item.question), Style::default());
+    p.text(squad_core::export::advice::GRILL, Style::default());
     p.text(&format!("A: {}", item.answer), Style::default());
     p.text(
         &format!("Plan changes: {}", item.plan_changes),
@@ -109,6 +110,7 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
         return rects;
     }
 
+    p.text(squad_core::export::advice::GRILL, Style::default());
     let known = |text: &str| {
         if text.is_empty() {
             "—".to_owned()
@@ -216,11 +218,13 @@ pub fn render(view: &GrillView, area: Rect, buf: &mut Buffer, palette: &Palette)
             rects.plan_badges.push((plan.version, r));
         }
         if expanded {
+            p.text(squad_core::export::advice::GRILL, Style::default());
             p.text(&plan.text, Style::default());
         }
     }
     if let Some(plan) = &view.final_plan {
-        rects.final_plan = p.text("FINAL PLAN", heading(palette));
+        rects.final_plan = p.text("SELECTED FINAL PLAN", heading(palette));
+        p.text(squad_core::export::advice::GRILL, Style::default());
         p.text(plan, Style::default());
     }
     if view.state == "COMPLETE" && view.reason.as_deref() == Some("survived") {

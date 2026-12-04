@@ -409,6 +409,33 @@ impl Composed {
                 &card.text
             };
             let mut model = TranscriptMessage::new(card.id, author, body);
+            let grill_source = session.snapshot.events.iter().any(|event| matches!(&event.content,
+                EnvelopePayload::ContestState(ContestState::Selection(selection))
+                    if selection.kind == ContestKind::Grill && selection.answers.iter().any(|answer| answer.message_id == card.id)));
+            if grill_source {
+                let selected =
+                    session
+                        .snapshot
+                        .events
+                        .iter()
+                        .find_map(|event| match &event.content {
+                            EnvelopePayload::GrillSetup(setup) => {
+                                Some(setup.source_message_id == card.id)
+                            }
+                            _ => None,
+                        });
+                model.before_body.push(Line::raw(match selected {
+                    Some(true) => "Selected source proposal; not the selected final plan.",
+                    Some(false) => {
+                        "Unselected source proposal; later questioning did not validate it."
+                    }
+                    None => "Source proposal; selection pending.",
+                }));
+                model
+                    .before_body
+                    .push(Line::raw(squad_core::export::advice::GRILL));
+            }
+
             if card.complete
                 && card.author != Actor::Me
                 && model.source.contains('#')
