@@ -239,11 +239,37 @@ fn private_unsent_words_cannot_erase_a_started_requests_charge_uncertainty() {
         let mut value = serde_json::json!({"error":{"code":"PROVIDER_ERROR","text":"legacy diagnostic","providerStatus":status,"publicCause":{"class":"source","text":public_failure::NOT_SENT}}});
         public_failure::sanitize_value(&mut value);
         let text = value["error"]["text"].as_str().unwrap();
-        assert_eq!(
-            text.contains("no provider charge is possible"),
-            status.is_none(),
-            "{text}"
-        );
-        assert_eq!(text.contains("Cost unknown:"), status.is_some(), "{text}");
+        assert!(!text.contains("no provider charge is possible"), "{text}");
+        assert!(text.contains("Cost unknown:"), "{text}");
     }
+}
+
+#[test]
+fn successful_event_answer_with_chat_example_survives_failure_projection() {
+    let answer = r#"Example: {"model":"demo","messages":[{"role":"user","content":"hello"}]}"#;
+    let mut record = serde_json::json!({"type":"event","event":{"kind":"message.final","payload":{"content":answer}}});
+    let original = record.clone();
+    public_failure::sanitize_cli_record(&mut record);
+    assert_eq!(record, original);
+    let mut record = serde_json::json!({"type":"result","data":{"model":"demo","messages":[{"role":"user","content":answer}]}});
+    let original = record.clone();
+    public_failure::sanitize_cli_record(&mut record);
+    assert_eq!(record, original);
+}
+
+#[test]
+fn invalid_error_references_are_not_exported() {
+    let mut record = serde_json::json!({"error":{"code":"PROVIDER_ERROR","text":"private","workId":"/tmp/synthetic-private-path"}});
+    public_failure::sanitize_value(&mut record);
+    assert!(!record.to_string().contains("synthetic-private-path"));
+}
+
+#[test]
+fn legacy_cost_prose_cannot_claim_the_dispatch_or_receipt_state() {
+    let mut value =
+        serde_json::json!({"error":{"code":"COST_UNKNOWN","text":"The final receipt is pending"}});
+    public_failure::sanitize_cli_record(&mut value);
+    let text = value["error"]["text"].as_str().unwrap();
+    assert!(text.contains("Required cost information is unavailable"));
+    assert!(!text.contains("this call has no final receipt"));
 }

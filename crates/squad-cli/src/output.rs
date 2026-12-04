@@ -133,7 +133,7 @@ impl Output<'_> {
                 }
             }
         }
-        squad_protocol::public_failure::sanitize_value(&mut value);
+        squad_protocol::public_failure::sanitize_cli_record(&mut value);
         self.record_presented(value)
     }
 
@@ -157,7 +157,12 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
-        let message = crate::failure::render(code, message);
+        let diagnostic = if self.json {
+            shared_diagnostic(message)
+        } else {
+            message
+        };
+        let message = crate::failure::render(code, diagnostic);
         self.presented_error(id, code, &message, retryable)
     }
     pub fn argument_error(&mut self, error: &clap::Error, diagnostic: &str) -> io::Result<()> {
@@ -205,7 +210,12 @@ impl Output<'_> {
         if session.is_none() {
             return self.error(id, code, message, retryable);
         }
-        let message = crate::failure::render_with_session(code, message, session);
+        let diagnostic = if self.json {
+            shared_diagnostic(message)
+        } else {
+            message
+        };
+        let message = crate::failure::render_with_session(code, diagnostic, session);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
             if let Some(id) = id {
@@ -639,7 +649,7 @@ impl Output<'_> {
                     writeln!(
                         self.stderr,
                         "{}",
-                        crate::presentation::text(&crate::failure::render_payload(error))
+                        crate::presentation::text(&committed_failure(error))
                     )
                 } else {
                     Ok(())
@@ -840,6 +850,38 @@ impl Output<'_> {
         } else {
             self.human_event(event, latest_round)
         }
+    }
+}
+
+/// The committed error event has no durable send receipt. Discard legacy
+/// transport hints that could claim no charge, then keep the producer's cause.
+fn committed_failure(error: &ErrorPayload) -> String {
+    use squad_protocol::public_failure::NOT_SENT;
+    let mut rendered_error = error.clone();
+    if rendered_error.provider_message.as_deref() == Some(NOT_SENT) {
+        rendered_error.provider_message = None;
+    }
+    if rendered_error.text.as_str().contains(NOT_SENT)
+        || rendered_error.text.as_str().contains("No request was sent")
+    {
+        rendered_error.text = squad_protocol::Text::diagnostic("Provider failure");
+    }
+    let rendered = crate::failure::render_payload(&rendered_error);
+    if let Some(cause) = error
+        .public_cause()
+        .filter(|cause| !cause.proves_request_not_sent())
+        && let Some((_, rest)) = rendered.split_once('\n')
+    {
+        return format!("{}\n{rest}", cause.sentence());
+    }
+    rendered
+}
+
+fn shared_diagnostic(message: &str) -> &str {
+    if message.starts_with("Cannot write plan output to ") {
+        "Cannot write plan output to the selected destination. The completed PRD is retained in the session."
+    } else {
+        message
     }
 }
 

@@ -346,11 +346,9 @@ fn unwrap_error_value(code: ErrorCode, value: &Value) -> (ErrorCode, Option<u16>
 }
 
 pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str) -> String {
-    let cost = if hint == NOT_SENT && status.is_none() {
-        "No request was sent; no provider charge is possible for this attempt."
-    } else {
-        UNKNOWN_CHARGE
-    };
+    // This formatter receives no durable send record.
+    let hint = if hint == NOT_SENT { "" } else { hint };
+    let cost = UNKNOWN_CHARGE;
     format!(
         "{}\n1. Recommended: inspect retained evidence and account settings before starting more work.\n2. Edit the request or model settings without submitting new work.\n3. Exit; keep saved work.\nReference: {reference}\n{cost}\ndetails: {code:?}",
         cause(code, status, hint)
@@ -360,16 +358,32 @@ pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str
 /// Covers ErrorPayloads wherever nested, including work/debate/contest state and
 /// legacy JSON-in-a-string errors. Non-error result content remains intact.
 pub fn sanitize_value(value: &mut Value) {
-    sanitize_with_reference(value, None);
+    sanitize_with_reference(value, None, true);
 }
 
-fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
+/// Project a CLI record without interpreting successful text or objects as
+/// reflected provider requests. Only error fields own diagnostic redaction.
+pub fn sanitize_cli_record(value: &mut Value) {
+    sanitize_with_reference(value, None, false);
+}
+
+fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>, redact_content: bool) {
     match value {
         Value::Array(items) => items
             .iter_mut()
-            .for_each(|value| sanitize_with_reference(value, inherited)),
+            .for_each(|value| sanitize_with_reference(value, inherited, redact_content)),
         Value::Object(map) => {
-            if map.contains_key("messages") && map.contains_key("model") {
+            // Completed answer envelopes carry user/model content, including
+            // legitimate JSON examples. Failure projection does not own it.
+            if matches!(
+                map.get("kind").and_then(Value::as_str),
+                Some("message.final" | "agent.reply" | "case.ruling")
+            ) && map.contains_key("payload")
+            {
+                return;
+            }
+
+            if redact_content && map.contains_key("messages") && map.contains_key("model") {
                 *value = Value::String("[private request body withheld]".into());
                 return;
             }
@@ -462,21 +476,12 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .and_then(|value| {
                         serde_json::from_value::<crate::PublicCause>(value.clone()).ok()
                     })
-                    .filter(|cause| !cause.proves_request_not_sent() || status.is_none());
-                let not_sent = declared
-                    .as_ref()
-                    .is_some_and(crate::PublicCause::proves_request_not_sent);
+                    .filter(|cause| !cause.proves_request_not_sent());
                 let raw_hint = map
                     .get("providerMessage")
                     .and_then(Value::as_str)
                     .unwrap_or("");
-                let hint = if not_sent {
-                    NOT_SENT
-                } else if raw_hint == NOT_SENT {
-                    ""
-                } else {
-                    raw_hint
-                };
+                let hint = if raw_hint == NOT_SENT { "" } else { raw_hint };
                 let reference = map
                     .get("workId")
                     .or_else(|| map.get("relatedEventId"))
@@ -490,8 +495,6 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 let mut safe = message(code, status, hint, reference);
                 let specific = if let Some(cause) = &declared {
                     Some(cause.sentence())
-                } else if code == ErrorCode::COST_UNKNOWN {
-                    Some(cost_cause(raw).to_owned())
                 } else if code == ErrorCode::DAILY_MAX_REACHED {
                     budget_cause(raw)
                 } else if code == ErrorCode::INTERNAL_ERROR && raw == "Invalid stored contract" {
@@ -502,8 +505,7 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         .and_then(recognized_cause)
                         .map(str::to_owned)
                 };
-                if let Some(specific) = specific.filter(|specific| specific != NOT_SENT || not_sent)
-                {
+                if let Some(specific) = specific.filter(|specific| specific != NOT_SENT) {
                     safe = safe.replacen(cause(code, status, hint), &specific, 1);
                 }
                 if let Some(cause) = declared {
@@ -529,6 +531,40 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     map.insert("providerMessage".into(), Value::String(quota_hint));
                 } else if !keep_hint {
                     map.remove("providerMessage");
+                }
+                for field in [
+                    "relatedEventId",
+                    "workId",
+                    "debateId",
+                    "caseId",
+                    "contestId",
+                ] {
+                    if !map
+                        .get(field)
+                        .and_then(Value::as_str)
+                        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+                    {
+                        map.remove(field);
+                    }
+                }
+                let retry = map
+                    .remove("retryAction")
+                    .and_then(|value| serde_json::from_value::<crate::RetryAction>(value).ok());
+                if let Some(retry) = retry {
+                    map.insert("retryAction".into(), serde_json::json!(retry));
+                }
+                let cursor = map
+                    .remove("earliestCursor")
+                    .and_then(|value| serde_json::from_value::<crate::Cursor>(value).ok());
+                if let Some(cursor) = cursor {
+                    map.insert("earliestCursor".into(), serde_json::json!(cursor));
+                }
+                if !map.get("retryable").is_some_and(Value::is_boolean) {
+                    map.remove("retryable");
+                }
+                map.remove("providerStatus");
+                if let Some(status) = status {
+                    map.insert("providerStatus".into(), Value::from(status));
                 }
                 // Legacy nested JSON can add arbitrary diagnostic fields beside
                 // the typed payload. Only public protocol fields may survive.
@@ -571,10 +607,10 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 );
             }
             for child in map.values_mut() {
-                sanitize_with_reference(child, inherited_reference.as_deref());
+                sanitize_with_reference(child, inherited_reference.as_deref(), redact_content);
             }
         }
-        Value::String(text) => {
+        Value::String(text) if redact_content => {
             *text = redact_text(text);
         }
         _ => {}
@@ -920,7 +956,7 @@ pub fn shareable_report_with_causes(
                 .unwrap_or(1);
             let key = reference.trim_matches(|ch: char| !ch.is_ascii_hexdigit() && ch != '-');
             let declared = causes.get(&(key.to_owned(), attempt));
-            if let Some(cause) = declared {
+            if let Some(cause) = declared.filter(|cause| !cause.proves_request_not_sent()) {
                 safe_cause = cause.sentence();
             } else if safe_cause == NOT_SENT {
                 safe_cause = cause(code, None, "").into();
@@ -930,11 +966,7 @@ pub fn shareable_report_with_causes(
             } else {
                 format!("{} Public call failure", "#".repeat(level))
             };
-            let charge = if safe_cause == NOT_SENT {
-                "No request was sent; no provider charge is possible for this attempt."
-            } else {
-                UNKNOWN_CHARGE
-            };
+            let charge = UNKNOWN_CHARGE;
             out.push_str(&format!("{heading}\n\n{safe_cause}\n1. Recommended: inspect retained evidence before starting more work.\n2. Edit the request or settings without submitting.\n3. Stop; keep saved work.\nReference: {reference}\n{charge}\ndetails: {code:?}\n\n"));
             index = end;
             continue;

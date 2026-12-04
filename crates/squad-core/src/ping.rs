@@ -197,12 +197,7 @@ impl PingResult {
             });
             return format!("{nick}: the model check answered.{cache}");
         }
-        let cause = if self
-            .detail
-            .starts_with("connection failed before a request was sent")
-        {
-            squad_protocol::public_failure::NOT_SENT
-        } else if self.detail.starts_with("no access; key rejected") {
+        let cause = if self.detail.starts_with("no access; key rejected") {
             "Key rejected; OpenRouter refused this key."
         } else {
             self.failure()
@@ -220,20 +215,7 @@ impl PingResult {
             }
             _ => "Inspect the local model list and settings without running checks: squad catalog",
         };
-        let cost = if self
-            .detail
-            .starts_with("connection failed before a request was sent")
-            || self.failure() == Some(FailureKind::NotChecked)
-        {
-            "No model call was started for this check; no new provider charge is possible for this attempt."
-        } else if matches!(
-            self.failure(),
-            Some(FailureKind::TimedOut | FailureKind::Connection)
-        ) {
-            squad_protocol::public_failure::UNKNOWN_CHARGE
-        } else {
-            squad_protocol::public_failure::UNKNOWN_CHARGE
-        };
+        let cost = squad_protocol::public_failure::UNKNOWN_CHARGE;
         format!(
             "{nick}: {cause}\n1. Recommended: {recommended}\n2. Edit model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings.\n{cost}"
         )
@@ -247,13 +229,7 @@ pub struct PingReport {
 }
 impl PingReport {
     pub fn charge_message(&self) -> &'static str {
-        if self.models.iter().all(|model| {
-            !model.ok
-                && (model.failure() == Some(FailureKind::NotChecked)
-                    || model
-                        .detail
-                        .starts_with("connection failed before a request was sent"))
-        }) {
+        if self.models.is_empty() {
             squad_protocol::public_failure::NO_MODEL_CHARGE
         } else {
             squad_protocol::public_failure::UNKNOWN_CHARGE
