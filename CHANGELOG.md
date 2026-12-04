@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Keep discard confirmations inert behind help, remove unavailable help examples when quota pauses arrive, and let people return to saved results while the account quota remains enforced. Paid quota quotes scroll and cannot be approved until every page has been displayed at the current terminal size.
+
 - **Fixed:** Keep replacement-key help private and make paid-review notices and cancellation fixtures agree with the configured Run/Back allowance.
 
 - **Fixed:** Wire failed-reply recovery to checked key replacement and a picker for the failed seat, preserve its price class and saved work, recommend only enabled actions, and keep retries behind ordinary spending admission. Key replacement applies only to the current run.

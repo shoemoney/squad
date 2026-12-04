@@ -105,7 +105,8 @@ impl HelpState {
         )
     }
     fn prompt_available(app: &crate::app::App) -> bool {
-        !(crate::free_quota::reset(app).is_some()
+        !(app.quit_confirmation
+            || crate::free_quota::reset(app).is_some()
             || app.awaiting_ack
             || !app.session.snapshot.preflights.is_empty()
             || app.guided.screen.is_some()
