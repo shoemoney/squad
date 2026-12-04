@@ -436,3 +436,23 @@ fn every_mode_accepts_partial_overrides_and_rejects_contract_drift() {
         );
     }
 }
+
+#[test]
+fn quality_prompts_preserve_constraints_and_qualify_risks() {
+    let pack = PromptPack::embedded().unwrap();
+    let normalize = pack
+        .composition_source("crosscheck.normalize.normalize_inventory", false)
+        .unwrap()
+        .1;
+    assert!(normalize.contains("Do not add or strengthen a constraint"));
+    assert!(normalize.contains("otherwise mark it uncertain"));
+    let nancy = pack.template("negative_nancy.attack").unwrap();
+    assert!(nancy.contains("label conditional risks as conditional"));
+    assert!(nancy.contains("do not treat unperformed verification as proof of absence or failure"));
+    assert!(!nancy.contains("plan will fail"));
+    let rank = pack.template("rank.explain").unwrap();
+    assert!(rank.contains("only when the supplied result has more than one component"));
+    assert!(rank.contains(
+        "Label effort or prevalence assumptions as unsupported when absent from the brief"
+    ));
+}

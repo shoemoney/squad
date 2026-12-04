@@ -31,6 +31,8 @@ Crosscheck {{contest_id}}: normalize independent inventories.
 
 Normalize wording and merge genuine duplicates while preserving
 every source-item reference, lens, and originating inventory mapping.
+Do not add or strengthen a constraint; every restriction must already be stated
+in the referenced source item or supplied explicit constraints; otherwise mark it uncertain.
 Keep items from different lenses distinct when their obligations differ.
 Do not add knowledge of the hidden plan or mark any item covered.
 

@@ -165,7 +165,7 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
 | 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
 | 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |
-| 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. |
+| 💁 Negative Nancy · `$negative_nancy` | List supported failure risks, revise the plan, then attack again. |
 | 📖 Readback · `$readback` | Surface conflicting readings of a spec and ask you to resolve them. |
 | 🐛 Debug · `$debug` | Narrow a failure using tests you run and results you supply. |
 | 🔍 Trace · `$trace` | Audit claims against a source packet you supply. |
