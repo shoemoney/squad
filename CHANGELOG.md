@@ -33,6 +33,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Added:** Warn about explicit numeric probability forms in Forecast revision prose without rejecting or changing estimates; show shared assumptions and weak evidence before the pooled estimate.
+
 - **Changed:** Ask Crosscheck normalization to preserve constraint meaning, Negative Nancy to qualify conditional risks, and Rank to describe disconnection only for multiple components.
 
 - **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.

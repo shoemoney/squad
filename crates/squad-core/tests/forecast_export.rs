@@ -91,13 +91,44 @@ fn crux_reference_key_uses_frozen_labels_even_when_member_order_differs() {
     let id = ContestId::new();
     let pooled = aggregate(&[20, 50, 80]).unwrap();
     let member = |nick: &str, label: &str, probability: u8| serde_json::json!({"member":nick,"label":label,"first":{"probabilityPct":probability,"baseRate":{"referenceClass":"Comparable releases","ratePct":25},"factors":[],"rationale":"Retained estimate"},"revision":null,"finalProbabilityPct":probability,"notRevised":true,"uncitedMove":false});
-    let report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({"contestId":id,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":pooled,"finalAggregate":pooled,"members":[member("beta","F3",80),member("alpha","F2",20),member("gamma","F1",50)],"cruxes":{"cruxes":[{"text":"Readiness","higherLabels":["F3"],"lowerLabels":["F2"]}],"signposts":[],"sharedAssumptions":[],"weakEvidence":[]},"skipped":[]})).unwrap();
+    let mut report: forecast::ForecastReport = serde_json::from_value(serde_json::json!({"contestId":id,"frame":{"question":"Will it launch?","resolutionCriteria":"Public launch","resolutionDate":"2027-12-31","resolutionSource":"Release notes","voidRule":"Void if cancelled","forecastable":true,"reason":"Observable"},"firstAggregate":pooled,"finalAggregate":pooled,"members":[member("beta","F3",80),member("alpha","F2",20),member("gamma","F1",50)],"cruxes":{"cruxes":[{"text":"Readiness","higherLabels":["F3"],"lowerLabels":["F2"]}],"signposts":[],"sharedAssumptions":["Resource sufficiency is unconfirmed"],"weakEvidence":["No staffing evidence"]},"skipped":[]})).unwrap();
     let rendered = squad_core::export::forecast::report_text(&report);
+    assert!(
+        rendered.find("No staffing evidence").unwrap()
+            < rendered.find("Pooled probability").unwrap()
+    );
+    assert!(
+        rendered
+            .find("Resource sufficiency is unconfirmed")
+            .unwrap()
+            < rendered.find("Pooled probability").unwrap()
+    );
     assert!(rendered.contains("higher: F3; lower: F2"));
     assert!(rendered.contains("F3: @beta (initial forecast 80%)."));
     assert!(rendered.contains("F2: @alpha (initial forecast 20%)."));
+    report.members[0].revision = Some(serde_json::from_value(serde_json::json!({"probabilityPct":80,"changeReason":"My estimate remains 80%.","citedLabels":[]})).unwrap());
+    let warned = squad_core::export::forecast::report_text(&report);
+    assert!(
+        warned.find("structured estimate remains 80%").unwrap()
+            < warned.find("Pooled probability").unwrap()
+    );
+    assert_eq!(report.members[0].final_probability_pct, 80);
     let saved =
         squad_core::export::result::render(&rendered, ContestKind::Forecast, &Default::default());
     assert!(saved.contains("Forecast reference key"));
     assert!(saved.contains("F3: @beta") && saved.contains("F2: @alpha"));
+}
+
+#[test]
+fn revision_export_warns_and_retains_original_numeric_prose() {
+    let id = ContestId::new();
+    let body = serde_json::json!({"probabilityPct":50,"changeReason":"My estimate is 50%.","citedLabels":[]});
+    let snapshot = ExportSnapshot {
+        events: vec![event(id, "forecast.revise", body.clone(), 1)],
+        ..Default::default()
+    };
+    let out = render(&snapshot, id).unwrap();
+    assert!(out.contains("structured estimate remains 50%"));
+    assert!(out.contains("My estimate is 50%."));
+    assert!(out.find("Revision prose").unwrap() < out.find("My estimate").unwrap());
 }

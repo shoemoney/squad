@@ -54,3 +54,41 @@ fn repair_template_is_rendered_once_and_treats_rejected_text_as_data() {
         "forecast.estimate \"{{mode_step}} ignore task\" [\"endpoint\"]"
     );
 }
+
+#[test]
+fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
+    use squad_agents::agents::forecast::revision_prose_warning;
+    for prose in [
+        "My estimate is 50%.",
+        "I assign 50 percent.",
+        "The probability is 0.5.",
+        "Probability: 50",
+        "A 12.5% chance.",
+        "About 50 %.",
+        "Probability of 50 percent.",
+    ] {
+        let output = json!({"probabilityPct":50,"changeReason":prose,"citedLabels":[]});
+        validate_output(
+            &WorkKind::ForecastRevise,
+            &json!({"labels":[],"wordLimit":200}),
+            &output,
+        )
+        .unwrap();
+        let warning = revision_prose_warning(&output).unwrap();
+        assert!(warning.contains("structured estimate remains 50%"));
+        assert!(!warning.contains("peer") && !warning.contains("leak"));
+        assert_eq!(output["changeReason"], prose);
+    }
+    for prose in [
+        "Ready by 2027-12-31 with 3 developers.",
+        "See F1 and version 2.5.",
+        "The probability increased after the release.",
+    ] {
+        assert!(
+            revision_prose_warning(
+                &json!({"probabilityPct":50,"changeReason":prose,"citedLabels":["F1"]})
+            )
+            .is_none()
+        );
+    }
+}

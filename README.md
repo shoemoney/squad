@@ -161,7 +161,7 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
 | 🔬 Probe · `$probe` | Compare explanations and propose checks that distinguish them. |
 | 🔨 Forge · `$forge` | Draft alternatives, critique them and test a fusion. |
-| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |
+| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question; show evidence limits and warn about numeric probability forms in revision prose. |
 | ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
 | 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
 | 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |

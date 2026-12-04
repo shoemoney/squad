@@ -132,6 +132,11 @@ impl WorkExecutor for ForecastExecutor {
                 },
             };
             if let Some(data) = result {
+                if matches!(kind, WorkKind::ForecastRevise)
+                    && let Some(warning) = revision_prose_warning(&data)
+                {
+                    tracing::warn!(work_id = %grant.work.work_id, "{warning}");
+                }
                 return acknowledged(
                     context
                         .submit
@@ -235,4 +240,42 @@ pub fn repair_prompt(
     }
     out.push_str(rest);
     Ok(out)
+}
+
+/// Warning only: inspect revision prose, never the structured estimate or labels.
+/// This recognizes explicit numeric forms, not every way to express probability.
+pub fn revision_prose_warning(output: &Value) -> Option<String> {
+    let prose = output.get("changeReason")?.as_str()?.to_lowercase();
+    let tokens: Vec<_> = prose
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '%')
+        .filter(|s| !s.is_empty())
+        .collect();
+    let number = |s: &str| {
+        let s = s.trim_matches('.');
+        !s.is_empty()
+            && s.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+            && s.parse::<f64>().is_ok()
+    };
+    let explicit = tokens.iter().enumerate().any(|(i, token)| {
+        let token = token.trim_end_matches('.');
+        token.strip_suffix('%').is_some_and(number)
+            || token.strip_suffix("percent").is_some_and(number)
+            || (number(token)
+                && tokens
+                    .get(i + 1)
+                    .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent")))
+            || (token == "probability"
+                && tokens[i + 1..]
+                    .iter()
+                    .take_while(|t| {
+                        matches!(**t, "is" | "of" | "at" | "about" | "around" | "equals")
+                            || number(t)
+                    })
+                    .take(4)
+                    .any(|t| number(t)))
+    });
+    explicit.then(|| format!(
+        "Revision prose contains an explicit numeric probability form; the structured estimate remains {}%. Review the original prose or keep this run with the warning. This checks wording only.",
+        output["probabilityPct"]
+    ))
 }

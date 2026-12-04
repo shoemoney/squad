@@ -22,6 +22,25 @@ pub fn report_text(r: &ForecastReport) -> String {
     for warning in &r.constraint_warnings {
         let _ = writeln!(out, "Constraint review: {warning}\n");
     }
+    out.push_str("Model estimates, not externally calibrated probabilities; resource sufficiency is an assumption to confirm.\n\n");
+    if let Some(c) = &r.cruxes {
+        out.push_str("\n## Shared assumptions\n\nModels share training data and blind spots.\n");
+        for assumption in &c.shared_assumptions {
+            let _ = writeln!(out, "- {assumption}");
+        }
+        out.push_str("\n## Weak evidence\n");
+        for item in &c.weak_evidence {
+            let _ = writeln!(out, "- {item}");
+        }
+    }
+    for m in &r.members {
+        if let Some(revision) = &m.revision {
+            let body = serde_json::to_value(revision).expect("revision serializes");
+            if let Some(warning) = squad_agents::agents::forecast::revision_prose_warning(&body) {
+                let _ = writeln!(out, "@{}: {warning}\n", m.member);
+            }
+        }
+    }
     out.push_str(&aggregate_text(&r.final_aggregate));
     out.push_str("\n| Member | First | Final | Revision |\n|---|---:|---:|---|\n");
     for m in &r.members {
@@ -89,14 +108,6 @@ pub fn report_text(r: &ForecastReport) -> String {
                 squad_protocol::human::label(&signpost.direction),
                 signpost.by_when
             );
-        }
-        out.push_str("\n## Shared assumptions\n\nModels share training data and blind spots.\n");
-        for assumption in &c.shared_assumptions {
-            let _ = writeln!(out, "- {assumption}");
-        }
-        out.push_str("\n## Weak evidence\n");
-        for item in &c.weak_evidence {
-            let _ = writeln!(out, "- {item}");
         }
     }
     if !r.skipped.is_empty() {
@@ -183,6 +194,12 @@ pub fn render(
                     let aggregate: ForecastAggregate = serde_json::from_value(body.clone())
                         .map_err(|_| super::ExportError::InvalidSnapshot)?;
                     out.push_str(&aggregate_text(&aggregate));
+                }
+                if a.artifact_kind.as_str() == "forecast.revise"
+                    && let Some(warning) =
+                        squad_agents::agents::forecast::revision_prose_warning(body)
+                {
+                    let _ = writeln!(out, "\n{warning}\n");
                 }
                 let _ = writeln!(
                     out,
