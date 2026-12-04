@@ -1,6 +1,6 @@
 //! Every runnable assignment must have a live lease or an admitted next attempt.
 use crate::router::{Router, error};
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitOutcome};
 
@@ -8,7 +8,7 @@ use squad_store::{Result, StoreError, commit::CommitOutcome};
 /// leave a settled call holding a stage barrier indefinitely.
 pub const SETTLEMENT_GRACE_SECONDS: i64 = 30;
 
-/// Maximum wait for a tournament executor to claim otherwise runnable work.
+/// Maximum wait for an executor to claim runnable tournament or ordinary reply work.
 pub const TOURNAMENT_DISPATCH_SECONDS: i64 = 120;
 
 fn is_tournament_work(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
@@ -25,6 +25,40 @@ fn is_tournament_work(db: &rusqlite::Connection, work: &Work) -> Result<bool> {
         [contest.to_string()],
         |r| r.get(0),
     )?)
+}
+
+fn ordinary_reply(work: &Work) -> bool {
+    work.kind == WorkKind::Reply && work.contest_id.is_none() && work.debate_id.is_none()
+}
+
+fn scoped_ordinary_wait(
+    db: &rusqlite::Connection,
+    work: &Work,
+    scope: &std::collections::BTreeSet<ContestId>,
+) -> Result<bool> {
+    if !ordinary_reply(work) {
+        return Ok(false);
+    }
+    let Target::Member(nick) = &work.target else {
+        return Ok(false);
+    };
+    for contest in scope {
+        let kind: Option<String> = db
+            .query_row(
+                "SELECT kind FROM contests WHERE contest_id=?",
+                [contest.to_string()],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if kind.as_deref() != Some("tournament") {
+            continue;
+        }
+        let state = squad_store::tournaments::state(db, *contest)?;
+        if state.state == TournamentStatus::WaitingForEntrants && state.survivors.contains(nick) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn quota_blocks_work(
@@ -54,7 +88,9 @@ pub(crate) fn suspend_tournament_quota_deadlines_in(
         let id = raw.parse().map_err(|_| StoreError::Unavailable)?;
         let (work, binding) =
             squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?;
-        if is_tournament_work(db, &work)? && quota_blocks_work(db, &work, &binding, now)? {
+        if (is_tournament_work(db, &work)? || ordinary_reply(&work))
+            && quota_blocks_work(db, &work, &binding, now)?
+        {
             db.execute("UPDATE work SET execution_deadline=NULL,scheduling_meta=json_remove(scheduling_meta,'$.tournamentDispatchDeadline') WHERE work_id=? AND (execution_deadline IS NOT NULL OR json_type(scheduling_meta,'$.tournamentDispatchDeadline') IS NOT NULL)", [raw])?;
         }
     }
@@ -80,11 +116,11 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             let id = raw.parse().map_err(|_| StoreError::Unavailable)?;
             let record = squad_store::work::record(db, id)?.ok_or(StoreError::Unavailable)?;
             let (work, binding) = squad_store::work::template(db, id)?.ok_or(StoreError::Unavailable)?;
-            if scope.as_ref().is_some_and(|scope| !work.contest_id.is_some_and(|id| scope.contains(&id))) {
-                continue;
+            if let Some(scope) = scope.as_ref() {
+                if !work.contest_id.is_some_and(|id| scope.contains(&id)) && !scoped_ordinary_wait(db, &work, scope)? { continue; }
             }
             let mut dispatch_expired = false;
-            if record.status == WorkStatus::Queued && is_tournament_work(db, &work)? {
+            if record.status == WorkStatus::Queued && (is_tournament_work(db, &work)? || ordinary_reply(&work)) {
                 if quota_active && quota_blocks_work(db, &work, &binding, now)? { continue; }
                 // Keep queue waiting separate from the provider's execution
                 // allowance. A preserved execution deadline already bounds retries.
@@ -139,6 +175,30 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             let mut failure = error(ErrorCode::PROVIDER_TIMEOUT, "This work stopped without a usable result or a scheduled retry; its slot was forfeited. Review the partial result, rerun with different models, or leave.");
             let dispatch_timeout: bool = tx.query_row("SELECT COALESCE(julianday(json_extract(scheduling_meta,'$.tournamentDispatchDeadline'))<=julianday(?),0) FROM work WHERE work_id=?", params![now.to_rfc3339(),work_id.to_string()], |r| r.get(0))?;
             if record.status == WorkStatus::Queued && record.deadline.is_none() && dispatch_timeout {
+                if ordinary_reply(&work) {
+                    failure.text = Text::diagnostic("This earlier reply was not started within two minutes; its executor did not claim it. Dismiss this notice to continue, or edit and submit the original question again under your current limits.");
+                    let draft = match squad_store::events::by_id(tx, work.trigger_event_id)? {
+                        Some(event) => match event.content {
+                            EnvelopePayload::UserMessage(message) => Some(message.input.text.to_string()),
+                            _ => None,
+                        },
+                        None => None,
+                    };
+                    let mut options = vec![RecoveryOption {
+                        entry_tokens: None, key: "Enter".into(), label: "Dismiss notice and continue (recommended)".into(), selected: true,
+                        action: RecoveryAction::Cancel, draft: None
+                    }];
+                    if let Some(draft) = draft {
+                        options.push(RecoveryOption {
+                            entry_tokens: None, key: "e".into(), label: "Edit the original question".into(), selected: false,
+                            action: RecoveryAction::Edit, draft: Some(draft),
+                        });
+                    }
+                    failure.recovery = Some(RecoveryDecision { options, details: serde_json::json!({"ordinaryDispatchTimeout":true}) });
+                    failure.work_id=Some(work_id);
+                    crate::router::executor::terminal(tx,group,id,&work,failure)?;
+                    continue;
+                }
                 failure.text = Text::new("This tournament work was not started within two minutes; its slot was forfeited. Review the partial result, rerun with different models, or leave.").expect("static timeout");
                 // Avoid presenting an unused provider execution allowance as
                 // elapsed time in the tournament's plain-language forfeit.
