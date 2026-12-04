@@ -103,6 +103,8 @@ pub struct App {
     pub saved_notice: Option<String>,
     tip_epoch: u64,
     pub focus_input: bool,
+    activation_guard: crate::input_events::ActivationGuard,
+    input_attached: bool,
     /// Transcript message focus, selection and the labeled action menu.
     pub msg_focus: Option<EventId>,
     pub msg_selected: Vec<EventId>,
@@ -453,6 +455,8 @@ impl App {
             saved_notice: crate::startup::take_saved_line(),
             tip_epoch: 0,
             focus_input: true,
+            activation_guard: Default::default(),
+            input_attached: false,
             msg_focus: None,
             msg_selected: Vec::new(),
             action_menu: false,
@@ -1957,12 +1961,68 @@ impl App {
         self.viewport_size.width >= crate::layout::MIN_WIDTH
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
+    fn input_surface(&self) -> String {
+        let quota =
+            self.session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::SystemNotice(n)
+                        if n.code.as_str().starts_with("FREE_QUOTA_PAID_QUOTE:") =>
+                    {
+                        Some(n.code.as_str())
+                    }
+                    _ => None,
+                });
+        format!(
+            "{:?}|{:?}|{:?}|{:?}|{}|{:?}",
+            self.help_context(),
+            self.cost_review().map(|plan| match plan {
+                PendingPreflight::Debate(p) => p.plan_id,
+                PendingPreflight::Contest(p) => p.plan_id,
+            }),
+            self.now_what.confirmation,
+            self.now_what.quoted_cost,
+            self.guided_chain_review.is_some(),
+            quota
+        )
+    }
+    /// Attach physical terminal input before reading its first event.
+    pub fn attach_input(&mut self) {
+        self.input_attached = true;
+    }
+    /// Called only after a frame has been successfully drawn and flushed.
+    pub fn input_frame_shown(&mut self) {
+        if self.help.is_none() && self.transient.is_none() && !self.quit_confirmation {
+            let surface = self.input_surface();
+            self.activation_guard.frame_shown(surface);
+        }
+    }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if !crate::free_quota::visible(self) {
+            self.ensure_guided_chain_review();
+        }
+        if let Event::Key(key) = &event {
+            let surface = self.input_surface();
+            if !self.activation_guard.dispatch(
+                key,
+                surface,
+                self.input_attached || self.draws > 0,
+                self.input_events.kitty,
+            ) {
+                if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
+                    self.transient = Some("Fresh confirmation key required\nThis confirmation appeared after Enter was pressed. Press Esc to return, read it, then use an arrow and Enter or its labelled approval key. No work was approved.".into());
+                    self.dirty = true;
+                }
+                return;
+            }
+        }
         if crate::free_quota::visible(self) {
             self.handle_review_inner(event, now);
             return;
         }
-        self.ensure_guided_chain_review();
         if self.guided_chain_event(&event) {
             return;
         }
@@ -2577,7 +2637,9 @@ impl App {
                         return;
                     }
                     crate::help::bindings::ENTER
-                        if !self.focus_input && !self.participant_details =>
+                        if !self.focus_input
+                            && !self.participant_details
+                            && self.session.snapshot.preflights.is_empty() =>
                     {
                         if self.open_followup_details() {
                             return;

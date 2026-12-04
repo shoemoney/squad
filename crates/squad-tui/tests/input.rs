@@ -252,3 +252,56 @@ fn selected_graphemes_render_with_cell_styles() {
     );
     insta::assert_debug_snapshot!("input_selection", buffer);
 }
+
+#[test]
+fn fresh_activation_requires_release_and_a_displayed_confirmation() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let press = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    for enhanced in [true, false] {
+        let mut gate = ActivationGuard::default();
+        gate.frame_shown("result".into());
+        assert!(gate.dispatch(&press, "result".into(), true, enhanced));
+        assert!(!gate.dispatch(&press, "quote".into(), true, enhanced));
+        if enhanced {
+            let mut release = press;
+            release.kind = KeyEventKind::Release;
+            assert!(!gate.dispatch(&release, "quote".into(), true, true));
+        } else {
+            let arrow = KeyEvent::new(KeyCode::Down, KeyModifiers::NONE);
+            assert!(gate.dispatch(&arrow, "quote".into(), true, false));
+        }
+        assert!(!gate.dispatch(&press, "quote".into(), true, enhanced));
+        gate.frame_shown("quote".into());
+        assert!(gate.dispatch(&press, "quote".into(), true, enhanced));
+    }
+}
+#[test]
+fn repeated_navigation_survives_but_activation_shortcuts_do_not() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    for code in [
+        KeyCode::Enter,
+        KeyCode::Delete,
+        KeyCode::Char('y'),
+        KeyCode::Char('1'),
+        KeyCode::Char('c'),
+        KeyCode::Char('r'),
+    ] {
+        let mut gate = ActivationGuard::default();
+        let mut key = KeyEvent::new(code, KeyModifiers::NONE);
+        key.kind = KeyEventKind::Repeat;
+        assert!(!gate.dispatch(&key, "modal".into(), true, true));
+    }
+    for code in [
+        KeyCode::Up,
+        KeyCode::Down,
+        KeyCode::PageUp,
+        KeyCode::PageDown,
+    ] {
+        let mut gate = ActivationGuard::default();
+        let mut key = KeyEvent::new(code, KeyModifiers::NONE);
+        key.kind = KeyEventKind::Repeat;
+        assert!(gate.dispatch(&key, "modal".into(), true, true));
+    }
+}

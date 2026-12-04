@@ -358,3 +358,21 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
         }
     }
 }
+
+#[test]
+fn repeat_enter_cannot_approve_the_whole_guided_path() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.viewport_size = size.into();
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: paid_plan(),
+            cursor: Cursor::new(1).unwrap(),
+        });
+        let mut repeat = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        repeat.kind = crossterm::event::KeyEventKind::Repeat;
+        a.handle(Event::Key(repeat), Duration::ZERO);
+        assert!(a.pending.is_none());
+        assert!(a.guided_chain_review.is_some());
+    }
+}

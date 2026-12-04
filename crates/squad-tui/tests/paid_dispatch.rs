@@ -113,3 +113,77 @@ fn pending_confirmation_notice_agrees_with_selected_default() {
         }
     }
 }
+
+#[test]
+fn preflight_enter_owns_stale_transcript_focus() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.guided.screen = None;
+        a.confirmation_limit_usd = 2.0;
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(6), KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert!(!a.focus_input);
+        a.acknowledge(RequestResult::PendingConfirmation {
+            request_id: EventId::new(),
+            preflight: debate(3, true, false, false, 10).plan,
+            cursor: Cursor::new(1).unwrap(),
+        });
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert!(
+            matches!(a.pending, Some(Request::DebateConfirm { .. })),
+            "transcript stole Enter at {size:?}"
+        );
+        assert!(!a.action_menu);
+    }
+}
+
+#[test]
+fn repeat_enter_is_inert_across_room_modal_owners() {
+    use squad_tui::{palette::Palette, widgets::help::HelpState};
+    for size in [(80, 24), (120, 36)] {
+        for owner in [
+            "preflight",
+            "sessions",
+            "palette",
+            "help",
+            "search",
+            "export",
+            "discard",
+            "models",
+            "diagnostics",
+        ] {
+            let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            a.guided.screen = None;
+            match owner {
+                "preflight" => a
+                    .session
+                    .snapshot
+                    .preflights
+                    .push(debate(3, true, false, false, 10).plan),
+                "sessions" => a.session_picker = Some(Default::default()),
+                "palette" => a.palette = Some(Palette::from_app(&a)),
+                "help" => a.help = Some(HelpState::new(squad_tui::help::HelpContext::Composer)),
+                "search" => a.open_search(),
+                "export" => a.export_path = Some(Default::default()),
+                "discard" => {
+                    a.input.restore_submission("keep draft");
+                    a.request_quit();
+                }
+                "models" => a.participant_details = true,
+                "diagnostics" => a.debug_open = true,
+                _ => unreachable!(),
+            }
+            let draft = a.input.text().to_owned();
+            let mut key = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+            key.kind = crossterm::event::KeyEventKind::Repeat;
+            a.handle(Event::Key(key), std::time::Duration::ZERO);
+            assert!(a.pending.is_none() && !a.quit, "{owner} at {size:?}");
+            assert_eq!(a.input.text(), draft);
+        }
+    }
+}

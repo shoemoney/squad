@@ -4047,3 +4047,77 @@ fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
         assert!(!trail.contains("Tournament"));
     }
 }
+
+#[test]
+fn held_enter_cannot_authorize_a_followup_after_quote_arrival() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.viewport_size = size.into();
+        a.confirmation_limit_usd = 2.0;
+        a.session.snapshot.models = catalog(model());
+        let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut a, &mut result);
+        a.now_what.result = Some(result);
+        a.rebuild_now_what();
+        a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        complete_cost_quote(&mut a);
+        let mut repeat = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        repeat.kind = crossterm::event::KeyEventKind::Repeat;
+        for _ in 0..20 {
+            a.handle(Event::Key(repeat), std::time::Duration::ZERO);
+        }
+        assert!(
+            a.pending.is_none(),
+            "held Enter approved paid work at {size:?}"
+        );
+        assert!(a.now_what.confirmation.is_some());
+    }
+}
+
+#[test]
+fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
+    use crossterm::event::KeyEventKind;
+    use ratatui::{Terminal, backend::TestBackend};
+    for size in [(80, 24), (120, 36)] {
+        for enhanced in [false, true] {
+            let mut a = app();
+            a.attach_input();
+            a.input_events.kitty = enhanced;
+            a.confirmation_limit_usd = 2.0;
+            a.session.snapshot.models = catalog(model());
+            let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+            saved_followups::attach(&mut a, &mut result);
+            a.now_what.result = Some(result);
+            a.rebuild_now_what();
+            let mut t = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+            let paint = |a: &mut App, t: &mut Terminal<TestBackend>| {
+                t.draw(|f| squad_tui::ui::render(a, f, std::time::Duration::ZERO))
+                    .unwrap();
+                a.input_frame_shown();
+            };
+            paint(&mut a, &mut t);
+            a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            complete_cost_quote(&mut a);
+            a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            assert!(a.pending.is_none());
+            assert!(
+                a.transient
+                    .as_deref()
+                    .unwrap()
+                    .contains("Fresh confirmation key")
+            );
+            if enhanced {
+                let mut release = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+                release.kind = KeyEventKind::Release;
+                a.handle(Event::Key(release), std::time::Duration::ZERO);
+            }
+            a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+            paint(&mut a, &mut t);
+            a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            assert!(
+                a.pending.is_some(),
+                "fresh gesture failed at {size:?}, enhanced={enhanced}"
+            );
+        }
+    }
+}
