@@ -1396,18 +1396,25 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 ],
             );
         }
-        for estimate in [
-            "Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00.",
-            "Scan price unavailable right now; daily budget limits it to $150.00.",
+        for (estimate, displayed) in [
+            (
+                "Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00.",
+                "Scan: about $0.82 at most for 5 models; 2 could not be priced. Session limit: $150.00.",
+            ),
+            (
+                "Scan price unavailable right now; daily budget limits it to $150.00.",
+                "Scan price unavailable right now; session limit limits it to $150.00.",
+            ),
         ] {
             let mut buf = Buffer::empty(area);
             squad_tui::wizard::render_scan_consent(&theme, area, &mut buf, estimate);
             check(
                 &buf,
                 &[
-                    estimate,
+                    displayed,
                     "No paid model is called unless you choose a.",
-                    "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
+                    "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.",
+                    "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
                     "Free scan: $0.00 (Enter/f Check free models)",
                     "Optional paid scan (billed)",
                     "a Include paid models",

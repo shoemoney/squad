@@ -4260,8 +4260,8 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
     assert_eq!(server.ping_requests().len(), ping_before);
     assert_eq!(server.probe_requests().len(), probe_before);
     assert!(
-        pty.contents().contains("Daily budget: $17.00"),
-        "the free scan must not erase the original approved daily limit"
+        pty.contents().contains("Session limit: $17.00"),
+        "the free scan must not erase the original approved session limit"
     );
     pty.send(b"\r");
     pty.wait_for("approved paid roster", |s| {
