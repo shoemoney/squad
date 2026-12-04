@@ -23,7 +23,7 @@ impl MemberExecutor {
     ) -> Result<u64, ReaderError> {
         let mut next = grant.clone();
         next.work.attempt += 1;
-        let request = self.shaped(&next);
+        let mut request = self.shaped(&next);
         let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
             .as_u64()
             .ok_or(ReaderError::NotRunnable)?;
@@ -45,11 +45,12 @@ impl MemberExecutor {
                 patch_reminder,
                 shorter_entry,
             );
-            crate::context::enforce_budget(
-                &messages,
+            request.messages = messages;
+            crate::context::enforce_request_budget(
+                &request,
                 crate::context::input_budget(self.context_length, reservation),
             )?;
-            Ok::<_, ContextError>(crate::context::estimate(&messages))
+            Ok::<_, ContextError>(crate::context::estimate_request(&request))
         }
         .await;
         match prepared {
@@ -132,7 +133,7 @@ impl WorkExecutor for MemberExecutor {
             if !matches!(grant.work.kind, WorkKind::Reply | WorkKind::DebateTurn) {
                 return None;
             }
-            let request = self.shaped(grant);
+            let mut request = self.shaped(grant);
             let reservation = request.body().ok()?["max_tokens"].as_u64()?;
             let mut messages = member_messages_with_visible_limit(
                 context,
@@ -156,7 +157,8 @@ impl WorkExecutor for MemberExecutor {
                 None,
                 false,
             );
-            Some(crate::context::estimate(&messages))
+            request.messages = messages;
+            Some(crate::context::estimate_request(&request))
         })
     }
 
@@ -224,14 +226,14 @@ impl WorkExecutor for MemberExecutor {
                     let patch = patch_validation.is_some();
                     append_attempt_instructions(&mut request.messages, &grant,
                         patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
-                    if crate::context::enforce_budget(&request.messages,
+                    if crate::context::enforce_request_budget(&request,
                         crate::context::input_budget(self.context_length, reservation)).is_err() {
                         abandon(context, &grant).await;
                         if fallback.is_some() { return Err(ReaderError::NotRunnable); }
                         failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await?;
                         return Err(ReaderError::NotRunnable);
                     }
-                    let input_size = crate::context::estimate(&request.messages);
+                    let input_size = crate::context::estimate_request(&request);
                     let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
@@ -402,17 +404,19 @@ impl WorkExecutor for MemberExecutor {
                             {
                                 let mut next = grant.clone();
                                 next.work.attempt += 1;
-                                if let Ok(messages) = crate::context::member_messages_with_feedback_limit(
+                                if let Ok(next_request) = crate::context::member_messages_with_feedback_limit(
                                     context, &next, &self.prompt, self.context_length, reservation,
                                     visible_tokens(&self.shaped(&next)), Some(256),
                                 ).await.and_then(|mut messages| {
                                     append_attempt_instructions(&mut messages, &next,
                                         patch_validation.as_ref(), patch_reminder.as_deref(), shorter_entry);
-                                    crate::context::enforce_budget(&messages,
+                                    let mut next_request = self.shaped(&next);
+                                    next_request.messages = messages;
+                                    crate::context::enforce_request_budget(&next_request,
                                         crate::context::input_budget(self.context_length, reservation))?;
-                                    Ok::<_, ContextError>(messages)
-                                }) && crate::context::estimate(&messages) < input_size {
-                                    let smaller = crate::context::estimate(&messages);
+                                    Ok::<_, ContextError>(next_request)
+                                }) && crate::context::estimate_request(&next_request) < input_size {
+                                    let smaller = crate::context::estimate_request(&next_request);
                                     provider_status(context, &grant, false, format!(
                                         "{}'s provider rejected the oversized request: {}. Retrying once with critiques shortened to 256 JSON bytes (input bound {input_size} to {smaller}); question and own plans kept. Full feedback remains in the report.",
                                         grant.work.target, error.provider_reason().unwrap_or("provider size limit"),

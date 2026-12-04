@@ -104,7 +104,7 @@ impl WorkExecutor for DebuggingExecutor {
             let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
                 .as_u64()
                 .ok_or(ReaderError::NotRunnable)?;
-            if crate::context::estimate(&request.messages)
+            if crate::context::estimate_request(&request)
                 > crate::context::input_budget(self.context_length, reservation)
             {
                 return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;

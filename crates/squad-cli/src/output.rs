@@ -266,6 +266,16 @@ impl Output<'_> {
         latest_round: Option<u32>,
         context: &mut HumanContext,
     ) -> io::Result<()> {
+        if let EnvelopePayload::SystemNotice(notice) = &event.content
+            && squad_protocol::billing::is_notice(notice.code.as_str())
+        {
+            // Money warnings stay visible even when ordinary progress is quiet.
+            return writeln!(
+                self.stderr,
+                "{}",
+                crate::presentation::text(notice.text.as_str())
+            );
+        }
         // Fast work can already be terminal when the durable page is read.
         // We still collect its result; do not require observing a transient state.
         if matches!(event.content, EnvelopePayload::WorkState(_))

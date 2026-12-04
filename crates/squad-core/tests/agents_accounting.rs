@@ -473,6 +473,10 @@ async fn capped_dispatch_returns_a_funded_visible_ceiling_including_reasoning_an
     // not an unapproved free-to-paid catalog transition.
     fixture.use_paid_prices();
     let (work_id, case) = fixture.final_case();
+    let queued_class: String = fixture.store.call(move |db| Ok(db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",
+        [work_id.to_string()], |row| row.get(0))?)).unwrap();
+    assert_eq!(queued_class, "paid", "a fresh case without a saved plan must record its current paid choice at queue time");
     let plan = PlanId::new();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let reserve_day = day.clone();
@@ -666,4 +670,52 @@ async fn native_forge_unsized_start_uses_its_frozen_prompt_bound_at_unchanged_or
             })
             .unwrap();
     }
+}
+
+#[tokio::test]
+async fn higher_receipt_crossing_daily_limit_emits_one_explicit_billing_notice() {
+    let f = fixture(1, 1_000_000).await;
+    let id = f.send("@member0 receipt correction").await[0];
+    let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+    let submit = f.bus.executor_submit(grant.owner.clone());
+    let record = account(&grant, Some(1.25));
+    for _ in 0..2 {
+        assert!(matches!(
+            submit
+                .submit(ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: record.clone()
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+    }
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let notices: Vec<_> = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == billing::CORRECTION_NOTICE_CODE =>
+            {
+                Some(n)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        notices.len(),
+        1,
+        "an over-limit actual correction needs a visible explanation, once"
+    );
+    assert!(notices[0].text.as_str().contains("$1.250000"));
+    assert!(
+        notices[0]
+            .text
+            .as_str()
+            .contains("further paid requests are blocked")
+    );
 }

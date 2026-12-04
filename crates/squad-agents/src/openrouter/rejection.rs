@@ -41,6 +41,19 @@ impl TransportError {
             .filter_map(|part| valid_reset(part.split_once(']')?.0))
             .max()
     }
+    pub(super) fn classify_price_filter(&mut self, price_filtered: bool) {
+        if price_filtered
+            && self.http_status() == Some(404)
+            && self
+                .provider_reason()
+                .is_some_and(|reason| reason.to_ascii_lowercase().contains("no endpoints found"))
+            && let Self::Failure { kind, .. } = self
+            && *kind == ProviderFailureKind::ModelUnavailable
+        {
+            *kind = ProviderFailureKind::NoProviderWithinPrice;
+        }
+    }
+
     pub fn request_rejected(&self) -> bool {
         if let Some(kind) = self.failure_kind() {
             return matches!(kind.recovery(), RecoveryClass::EditRequest)
@@ -48,6 +61,7 @@ impl TransportError {
                     kind,
                     ProviderFailureKind::ModelUnavailable
                         | ProviderFailureKind::UnsupportedParameters
+                        | ProviderFailureKind::NoProviderWithinPrice
                 );
         }
         matches!(self.http_status(), Some(400 | 404 | 413 | 422))
@@ -340,6 +354,38 @@ impl OpenRouterClient {
 #[cfg(test)]
 mod escaped_credential_tests {
     use super::*;
+    #[test]
+    fn price_filter_classification_preserves_real_missing_and_parameter_rejections() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
+        for (message, filtered, expected) in [
+            (
+                "No endpoints found",
+                true,
+                ProviderFailureKind::NoProviderWithinPrice,
+            ),
+            (
+                "No endpoints found",
+                false,
+                ProviderFailureKind::ModelUnavailable,
+            ),
+            (
+                "Model not found",
+                true,
+                ProviderFailureKind::ModelUnavailable,
+            ),
+            (
+                "No endpoints found that can handle the requested parameters",
+                true,
+                ProviderFailureKind::UnsupportedParameters,
+            ),
+        ] {
+            let value = json!({"error":{"code":404,"message":message}});
+            let mut error = client.provider_error(&value, Some(404), &value.to_string());
+            error.classify_price_filter(filtered);
+            assert_eq!(error.failure_kind(), Some(expected));
+        }
+    }
+
     #[test]
     fn local_receipt_overwrites_untrusted_anchor_and_survives_clock_rollback() {
         let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();

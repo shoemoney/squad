@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 pub use squad_agents::readiness;
 
 pub const FREE_NOTICE: &str = "Using free models. Have fun, but they are limited and not reliable.";
+const SELECTED_PRICE_CHOICES: &str = "[r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PingResult {
@@ -42,6 +43,7 @@ pub enum FailureKind {
     NotFound,
     /// Current metadata cannot establish a billable request's price.
     PriceUnavailable,
+    NoProviderWithinPrice,
     TimedOut,
     /// A paid model that was not checked because paid checks were not approved.
     NotChecked,
@@ -76,6 +78,8 @@ impl FailureKind {
             Self::NoAccess
         } else if d.starts_with("price unavailable") {
             Self::PriceUnavailable
+        } else if d.starts_with("no provider within selected price") {
+            Self::NoProviderWithinPrice
         } else if d.starts_with("not found") {
             Self::NotFound
         } else if d.starts_with("timed out") {
@@ -94,6 +98,7 @@ impl FailureKind {
             Self::NeedsCredits => "needs credits",
             Self::NotFound => "not found",
             Self::PriceUnavailable => "price unavailable",
+            Self::NoProviderWithinPrice => "no provider at price",
             Self::TimedOut => "timed out",
             Self::NotChecked => "not checked",
             Self::CheckBlocked => "check blocked",
@@ -115,6 +120,7 @@ impl FailureKind {
             Self::PriceUnavailable => {
                 "No current price is known, so Squad did not send a model check."
             }
+            Self::NoProviderWithinPrice => "No provider is available within the selected price.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
             Self::CheckBlocked => {
@@ -162,6 +168,12 @@ impl PingResult {
             .map_or_else(|| "answered".into(), |k| k.short().into())
     }
     pub fn explanation(&self) -> String {
+        if self.failure() == Some(FailureKind::NoProviderWithinPrice) {
+            return format!(
+                "{} {SELECTED_PRICE_CHOICES}",
+                FailureKind::NoProviderWithinPrice.sentence()
+            );
+        }
         if self.detail.contains("ignored an implausible daily reset") {
             return "Daily free quota reached. Squad ignored an implausible reset time; retry later or choose another model.".into();
         }
@@ -278,6 +290,9 @@ fn reason(error: &TransportError) -> String {
                 Kind::BudgetExceeded => "no access; account budget reached",
                 Kind::PermissionDenied => "no access; permission denied",
                 Kind::ModelUnavailable => "not found",
+                Kind::NoProviderWithinPrice => {
+                    return format!("no provider within selected price; {SELECTED_PRICE_CHOICES}");
+                }
                 Kind::RateLimited | Kind::FreeQuotaExhausted | Kind::InFlightBudget => {
                     "rate limited"
                 }
@@ -938,6 +953,35 @@ mod tests {
 #[cfg(test)]
 mod plain_failure_tests {
     use super::*;
+    #[test]
+    fn selected_price_failure_names_only_working_startup_keys() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::NoProviderWithinPrice,
+            status: Some(404),
+            message: "No endpoints found".into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert_eq!(
+            FailureKind::from_detail(&detail),
+            FailureKind::NoProviderWithinPrice
+        );
+        for text in [detail.as_str(), SELECTED_PRICE_CHOICES] {
+            assert!(
+                text.contains("[r] Retry scan (same cap, selected)"),
+                "{text}"
+            );
+            assert!(text.contains("[Esc] Back"), "{text}");
+            for invalid in ["[1]", "[2]", "[3]"] {
+                assert!(!text.contains(invalid), "{text}");
+            }
+        }
+        assert_eq!(
+            FailureKind::NoProviderWithinPrice.sentence(),
+            "No provider is available within the selected price."
+        );
+    }
+
     #[test]
     fn classifies_status_and_provider_reason_without_leaking_payloads() {
         for (status, message, kind) in [

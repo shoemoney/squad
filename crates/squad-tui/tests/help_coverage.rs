@@ -2806,6 +2806,7 @@ fn audited_picker_cause(category: &str, variant: &str) {
             "NeedsCredits" => "no access; needs credits",
             "NotFound" => "not found",
             "PriceUnavailable" => "price unavailable; no current price is known",
+            "NoProviderWithinPrice" => "no provider within selected price; [r] Retry scan (same cap, selected); [Esc] Back to choose a cheaper model, refresh prices, or cancel.",
             "TimedOut" => "timed out",
             "NotChecked" => "provider error; paid scan not approved",
             "CheckBlocked" => "budget/accounting refused",

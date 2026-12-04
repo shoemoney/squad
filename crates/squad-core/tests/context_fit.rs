@@ -58,6 +58,7 @@ async fn five_paid_models_get_computed_choices_and_each_run_choice_reprices_and_
                 "templateBytes",
                 "messageFrameBytes",
                 "schemaBytes",
+                "wireSchemaBytes",
                 "dataBytes",
                 "repairBytes",
                 "visibleOutputTokens",
@@ -485,14 +486,23 @@ async fn completed_tournament_history_does_not_inflate_a_new_contest_bound() {
     let recovery = error.recovery.unwrap();
     let failures = recovery.details["contextFailures"].as_array().unwrap();
     assert!(failures.iter().all(|f| f["step"] == "judge.tournament"));
+    let wire_schema = squad_agents::context::schema_wire_bound(
+        validation::schema::<TournamentJudgeResponse>()
+            .to_string()
+            .len() as u64,
+    );
     assert_eq!(
         failures
             .iter()
             .filter_map(|f| f["requiredUpperBound"].as_u64())
             .max(),
-        Some(167664)
+        Some(167664 + wire_schema)
     );
-    assert_eq!(recovery.details["shorterEntryTokens"], 5888);
+    // The original 5,888-token quote needed 130,800 units in Nemo's
+    // 131,072-unit context. Each 256-token reduction saves four peers' four
+    // serialized bytes per token (4,096 units); fund the extra wire copy too.
+    let shorter = 5888 - wire_schema.saturating_sub(272).div_ceil(4096) * 256;
+    assert_eq!(recovery.details["shorterEntryTokens"], shorter);
     f.assert_ledger();
     room.shutdown().await.unwrap();
 }
