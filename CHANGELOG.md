@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Complete HTTP 429 rejections can release their holds when the provider omits a message and supplies no billing evidence.
+
 - **Fixed:** Saved-data upgrade 28 can resume or replay existing schema objects without overwriting corrected charges.
 
 - **Fixed:** Regeneration supersedes a completed reply while retaining its original price choice and quote, without misclassifying it as failed-work replacement.

@@ -705,20 +705,21 @@ pub(super) fn record_http_rejection_in(
             retry_safe: !saved.estimated && proof.is_some_and(|proof| proof.status() == *status),
         });
     }
-    let allowed = matches!(
-        (*status, *kind),
-        (
-            400,
-            Kind::BadRequest | Kind::UnsupportedParameters | Kind::ParameterCombinationRejected
-        ) | (
-            404,
-            Kind::ModelUnavailable
-                | Kind::NoProviderWithinPrice
-                | Kind::UnsupportedParameters
-                | Kind::ParameterCombinationRejected
-        ) | (429, Kind::RateLimited | Kind::FreeQuotaExhausted)
-            | (402, Kind::InFlightBudget)
-    );
+    let rate_rejection = *status == 429;
+    let allowed = rate_rejection
+        || matches!(
+            (*status, *kind),
+            (
+                400,
+                Kind::BadRequest | Kind::UnsupportedParameters | Kind::ParameterCombinationRejected
+            ) | (
+                404,
+                Kind::ModelUnavailable
+                    | Kind::NoProviderWithinPrice
+                    | Kind::UnsupportedParameters
+                    | Kind::ParameterCombinationRejected
+            ) | (402, Kind::InFlightBudget)
+        );
     let structured = proof
         .filter(|proof| proof.status() == *status)
         .map(|proof| proof.body());
@@ -735,7 +736,7 @@ pub(super) fn record_http_rejection_in(
     let known:bool=tx.query_row("SELECT provider_request_id IS NOT NULL OR receipt_fingerprint IS NOT NULL FROM admission_starts WHERE start_id=?",[id],|r|r.get(0)).map_err(storage)?;
     let native_evidence:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN admission_starts s ON s.work_id=a.work_id AND s.attempt=a.attempt WHERE s.start_id=? AND (a.provider_request_id IS NOT NULL OR a.usage_json IS NOT NULL OR a.reported_cost_micros IS NOT NULL))",[id],|r|r.get(0)).map_err(storage)?;
     if !allowed
-        || !wellformed
+        || (!rate_rejection && !wellformed)
         || !proof.is_some_and(|proof| proof.is_complete())
         || raw_evidence
         || observed_usage
