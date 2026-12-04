@@ -3,6 +3,7 @@
 # binaries, providers, network, Docker or compilation are involved.
 set -euo pipefail
 ROOT=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)
+python3 "$ROOT/scripts/test-installer-recovery.py"
 exec python3 - "$ROOT" "$BASH" <<'PY'
 import hashlib
 import io

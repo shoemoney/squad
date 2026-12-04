@@ -31,6 +31,17 @@ if [ -z "${BASH_VERSION:-}" ]; then
   exit 1
 fi
 
+# Arm recovery before parsing the remaining stream. A truncated compound main
+# never enters installation, but Bash still runs this EXIT handler on EOF error.
+SQUAD_INSTALLER_ENTERED=0
+trap 'if [ "$SQUAD_INSTALLER_ENTERED" = 0 ]; then
+  printf "%s\n" "The installer stream ended or could not be parsed; nothing was installed." "A — Download the complete installer and retry with Bash (recommended):" >&2
+  printf "%s" "    curl -fSLo install.sh https://raw.githubusercontent.com/shoemoney/squad/main/install.sh && bash install.sh" >&2
+  if [ "$#" -gt 0 ]; then printf " %q" "$@" >&2; fi
+  printf "\n%s\n" "B — Stop; keep existing installations unchanged and delete any incomplete install.sh download." >&2
+  exit 2
+fi' EXIT
+
 set -euo pipefail
 
 REPO="shoemoney/squad"
@@ -620,6 +631,7 @@ C — Cancel; no files removed."
 }
 
 main() {
+  SQUAD_INSTALLER_ENTERED=1
   trap cleanup EXIT
   setup_colour
   parse_args "$@"
