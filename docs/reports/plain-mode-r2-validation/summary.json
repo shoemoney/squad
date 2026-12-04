@@ -55,5 +55,12 @@
     "real provider availability and billing"
   ],
   "removed_target_logical_kib": 39037908,
-  "recorded_utc": "2026-12-04 08:29:37 UTC"
+  "recorded_utc": "2026-12-04 08:29:37 UTC",
+  "requested_release_base": "c1d41a628747342522c37f8ba848c43489e10df2",
+  "post_validation_ci_only_refresh": {
+    "commit": "8db7fb8bb0ab9893f0c53d8f3e39776157a474d3",
+    "merge_commit": "5a5cbad843f55a4efe072cd95ff529c1cdf6d691",
+    "application_and_journey_hashes_unchanged": true,
+    "routing_tests_passed": 4
+  }
 }

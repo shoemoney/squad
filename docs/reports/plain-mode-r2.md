@@ -91,6 +91,13 @@ configuration or allocating sessions. That remains the pipe behavior. Interactiv
 plain mode requires both stdin and stdout to be terminals. Explicit `send`,
 `run plan`, `sessions`, `modes` and MCP remain headless.
 
+The shared release ref advanced during validation to `8db7fb8bb`, a single
+CI-only commit changing workflow routing, its Python regression test and CI
+reports. It was merged without conflicts after the runtime gates. All tested
+application and journey source fingerprints remain identical; the new routing
+regression passes all four checks. No application behavior or test deadline
+changed in this refresh.
+
 ## Fixes and constraints
 
 The inherited lane already contains post-review repairs: ordinary chat, recoverable
@@ -150,6 +157,7 @@ The final validation commit adds test coverage and this evidence bundle.
 | Ten direct session-picker runs | 10 passed; 0 failed |
 | Setup shell gate | 46 installer, 8 stock-machine and 15 demo checks passed |
 | Seeded missing-tool negative control | Failed as intended |
+| CI-only release refresh | Source fingerprints unchanged; 4 routing checks passed |
 | Owned build folder | Removed after checks |
 
 Every current acceptance check ran ten times: the original 49-check suite was
