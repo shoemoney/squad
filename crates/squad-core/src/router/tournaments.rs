@@ -1222,17 +1222,48 @@ fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -
     )
 }
 
-/// Accepted entries have a finite serialized-byte allowance, including identity
-/// redaction. Oversized provider output remains fully billed; it becomes an
-/// explicit non-answer, never a silently shortened plan sent to other models.
+/// Accept only usable, complete answers within the serialized-byte allowance.
+/// The result handler retains the original Completed payload for billing before
+/// this admission step converts unusable output to an explicit forfeit.
 pub(crate) fn bound_entry(
     db: &rusqlite::Connection,
     work: &Work,
     entry: &mut TournamentEntry,
 ) -> Result<()> {
-    let DebateTurnOutcome::Completed { content, .. } = &mut entry.outcome else {
+    let DebateTurnOutcome::Completed {
+        content,
+        finish_reason,
+        ..
+    } = &mut entry.outcome
+    else {
         return Ok(());
     };
+    // The member's bounded reminder/fallback marks exhausted non-answers with
+    // this prefix. Reuse its established predicate for direct acknowledgements;
+    // do not invent a broader semantic classifier over free-form plans.
+    let unusable = match finish_reason {
+        FinishReason::Length => Some("was cut off by the output limit"),
+        FinishReason::ContentFilter => Some("was refused or filtered by the provider"),
+        FinishReason::Stop if content.trim().is_empty() => Some("returned an empty answer"),
+        FinishReason::Stop
+            if content.starts_with("Did not answer: ")
+                || squad_agents::agents::tournament::is_non_answer(content, None) =>
+        {
+            Some("did not answer after the bounded reminder")
+        }
+        FinishReason::Stop => None,
+    };
+    if let Some(reason) = unusable {
+        entry.outcome = DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Error,
+            text: Text::new(format!(
+                "Rejected: {} {reason}. No accepted plan was saved.",
+                entry.entrant
+            ))
+            .map_err(|_| StoreError::Unavailable)?,
+        };
+        return Ok(());
+    }
     let raw: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'", [entry.contest_id.to_string()], |r| r.get(0))?;
     let tokens: Vec<String> =
         serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;
@@ -1326,7 +1357,7 @@ mod bound_tests {
         }
     }
     #[test]
-    fn accepted_entry_cap_covers_json_escaping_redaction_and_keeps_usage() {
+    fn entry_admission_rejects_unusable_answers_and_preserves_valid_content() {
         let db = rusqlite::Connection::open_in_memory().unwrap();
         db.execute_batch(
             "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT);",
@@ -1372,11 +1403,27 @@ mod bound_tests {
             output_tokens: 256,
             cost_usd: Some(0.125),
         };
-        for (text, replaced) in [
-            ("x".repeat(1022), false),
-            ("\"".repeat(511), false),
-            ("a ".repeat(200), true),
-            ("\u{0001}".repeat(200), true),
+        for (text, finish_reason, replaced) in [
+            ("x".repeat(1022), FinishReason::Stop, false),
+            ("\"".repeat(511), FinishReason::Stop, false),
+            ("a ".repeat(200), FinishReason::Stop, true),
+            ("\u{0001}".repeat(200), FinishReason::Stop, true),
+            ("A short partial plan".into(), FinishReason::Length, true),
+            ("".into(), FinishReason::Stop, true),
+            ("   ".into(), FinishReason::Stop, true),
+            (
+                "I cannot provide this".into(),
+                FinishReason::ContentFilter,
+                true,
+            ),
+            ("Noted".into(), FinishReason::Stop, true),
+            ("Did not answer: Noted".into(), FinishReason::Stop, true),
+            ("42".into(), FinishReason::Stop, false),
+            (
+                "A plan that quotes Did not answer: as evidence".into(),
+                FinishReason::Stop,
+                false,
+            ),
         ] {
             let mut entry = TournamentEntry {
                 generation: GenerationIdentity {
@@ -1392,7 +1439,7 @@ mod bound_tests {
                 outcome: DebateTurnOutcome::Completed {
                     content: text.clone(),
                     model: Text::new("fixture/member").unwrap(),
-                    finish_reason: FinishReason::Stop,
+                    finish_reason,
                     usage: Some(usage.clone()),
                 },
             };
@@ -1407,7 +1454,7 @@ mod bound_tests {
                     usage: retained_usage,
                     ..
                 } => {
-                    assert!(!replaced);
+                    assert!(!replaced, "unusable answer admitted: {text:?}");
                     assert_eq!(retained_usage, Some(usage.clone()));
                     assert_eq!(content, text);
                     assert!(super::super::bounds::json_text(&content) <= 1024);
