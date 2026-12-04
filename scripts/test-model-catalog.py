@@ -20,6 +20,13 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogTests(unittest.TestCase):
+    def test_acknowledged_hidden_missing_ids_do_not_block_proposals(self):
+        hints = {"schema_version": 1, "models": {
+            f"p/gone{i}": {"hidden": True} for i in range(5)}}
+        updated, added, gone = MODULE.compare(hints, {"data": []})
+        self.assertEqual(updated, hints)
+        self.assertEqual((added, gone), ([], []))
+
     def test_shipped_free_roster_has_versioned_proof_and_separate_judge(self):
         catalog = json.loads((ROOT / "catalog.json").read_text())
         self.assertEqual(catalog.get("proof_version"), 1)
