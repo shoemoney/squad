@@ -65,6 +65,9 @@ pub struct App {
     prd_admission_source: Option<SavedFollowup>,
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
+    pub debate_repair: Option<crate::recovery::debate::Picker>,
+    pub key_repair_requested: bool,
+    pub key_repair_available: bool,
     pub prd_free_scan_requested: bool,
     pub prd_judge_repair: Option<Vec<String>>,
     pub guided_chain_review: Option<crate::guided_chain_review::Review>,
@@ -484,6 +487,9 @@ impl App {
             confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             readiness_admission: Default::default(),
             picker_requested: false,
+            debate_repair: None,
+            key_repair_requested: false,
+            key_repair_available: false,
             prd_free_scan_requested: false,
             prd_judge_repair: None,
             guided_chain_review: None,
@@ -2287,6 +2293,20 @@ impl App {
             if self.help.is_none() && crate::recovery::key(self, key) {
                 return;
             }
+            if self.help.is_none() && key.code == KeyCode::F(7) && self.open_error_details() {
+                return;
+            }
+            if self.help.is_none()
+                && key.code == KeyCode::Esc
+                && self
+                    .transient
+                    .as_ref()
+                    .is_some_and(|t| t.starts_with("Status details\n"))
+            {
+                self.transient = None;
+                self.dirty = true;
+                return;
+            }
             if bindings::matches(key, Action::Redraw) {
                 self.redraw = true;
                 self.dirty = true;
@@ -2713,8 +2733,13 @@ impl App {
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>
                     {
+                        let view = crate::widgets::preflight::PreflightView {
+                            plan: self.session.snapshot.preflights[0].clone(),
+                            pending: self.awaiting_ack,
+                        };
                         let confirm = bindings::matches(key, Action::Confirm)
-                            || (key.code == KeyCode::Enter && self.recovery_review);
+                            || (key.code == KeyCode::Enter
+                                && view.enter_runs(self.confirmation_limit_usd));
                         self.recovery_min_context = None;
                         self.recovery_review = false;
                         if !confirm {

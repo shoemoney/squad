@@ -1020,7 +1020,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             rect,
             frame.buffer_mut(),
             &theme,
-            app.recovery_review,
+            view.enter_runs(app.confirmation_limit_usd),
             app.confirmation_limit_usd,
         );
     }

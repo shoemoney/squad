@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 - **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
 
 - **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
+- **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
+
 
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 
