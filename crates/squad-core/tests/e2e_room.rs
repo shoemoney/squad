@@ -496,14 +496,24 @@ async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalo
     f.config.ping.enabled = false; // Explicitly exercise the opt-out legacy degradation path.
     f.config.agents[0].model = "~fixture/offline-latest".into();
     // Identity probes need an enforceable alias price just like concrete calls.
-    let models = f.config.agents.iter().map(|a| a.model.clone())
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
         .chain(std::iter::once(f.config.judge.model.clone()))
-        .map(|id| serde_json::json!({"id":id,"context_length":1000000,
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
             "top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],
-            "pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
-    Mock::given(method("GET")).and(path("/api/v1/models"))
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
-        .with_priority(2).mount(&f.fake.server).await;
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
         .and(body_partial_json(
