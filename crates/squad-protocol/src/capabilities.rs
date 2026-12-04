@@ -330,3 +330,83 @@ mod review_pricing_tests {
         ));
     }
 }
+
+/// Convert the provider's decimal USD/token rates without binary multiplication.
+/// Fixed-fee endpoints are conservatively excluded by the zero request ceiling.
+pub fn provider_price_ceiling(pricing: &serde_json::Value) -> Option<serde_json::Value> {
+    fn scaled(value: &serde_json::Value) -> Option<serde_json::Value> {
+        let text = value
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| value.as_number().map(ToString::to_string))?;
+        if text.len() > 256 {
+            return None;
+        }
+        let mut scientific = text.split(['e', 'E']);
+        let mantissa = scientific.next()?;
+        let exponent: i32 = scientific.next().unwrap_or("0").parse().ok()?;
+        if scientific.next().is_some() || !(-400..=400).contains(&exponent) {
+            return None;
+        }
+        let mut decimal = mantissa.split('.');
+        let whole = decimal.next()?;
+        let fraction = decimal.next().unwrap_or("");
+        if whole.is_empty()
+            || decimal.next().is_some()
+            || !whole
+                .bytes()
+                .chain(fraction.bytes())
+                .all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        let digits = format!("{whole}{fraction}");
+        let position = i32::try_from(whole.len()).ok()? + exponent + 6;
+        let shifted = if position <= 0 {
+            format!(
+                "0.{}{}",
+                "0".repeat(usize::try_from(-position).ok()?),
+                digits
+            )
+        } else {
+            let position = usize::try_from(position).ok()?;
+            if position >= digits.len() {
+                format!("{}{}", digits, "0".repeat(position - digits.len()))
+            } else {
+                format!("{}.{}", digits.get(..position)?, digits.get(position..)?)
+            }
+        };
+        let number = shifted
+            .parse::<f64>()
+            .ok()
+            .filter(|n| n.is_finite() && *n >= 0.0)?;
+        Some(serde_json::json!(number))
+    }
+    Some(
+        serde_json::json!({"prompt":scaled(&pricing["prompt"])?,"completion":scaled(&pricing["completion"])?,"request":0}),
+    )
+}
+#[cfg(test)]
+mod price_ceiling_tests {
+    #[test]
+    fn decimal_and_scientific_catalogue_rates_have_exact_wire_units() {
+        for value in [
+            serde_json::json!({"prompt":"0.00000002","completion":"0.00000020"}),
+            serde_json::json!({"prompt":"2e-8","completion":"2e-7"}),
+            serde_json::json!({"prompt":0.00000002,"completion":0.00000020}),
+        ] {
+            assert_eq!(
+                super::provider_price_ceiling(&value),
+                Some(serde_json::json!({"prompt":0.02,"completion":0.2,"request":0}))
+            );
+        }
+        for invalid in ["-0.1", "NaN", "Infinity", "1e9999", ""] {
+            assert!(
+                super::provider_price_ceiling(
+                    &serde_json::json!({"prompt":invalid,"completion":"0"})
+                )
+                .is_none()
+            );
+        }
+    }
+}

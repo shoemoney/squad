@@ -157,16 +157,11 @@ fn launch_mode(
             .iter()
             .filter_map(|member| member.model.as_ref()),
     ) {
-        let number = |key: &str| {
-            model.pricing[key]
-                .as_f64()
-                .or_else(|| model.pricing[key].as_str()?.parse::<f64>().ok())
-                .filter(|n| n.is_finite() && *n >= 0.0)
-        };
-        if let (Some(prompt), Some(completion)) = (number("prompt"), number("completion")) {
-            price_limits.insert(model.id.clone(), serde_json::json!({"prompt": prompt * 1_000_000.0, "completion": completion * 1_000_000.0, "request": 0}));
+        if let Some(ceiling) = provider_price_ceiling(&model.pricing) {
+            price_limits.insert(model.id.clone(), ceiling);
         }
     }
+
     let client = client.with_price_limits(price_limits);
     let pack = Arc::new(
         PromptPack::from_override_dir(config.prompts.directory.as_deref())

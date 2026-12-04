@@ -481,14 +481,11 @@ pub(crate) fn start_with_budget(
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
         let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
-        match squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max) {
-            Ok(()) => {
-                let pricing: String = tx.query_row("SELECT pricing_json FROM catalog WHERE slug=?", [grant.binding.model.as_str()], |row| row.get(0))?;
-                let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
-                let price = |key: &str| pricing[key].as_f64().or_else(|| pricing[key].as_str()?.parse::<f64>().ok()).filter(|n| n.is_finite() && *n >= 0.0).ok_or(StoreError::Unavailable);
-                grant.price_ceiling = Some(serde_json::json!({"prompt":price("prompt")? * 1_000_000.0,"completion":price("completion")? * 1_000_000.0,"request":0}));
-                Ok(RequestResult::Internal(InternalResult::Started(grant)))
-            },
+        let already_started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)", params![work_id.to_string(), attempt], |row| row.get(0))?;
+        let start = squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max)
+            .and_then(|()| freeze_attempt_price(tx, &mut grant, input_tokens, already_started));
+        match start {
+            Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
             Err(refusal) if refusal.domain_code().is_some() => {
                 let code = refusal.domain_code().expect("matched domain refusal");
                 let text = refusal.to_string();
@@ -588,4 +585,73 @@ pub fn credit_rate_limit_wait(
         tx.execute("UPDATE work SET execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentWaitAttempt',?,'$.tournamentWaitMs',?) WHERE work_id=?", params![deadline.to_rfc3339(), attempt, credited, work_id.to_string()])?;
         Ok(group.accepted(id))
     })
+}
+
+/// A repeated start reuses the funded attempt's ceiling, never a later catalogue.
+fn freeze_attempt_price(
+    tx: &rusqlite::Transaction<'_>,
+    grant: &mut ExecutionGrant,
+    input: Option<u64>,
+    started: bool,
+) -> Result<()> {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    struct Frozen {
+        model: String,
+        input: Option<u64>,
+        output: Option<u32>,
+        ceiling: serde_json::Value,
+    }
+    let unreviewed = || {
+        StoreError::Domain(
+            ErrorCode::COST_UNKNOWN,
+            "This saved attempt has no matching verified price ceiling. Review a fresh attempt before spending; your work is kept.",
+        )
+    };
+    let path = format!("$.attemptPriceCeilings.\"{}\"", grant.work.attempt);
+    if started {
+        let raw: Option<String> = tx.query_row(
+            "SELECT json_extract(scheduling_meta,?) FROM work WHERE work_id=?",
+            params![path, grant.work.work_id.to_string()],
+            |row| row.get(0),
+        )?;
+        let frozen: Frozen =
+            serde_json::from_str(&raw.ok_or_else(unreviewed)?).map_err(|_| unreviewed())?;
+        if frozen.model != grant.binding.model.as_str()
+            || frozen.input != input
+            || !["prompt", "completion"].iter().all(|key| {
+                frozen.ceiling[*key]
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n >= 0.0)
+            })
+            || frozen.ceiling["request"].as_f64() != Some(0.0)
+        {
+            return Err(unreviewed());
+        }
+        grant.work.max_output_tokens = frozen.output;
+        grant.price_ceiling = Some(frozen.ceiling);
+    } else {
+        let raw: String = tx.query_row(
+            "SELECT pricing_json FROM catalog WHERE slug=?",
+            [grant.binding.model.as_str()],
+            |row| row.get(0),
+        )?;
+        let pricing: serde_json::Value = serde_json::from_str(&raw)?;
+        let ceiling = provider_price_ceiling(&pricing).ok_or_else(unreviewed)?;
+        let frozen = Frozen {
+            model: grant.binding.model.to_string(),
+            input,
+            output: grant.work.max_output_tokens,
+            ceiling: ceiling.clone(),
+        };
+        tx.execute(
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,json(?)) WHERE work_id=?",
+            params![
+                path,
+                serde_json::to_string(&frozen)?,
+                grant.work.work_id.to_string()
+            ],
+        )?;
+        grant.price_ceiling = Some(ceiling);
+    }
+    Ok(())
 }

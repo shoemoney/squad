@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Persist each funded attempt's price ceiling across repeated starts and catalogue refreshes, and convert decimal token rates exactly into provider wire units.
+
 - Keep confirmed, addition and unresolved Census counts and missing-review phases in the opening; verify free Census at zero and exhausted paid caps.
 
 - Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.

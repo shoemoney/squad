@@ -959,3 +959,125 @@ fn teaching_settings_show_current_values_acknowledge_changes_and_share_help() {
         matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == parser::command_help())
     );
 }
+
+#[tokio::test]
+async fn repeated_start_keeps_funded_price_and_hold_after_catalog_change() {
+    for corrupt_review in [false, true] {
+        let (store, mut router) = fixture();
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE catalog SET pricing_json=? WHERE slug='test/model'",
+                    [
+                        serde_json::json!({"prompt":"0.00000002","completion":"0.00000020"})
+                            .to_string(),
+                    ],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        router
+            .process(message("@alice price binding", EventId::new()), None)
+            .unwrap();
+        let work = first_work(store.clone(), "alice").await;
+        let owner = ExecutorKey::Member(nick("alice"));
+        let claimed = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Claim {
+                    work_id: work.work_id,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let RequestResult::Internal(InternalResult::Claimed(grant)) = claimed.result else {
+            panic!("claim")
+        };
+        let start = |router: &mut Router, input_tokens| {
+            router
+                .process(
+                    Request::Internal(InternalRequest::Executor(ExecutorRequest::StartAttempt {
+                        work_id: work.work_id,
+                        attempt: 1,
+                        fence: grant.fence,
+                        input_tokens,
+                    })),
+                    Some(owner.clone()),
+                )
+                .unwrap()
+        };
+        let RequestResult::Internal(InternalResult::Started(first)) =
+            start(&mut router, Some(2655)).result
+        else {
+            panic!("start")
+        };
+        assert_eq!(
+            first.price_ceiling,
+            Some(serde_json::json!({"prompt":0.02,"completion":0.20,"request":0}))
+        );
+        let reserved = || {
+            store
+                .call(|db| {
+                    Ok(db.query_row(
+                        "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?)
+                })
+                .unwrap()
+        };
+        let held = reserved();
+        assert!(held > 0);
+        store
+            .call(|db| {
+                db.execute(
+                    "UPDATE catalog SET pricing_json=? WHERE slug='test/model'",
+                    [
+                        serde_json::json!({"prompt":"0.00000030","completion":"0.00000120"})
+                            .to_string(),
+                    ],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        let RequestResult::Internal(InternalResult::Started(repeated)) =
+            start(&mut router, Some(2655)).result
+        else {
+            panic!("repeated start")
+        };
+        assert_eq!(repeated.price_ceiling, first.price_ceiling);
+        assert_eq!(
+            repeated.work.max_output_tokens,
+            first.work.max_output_tokens
+        );
+        assert_eq!(reserved(), held);
+        if corrupt_review {
+            store.call(|db| { db.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.attemptPriceCeilings')",[])?; Ok(()) }).unwrap();
+        }
+        let refused = start(&mut router, Some(if corrupt_review { 2655 } else { 2656 }));
+        assert!(matches!(
+            refused.result,
+            RequestResult::Rejected {
+                error: ErrorPayload {
+                    code: ErrorCode::COST_UNKNOWN,
+                    ..
+                },
+                ..
+            }
+        ));
+        let (attempts, spent) = store
+            .call(|db| {
+                Ok((
+                    db.query_row("SELECT COUNT(*) FROM attempts", [], |row| {
+                        row.get::<_, i64>(0)
+                    })?,
+                    db.query_row(
+                        "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
+                        [],
+                        |row| row.get::<_, i64>(0),
+                    )?,
+                ))
+            })
+            .unwrap();
+        assert_eq!((attempts, spent), (1, 0));
+    }
+}
