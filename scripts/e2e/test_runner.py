@@ -22,7 +22,7 @@ from artifact import Artifact, IdentityError, digest
 from manifest import capture as capture_manifest, recorded_mapping, validate as validate_manifest
 from collect import pinned_identity
 from observations import bus_log, completed_message, deferred_ack, doctor_check, json_error, quiet_send
-from suite import Room
+from suite import Room, completions
 
 
 class InstalledRunner(unittest.TestCase):
@@ -53,6 +53,23 @@ class InstalledRunner(unittest.TestCase):
         artifact = Artifact(str(self.binary), supplied=identity)
         artifact.verify()
         self.assertEqual(artifact.identity['executionBinary'], str(alias))
+
+    def test_completions_require_only_advertised_optional_shells(self):
+        class ThreeShellRoom:
+            data = self.root / 'no session data'
+
+            def invoke(room, *args, code=0, **kwargs):
+                if args == ('completions', '--help'):
+                    return SimpleNamespace(stdout='[possible values: bash, zsh, fish]', stderr='')
+                if args[1] in ('powershell', 'elvish'):
+                    self.assertEqual(code, 2, 'unadvertised shell must be tested as a refusal')
+                    return SimpleNamespace(stdout='', stderr=f"invalid value {args[1]}; possible values: bash, zsh, fish; --help")
+                text = 'squad sessions rename delete with-files ' * 10
+                if kwargs.get('json_output'):
+                    return [dict(command='completions', text=text)]
+                return SimpleNamespace(stdout=text, stderr='')
+
+        completions(ThreeShellRoom())
 
     def owner(self, name, status, mutation=None):
         script = self.root / name

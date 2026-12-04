@@ -199,3 +199,9 @@ recovery instructions; `--quiet` suppresses them.
 The CLI harness resolves temporary roots and executable paths before comparing
 filesystem locations, including macOS `/var` and `/private/var` aliases. Binary
 content is still pinned and checked by SHA-256.
+
+Completion tests always require bash, zsh, and fish. PowerShell and Elvish rows
+require generation when the candidate advertises them; otherwise they require
+exit 2, supported-shell guidance, and help. The reconciled base advertises and
+generates all five, while the verifier's older candidate promised only three.
+The optional rows remain in the inventory and are executed in either case.

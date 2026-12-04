@@ -246,7 +246,19 @@ def discovery(room):
 
 @case('completions')
 def completions(room):
+    help_text = room.invoke('completions', '--help').stdout
+    advertised = re.search(r'possible values: ([^\]]+)', help_text)
+    assert advertised, help_text
+    supported = set(re.split(r'[,\s]+', advertised[1].strip()))
+    assert {'bash', 'zsh', 'fish'} <= supported, help_text
     for shell in ('bash', 'zsh', 'fish', 'powershell', 'elvish'):
+        if shell not in supported:
+            # Keep an explicit row for optional shells: older artifacts promise
+            # only bash/zsh/fish, and must refuse unsupported input actionably.
+            out = room.invoke('completions', shell, code=2, env={'OPENROUTER_API_KEY': None})
+            assert not out.stdout and shell in out.stderr
+            assert 'possible values' in out.stderr and '--help' in out.stderr
+            continue
         out = room.invoke('completions', shell, env={'OPENROUTER_API_KEY': None})
         assert 'squad' in out.stdout and len(out.stdout) > 100 and not out.stderr
         assert all(token in out.stdout for token in ('sessions','rename','delete','with-files')),shell
