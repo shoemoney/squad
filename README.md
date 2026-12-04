@@ -69,6 +69,9 @@ squad
 | 🧪 The published beta, in its own folder (optional) | `bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"` after downloading `install.sh`; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 
+To resume a specific session, use `squad -r <session-id>` with its UUID or a unique
+prefix of at least eight characters. `squad sessions` lists the saved IDs.
+
 ### 🆕 Coming in 1.0
 
 | | Today (v0.8.0) | 🆕 1.0 candidate |
