@@ -1433,3 +1433,61 @@ async fn escaped_file_words_and_other_leading_backslashes_stay_literal() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn paid_setup_does_not_start_additional_paid_checks_after_save() {
+    let server = Arc::new(
+        offline::OfflineServer::start("wizard-paid", 0, 0)
+            .await
+            .unwrap(),
+    );
+    let fixture = server.clone();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_options(root.path(), &base, false, "200", true, false, true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models (default shown):");
+        p.send("\n");
+        p.until("Choice:");
+        let paid = || {
+            fixture
+                .ping_requests()
+                .iter()
+                .filter(|model| !model.ends_with(":free"))
+                .count()
+                + fixture
+                    .probe_requests()
+                    .iter()
+                    .filter(|request| {
+                        request["model"]
+                            .as_str()
+                            .is_some_and(|model| !model.ends_with(":free"))
+                    })
+                    .count()
+        };
+        let before = paid();
+        assert!(before > 0, "The approved scan must exercise paid checks");
+        p.send("\n");
+        let start = p.until("Choice:");
+        assert!(start.contains("Start"), "{start}");
+        p.send("\n");
+        let opened = p.until("Choice:");
+        assert!(opened.contains("Choose a mode"), "{opened}");
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(
+            paid(),
+            before,
+            "Opening the room repeated paid checks without another quote"
+        );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
