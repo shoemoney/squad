@@ -723,6 +723,13 @@ fn future_writer_refusal_leaves_namespace_bytes_and_modes_untouched() {
         "directory changed after refusal"
     );
 }
+#[test]
+fn pending_deletion_blocks_writer_before_any_jobs() {
+    let (root, path, db) = fixture(28);
+    drop(db);
+    std::fs::write(root.path().join(".deleted"), b"squad-delete-pen").unwrap();
+    assert!(crate::Store::open(path).is_err());
+}
 
 #[test]
 fn future_wal_with_missing_shm_refuses_without_creating_or_chmodding_files() {
@@ -776,4 +783,27 @@ fn future_refusal_offers_the_available_compatible_recovery_copy_and_steps() {
     assert!(error.contains(crate::schema::ROLLBACK_STEPS));
     assert!(error.contains("recommended"));
     assert!(error.contains("Cancel"));
+}
+
+#[test]
+fn recovery_intent_callback_does_not_run_when_the_room_is_busy() {
+    let (root, _, db) = fixture(28);
+    drop(db);
+    let marker = root.path().join(".deleted");
+    std::fs::write(&marker, b"squad-delete-p").unwrap();
+    let _lease = crate::room_lock::RoomLock::acquire(&root.path().join("main.lock")).unwrap();
+    let called = std::cell::Cell::new(false);
+    assert!(
+        crate::session_lifecycle::recover_deletion_with_intent(
+            root.path(),
+            crate::session_lifecycle::DeletionRecoveryChoice::FinishDeleting,
+            || {
+                called.set(true);
+                Ok(())
+            }
+        )
+        .is_err()
+    );
+    assert!(!called.get());
+    assert_eq!(std::fs::read(marker).unwrap(), b"squad-delete-p");
 }

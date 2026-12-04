@@ -45,7 +45,10 @@ impl Store {
     }
     /// The writer owns the lock until all queued jobs finish and SQLite closes.
     pub fn open_room(data_dir: &std::path::Path) -> std::result::Result<Self, RoomOpenError> {
-        crate::format_guard::check(&data_dir.join("squad.db")).map_err(|error|StoreError::from(error).at_path(&data_dir.join("squad.db"))).map_err(RoomOpenError::Store)?;
+        crate::format_guard::check(&data_dir.join("squad.db"))
+            .map_err(|error| StoreError::from(error).at_path(&data_dir.join("squad.db")))
+            .map_err(RoomOpenError::Store)?;
+        crate::session_lifecycle::ensure_resumable(data_dir).map_err(RoomOpenError::Store)?;
         crate::open::private_dir(data_dir).map_err(RoomOpenError::Lock)?;
         let lock = crate::room_lock::RoomLock::acquire(&data_dir.join("main.lock"))
             .map_err(RoomOpenError::Lock)?;
@@ -56,6 +59,11 @@ impl Store {
     }
     fn connect(path: &std::path::Path, lock: Option<crate::room_lock::RoomLock>) -> Result<Self> {
         crate::format_guard::check(path)?;
+        if path != std::path::Path::new(":memory:")
+            && let Some(dir) = path.parent()
+        {
+            crate::session_lifecycle::ensure_resumable(dir)?;
+        }
         let mut connection = crate::open(path)?;
         let upgrade_notice = crate::schema::migrate_with_notice(&mut connection)?;
         if let Some(notice) = &upgrade_notice {

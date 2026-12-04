@@ -382,6 +382,12 @@ impl RoomHandle {
             .map_err(|e| RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()))?;
         let daily_max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
             .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily max"))?;
+        squad_store::session_lifecycle::ensure_resumable(&config.data_dir).map_err(|e| {
+            RoomError::new(
+                e.domain_code().unwrap_or(ErrorCode::NOT_READY),
+                e.to_string(),
+            )
+        })?;
         check_data_dir(&config.data_dir)?;
         let lock = RoomLock::acquire(&config.data_dir.join("main.lock"))
             .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;

@@ -94,7 +94,9 @@ fn receipt_bytes(dir: &std::path::Path) -> Option<Vec<u8>> {
 /// current-version transactional decision allows recovery; arbitrary legacy
 /// markers, unsafe leaves and damaged stores keep their final-marker meaning.
 pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
-    if crate::format_guard::check(&dir.join("squad.db")).is_err(){return false}
+    if crate::format_guard::check(&dir.join("squad.db")).is_err() {
+        return false;
+    }
     let Some(bytes) = receipt_bytes(dir) else {
         return false;
     };
@@ -117,6 +119,32 @@ pub fn interrupted_deletion(dir: &std::path::Path) -> bool {
     .is_ok_and(|deleted| !deleted)
 }
 
+pub fn recovery_message(dir: &std::path::Path) -> String {
+    let id = dir.file_name().unwrap_or_default().to_string_lossy();
+    let root = dir.parent().and_then(|p| p.parent()).unwrap_or(dir);
+    let quoted = format!("'{}'", root.to_string_lossy().replace('\'', "'\\''"));
+    format!(
+        "Interrupted session deletion.\n1. Finish deleting: remove active conversation data; retain billing evidence. Saved files follow the durable deletion choice, otherwise they are kept. Run: squad --data-dir {quoted} sessions recover {id} --action finish\n2. Restore session (recommended): keep the conversation and cancel deletion. Run: squad --data-dir {quoted} sessions recover {id} --action restore\n3. Decide later: leave the session unchanged and choose another session or exit. Run: squad --data-dir {quoted} sessions recover {id} --action later"
+    )
+}
+pub fn ensure_resumable(dir: &std::path::Path) -> crate::Result<()> {
+    crate::format_guard::check(&dir.join("squad.db"))
+        .map_err(|error| crate::StoreError::from(error).at_path(&dir.join("squad.db")))?;
+    if interrupted_deletion(dir) {
+        return Err(crate::StoreError::DomainOwned(
+            squad_protocol::ErrorCode::NOT_READY,
+            recovery_message(dir),
+        ));
+    }
+    if is_deleted(dir) {
+        return Err(crate::StoreError::Domain(
+            squad_protocol::ErrorCode::SESSION_NOT_FOUND,
+            "This session was deleted. Run squad sessions to finish pending file cleanup, or start a new session.",
+        ));
+    }
+    Ok(())
+}
+
 pub const DELETION_RECOVERY_CHOICES: &str = "Interrupted session deletion.\n1. Finish deleting: remove conversation data; keep billing evidence.\n2. Restore session (recommended): keep the conversation and cancel deletion.\n3. Decide later: leave everything unchanged and choose another session or exit.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,6 +161,15 @@ pub fn recover_deletion(
     dir: &std::path::Path,
     choice: DeletionRecoveryChoice,
 ) -> std::io::Result<()> {
+    recover_deletion_with_intent(dir, choice, || Ok(()))
+}
+/// Reserve the room, recheck the pending decision, durably record cleanup
+/// intent, then commit retirement. The intent callback never runs on a busy room.
+pub fn recover_deletion_with_intent(
+    dir: &std::path::Path,
+    choice: DeletionRecoveryChoice,
+    before_finish: impl FnOnce() -> std::io::Result<()>,
+) -> std::io::Result<()> {
     if choice == DeletionRecoveryChoice::DecideLater {
         return Ok(());
     }
@@ -148,6 +185,7 @@ pub fn recover_deletion(
             crate::document::sync_parent(&dir.join(".deleted"))
         }
         DeletionRecoveryChoice::FinishDeleting => {
+            before_finish()?;
             let mut db = crate::open(dir.join("squad.db")).map_err(std::io::Error::other)?;
             delete(&mut db).map_err(std::io::Error::other)
         }
@@ -177,7 +215,9 @@ pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
 /// Receipts cover interrupted cleanup; the retained ledger covers --with-files
 /// even when a stale selector recreates the removed directory.
 pub fn is_deleted(dir: &std::path::Path) -> bool {
-    if crate::format_guard::check(&dir.join("squad.db")).is_err(){return dir.join(".deleted").exists()}
+    if crate::format_guard::check(&dir.join("squad.db")).is_err() {
+        return dir.join(".deleted").exists();
+    }
     let receipt = match std::fs::symlink_metadata(dir.join(".deleted")) {
         Ok(_) => true,
         Err(error) => error.kind() != std::io::ErrorKind::NotFound,
