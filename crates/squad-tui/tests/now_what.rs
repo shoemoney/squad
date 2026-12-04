@@ -4208,7 +4208,7 @@ fn stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_pai
     app.session.error_payload = Some(serde_json::from_value(serde_json::json!({"code":"JUDGE_INVALID_MODE_OUTPUT","text":"Finalization failed","retryable":false,"workId":WorkId::new(),"contestId":id,"recovery":{"options":[],"details":{"failedJudgeModels":failed}}})).unwrap());
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(menu.unavailable[&0].contains("No untried free judge"));
+    assert!(menu.unavailable[&0].contains("No untried free model"));
     assert_eq!(menu.options[menu.selected].action, Action::Leave);
     assert!(menu.options[menu.selected].label.contains("recommended"));
     app.now_what_event(&key(KeyCode::Enter));
