@@ -1,0 +1,197 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| `NO_COLOR` | Any non-empty value disables all colour SGR sequences, including default colour resets. Empty has no effect. Bold, underline and reverse remain available, preserving selection and emphasis. Names, status labels and symbols remain visible. |",
+      "doc": "docs/accessibility-and-scripting.md:12",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/accessibility.rs:27; crates/squad-tui/src/fx/caps.rs:88",
+      "verdict": "true on trunk",
+      "queue_id": "c30c8d75ce8563ff"
+    },
+    {
+      "claim": "| `TERM=dumb` or redirected stdin/stdout | Never enter raw mode, probe the terminal, create a session or open the full-screen UI for a bare launch/resume. Print headless alternatives and exit 2 because the requested UI cannot be served. Explicit headless commands continue normally. |",
+      "doc": "docs/accessibility-and-scripting.md:15",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/tests/accessibility_scripting.rs:35",
+      "verdict": "true on trunk",
+      "queue_id": "f5ce6110823dadd1"
+    },
+    {
+      "claim": "| `SQUAD_FX=off` | Disable animation; render settled state. |",
+      "doc": "docs/accessibility-and-scripting.md:16",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/level.rs:26",
+      "verdict": "true on trunk",
+      "queue_id": "3e78b07b72122a7e"
+    },
+    {
+      "claim": "| `SQUAD_REDUCED_MOTION=1` | Disable animation, overriding even `SQUAD_FX=full`. Empty or `0` has no effect. On macOS, the local `com.apple.universalaccess reduceMotion` preference is read once with `defaults`; an unavailable preference falls back to the environment setting. |",
+      "doc": "docs/accessibility-and-scripting.md:17",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/accessibility.rs:32; crates/squad-tui/src/fx/caps.rs:141",
+      "verdict": "true on trunk",
+      "queue_id": "e1c607f5112121f9"
+    },
+    {
+      "claim": "| `--plain` / `SQUAD_PLAIN=1` | Opt out of fullscreen. The current entry point prints headless alternatives without redraws. A separate linear menu/result renderer is available; interactive controller wiring is still pending (see below). |",
+      "doc": "docs/accessibility-and-scripting.md:19",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:18",
+      "verdict": "true on trunk",
+      "queue_id": "20e2f7905a5ac907"
+    },
+    {
+      "claim": "Human text is the default and has no ANSI colour in redirected output. Treat",
+      "doc": "docs/accessibility-and-scripting.md:28",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:105",
+      "verdict": "true on trunk",
+      "queue_id": "cce5e15add66ae48"
+    },
+    {
+      "claim": "human prose as display text; use `--json` for stable field names. An `ack` confirms",
+      "doc": "docs/accessibility-and-scripting.md:29",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:105; crates/squad-cli/src/send.rs:304",
+      "verdict": "true on trunk",
+      "queue_id": "c768eb02bb601240"
+    },
+    {
+      "claim": "may appear before or after a command. `--quiet` suppresses human command output",
+      "doc": "docs/accessibility-and-scripting.md:32",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14; crates/squad-cli/src/output.rs:112",
+      "verdict": "true on trunk",
+      "queue_id": "56de17756ad4d76f"
+    },
+    {
+      "claim": "through its goal argument or `--file`. File/stdin input is bounded at 1 MiB;",
+      "doc": "docs/accessibility-and-scripting.md:39",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/material.rs:6",
+      "verdict": "true on trunk",
+      "queue_id": "113816e5e91bf2f6"
+    },
+    {
+      "claim": "session. `send` can submit subsequent `/continue`, `/accept` and other supported",
+      "doc": "docs/accessibility-and-scripting.md:63",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk",
+      "queue_id": "215b2faa6f22530f"
+    },
+    {
+      "claim": "intentionally left to its owner. Until then, `--plain` gives headless alternatives.",
+      "doc": "docs/accessibility-and-scripting.md:125",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:18",
+      "verdict": "true on trunk",
+      "queue_id": "a94505bf50ff8f99"
+    },
+    {
+      "claim": "`SQUAD_ALIAS_CACHE_TTL_SECONDS` configures the TTL in seconds through the normal",
+      "doc": "docs/alias-cache.md:10",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:834",
+      "verdict": "true on trunk",
+      "queue_id": "11ac9f3f8837a903"
+    },
+    {
+      "claim": "environment / `--env-file` loader. The default is **86400 (24 hours)**. Expiry is",
+      "doc": "docs/alias-cache.md:11",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:834",
+      "verdict": "true on trunk",
+      "queue_id": "39d99ef2a2af209a"
+    },
+    {
+      "claim": "inclusive: an entry exactly 86400 seconds old is expired. Clock rollback expires",
+      "doc": "docs/alias-cache.md:12",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-agents/src/resolver.rs:497",
+      "verdict": "true on trunk",
+      "queue_id": "25829ff5974b7a22"
+    },
+    {
+      "claim": "remains cache-only, and doctor without `--online`, model listing, and help make no provider calls,",
+      "doc": "docs/alias-cache.md:23",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/tests/alias_cache_offline.rs:1",
+      "verdict": "true on trunk",
+      "queue_id": "cbe3a93729b32673"
+    },
+    {
+      "claim": "| `SQUAD_ALIAS_CACHE_TTL_SECONDS` | Nonnegative seconds; zero forces resolution |",
+      "doc": "docs/alias-cache.md:55",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-agents/src/resolver.rs:497",
+      "verdict": "true on trunk",
+      "queue_id": "2ecec6818abd9ad0"
+    },
+    {
+      "claim": "last-opened date, mode and known cost. Names default to the first question. Long",
+      "doc": "docs/session-management.md:4",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1112",
+      "verdict": "true on trunk",
+      "queue_id": "5d43678635f03830"
+    },
+    {
+      "claim": "another session or close the other process first. An empty picker offers Enter",
+      "doc": "docs/session-management.md:16",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:288",
+      "verdict": "true on trunk",
+      "queue_id": "3bc92f51a779a536"
+    },
+    {
+      "claim": "`--yes` to delete. JSON deletion also requires `--yes` and never prompts. Exit codes follow the command reference: 0 success or cancelled",
+      "doc": "docs/session-management.md:29",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508",
+      "verdict": "true on trunk",
+      "queue_id": "ce958fd848071de1"
+    },
+    {
+      "claim": "| \ud83c\udfa8 Colour | Nonempty `NO_COLOR` or `SQUAD_THEME=mono` disables colour; `FORCE_COLOR`, `CLICOLOR`, `COLORTERM` and `TERM` also affect capability choice | Run offline doctor and inspect the detected level |",
+      "doc": "docs/terminal-support.md:32",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:87",
+      "verdict": "true on trunk",
+      "queue_id": "1adbce8d8afefc59"
+    },
+    {
+      "claim": "| \ud83c\udf17 Background | Auto mode uses terminal background response, then `COLORFGBG`, then dark; explicit theme bypasses auto selection | Set `SQUAD_THEME=light` or `dark` |",
+      "doc": "docs/terminal-support.md:33",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:185",
+      "verdict": "true on trunk",
+      "queue_id": "091adf57375c4334"
+    },
+    {
+      "claim": "| \ud83d\uddb1\ufe0f Mouse | Capture is enabled by default | `SQUAD_MOUSE=off` permits native terminal selection |",
+      "doc": "docs/terminal-support.md:34",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/terminal.rs:524",
+      "verdict": "true on trunk",
+      "queue_id": "4d31059da77e736e"
+    },
+    {
+      "claim": "| \u2728 Effects | `SQUAD_FX=full`, `lite`, `off`; SSH affects automatic choice | Choose `SQUAD_FX=off` for fewer effects |",
+      "doc": "docs/terminal-support.md:40",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:130",
+      "verdict": "true on trunk",
+      "queue_id": "08cd7a9f4af7bb0c"
+    },
+    {
+      "claim": "[Terminal lifecycle](../crates/squad-tui/src/terminal.rs) enables/restores terminal modes and watches for disconnects. [PTY tests](../crates/squad-cli/tests/pty.rs) cover shutdown/restoration and healthy idle input. That does not certify every OS driver or emulator. [Layout](../crates/squad-tui/src/layout.rs) defines the minimum; [screens](../crates/squad-tui/src/screens.rs) renders the current resize instruction.",
+      "doc": "docs/terminal-support.md:67",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/terminal.rs:524; crates/squad-cli/tests/pty.rs:2998; crates/squad-tui/src/layout.rs:1",
+      "verdict": "true on trunk",
+      "queue_id": "897173025fb386e6"
+    }
+  ]
+}

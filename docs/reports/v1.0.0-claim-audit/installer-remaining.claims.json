@@ -1,0 +1,37 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| `HOME is not set. Choose a directory: --dir <path> or SQUAD_INSTALL_DIR.` | No default binary destination | \ud83d\udcc1 Supply `--dir` explicitly. |",
+      "doc": "docs/troubleshooting.md:61",
+      "document_revision": "93a71f277",
+      "queue_id": "eb717dfbe740db95",
+      "source": "0dd4b95f5:install.sh:311",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `{dir} is not writable. Choose another directory with --dir <path>; the installer never uses sudo.` | Binary destination rejects writes | \ud83d\udcc1 Rerun with `--dir \"$HOME/bin\"`. |",
+      "doc": "docs/troubleshooting.md:63",
+      "document_revision": "93a71f277",
+      "queue_id": "15aa90ea0f7895a7",
+      "source": "0dd4b95f5:install.sh:478",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** installer flags, including `--version`, `--dir`, `--dry-run` and `--uninstall`.",
+      "doc": "docs/install.md:85",
+      "document_revision": "93a71f277",
+      "queue_id": "899e6a8f59285beb",
+      "source": "0dd4b95f5:install.sh:58",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The source is [dist/homebrew/squad.rb](../dist/homebrew/squad.rb). It installs the binary, shell completions and manual page for macOS arm64 and Linux x64. Its test checks version and help. [update-homebrew-tap.sh](../scripts/update-homebrew-tap.sh) reads release metadata and published checksum sidecars, renders the template, pushes `chore/squad-<tag>` to `shoemoney/homebrew-tap`, and opens or reuses a PR. It does not push the tap default branch or force-push a reused branch.",
+      "doc": "docs/homebrew.md:42",
+      "document_revision": "93a71f277",
+      "queue_id": "58fb285a0d9d3a92",
+      "source": "0dd4b95f5:dist/homebrew/squad.rb:11; dist/homebrew/squad.rb:28; scripts/update-homebrew-tap.sh:86",
+      "verdict": "true on trunk"
+    }
+  ]
+}

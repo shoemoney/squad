@@ -95,7 +95,7 @@ Configure the provider for the authorization-code flow with S256 PKCE, OAuth dis
 Prefer these fronts for coding-agent review loops. They use core preflight, reservations,
 runner, context limits, reports and the daily ledger. Every run previews before dispatch.
 `max_usd` authorizes this particular bounded call without `--allow-self-confirm`;
-that flag governs only the older start/confirm workflow below.
+that flag governs only the older start/confirm workflow below. `max_usd` limits the quoted reservation and admitted work; it is not a guarantee about a provider’s final invoice.
 
 | Tool | Behavior | Rounds |
 | --- | --- | --- |
@@ -302,9 +302,7 @@ prints the private token-file path without the token and reuses the file thereaf
 Non-loopback binds require `mcp --allow-remote`, an HTTPS public endpoint, and
 authentication. Loopback remains the default binding policy.
 
-stdio and Streamable HTTP are official MCP transports. WebSocket is not an official
-transport and SEP-1288 is dormant; Squad will follow the spec and does not add a custom
-WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-research.md).
+Squad implements stdio and Streamable HTTP, with no WebSocket server transport. The [dated transport research](plans/v0.8.0-mcp-research.md) records the earlier external-spec status; consult the current MCP specification for transport developments outside Squad.
 
 ## 📚 Room tools
 
@@ -493,7 +491,7 @@ sequenceDiagram
 
 ## 📐 Advertised wire schemas
 
-The following schemas are the exact `tools/list` payloads from this checkout.
+The following schemas are historical `tools/list` captures from the [offline conformance record](reports/mcp-conformance/README.md), whose final server recheck is pinned to build `1deb329f54450b464bc9ee9cbc6432bde241930f` in [postmerge.json](reports/mcp-conformance/postmerge.json). They are reference captures, not a fresh schema-equality claim for the release trunk.
 Runtime validation also applies byte, roster, path, price and engine constraints.
 In particular, `squad_tournament_start.entry_tokens` advertises an integer minimum
 of zero, while its runtime accepts only 256 to 8192; `jury` accepts `judge` or

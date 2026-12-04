@@ -15,7 +15,7 @@
 
 😖 **Pain:** One AI, one confident answer, and no way to tell if it holds up.
 
-✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you press Enter.
+✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you follow the printed approval controls.
 
 ✅ **Proof:** a [historical live run from question to saved PRD for **$0.29**](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) (Cheap class, 1.0 candidate, 2026-12-03). The adjacent recording is a **demonstration fixture with synthetic answers and prices**; final-build footage is still to come. Squad is a Rust terminal app; this installs the latest **published stable release**:
 
@@ -202,7 +202,7 @@ flowchart TD
 <summary>🔍 One request, step by step</summary>
 
 1. You type a question and choose participants.
-2. Squad shows a likely and a maximum price for paid work.
+2. A paid guided contest shows a likely and a maximum price.
 3. You use the printed approval action: guided review may offer Enter; ordinary expert confirmation requires Y.
 4. The room commits the work to SQLite.
 5. Members get independent assignments through OpenRouter.
@@ -382,7 +382,7 @@ flowchart TD
 
 | 🔒 Rule | What it means |
 |:--|:--|
-| 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
+| 🏷️ **Quote first** | Every paid guided-chain stage shows a likely price and a maximum price before it runs |
 | ⏎ **Guided Enter approves fitting estimates** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
 | 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
 | 🆓 **Catalog-priced free** | OpenRouter determines free-model account eligibility, subject to provider rate limits |

@@ -1,0 +1,45 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "The registered templates and compositions live in [`manifest.json`](../crates/squad-core/prompts/manifest.json). Defaults are embedded by [`embedded.rs`](../crates/squad-core/src/prompts/embedded.rs). The [specification](prd/09-prompt-pack.md) retains the design background; the registry and implementation define the current inventory.",
+      "doc": "docs/prompt-pack.md:3",
+      "document_revision": "93a71f277",
+      "queue_id": "4907d06c446a8730",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:23",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83d\udce6 `PromptPack::embedded()` uses defaults without consulting the override environment.",
+      "doc": "docs/prompt-pack.md:30",
+      "document_revision": "93a71f277",
+      "queue_id": "cfa8db2af07ecb67",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:15",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83d\udcc1 `PromptPack::load()` reads optional UTF-8 overrides from `SQUAD_PROMPTS_DIR`.",
+      "doc": "docs/prompt-pack.md:31",
+      "document_revision": "93a71f277",
+      "queue_id": "d5f97f3875e6cc9e",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:9",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83e\uddfe Only registered filenames are read. Missing individual files retain defaults; other read errors fail loading.",
+      "doc": "docs/prompt-pack.md:32",
+      "document_revision": "93a71f277",
+      "queue_id": "818965ef31de4d72",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:19",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \u2705 Template placeholder sets are validated. Duplicate registrations, missing embedded defaults and inventory mismatches fail loading.",
+      "doc": "docs/prompt-pack.md:34",
+      "document_revision": "93a71f277",
+      "queue_id": "53e94ee4318044bc",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:46",
+      "verdict": "true on trunk"
+    }
+  ]
+}

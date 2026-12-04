@@ -1,0 +1,518 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "options, defaults, aliases and examples. Boolean flags default to off unless help says",
+      "doc": "docs/cli.md:4",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14\u201370",
+      "verdict": "true on trunk",
+      "note": "Boolean CLI flag values derive from false unless explicit default; app configuration defaults are separate.",
+      "queue_id": "ef3f0ee0c217e43a"
+    },
+    {
+      "claim": "| [`squad`](#squad) | Chat with a team of models, or manage saved sessions |",
+      "doc": "docs/cli.md:47",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "2c807aba1464dea3"
+    },
+    {
+      "claim": "| [`squad completions`](#squad-completions) | Print a shell completion script without loading configuration |",
+      "doc": "docs/cli.md:111",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "db43a4b23344c477"
+    },
+    {
+      "claim": "| [`squad man`](#squad-man) | Print the squad manual page in roff format |",
+      "doc": "docs/cli.md:156",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "9cba3c418372bc89"
+    },
+    {
+      "claim": "| [`squad modes`](#squad-modes) | List available modes without configuration or provider calls |",
+      "doc": "docs/cli.md:196",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "5451952853c744f4"
+    },
+    {
+      "claim": "| [`squad run`](#squad-run) | Create a plan without opening the interactive screen |",
+      "doc": "docs/cli.md:237",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "e67932ee8ff89151"
+    },
+    {
+      "claim": "| [`squad theme`](#squad-theme) | List themes or create a custom TOML theme |",
+      "doc": "docs/cli.md:365",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "bde5c8600b0b5aa5"
+    },
+    {
+      "claim": "| [`squad theme list`](#squad-theme-list) | Print built-in and custom theme names without opening a room |",
+      "doc": "docs/cli.md:366",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "8417fb2fa40eff24"
+    },
+    {
+      "claim": "| [`squad setup`](#squad-setup) | Set up an OpenRouter key and choose a team of models |",
+      "doc": "docs/cli.md:533",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "9a16edafb0b1fb2d"
+    },
+    {
+      "claim": "| [`squad mcp`](#squad-mcp) | Serve tools to MCP clients using standard input/output or authenticated HTTP |",
+      "doc": "docs/cli.md:574",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "a2fe57cf5363f155"
+    },
+    {
+      "claim": "          Allow mode tools to read files under this directory (repeatable; default: working directory only)",
+      "doc": "docs/cli.md:598",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:344",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "032079cea6aade78"
+    },
+    {
+      "claim": "          Colour theme (default: configured theme or automatic; see squad theme list)",
+      "doc": "docs/cli.md:600",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:24",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "810e7d92a972e2f2"
+    },
+    {
+      "claim": "          Use compact decision menus (default: saved preference)",
+      "doc": "docs/cli.md:602",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:27",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "4ce761f505455526"
+    },
+    {
+      "claim": "          Private HTTP token file (default: generated in session data directory)",
+      "doc": "docs/cli.md:604",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:347",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "0e84531b132dcf21"
+    },
+    {
+      "claim": "          Show guided decision menus (default: saved preference)",
+      "doc": "docs/cli.md:606",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:30",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "204623ec5693db53"
+    },
+    {
+      "claim": "          Load this environment file (default: project .env, then user config)",
+      "doc": "docs/cli.md:622",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:52",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "9e6975cb1a4a518f"
+    },
+    {
+      "claim": "          Use this data directory (default: SQUAD_DATA_DIR or platform data directory)",
+      "doc": "docs/cli.md:624",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "e30a393aac000f8c"
+    },
+    {
+      "claim": "          Write message delivery diagnostics as JSON lines (default: no file)",
+      "doc": "docs/cli.md:626",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:58",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "de29da57339acdf6"
+    },
+    {
+      "claim": "| [`squad send`](#squad-send) | Send one message to a saved session without opening the screen |",
+      "doc": "docs/cli.md:651",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "bfe1632d10510547"
+    },
+    {
+      "claim": "          Limit tokens per tournament entry (default: configured limit; range: 256..8192)",
+      "doc": "docs/cli.md:668",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:366",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "e4d627cd90b682bf"
+    },
+    {
+      "claim": "          Read the message from a UTF-8 file; - reads stdin (default: message argument)",
+      "doc": "docs/cli.md:670",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:377",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "5935361efd56f9c2"
+    },
+    {
+      "claim": "          Colour theme (default: configured theme or automatic; see squad theme list)",
+      "doc": "docs/cli.md:678",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:24",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "3477df4f9239ddff"
+    },
+    {
+      "claim": "          Use compact decision menus (default: saved preference)",
+      "doc": "docs/cli.md:682",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:27",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "f9b7ea4945929d3e"
+    },
+    {
+      "claim": "          Show guided decision menus (default: saved preference)",
+      "doc": "docs/cli.md:686",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:30",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "66d0334ef4ca33ad"
+    },
+    {
+      "claim": "          Save the message and exit before replies finish (default: wait for replies)",
+      "doc": "docs/cli.md:688",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:392",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "4a4467ed621c263b"
+    },
+    {
+      "claim": "          Load this environment file (default: project .env, then user config)",
+      "doc": "docs/cli.md:696",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:52",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "bdd7d1f5d2e25cf2"
+    },
+    {
+      "claim": "          Use this data directory (default: SQUAD_DATA_DIR or platform data directory)",
+      "doc": "docs/cli.md:698",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "a68f0ec32b70f0cd"
+    },
+    {
+      "claim": "          Write message delivery diagnostics as JSON lines (default: no file)",
+      "doc": "docs/cli.md:700",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:58",
+      "verdict": "true on trunk",
+      "note": "Default/limit text matches the owning argument declaration, including the 256..8192 range.",
+      "queue_id": "f111994a6be42b63"
+    },
+    {
+      "claim": "| [`squad export`](#squad-export) | Export saved conversation or contest results without starting model calls |",
+      "doc": "docs/cli.md:723",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "930736aff5fcbc94"
+    },
+    {
+      "claim": "| [`squad catalog`](#squad-catalog) | List free models from the local cache or public catalog |",
+      "doc": "docs/cli.md:1667",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "cdec1172d57c2a5a"
+    },
+    {
+      "claim": "| [`squad models`](#squad-models) | List the configured models in team order |",
+      "doc": "docs/cli.md:1808",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "445ed75e4bc995eb"
+    },
+    {
+      "claim": "| [`squad sessions`](#squad-sessions) | List, rename or delete saved sessions (files are kept unless requested) |",
+      "doc": "docs/cli.md:1849",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "9a9d98b42de2985b"
+    },
+    {
+      "claim": "List saved sessions (also the default for `squad sessions`)",
+      "doc": "docs/cli.md:1905",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; crates/squad-cli/src/main.rs:493",
+      "verdict": "true on trunk",
+      "note": "sessions list is optional command default",
+      "queue_id": "d380118a171e4198"
+    },
+    {
+      "claim": "| [`squad doctor`](#squad-doctor) | Check local setup and show a labelled result and fix for each problem |",
+      "doc": "docs/cli.md:2071",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "8cf5c21975bf7d7c"
+    },
+    {
+      "claim": "| [`squad help`](#squad-help) | Chat with a team of models, or manage saved sessions |",
+      "doc": "docs/cli.md:2116",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086",
+      "verdict": "true on trunk",
+      "note": "Command-family summary; required children/arguments appear in adjacent Usage. Historical capture phrasing does not assert exact current help equality.",
+      "queue_id": "1259f46c3dbdeb56"
+    },
+    {
+      "claim": "| `squad sessions` | `--json` | List saved sessions; equivalent to `sessions list` |",
+      "doc": "docs/cli.md:2184",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "6c0bcd9b30e3091c"
+    },
+    {
+      "claim": "| `squad sessions list` | `--json` | List sessions, newest first |",
+      "doc": "docs/cli.md:2185",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "44ef7c7cd9bc09b6"
+    },
+    {
+      "claim": "Deletion without `--yes` prompts only with terminal stdin and stderr and without",
+      "doc": "docs/cli.md:2203",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Inspect terminal/json confirmation and safe-retirement branches, not deletion executed.",
+      "queue_id": "edcc212cf4631788"
+    },
+    {
+      "claim": "`--json`. Type `delete` to confirm; Enter keeps the session. JSON and scripts",
+      "doc": "docs/cli.md:2204",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Inspect terminal/json confirmation and safe-retirement branches, not deletion executed.",
+      "queue_id": "90ef42a17f0d763a"
+    },
+    {
+      "claim": "require `--yes`. Close a session before deleting it. Default deletion keeps session",
+      "doc": "docs/cli.md:2205",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Inspect terminal/json confirmation and safe-retirement branches, not deletion executed.",
+      "queue_id": "32845af647fc767d"
+    },
+    {
+      "claim": "files, and `--with-files` removes that session directory. Exports outside it remain.",
+      "doc": "docs/cli.md:2206",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Inspect terminal/json confirmation and safe-retirement branches, not deletion executed.",
+      "queue_id": "499915692503b895"
+    },
+    {
+      "claim": "In the picker (`/sessions` or **Sessions** in the palette), `r` edits the display",
+      "doc": "docs/cli.md:2209",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130\u2013270; session_picker.rs:379",
+      "verdict": "true on trunk",
+      "note": "Rename Enter/Esc and Delete/Keep choices; current session guard is explicit.",
+      "queue_id": "1702fcbeed692ec0"
+    },
+    {
+      "claim": "name, Enter saves and Esc cancels. `d` or Delete opens a choice with **Keep** selected",
+      "doc": "docs/cli.md:2210",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130\u2013270; session_picker.rs:379",
+      "verdict": "true on trunk",
+      "note": "Rename Enter/Esc and Delete/Keep choices; current session guard is explicit.",
+      "queue_id": "8d1cd5aa6add7c53"
+    },
+    {
+      "claim": "with the same command plus `--check`. The full-page freshness check also verifies",
+      "doc": "docs/cli.md:2221",
+      "document_revision": "93a71f277",
+      "source": "docs/v1.0.0-final-sync:scripts/generate-cli-reference.py:80\u2013103",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Maintainer tooling in this docs branch; not a shipped CLI behavior claim.",
+      "queue_id": "f4217cc5bc98c443"
+    },
+    {
+      "claim": "- \ud83d\udcb0 Choose your spending limit before starting. Paid work spends your OpenRouter credit.",
+      "doc": "docs/getting-started.md:14",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "2122e6a19299bb7a"
+    },
+    {
+      "claim": "    Destination --> Key[Enter and validate key]",
+      "doc": "docs/getting-started.md:53",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:584",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "ed95b491b5a3dc7e"
+    },
+    {
+      "claim": "1. \ud83e\uddf1 In the room choose **Build a plan**, then **Tournament**, using arrows and `Enter`.",
+      "doc": "docs/getting-started.md:91",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided.rs:862",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "24a1aa1df14d50c9"
+    },
+    {
+      "claim": "3. \ud83d\udcb0 Read the checked summary, **likely** cost, **maximum** cost and remaining budget. In guided review, `Enter` accepts the highlighted run choice; `Esc` goes back. A limit refusal offers a smaller/cheaper choice or an explicitly selected limit change. Enter never approves admission estimates or reservations above the limit.",
+      "doc": "docs/getting-started.md:93",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; now_what.rs:2399",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "fc4fc41b0cc07be9"
+    },
+    {
+      "claim": "4. \u23f3 Let the contest finish. The result menu saves the result and shows its filename. If saving fails, use the offered retry or choose a writable path with `/save <path>`; do not treat an error as a saved file.",
+      "doc": "docs/getting-started.md:95",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:566",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "55d80af920308cc2"
+    },
+    {
+      "claim": "The guided chain offers **Blow it up**, **Patch the holes**, **Negative Nancy**, then **Write the PRD**. Each step uses saved material and has a fresh quote. Enter runs the highlighted step within the current limit. `q`/`Esc` returns to the result. **More actions** offers alternatives. A chain forecast is not a reservation or a promise that every stage fits; later stages are checked against their actual saved inputs.",
+      "doc": "docs/getting-started.md:103",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2387; guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "da599e5414475b45"
+    },
+    {
+      "claim": "| \ud83d\udee0\ufe0f Explicit root | `--data-dir` or `SQUAD_DATA_DIR` |",
+      "doc": "docs/getting-started.md:123",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55; crates/squad-protocol/src/config.rs:409",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "5b8406b9f4724f61"
+    },
+    {
+      "claim": "| \ud83d\udcdd Result files | The result reader shows the actual path; `/save <path>` chooses a destination; PRD filenames end in `-prd.md` |",
+      "doc": "docs/getting-started.md:125",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:566; crates/squad-core/src/export/bass_ackwards_prd.rs:1",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "5e533ff8e314ccdd"
+    },
+    {
+      "claim": "- Review the paid chain before starting and see each stage\u2019s likely price and maximum.",
+      "doc": "docs/release/notes-v1.0.0.md:18",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "a3f8a2d8b7b03a09"
+    },
+    {
+      "claim": "- Limit PRD repairs to the retries already allowed.",
+      "doc": "docs/release/notes-v1.0.0.md:40",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331\u2013377",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "cccdcb5f21f19bfd"
+    },
+    {
+      "claim": "- Show readable command results by default; use `--json` for machine-readable records.",
+      "doc": "docs/release/notes-v1.0.0.md:45",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:83; args.rs:17",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "5eb8d3bafd4ebec7"
+    },
+    {
+      "claim": "- Keep saved files by default and retain external exports and daily spending when deleting a session.",
+      "doc": "docs/release/notes-v1.0.0.md:65",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "599b7c8076907fb5"
+    },
+    {
+      "claim": "- Use `--version` to see the source commit, build date and target.",
+      "doc": "docs/release/notes-v1.0.0.md:81",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:9",
+      "verdict": "true on trunk",
+      "note": "Source inspection, not a fresh runtime test.",
+      "queue_id": "2f397066dceac49f"
+    }
+  ]
+}

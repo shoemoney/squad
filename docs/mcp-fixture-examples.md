@@ -1,7 +1,6 @@
 # 🧪 Worked MCP calls from the offline fixture
 
-These requests and result excerpts were rerun against this checkout's built server
-with the official Python SDK and the `happy` loopback fixture. All replies, prices
+These historical requests and result excerpts come from [the retained fixture dataset](reports/mcp-conformance/examples.json). The final server recheck used build `1deb329f54450b464bc9ee9cbc6432bde241930f`, recorded in [postmerge.json](reports/mcp-conformance/postmerge.json), with the official Python SDK and the `happy` loopback fixture. All replies, prices
 and costs are synthetic. No real provider was contacted. Full envelopes include
 additional evidence, warnings and recovery options.
 

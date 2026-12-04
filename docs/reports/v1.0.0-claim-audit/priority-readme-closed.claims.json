@@ -1,0 +1,258 @@
+{
+  "page": "README.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "\u2728 **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you press Enter.",
+      "doc": "README.md:18",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399",
+      "verdict": "false-fixed",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "9b7c7b005fdd26cf"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** the installer prints `Checksum verified.` then `Installed squad \u2026 to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` identifies the installed release. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.",
+      "doc": "README.md:65",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:install.sh:472; install.sh:491; crates/squad-cli/src/main.rs:389; crates/squad-tui/src/guided.rs:862",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "99fdb07b9f03b360"
+    },
+    {
+      "claim": "1. **Recommended:** `squad setup` uses masked entry and saves privately when you finish.",
+      "doc": "README.md:69",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:225; crates/squad-cli/src/wizard/credential.rs:58",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "4c8da3f8fcb5165f"
+    },
+    {
+      "claim": "| \ud83d\udeaa **First run** | Interactive `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new session has a valid key but only implicit default member models |",
+      "doc": "README.md:96",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "baa3abda284b5c4b"
+    },
+    {
+      "claim": "| \ud83d\udcb8 **Price prompt** | A cost preview before paid contests | A likely and a maximum price before each paid chain step ([details](#-pricing-and-limits)) |",
+      "doc": "README.md:99",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; crates/squad-tui/src/now_what.rs:2387",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "78440bb5e00b8d22"
+    },
+    {
+      "claim": "**\ud83c\udd95 What a fresh `squad` does on the 1.0 candidate:**",
+      "doc": "README.md:101",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "43334ca9f9ee96ce"
+    },
+    {
+      "claim": "| \ud83d\udcb8 **Spend safely** | A price is shown before paid work; a per-session daily limit applies; catalog-priced free models can still report unexpected provider charges |",
+      "doc": "README.md:197",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013160; accounting.rs:704",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "242426787a72a8fa"
+    },
+    {
+      "claim": "2. Squad shows a likely and a maximum price for paid work.",
+      "doc": "README.md:205",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "false-fixed",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "a7b2d94b7e119e05"
+    },
+    {
+      "claim": "3. You use the printed approval action: guided review may offer Enter; ordinary expert confirmation requires Y.",
+      "doc": "README.md:206",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "e134b8fed0b2c6a0"
+    },
+    {
+      "claim": "5. Members get independent assignments through OpenRouter.",
+      "doc": "README.md:208",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:610; crates/squad-agents/src/agents/mod.rs:101",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "2eb44bb104e25e7b"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate, synthetic offline fixture. `squad sessions` lists them; `squad -r` resumes the newest. [Open the GIF file](docs/media/v1.0.0/sessions.gif)</sub>",
+      "doc": "README.md:337",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:49; sessions.rs:535; docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "d00576f7d88b0de8"
+    },
+    {
+      "claim": "\ud83c\udd95 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** Not true of v0.8.0 or the beta (see [Coming in 1.0](#-coming-in-10)). Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.",
+      "doc": "README.md:367",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:docs/reports/v1.0.0-first-run-live.md:272",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "26d6010146164910"
+    },
+    {
+      "claim": "    A[Quote: likely, maximum] --> B{Fits remaining limit?}",
+      "doc": "README.md:371",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "8a0baf593cd3c77c"
+    },
+    {
+      "claim": "    B -->|Yes| C[Enter runs it]",
+      "doc": "README.md:372",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "a1b9dab91436dba7"
+    },
+    {
+      "claim": "| \ud83c\udff7\ufe0f **Quote first** | Every paid step shows a likely price and a maximum price before it runs |",
+      "doc": "README.md:385",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "false-fixed",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "e0116a7258240d41"
+    },
+    {
+      "claim": "| `squad` | Open the room (and setup on a fresh machine \ud83c\udd95) |",
+      "doc": "README.md:513",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "362b851e249238fc"
+    },
+    {
+      "claim": "| `squad setup` | Configure a key and roster |",
+      "doc": "README.md:514",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "9dd87830d8f11d2e"
+    },
+    {
+      "claim": "| `squad modes` | List available modes offline |",
+      "doc": "README.md:515",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "bb310363ba92f56c"
+    },
+    {
+      "claim": "| `squad run` | Run a planning chain headless |",
+      "doc": "README.md:516",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:257; args.rs:1018",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "70c23d4409190025"
+    },
+    {
+      "claim": "| `squad send` | Submit a room message |",
+      "doc": "README.md:517",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:372",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "2503659c8d802c4a"
+    },
+    {
+      "claim": "| `squad mcp` | Serve the tool protocol |",
+      "doc": "README.md:518",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:278",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "366908f73289de70"
+    },
+    {
+      "claim": "| `squad sessions` | List, rename or delete saved sessions; [controls and safety](docs/session-management.md) |",
+      "doc": "README.md:522",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "79877d78a0de48b5"
+    },
+    {
+      "claim": "| `squad doctor` | Check setup |",
+      "doc": "README.md:525",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:314",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "3b89f41bb9bd9d60"
+    },
+    {
+      "claim": "| `squad theme list` / `squad theme new NAME` | List or create themes |",
+      "doc": "README.md:526",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "e56ba8c0c9823b16"
+    },
+    {
+      "claim": "| Key required or rejected | Run `squad setup` to add or replace your OpenRouter key |",
+      "doc": "README.md:559",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "274124f38c6aa3b6"
+    },
+    {
+      "claim": "| Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; plain mode is not the full interactive wizard |",
+      "doc": "README.md:565",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/onboarding.rs:14; crates/squad-cli/src/main.rs:156",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "9b600d55e76a4deb"
+    },
+    {
+      "claim": "| \ud83d\udcb8 **Money** | Cost preview, daily limit, free roster | Cheap, Mid and Premium presets; likely and maximum price before every paid step |",
+      "doc": "README.md:575",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:475; guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "10cabd62b8fc1b6c"
+    },
+    {
+      "claim": "| \ud83d\udeaa **First run** | Interactive `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new session has a valid key but only implicit default member models |",
+      "doc": "README.md:576",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410",
+      "verdict": "true on trunk",
+      "note": "Command-family labels are not complete invocations. Historical live receipt clauses remain dated/source-pinned; source is the named in-repository report where applicable.",
+      "queue_id": "f038cb46720748a0"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.",
+      "doc": "docs/help/README.md:3",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Identical claim already reviewed; evidence reused without broadening its scope.",
+      "document_revision": "93a71f277",
+      "queue_id": "9c89136e606c93b0"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.",
+      "doc": "docs/prd/02-message-protocol-store-and-bus.md:3",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Identical claim already reviewed; evidence reused without broadening its scope.",
+      "document_revision": "93a71f277",
+      "queue_id": "7b283bf9dca0e779"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.",
+      "doc": "docs/prd/10-hardening-and-launch.md:5",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Identical claim already reviewed; evidence reused without broadening its scope.",
+      "document_revision": "93a71f277",
+      "queue_id": "71f98cfb9920e01a"
+    }
+  ]
+}

@@ -1,0 +1,3724 @@
+{
+  "document_revision": "93a71f277",
+  "dispositions": [
+    {
+      "id": "9b7c7b005fdd26cf",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399"
+    },
+    {
+      "id": "99fdb07b9f03b360",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:install.sh:472; install.sh:491; crates/squad-cli/src/main.rs:389; crates/squad-tui/src/guided.rs:862"
+    },
+    {
+      "id": "4c8da3f8fcb5165f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:225; crates/squad-cli/src/wizard/credential.rs:58"
+    },
+    {
+      "id": "baa3abda284b5c4b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410"
+    },
+    {
+      "id": "78440bb5e00b8d22",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; crates/squad-tui/src/now_what.rs:2387"
+    },
+    {
+      "id": "43334ca9f9ee96ce",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410"
+    },
+    {
+      "id": "242426787a72a8fa",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013160; accounting.rs:704"
+    },
+    {
+      "id": "a7b2d94b7e119e05",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "e134b8fed0b2c6a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-tui/tests/preflight.rs:300"
+    },
+    {
+      "id": "2eb44bb104e25e7b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:610; crates/squad-agents/src/agents/mod.rs:101"
+    },
+    {
+      "id": "d00576f7d88b0de8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:49; sessions.rs:535; docs/media/v1.0.0/index.md:3"
+    },
+    {
+      "id": "26d6010146164910",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:docs/reports/v1.0.0-first-run-live.md:272"
+    },
+    {
+      "id": "8a0baf593cd3c77c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133"
+    },
+    {
+      "id": "a1b9dab91436dba7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "e0116a7258240d41",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "13f14f1cede98bbf",
+      "classification": "not-a-claim",
+      "reason": "Table heading/summary label; defaults themselves have separate numeric rows."
+    },
+    {
+      "id": "62ba8200c18212d4",
+      "classification": "not-a-claim",
+      "reason": "Table heading/summary label; defaults themselves have separate numeric rows."
+    },
+    {
+      "id": "362b851e249238fc",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389"
+    },
+    {
+      "id": "9dd87830d8f11d2e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273"
+    },
+    {
+      "id": "bb310363ba92f56c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254"
+    },
+    {
+      "id": "70c23d4409190025",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:257; args.rs:1018"
+    },
+    {
+      "id": "2503659c8d802c4a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:372"
+    },
+    {
+      "id": "366908f73289de70",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:278"
+    },
+    {
+      "id": "79877d78a0de48b5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058"
+    },
+    {
+      "id": "3b89f41bb9bd9d60",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:314"
+    },
+    {
+      "id": "e56ba8c0c9823b16",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966"
+    },
+    {
+      "id": "274124f38c6aa3b6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273"
+    },
+    {
+      "id": "9b600d55e76a4deb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/onboarding.rs:14; crates/squad-cli/src/main.rs:156"
+    },
+    {
+      "id": "10cabd62b8fc1b6c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:475; guided_chain_review.rs:257"
+    },
+    {
+      "id": "f038cb46720748a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:389\u2013410"
+    },
+    {
+      "id": "17e99cc4e8e6a014",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:869; crates/squad-protocol/src/roster.rs:10"
+    },
+    {
+      "id": "bfd8ec1d841dc6da",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:417\u2013425"
+    },
+    {
+      "id": "ed99e3eb82439065",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331\u2013377"
+    },
+    {
+      "id": "3faf1a194ba39430",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/free_quota.rs:45; crates/squad-cli/src/send.rs:419"
+    },
+    {
+      "id": "20b40bd936fa3250",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1947"
+    },
+    {
+      "id": "11985de9e6a10892",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "556ec28da7371a27",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399"
+    },
+    {
+      "id": "ce78d32988444351",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "d87cd8faa52990c1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:617; crates/squad-core/src/router/executor.rs:610"
+    },
+    {
+      "id": "2a1bb025c061022a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "28b746e3cbf54bbb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/input.rs:349"
+    },
+    {
+      "id": "3338aa9a3cea2e09",
+      "classification": "scope-label",
+      "reason": "Explicit historical-record qualifier, not an additional runtime/default/price assertion."
+    },
+    {
+      "id": "85e20c60ce91ec1e",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "1d12a1647519aa88",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2642f93104f98ee0",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "24013a599be29faf",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "65d7cf5f6d6d9ad6",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "dd51c80e6702419f",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "019408845b420c81",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "32ba4aefc09bcd32",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "650e97c7e005a908",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "044cd9fdaf316912",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "05386d33461a63b0",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b09035a7397e52b7",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a5dd7e6c3dc6af89",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "6562b5850371d50b",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "5716dd1cb50649c5",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "bf77c4e72cd65346",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b5d62846fddd4f5c",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "0e95fc218c25bd24",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2223ced798ad4cab",
+      "classification": "historical-release-record",
+      "build": "v0.9.0-beta.1",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "61264fe56116a423",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f6b9d5d55233f526",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "87188ca7a556e429",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "78a14d59869cb9b9",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "668a06e62b6084dd",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b57a122d02652f69",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "13890416247df573",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "9eb8a2e6ce071a42",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "61110ed7ac17b8ae",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "5947c5fff656dc8e",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f86b07e90b25acc1",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "5b6f4a90c7c19252",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "e4ece7cfdce95870",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "d7d66eb73a8b77b7",
+      "classification": "historical-release-record",
+      "build": "v0.8.0",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "66fde30446400857",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8461e90732df8c65",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "739ceb0edb0effb1",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ebb6d6ad78e511d5",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "6267a7a963fa4d3f",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "50def5b532565438",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "1a2d6cbd225d3b22",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "081795f108210999",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "829bfc14da6f27ad",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "d1ab6aa7862b8cee",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a1bb8dd9f5fee51b",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f37a01d581819b36",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "865626490c8e6cdd",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "47a11a300fcef2e6",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "92a4ec4e73fd0623",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8ab07bb127262f3f",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "79176bbd7df93784",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "7b248d4169f4ee6e",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2e32598f4a5d9c7c",
+      "classification": "historical-release-record",
+      "build": "v0.7.0",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "fcc75dda845a3b16",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "3573151a4fa2d15c",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2acf5828236e514b",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "84c29ea52faaa773",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b8a0dff2c438030c",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8ef2fad7bfec889d",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "0d58b6dbfd8cc6e8",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "c8a9d7c9a187f1e8",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "1e9926eeef84199d",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4dcd3300ac389859",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "abcc9e2f591982b4",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "264076599914e8df",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "500c748fc36d8a23",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "05f881b0c8b16119",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "99e44c7dacdc5154",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "c3b2f899e1096d63",
+      "classification": "historical-release-record",
+      "build": "v0.6.0",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "9a731fb62534b31c",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "418109028736dcfe",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ac5a0cab8efb8709",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "0bbbfa5457d6d734",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "c193e129ca959a74",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "eecda74d8d5dee37",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "3940bd661c061539",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "01e3d833399e7b23",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ab1f39e5e3d9ccd5",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2956edd8e0164174",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "621ed0e3573c65ef",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "0c87ca11b931b0c0",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "63c3c4f8c4b360d3",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4911f4e194a4bdee",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "828767efb2e536c3",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "07322adb95b47dc4",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a37954c758e6b917",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "d0435f4ee3d5bced",
+      "classification": "historical-release-record",
+      "build": "v0.5.0",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "9e928f482a42469f",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "779b085253e00a59",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8690f741f5446a60",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f199e86a6d2f56e5",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "862029750510ab36",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "5a49cb6383208b4f",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ebd899f7e07e8281",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b9e51407b1dee74b",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ab9db5487736832a",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "29d861814c51c8ce",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8fdd62e781d98031",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ad7b70e999fe4235",
+      "classification": "historical-release-record",
+      "build": "v0.4.0",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8c2bd80df1131689",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "107f95ecff1af9cc",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2bcb1218e17c87b6",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4731515f1950aefc",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a1a87226a1887318",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "fbf592b336a7e98c",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "486a819a8eb1cc58",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f11125382bae85e9",
+      "classification": "historical-release-record",
+      "build": "v0.3.0",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4e305e13487ce50f",
+      "classification": "historical-release-record",
+      "build": "v0.2.2",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "267c3eb058904a03",
+      "classification": "historical-release-record",
+      "build": "v0.2.2",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "c3a4e8140a990209",
+      "classification": "historical-release-record",
+      "build": "v0.2.2",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b9cf2d25486c74de",
+      "classification": "historical-release-record",
+      "build": "v0.2.2",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "04b1c6e2b1c466d1",
+      "classification": "historical-release-record",
+      "build": "v0.2.2",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "3905cb69847f6ae7",
+      "classification": "historical-release-record",
+      "build": "v0.2.1",
+      "source": "v0.2.1@227b4990ea44353778c6d38ef59189e3c393c7ce:Cargo.toml; CHANGELOG.md:906\u2013917",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "c4b8e79078346bd4",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "684156c12b7b5bc1",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a29957058f8f4aca",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4fbf86449a791aea",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "8c2a5459f9bad9ff",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "45eb81987aa55364",
+      "classification": "historical-release-record",
+      "build": "v0.2.0",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b609f6590f8bf113",
+      "classification": "historical-release-record",
+      "build": "v0.1.3",
+      "source": "v0.1.3@456828ea9fe1836378d7542eb4c35dd52d8310fc:Cargo.toml; CHANGELOG.md:1000\u20131043",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "473d31737bfd9bd8",
+      "classification": "historical-release-record",
+      "build": "v0.1.2",
+      "source": "v0.1.2@ddc0001d35eeed085872ea4fc9073eb09102e022:Cargo.toml; CHANGELOG.md:1044\u20131068",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "07b13cd68237e8a5",
+      "classification": "historical-release-record",
+      "build": "v0.1.2",
+      "source": "v0.1.2@ddc0001d35eeed085872ea4fc9073eb09102e022:Cargo.toml; CHANGELOG.md:1044\u20131068",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "da02b641ab186765",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a0770064cb5b961f",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "f177fe20d4ebf479",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "4b18eeb8b789f9d6",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "16575385fba22bd7",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "1b9cf3720a69b899",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "09dd2ae08f378ec2",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "9e42a87b3d49402a",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "7be3fa04e3efd9c1",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ca995253c0fc2e26",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "fc348e31d7dfb0ce",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "31daba3d74c835ab",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "07c99a54aaa92ea3",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "6f949e58b87e5f3b",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "61b86cc95a23e882",
+      "classification": "historical-release-record",
+      "build": "v0.1.1",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "2c30ead2e5cf733d",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "cc5add6f3057a920",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ed17302a06510c1c",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "5c4f96103ccc081b",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "d9eb7d9920ed487e",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "a22d5a1da94aaa35",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "7614118638ead745",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "9810646c238e38d2",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "13bfc9b01ece69d2",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "0f574ce40f695982",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "6fa55dfb32c16b35",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "cc820d2241c2df3e",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "b7e82c1a8b29b760",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "961c11d264c9fb3d",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "123b32990d84d408",
+      "classification": "historical-release-record",
+      "build": "v0.1.0",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "reason": "Dated named-build release section; not current operator guidance or a new measurement."
+    },
+    {
+      "id": "ef3f0ee0c217e43a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14\u201370"
+    },
+    {
+      "id": "1ae62e609b66b944",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "2c807aba1464dea3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "db43a4b23344c477",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "90a294dc43a2ea33",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "9cba3c418372bc89",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "5451952853c744f4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "e67932ee8ff89151",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "cfb64e8e2344557d",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "116db667268ac6c7",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "c46a83091b3e7489",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "bde5c8600b0b5aa5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "8417fb2fa40eff24",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "e5a844c401fd2c95",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "d94a6ebb319c7665",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "000e1036f8a96dbe",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "9a16edafb0b1fb2d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "a2fe57cf5363f155",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "032079cea6aade78",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:344"
+    },
+    {
+      "id": "810e7d92a972e2f2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:24"
+    },
+    {
+      "id": "4ce761f505455526",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:27"
+    },
+    {
+      "id": "0e84531b132dcf21",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:347"
+    },
+    {
+      "id": "204623ec5693db53",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:30"
+    },
+    {
+      "id": "9e6975cb1a4a518f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:52"
+    },
+    {
+      "id": "e30a393aac000f8c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55"
+    },
+    {
+      "id": "de29da57339acdf6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:58"
+    },
+    {
+      "id": "a57872a73c71aa35",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "bfe1632d10510547",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "e4d627cd90b682bf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:366"
+    },
+    {
+      "id": "5935361efd56f9c2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:377"
+    },
+    {
+      "id": "3477df4f9239ddff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:24"
+    },
+    {
+      "id": "f9b7ea4945929d3e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:27"
+    },
+    {
+      "id": "66d0334ef4ca33ad",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:30"
+    },
+    {
+      "id": "4a4467ed621c263b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:392"
+    },
+    {
+      "id": "bdd7d1f5d2e25cf2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:52"
+    },
+    {
+      "id": "a68f0ec32b70f0cd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55"
+    },
+    {
+      "id": "f111994a6be42b63",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:58"
+    },
+    {
+      "id": "930736aff5fcbc94",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "54ebfbe7f5393293",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "7454d1fedaf91a35",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "805ca6e3e4f5175f",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "900840119a83c2ae",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "b732c9db269fd7a9",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "8a91fef89600a74b",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "2732fa78d1397b1e",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "8ca3b55d296ff11a",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "9bae5a3b2425c69b",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "399ccef788433191",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "c500de13747f155c",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "08a57f617c5f3dfa",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "d4d2709ab54039cc",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "03d9f0faa5ec4c4d",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "f69b69461f8164f8",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "c5cd791d24b078d8",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "1fdfca1004b09116",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "666b9f62758999ef",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "06abff362cb3b5ac",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "7ad243100e26dbc1",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "dbb052ad6174377a",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "cdec1172d57c2a5a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "b8a0608914561b24",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "f8c310965f4a1b59",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "445ed75e4bc995eb",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "61f74184035809c6",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "9a9d98b42de2985b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "9365f2d53bf9302d",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "d380118a171e4198",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; crates/squad-cli/src/main.rs:493"
+    },
+    {
+      "id": "4a72dc80f9a4a227",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "23820d7ea47a32a8",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "5772b5247ef58bf6",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "2bda6acb9c96e9b9",
+      "classification": "not-a-claim",
+      "reason": "Command-section heading; executable invocation and argument rows recorded separately."
+    },
+    {
+      "id": "8cf5c21975bf7d7c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "1259f46c3dbdeb56",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238\u2013331; args.rs:983\u20131086"
+    },
+    {
+      "id": "6c0bcd9b30e3091c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058"
+    },
+    {
+      "id": "44ef7c7cd9bc09b6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:307; args.rs:1058"
+    },
+    {
+      "id": "edcc212cf4631788",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "90ef42a17f0d763a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "32845af647fc767d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "499915692503b895",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508\u2013523; sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "1702fcbeed692ec0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130\u2013270; session_picker.rs:379"
+    },
+    {
+      "id": "8d1cd5aa6add7c53",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130\u2013270; session_picker.rs:379"
+    },
+    {
+      "id": "f4217cc5bc98c443",
+      "classification": "claim",
+      "verdict": "true only on a named unmerged branch",
+      "source": "docs/v1.0.0-final-sync:scripts/generate-cli-reference.py:80\u2013103"
+    },
+    {
+      "id": "2122e6a19299bb7a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133"
+    },
+    {
+      "id": "ed95b491b5a3dc7e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:584"
+    },
+    {
+      "id": "f8229b23e2afb822",
+      "classification": "not-a-claim",
+      "reason": "Table header names the columns, not another default value."
+    },
+    {
+      "id": "24a1aa1df14d50c9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided.rs:862"
+    },
+    {
+      "id": "fc4fc41b0cc07be9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; now_what.rs:2399"
+    },
+    {
+      "id": "55d80af920308cc2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:566"
+    },
+    {
+      "id": "da599e5414475b45",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2387; guided_chain_review.rs:257"
+    },
+    {
+      "id": "5b8406b9f4724f61",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:55; crates/squad-protocol/src/config.rs:409"
+    },
+    {
+      "id": "5e533ff8e314ccdd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:566; crates/squad-core/src/export/bass_ackwards_prd.rs:1"
+    },
+    {
+      "id": "a3f8a2d8b7b03a09",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257"
+    },
+    {
+      "id": "cccdcb5f21f19bfd",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331\u2013377"
+    },
+    {
+      "id": "5eb8d3bafd4ebec7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:83; args.rs:17"
+    },
+    {
+      "id": "599b7c8076907fb5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1271\u20131312"
+    },
+    {
+      "id": "2f397066dceac49f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:9"
+    },
+    {
+      "id": "6bad8fe4c367750b",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "a529528b5f91db27",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "eedee1ab489bca88",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "5559ff42731aa23d",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "0d320799c6d18d08",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "reason": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard."
+    },
+    {
+      "id": "e3613a77dbd56907",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29; scripts/mcp-conformance/client.py",
+      "reason": "Streamable initialization/session adapter; no SSE route in Squad."
+    },
+    {
+      "id": "0eed479154ecd9e2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "reason": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard."
+    },
+    {
+      "id": "a8c8f9d85658f7a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "reason": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard."
+    },
+    {
+      "id": "a8e610e0fdeab8f2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "reason": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard."
+    },
+    {
+      "id": "7b3991bb4bded436",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55\u2013169",
+      "reason": "Safe spelled+canonical paths, material size, refusal before generation."
+    },
+    {
+      "id": "16349209b7bdc9cf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:615",
+      "reason": "Report output confined under cwd, distinct from private data root."
+    },
+    {
+      "id": "6edccbd41b79078b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:355; tasks.rs:101",
+      "reason": "Explicit task handles versus durable legacy room runs."
+    },
+    {
+      "id": "cf57a5a55a97e693",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:277; modes.rs:428\u2013559",
+      "reason": "Follow-up removes max_usd; paid authorization and daily admission remain independent."
+    },
+    {
+      "id": "f58220951fa470de",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "reason": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard."
+    },
+    {
+      "id": "0a184fbf8b9df1e9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55\u2013169",
+      "reason": "Safe spelled+canonical paths, material size, refusal before generation."
+    },
+    {
+      "id": "4f622f4cedca94e1",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "10e2ce2ce948b351",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "reason": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained."
+    },
+    {
+      "id": "dd7029aadedb48ff",
+      "classification": "historical-fixture-report",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/examples.json; docs/reports/mcp-conformance/postmerge.json:2",
+      "reason": "Historical loopback fixture, final recheck build 1deb329f54450b464bc9ee9cbc6432bde241930f; paths normalized, no paid/provider measurement."
+    },
+    {
+      "id": "ee7523b97291e368",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "832881950285aa56",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "f732dc7cf49c9691",
+      "classification": "not-a-claim",
+      "reason": "Synthetic finding label f1, not the F1 keyboard binding."
+    },
+    {
+      "id": "7e8b0a1e599ef020",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "d0ee33f34371a38d",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "ff4ce4d0c0e1e31e",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "a5920c448165d97d",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "ad88f7caa5719e42",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "db99d9122b80f40b",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "ca38144804d49ee1",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "3f18dbe7b6b184d1",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "c7477d7ace3f9763",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "91c726c415de1c8f",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "8c224901e313ea0f",
+      "classification": "not-a-claim",
+      "reason": "Section heading names a tool; registration separately source-checked."
+    },
+    {
+      "id": "81072e2c0a99e3d2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43; sessions.rs:585",
+      "reason": ""
+    },
+    {
+      "id": "369555b5250bce5d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend.rs:143; crates/squad-protocol/src/constants.rs:162\u2013165",
+      "reason": "Legacy confirmation opt-in, $2 threshold/$150 daily per-session cap; direct-tool max_usd is distinct."
+    },
+    {
+      "id": "24a9404be911c5a6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "reason": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt."
+    },
+    {
+      "id": "a5c23fc5e2b71523",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp; docs/mcp.md:56",
+      "reason": "Example-specific environment variable names, not Squad configuration defaults. No OpenAI request executed."
+    },
+    {
+      "id": "6c3ca01cfcc8b0e4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "reason": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt."
+    },
+    {
+      "id": "7dace42b139d693c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "9d4c846c2b5dc60d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "reason": "Five direct fronts; round defaults and bounds owned by per-tool validation."
+    },
+    {
+      "id": "5ff6aac93d72c131",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "reason": "Five direct fronts; round defaults and bounds owned by per-tool validation."
+    },
+    {
+      "id": "407189534b10dcbe",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "reason": "Five direct fronts; round defaults and bounds owned by per-tool validation."
+    },
+    {
+      "id": "f121de9892b989c2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "reason": "Five direct fronts; round defaults and bounds owned by per-tool validation."
+    },
+    {
+      "id": "ad075587c1ded619",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "reason": "Five direct fronts; round defaults and bounds owned by per-tool validation."
+    },
+    {
+      "id": "2ba969787e0697b5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "347e0c1e3dca2e06",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "363f4524c28eaacf",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "5f1b465c6e029ea3",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "27cbfdb2343e3996",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "19fcf0301497fa3f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "62bbd0d75a755c5c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "1b8c2fd131695628",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "49a4e10128d96b1d",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "reason": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path."
+    },
+    {
+      "id": "4d0b7034048f48c2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "reason": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices."
+    },
+    {
+      "id": "39064782fc49f5d9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "reason": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path."
+    },
+    {
+      "id": "6bd67ff578a0b083",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "reason": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path."
+    },
+    {
+      "id": "3aacce692bc106b6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "reason": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path."
+    },
+    {
+      "id": "d7b853e9e058242d",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "782a9824b3f730d4",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "reason": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt."
+    },
+    {
+      "id": "173b205c85be4e02",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "reason": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt."
+    },
+    {
+      "id": "6ae7105503a85a97",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "221903ea12b682b0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "bb1296f3c7288c78",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "c5d0ba501a66d40e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "728add00f1b1d406",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "909828fb35a7f6b8",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "c88c9204a6a42ee2",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "fde5be5fc24fb7a0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "7a5d1bc6c4926e73",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "84378bd788d4a9d5",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "d64d6d583adc152b",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "0c4b56b456f3454e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "fc0c6f809d4276d7",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "ccc09328e3a1ecac",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "c5aa4362e74afbe1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "a14b201b19b52613",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "ce0a1b76cfec1e33",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013181",
+      "reason": "Paid admission failure; reducing work may still be insufficient; free exception separately disclosed."
+    },
+    {
+      "id": "7fb1f67c671790a1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013181",
+      "reason": "Paid admission failure; reducing work may still be insufficient; free exception separately disclosed."
+    },
+    {
+      "id": "cb5acd4dd56f36be",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "reason": "F7 detail and transcript paging; export grammar chooses scope/exact contest."
+    },
+    {
+      "id": "1e06e50d0413379f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "reason": "F7 detail and transcript paging; export grammar chooses scope/exact contest."
+    },
+    {
+      "id": "55bc093917f8a019",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "reason": "F7 detail and transcript paging; export grammar chooses scope/exact contest."
+    },
+    {
+      "id": "52bb8a65a9ca9252",
+      "classification": "example-or-layout",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383",
+      "reason": "Example prompt and omitted-confirm approval policy, not a new mode/default."
+    },
+    {
+      "id": "60b21e7595e11754",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:585; crates/squad-cli/src/main.rs:599",
+      "reason": "Existing session selection required; interactive bare launch creates one."
+    },
+    {
+      "id": "53a696f332b3dc7f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "40a2ee5eb39c2c34",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "reason": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum."
+    },
+    {
+      "id": "1929547f3927d57a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35; crates/squad-cli/src/mcp/backend.rs:672",
+      "reason": "Schema integer min0 versus runtime256..8192 explicitly disclosed, not silently reconciled."
+    },
+    {
+      "id": "4b1f0ac1c5e455eb",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "dde159736e56868f",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "0fe6f5223be0e76f",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "b0283f4017a6035d",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "49101480a51da12a",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "a2466a019e34259a",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "6a700f3734160a0f",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "cc81229f0df83ba9",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "ce3ed3db9d064bda",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "7a7a4abaf8a7673e",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "9ada6ffdb063dcc4",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "862900e96a19c9a3",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "2d050ad3cf4b1b7b",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "f0f818949d378642",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "2cf633c075dea9dd",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "f405535bd45b2732",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "f3e6e8b5006a9404",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "81b3a6d75781619c",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "a0e9650b5b0cecd1",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "8a89bdd967bf5e05",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "72d15027442a016c",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "13c27f91d174e032",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "5b16a555279105ee",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "9086164c31d14eb0",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "7b0b5ebe8fd4d56f",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "75568ef6249bb868",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "3e054f2eaea42080",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "0a7a13943a079d19",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "77ba3cca87b7651b",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "30b6bd35113939db",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "ad8d8f67d822d2c6",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "d4808394be8031f8",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "d36e5313f7884b33",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "05939d3683fd668a",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "c25038c76d6c83a9",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "d84785bdd8fef2ef",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "dc619d4d70846ca3",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "e3a25c09bc50c682",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "af2ddccc7a35ffd0",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "7134aa10c9e41dfe",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "088ed5c3b5ecbdcc",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "a1578e277c50c9f9",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "b58d8f0eb9feca96",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "b34df492b4304e98",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "e9146d3b96a6817f",
+      "classification": "not-a-claim",
+      "reason": "Schema/tool section heading, not another limit assertion."
+    },
+    {
+      "id": "55d11a0b19833cac",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "8d3000f9090a895f",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "3fd1507ecd68e43c",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "11694f7e20c8df8a",
+      "classification": "historical-schema-capture",
+      "verdict": "true on trunk",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "reason": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed."
+    },
+    {
+      "id": "c30c8d75ce8563ff",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/accessibility.rs:27; crates/squad-tui/src/fx/caps.rs:88"
+    },
+    {
+      "id": "f5ce6110823dadd1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/tests/accessibility_scripting.rs:35"
+    },
+    {
+      "id": "3e78b07b72122a7e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/level.rs:26"
+    },
+    {
+      "id": "e1c607f5112121f9",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/accessibility.rs:32; crates/squad-tui/src/fx/caps.rs:141"
+    },
+    {
+      "id": "20e2f7905a5ac907",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:18"
+    },
+    {
+      "id": "cce5e15add66ae48",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:105"
+    },
+    {
+      "id": "c768eb02bb601240",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/output.rs:105; crates/squad-cli/src/send.rs:304"
+    },
+    {
+      "id": "56de17756ad4d76f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14; crates/squad-cli/src/output.rs:112"
+    },
+    {
+      "id": "113816e5e91bf2f6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/material.rs:6"
+    },
+    {
+      "id": "215b2faa6f22530f",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716"
+    },
+    {
+      "id": "a94505bf50ff8f99",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:18"
+    },
+    {
+      "id": "11ac9f3f8837a903",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:834"
+    },
+    {
+      "id": "39d99ef2a2af209a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:834"
+    },
+    {
+      "id": "25829ff5974b7a22",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-agents/src/resolver.rs:497"
+    },
+    {
+      "id": "cbe3a93729b32673",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/tests/alias_cache_offline.rs:1"
+    },
+    {
+      "id": "2ecec6818abd9ad0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-agents/src/resolver.rs:497"
+    },
+    {
+      "id": "5d43678635f03830",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1112"
+    },
+    {
+      "id": "3bc92f51a779a536",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:288"
+    },
+    {
+      "id": "ce958fd848071de1",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-cli/src/main.rs:508"
+    },
+    {
+      "id": "1adbce8d8afefc59",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:87"
+    },
+    {
+      "id": "091adf57375c4334",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:185"
+    },
+    {
+      "id": "4d31059da77e736e",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/terminal.rs:524"
+    },
+    {
+      "id": "08cd7a9f4af7bb0c",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/fx/caps.rs:130"
+    },
+    {
+      "id": "897173025fb386e6",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-tui/src/terminal.rs:524; crates/squad-cli/tests/pty.rs:2998; crates/squad-tui/src/layout.rs:1"
+    },
+    {
+      "id": "68666464e6850b18",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "9c89136e606c93b0",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43"
+    },
+    {
+      "id": "2a3e097828e0724e",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "ecc87a2f0f0755f4",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "f2060deba1608b9c",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "7b283bf9dca0e779",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43"
+    },
+    {
+      "id": "0e4ec8480ad5fdec",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "46303be58f05564b",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "54cc0a94e2c13097",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "c7cd2253d7e72e16",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "71c5ef19161c59ea",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "975838aa702b7820",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "c15219323eac90e7",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "0e9be90f5b792ef0",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "a112095bc96e7804",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "542497f19d48345c",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "798ae67db7e047ef",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "302cf5918e69f316",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "007b83daaeaab277",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "fe2f19fc043796da",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "71f98cfb9920e01a",
+      "classification": "claim",
+      "verdict": "true on trunk",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43"
+    },
+    {
+      "id": "a422bb7dd374bb8c",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "e795ab8c0d717a74",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "563ee235824a7c30",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "13fa71d979a9f522",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "bc7baed28038b2f2",
+      "classification": "not-a-claim",
+      "reason": "Section title; subordinate runtime claims remain separately queued."
+    },
+    {
+      "id": "19415aa8f5be8579",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:1; crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8bd05eaaf51ac661",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/help.rs:787; crates/squad-tui/src/widgets/help.rs:802",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "50d4ae4bb0a22bf2",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7c3234b416bb7a71",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/mod.rs:528; crates/squad-tui/src/widgets/help.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "c505b50b9e9bc46b",
+      "classification": "claim",
+      "source": "0dd4b95f5:docs/help/state-contracts.json:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "19cb8cb1fb5a68bb",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/tests/help_coverage.rs:1929",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9edd1fb75ed1405b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/tests/help_coverage.rs:2102",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "1d689b7e21655700",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:90",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "76f9824a0a292cdf",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "688be206129aab9d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:288",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3ae255c278d197b9",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:239",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "81933debeb1f21a4",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "4417cb99d40e4fe2",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/help.rs:761",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7dcea0a475309fa8",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:273",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2ac1e2f904635c9f",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1361",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9942b918fdad24e3",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:985",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "55e11865b0d94046",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/budget_recovery.rs:79",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "76215130c75b6f6e",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/send.rs:304",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3f340d74114927c5",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:333",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2abb04389c816a31",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:285",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "b1829d0985c9cc0b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2833",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "999089bf8d36730b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331; crates/squad-tui/src/save.rs:566",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "855e1813f25702c3",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:213",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8debdf6c6926ce5f",
+      "classification": "not-a-claim",
+      "reason": "Advice to open contextual help or submit redacted diagnostics; no numeric default or additional command syntax."
+    },
+    {
+      "id": "eb717dfbe740db95",
+      "classification": "claim",
+      "source": "0dd4b95f5:install.sh:311",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "15aa90ea0f7895a7",
+      "classification": "claim",
+      "source": "0dd4b95f5:install.sh:478",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "899e6a8f59285beb",
+      "classification": "claim",
+      "source": "0dd4b95f5:install.sh:58",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "db8dbe2c8f9b3a28",
+      "classification": "not-a-claim",
+      "reason": "Instruction to supply an existing published tag, not a claim that a future tag exists."
+    },
+    {
+      "id": "58fb285a0d9d3a92",
+      "classification": "claim",
+      "source": "0dd4b95f5:dist/homebrew/squad.rb:11; dist/homebrew/squad.rb:28; scripts/update-homebrew-tap.sh:86",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "afd6798a64d81133",
+      "classification": "not-a-claim",
+      "reason": "Precondition for an example; not an assertion that a particular stable release already exists."
+    },
+    {
+      "id": "7197022c7b6900eb",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3e8e4ac7f59e8325",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:331",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e40b26b036faeae6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:340; crates/squad-cli/src/catalog.rs:407",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "981c74d02c34ad83",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:734; crates/squad-protocol/src/config.rs:16",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "91dc06a3e478f8b6",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:593",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "b9a8c3c7399569d7",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:203",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "48b0bd44e14f3d11",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:17; crates/squad-agents/src/catalog/mod.rs:511",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "ce92d480265f8703",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:16; crates/squad-agents/src/catalog/mod.rs:530",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "08a243b85916229c",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:258",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a672b67b63644cf3",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8e5559e91cc14b91",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536; crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "6d415470356b8546",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536; crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "4564c61fb954fbcf",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:20; crates/squad-agents/src/catalog/mod.rs:339",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7bff0b16ce87a477",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/update-model-catalog.py:63",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8bc19acbefbceeea",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:21; scripts/update-model-catalog.py:63",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "97b87c359c98fdb6",
+      "classification": "claim",
+      "source": "0dd4b95f5:scripts/fixtures/catalog/live-2026-11-30.json:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7a276febf00dcdb4",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:249",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "557c7766a3151133",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:249",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9dc3448a67c53fb4",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "032735282dcf52b7",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1182",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a7210378e533e0ad",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:235",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7a9fb4b9e4caac8a",
+      "classification": "not-a-claim",
+      "reason": "Schema table column headings; defaults are checked in individual field rows."
+    },
+    {
+      "id": "54e1b71fcab125dd",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:40",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3e805080109f615e",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:31",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "308740e7ba9f82cc",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:35",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "5960cbf3d34b4160",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:37",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "9de3c59f500ee8cb",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "4907d06c446a8730",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:23",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e19aa85bde1e57ea",
+      "classification": "not-a-claim",
+      "reason": "Diagram label: embedded defaults, not a setting value."
+    },
+    {
+      "id": "8ef1c15ab8907e33",
+      "classification": "not-a-claim",
+      "reason": "Crate ownership inventory, not a squad CLI command (candidate regex matched crate prefix)."
+    },
+    {
+      "id": "ebaa94339bbbf0dd",
+      "classification": "not-a-claim",
+      "reason": "Crate ownership inventory, not a squad CLI command (candidate regex matched crate prefix)."
+    },
+    {
+      "id": "cad1a7527d9bfa99",
+      "classification": "not-a-claim",
+      "reason": "Crate ownership inventory, not a squad CLI command (candidate regex matched crate prefix)."
+    },
+    {
+      "id": "4433ea0f6b86ab9a",
+      "classification": "not-a-claim",
+      "reason": "Crate ownership inventory, not a squad CLI command (candidate regex matched crate prefix)."
+    },
+    {
+      "id": "cfa8db2af07ecb67",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:15",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "d5f97f3875e6cc9e",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:9",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "818965ef31de4d72",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:19",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "53e94ee4318044bc",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/prompts/load.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "59451b0b24435ce8",
+      "classification": "not-a-claim",
+      "reason": "Maintainer review instruction naming source mappings, not a supported CLI command/default."
+    },
+    {
+      "id": "110f9ec1dd67778a",
+      "classification": "not-a-claim",
+      "reason": "Maintainer review instruction naming source mappings, not a supported CLI command/default."
+    },
+    {
+      "id": "40594e7ac66d1f86",
+      "classification": "not-a-claim",
+      "reason": "Maintainer source navigation, expressly avoids copied counts and output budgets."
+    },
+    {
+      "id": "cba346a2fae4d38c",
+      "classification": "not-a-claim",
+      "reason": "Table header; numeric defaults already checked in the earlier constants ledger."
+    },
+    {
+      "id": "94c5793995394a5a",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133; crates/squad-store/src/accounting.rs:704",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "78c3defe260fce26",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2073233ea6794ea4",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; crates/squad-cli/src/wizard.rs:2477",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "aab1eaac8034e5c5",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "3a5779337e56f020",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/budget_recovery.rs:119",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f65446659dcd9a45",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:153",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "99aacd2a5f826f9b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2421",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a07f96a5d9817e75",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "b7500bb64e94671b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:149",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "41a9a905a587a100",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f194b2200e8c7069",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f975857f7dda9197",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a7be0175b3ad6a17",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "4fe38720589acfc4",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:687",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "fd5e821773cc336e",
+      "classification": "not-a-claim",
+      "reason": "Instruction introducing an explicitly smaller example, not a default."
+    },
+    {
+      "id": "8e42299a7b9fc047",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "decd75c8487d0fe0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:98; crates/squad-cli/src/wizard.rs:2477",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "8cef4bd67eaaa38b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:24",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "484e295c6880b9a0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2429",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "49557a90b446e7ab",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:665; crates/squad-store/src/accounting.rs:704",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f94857a5e953327c",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:674",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e710761d2671fc1a",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:330; crates/squad-protocol/src/debate.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a60f6f58dc557d63",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:372; crates/squad-protocol/src/tournament.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7a4aa01e3d26e779",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:343; crates/squad-protocol/src/grill.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "5d6381f9a52139c3",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:390; crates/squad-protocol/src/census.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "357bfe9f3553cafd",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:390; crates/squad-protocol/src/crosscheck.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "579dc68a53928187",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:466; crates/squad-protocol/src/survey.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a7426c092b128f98",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:480; crates/squad-protocol/src/probe.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "a0212d0b2c9ee24f",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/forge.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7231932dc989b340",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/forecast.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f0b94fbe365f9d62",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/decide.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "c551862bd36c12ed",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/negotiate.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "6b30d5c6b090d7be",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/blow_it_up.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "1e998257a0f46341",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/negative_nancy.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "2b7e452ceba34ec9",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/readback.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e497203cc9fc7897",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/debugging.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "f7511524f55b7c69",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/trace.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "dd7958290cf06fc0",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/rank.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "d76f205abb61195d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/tune.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "935a736d2a11659b",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/bass_ackwards_prd.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "e67ac071ecd8d64d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300; crates/squad-tui/src/now_what.rs:2421",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "7189db4ff3ff4659",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "d55fae4d18ce57a3",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:588",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "5f75835dc2d19088",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "62a12be63451fdee",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:87",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "5be752db0ecd7a0e",
+      "classification": "not-a-claim",
+      "reason": "Control table column headings, not an additional binding."
+    },
+    {
+      "id": "83a9336642a2cb5d",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:95",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "b0ad605da8f191c8",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:60",
+      "verdict": "false-fixed"
+    },
+    {
+      "id": "58ba805cc12fec9c",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1104",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "312caef451d55464",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/rank.rs:232; crates/squad-core/src/orchestrator/rank.rs:264",
+      "verdict": "true on trunk"
+    },
+    {
+      "id": "900b153295f292fd",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/trace.rs:26; crates/squad-core/src/orchestrator/trace.rs:96",
+      "verdict": "true on trunk"
+    }
+  ]
+}

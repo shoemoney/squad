@@ -163,7 +163,7 @@ python3 scripts/update-model-catalog.py --models response.json
 ```
 
 The checked-in endpoint fixture retains only IDs, pricing and supported parameters
-from the public 2026-11-30 response. It has 472 models, 13 with zero prompt/completion
+in [`scripts/fixtures/catalog/live-2026-11-30.json`](../scripts/fixtures/catalog/live-2026-11-30.json), from the public 2026-11-30 response. It has 472 models, 13 with zero prompt/completion
 prices, 11 supporting tools, and 9 offered after hides. The live dry run adds
 `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` and
 `google/gemma-4-26b-a4b-it:free`, each flagged Needs a note; the two hidden Lyria IDs remain curated even though

@@ -1,0 +1,214 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "\"checked\": \"2026-12-02\", \"squad_version\": \"1.0.0\"}`. Only four passes plus a valid date earn the proven label. `squad_version` is optional release provenance.",
+      "doc": "docs/model-catalog.md:25",
+      "document_revision": "93a71f277",
+      "queue_id": "7197022c7b6900eb",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "input plus output prices total at most $2 per million tokens. Explicit IDs also work:",
+      "doc": "docs/model-catalog.md:39",
+      "document_revision": "93a71f277",
+      "queue_id": "3e8e4ac7f59e8325",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:331",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "accounting store, respects the daily limit, stops on uncertain paid accounting,",
+      "doc": "docs/model-catalog.md:42",
+      "document_revision": "93a71f277",
+      "queue_id": "e40b26b036faeae6",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:340; crates/squad-cli/src/catalog.rs:407",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The picker preselects up to the default seven proven or ready models (explicit selection",
+      "doc": "docs/model-catalog.md:46",
+      "document_revision": "93a71f277",
+      "queue_id": "981c74d02c34ad83",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:734; crates/squad-protocol/src/config.rs:16",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "names not-ready members and defaults to swapping them for ready members. If no",
+      "doc": "docs/model-catalog.md:51",
+      "document_revision": "93a71f277",
+      "queue_id": "91dc06a3e478f8b6",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:593",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83d\udd39 `squad catalog`: show candidates and status, without credentials or a session.",
+      "doc": "docs/model-catalog.md:56",
+      "document_revision": "93a71f277",
+      "queue_id": "b9a8c3c7399569d7",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:203",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Both sources have a cache TTL of 86,400 seconds under `<data-dir>/catalog/` using the",
+      "doc": "docs/model-catalog.md:61",
+      "document_revision": "93a71f277",
+      "queue_id": "48b0bd44e14f3d11",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:17; crates/squad-agents/src/catalog/mod.rs:511",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "snapshot. Failed hint downloads are suppressed for six hours unless `--refresh` bypasses the failure cache. Cache write failures never prevent discovery. Status distinguishes downloads, unchanged sources, disabled updates and fallback",
+      "doc": "docs/model-catalog.md:65",
+      "document_revision": "93a71f277",
+      "queue_id": "ce92d480265f8703",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:16; crates/squad-agents/src/catalog/mod.rs:530",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`squad-catalog`, and redirects are not followed. The models request adds",
+      "doc": "docs/model-catalog.md:72",
+      "document_revision": "93a71f277",
+      "queue_id": "08a243b85916229c",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:258",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Set `SQUAD_CATALOG=off` in the selected config file (`--env-file` also works) or",
+      "doc": "docs/model-catalog.md:75",
+      "document_revision": "93a71f277",
+      "queue_id": "a672b67b63644cf3",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "process environment, or pass `--no-catalog-update`. Process settings override file",
+      "doc": "docs/model-catalog.md:76",
+      "document_revision": "93a71f277",
+      "queue_id": "8e5559e91cc14b91",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536; crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "settings; the CLI off flag wins over both and over `--refresh`. `off`, `0`, and",
+      "doc": "docs/model-catalog.md:77",
+      "document_revision": "93a71f277",
+      "queue_id": "6d415470356b8546",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:536; crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "OpenRouter responses are limited to 8 MiB and 10,000 entries. Terminal escapes,",
+      "doc": "docs/model-catalog.md:83",
+      "document_revision": "93a71f277",
+      "queue_id": "4564c61fb954fbcf",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:20; crates/squad-agents/src/catalog/mod.rs:339",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "only after checking each ID, a maintainer may rerun locally with `--max-missing N`",
+      "doc": "docs/model-catalog.md:134",
+      "document_revision": "93a71f277",
+      "queue_id": "7bff0b16ce87a477",
+      "source": "0dd4b95f5:scripts/update-model-catalog.py:63",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "to generate a proposal. This never enables deletion. The 512-entry client limit",
+      "doc": "docs/model-catalog.md:135",
+      "document_revision": "93a71f277",
+      "queue_id": "8bc19acbefbceeea",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:21; scripts/update-model-catalog.py:63",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "from the public 2026-11-30 response. It has 472 models, 13 with zero prompt/completion",
+      "doc": "docs/model-catalog.md:166",
+      "document_revision": "93a71f277",
+      "queue_id": "97b87c359c98fdb6",
+      "source": "0dd4b95f5:scripts/fixtures/catalog/live-2026-11-30.json:1",
+      "verdict": "true on trunk",
+      "note": "Recounted saved fixture: 472 rows, 13 zero prompt/completion, 11 of those support tools. Source file now named beside this historical measurement."
+    },
+    {
+      "claim": "For tests only, set both `SQUAD_TEST_CATALOG_MODELS_URL` and",
+      "doc": "docs/model-catalog.md:178",
+      "document_revision": "93a71f277",
+      "queue_id": "7a276febf00dcdb4",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:249",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "`SQUAD_TEST_CATALOG_HINTS_URL` to explicit HTTP(S) loopback URLs. The CLI then",
+      "doc": "docs/model-catalog.md:179",
+      "document_revision": "93a71f277",
+      "queue_id": "557c7766a3151133",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:249",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "continue using the public endpoints; `SQUAD_CATALOG=off` still wins.",
+      "doc": "docs/model-catalog.md:184",
+      "document_revision": "93a71f277",
+      "queue_id": "9dc3448a67c53fb4",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:209",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The offline provider serves `/api/v1/models` and `/api/v1/catalog.json`.",
+      "doc": "docs/model-catalog.md:186",
+      "document_revision": "93a71f277",
+      "queue_id": "032735282dcf52b7",
+      "source": "0dd4b95f5:crates/squad-agents/tests/support/offline/mod.rs:1182",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The overrides also apply to the credential-free `squad catalog --refresh` command.",
+      "doc": "docs/model-catalog.md:192",
+      "document_revision": "93a71f277",
+      "queue_id": "a7210378e533e0ad",
+      "source": "0dd4b95f5:crates/squad-cli/src/catalog.rs:235",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `proof_version` | Integer, defaults to `1` | Unsupported versions hide proof only |",
+      "doc": "docs/model-catalog.md:223",
+      "document_revision": "93a71f277",
+      "queue_id": "54e1b71fcab125dd",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:40",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `note` | String, defaults empty | Sanitized display note |",
+      "doc": "docs/model-catalog.md:225",
+      "document_revision": "93a71f277",
+      "queue_id": "3e805080109f615e",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:31",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `hidden` | Boolean, defaults false | Exclude from discovery |",
+      "doc": "docs/model-catalog.md:227",
+      "document_revision": "93a71f277",
+      "queue_id": "308740e7ba9f82cc",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:35",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `recommended_judge` | Boolean, defaults false | Display a judge suggestion |",
+      "doc": "docs/model-catalog.md:228",
+      "document_revision": "93a71f277",
+      "queue_id": "5960cbf3d34b4160",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:37",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `proven` | Optional object | `ballot`, `attack`, `ruling`, `revise`, `checked`, optional `squad_version` |",
+      "doc": "docs/model-catalog.md:229",
+      "document_revision": "93a71f277",
+      "queue_id": "9de3c59f500ee8cb",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/mod.rs:46",
+      "verdict": "true on trunk"
+    }
+  ]
+}

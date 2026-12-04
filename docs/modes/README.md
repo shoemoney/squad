@@ -49,16 +49,17 @@ The [offline fixture](../offline-fixture.md) isolates HOME and data, clears inhe
 
 ## ⏳ Quota and session controls
 
-> 🚧 **Intended release behavior, still a product gate.** The run-time pause and exit-7 contract below is not implemented in the audited trunk; setup-only quota interpretation exists in `crates/squad-cli/src/wizard/quota.rs`. Keep these intended controls for the pending quota lane; do not treat them as shipped behavior.
+> ⏸️ **Quota pause in the checked trunk.** The runtime controls below are implemented in `crates/squad-tui/src/free_quota.rs`. Enter and `q` exit only when idle; while work is active they cancel it and keep the room open. Esc stays on the pause screen and keeps the quote.
 
-These are intended 1.0 release behaviors. An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.
+An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.
 
 | ⏸️ Quota choice | ⌨️ Control | 👉 Default |
 | --- | --- | --- |
-| Wait and resume the saved session later | Enter | Preselected; exits while preserving the session. |
+| Wait and resume the saved session later | Enter | When idle, exits while preserving the session; while work is active, cancels it and keeps the room open. |
 | Review paid switching | `p` | Shows a quote; does not approve it. |
 | Approve the displayed paid quote | `c`, after a quote exists | Requires an explicit choice. |
-| Quit and keep the saved session | `q`, Esc or Ctrl+C | Exits. |
+| Quit and keep the saved session | `q` or Ctrl+C | When idle, exits; while work is active, cancels it and keeps the room open. |
+| Stay on the pause screen | Esc | Keeps the session and any displayed quote. |
 
 A headless send reports the account-quota reset and exits with status 7. Reopen the saved session after the reset; accepted steps are retained. Paid switching is a separate explicit approval, not an automatic consequence of exhaustion. See [costs](../costs.md) for reservation and pricing details.
 

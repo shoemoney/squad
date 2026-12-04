@@ -1,0 +1,165 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session\u2019s remaining daily balance cannot fund them.",
+      "doc": "docs/pricing-and-limits.md:11",
+      "document_revision": "93a71f277",
+      "queue_id": "94c5793995394a5a",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133; crates/squad-store/src/accounting.rs:704",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83e\uddee **Remaining** | Today's limit minus known spend and pending reservations in this session |",
+      "doc": "docs/pricing-and-limits.md:21",
+      "document_revision": "93a71f277",
+      "queue_id": "78c3defe260fce26",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Guided work shows likely and maximum cost before starting. The setup scan is different: its consent shows the **at most** bound, paid model/role scope and daily limit; it does not currently show a separate likely figure. Free checks show no charge. Reading catalog/key metadata is not a model generation; `/ping` and paid setup checks can generate billed replies.",
+      "doc": "docs/pricing-and-limits.md:29",
+      "document_revision": "93a71f277",
+      "queue_id": "2073233ea6794ea4",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257; crates/squad-cli/src/wizard.rs:2477",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    Fits -->|Yes| Bound{Full maximum fits?}",
+      "doc": "docs/pricing-and-limits.md:34",
+      "document_revision": "93a71f277",
+      "queue_id": "aab1eaac8034e5c5",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    Fits -->|No| Repair[Select smaller work, cheaper models or explicit limit change]",
+      "doc": "docs/pricing-and-limits.md:38",
+      "document_revision": "93a71f277",
+      "queue_id": "3a5779337e56f020",
+      "source": "0dd4b95f5:crates/squad-core/src/router/budget_recovery.rs:119",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    Quote --> Back[Esc: leave without starting]",
+      "doc": "docs/pricing-and-limits.md:39",
+      "document_revision": "93a71f277",
+      "queue_id": "f65446659dcd9a45",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:153",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \u25b6\ufe0f **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step \u00b7 Enter starts paid work**.",
+      "doc": "docs/pricing-and-limits.md:48",
+      "document_revision": "93a71f277",
+      "queue_id": "99aacd2a5f826f9b",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2421",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83e\uddf1 **Daily cap:** the run action does not raise it; a limit change requires its labelled choice. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.",
+      "doc": "docs/pricing-and-limits.md:50",
+      "document_revision": "93a71f277",
+      "queue_id": "a07f96a5d9817e75",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "- \ud83c\udf9b\ufe0f **Price class:** Enter keeps the selected class. Cheap, Mid-price, Premium and Free changes require their labelled selection. An unavailable preset is not silently replaced by another class.",
+      "doc": "docs/pricing-and-limits.md:51",
+      "document_revision": "93a71f277",
+      "queue_id": "b7500bb64e94671b",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:149",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "These defaults are pinned by `paid_confirmation_defaults_to_cancel_and_requires_literal_y`",
+      "doc": "docs/pricing-and-limits.md:53",
+      "document_revision": "93a71f277",
+      "queue_id": "41a9a905a587a100",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "An above-limit panel cannot approve an uncapped run above the effective daily",
+      "doc": "docs/pricing-and-limits.md:61",
+      "document_revision": "93a71f277",
+      "queue_id": "f194b2200e8c7069",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "limit. When the likely cost fits but the maximum does not, the selected run may",
+      "doc": "docs/pricing-and-limits.md:62",
+      "document_revision": "93a71f277",
+      "queue_id": "f975857f7dda9197",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "instead have a disclosed hard remaining-budget cap; Enter approves that capped",
+      "doc": "docs/pricing-and-limits.md:63",
+      "document_revision": "93a71f277",
+      "queue_id": "a7be0175b3ad6a17",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:679",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "repair or deliberately select a limit change. Enter never silently raises it.",
+      "doc": "docs/pricing-and-limits.md:65",
+      "document_revision": "93a71f277",
+      "queue_id": "4fe38720589acfc4",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:687",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "> \ud83d\udc40 **You should see:** a $5 daily limit for this launch's session, unless an effective persisted limit takes precedence. Free scanning does not erase your original paid limit. Read the actual budget display before approving work.",
+      "doc": "docs/pricing-and-limits.md:83",
+      "document_revision": "93a71f277",
+      "queue_id": "8e42299a7b9fc047",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Choose free members **and a free judge**. Fresh setup defaults to free scanning. Free-only keys can proceed directly to free checks; paid-capable keys see optional paid-scan consent. Exhausted free quota offers [save-and-try-later, paid consent, quit and help](getting-started.md#-when-the-free-daily-quota-runs-out). There is no automatic upgrade to paid work. Supported prices include token and applicable request/search fees; unknown or unsupported prices can refuse with `COST_UNKNOWN`.",
+      "doc": "docs/pricing-and-limits.md:91",
+      "document_revision": "93a71f277",
+      "queue_id": "decd75c8487d0fe0",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:98; crates/squad-cli/src/wizard.rs:2477",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udc65 Up to 12 configured members | Check the selected mode's minimum roles and participants |",
+      "doc": "docs/pricing-and-limits.md:98",
+      "document_revision": "93a71f277",
+      "queue_id": "8cef4bd67eaaa38b",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:24",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "**Next:** \u25b6\ufe0f accept the highlighted affordable action \u00b7 \ud83c\udf9b\ufe0f select cheaper/smaller work \u00b7 \u21a9\ufe0f Esc to keep the saved result without starting more work.",
+      "doc": "docs/pricing-and-limits.md:105",
+      "document_revision": "93a71f277",
+      "queue_id": "484e295c6880b9a0",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2429",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "There is no fixed price per Squad run. Model prices, prompt size, output, retries and the selected workflow all affect the bill. **Prices move; the quote shown by the app before each step is the number to trust.** A likely quote is a forecast. Its maximum and your remaining daily budget determine the safe execution bounds.",
+      "doc": "docs/costs.md:7",
+      "document_revision": "93a71f277",
+      "queue_id": "49557a90b446e7ab",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:665; crates/squad-store/src/accounting.rs:704",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83e\uddf1 Maximum | Understanding bounded attempts and possible reservation | The amount actually charged |",
+      "doc": "docs/costs.md:23",
+      "document_revision": "93a71f277",
+      "queue_id": "f94857a5e953327c",
+      "source": "0dd4b95f5:crates/squad-core/src/router/bounds.rs:674",
+      "verdict": "true on trunk"
+    }
+  ]
+}

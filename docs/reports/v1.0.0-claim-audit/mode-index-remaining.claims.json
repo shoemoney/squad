@@ -1,0 +1,240 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "| \ud83e\udd4a Debate | `$debate` | Argument, optional scores and verdict | Two debaters; broader collection for question-first | Pick two for question-first | [Open](debate.md) |",
+      "doc": "docs/modes/README.md:7",
+      "document_revision": "93a71f277",
+      "queue_id": "e710761d2671fc1a",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:330; crates/squad-protocol/src/debate.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83c\udfc6 Tournament | `$tournament` | Champion answer and placements | Three or more entrants | No mode-specific answer | [Open](tournament.md) |",
+      "doc": "docs/modes/README.md:8",
+      "document_revision": "93a71f277",
+      "queue_id": "a60f6f58dc557d63",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:372; crates/squad-protocol/src/tournament.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83e\uddca Grill | `$grill` | Rebuilt plan and Q&A | One leader and one or more grillers | Pick a leader for question-first | [Open](grill.md) |",
+      "doc": "docs/modes/README.md:9",
+      "document_revision": "93a71f277",
+      "queue_id": "7a4aa01e3d26e779",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:343; crates/squad-protocol/src/grill.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udccb Census | `$census` | Gap ledger and discovery estimates | Three or more members | Keep or replace plan between passes | [Open](census.md) |",
+      "doc": "docs/modes/README.md:10",
+      "document_revision": "93a71f277",
+      "queue_id": "5d6381f9a52139c3",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:390; crates/squad-protocol/src/census.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2705 Crosscheck | `$crosscheck` | Coverage grid, audit and residual risks | Three or more members | No mode-specific answer | [Open](crosscheck.md) |",
+      "doc": "docs/modes/README.md:11",
+      "document_revision": "93a71f277",
+      "queue_id": "357bfe9f3553cafd",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:390; crates/squad-protocol/src/crosscheck.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udcca Survey | `$survey` | Claim agreement and dissent map | One or more members | No mode-specific answer | [Open](survey.md) |",
+      "doc": "docs/modes/README.md:12",
+      "document_revision": "93a71f277",
+      "queue_id": "579dc68a53928187",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:466; crates/squad-protocol/src/survey.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udd2c Probe | `$probe` | Checks, predictions and decision tree | Four or more; odd member sits out | No mode-specific answer | [Open](probe.md) |",
+      "doc": "docs/modes/README.md:13",
+      "document_revision": "93a71f277",
+      "queue_id": "a7426c092b128f98",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:480; crates/squad-protocol/src/probe.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udd28 Forge | `$forge` | Best original or fusion | Three or more members | No mode-specific answer | [Open](forge.md) |",
+      "doc": "docs/modes/README.md:14",
+      "document_revision": "93a71f277",
+      "queue_id": "a0212d0b2c9ee24f",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/forge.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udd2e Forecast | `$forecast` | Pooled probability and cruxes | Three or more members | No mode-specific answer | [Open](forecast.md) |",
+      "doc": "docs/modes/README.md:15",
+      "document_revision": "93a71f277",
+      "queue_id": "7231932dc989b340",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/forecast.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \u2696\ufe0f Decide | `$decide` | Weighted matrix and sensitivity | Three or more members | No mode-specific answer | [Open](decide.md) |",
+      "doc": "docs/modes/README.md:16",
+      "document_revision": "93a71f277",
+      "queue_id": "f0b94fbe365f9d62",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/decide.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83e\udd1d Negotiate | `$negotiate` | Hypothetical rehearsals and playbook | Four or more | No mode-specific answer | [Open](negotiate.md) |",
+      "doc": "docs/modes/README.md:17",
+      "document_revision": "93a71f277",
+      "queue_id": "c551862bd36c12ed",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/negotiate.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udca3 Blow it up | `$blow_it_up` | Ranked surviving attacks | Three or more members | No mode-specific answer | [Open](blow_it_up.md) |",
+      "doc": "docs/modes/README.md:18",
+      "document_revision": "93a71f277",
+      "queue_id": "6b30d5c6b090d7be",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/blow_it_up.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udc81 Negative Nancy | `$negative_nancy` | Failure reasons and revised plan | Three or more members | No mode-specific answer | [Open](negative_nancy.md) |",
+      "doc": "docs/modes/README.md:19",
+      "document_revision": "93a71f277",
+      "queue_id": "1e998257a0f46341",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/negative_nancy.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udcd6 Readback | `$readback` | Clarified spec and unresolved readings | Three or more members | Choose readings or leave open | [Open](readback.md) |",
+      "doc": "docs/modes/README.md:20",
+      "document_revision": "93a71f277",
+      "queue_id": "2b7e452ceba34ec9",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/readback.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udc1b Debug | `$debug` | Differential and human-test evidence | Three or more members | Report a test outcome or unknown | [Open](debug.md) |",
+      "doc": "docs/modes/README.md:21",
+      "document_revision": "93a71f277",
+      "queue_id": "e497203cc9fc7897",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/debugging.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83d\udd0d Trace | `$trace` | Supported brief and claim ledger | Three or more members | No mode-specific answer | [Open](trace.md) |",
+      "doc": "docs/modes/README.md:22",
+      "document_revision": "93a71f277",
+      "queue_id": "f7511524f55b7c69",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/trace.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83c\udfc5 Rank | `$rank` | Fitted order, cycles and caveats | Three or more members | No mode-specific answer | [Open](rank.md) |",
+      "doc": "docs/modes/README.md:23",
+      "document_revision": "93a71f277",
+      "queue_id": "dd7958290cf06fc0",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/rank.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83c\udf9b\ufe0f Tune | `$tune` | Selected prompt and evaluation evidence | Three or more proposers; separate executor optional | No mode-specific answer | [Open](tune.md) |",
+      "doc": "docs/modes/README.md:24",
+      "document_revision": "93a71f277",
+      "queue_id": "d76f205abb61195d",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/tune.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| \ud83c\udf51 Bass Ackwards PRD | `$bass_ackwards_prd` | Saved PRD and dependency checks | Three or more members | Optional final review | [Open](bass_ackwards_prd.md) |",
+      "doc": "docs/modes/README.md:25",
+      "document_revision": "93a71f277",
+      "queue_id": "935a736d2a11659b",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1049; crates/squad-protocol/src/bass_ackwards_prd.rs:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Cost confirmation | Ordinary expert review: Enter/Esc/`n` cancels and `y` approves. Guided checked review can preselect Run; Enter approves that displayed plan. Neither action raises the daily cap. Read the [price controls](../pricing-and-limits.md#price-controls). Estimated spend and reserved money are different. |",
+      "doc": "docs/modes/README.md:33",
+      "document_revision": "93a71f277",
+      "queue_id": "e67ac071ecd8d64d",
+      "source": "0dd4b95f5:crates/squad-tui/tests/preflight.rs:300; crates/squad-tui/src/now_what.rs:2421",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `/stop` | End active work and keep accepted evidence. |",
+      "doc": "docs/modes/README.md:34",
+      "document_revision": "93a71f277",
+      "queue_id": "7189db4ff3ff4659",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `/save` | In the terminal UI, save a shareable result; an explicit path chooses the destination, otherwise a numbered filename is used. |",
+      "doc": "docs/modes/README.md:35",
+      "document_revision": "93a71f277",
+      "queue_id": "d55fae4d18ce57a3",
+      "source": "0dd4b95f5:crates/squad-tui/src/save.rs:588",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `/export <mode>` | Export the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`; Enter writes, Esc cancels. An optional contest ID selects a retained run. |",
+      "doc": "docs/modes/README.md:36",
+      "document_revision": "93a71f277",
+      "queue_id": "5f75835dc2d19088",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1825",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "These are intended 1.0 release behaviors. An account-wide free-model daily quota is different from an ordinary temporary rate limit. It pauses affected free work instead of repeatedly trying other free seats against the same exhausted account quota. Accepted work remains saved.",
+      "doc": "docs/modes/README.md:54",
+      "document_revision": "93a71f277",
+      "queue_id": "62a12be63451fdee",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:87",
+      "verdict": "false-fixed",
+      "note": "Removed obsolete unimplemented product-gate notice. Runtime quota pause is present in this trunk."
+    },
+    {
+      "claim": "| Wait and resume the saved session later | Enter | Preselected; exits while preserving the session. |",
+      "doc": "docs/modes/README.md:58",
+      "document_revision": "93a71f277",
+      "queue_id": "83a9336642a2cb5d",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:95",
+      "verdict": "false-fixed",
+      "note": "Enter exits when idle; cancels active work and keeps room open otherwise."
+    },
+    {
+      "claim": "| Quit and keep the saved session | `q`, Esc or Ctrl+C | Exits. |",
+      "doc": "docs/modes/README.md:61",
+      "document_revision": "93a71f277",
+      "queue_id": "b0ad605da8f191c8",
+      "source": "0dd4b95f5:crates/squad-tui/src/free_quota.rs:60",
+      "verdict": "false-fixed",
+      "note": "Esc stays on pause with quote. q/Ctrl+C exit only when idle; active work is cancelled first."
+    },
+    {
+      "claim": "The alias and round/author options apply to this mode, not the shared `$ROUNDS` debate variable.",
+      "doc": "docs/modes/negative_nancy.md:29",
+      "document_revision": "93a71f277",
+      "queue_id": "58ba805cc12fec9c",
+      "source": "0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:1104",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The design samples comparisons. Cycles and disconnected components limit how confidently the total order can be read; a judge cannot repair that by inventing comparisons. For future work, see the root [roadmap](../../ROADMAP.md).",
+      "doc": "docs/modes/rank.md:80",
+      "document_revision": "93a71f277",
+      "queue_id": "312caef451d55464",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/rank.rs:232; crates/squad-core/src/orchestrator/rank.rs:264",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The application checks quote spans before later prompts. A judge merges only supplied extracted claims. Assigned members verify entailment and scope; application code classifies supported, disputed, unsupported and unverified claims. Only supported claims can enter the assembled body.",
+      "doc": "docs/modes/trace.md:43",
+      "document_revision": "93a71f277",
+      "queue_id": "900b153295f292fd",
+      "source": "0dd4b95f5:crates/squad-core/src/orchestrator/trace.rs:26; crates/squad-core/src/orchestrator/trace.rs:96",
+      "verdict": "true on trunk"
+    }
+  ]
+}

@@ -1,0 +1,382 @@
+{
+  "page": "CHANGELOG.md",
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge; an explicit saved or environment setting still wins.",
+      "doc": "CHANGELOG.md:19",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:869; crates/squad-protocol/src/roster.rs:10",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "17e99cc4e8e6a014"
+    },
+    {
+      "claim": "- **Changed:** Pin the default Claude, Fable, OpenAI and Grok models to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`; explicit model settings are retained.",
+      "doc": "CHANGELOG.md:20",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:417\u2013425",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "bfd8ec1d841dc6da"
+    },
+    {
+      "claim": "- **Fixed:** Limit PRD repairs to the retries already allowed.",
+      "doc": "CHANGELOG.md:33",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331\u2013377",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "ed99e3eb82439065"
+    },
+    {
+      "claim": "- **Added:** Pause on the provider account\u2019s free daily quota and show the local reset time; this provider quota is separate from the session\u2019s paid spending limit.",
+      "doc": "CHANGELOG.md:58",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-protocol/src/free_quota.rs:45; crates/squad-cli/src/send.rs:419",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "3faf1a194ba39430"
+    },
+    {
+      "claim": "- **Fixed:** Wait, Quit and idle Ctrl+C keep quota-paused queued work so it can resume later.",
+      "doc": "CHANGELOG.md:59",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:1947",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "20b40bd936fa3250"
+    },
+    {
+      "claim": "- **Fixed:** Show the estimated cost, maximum and remaining budget together.",
+      "doc": "CHANGELOG.md:65",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "11985de9e6a10892"
+    },
+    {
+      "claim": "- **Fixed:** Keep Back selected in ordinary cost confirmation; approving does not raise the spending limit.",
+      "doc": "CHANGELOG.md:66",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "556ec28da7371a27"
+    },
+    {
+      "claim": "- **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.",
+      "doc": "CHANGELOG.md:72",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/guided_chain_review.rs:257",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "ce78d32988444351"
+    },
+    {
+      "claim": "- **Fixed:** Limit each stage\u2019s requests to its approved budget and reply size, including reasoning tokens and per-request fees.",
+      "doc": "CHANGELOG.md:74",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:617; crates/squad-core/src/router/executor.rs:610",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "d87cd8faa52990c1"
+    },
+    {
+      "claim": "- **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.",
+      "doc": "CHANGELOG.md:138",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:1271\u20131312",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "2a1bb025c061022a"
+    },
+    {
+      "claim": "- **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.",
+      "doc": "CHANGELOG.md:173",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/input.rs:349",
+      "verdict": "true on trunk",
+      "note": "Current candidate behavior. Cost bounds are admission/request limits, not a guarantee of final provider bills.",
+      "queue_id": "28b746e3cbf54bbb"
+    },
+    {
+      "claim": "Historical release record for build v0.9.0-beta.1, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:194",
+      "source": "v0.9.0-beta.1@a8dfd63161d32c83c863bd0e2d572dc7130d5efc:Cargo.toml; CHANGELOG.md:194\u2013330",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "85e20c60ce91ec1e",
+        "1d12a1647519aa88",
+        "2642f93104f98ee0",
+        "24013a599be29faf",
+        "65d7cf5f6d6d9ad6",
+        "dd51c80e6702419f",
+        "019408845b420c81",
+        "32ba4aefc09bcd32",
+        "650e97c7e005a908",
+        "044cd9fdaf316912",
+        "05386d33461a63b0",
+        "b09035a7397e52b7",
+        "a5dd7e6c3dc6af89",
+        "6562b5850371d50b",
+        "5716dd1cb50649c5",
+        "bf77c4e72cd65346",
+        "b5d62846fddd4f5c",
+        "0e95fc218c25bd24",
+        "2223ced798ad4cab"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.8.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:331",
+      "source": "v0.8.0@0fb2f5cb560c3d44aad242203a718fc457650eca:Cargo.toml; CHANGELOG.md:331\u2013438",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "61264fe56116a423",
+        "f6b9d5d55233f526",
+        "87188ca7a556e429",
+        "78a14d59869cb9b9",
+        "668a06e62b6084dd",
+        "b57a122d02652f69",
+        "13890416247df573",
+        "9eb8a2e6ce071a42",
+        "61110ed7ac17b8ae",
+        "5947c5fff656dc8e",
+        "f86b07e90b25acc1",
+        "5b6f4a90c7c19252",
+        "e4ece7cfdce95870",
+        "d7d66eb73a8b77b7"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.7.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:439",
+      "source": "v0.7.0@03bae31b656e99739c8a1f56713d913e9e52b543:Cargo.toml; CHANGELOG.md:439\u2013551",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "66fde30446400857",
+        "8461e90732df8c65",
+        "739ceb0edb0effb1",
+        "ebb6d6ad78e511d5",
+        "6267a7a963fa4d3f",
+        "50def5b532565438",
+        "1a2d6cbd225d3b22",
+        "081795f108210999",
+        "829bfc14da6f27ad",
+        "d1ab6aa7862b8cee",
+        "a1bb8dd9f5fee51b",
+        "f37a01d581819b36",
+        "865626490c8e6cdd",
+        "47a11a300fcef2e6",
+        "92a4ec4e73fd0623",
+        "8ab07bb127262f3f",
+        "79176bbd7df93784",
+        "7b248d4169f4ee6e",
+        "2e32598f4a5d9c7c"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.6.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:552",
+      "source": "v0.6.0@8705ad62940b1238fd4cd9b498b63598704f38d2:Cargo.toml; CHANGELOG.md:552\u2013654",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "fcc75dda845a3b16",
+        "3573151a4fa2d15c",
+        "2acf5828236e514b",
+        "84c29ea52faaa773",
+        "b8a0dff2c438030c",
+        "8ef2fad7bfec889d",
+        "0d58b6dbfd8cc6e8",
+        "c8a9d7c9a187f1e8",
+        "1e9926eeef84199d",
+        "4dcd3300ac389859",
+        "abcc9e2f591982b4",
+        "264076599914e8df",
+        "500c748fc36d8a23",
+        "05f881b0c8b16119",
+        "99e44c7dacdc5154",
+        "c3b2f899e1096d63"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.5.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:655",
+      "source": "v0.5.0@2529c89fb71a6515cb14c97854e85cebfa809de3:Cargo.toml; CHANGELOG.md:655\u2013750",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "9a731fb62534b31c",
+        "418109028736dcfe",
+        "ac5a0cab8efb8709",
+        "0bbbfa5457d6d734",
+        "c193e129ca959a74",
+        "eecda74d8d5dee37",
+        "3940bd661c061539",
+        "01e3d833399e7b23",
+        "ab1f39e5e3d9ccd5",
+        "2956edd8e0164174",
+        "621ed0e3573c65ef",
+        "0c87ca11b931b0c0",
+        "63c3c4f8c4b360d3",
+        "4911f4e194a4bdee",
+        "828767efb2e536c3",
+        "07322adb95b47dc4",
+        "a37954c758e6b917",
+        "d0435f4ee3d5bced"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.4.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:751",
+      "source": "v0.4.0@dc7cfd5415129a155384512e746c2912d0d86137:Cargo.toml; CHANGELOG.md:751\u2013800",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "9e928f482a42469f",
+        "779b085253e00a59",
+        "8690f741f5446a60",
+        "f199e86a6d2f56e5",
+        "862029750510ab36",
+        "5a49cb6383208b4f",
+        "ebd899f7e07e8281",
+        "b9e51407b1dee74b",
+        "ab9db5487736832a",
+        "29d861814c51c8ce",
+        "8fdd62e781d98031",
+        "ad7b70e999fe4235"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.3.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:801",
+      "source": "v0.3.0@94191c24ca1f2afc054e1fc27ed8f2a5fd344174:Cargo.toml; CHANGELOG.md:801\u2013862",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "8c2bd80df1131689",
+        "107f95ecff1af9cc",
+        "2bcb1218e17c87b6",
+        "4731515f1950aefc",
+        "a1a87226a1887318",
+        "fbf592b336a7e98c",
+        "486a819a8eb1cc58",
+        "f11125382bae85e9"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.2.2, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:863",
+      "source": "v0.2.2@92b63abda583e2cfd9e3e791ead6bf7408b8c456:Cargo.toml; CHANGELOG.md:863\u2013905",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "4e305e13487ce50f",
+        "267c3eb058904a03",
+        "c3a4e8140a990209",
+        "b9cf2d25486c74de",
+        "04b1c6e2b1c466d1"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.2.1, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:906",
+      "source": "v0.2.1@227b4990ea44353778c6d38ef59189e3c393c7ce:Cargo.toml; CHANGELOG.md:906\u2013917",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "3905cb69847f6ae7"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.2.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:918",
+      "source": "v0.2.0@243aadd59c2ba95ba7a4195763239cc57e157ab8:Cargo.toml; CHANGELOG.md:918\u2013999",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "c4b8e79078346bd4",
+        "684156c12b7b5bc1",
+        "a29957058f8f4aca",
+        "4fbf86449a791aea",
+        "8c2a5459f9bad9ff",
+        "45eb81987aa55364"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.1.3, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:1000",
+      "source": "v0.1.3@456828ea9fe1836378d7542eb4c35dd52d8310fc:Cargo.toml; CHANGELOG.md:1000\u20131043",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "b609f6590f8bf113"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.1.2, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:1044",
+      "source": "v0.1.2@ddc0001d35eeed085872ea4fc9073eb09102e022:Cargo.toml; CHANGELOG.md:1044\u20131068",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "473d31737bfd9bd8",
+        "07b13cd68237e8a5"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.1.1, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:1069",
+      "source": "v0.1.1@f6f740dd5217611e0dfd4cd65746451a5ef5b901:Cargo.toml; CHANGELOG.md:1069\u20131151",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "da02b641ab186765",
+        "a0770064cb5b961f",
+        "f177fe20d4ebf479",
+        "4b18eeb8b789f9d6",
+        "16575385fba22bd7",
+        "1b9cf3720a69b899",
+        "09dd2ae08f378ec2",
+        "9e42a87b3d49402a",
+        "7be3fa04e3efd9c1",
+        "ca995253c0fc2e26",
+        "fc348e31d7dfb0ce",
+        "31daba3d74c835ab",
+        "07c99a54aaa92ea3",
+        "6f949e58b87e5f3b",
+        "61b86cc95a23e882"
+      ]
+    },
+    {
+      "claim": "Historical release record for build v0.1.0, not current defaults, prices or passing-test claims.",
+      "doc": "CHANGELOG.md:1152",
+      "source": "v0.1.0@8850b380209b493a55ba3d42034926c02525cb93:Cargo.toml; CHANGELOG.md:1152\u20131249",
+      "verdict": "true on trunk",
+      "note": "Dated release-record disposition; source tree/tag exists. Historical observations remain scoped to the named build and linked study, not remeasured.",
+      "queue_ids": [
+        "2c30ead2e5cf733d",
+        "cc5add6f3057a920",
+        "ed17302a06510c1c",
+        "5c4f96103ccc081b",
+        "d9eb7d9920ed487e",
+        "a22d5a1da94aaa35",
+        "7614118638ead745",
+        "9810646c238e38d2",
+        "13bfc9b01ece69d2",
+        "0f574ce40f695982",
+        "6fa55dfb32c16b35",
+        "cc820d2241c2df3e",
+        "b7e82c1a8b29b760",
+        "961c11d264c9fb3d",
+        "123b32990d84d408"
+      ]
+    }
+  ]
+}

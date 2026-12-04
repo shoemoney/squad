@@ -1,0 +1,189 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Press F1 on a screen to open its answer. In the room, `?` also opens help when you are not editing text. While editing, `?` stays part of your draft.",
+      "doc": "docs/help/README.md:5",
+      "document_revision": "93a71f277",
+      "queue_id": "19415aa8f5be8579",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:1; crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The first entry in the unfiltered index is **What can I do here?** It points to the screen where you opened help. Tab opens the index. Up/Down chooses a topic; Enter opens it. `/` searches topic text, commands, keys, repairs and cost notes. Paste also searches. Backspace edits a search; in the reader it returns to the previous topic with its query, answer and scroll position. Esc closes help.",
+      "doc": "docs/help/README.md:7",
+      "document_revision": "93a71f277",
+      "queue_id": "8bd05eaaf51ac661",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/help.rs:787; crates/squad-tui/src/widgets/help.rs:802",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "On a mode page, Enter inserts the starter example when the room prompt is available. Finish setup or close a pending choice first; help never replaces a hidden draft behind a dialog. It does not send the example. Review the material, recipients and cost preview before sending it. Existing draft recovery continues to use the editor history.",
+      "doc": "docs/help/README.md:9",
+      "document_revision": "93a71f277",
+      "queue_id": "50d4ae4bb0a22bf2",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Current limits and defaults in `/help settings` come from the parser's variable inventory. Current settings are captured when help opens. Commands come from the protocol command inventory. Actual model prices and budget admission come from the current preview.",
+      "doc": "docs/help/README.md:13",
+      "document_revision": "93a71f277",
+      "queue_id": "7c3234b416bb7a71",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/mod.rs:528; crates/squad-tui/src/widgets/help.rs:46",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "[Headless MCP repairs](mcp.md) cover clients without a TUI. [The state inventory](../reports/help-audit/states.md) distinguishes registered help, routed answers and remaining widget work. [The widget handoff](../reports/help-audit/needs-widget-change.md) records screens whose owner must preserve their originating state when F1 opens.",
+      "doc": "docs/help/README.md:15",
+      "document_revision": "93a71f277",
+      "queue_id": "c505b50b9e9bc46b",
+      "source": "0dd4b95f5:docs/help/state-contracts.json:1",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Set `SQUAD_HELP_CAPTURE_DIR` to an absolute output directory and run the `representative_help_frames_answer_before_the_fold` test to capture ten 80\u00d724 frames with the existing Ratatui TestBackend harness. These are text framebuffer captures, not native-terminal screenshots. The separate `scripts/onramp-evidence.py` native capture harness requires Linux X11, xterm and xdotool; it cannot run unchanged on this Mac.",
+      "doc": "docs/help/README.md:26",
+      "document_revision": "93a71f277",
+      "queue_id": "19cb8cb1fb5a68bb",
+      "source": "0dd4b95f5:crates/squad-tui/tests/help_coverage.rs:1929",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "The checked-in [state contracts](state-contracts.json) are the reviewed inventory. `help_coverage` runs source discovery and rejects new enum values, error messages, terminal assignments and F1 topics that are absent from the contracts. It then resolves each contract to a runtime topic or specific repair. `dead_end` uses the same refusal contracts and checks rendered default choices and exits. New cases require an implemented answer, a runtime test, and deliberate review before `python3 docs/help/audit.py --accept-contracts` updates the inventory. Ordinary regeneration never approves new states.",
+      "doc": "docs/help/README.md:28",
+      "document_revision": "93a71f277",
+      "queue_id": "9edd1fb75ed1405b",
+      "source": "0dd4b95f5:crates/squad-tui/tests/help_coverage.rs:2102",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "controls to `/sessions` and the palette's **Sessions** picker:",
+      "doc": "docs/help/README.md:35",
+      "document_revision": "93a71f277",
+      "queue_id": "1d689b7e21655700",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:90",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `r` | Rename the selected session; Enter saves, Esc cancels |",
+      "doc": "docs/help/README.md:39",
+      "document_revision": "93a71f277",
+      "queue_id": "76f9824a0a292cdf",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:130",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Enter | Switch to the selected session when no edit dialog is open |",
+      "doc": "docs/help/README.md:41",
+      "document_revision": "93a71f277",
+      "queue_id": "688be206129aab9d",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:288",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| Esc / `q` | Close the picker without switching |",
+      "doc": "docs/help/README.md:42",
+      "document_revision": "93a71f277",
+      "queue_id": "3ae255c278d197b9",
+      "source": "0dd4b95f5:crates/squad-tui/src/session_picker.rs:239",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    B --> E[Enter inserts a mode starter]",
+      "doc": "docs/help/README.md:55",
+      "document_revision": "93a71f277",
+      "queue_id": "81933debeb1f21a4",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2294",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "    B --> F[Esc returns to originating screen]",
+      "doc": "docs/help/README.md:56",
+      "document_revision": "93a71f277",
+      "queue_id": "4417cb99d40e4fe2",
+      "source": "0dd4b95f5:crates/squad-tui/src/widgets/help.rs:761",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Environment file not found: {path}.` | Explicit file is absent | \ud83d\udcc1 Correct the `--env-file` path. |",
+      "doc": "docs/troubleshooting.md:21",
+      "document_revision": "93a71f277",
+      "queue_id": "7dcea0a475309fa8",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:273",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `This key has no paid credits. Add credits at OpenRouter or enter a funded key, then check it to review the paid scan price. Esc opens Quit setup. Nothing is saved yet.` | Paid option needs a funded key | \u21a9\ufe0f Press Esc and choose the labelled exit if you want to stay free. |",
+      "doc": "docs/troubleshooting.md:33",
+      "document_revision": "93a71f277",
+      "queue_id": "2ac1e2f904635c9f",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:1361",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Model prices could not be loaded. No model checks were sent. Enter retries; Esc opens Quit setup.` | Catalog lookup failed before checks | \ud83c\udf10 Restore connectivity, then press Enter. |",
+      "doc": "docs/troubleshooting.md:34",
+      "document_revision": "93a71f277",
+      "queue_id": "9942b918fdad24e3",
+      "source": "0dd4b95f5:crates/squad-cli/src/wizard.rs:985",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `This step may cost up to ${maximum}; ${remaining} is left of today's ${limit} limit.` | Saved follow-up does not fit as requested | \ud83c\udf9b\ufe0f Choose the preselected fitting version or cheaper models. |",
+      "doc": "docs/troubleshooting.md:43",
+      "document_revision": "93a71f277",
+      "queue_id": "55e11865b0d94046",
+      "source": "0dd4b95f5:crates/squad-core/src/router/budget_recovery.rs:79",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Confirmation required. Re-run with --yes in noninteractive mode.` | Headless work needs explicit approval | \ud83d\udcb0 Review the quote, then rerun with `--yes` only if approved. |",
+      "doc": "docs/troubleshooting.md:45",
+      "document_revision": "93a71f277",
+      "queue_id": "76215130c75b6f6e",
+      "source": "0dd4b95f5:crates/squad-cli/src/send.rs:304",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Data directory is not writable: {path}.` | Data root cannot be written | \ud83d\udcc1 Relaunch with a writable `--data-dir`. |",
+      "doc": "docs/troubleshooting.md:47",
+      "document_revision": "93a71f277",
+      "queue_id": "3f340d74114927c5",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:333",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Cannot resolve data directory without HOME; set SQUAD_DATA_DIR or --data-dir.` | No default data location | \ud83d\udcc1 Supply `--data-dir` explicitly. |",
+      "doc": "docs/troubleshooting.md:48",
+      "document_revision": "93a71f277",
+      "queue_id": "2abb04389c816a31",
+      "source": "0dd4b95f5:crates/squad-protocol/src/config.rs:285",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "| `Paste refused: the draft would be {bytes} bytes and the limit is {limit}. Nothing was inserted.` | Paste would exceed the draft bound | \u2702\ufe0f Reduce the pasted text. |",
+      "doc": "docs/troubleshooting.md:51",
+      "document_revision": "93a71f277",
+      "queue_id": "b1829d0985c9cc0b",
+      "source": "0dd4b95f5:crates/squad-tui/src/app.rs:2833",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "HTTP 401, 429 and 5xx details are provider-supplied and can vary. A rejected key needs replacement; a rate limit needs the shown wait/reset; a failed model may need replacement. Do not treat those status codes as a fixed Squad message. For `CONTEXT_TOO_LARGE`, choose the offered checked summary or a fitting roster. Keep completed work after a save error and retry `/save <writable-path>`.",
+      "doc": "docs/troubleshooting.md:54",
+      "document_revision": "93a71f277",
+      "queue_id": "999089bf8d36730b",
+      "source": "0dd4b95f5:crates/squad-core/src/router/executor.rs:331; crates/squad-tui/src/save.rs:566",
+      "verdict": "true on trunk"
+    },
+    {
+      "claim": "Missing-tool errors name the needed package; install the [prerequisites](install.md#-before-you-start). Download errors name the failed URL; check the published release tag and connection. For shell `squad: command not found`, apply the installer's printed PATH instruction. The binary installer checks its destination after downloading; setup's earlier destination check concerns settings, not the executable.",
+      "doc": "docs/troubleshooting.md:69",
+      "document_revision": "93a71f277",
+      "queue_id": "855e1813f25702c3",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:213",
+      "verdict": "true on trunk"
+    }
+  ]
+}

@@ -1,0 +1,959 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Replace every `/absolute/path/...` placeholder before use. Configuration-file",
+      "doc": "docs/mcp-clients.md:3",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "6bad8fe4c367750b"
+    },
+    {
+      "claim": "Save this as `/absolute/path/squad-mcp.sh`, replace the paths, and run",
+      "doc": "docs/mcp-clients.md:15",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "a529528b5f91db27"
+    },
+    {
+      "claim": "For HTTP, use this entry instead and set `SQUAD_MCP_TOKEN` in Codex's environment:",
+      "doc": "docs/mcp-clients.md:65",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "eedee1ab489bca88"
+    },
+    {
+      "claim": "default stdio mode):",
+      "doc": "docs/mcp-clients.md:122",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "5559ff42731aa23d"
+    },
+    {
+      "claim": "For automation, provision a private regular token file and add `--token-file FILE`.",
+      "doc": "docs/mcp-clients.md:134",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "verdict": "true on trunk",
+      "note": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard.",
+      "queue_id": "0d320799c6d18d08"
+    },
+    {
+      "claim": "session ID, and negotiate the protocol version. Do not use legacy SSE `/sse`.",
+      "doc": "docs/mcp-clients.md:144",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29; scripts/mcp-conformance/client.py",
+      "verdict": "true on trunk",
+      "note": "Streamable initialization/session adapter; no SSE route in Squad.",
+      "queue_id": "e3613a77dbd56907"
+    },
+    {
+      "claim": "- \ud83d\udd39 The default command is stdio and binds no network port. HTTP requires an",
+      "doc": "docs/mcp-clients.md:151",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "verdict": "true on trunk",
+      "note": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard.",
+      "queue_id": "0eed479154ecd9e2"
+    },
+    {
+      "claim": "  explicit address; loopback is enforced unless `--allow-remote` and an HTTPS",
+      "doc": "docs/mcp-clients.md:152",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "verdict": "true on trunk",
+      "note": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard.",
+      "queue_id": "a8c8f9d85658f7a0"
+    },
+    {
+      "claim": "  `--public-url` are supplied. The endpoint is `/mcp`, not `/sse` or `/`.",
+      "doc": "docs/mcp-clients.md:153",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "verdict": "true on trunk",
+      "note": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard.",
+      "queue_id": "a8e610e0fdeab8f2"
+    },
+    {
+      "claim": "  project directory or repeated `--allow-path DIR` roots. Both the spelled and",
+      "doc": "docs/mcp-clients.md:159",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55\u2013169",
+      "verdict": "true on trunk",
+      "note": "Safe spelled+canonical paths, material size, refusal before generation.",
+      "queue_id": "7b3991bb4bded436"
+    },
+    {
+      "claim": "- \ud83d\udd39 Reports are created in `squad-mcp-reports/` under the server working directory,",
+      "doc": "docs/mcp-clients.md:163",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:615",
+      "verdict": "true on trunk",
+      "note": "Report output confined under cwd, distinct from private data root.",
+      "queue_id": "16349209b7bdc9cf"
+    },
+    {
+      "claim": "  Legacy ask/start runs are durable and use `squad_contest_cancel`.",
+      "doc": "docs/mcp-clients.md:176",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:355; tasks.rs:101",
+      "verdict": "true on trunk",
+      "note": "Explicit task handles versus durable legacy room runs.",
+      "queue_id": "6edccbd41b79078b"
+    },
+    {
+      "claim": "  every paid follow-up needs fresh authorization. The daily limit still applies.",
+      "doc": "docs/mcp-clients.md:178",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:277; modes.rs:428\u2013559",
+      "verdict": "true on trunk",
+      "note": "Follow-up removes max_usd; paid authorization and daily admission remain independent.",
+      "queue_id": "cf57a5a55a97e693"
+    },
+    {
+      "claim": "| HTTP 413 | The entire JSON request exceeded 1 MiB, including protocol overhead. Shorten inline material, or pass an allowed file of at most 1 MiB. |",
+      "doc": "docs/mcp-clients.md:186",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; crates/squad-cli/src/args.rs:337\u2013351",
+      "verdict": "true on trunk",
+      "note": "No HTTP listener by default; endpoint/auth/listener checks and 1MiB body guard.",
+      "queue_id": "f58220951fa470de"
+    },
+    {
+      "claim": "| `INVALID_REFERENCE` for `../outside.md` or `/etc/passwd` | Outside or unsafe file path. Use a project file, explicit read root or literal subject. |",
+      "doc": "docs/mcp-clients.md:188",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend/modes.rs:55\u2013169",
+      "verdict": "true on trunk",
+      "note": "Safe spelled+canonical paths, material size, refusal before generation.",
+      "queue_id": "0a184fbf8b9df1e9"
+    },
+    {
+      "claim": "| HTTP JSON / TOML | `run.py` HTTP URL and Authorization headers | Authenticated `/mcp`, stdio and HTTP tool/schema behavior |",
+      "doc": "docs/mcp-clients.md:204",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "4f622f4cedca94e1"
+    },
+    {
+      "claim": "into `/absolute/path/inspector.json`:",
+      "doc": "docs/mcp-clients.md:209",
+      "document_revision": "93a71f277",
+      "source": "scripts/mcp-conformance/run.py; https://developers.openai.com/codex/mcp; https://code.claude.com/docs/en/mcp",
+      "verdict": "true on trunk",
+      "note": "Placeholder paths/wrapper/adapter correspondence, not a statement that the third-party UI was launched. Official client syntax inspected; existing qualification retained.",
+      "queue_id": "10e2ce2ce948b351"
+    },
+    {
+      "claim": "run. Report roots are normalized to `/workspace/squad-mcp-reports/`. Read IDs and",
+      "doc": "docs/mcp-fixture-examples.md:14",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/examples.json; docs/reports/mcp-conformance/postmerge.json:2",
+      "verdict": "true on trunk",
+      "note": "Historical loopback fixture, final recheck build 1deb329f54450b464bc9ee9cbc6432bde241930f; paths normalized, no paid/provider measurement.",
+      "queue_id": "dd7029aadedb48ff"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger.",
+      "doc": "docs/mcp.md:3",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43; sessions.rs:585",
+      "verdict": "true on trunk",
+      "note": "",
+      "queue_id": "81072e2c0a99e3d2"
+    },
+    {
+      "claim": "For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per local day per session**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.",
+      "doc": "docs/mcp.md:11",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/backend.rs:143; crates/squad-protocol/src/constants.rs:162\u2013165",
+      "verdict": "true on trunk",
+      "note": "Legacy confirmation opt-in, $2 threshold/$150 daily per-session cap; direct-tool max_usd is distinct.",
+      "queue_id": "369555b5250bce5d"
+    },
+    {
+      "claim": "The MCP endpoint is `http://127.0.0.1:8790/mcp`. For a remote client, put a TLS reverse proxy in front of the loopback listener and set `--public-url` to its external HTTPS MCP URL, including `/mcp`. Preserve the public host and forward the authorization, MCP protocol, and session headers. Allow streamed responses to pass through without buffering. Every authorized session shares the configured room and budget.",
+      "doc": "docs/mcp.md:52",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "verdict": "true on trunk",
+      "note": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt.",
+      "queue_id": "24a9404be911c5a6"
+    },
+    {
+      "claim": "This example uses an OpenAI Responses API model and lists existing runs. Set `OPENAI_API_KEY`, `OPENAI_MODEL`, `SQUAD_MCP_URL` (the reachable HTTPS endpoint), and `SQUAD_MCP_TOKEN` (the value stored in the server's token file) in the client environment.",
+      "doc": "docs/mcp.md:54",
+      "document_revision": "93a71f277",
+      "source": "https://developers.openai.com/api/docs/guides/tools-connectors-mcp; docs/mcp.md:56",
+      "verdict": "true on trunk",
+      "note": "Example-specific environment variable names, not Squad configuration defaults. No OpenAI request executed.",
+      "queue_id": "a5c23fc5e2b71523"
+    },
+    {
+      "claim": "Configure the provider for the authorization-code flow with S256 PKCE, OAuth discovery metadata, and a ChatGPT-supported client registration method. Register the ChatGPT redirect URI if using a predefined client. Configure the provider to accept the MCP resource identifier and issue signed JWT access tokens with Squad's expected audience and owner subject. Route `/.well-known/oauth-protected-resource/mcp` and `/mcp` through the proxy and let the `WWW-Authenticate` challenge reach ChatGPT. Create the custom MCP connection using the HTTPS endpoint and OAuth authentication. Choose OAuth mode for this connection. See [ChatGPT MCP authentication](https://developers.openai.com/plugins/build/auth) and [ChatGPT connection setup](https://developers.openai.com/plugins/deploy/connect-chatgpt).",
+      "doc": "docs/mcp.md:91",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "verdict": "true on trunk",
+      "note": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt.",
+      "queue_id": "6c3ca01cfcc8b0e4"
+    },
+    {
+      "claim": "`max_usd` authorizes this particular bounded call without `--allow-self-confirm`;",
+      "doc": "docs/mcp.md:97",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "7dace42b139d693c"
+    },
+    {
+      "claim": "| `squad_negative_nancy` | Attack, full author revision, attack again | 3 per half by default; 1\u20135 |",
+      "doc": "docs/mcp.md:102",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "verdict": "true on trunk",
+      "note": "Five direct fronts; round defaults and bounds owned by per-tool validation.",
+      "queue_id": "9d4c846c2b5dc60d"
+    },
+    {
+      "claim": "| `squad_blow_it_up` | Attack, challenge, judge, ranked surviving findings | Engine-defined steps |",
+      "doc": "docs/mcp.md:103",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "verdict": "true on trunk",
+      "note": "Five direct fronts; round defaults and bounds owned by per-tool validation.",
+      "queue_id": "5ff6aac93d72c131"
+    },
+    {
+      "claim": "| `squad_tournament` | Peer-voted elimination; configured judge fallback | Computed from entrant count |",
+      "doc": "docs/mcp.md:104",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "verdict": "true on trunk",
+      "note": "Five direct fronts; round defaults and bounds owned by per-tool validation.",
+      "queue_id": "407189534b10dcbe"
+    },
+    {
+      "claim": "| `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1\u201310 |",
+      "doc": "docs/mcp.md:105",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "verdict": "true on trunk",
+      "note": "Five direct fronts; round defaults and bounds owned by per-tool validation.",
+      "queue_id": "f121de9892b989c2"
+    },
+    {
+      "claim": "| `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |",
+      "doc": "docs/mcp.md:106",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203\u2013267; backend/modes.rs:390\u2013398",
+      "verdict": "true on trunk",
+      "note": "Five direct fronts; round defaults and bounds owned by per-tool validation.",
+      "queue_id": "ad075587c1ded619"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:161",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "2ba969787e0697b5"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:168",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "347e0c1e3dca2e06"
+    },
+    {
+      "claim": "      \"description\": \"Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.\",",
+      "doc": "docs/mcp.md:185",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "363f4524c28eaacf"
+    },
+    {
+      "claim": "      \"maximum\": 5,",
+      "doc": "docs/mcp.md:186",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "5f1b465c6e029ea3"
+    },
+    {
+      "claim": "      \"minimum\": 1,",
+      "doc": "docs/mcp.md:187",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "27cbfdb2343e3996"
+    },
+    {
+      "claim": "Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5. The other three modes allow only null/omitted rounds. Input byte limits are also checked at runtime. Every tool advertises an output schema; direct tools describe both the success envelope and structured errors for strict SDKs.",
+      "doc": "docs/mcp.md:207",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "19fcf0301497fa3f"
+    },
+    {
+      "claim": "and the next `squad_roster` call. This applies even when `max_usd` is supplied,",
+      "doc": "docs/mcp.md:218",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "62bbd0d75a755c5c"
+    },
+    {
+      "claim": "for credential and endpoint checks; it never generates model pings. Use `/ping` in",
+      "doc": "docs/mcp.md:222",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "1b8c2fd131695628"
+    },
+    {
+      "claim": "is included in `report` where applicable. Reports save under `squad-mcp-reports` in the",
+      "doc": "docs/mcp.md:229",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "verdict": "true on trunk",
+      "note": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path.",
+      "queue_id": "49a4e10128d96b1d"
+    },
+    {
+      "claim": "`--allow-path`. Only nonempty regular UTF-8 text files up to 1 MiB are accepted;",
+      "doc": "docs/mcp.md:245",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:53\u201383; backend/modes.rs:386\u2013460; mod.rs:107",
+      "verdict": "true on trunk",
+      "note": "Material, participants and rounds validation: Nancy3/1..5; Grill3/1..10; min3 or Grill2; paid caps are admitted bounds, not guaranteed invoices.",
+      "queue_id": "4d0b7034048f48c2"
+    },
+    {
+      "claim": "when tasks are created or accessed; an idle session still has the same count limit.",
+      "doc": "docs/mcp.md:274",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "verdict": "true on trunk",
+      "note": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path.",
+      "queue_id": "39064782fc49f5d9"
+    },
+    {
+      "claim": "The task runtime has a 30-minute lifetime limit. Keep the server running until",
+      "doc": "docs/mcp.md:275",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "verdict": "true on trunk",
+      "note": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path.",
+      "queue_id": "6bd67ff578a0b083"
+    },
+    {
+      "claim": "rate-limit waits with seconds from the core status notices. For example:",
+      "doc": "docs/mcp.md:281",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/tasks.rs:22\u201324; tasks.rs:101; backend/modes.rs:615",
+      "verdict": "true on trunk",
+      "note": "Task64/running16/finished300s/runtime1800000ms; per-session ownership and report path.",
+      "queue_id": "3aacce692bc106b6"
+    },
+    {
+      "claim": "`--token-file` continues to enforce private permissions and reject symlinks.",
+      "doc": "docs/mcp.md:301",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "verdict": "true on trunk",
+      "note": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt.",
+      "queue_id": "782a9824b3f730d4"
+    },
+    {
+      "claim": "authentication. Loopback remains the default binding policy.",
+      "doc": "docs/mcp.md:303",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/http.rs:29\u201332; http.rs:210\u2013224; http/oauth.rs:70",
+      "verdict": "true on trunk",
+      "note": "Squad endpoint, private bearer/OAuth guard; external client/provider registration is configuration advice, not a UI acceptance receipt.",
+      "queue_id": "173b205c85be4e02"
+    },
+    {
+      "claim": "| `squad_roster` | `{}` | Configured roster to use when selecting entrants. |",
+      "doc": "docs/mcp.md:313",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "6ae7105503a85a97"
+    },
+    {
+      "claim": "| `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |",
+      "doc": "docs/mcp.md:314",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "221903ea12b682b0"
+    },
+    {
+      "claim": "| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |",
+      "doc": "docs/mcp.md:315",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "bb1296f3c7288c78"
+    },
+    {
+      "claim": "| `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |",
+      "doc": "docs/mcp.md:316",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "c5d0ba501a66d40e"
+    },
+    {
+      "claim": "| `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |",
+      "doc": "docs/mcp.md:317",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "728add00f1b1d406"
+    },
+    {
+      "claim": "| `squad_contest_result` | `run_id` | Each chosen member\u2019s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |",
+      "doc": "docs/mcp.md:318",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "909828fb35a7f6b8"
+    },
+    {
+      "claim": "| `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |",
+      "doc": "docs/mcp.md:319",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "c88c9204a6a42ee2"
+    },
+    {
+      "claim": "| `squad_contests_list` | `{}` | Run summaries in this room. |",
+      "doc": "docs/mcp.md:320",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "fde5be5fc24fb7a0"
+    },
+    {
+      "claim": "2. \ud83d\udd39 If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.",
+      "doc": "docs/mcp.md:323",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "7a5d1bc6c4926e73"
+    },
+    {
+      "claim": "3. \ud83d\udd39 When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.",
+      "doc": "docs/mcp.md:324",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "84378bd788d4a9d5"
+    },
+    {
+      "claim": "Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. For tournaments, `reservedUsd` retains the **initial** reservation; `worstCaseUsd` is the separate all-attempt upper bound. The remaining room hold is in `squad_roster.dailySpend.reservedUsd`. For ordinary questions, `reservedUsd` is the current hold for that question, initially zero: normal reply dispatch reserves the complete cost of each permitted attempt before calling a provider. An expired confirmation is released durably, so another tournament can start in the same server process.",
+      "doc": "docs/mcp.md:326",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "d64d6d583adc152b"
+    },
+    {
+      "claim": "Use the same `squad_contest_confirm`, `squad_contest_status`,",
+      "doc": "docs/mcp.md:343",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "0c4b56b456f3454e"
+    },
+    {
+      "claim": "`squad_contest_result`, `squad_contest_cancel`, and `squad_contests_list` tools as",
+      "doc": "docs/mcp.md:344",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "fc0c6f809d4276d7"
+    },
+    {
+      "claim": "`--allow-self-confirm`; enable it only when the operator authorizes the client",
+      "doc": "docs/mcp.md:353",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "ccc09328e3a1ecac"
+    },
+    {
+      "claim": "The shared ask/start fields are shown below. `squad_tournament_start` additionally accepts `entry_tokens` (256\u20138192) and `jury` (`judge` or `peers`); `squad_ask` rejects those fields:",
+      "doc": "docs/mcp.md:357",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "c5aa4362e74afbe1"
+    },
+    {
+      "claim": "    \"confirm\": {\"type\": \"boolean\", \"default\": false}",
+      "doc": "docs/mcp.md:368",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "a14b201b19b52613"
+    },
+    {
+      "claim": "limit, and remedies: use fewer/cheaper members, shorten the prompt/history, wait",
+      "doc": "docs/mcp.md:410",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013181",
+      "verdict": "true on trunk",
+      "note": "Paid admission failure; reducing work may still be insufficient; free exception separately disclosed.",
+      "queue_id": "ce0a1b76cfec1e33"
+    },
+    {
+      "claim": "until tomorrow, or change `SQUAD_DAILY_MAX_USD`. Confirmation cannot bypass it.",
+      "doc": "docs/mcp.md:411",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133\u2013181",
+      "verdict": "true on trunk",
+      "note": "Paid admission failure; reducing work may still be insufficient; free exception separately disclosed.",
+      "queue_id": "7fb1f67c671790a1"
+    },
+    {
+      "claim": "available through **F7 details**; **PageUp/PageDown** scroll the transcript and",
+      "doc": "docs/mcp.md:420",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "verdict": "true on trunk",
+      "note": "F7 detail and transcript paging; export grammar chooses scope/exact contest.",
+      "queue_id": "cb5acd4dd56f36be"
+    },
+    {
+      "claim": "**End** returns to live. `/export tournament` saves the latest full evidence;",
+      "doc": "docs/mcp.md:421",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "verdict": "true on trunk",
+      "note": "F7 detail and transcript paging; export grammar chooses scope/exact contest.",
+      "queue_id": "1e06e50d0413379f"
+    },
+    {
+      "claim": "`/export tournament <contestId>` selects an exact run. These resume paths apply",
+      "doc": "docs/mcp.md:422",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178\u2013213; crates/squad-protocol/src/parser/parser.rs:1",
+      "verdict": "true on trunk",
+      "note": "F7 detail and transcript paging; export grammar chooses scope/exact contest.",
+      "queue_id": "55bc093917f8a019"
+    },
+    {
+      "claim": "Use this as the `prompt` for `squad_tournament_start`. Leave `confirm` unset so the configured threshold governs approval.",
+      "doc": "docs/mcp.md:427",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383",
+      "verdict": "true on trunk",
+      "note": "Example prompt and omitted-confirm approval policy, not a new mode/default.",
+      "queue_id": "52bb8a65a9ca9252"
+    },
+    {
+      "claim": "`send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.",
+      "doc": "docs/mcp.md:433",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:585; crates/squad-cli/src/main.rs:599",
+      "verdict": "true on trunk",
+      "note": "Existing session selection required; interactive bare launch creates one.",
+      "queue_id": "60b21e7595e11754"
+    },
+    {
+      "claim": "`squad_tournament_start` accepts optional `jury`: `\"judge\"` (default) or",
+      "doc": "docs/mcp.md:437",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "53a696f332b3dc7f"
+    },
+    {
+      "claim": "judges use previous score and roster order. `squad_contest_result` includes the",
+      "doc": "docs/mcp.md:444",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35\u201383; backend.rs:143; backend.rs:843; mod.rs:279\u2013363",
+      "verdict": "true on trunk",
+      "note": "Legacy fields, confirmation state, durable run lifecycle and jury selection; entry tokens runtime256..8192 distinct from schema0 minimum.",
+      "queue_id": "40a2ee5eb39c2c34"
+    },
+    {
+      "claim": "In particular, `squad_tournament_start.entry_tokens` advertises an integer minimum",
+      "doc": "docs/mcp.md:498",
+      "document_revision": "93a71f277",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/types.rs:35; crates/squad-cli/src/mcp/backend.rs:672",
+      "verdict": "true on trunk",
+      "note": "Schema integer min0 versus runtime256..8192 explicitly disclosed, not silently reconciled.",
+      "queue_id": "1929547f3927d57a"
+    },
+    {
+      "claim": "      \"default\": false,",
+      "doc": "docs/mcp.md:517",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "dde159736e56868f"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:614",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "b0283f4017a6035d"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:621",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "49101480a51da12a"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:663",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "a2466a019e34259a"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:667",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "6a700f3734160a0f"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:671",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "cc81229f0df83ba9"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:957",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "2cf633c075dea9dd"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:964",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "f405535bd45b2732"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1006",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "f3e6e8b5006a9404"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1010",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "81b3a6d75781619c"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1014",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "a0e9650b5b0cecd1"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:1133",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "72d15027442a016c"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:1140",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "13c27f91d174e032"
+    },
+    {
+      "claim": "      \"description\": \"Cross-examination rounds: default 3, from 1 to 10, matching the terminal Grill mode.\",",
+      "doc": "docs/mcp.md:1157",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "5b16a555279105ee"
+    },
+    {
+      "claim": "      \"maximum\": 10,",
+      "doc": "docs/mcp.md:1158",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "9086164c31d14eb0"
+    },
+    {
+      "claim": "      \"minimum\": 1,",
+      "doc": "docs/mcp.md:1159",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "7b0b5ebe8fd4d56f"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1187",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "75568ef6249bb868"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1191",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "3e054f2eaea42080"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1195",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "0a7a13943a079d19"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:1314",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "30b6bd35113939db"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:1321",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "ad8d8f67d822d2c6"
+    },
+    {
+      "claim": "      \"description\": \"Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.\",",
+      "doc": "docs/mcp.md:1338",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "d4808394be8031f8"
+    },
+    {
+      "claim": "      \"maximum\": 5,",
+      "doc": "docs/mcp.md:1339",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "d36e5313f7884b33"
+    },
+    {
+      "claim": "      \"minimum\": 1,",
+      "doc": "docs/mcp.md:1340",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "05939d3683fd668a"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1368",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "c25038c76d6c83a9"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1372",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "d84785bdd8fef2ef"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1376",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "dc619d4d70846ca3"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:1521",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "7134aa10c9e41dfe"
+    },
+    {
+      "claim": "      \"description\": \"Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.\",",
+      "doc": "docs/mcp.md:1528",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "088ed5c3b5ecbdcc"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1570",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "a1578e277c50c9f9"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1574",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "b58d8f0eb9feca96"
+    },
+    {
+      "claim": "              \"minimum\": 0,",
+      "doc": "docs/mcp.md:1578",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "b34df492b4304e98"
+    },
+    {
+      "claim": "      \"default\": false,",
+      "doc": "docs/mcp.md:1657",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "55d11a0b19833cac"
+    },
+    {
+      "claim": "      \"description\": \"Optional smaller entry ceiling (256\u20138192 tokens), repriced before confirmation.\",",
+      "doc": "docs/mcp.md:1662",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "8d3000f9090a895f"
+    },
+    {
+      "claim": "      \"minimum\": 0,",
+      "doc": "docs/mcp.md:1663",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "3fd1507ecd68e43c"
+    },
+    {
+      "claim": "      \"description\": \"Jury: judge (default) or peers (all original entrants vote every round).\",",
+      "doc": "docs/mcp.md:1670",
+      "document_revision": "93a71f277",
+      "source": "docs/reports/mcp-conformance/postmerge.json:2; 0dd4b95f5:crates/squad-cli/src/mcp/types.rs:10; mod.rs:90\u2013118",
+      "verdict": "true on trunk",
+      "note": "Visibly historical conformance capture at build 1deb329f54450b464bc9ee9cbc6432bde241930f; current schema ownership in types/route transformation. No fresh equality or live result claimed.",
+      "queue_id": "11694f7e20c8df8a"
+    }
+  ]
+}
