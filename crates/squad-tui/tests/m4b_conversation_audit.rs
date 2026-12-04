@@ -101,7 +101,10 @@ async fn new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim() 
                 .iter()
                 .map(|c| c.symbol())
                 .collect();
-            assert!(output.contains("Confirm"), "{kind:?} {output}");
+            assert!(
+                output.contains("Y Run") || output.contains("Run (recommended)"),
+                "{kind:?} {output}"
+            );
             assert_eq!(app.fx.active_count(), 0);
         }
         let competing = room

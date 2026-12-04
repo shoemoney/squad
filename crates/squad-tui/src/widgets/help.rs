@@ -745,7 +745,10 @@ impl HelpState {
             .any(|part| part.eq_ignore_ascii_case(b"sk-or-"))
     }
     fn private_origin(&self) -> bool {
-        matches!(self.origin, HelpContext::WizardKey | HelpContext::KeyCheck)
+        matches!(
+            self.origin,
+            HelpContext::WizardKey | HelpContext::KeyCheck | HelpContext::ReplyKey
+        )
     }
     /// Secret-field owners must not send paste into the help search box.
     pub fn refuse_private_paste(&mut self) {

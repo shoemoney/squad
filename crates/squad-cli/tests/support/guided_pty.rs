@@ -2057,7 +2057,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
                 || screen.contains("Who takes part")
                 || (screen.contains("Now what?") && screen.contains("Saved to"))
                 || screen.contains("Run this step")
-                || screen.contains("[Enter/Y Confirm]"));
+                || screen.contains("[Enter/Y: Run (recommended)]"));
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             pty.send(b"\r");
             last_dispatched = screen;

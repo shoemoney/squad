@@ -91,15 +91,25 @@ fn contract_no_limit_120x36() {
 
 #[test]
 fn pending_confirmation_notice_agrees_with_selected_default() {
-    for size in [(80,24),(120,36)] {
-        for (limit, default) in [(1.0,"Run (recommended)"),(0.01,"Back (recommended)"),(0.0,"Back (recommended)")] {
-            let mut app=App::new(TerminalCaps::resolve(|_|None,false,size.into()).unwrap());
-            app.guided.screen=None;
-            app.confirmation_limit_usd=limit;
+    for size in [(80, 24), (120, 36)] {
+        for (limit, default) in [
+            (1.0, "Run (recommended)"),
+            (0.01, "Back (recommended)"),
+            (0.0, "Back (recommended)"),
+        ] {
+            let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            app.guided.screen = None;
+            app.confirmation_limit_usd = limit;
             app.acknowledge(RequestResult::PendingConfirmation {
-                request_id:EventId::new(),preflight:debate(3,true,false,false,10).plan,cursor:Cursor::new(1).unwrap(),
+                request_id: EventId::new(),
+                preflight: debate(3, true, false, false, 10).plan,
+                cursor: Cursor::new(1).unwrap(),
             });
-            assert!(app.notice.as_deref().unwrap_or("").contains(default),"{size:?}, {limit}: {:?}",app.notice);
+            assert!(
+                app.notice.as_deref().unwrap_or("").contains(default),
+                "{size:?}, {limit}: {:?}",
+                app.notice
+            );
         }
     }
 }

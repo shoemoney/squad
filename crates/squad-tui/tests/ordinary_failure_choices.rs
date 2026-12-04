@@ -759,3 +759,29 @@ fn large_debate_picker_keeps_back_review_and_exit_visible_at_both_sizes() {
         assert!(a.pending.is_none());
     }
 }
+
+#[test]
+fn replacement_key_help_never_accepts_private_paste_at_both_sizes() {
+    for size in [(80, 24), (120, 36)] {
+        let mut help =
+            squad_tui::widgets::help::HelpState::read_only(squad_tui::help::HelpContext::ReplyKey);
+        help.paste("fixture-private-credential-without-standard-prefix");
+        assert!(
+            help.filter.is_empty(),
+            "replacement-key help must be private"
+        );
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&help, f.area(), f.buffer_mut()))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(!text.contains("fixture-private-credential"));
+    }
+}

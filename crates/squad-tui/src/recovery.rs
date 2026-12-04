@@ -719,6 +719,23 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     );
 }
 
+/// Only the current failure's details may cover its choice list.
+pub fn showing_details(app: &App) -> bool {
+    app.transient
+        .as_ref()
+        .zip(app.session.error_payload.as_ref())
+        .is_some_and(|(text, error)| {
+            text.starts_with("Status details\n")
+                && text.contains(error.text.as_str())
+                && error
+                    .work_id
+                    .is_none_or(|id| text.contains(&id.to_string()))
+                && error
+                    .related_event_id
+                    .is_none_or(|id| text.contains(&id.to_string()))
+        })
+}
+
 #[cfg(test)]
 mod presentation_tests {
     use super::*;
@@ -768,21 +785,4 @@ mod presentation_tests {
         ));
         assert!(app.session.error_payload.is_none());
     }
-}
-
-/// Only the current failure's details may cover its choice list.
-pub fn showing_details(app: &App) -> bool {
-    app.transient
-        .as_ref()
-        .zip(app.session.error_payload.as_ref())
-        .is_some_and(|(text, error)| {
-            text.starts_with("Status details\n")
-                && text.contains(error.text.as_str())
-                && error
-                    .work_id
-                    .is_none_or(|id| text.contains(&id.to_string()))
-                && error
-                    .related_event_id
-                    .is_none_or(|id| text.contains(&id.to_string()))
-        })
 }

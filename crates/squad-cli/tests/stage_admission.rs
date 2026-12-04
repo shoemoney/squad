@@ -328,6 +328,27 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                     let mut app =
                         App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
                     app.guided.enabled = false;
+                    // Forward fixtures have an explicitly sufficient prior allowance.
+                    // Above/no allowance remains Back even with a recovery-origin flag.
+                    app.confirmation_limit_usd = if prior_review { 20.0 } else { 2.0 };
+                    for limit in [0.0, 2.0] {
+                        let mut guarded = App::new(
+                            TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap(),
+                        );
+                        guarded.guided.enabled = false;
+                        guarded.confirmation_limit_usd = limit;
+                        guarded.recovery_review = true;
+                        guarded.session.snapshot.preflights.push(plan.clone());
+                        guarded.handle(
+                            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                            Duration::ZERO,
+                        );
+                        assert!(
+                            matches!(guarded.pending,Some(Request::ContestCancel{plan_id:actual,..}|Request::DebateCancel{plan_id:actual,..}) if actual==plan_id),
+                            "{kind:?}, limit {limit}: recovery cannot bypass the allowance"
+                        );
+                    }
+
                     if prior_review {
                         let mode = match kind {
                             ContestKind::BlowItUp => FollowupMode::BlowItUp,

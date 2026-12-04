@@ -1293,9 +1293,9 @@ fn guided_initial_model_repair_preflight_defaults_forward_only_after_exact_reque
             "a visible review must never automatically approve work"
         );
         assert!(
-            a.notice
-                .as_deref()
-                .is_some_and(|notice| notice.contains("guided") && notice.contains("Enter/y")),
+            a.notice.as_deref().is_some_and(
+                |notice| notice.contains("Run (recommended)") && notice.contains("Enter/y")
+            ),
             "the changed guided review needs a plain reason: {:?}",
             a.notice
         );
@@ -1337,6 +1337,8 @@ fn guided_initial_review_correlation_rejects_wrong_request_wrong_kind_and_native
         } else {
             ContestKind::Tournament
         };
+        // No allowance: an unrelated review must default Back.
+        a.confirmation_limit_usd = 0.0;
         a.acknowledge(RequestResult::PendingConfirmation {
             request_id,
             preflight: initial_guided_preflight(kind),
@@ -1584,6 +1586,7 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
         let (mut wrong_id, queued) = queue_guided_initial(mode, material);
         let unrelated = EventId::new();
         assert_ne!(queued, unrelated);
+        wrong_id.confirmation_limit_usd = 0.0;
         wrong_id.acknowledge(RequestResult::PendingConfirmation {
             request_id: unrelated,
             preflight: plan,
