@@ -1,27 +1,18 @@
 # 📦 Install Squad
 
-[Back to Squad](../README.md) · [First run](getting-started.md) · [Verification transcripts](install-proof/README.md)
+[Back to Squad](../README.md) · [First saved result](getting-started.md) · [Install checks](install-proof/README.md)
 
-## 🎯 Pick a version
+## 🧰 Before you start
 
-| Route | Version |
-|:--|:--|
-| Installer without a tag | Latest published stable release, **v0.8.0** when checked 2026-12-02 |
-| `brew install shoemoney/tap/squad` | Published tap formula, **v0.8.0** when checked; updates follow merged tap changes |
-| Installer with `--version` | That exact published tag, including prereleases if their assets exist |
-| Source instructions below | This **0.9.0-beta.1** development branch |
-
-Homebrew has no beta formula. A branch version is not evidence that a release exists. Check [Releases](https://github.com/shoemoney/squad/releases) before selecting a prerelease tag. These docs describe the branch; installed stable features can differ. Check `squad --version` and `squad --help`.
-
-## 🧰 Prerequisites
-
-| Platform | Release support | Required tools |
+| Platform | Download | Prerequisites |
 |:--|:--|:--|
-| macOS Apple silicon | Native arm64 archive | Bash, curl, CA certificates and system tar (built-in xz support); install Homebrew separately for the brew route |
-| Linux x64 | GNU archive, glibc **2.35+** | Bash, curl, CA certificates, tar, xz; install Homebrew separately for the brew route |
-| Intel Mac, Windows, Linux arm64, Alpine/musl | No prebuilt release | No verified install route in this guide |
+| 🍎 macOS Apple silicon | arm64 | Bash, system curl, CA certificates, system tar and shasum |
+| 🐧 Linux x64 | GNU/glibc **2.35+** | Bash, curl or wget, CA certificates, tar, xz, coreutils and ldd |
+| 🛠️ Intel Mac, Linux arm64, Windows, Alpine/musl | No prebuilt installer target | See [source/development guidance](../README.md) and [future work](../ROADMAP.md) |
 
-Linux prerequisites (administrator access required):
+The installer needs standard file utilities and either `sha256sum` or `shasum`. macOS system tar handles xz without a separate xz command. Rosetta detection uses system `sysctl`. An OpenRouter key is needed for the app, including free models, but **not for installation**.
+
+On a minimal Linux installation, install prerequisites as an administrator. Omit `sudo` inside a root container:
 
 ```bash
 # Debian / Ubuntu
@@ -29,14 +20,33 @@ sudo apt-get update
 sudo apt-get install -y ca-certificates curl tar xz-utils
 ```
 
+> 👀 **You should see:** packages installed, or reported as already installed. Stop and fix package-manager errors before continuing.
+
 ```bash
 # Fedora
 sudo dnf install -y ca-certificates curl tar xz
 ```
 
-The installer also checks standard utilities `uname`, `mkdir`, `mktemp`, `rm`, `cp`, `mv` and `chmod` (Linux: `coreutils`), plus `sha256sum` or macOS `shasum`. Linux requires `ldd` from glibc; macOS uses system `sysctl` for Rosetta detection. Optional `xattr` removes quarantine. No awk or external text parser is needed. Missing commands are diagnosed before downloads with package-manager instructions.
+> 👀 **You should see:** a successful package transaction. No Rust compiler is needed for the binary route.
 
-## 🚀 Installer — macOS arm64 and Linux x64
+## 🚀 Choose your route
+
+```mermaid
+flowchart TD
+    A[Supported platform and prerequisites] --> B{Install route}
+    B -->|Recommended| C[Installer: latest stable]
+    B --> D[Homebrew: stable formula]
+    B --> E[Manual archive: verify checksum]
+    C --> F[Check version and help]
+    D --> F
+    E --> F
+    F --> G[Setup: choose key and models]
+    G --> H[First saved result]
+```
+
+The unpinned installer follows GitHub's latest **stable** release. Homebrew follows the merged stable formula. A prerelease needs an explicit tag from [Releases](https://github.com/shoemoney/squad/releases); it is not selected automatically. These pages describe the code on the 1.0 development branch. Until 1.0 is published, the installed release can show older screens. Check its version and help first.
+
+## ⚡ Recommended installer
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
@@ -45,44 +55,57 @@ squad --version
 squad --help
 ```
 
-The installer checks the archive's SHA-256 checksum, installs into `~/.local/bin` without sudo and prints a PATH instruction if needed. Add that printed instruction to your shell profile for future terminals.
+> 👀 **You should see:** `Checksum verified.`, an installed path ending in `.local/bin/squad`, a `squad` version and command help. If the directory is absent from PATH, the installer prints the line to add to your shell profile.
+
+The installer verifies SHA-256 and replaces the binary through a staged file. It does not use sudo. Persist its printed PATH instruction for future terminals. Rerunning installs the selected release over the existing binary.
 
 <details>
-<summary>Inspect, pin a release or uninstall</summary>
+<summary>🔧 wget, explicit releases, alternate directory, dry run and removal</summary>
+
+With wget already installed (`apt-get install wget` or `dnf install wget` as administrator), use it instead of curl:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+```
+
+> 👀 **You should see:** the same checksum and installation messages.
+
+Download a reusable copy of the installer:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh -o install.sh
-less install.sh
-bash install.sh --version v0.8.0
+bash install.sh --help
 ```
 
-The published beta can be installed explicitly in a separate directory, leaving the stable binary in place:
+> 👀 **You should see:** installer flags, including `--version`, `--dir`, `--dry-run` and `--uninstall`.
+
+Set `SQUAD_VERSION` to an existing published tag from Releases before using this block:
 
 ```bash
-bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"
-"$HOME/.local/bin/squad-beta/squad" --version
+: "${SQUAD_VERSION:?Set SQUAD_VERSION to a published release tag}"
+bash install.sh --version "$SQUAD_VERSION" --dir "$HOME/bin"
+"$HOME/bin/squad" --version
 ```
 
-For another published prerelease, set `SQUAD_VERSION` to its exact tag, then run:
+> 👀 **You should see:** the selected release installed in `~/bin`, plus a PATH instruction when needed. The Linux verification used the published beta tag, not an unpublished 1.0 tag.
 
 ```bash
-: "${SQUAD_VERSION:?Set SQUAD_VERSION to a published release tag first}"
-bash install.sh --version "$SQUAD_VERSION"
+bash install.sh --version "$SQUAD_VERSION" --dir "$HOME/bin" --dry-run
 ```
+
+> 👀 **You should see:** `[dry run]` platform, release, asset and destination lines. No release archive is downloaded or installed. Resolving an unpinned latest release can still use the network.
 
 ```bash
-bash install.sh --uninstall
-# For the separate beta location, retain its directory:
-bash install.sh --uninstall --dir "$HOME/.local/bin/squad-beta"
+bash install.sh --uninstall --dir "$HOME/bin"
 ```
 
-Uninstall removes the binary and retains configuration and sessions.
+> 👀 **You should see:** `Removed` or `No squad found`. Use the original installation directory. Configuration, key and sessions are retained.
 
 </details>
 
-## 🍺 Homebrew — macOS arm64 and Linux x64
+## 🍺 Homebrew
 
-Requires an existing Homebrew installation:
+With Homebrew already installed on a supported platform:
 
 ```bash
 brew install shoemoney/tap/squad
@@ -90,77 +113,45 @@ squad --version
 squad --help
 ```
 
-To update:
+> 👀 **You should see:** installation of the stable formula, then version and help. Native Homebrew execution was **not tested in this Linux documentation pass**.
+
+For updates and the stable-only publishing process, see [Homebrew](homebrew.md).
+
+<details>
+<summary>📥 Manual Linux x64 archive</summary>
+
+Run in an empty download directory with the Linux prerequisites above:
 
 ```bash
-brew update
-brew upgrade squad
-```
-
-[Tap update process](homebrew.md). The isolated fresh-HOME test hit a Homebrew sandbox restriction on this host; the transcript records that failure. The real user's Homebrew was not changed.
-
-## 📥 Manual archive
-
-Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory.
-
-**macOS arm64:**
-
-```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
-shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
-tar -xJf squad-cli-aarch64-apple-darwin.tar.xz
-mkdir -p "$HOME/.local/bin"
-install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad"
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad --help
-```
-
-**Linux x64:**
-
-```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v0.8.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
-sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
-tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
+(
+set -e
+archive=squad-cli-x86_64-unknown-linux-gnu.tar.xz
+curl -fSLO "https://github.com/shoemoney/squad/releases/latest/download/$archive"
+curl -fSLO "https://github.com/shoemoney/squad/releases/latest/download/$archive.sha256"
+sha256sum -c "$archive.sha256"
+tar -xJf "$archive"
 mkdir -p "$HOME/.local/bin"
 install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad"
 export PATH="$HOME/.local/bin:$PATH"
 squad --version
 squad --help
+)
 ```
 
-## From source
+> 👀 **You should see:** the archive checksum marked `OK`, then version and help. Stop on any checksum error before extracting or installing. A checksum sidecar may also produce a comment-format warning; the checksum match is still required.
 
-Requires Git, Rust **1.99.1** (the repository pins it in `rust-toolchain.toml`), a C compiler/linker and the native build tools. On macOS install Xcode Command Line Tools with `xcode-select --install` if absent. Rustup must already be installed; `rustup toolchain install 1.99.1 --profile minimal` installs the pinned compiler.
+For macOS use the recommended installer, which chooses the arm64 archive and parses the published sidecar. This avoids copying Linux checksum commands onto a stock Mac.
+
+</details>
+
+## 🔑 Open setup
 
 ```bash
-git clone --branch v0.9.0-beta.1 https://github.com/shoemoney/squad.git
-cd squad
-cargo install --locked --path crates/squad-cli --root "$HOME/.local"
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad --help
+squad setup
 ```
 
-This builds the published beta tag. To build the latest stable documented here instead, clone with `--branch v0.8.0`.
+> 👀 **You should see:** the interactive OpenRouter key screen, or destination-repair choices first if settings cannot be saved. Use a terminal at least **80×24**. Follow [First saved result](getting-started.md).
 
-## 🔑 Next
+Before upgrading, close Squad and back up its full [data directory](getting-started.md#-sessions-and-saved-files). Keep that backup for rollback: database migrations go forward.
 
-Run `squad --version`, then `squad setup` to complete key/roster setup, then `squad`. The stable install does not automatically open setup from bare `squad` with a missing key; the beta can. An OpenRouter key is required even for free models. [You should see these steps](getting-started.md).
-
-Before upgrading, close Squad and copy its data directory. Databases migrate forward; an older version cannot open a newer schema. Keep the backup if you might roll back. [Data paths](getting-started.md#-sessions-and-saved-files).
-
-### Stock-machine recovery and checks
-
-| Symptom | Next step |
-|:--|:--|
-| Download fails or returns HTTP404 | Check the selected tag in Releases, then connectivity/proxy settings. The existing binary is retained. |
-| Destination is unwritable or `squad` is a directory | Choose `--dir "$HOME/bin"`, or move the obstructing directory aside; add the printed PATH line. No sudo is needed. |
-| Shell profile cannot be updated | The binary remains installed. Apply the printed PATH line manually. |
-| A demo tool reports missing Cargo, tmux or Python | These are demo/source prerequisites, separate from binary installation. Follow the offline-fixture or walkthrough guide; omit `--tmux` for an ordinary terminal. |
-
-`python3 scripts/test-stock-machine.py` tests native user-entry paths with a fresh
-HOME and stock system PATH. `--seed-missing-tool` must fail. The closed-PATH
-installer contracts run through `scripts/test-setup.sh` without modifying the host.
+**Next:** 🚀 follow setup · 🔧 [fix an install error](troubleshooting.md) · ⏹️ stop here with only the binary installed.

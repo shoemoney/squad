@@ -1,200 +1,60 @@
-# Onboarding checklist: install to resume
+# ✅ First-result checklist
 
-One pass from a fresh machine to a saved, exported, resumable result, and what to do when a step
-goes wrong. Walked against **v0.5.0** on **2026-11-29** (Linux x64, debug build, offline
-fixture; see "How this was walked" at the end). Terminal facts live in
-[terminal-support.md](terminal-support.md).
+[Full walkthrough](getting-started.md) · [Install](install.md) · [Recovery](troubleshooting.md)
 
-**Updated for v0.7.0 in three places only:** the expected version, the `squad doctor` result lines, and the first-run guided setup (a plain `squad` with no key; see
-[the first-run captures](reports/onramp-evidence/index.md), taken on 2026-11-30 against the offline fixture). Every other step was
-walked on v0.5.0 and has not been walked again.
+## 🧰 Prerequisites
 
-You need: a terminal at least **80 columns by 24 rows**, an [OpenRouter key](https://openrouter.ai/keys)
-with some credit, and Linux x64 or macOS Apple silicon. Squad spends real money on that key; a
-cost preview appears before any contest that is estimated above `$2` (`SQUAD_DEBATE_CONFIRM_USD`),
-and the daily cap is `$150` by default.
+- 📦 A supported binary and the [platform prerequisites](install.md#-before-you-start).
+- 🖥️ An interactive terminal at least **80×24**.
+- 🔑 An OpenRouter key, including for free models.
+- 💰 A deliberate choice of free or paid models and a spending limit.
 
-No key yet and just want to look around? Skip to [Try it with no key](#try-it-with-no-key).
+## 🏁 Walk from nothing to a saved file
 
-## 1. Install
+| Done | Check | You should see / do next |
+|:--|:--|:--|
+| ☐ | 📦 Install and check version/help | Successful checksum, install path, version and help; use release-matching guidance if the installed screens differ |
+| ☐ | 📁 Start `squad setup` | Settings destination checked before network model lookup; if invalid, Enter/s session-only, p writable file, q/Esc exit |
+| ☐ | 🔑 Paste key, Enter | Validation without saving; F1 help, Esc Quit setup choices |
+| ☐ | 🆓 Choose scan | When consent is offered, Enter/f free; a approves the paid bound. Free-only keys can start free checks directly |
+| ☐ | 🎛️ Review members and judge | Free roster and free judge, or deliberately selected paid class: 1 Cheap, 2 Mid-price, 3 Premium |
+| ☐ | 💾 Finish setup with Enter | Explicit save of key/roster; session-only keeps the key in memory |
+| ☐ | 🧱 Choose Build a plan → Tournament | Arrows and Enter; type a small brief and review participants |
+| ☐ | 💰 Review quote | Likely, maximum and remaining budget; Enter runs the selected affordable action, Esc goes back |
+| ☐ | 📝 Wait for completion and save | Result filename and Now what? menu; resolve any save failure before counting the file as saved |
+| ☐ | 📖 Read the result | Inspect the saved text and any partial/failure disclosure |
+| ☐ | 🚪 Finish deliberately | Continue a quoted follow-up, go back, or quit when idle |
 
-Run the one-line installer from the [install guide](install.md#-installer--macos-arm64-and-linux-x64).
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+```mermaid
+flowchart LR
+    A[Install] --> B[Check destination]
+    B --> C[Validate key]
+    C --> D[Choose scan and roster]
+    D --> E[Explicit finish setup]
+    E --> F[Review task quote]
+    F --> G[Run inside limit]
+    G --> H[Read saved file]
 ```
 
-The binary installer works with the stock macOS system PATH and Bash 3.2; no Homebrew, Python, Rust or separate xz is needed. On Linux install curl (or wget), CA certificates, tar, xz and standard coreutils; releases require glibc 2.35+.
+## 🛟 If a step stops
 
-No `curl`? `wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash` does the same.
+| Stop | Available path |
+|:--|:--|
+| 📁 Cannot save settings | Enter/s session-only, p choose file, q/Esc exit |
+| 🆓 No usable free models | Enter/s save key and try later, p paid consent, q/Esc quit without saving; F1/? help |
+| 💰 Work exceeds budget | Choose the offered cheaper/smaller version; deliberately select a limit change only if wanted; Esc returns |
+| 📚 Context too large | Use the offered checked summary or a suitable roster, or return to edit |
+| 📝 Result write failure | Keep completed work and retry saving to a writable path |
 
-Then open a **new terminal window** and check:
+Esc, quitting and Ctrl+C never save an uncommitted setup key. The **Save my key and try again later** row is a labelled save action, including when Enter selects it. Enter does not silently change price class or raise the spending limit.
 
-```bash
-squad --version
-```
+<details>
+<summary>🧪 Maintainer checks behind this checklist</summary>
 
-Expected: `squad 0.7.0` (or newer). `command not found` means the install directory is not on your
-`PATH` in this shell; open a new window or add it to the file your shell reads (`~/.bashrc`,
-`~/.zshrc`).
+Source contracts live in [wizard orchestration](../crates/squad-cli/src/wizard.rs), [destination checks](../crates/squad-cli/src/wizard/setup_destination.rs), [unavailable-model decisions](../crates/squad-cli/src/wizard/unavailable.rs), [PTY regressions](../crates/squad-cli/tests/pty.rs), [picker tests](../crates/squad-tui/tests/picker_current_status.rs), and [admission](../crates/squad-core/src/router/bounds.rs). These sources were read, not freshly compiled in this documentation pass. Published-release installation was exercised separately in [the install matrix](install-proof/README.md).
 
-Source installs (`./setup.sh`) also complete successfully without a key (exit 0), printing
-`Install complete: set your key, then run squad doctor.` and instructions for adding it.
-Other doctor failures still fail setup. Standalone `squad doctor` continues to exit 1 until the key is configured.
+`squad doctor --setup-status` appends one stable status: `SQUAD_DOCTOR_STATUS=ready`, `missing_api_key`, or `failed` with the same prefix. It is offline and cannot be combined with `--online`. Its branch tests are in [doctor.rs](../crates/squad-cli/tests/doctor.rs); do not infer provider readiness from an offline pass.
 
-## 2. Configure a key
+</details>
 
-Squad reads one env file: `--env-file <path>`, else `.env` in the current directory, else the config
-directory file below. A variable already set in your shell wins over the file.
-
-| Platform | Config file |
-|---|---|
-| Linux | `$XDG_CONFIG_HOME/squad/.env` (default `~/.config/squad/.env`) |
-| macOS | `~/Library/Application Support/squad/.env` |
-
-The file needs one line, `OPENROUTER_API_KEY=your-key-here`, and mode `0600`. If you ran the installer
-with your key, this is already done. If not, run `squad doctor`: with no key it prints the exact
-paths and a copy-paste block for your platform (it never overwrites an existing file).
-
-Without a key, running plain `squad` in a terminal opens the guided setup instead: paste the key ("1 of 3"), watch the model check ("2 of 3"), then choose models ("3 of 3") and press Enter.
-
-## 3. Check the setup
-
-```bash
-squad doctor
-```
-
-Expected last lines: `Overall: PASS` and `Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.` Add `--online` to also
-test OpenRouter reachability and your key (free; it never generates text). `Overall: FAIL` ends with
-`Most important next step: …`; do that, then run `squad doctor` again.
-
-## 4. First question
-
-```bash
-squad
-```
-
-The room opens with a **Start here** card (ask everyone with `@all`, one member with `@name`, `$` for
-contests, `Ctrl+P` commands, `F1` help, `Ctrl+C` quit). Type a question and press Enter:
-
-```text
-@all In one sentence: what is the most underrated Unix command?
-```
-
-Expected: every member's reply streams in, each labelled with its nick, the spend bar at the top
-moves, and each reply ends `complete`.
-
-## 5. First contest
-
-Name exactly two members and ask for a judged debate:
-
-```text
-@grok @gemini $debate Which pick would save a new developer more time? @judge
-```
-
-Use two nicks from your own roster (`/who` lists them). A real debate is above the `$2` threshold,
-so a **cost preview** appears: press `y` to run it, `n` to cancel. Expected at the end: a verdict
-card, and a pinned bar reading `debate · Complete · Winner: @nick` with `/save` and `/export`
-actions. `Esc Esc` (twice within two seconds) stops a running contest.
-
-## 6. Save the result
-
-```text
-/save
-```
-
-Expected: `Saved Debate result (79 lines) → /full/path/name-1.md`. The file lands in the folder you
-launched `squad` from, is mode `0600`, leads with the answer, and is never overwritten (a second
-save gets `-2`).
-
-## 7. Export the whole transcript
-
-```text
-/export room
-```
-
-Squad shows a path field pre-filled with `squad-export.md`; press Enter. Expected: `Exported to
-squad-export.md`. If the file exists the field says so and `Tab` offers a new name.
-
-> **Known issue in v0.5.0:** the pinned bar and a few hints say `/export debate`. That needs the contest
-> ID and fails with `contest export requires an ID` after you accept the path. Use `/export room`, or
-> from a shell run `squad export debate <contest-id>`.
-
-## 8. Quit
-
-Press `Ctrl+C` (or `q` when focus is not in the input). Squad restores your terminal and prints:
-
-```text
-Resume this session: squad -r 01a22a20 · a bare squad starts a new one.
-```
-
-## 9. Resume
-
-```bash
-squad sessions
-squad -r
-```
-
-`squad sessions` lists every session, newest first, with the short ID. `squad -r` reopens the newest;
-`squad -r <short-id>` a specific one. Expected: the title bar says `Resumed session … · N messages`, the
-transcript is back, and the pinned result bar is restored. A bare `squad` always starts a **new**
-session.
-
-## When something goes wrong
-
-| You see | What it means | Do this |
-|---|---|---|
-| `Configuration: FAIL - OPENROUTER_API_KEY is required` (doctor exits 1) or `OPENROUTER_API_KEY is required…` on start | No key found in your shell, `--env-file`, `./.env` or the config file | Put the key in the config-file path from step 2, run `squad doctor` again. Remember a shell variable beats the file, even when empty |
-| A reply card: `Error: PROVIDER_ERROR (HTTP 401)` … `The key is wrong or revoked` | OpenRouter rejected the key | Run `squad doctor --online`; fix `OPENROUTER_API_KEY` (check which file you are really loading, `squad doctor` names it); restart `squad`. To retry that reply: `F6`, then `↑`/`↓` to it, then `t` |
-| A reply card: `HTTP 429` … `Rate limited. Wait for the provider retry-after time` | Provider throttling | Wait the stated seconds, then `F6`, `↑`/`↓` to the reply, `t`. Other members' replies are not restarted |
-| `HTTP 500` card | Temporary provider fault | Retry as above, or `@` another member |
-| Startup exits: `Could not load the model list from OpenRouter (HTTP 503), so Squad did not start.` | The model catalog is down. Squad uses a saved list under a day old when it has one; here none existed | Run `squad` again in a minute. `squad doctor --online` shows reachability and key status |
-| `Terminal too small: 60×18. Required: 80×24.` | Window below the minimum | Enlarge the window. Your draft and room activity are kept; the room returns when it is big enough. `Ctrl+C` still exits |
-| `Daily max of $X reached…` | Today's spend plus the reservation would pass the cap | Raise `SQUAD_DAILY_MAX_USD` and restart, or wait for tomorrow (local day) |
-| `Room main is already open in another squad process (pid N).` | A second `squad` on the same session | Close the other one. `squad export` still works while a room is open |
-| You pressed Shift+Enter and the message sent | Your terminal has no kitty keyboard protocol, so Shift+Enter is plain Enter | Use `Ctrl+J` or `Alt+Enter` for a newline |
-| `Ctrl+Z` does nothing | Suspend is deliberately off | `Ctrl+C` to quit, `squad -r` to come back |
-| Text typed after `/set NAME value` goes nowhere | **Known issue (v0.5.0):** the settings notice stays open and swallows keys | Press `Esc` once, then type |
-| `/export …` fails with `contest export requires an ID` | Known issue above | `/export room`, or `squad export <mode> <contest-id>` |
-
-`squad doctor` first, always: it names the file it read, the colour level, the terminal size, the
-data directory and today's spend. Logs are in `<data directory>/logs/squad.jsonl`
-(`SQUAD_LOG_LEVEL=debug` for more).
-
-## Try it with no key
-
-From a checkout (needs a Rust toolchain; `./setup.sh` installs it):
-
-```bash
-cargo build -p squad-cli --bin squad --example mock_openrouter
-scripts/offline-room.sh --scenario happy
-```
-
-This runs the real room against a loopback fake provider: synthetic answers, no network, no key, no
-spend, and its files vanish when you quit. Every step above except quit-and-resume works in it; for
-that, source `docs/demo/fixture-shell.sh` in a bash shell (it keeps the session until the shell
-exits). Failure rehearsals: `--scenario auth-401`, `rate-429`, `server-500`, `catalog-down`, and more
-in [offline-fixture.md](offline-fixture.md). The recordings in the README were made this way.
-
-## How this was walked
-
-- **Fixture walk, 2026-11-29, v0.5.0, Linux x64, 120×36 tmux:** steps 3 to 9 passed in order,
-  with the outputs quoted above. Step 1 (installer) and the real-key part of step 2 and 3
-  (`doctor --online` against OpenRouter) were **not** walked here: no network installer or real key
-  was used. `doctor --online` against the fixture reaches the catalog but the fixture has no key
-  endpoint, so it reports `key validity: FAIL - HTTP 404`; that is the fixture, not Squad.
-- **Failure rows** were each reproduced with the matching fixture scenario (`auth-401`, `rate-429`,
-  `catalog-down`), the 60×18 resize in tmux, and a run with no key in a clean `HOME`. Real
-  OpenRouter 401/429 wording may differ from the synthetic one.
-- Not walked: macOS, Windows, a human following this cold. See [terminal-support.md](terminal-support.md).
-
-## Installer status contract
-
-`squad doctor --setup-status` appends exactly one stable line to its usual offline report:
-`SQUAD_DOCTOR_STATUS=ready`, `SQUAD_DOCTOR_STATUS=missing_api_key`, or
-`SQUAD_DOCTOR_STATUS=failed`. The middle value means the only failure is the typed missing-key
-configuration error; storage, session, logging and other configuration failures produce `failed`.
-Doctor's exit codes remain 0 for ready and 1 for either failure status. This flag cannot be combined
-with `--online`. `setup.sh` defers only exit 1 with `missing_api_key`; it never parses diagnostic prose.
-`crates/squad-cli/tests/doctor.rs` checks the real binary's codes, and
-`scripts/test-setup-doctor.sh` checks the complete setup path in CI on both host platforms and both containers.
+**Next:** 🚀 [walk through setup](getting-started.md) · 🔧 [resolve the stopped step](troubleshooting.md) · ⏹️ stop with your existing files preserved.
