@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "support/quota_fixture.rs"]
 mod quota_fixture;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -26,7 +28,7 @@ fn quoted(width: u16, height: u16, long: bool) -> (App, EventId) {
             unreachable!()
         };
         notice.text = Text::diagnostic(format!(
-            "Paid continuation quote: up to $123.456789. Paid members: {mapping}. Final term: this exact quote only."
+            "Paid continuation quote: up to $123.46. Paid members: {mapping}. Final term: this exact quote only."
         ));
     }
     (app, id)
@@ -108,7 +110,7 @@ fn complete_quota_quote_approves_its_identity_at_supported_sizes() {
         let (mut app, id) = quoted(width, height, false);
         let visible = draw(&mut app, width, height);
         assert!(
-            visible.contains("$0.001000") && visible.contains("[c] Approve"),
+            human_price::contains(&visible, "$0.0010") && visible.contains("[c] Approve"),
             "{visible}"
         );
         approve(&mut app);
@@ -129,7 +131,7 @@ fn quota_resize_blocks_quote_before_another_draw_and_larger_window_restores_it()
     );
     app.handle(Event::Resize(120, 36), Duration::ZERO);
     let visible = draw(&mut app, 120, 36);
-    assert!(visible.contains("$0.001000"));
+    assert!(human_price::contains(&visible, "$0.0010"));
     approve(&mut app);
     assert!(
         matches!(app.pending,Some(Request::FreeQuotaPaid {quote_id:Some(actual),..}) if actual==id)
@@ -162,7 +164,7 @@ fn a_large_window_exposes_every_paid_model_and_final_term_before_approval() {
     let (mut app, id) = quoted(200, 100, true);
     let visible = draw(&mut app, 200, 100);
     assert!(
-        visible.contains("$123.456789") && visible.contains("Final term:"),
+        human_price::contains(&visible, "$123.46") && visible.contains("Final term:"),
         "{visible}"
     );
     let plain: String = visible
@@ -200,14 +202,14 @@ fn quota_never_breaks_a_money_token_to_make_approval_fit() {
         let visible = draw(&mut app, width, height);
         assert!(visible.contains("Window too small"), "{visible}");
         assert!(
-            !visible.contains("$123"),
+            !human_price::contains(&visible, "$123"),
             "partial monetary token visible: {visible}"
         );
         approve(&mut app);
         assert!(app.pending.is_none());
         let visible = draw(&mut app, 400, 36);
         assert!(
-            visible.contains(&amount),
+            human_price::contains(&visible, &amount),
             "the full money token must occupy one row: {visible}"
         );
         approve(&mut app);
@@ -240,7 +242,7 @@ fn quota_padded_body_contract(width: u16, height: u16) {
         "{width}x{height}: {visible}"
     );
     assert!(
-        !visible.contains("$777"),
+        !human_price::contains(&visible, "$777"),
         "partial monetary token: {visible}"
     );
     approve(&mut app);
@@ -259,7 +261,7 @@ fn quota_padded_body_contract(width: u16, height: u16) {
     app.handle(Event::Resize(needed_width, needed_height), Duration::ZERO);
     let visible = draw(&mut app, needed_width, needed_height);
     assert!(
-        visible.contains(&amount),
+        human_price::contains(&visible, &amount),
         "advertised dimensions must show full amount: {visible}"
     );
     approve(&mut app);

@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, layout::Size};
 use squad_protocol::*;
@@ -641,7 +643,8 @@ fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_pla
         .map(|c| c.symbol())
         .collect();
     assert!(
-        text.contains("▶ [Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
+        text.contains("▶ [Enter/Y: Run (recommended)]")
+            && human_price::contains(&text, "reserve $2.00"),
         "{text}"
     );
     a.handle(
@@ -723,7 +726,8 @@ fn matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms(
         .map(|cell| cell.symbol())
         .collect();
     assert!(
-        text.contains("[Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
+        text.contains("[Enter/Y: Run (recommended)]")
+            && human_price::contains(&text, "reserve $2.00"),
         "{text}"
     );
     a.handle(
@@ -913,7 +917,10 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
             "{text}"
         );
         assert!(!text.contains("budget is exhausted"), "{text}");
-        assert!(text.contains("$4.37") && text.contains("$2.67"), "{text}");
+        assert!(
+            human_price::contains(&text, "$4.37") && human_price::contains(&text, "$2.67"),
+            "{text}"
+        );
         assert!(recovery::key(
             &mut app,
             &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)

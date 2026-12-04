@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps};
@@ -72,15 +74,15 @@ fn stage_bound_meaning(size: (u16, u16)) {
             "{screen}"
         );
         for (stage, first, all) in [
-            ("tournament", "2.349800", "3.524600"),
-            ("attack", "4.740000", "12.660000"),
-            ("patch", "0.100000", "0.200000"),
-            ("nancy", "0.200000", "0.400000"),
-            ("prd", "0.300000", "0.600000"),
+            ("tournament", "2.35", "3.53"),
+            ("attack", "4.74", "12.66"),
+            ("patch", "0.10", "0.20"),
+            ("nancy", "0.20", "0.40"),
+            ("prd", "0.30", "0.60"),
         ] {
             let row = format!("{stage}: first-pass bound ${first}; all attempts ${all}");
             assert!(
-                screen.lines().any(|line| line.contains(&row)),
+                screen.lines().any(|line| human_price::contains(line, &row)),
                 "full stage bound and both uncut prices must share a row: {row}: {screen}"
             );
             assert!(
@@ -88,9 +90,9 @@ fn stage_bound_meaning(size: (u16, u16)) {
                 "{screen}"
             );
         }
-        for amount in ["$2.349800", "$3.524600", "$4.000000", "$17.384600"] {
+        for amount in ["$2.35", "$3.53", "$4.00", "$17.39"] {
             assert!(
-                screen.contains(amount),
+                human_price::contains(&screen, amount),
                 "full quote missing {amount}: {screen}"
             );
         }

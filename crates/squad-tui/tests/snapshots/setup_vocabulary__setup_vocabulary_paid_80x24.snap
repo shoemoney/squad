@@ -4,9 +4,9 @@ expression: visible
 ---
 ┌ Choose models · 0 proven · ↑/↓ Move · e Expert · F1 Help ────────────────────┐
 │ PAID  each message is charged to your OpenRouter credits                     │
-│ > [x] m0             PAID ✓ ready            about $0.001 per reply          │
-│   [x] m1             PAID ✓ ready            about $0.002 per reply          │
-│   [x] m2             PAID ✓ ready            about $0.003 per reply          │
+│ > [x] m0             PAID ✓ ready            about $0.0010 per reply         │
+│   [x] m1             PAID ✓ ready            about $0.0020 per reply         │
+│   [x] m2             PAID ✓ ready            about $0.0030 per reply         │
 │                                                                              │
 │                                                                              │
 │                                                                              │
@@ -22,7 +22,7 @@ expression: visible
 │ Debate judge: m0 (FREE); Passed the recorded plan contest; the full model    │
 │ check has not finished                                                       │
 │ 0 free + 3 paid models ticked: each message costs money.                     │
-│ Ticked replies: about $0.006; 500 input + 500 output tokens each.            │
+│ Ticked replies: about $0.0060; 500 input + 500 output tokens each.           │
 │                                                                              │
 │ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help │
 └──────────────────────────────────────────────────────────────────────────────┘

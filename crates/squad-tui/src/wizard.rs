@@ -19,7 +19,7 @@ use std::cell::{Cell, RefCell};
 use unicode_width::UnicodeWidthStr;
 
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
-pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models costs $0.00. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
+pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models: $0.00. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();

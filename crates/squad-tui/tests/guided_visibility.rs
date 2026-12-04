@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps};
@@ -106,7 +108,7 @@ fn overflowing_guided_prices_require_a_larger_window() {
         });
         let visible = draw(&mut a, size);
         assert!(visible.contains("needs"), "{visible}");
-        assert!(!visible.contains("$0.234"), "do not show a partial quote");
+        assert!(!visible.contains("$0."), "do not show a partial quote");
         a.handle(
             Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
             Duration::ZERO,
@@ -127,20 +129,11 @@ fn guided_complete_prices_and_controls_share_supported_frames() {
         });
         let visible = draw(&mut a, size);
         for amount in [
-            "$2.349800",
-            "$3.524600",
-            "$17.384600",
-            "$4.000000",
-            "$4.740000",
-            "$12.660000",
-            "$0.100000",
-            "$0.200000",
-            "$0.300000",
-            "$0.400000",
-            "$0.600000",
+            "$2.35", "$3.53", "$17.39", "$4.00", "$4.74", "$12.66", "$0.10", "$0.20", "$0.30",
+            "$0.40", "$0.60",
         ] {
             assert!(
-                visible.contains(amount),
+                human_price::contains(&visible, amount),
                 "{size:?} missing {amount}: {visible}"
             );
         }

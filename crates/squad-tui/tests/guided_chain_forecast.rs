@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps};
@@ -225,9 +227,14 @@ fn first_paid_tournament_confirmation_shows_current_numeric_likely_and_max_after
                 .join("\n");
             let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains(&format!(
-                    "Tournament: Likely ${likely:.6}; at most ${maximum:.6}"
-                )),
+                human_price::contains(
+                    &flat,
+                    if repaired {
+                        "Tournament: Likely $5.00; at most $12.50"
+                    } else {
+                        "Tournament: Likely $0.50; at most $1.25"
+                    }
+                ),
                 "the first stage needs its current quote, independently of projected future-stage bounds; repaired={repaired}: {screen}"
             );
         }
@@ -308,7 +315,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     "stage-by-stage must be preselected for every deliberate paid choice: {class:?}, full={covers_full_path}: {screen}"
                 );
                 for choice in [
-                    "1/f Free models · $0; keep the brief",
+                    "1/f Free models · $0.00; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
                     "4/q Cancel · keep the brief",
                     "Enter Use selected",
@@ -334,7 +341,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                         .join(" ");
                     let paragraph = paragraph.split_whitespace().collect::<Vec<_>>().join(" ");
                     assert!(
-                        paragraph.contains("Whole path worst case $17.384600 exceeds available session funds $4.000000; quote stages separately."),
+                        paragraph.contains("Whole path worst case $17.39 exceeds available session funds $4.00; quote stages separately."),
                         "state the actual frozen bound versus available cap and the selected forward path: {screen}"
                     );
                 }

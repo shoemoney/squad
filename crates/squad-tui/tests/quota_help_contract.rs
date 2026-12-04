@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "support/quota_fixture.rs"]
 mod quota_fixture;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -88,12 +90,15 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
     let restored = frame(&mut a);
     for action in [
         "[c] Approve",
-        "$0.001000",
+        "$0.0010",
         "Spending cap refused",
         "[Esc] Stay",
         "[F1 / ?]",
     ] {
-        assert!(restored.contains(action), "missing {action}: {restored}");
+        assert!(
+            human_price::contains(&restored, action),
+            "missing {action}: {restored}"
+        );
     }
     key(&mut a, KeyCode::Char('c'));
     assert!(

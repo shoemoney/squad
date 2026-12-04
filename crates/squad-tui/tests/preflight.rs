@@ -1,5 +1,7 @@
 //! Preflight display: authoritative call counts per mode, confirmation bound to
 //! the plan identity, post-pick context and status restoration.
+#[path = "support/human_price.rs"]
+mod human_price;
 use serde_json::json;
 use squad_protocol::*;
 use squad_tui::{
@@ -198,7 +200,10 @@ fn probe_shows_adjusted_participant_count_and_estimate() {
     let text = contest(ContestKind::Probe, m as usize, 3 * m / 2 + 1, json!({})).text();
     assert!(text.contains("7 calls"));
     assert!(text.contains("4 participants after adjustment"));
-    assert!(text.contains("estimate $0.1234") && text.contains("remaining $20.0000"));
+    assert!(
+        human_price::contains(&text, "estimate $0.12")
+            && human_price::contains(&text, "remaining $20.00")
+    );
 }
 
 #[test]

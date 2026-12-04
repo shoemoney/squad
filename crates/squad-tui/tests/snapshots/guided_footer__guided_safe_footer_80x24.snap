@@ -3,23 +3,23 @@ source: crates/squad-tui/tests/guided_footer.rs
 expression: visible
 ---
 ┌ Whole guided path · before paid work ────────────────────────────────────────┐
-│ Tournament: Likely $2.349800; at most $3.524600                              │
-│ Session remaining $4.000000 · full path at most $17.384600.                  │
+│ Tournament: Likely $2.35; at most $3.53                                      │
+│ Session remaining $4.00 · full path at most $17.39.                          │
 │ Session limit: Applies to this session only; resets each local calendar day. │
 │ New sessions have separate ledgers.                                          │
-│ Whole path worst case $17.384600 exceeds available session funds $4.000000;  │
-│ quote stages separately.                                                     │
+│ Whole path worst case $17.39 exceeds available session funds $4.00; quote    │
+│ stages separately.                                                           │
 │ Explicit paid approval required: Enter goes back; 3/t approves this plan.    │
-│   1/f Free models · $0; keep the brief                                       │
+│   1/f Free models · $0.00; keep the brief                                    │
 │   2/c Choose cheaper paid models; keep the brief                             │
 │   3/t Keep chosen models · run stage by stage                                │
 │ > 4/q Cancel · keep the brief (recommended)                                  │
 │ Planned full-attempt bounds: upper limits, not charges.                      │
-│ tournament: first-pass bound $2.349800; all attempts $3.524600               │
-│ attack: first-pass bound $4.740000; all attempts $12.660000                  │
-│ patch: first-pass bound $0.100000; all attempts $0.200000                    │
-│ nancy: first-pass bound $0.200000; all attempts $0.400000                    │
-│ prd: first-pass bound $0.300000; all attempts $0.600000                      │
+│ tournament: first-pass bound $2.35; all attempts $3.53                       │
+│ attack: first-pass bound $4.74; all attempts $12.66                          │
+│ patch: first-pass bound $0.10; all attempts $0.20                            │
+│ nancy: first-pass bound $0.20; all attempts $0.40                            │
+│ prd: first-pass bound $0.30; all attempts $0.60                              │
 │ F1: assumptions and projections; each later stage is quoted again.           │
 │                                                                              │
 │                                                                              │

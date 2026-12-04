@@ -1,4 +1,6 @@
 //! A terminal result cannot be covered or keyed by a retired admission quote.
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
@@ -200,7 +202,7 @@ fn live_after_stale_head(size: (u16, u16)) {
     app.session.restore(snapshot);
     let visible = draw(&mut app, size);
     assert!(
-        visible.contains("$0.234560"),
+        human_price::contains(&visible, "$0.23"),
         "live second quote must be selected: {visible}"
     );
     assert_eq!(app.cost_review().map(id), Some(live.plan_id));

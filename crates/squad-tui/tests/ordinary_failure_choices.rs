@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use squad_protocol::*;
 use squad_tui::{
     app::App,
@@ -191,10 +193,17 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
                 let d = squad_tui::recovery::decision(&a).unwrap();
                 let text = d.details["accounting"].as_str().unwrap();
                 assert!(
-                    text.contains(&cost.map_or_else(
-                        || "charged: unknown".into(),
-                        |c| format!("charged: ${c:.6}")
-                    )),
+                    human_price::contains(
+                        text,
+                        &cost.map_or_else(
+                            || "charged: unknown".to_owned(),
+                            |c| if c == 0. {
+                                "charged: $0.00".to_owned()
+                            } else {
+                                "charged: $0.01".to_owned()
+                            }
+                        )
+                    ),
                     "{text}"
                 );
                 assert!(text.contains("Input saved: yes"), "{text}");

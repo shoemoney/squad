@@ -87,4 +87,21 @@ subnormals, and exact u64 ledger extremes. Integral large f64 amounts retain
 all decimal integer digits; the advertised-width test again reveals the
 complete amount. All10 paid_visibility cases pass. No approval policy changed.
 
+## 3. Owned expectations and goldens
+
+The29 selected terminal targets now pass302 tests,0failed,
+0ignored, with updates OFF for verification (the final
+paid_visibility10 rerun follows the edge correction above). The unchanged
+guided_full_price_80x24 capture failed first on3ba9; both sizes now retain the
+upper-bound heading and complete canonical prices. Owned assertions compare
+whole currency tokens, preserve raw quote/authority values and every dispatch,
+visibility, timeout, class and identity guard. Fresh quota fixtures represent
+the canonical Core producer; historical/provider text stays untouched.
+
+The canonical$0.00 intro initially consumed an extra row at80x15 and hid the
+recommended key action. The existing test stayed red until the sentence was
+shortened, preserving the complete key address, field, recommended action and
+footer. Source pricing and key behavior are unchanged. Stashed truth tests
+have been restored but are deliberately excluded from this checkpoint.
+
 unverified

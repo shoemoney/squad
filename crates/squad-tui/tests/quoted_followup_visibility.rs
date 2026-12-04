@@ -1,4 +1,6 @@
 //! Saved-result prices must be visible and intentional before FollowupApprove.
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "support/saved_followups.rs"]
 mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -138,7 +140,7 @@ fn check_tiny(width: u16, height: u16) {
     let (mut app, _) = quoted(width, height, 2., 0.5);
     let visible = draw(&mut app, width, height);
     assert!(
-        !visible.contains("$1.25"),
+        !human_price::contains(&visible, "$1.25"),
         "fixture must hide the price: {visible}"
     );
     key(&mut app, KeyCode::Char('y'));
@@ -163,7 +165,10 @@ fn check_positive(width: u16, height: u16) {
     let (mut app, authority) = quoted(width, height, 2., 0.5);
     let visible = draw(&mut app, width, height);
     for amount in ["$0.50", "$1.25", "$6.00"] {
-        assert!(visible.contains(amount), "missing {amount}: {visible}");
+        assert!(
+            human_price::contains(&visible, amount),
+            "missing {amount}: {visible}"
+        );
     }
     insta::assert_snapshot!(format!("saved_quote_{width}x{height}"), visible);
     assert!(
@@ -229,7 +234,7 @@ fn check_long_title(width: u16, height: u16) {
     let visible = draw(&mut app, width, height);
     let full_price = ["$0.50", "$1.25", "$6.00"]
         .iter()
-        .all(|amount| visible.contains(amount));
+        .all(|amount| human_price::contains(&visible, amount));
     key(&mut app, KeyCode::Char('y'));
     assert!(
         !is_approval(&app) || full_price,
@@ -268,7 +273,10 @@ fn check_explicit_quote_choice(width: u16, height: u16, limit: f64, estimated: f
     let (mut app, authority) = quoted(width, height, limit, estimated);
     let visible = draw(&mut app, width, height);
     for amount in [format!("${estimated:.2}"), "$1.25".into(), "$6.00".into()] {
-        assert!(visible.contains(&amount), "missing {amount}: {visible}");
+        assert!(
+            human_price::contains(&visible, &amount),
+            "missing {amount}: {visible}"
+        );
     }
     key(&mut app, KeyCode::Char('y'));
     assert!(
@@ -298,7 +306,7 @@ fn paid_followup_owns_screen_and_keys_over_retained_start_screen() {
         let (mut app, _) = quoted(width, height, 2., 0.5);
         app.guided.screen = Some(squad_tui::guided::Screen::Start);
         let visible = draw(&mut app, width, height);
-        assert!(visible.contains("$1.250000"), "{visible}");
+        assert!(human_price::contains(&visible, "$1.25"), "{visible}");
         key(&mut app, KeyCode::Char('y'));
         assert!(
             is_approval(&app),
