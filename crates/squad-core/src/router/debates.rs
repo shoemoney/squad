@@ -333,3 +333,80 @@ pub fn transition(
     state.state_version = version + 1;
     save(tx, group, id, &state, Some(version))
 }
+#[cfg(test)]
+mod plan_teardown_tests {
+    use super::*;
+
+    #[test]
+    fn failed_debate_keeps_plan_while_a_closing_turn_is_sending_or_unknown() {
+        for phase in ["sending", "unknown"] {
+            let store = squad_store::Store::open(":memory:").unwrap();
+            store.call(move |db| {
+                let tx = db.transaction()?;
+                let mut group = CommitGroup::speculative(&tx)?;
+                let id = EventId::new();
+                let now = group.accepted_at.to_rfc3339();
+                let day = "2026-12-04";
+                let contest = ContestId::new();
+                let plan = PlanId::new();
+                let pool = format!("plan:{plan}");
+                let mut state = DebateState {
+                    debate_id: contest,
+                    state: DebateStatus::Preparing,
+                    debaters: ["alice".parse().unwrap(), "bob".parse().unwrap()],
+                    round: 0,
+                    total_rounds: 2,
+                    judge_model: "fixture/judge".into(),
+                    judge_requested: true,
+                    state_version: 1,
+                    terminal_reason: None,
+                    case_id: None,
+                    case_ids: vec![],
+                };
+                save(&tx, &mut group, id, &state, None)?;
+                tx.execute("UPDATE contests SET plan_id=? WHERE contest_id=?",
+                    params![plan.to_string(), contest.to_string()])?;
+                squad_store::accounting::reserve(&tx, &pool, None, day, 100, 1_000_000)?;
+                tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?",
+                    params![contest.to_string(), plan.to_string(), &pool])?;
+                // The physical send owns 40 micros independently of the 100
+                // still available for unsent calls on the canonical plan.
+                let work = WorkId::new().to_string();
+                tx.execute(
+                    "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,
+                       outcome,unresolved,debate_id,contest_id)
+                     VALUES (?1,1,1,'alice','alice','fixture/turn',?2,?3,'unknown',1,?4,?4)",
+                    params![&work, day, &now, contest.to_string()],
+                )?;
+                tx.execute(
+                    "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,
+                       day,state,prepared_at,sent_at,generation_work_id,generation_attempt)
+                     VALUES ('closing-turn','native-room','closing-turn','wire','fixture',40,?1,?2,?3,?3,?4,1)",
+                    params![day, phase, &now, &work],
+                )?;
+                tx.execute("UPDATE spend_daily SET reserved_micros=140,unknown_calls=1 WHERE day=?", [day])?;
+
+                state.state = DebateStatus::Failed;
+                state.state_version = 2;
+                state.terminal_reason = Some("COST_UNKNOWN".into());
+                save(&tx, &mut group, EventId::new(), &state, Some(1))?;
+
+                let retained: Option<i64> = tx.query_row(
+                    "SELECT amount_micros FROM reservations WHERE reservation_id=?",
+                    [&pool],
+                    |row| row.get(0),
+                ).optional()?;
+                assert_eq!(retained, Some(0), "{phase}: retain plan identity, return only unused cash");
+                assert_eq!(squad_store::accounting::daily(&tx, day)?.reserved_micros, 40);
+                assert_eq!(squad_store::accounting::daily(&tx, day)?.unknown_calls, 1);
+                let physical: (String, i64) = tx.query_row(
+                    "SELECT state,amount_micros FROM admission_starts WHERE generation_work_id=?",
+                    [&work],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+                assert_eq!(physical, (phase.to_owned(), 40));
+                Ok(())
+            }).unwrap();
+        }
+    }
+}
