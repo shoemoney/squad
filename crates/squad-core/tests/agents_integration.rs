@@ -72,8 +72,15 @@ async fn six_and_twelve_members_stream_independently_without_foreign_history() {
 async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
     // This exercises one accounting day, independently of the wall clock.
     let day = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
-    let f = Fixture::with_accounting_day(2, 45, day).await;
+    let mut f = Fixture::with_accounting_day(2, 45, day).await;
     f.use_paid_prices();
+    // Startup snapshots and the saved catalog use the same price in a real room.
+    let price = serde_json::json!({"prompt":"0.000000000001","completion":"0.000000000001"});
+    f.snapshot.catalog.models.get_mut(MODEL).unwrap().pricing = price.clone();
+    for member in &mut f.snapshot.members {
+        member.model.as_mut().unwrap().pricing = price.clone();
+    }
+    f.snapshot.judge.model.as_mut().unwrap().pricing = price;
     f.fake
         .completions(vec![
             streaming("first", "stop").set_delay(Duration::from_millis(150)),

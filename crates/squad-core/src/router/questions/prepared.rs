@@ -1,7 +1,9 @@
 //! Durable review for the exact funded ordinary job.
 use super::*;
 use crate::{
-    admission::{AdmissionPolicy, ApprovalReason, PriceClass, Quote, RunBudget, lookup_review},
+    admission::{
+        AdmissionPolicy, ApprovalReason, PriceClass, Quote, Refusal, RunBudget, lookup_review,
+    },
     router::{
         prepared_action::{PreparedOrdinaryDecision, prepare_action},
         request_id,
@@ -17,6 +19,27 @@ struct SavedReview {
     action: Request,
     budget_run_id: String,
     review: QuestionPreflight,
+}
+
+fn refusal_code(reason: Refusal) -> ErrorCode {
+    match reason {
+        Refusal::ReceiptMismatch | Refusal::InvalidQuote => ErrorCode::INVALID_REFERENCE,
+        Refusal::PreparedStartOutstanding | Refusal::ApprovalRequired => {
+            ErrorCode::INVALID_STATE_TRANSITION
+        }
+        Refusal::InvalidAmount => ErrorCode::COST_UNKNOWN,
+        Refusal::InvalidDailyState | Refusal::AmountOverflow => ErrorCode::INTERNAL_ERROR,
+        Refusal::DailyLimitReached => ErrorCode::DAILY_MAX_REACHED,
+        Refusal::ContestApprovalExceeded
+        | Refusal::CallerCeilingExceeded
+        | Refusal::AcceptedQuoteExhausted => ErrorCode::COST_EXCEEDED_APPROVAL,
+        Refusal::SessionRetired => ErrorCode::SESSION_NOT_FOUND,
+        Refusal::StaleWork => ErrorCode::STALE_WORK_ATTEMPT,
+    }
+}
+
+fn refusal_payload(reason: Refusal) -> ErrorPayload {
+    crate::router::error(refusal_code(reason), reason.message())
 }
 
 fn choice(quote: &Quote) -> AdmissionQuoteView {
@@ -256,9 +279,7 @@ pub(crate) fn process(
                     Ok(group.accepted(id))
                 }
                 PreparedOrdinaryDecision::NeedsApproval { .. } => Err(invalid()),
-                PreparedOrdinaryDecision::Refuse(reason) => Err(StoreError::DomainOwned(
-                    ErrorCode::COST_UNKNOWN, reason.message().to_owned(),
-                )),
+                PreparedOrdinaryDecision::Refuse(reason) => Err(StoreError::Refusal(Box::new(refusal_payload(reason)))),
             };
         }
         let prepared = prepared?;
@@ -289,7 +310,7 @@ pub(crate) fn process(
             Ok(budget) => budget,
             Err(reason) => return Ok(RequestResult::Rejected {
                 request_id: id,
-                error: crate::router::error(ErrorCode::COST_UNKNOWN, reason.message()),
+                error: refusal_payload(reason),
             }),
         };
         let maximum = prepared.ordinary_immediate_quote(tx, &config)?.upper_bound_micros();
@@ -302,7 +323,7 @@ pub(crate) fn process(
             }
             PreparedOrdinaryDecision::Refuse(reason) => Ok(RequestResult::Rejected {
                 request_id: id,
-                error: crate::router::error(ErrorCode::COST_UNKNOWN, reason.message()),
+                error: refusal_payload(reason),
             }),
             PreparedOrdinaryDecision::NeedsApproval { review, reason } => {
                 let expires_at = group.accepted_at

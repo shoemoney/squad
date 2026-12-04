@@ -79,8 +79,47 @@ impl Fixture {
         .unwrap()
     }
     async fn admit(&self, room: &RoomHandle, named: bool) -> RequestResult {
-        self.admit_with_confirmation(room, named, true).await
+        let prepared = self.admit_with_confirmation(room, named, false).await;
+        self.confirm_tune_if_needed(room, prepared).await
     }
+
+    async fn confirm_tune_if_needed(
+        &self,
+        room: &RoomHandle,
+        prepared: RequestResult,
+    ) -> RequestResult {
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = prepared
+        else {
+            return prepared;
+        };
+        assert_eq!(quote.kind, ContestKind::Tune);
+        assert!(quote.estimate.estimated_usd > self.config.budget.debate_confirm_usd);
+        let work: i64 = self
+            .db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE contest_id=?",
+                [quote.contest_id.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let posts = self.fake.captured_bodies().await;
+        assert_eq!(work, 0);
+        assert!(!posts.iter().any(|body| {
+            body["messages"]
+                .to_string()
+                .contains("Build a blind test proposal")
+        }));
+        room.submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: quote.contest_id,
+            plan_id: quote.plan_id,
+        })
+        .await
+    }
+
     async fn admit_with_confirmation(
         &self,
         room: &RoomHandle,
