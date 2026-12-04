@@ -139,7 +139,7 @@ pub(super) fn ensure(app: &mut App) {
     // An unquoted retry needs its printed key. Keep its safe recommendation
     // independent of both the cursor and how often this overlay is rebuilt.
     let recommended = if options[recommended].action == RecoveryAction::Submit
-        && !super::submit_enter_allowed(app, &options[recommended])
+        && super::repair_enter_decision(app, &options[recommended]) == super::EnterPolicy::Back
     {
         3
     } else {

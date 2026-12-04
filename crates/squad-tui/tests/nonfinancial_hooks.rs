@@ -266,3 +266,61 @@ fn stored_recovery_recommendation_wins_over_disabled_legacy_label() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn guided_and_rename_editors_are_real_text_focus_at_both_sizes() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app(size);
+        for screen in [
+            squad_tui::guided::Screen::Input(squad_tui::guided::Door::Build, "$tournament".into()),
+            squad_tui::guided::Screen::Participants(
+                squad_tui::guided::Door::Build,
+                "$tournament".into(),
+                "retained brief".into(),
+            ),
+        ] {
+            a.guided.screen = Some(screen);
+            let _ = draw(&mut a, size);
+            assert!(a.text_entry_focused());
+            assert!(a.pending.is_none());
+        }
+        a.guided.screen = None;
+        a.session_picker = Some(Default::default());
+        a.session_picker.as_mut().unwrap().edit = squad_tui::session_picker::PickerEdit::Rename {
+            text: "retained name".into(),
+            cursor: 0,
+        };
+        let _ = draw(&mut a, size);
+        assert!(a.text_entry_focused());
+        a.session_picker.as_mut().unwrap().edit = squad_tui::session_picker::PickerEdit::Delete {
+            choice: 0,
+            files: String::new(),
+        };
+        let _ = draw(&mut a, size);
+        assert!(!a.text_entry_focused());
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn blocked_carried_enter_explains_the_current_nonfinancial_choice() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app(size);
+        a.attach_input();
+        a.guided.screen = Some(squad_tui::guided::Screen::Start);
+        let _ = draw(&mut a, size);
+        a.input_frame_shown();
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(
+            a.guided.screen,
+            Some(squad_tui::guided::Screen::Modes(_))
+        ));
+        let _ = draw(&mut a, size);
+        a.input_frame_shown();
+        key(&mut a, KeyCode::Enter);
+        let screen = draw(&mut a, size);
+        assert!(screen.contains("Choose how to build"), "{screen}");
+        assert!(screen.contains("Fresh choice key required"), "{screen}");
+        assert!(a.pending.is_none());
+    }
+}

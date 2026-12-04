@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Judge recovery selects and recommends the same eligible action. Guided text fields and session rename are recognized as editors, and a blocked carry-over Enter explains the current choice.
+
 - **Fixed:** Refresh the saved-result quote recommendation after its price arrives, keep one stable recovery recommendation while browsing, never recommend unavailable repairs, and consume unprinted transcript retry keys while the failure choices own input.
 
 - **Fixed:** Awaited participant selection accepts one Escape after upper panels close. Plain and shared recovery retain the same computed recommendation while browsing, and completion footers describe Enter/Tab acceptance versus sending from the composer's own predicate.

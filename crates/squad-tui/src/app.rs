@@ -2029,6 +2029,13 @@ impl App {
         self.palette.is_some()
             || self.search_open
             || self.export_path.is_some()
+            || self.session_picker.as_ref().is_some_and(|picker| {
+                matches!(
+                    picker.edit,
+                    crate::session_picker::PickerEdit::Rename { .. }
+                )
+            })
+            || self.guided_editor_focused()
             || self.composer_active()
     }
     /// Paste goes to the top-most focused text field and nowhere else: the help
@@ -2114,7 +2121,27 @@ impl App {
                 .translate(event.clone())
                 .is_some_and(|action| !matches!(action, EditorAction::Submit))
     }
+    fn guided_editor_focused(&self) -> bool {
+        matches!(
+            self.guided.screen,
+            Some(crate::guided::Screen::Input(..) | crate::guided::Screen::Participants(..))
+        ) && self.cost_review().is_none()
+            && self.now_what.confirmation.is_none()
+            && self.guided_chain_review.is_none()
+            && !crate::free_quota::visible(self)
+            && !self.paid_review_covered()
+            && !self.action_menu
+            && !self.search_open
+            && self.stop_confirmation.is_none()
+    }
     fn input_surface(&self) -> String {
+        // Background acknowledgements do not replace the visible guided editor.
+        if self.guided_editor_focused() {
+            return format!(
+                "guided editor:{:?}",
+                self.guided.screen.as_ref().map(std::mem::discriminant)
+            );
+        }
         let quota =
             self.session
                 .snapshot
@@ -2307,10 +2334,19 @@ impl App {
             };
             if !accepted {
                 if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
-                    let mut help = crate::widgets::help::HelpState::read_only(
-                        crate::help::HelpContext::Confirm,
-                    );
-                    help.notice = Some("Fresh confirmation key required\nEnter is held, or the current view appeared after it was pressed. Esc returns to the choice. On enhanced keyboards release Enter before pressing it again. On legacy terminals use the labelled approval key after reading the price. This key did not approve work.".into());
+                    let (context, notice) = if approval {
+                        (
+                            crate::help::HelpContext::Confirm,
+                            "Fresh confirmation key required\nEnter is held, or the current view appeared after it was pressed. Esc returns to the choice. On enhanced keyboards release Enter before pressing it again. On legacy terminals use the labelled approval key after reading the price. This key did not approve work.",
+                        )
+                    } else {
+                        (
+                            crate::help::surface_context(self, self.help_context()),
+                            "Fresh choice key required\nEnter carried over from the previous view. Esc returns to this choice. Use its printed shortcut, or a fresh editing/navigation gesture before Enter. This key did not choose anything.",
+                        )
+                    };
+                    let mut help = crate::widgets::help::HelpState::read_only(context);
+                    help.notice = Some(notice.into());
                     self.help = Some(help);
                     self.dirty = true;
                 }
