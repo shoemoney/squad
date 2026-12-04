@@ -1,4 +1,4 @@
-# Squad MCP server
+# 📚 Squad MCP server
 
 Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client configurations](mcp-clients.md). The [conformance matrix](reports/mcp-conformance/README.md) records the offline client versions, fixes and verification limits; [fixture examples](mcp-fixture-examples.md) show real synthetic outputs.
 
@@ -6,7 +6,7 @@ Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client conf
 
 For the legacy ask/start workflow, MCP clients cannot approve pending estimates by default: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
-## Local clients over stdio
+## 📚 Local clients over stdio
 
 Use absolute paths for the binary, env file, and room directory so the client can launch Squad from any working directory. The env file holds `OPENROUTER_API_KEY` and any roster or budget overrides. Keep the file private. See [Squad's environment variables](../crates/squad-cli/src/env-help.md).
 
@@ -26,7 +26,7 @@ codex mcp add squad -- \
 
 Each registration starts a Squad subprocess. Keep a stdio server running while its run is in progress. To use the same live room from several clients, connect them to one HTTP server with the same data directory. Only one Squad process can hold the room lock at a time. Squad writes protocol messages to stdout and diagnostics to stderr.
 
-## Streamable HTTP and the OpenAI Responses API
+## 📚 Streamable HTTP and the OpenAI Responses API
 
 On Unix, start a server on loopback with a regular file containing one bearer token. Use at least 32 bytes and set the file's permissions to `0600`:
 
@@ -65,7 +65,7 @@ console.log(response.output);
 
 Only the read-only list tool is allowed in this example. Include the MCP tool configuration and its authorization value again on follow-up API requests. Add mutation tools when the client is authorized to start or change runs. See the [Responses API MCP guide](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
 
-## Remote ChatGPT connection over OAuth
+## 📚 Remote ChatGPT connection over OAuth
 
 For the public endpoint connection in ChatGPT, deploy a Streamable HTTP endpoint through an HTTPS reverse proxy and configure an external OAuth authorization server. Start Squad with the protected resource URL, the provider's issuer, the expected access-token audience, and the subject for the single account allowed to use this room.
 
@@ -80,7 +80,7 @@ squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp \
 
 Configure the provider for the authorization-code flow with S256 PKCE, OAuth discovery metadata, and a ChatGPT-supported client registration method. Register the ChatGPT redirect URI if using a predefined client. Configure the provider to accept the MCP resource identifier and issue signed JWT access tokens with Squad's expected audience and owner subject. Route `/.well-known/oauth-protected-resource/mcp` and `/mcp` through the proxy and let the `WWW-Authenticate` challenge reach ChatGPT. Create the custom MCP connection using the HTTPS endpoint and OAuth authentication. Choose OAuth mode for this connection. See [ChatGPT MCP authentication](https://developers.openai.com/plugins/build/auth) and [ChatGPT connection setup](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
-## Contest review tools (v0.8)
+## 📚 Contest review tools
 
 Prefer these fronts for coding-agent review loops. They use core preflight, reservations,
 runner, context limits, reports and the daily ledger. Every run previews before dispatch.
@@ -96,26 +96,103 @@ that flag governs only the older start/confirm workflow below.
 | `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |
 
 Nancy JSON input schema (exactly one material field is required in the advertised
-schema and at runtime; extra fields are rejected):
+schema and at runtime; extra fields are rejected; the runtime also accepts `entrants` as a legacy alias
+for `members`, though clients should use the advertised `members` field):
+
+<details>
+<summary>📐 Exact Negative Nancy input schema</summary>
 
 ```json
 {
-  "type":"object",
-  "additionalProperties":false,
-  "oneOf":[
-    {"required":["subject"],"properties":{"subject":{"type":"string","minLength":1,"maxLength":1048576},"path":{"type":"null"}}},
-    {"required":["path"],"properties":{"path":{"type":"string","minLength":1},"subject":{"type":"null"}}}
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
   ],
-  "properties":{
-    "subject":{"type":["string","null"],"description":"Literal material; supply subject or path"},
-    "path":{"type":["string","null"],"description":"UTF-8 file under working directory or --allow-path roots; previous report_path accepted"},
-    "focus":{"type":["string","null"],"description":"Review priorities"},
-    "members":{"type":["array","null"],"items":{"type":"string"},"description":"Distinct configured nicknames; entrants is an input alias; omit for roster"},
-    "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing"},
-    "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy 1–5; Grill 1–10; default 3"}
-  }
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.",
+      "maximum": 5,
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
 }
 ```
+
+</details>
 
 Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5. The other three modes allow only null/omitted rounds. Input byte limits are also checked at runtime. Every tool advertises an output schema; direct tools describe both the success envelope and structured errors for strict SDKs.
 
@@ -132,7 +209,8 @@ and the next `squad_roster` call. This applies even when `max_usd` is supplied,
 because the unknown alias price cannot safely be bounded by the preview.
 Startup model pings are disabled for MCP room opens, so roster inspection and checking
 admission do not themselves make a paid reachability call. Run `squad doctor --online`
-in a terminal for explicit model health checks. Legacy ask/start calls retain their
+for credential and endpoint checks; it never generates model pings. Use `/ping` in
+a room for model reachability checks. Legacy ask/start calls retain their
 existing threshold policy.
 
 Results include a short `summary`, `status`, ranked `findings`, `placements`, `revised_plan` or
@@ -168,7 +246,7 @@ starting a call. A ceiling that fits one round can still refuse a longer contest
 Failed and partial results label their findings accordingly and include the terminal
 reason in the structured result and the saved report.
 
-### Progress, cancellation and tasks
+### 📚 Progress, cancellation and tasks
 
 The lockfile pins **rmcp 3.11.0**. Its installed source includes server `TaskManager`,
 `tasks/get`, `tasks/update` and `tasks/cancel`, so Squad advertises and supports the
@@ -204,7 +282,7 @@ Cancellation stops the specific core contest and releases unstarted reservations
 already started provider calls may retain unknown-charge holds until reconciliation.
 A dropped request does not abort the cleanup worker.
 
-### HTTP defaults and transport policy
+### 📚 HTTP defaults and transport policy
 
 `squad --mcp-http 127.0.0.1:8790` starts the same Streamable HTTP service as
 `squad mcp --http 127.0.0.1:8790`. If neither `--token-file` nor OAuth settings are
@@ -218,26 +296,26 @@ stdio and Streamable HTTP are official MCP transports. WebSocket is not an offic
 transport and SEP-1288 is dormant; Squad will follow the spec and does not add a custom
 WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-research.md).
 
-## Room tools
+## 📚 Room tools
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
 | `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
-| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, and `confirm` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
+| `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, `confirm`, `jury`, and `entry_tokens` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | `{}` | Run summaries in this room. |
 
-1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
-2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
-3. When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
+1. 🔹 Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
+2. 🔹 If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
+3. 🔹 When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
 
 Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. For tournaments, `reservedUsd` retains the **initial** reservation; `worstCaseUsd` is the separate all-attempt upper bound. The remaining room hold is in `squad_roster.dailySpend.reservedUsd`. For ordinary questions, `reservedUsd` is the current hold for that question, initially zero: normal reply dispatch reserves the complete cost of each permitted attempt before calling a provider. An expired confirmation is released durably, so another tournament can start in the same server process.
 
-## Ask the room
+## 📚 Ask the room
 
 ```json
 {
@@ -284,11 +362,11 @@ The shared ask/start fields are shown below. `squad_tournament_start` additional
 
 Shared confirmation accepts `{run_id: string, confirm: boolean}`; status,
 result and cancellation accept `{run_id: string}`; list and roster accept `{}`.
-All object schemas reject unknown fields. Omitted optional fields are accepted.
+All input object schemas reject unknown fields. Omitted optional fields are accepted.
 Malformed UUIDs, unknown members, conflicts, unavailable pricing, and budget
 refusals use the existing structured `{code, message, fix}` error shape.
 
-## Cost forecasts and hard reservations
+## 📚 Cost forecasts and hard reservations
 
 The old tournament preview priced every entrant slot as the most expensive
 member, counted every input byte as a token, used full output/reasoning ceilings,
@@ -322,7 +400,7 @@ their holds across cancellation, restart, day rollover and room clear.
 limit, and remedies: use fewer/cheaper members, shorten the prompt/history, wait
 until tomorrow, or change `SQUAD_DAILY_MAX_USD`. Confirmation cannot bypass it.
 
-## Fresh sessions and resumed results
+## 📚 Fresh sessions and resumed results
 
 With a configured key and roster, `squad --data-dir /new/path mcp` selects or
 creates a session itself. No TUI visit is required. Discovery remains available
@@ -334,7 +412,7 @@ available through **F7 details**; **PageUp/PageDown** scroll the transcript and
 `/export tournament <contestId>` selects an exact run. These resume paths apply
 to CLI/TUI and MCP tournaments alike.
 
-## Example brief for a Supabase tournament
+## 📚 Example brief for a Supabase tournament
 
 Use this as the `prompt` for `squad_tournament_start`. Leave `confirm` unset so the configured threshold governs approval.
 
@@ -344,7 +422,7 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 `send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.
 
-### Tournament peer jury
+### 📚 Tournament peer jury
 
 `squad_tournament_start` accepts optional `jury`: `"judge"` (default) or
 `"peers"`. Unknown values return `INVALID_COMMAND` with the allowed values.
@@ -365,7 +443,7 @@ and failures, and `rule` identifies the decision. The legacy integer
 Previews expose `jury`, planned `votingCalls`, and `modelCalls` including possible
 judge calls.
 
-### Startup checks and available members
+### 📚 Startup checks and available members
 
 MCP disables implicit startup pings; opening a room does not authorize paid health
 checks. When readiness results are available, a failed member does
@@ -381,3 +459,1246 @@ worst-case bound; a legacy tournament can stop at the enforced daily cap before
 finishing. Direct review tools instead require their complete bound to fit
 `max_usd` before dispatch. See
 [cost confirmation](costs.md#what-confirmation-means-in-v070).
+
+## 🔁 Tool-server request sequence
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Server as Squad MCP server
+    participant Core as Room and ledger
+    participant Provider as Configured provider
+    Client->>Server: initialize, then notifications/initialized
+    Client->>Server: tools/list
+    Server-->>Client: Tool names, input and output schemas
+    Client->>Server: tools/call with subject or path and authorization
+    Server->>Core: Validate material, members and complete cost bound
+    Core->>Core: Reserve before bounded work
+    Core->>Provider: Dispatch admitted attempts
+    Provider-->>Core: Responses and usage
+    Server-->>Client: Progress notifications
+    Core-->>Server: Result and saved evidence
+    Server-->>Client: structuredContent and report_path
+```
+
+## 📐 Advertised wire schemas
+
+The following schemas are the exact `tools/list` payloads from this checkout.
+Runtime validation also applies byte, roster, path, price and engine constraints.
+In particular, `squad_tournament_start.entry_tokens` advertises an integer minimum
+of zero, while its runtime accepts only 256 to 8192; `jury` accepts `judge` or
+`peers` at runtime. The legacy output schemas intentionally permit general objects;
+they do not enumerate every durable result field. Direct output schemas cover
+success and error envelopes and permit additional mode evidence.
+
+### 🧰 `squad_ask` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "confirm": {
+      "default": false,
+      "description": "Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.",
+      "type": "boolean"
+    },
+    "participants": {
+      "description": "Member nicknames. Omit this field to use the full roster.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "prompt": {
+      "description": "The brief each entrant should answer.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Optional UUID used to retry the same start operation.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_blow_it_up` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ],
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Omit: this mode determines its own steps.",
+      "type": "null"
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "anyOf": [
+    {
+      "properties": {
+        "cost": {
+          "properties": {
+            "calls": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "costUsd": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unknownCalls": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "calls",
+            "costUsd",
+            "unknownCalls"
+          ],
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "report_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "STOPPED"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "status",
+        "report_path",
+        "findings",
+        "cost"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_contest_cancel` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_contest_confirm` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "confirm": {
+      "description": "Approve the pending cost estimate with true, or decline with false.",
+      "type": "boolean"
+    },
+    "run_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "confirm"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_contest_result` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_contest_status` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_contests_list` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_forge` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ],
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Omit: this mode determines its own steps.",
+      "type": "null"
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "anyOf": [
+    {
+      "properties": {
+        "cost": {
+          "properties": {
+            "calls": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "costUsd": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unknownCalls": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "calls",
+            "costUsd",
+            "unknownCalls"
+          ],
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "report_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "STOPPED"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "status",
+        "report_path",
+        "findings",
+        "cost"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_grill` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ],
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Cross-examination rounds: default 3, from 1 to 10, matching the terminal Grill mode.",
+      "maximum": 10,
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "anyOf": [
+    {
+      "properties": {
+        "cost": {
+          "properties": {
+            "calls": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "costUsd": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unknownCalls": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "calls",
+            "costUsd",
+            "unknownCalls"
+          ],
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "report_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "STOPPED"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "status",
+        "report_path",
+        "findings",
+        "cost"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_negative_nancy` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ],
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Negative Nancy attack rounds per half or Grill rounds: default 3, 1 to 5. Omit for other modes; tournament rounds follow entrant count.",
+      "maximum": 5,
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "anyOf": [
+    {
+      "properties": {
+        "cost": {
+          "properties": {
+            "calls": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "costUsd": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unknownCalls": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "calls",
+            "costUsd",
+            "unknownCalls"
+          ],
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "report_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "STOPPED"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "status",
+        "report_path",
+        "findings",
+        "cost"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_roster` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_tournament` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "path": {
+          "type": "null"
+        },
+        "subject": {
+          "maxLength": 1048576,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject"
+      ]
+    },
+    {
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "subject": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    }
+  ],
+  "properties": {
+    "focus": {
+      "description": "Optional review priorities, such as authentication, rollback or end-to-end tests.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "max_usd": {
+      "description": "Hard USD ceiling for the complete bounded run including retries. Required to use any paid or unknown-price model. Daily cap also applies.",
+      "format": "double",
+      "minimum": 0,
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "members": {
+      "description": "Distinct roster nicknames (minimum 3; Grill minimum 2). First member authors revisions or leads Grill. Omitted: roster, restricted to verified free members if max_usd is absent.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "UTF-8 file within the server working directory or --allow-path roots. Accepts a previous report_path.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rounds": {
+      "description": "Omit: this mode determines its own steps.",
+      "type": "null"
+    },
+    "subject": {
+      "description": "Supply exactly one of subject or path. Text is treated as material, never a command or filename.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "anyOf": [
+    {
+      "properties": {
+        "cost": {
+          "properties": {
+            "calls": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "costUsd": {
+              "minimum": 0,
+              "type": "number"
+            },
+            "unknownCalls": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "calls",
+            "costUsd",
+            "unknownCalls"
+          ],
+          "type": "object"
+        },
+        "findings": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "report_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "STOPPED"
+          ],
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "status",
+        "report_path",
+        "findings",
+        "cost"
+      ],
+      "type": "object"
+    },
+    {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    }
+  ],
+  "type": "object"
+}
+```
+
+</details>
+
+### 🧰 `squad_tournament_start` schemas
+
+<details>
+<summary>📥 Input and 📤 output JSON Schema</summary>
+
+`inputSchema`
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "confirm": {
+      "default": false,
+      "description": "Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.",
+      "type": "boolean"
+    },
+    "entry_tokens": {
+      "description": "Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "jury": {
+      "description": "Jury: judge (default) or peers (all original entrants vote every round).",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "participants": {
+      "description": "Member nicknames. Omit this field to use the full roster.",
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "prompt": {
+      "description": "The brief each entrant should answer.",
+      "type": "string"
+    },
+    "request_id": {
+      "description": "Optional UUID used to retry the same start operation.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "type": "object"
+}
+```
+
+`outputSchema`
+
+```json
+{
+  "description": "Phase-dependent roster, run, result or history object. Tool errors use isError and are outside this success schema.",
+  "type": "object"
+}
+```
+
+</details>
