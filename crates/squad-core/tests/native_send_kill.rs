@@ -1642,35 +1642,66 @@ fn provider_id_committed_before_process_death_never_authorizes_retry() {
     assert_eq!(recovery[0].recommended, RecoveryChoice::Reconcile);
     assert_eq!(recovery[0].choices.len(), 3);
     assert_hold_invariant(&db);
+    let start = &recovery[0];
+    {
+        let tx = db.transaction().unwrap();
+        squad_store::leases::recover(&tx, true, chrono::Utc::now()).unwrap();
+        tx.commit().unwrap();
+    }
     let estimated = finalize_unknown(
         &mut db,
-        &recovery[0].start_id,
+        &start.start_id,
         chrono::Utc::now().timestamp(),
         EstimateDecision::CountReservedEstimate,
     )
     .unwrap();
     assert!(estimated.estimated);
-    assert!(unknown_recovery(&db).unwrap().is_empty());
-    assert_hold_invariant(&db);
-    let tx = db.transaction().unwrap();
-    let now = chrono::Utc::now();
-    squad_store::leases::recover(&tx, true, now).unwrap();
-    let mut next =
-        squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+    assert_eq!(estimated.counted_micros, start.reserved_micros);
+    drop(db);
+
+    for _ in 0..2 {
+        let mut db = Connection::open(&path).unwrap();
+        assert!(restore_admission(&mut db).unwrap().is_empty());
+        assert_hold_invariant(&db);
+        let tx = db.transaction().unwrap();
+        let now = chrono::Utc::now();
+        squad_store::leases::recover(&tx, true, now).unwrap();
+        assert!(
+            squad_store::leases::claim(&tx, original.work.work_id, &original.owner, now, None)
+                .unwrap()
+                .is_none()
+        );
+        let parked = squad_store::work::record(&tx, original.work.work_id)
             .unwrap()
             .unwrap();
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-    assert!(
-        prepare_native_generation_in(
-            &tx,
-            &mut next,
-            now,
-            &day,
-            Some(squad_agents::context::estimate_request(&request())),
-            1_000_000
-        )
-        .is_err()
-    );
+        assert_eq!((parked.status, parked.attempt), (WorkStatus::Failed, 1));
+        assert!(
+            parked
+                .error
+                .unwrap()
+                .recovery
+                .unwrap()
+                .options
+                .iter()
+                .any(|option| option.selected)
+        );
+        let (unknown_result, spend, reserved, physical, logical): (bool, i64, i64, i64, i64) = tx
+            .query_row(
+                "SELECT json_extract(scheduling_meta,'$.resultUnknown'),
+             (SELECT SUM(spent_micros) FROM spend_daily),
+             (SELECT SUM(reserved_micros) FROM spend_daily),
+             (SELECT COUNT(*) FROM admission_starts),
+             (SELECT COUNT(*) FROM attempts) FROM work WHERE work_id=?",
+                [original.work.work_id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (unknown_result, spend, reserved, physical, logical),
+            (true, start.reserved_micros as i64, 0, 1, 1)
+        );
+        tx.commit().unwrap();
+    }
 }
 
 #[test]

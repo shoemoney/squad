@@ -496,48 +496,52 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
-    // An interrupted transmitted stream is not a local provider result, even
-    // when an ID, token usage or provisional text arrived before disconnect.
-    let known_unsent = !transport_started || matches!(error, TransportError::RequestNotSent);
-    let result_unknown = transport_started
-        && !known_unsent
-        && matches!(
-            error,
-            TransportError::Network
-                | TransportError::Disconnected
-                | TransportError::MalformedEvent
-                | TransportError::FirstTokenTimeout { .. }
-                | TransportError::IdleTimeout
-                | TransportError::Deadline
-                | TransportError::Cancelled
-        );
+    use crate::openrouter::NativeFailureDisposition;
+    let native = error.native_failure();
+    let known_unsent =
+        native.is_none() && (!transport_started || matches!(error, TransportError::RequestNotSent));
+    let result_unknown = match native {
+        Some((disposition, _)) => disposition == NativeFailureDisposition::OutcomeUnknown,
+        None => {
+            transport_started
+                && !known_unsent
+                && matches!(
+                    error,
+                    TransportError::Network
+                        | TransportError::Disconnected
+                        | TransportError::MalformedEvent
+                        | TransportError::FirstTokenTimeout { .. }
+                        | TransportError::IdleTimeout
+                        | TransportError::Deadline
+                        | TransportError::Cancelled
+                )
+        }
+    };
+    let cause = native.map_or(&error, |(_, cause)| cause);
     if result_unknown {
-        account
-            .record
-            .provider_metadata
-            .insert("resultUnknown".into(), serde_json::json!(true));
+        account.record.provider_metadata.extend([
+            ("resultUnknown".into(), serde_json::json!(true)),
+            (
+                "resultUnknownCause".into(),
+                serde_json::json!(cause.to_string()),
+            ),
+            (
+                "resultUnknownCode".into(),
+                serde_json::json!(unknown_cause_code(cause)),
+            ),
+        ]);
+    } else if native.is_some() || (transport_started && !known_unsent) {
         account.record.provider_metadata.insert(
-            "resultUnknownCause".into(),
-            serde_json::json!(error.to_string()),
+            "providerTerminalResponse".into(),
+            serde_json::json!({"error": cause.to_string(), "status": cause.http_status(), "kind": format!("{:?}",cause.failure_kind())}),
         );
-        let cause_code = match error {
-            TransportError::FirstTokenTimeout { .. }
-            | TransportError::IdleTimeout
-            | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
-            TransportError::Network | TransportError::Disconnected => {
-                ErrorCode::PROVIDER_NETWORK_ERROR
-            }
-            TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
-            _ => ErrorCode::PROVIDER_ERROR,
-        };
-        account.record.provider_metadata.insert(
-            "resultUnknownCode".into(),
-            serde_json::to_value(cause_code).expect("error code serializes"),
-        );
-    } else if transport_started && !known_unsent {
-        // A fully received terminal rejection/empty result is positive local
-        // evidence, unlike EOF or timeout. It may fund an admitted repair.
-        account.record.provider_metadata.insert("providerTerminalResponse".into(), serde_json::json!({"error": error.to_string(), "status": error.http_status(), "kind": format!("{:?}",error.failure_kind())}));
+    }
+    if let TransportError::NativeFailure {
+        disposition: NativeFailureDisposition::DefiniteFailure,
+        cause,
+    } = error
+    {
+        error = *cause;
     }
     if known_unsent {
         account
@@ -617,6 +621,16 @@ pub async fn failed_with(
 ) -> Result<(), ReaderError> {
     failed_detail(context, grant, code, transport, None).await
 }
+fn unknown_cause_code(cause: &TransportError) -> ErrorCode {
+    match cause {
+        TransportError::FirstTokenTimeout { .. }
+        | TransportError::IdleTimeout
+        | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+        TransportError::Network | TransportError::Disconnected => ErrorCode::PROVIDER_NETWORK_ERROR,
+        TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
+        _ => ErrorCode::PROVIDER_ERROR,
+    }
+}
 pub async fn failed_detail(
     context: &AgentContext,
     grant: &ExecutionGrant,
@@ -624,12 +638,21 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
+    let unknown = match transport {
+        Some(
+            error @ TransportError::NativeFailure {
+                disposition: crate::openrouter::NativeFailureDisposition::OutcomeUnknown,
+                cause,
+            },
+        ) => Some((error.to_string(), unknown_cause_code(cause))),
+        _ => None,
+    };
     let admission_refusal = match transport {
         Some(TransportError::AdmissionRefused {
             message,
             receipt_id,
         }) => Some((message, receipt_id)),
-        Some(TransportError::UnconfirmedTimeout { message, .. }) => Some((message, &None)),
+        _ if unknown.is_some() => unknown.as_ref().map(|(message, _)| (message, &None)),
         _ => None,
     };
     let contest_overrun = match transport {
@@ -638,8 +661,8 @@ pub async fn failed_detail(
     };
     let code = if contest_overrun.is_some() {
         ErrorCode::COST_EXCEEDED_APPROVAL
-    } else if matches!(transport, Some(TransportError::UnconfirmedTimeout { .. })) {
-        ErrorCode::PROVIDER_TIMEOUT
+    } else if let Some((_, code)) = &unknown {
+        *code
     } else if admission_refusal.is_some() {
         ErrorCode::COST_UNKNOWN
     } else if transport.and_then(TransportError::failure_kind)

@@ -1028,7 +1028,10 @@ async fn second_physical_send_timeout_holds_charge_and_refuses_automatic_resend(
         events.iter().any(|e| matches!(
             e,
             StreamEvent::AttemptFailed {
-                error: error @ TransportError::UnconfirmedTimeout { cause, .. },
+                error: error @ TransportError::NativeFailure {
+                    disposition: squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown,
+                    cause,
+                },
                 ..
             } if matches!(cause.as_ref(), TransportError::Deadline | TransportError::FirstTokenTimeout { .. })
                 && !error.retryable()
