@@ -123,3 +123,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-f6-7.md | deleting the only session: unprinted keys removed | c7c85b67c..316a8f055 |
 | fix-check-linux-tests-2.md | clean Linux release checks branch | 809fbf196 |
 | fix-check-one-admission-5.md | shared admission function: native physical-send bridge | 676486e66..3c97f8a9d |
+| fix-check-f6-8.md | deleting the only session: rejected input inert, controls match help (lighter Kimi read) | 316a8f055..354aa9e57 |
