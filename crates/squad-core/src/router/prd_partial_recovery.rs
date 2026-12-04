@@ -48,14 +48,14 @@ pub(super) fn instructions(db: &Connection, setup: &BassAckwardsPrdSetup) -> Res
         setup.contest_id,
         setup.data_dir
     );
-    if let Some(root) = managed {
+    if let (Some(root), Some(session_id)) = (managed, session.as_deref()) {
         out.push_str("1. **Reopen and choose how to finish (recommended):** run this command, then open this failed PRD result and choose its retained-step recovery. Earlier completed steps stay saved.\n\n");
         text_block(
             &mut out,
             &format!(
                 "squad --data-dir {} --resume {}",
                 shell_quote(&root.to_string_lossy()),
-                shell_quote(session.as_deref().unwrap())
+                shell_quote(session_id)
             ),
         );
     } else if session.is_none() {

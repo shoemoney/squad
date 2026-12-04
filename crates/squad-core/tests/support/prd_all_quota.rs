@@ -72,13 +72,13 @@ async fn all_quota_pause(accepted_sibling: bool) {
     }
     let siblings = saved_done_siblings(&h, sibling_ids.clone());
     if accepted_sibling {
-        tokio::join!(
+        ::tokio::join!(
             h.execute_work(original["member0"]),
             h.execute_work(original["member1"]),
             h.execute_work(original["member2"])
         );
     } else {
-        tokio::join!(
+        ::tokio::join!(
             h.execute_work(original["member0"]),
             h.execute_work(original["member1"]),
             h.execute_work(original["member2"]),

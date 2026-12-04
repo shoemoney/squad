@@ -246,7 +246,7 @@ fn stop(
     notice(tx, g, id, owner, b, "CHAIN_LIMIT_REACHED", None)
 }
 fn error(b: &Budget, now: DateTime) -> ErrorPayload {
-    let mut e = super::error(ErrorCode::WORK_CANCELLED, &text(b, now));
+    let mut e = super::error(ErrorCode::WORK_CANCELLED, text(b, now));
     e.text = Text::diagnostic(format!(
         "{} [r] Renew a bounded block in the chosen price class; [v] inspect saved work; [q] stop and keep saved work (recommended). Reopen the session with squad -r.",
         text(b, now)
