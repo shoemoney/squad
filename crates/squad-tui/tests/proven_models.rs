@@ -585,6 +585,7 @@ fn model_scan_progress_full_frame() {
     let area = Rect::new(0, 0, 80, 24);
     let mut buffer = Buffer::empty(area);
     startup.render(area, &mut buffer, Duration::from_secs(3));
+    assert!(text(&buffer).contains("> Wait (recommended)"));
     insta::assert_snapshot!("model_scan_progress_80x24", text(&buffer));
 }
 
@@ -613,11 +614,15 @@ fn context_repair_recommendation_stays_on_safe_back() {
     }
     picker.recovery_recommended = 3;
     picker.selected = 2;
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buffer = Buffer::empty(area);
-    picker.render(area, &mut buffer);
-    let frame = text(&buffer);
-    assert!(frame.contains("[b] Back (recommended)"), "{frame}");
-    assert_eq!(frame.matches("(recommended)").count(), 1);
-    insta::assert_snapshot!("context_repair_back_80x24", frame);
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        picker.render(area, &mut buffer);
+        let frame = text(&buffer);
+        assert!(frame.contains("[b] Back (recommended)"), "{frame}");
+        assert_eq!(frame.matches("(recommended)").count(), 1);
+        if width == 80 {
+            insta::assert_snapshot!("context_repair_back_80x24", frame);
+        }
+    }
 }

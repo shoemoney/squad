@@ -916,6 +916,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .is_some_and(|text| text.contains("Cost unknown: pending is a held reserve"))
     {
         "PANEL · Esc/q/F7 close · ↑/↓ scroll · F1 help · Ctrl+C stop/quit options".into()
+    } else if app
+        .notice
+        .as_ref()
+        .is_some_and(|text| text.starts_with("Edit the request below"))
+    {
+        "INPUT · Enter send · Esc dismiss notice · Ctrl+C quit options · F1 help".into()
     } else if (app.theme_picker.is_some()
         || app.now_what.menu.is_some()
         || (app.guided.screen.is_some() && compact_start_area.is_none()))

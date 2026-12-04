@@ -436,5 +436,11 @@ fn held_unknown_accounting_full_frame() {
         Duration::ZERO,
     );
     let output = screen(&mut app, 80, 24);
+    assert_eq!(output.matches("(recommended)").count(), 1, "{output}");
+    assert!(
+        output.contains("PANEL · Esc/q/F7 close") && output.contains("F1 help"),
+        "{output}"
+    );
+    assert!(!output.contains("Ctrl+F search"), "{output}");
     insta::assert_snapshot!("unknown_accounting_80x24", output);
 }

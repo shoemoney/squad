@@ -8,6 +8,7 @@ Free · paid requests disabled · request limits apply
 │ [n] Keep guidance (recommended)                                              │
 │ You seem to know your way around. Switch to expert mode?                     │
 │ Menus become one-line shortcuts. Ctrl+G brings guidance back.                │
+│                                                                              │
 │ > 1. [y] Use expert shortcuts                                                │
 │   2. [n] Keep guidance                                                       │
 │   3. [d] don't ask again                                                     │
@@ -15,7 +16,6 @@ Free · paid requests disabled · request limits apply
 │     Menus become one-line shortcuts; Ctrl+G brings guidance back             │
 │ ↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt           │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-
 
 
 

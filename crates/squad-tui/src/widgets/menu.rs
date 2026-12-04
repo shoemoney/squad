@@ -343,9 +343,9 @@ impl<A: Clone> Menu<A> {
         let detail_rows = if description.is_empty() {
             0
         } else {
-            description_lines
-                .len()
-                .min(usize::from(body_height.saturating_sub(3))) as u16
+            description_lines.len().min(usize::from(
+                body_height.saturating_sub(visible.len().min(12) as u16),
+            )) as u16
         };
         let list_height = body_height.saturating_sub(detail_rows + u16::from(detail_rows > 0));
         let minimum_rows = visible.len()

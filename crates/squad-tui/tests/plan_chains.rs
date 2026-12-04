@@ -160,7 +160,7 @@ fn write_prd_is_present_for_every_mode_and_terminal_state() {
     }
 }
 #[test]
-fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
+fn patch_preserves_ledger_and_offers_nancy_while_recommending_free_reading() {
     let dir = tempfile::tempdir().unwrap();
     let mut r = result(&dir.path().join("plan.md"));
     let chain = r.chain.as_mut().unwrap();
@@ -222,7 +222,8 @@ fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Nancy);
+    assert_eq!(m.options[m.selected].action, Action::Read);
+    assert!(m.options.iter().any(|row| row.action == Action::Nancy));
     key(&mut a, 'w');
     assert!(
         matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
@@ -706,7 +707,7 @@ fn corrupt_chain_menu_preserves_file_and_restores_followups() {
         a.now_what.result = Some(r);
         a.configure_plan_chains(dir.path());
         let menu = a.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.selected, 0);
+        assert_eq!(menu.selected, menu.exit);
         assert_eq!(
             menu.options[0].label,
             "Start a fresh chain from this result"

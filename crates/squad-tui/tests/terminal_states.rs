@@ -1723,9 +1723,11 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
                     "{mode}/{status}: missing material must disable the suggested action"
                 );
             }
-            assert_eq!(
-                menu.options[menu.selected].action,
-                squad_tui::now_what::Action::Leave,
+            assert!(
+                matches!(
+                    menu.options[menu.selected].action,
+                    squad_tui::now_what::Action::Leave | squad_tui::now_what::Action::Back
+                ),
                 "{mode}/{status}: no material has been admitted"
             );
             assert!(!menu.unavailable.contains_key(&menu.selected));

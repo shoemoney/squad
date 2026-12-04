@@ -2643,6 +2643,9 @@ fn readiness_guard_help_is_visible_and_cannot_swap_or_run_the_pending_contest() 
         let mut a = readiness_app();
         let original =
             serde_json::to_value(a.readiness_admission.pending.as_ref().unwrap()).unwrap();
+        while a.readiness_admission.selected > 0 {
+            press(&mut a, KeyCode::Up);
+        }
         for _ in 0..selected {
             press(&mut a, KeyCode::Down);
         }

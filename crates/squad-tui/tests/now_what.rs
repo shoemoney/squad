@@ -3531,6 +3531,12 @@ fn editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_re
     assert!(!app.input.text().contains(SAVED_FOLLOWUP_PREFIX));
     assert!(!app.input.text().contains("internal-reference-payload"));
     assert!(app.notice.as_deref().unwrap().contains("Enter send"));
+    let drawn = full_frame(&mut app);
+    assert!(
+        drawn.contains("Esc dismiss notice") && drawn.contains("Ctrl+C quit options"),
+        "{drawn}"
+    );
+    insta::assert_snapshot!("edit_retry_notice_80x24", drawn);
 }
 
 #[test]
