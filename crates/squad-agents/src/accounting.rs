@@ -2,6 +2,21 @@
 use crate::openrouter::{OpenRouterClient, Usage as ProviderUsage};
 use squad_protocol::*;
 
+/// A writable native owner receives the actual rendered request. Logical
+/// generation identity is preserved while the owner admits each physical send.
+/// The supplied client retains its price limits and has this hook detached.
+pub trait NativeGenerationSender: Send + Sync {
+    fn supports(&self, grant: &ExecutionGrant) -> bool;
+    fn stream(
+        &self,
+        client: OpenRouterClient,
+        request: crate::openrouter::ChatRequest,
+        grant: ExecutionGrant,
+        cancel: tokio_util::sync::CancellationToken,
+        deadline: Option<tokio::time::Instant>,
+    ) -> crate::openrouter::EventStream;
+}
+
 pub fn known_usage(usage: &ProviderUsage) -> Option<Usage> {
     Some(Usage {
         input_tokens: usage.prompt_tokens?,
@@ -235,10 +250,58 @@ pub fn acknowledged(result: RequestResult) -> Result<(), ReaderError> {
             ErrorCode::WORK_CANCELLED | ErrorCode::STALE_WORK_ATTEMPT | ErrorCode::ROOM_CLEARED => {
                 ReaderError::StaleWork
             }
-            _ => ReaderError::StoreUnavailable {
-                message: "executor submission rejected".into(),
+            ErrorCode::UNAVAILABLE => ReaderError::StoreUnavailable {
+                message: error.text.to_string(),
+            },
+            _ => ReaderError::SubmissionRejected {
+                error: Box::new(error),
             },
         }),
         _ => Err(ReaderError::StaleWork),
+    }
+}
+
+#[cfg(test)]
+mod submission_rejection_tests {
+    use super::*;
+
+    #[test]
+    fn rejected_acknowledgements_distinguish_store_stale_and_domain_causes() {
+        for code in [
+            ErrorCode::UNAVAILABLE,
+            ErrorCode::WORK_CANCELLED,
+            ErrorCode::STALE_WORK_ATTEMPT,
+            ErrorCode::ROOM_CLEARED,
+            ErrorCode::INTERNAL_ERROR,
+            ErrorCode::INVALID_STATE_TRANSITION,
+        ] {
+            let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+                "code":code, "text":"Original cause", "retryable":false,
+                "recovery":{"details":{}, "options":[
+                    {"key":"1","label":"Stop (recommended)","selected":true,"action":"cancel"}
+                ]}
+            }))
+            .unwrap();
+            let actual = acknowledged(RequestResult::Rejected {
+                request_id: EventId::new(),
+                error: error.clone(),
+            })
+            .unwrap_err();
+            match code {
+                ErrorCode::UNAVAILABLE => assert_eq!(
+                    actual,
+                    ReaderError::StoreUnavailable {
+                        message: "Original cause".into()
+                    }
+                ),
+                ErrorCode::WORK_CANCELLED
+                | ErrorCode::STALE_WORK_ATTEMPT
+                | ErrorCode::ROOM_CLEARED => assert_eq!(actual, ReaderError::StaleWork),
+                _ => assert_eq!(
+                    serde_json::to_value(actual).unwrap(),
+                    serde_json::json!({"SubmissionRejected":{"error":error}})
+                ),
+            }
+        }
     }
 }

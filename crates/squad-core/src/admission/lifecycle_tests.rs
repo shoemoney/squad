@@ -635,7 +635,54 @@ async fn rejection_history_and_finances_rollback_together_and_never_replace_actu
     assert_eq!(balances(&db), (3, 4, 0, 7, 4, 4));
 }
 
+#[tokio::test]
+async fn complete_http_429_needs_no_message_or_error_object_to_settle_zero() {
+    use squad_agents::openrouter::{ProviderFailureKind, TransportError};
+    for (status, body, known_zero) in [
+        (429, r#"{"error":{"code":429}}"#, true),
+        (429, r#"{"error":{"code":429,"message":""}}"#, true),
+        (429, "{}", true),
+        (429, "", true),
+        (429, r#"{"error":{"code":429},"id":"generation"}"#, false),
+        (429, r#"{"error":{"code":429},"usage":{}}"#, false),
+        (429, r#"{"error":{"code":429"#, false),
+        (400, "{}", false),
+        (503, "{}", false),
+    ] {
+        let proof = authentic_http_proof_for(status, body).await;
+        let kind = match status {
+            429 => ProviderFailureKind::RateLimited,
+            400 => ProviderFailureKind::BadRequest,
+            _ => ProviderFailureKind::Server,
+        };
+        let rejected = TransportError::Failure {
+            kind,
+            status: Some(status),
+            message: String::new(),
+            raw: body.into(),
+        };
+        let mut db = database("sending");
+        let accepted =
+            record_http_rejection(&mut db, "start", &rejected, false, Some(&proof)).unwrap();
+        assert_eq!(
+            accepted.retry_safe, known_zero,
+            "HTTP {status} body {body:?}"
+        );
+        let state: String = db
+            .query_row("SELECT state FROM admission_starts", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(state, if known_zero { "settled" } else { "unknown" });
+    }
+}
+
 async fn authentic_http_proof() -> squad_agents::openrouter::HttpRejectionProof {
+    authentic_http_proof_for(429, r#"{"error":{"code":429,"message":"Rate limited"}}"#).await
+}
+
+async fn authentic_http_proof_for(
+    status: u16,
+    body: &str,
+) -> squad_agents::openrouter::HttpRejectionProof {
     use squad_agents::openrouter::*;
     use std::sync::{Arc, Mutex};
     struct Capture(Mutex<Option<HttpRejectionProof>>);
@@ -650,10 +697,7 @@ async fn authentic_http_proof() -> squad_agents::openrouter::HttpRejectionProof 
     }
     let server = wiremock::MockServer::start().await;
     wiremock::Mock::given(wiremock::matchers::method("POST"))
-        .respond_with(
-            wiremock::ResponseTemplate::new(429)
-                .set_body_json(serde_json::json!({"error":{"code":429,"message":"Rate limited"}})),
-        )
+        .respond_with(wiremock::ResponseTemplate::new(status).set_body_string(body))
         .mount(&server)
         .await;
     let capture = Arc::new(Capture(Mutex::new(None)));

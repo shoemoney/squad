@@ -84,6 +84,8 @@ impl Router {
                             let mut failure=crate::router::error(ErrorCode::PROVIDER_TIMEOUT,"Grill attempt deadline or lease expired");failure.work_id=Some(wid);failure.contest_id=w.contest_id;
                             tx.execute("UPDATE work SET error_json=? WHERE work_id=?",params![serde_json::to_string(&failure)?,raw])?;
                             squad_store::leases::recover_work(&tx,wid,now)?;
+                            let unknown:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",[id.to_string()],|r|r.get(0))?;
+                            if unknown {tx.commit()?;return Ok(true);}
                         }
                         tx.execute("UPDATE work SET status='failed',runnable=0 WHERE step_id=? AND status='queued' AND attempt>=2",[step.to_string()])?;
                         let pending:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE step_id=? AND status IN ('queued','running'))",[step.to_string()],|r|r.get(0))?;

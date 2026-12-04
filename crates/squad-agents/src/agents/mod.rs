@@ -280,18 +280,12 @@ pub async fn stream_attempt(
         account.attribution(grant, pass);
     }
     account.submit(context.submit.as_ref()).await?;
-    let authorized_deadline = grant.deadline.map(|deadline| {
-        let now = tokio::time::Instant::now();
-        // An unrepresentable saved deadline expires immediately, through the timeout path.
-        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
-            .unwrap_or(now)
-    });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
     let limits_text = class.footer(request.supports_reasoning);
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client.stream_until(request, cancel.clone(), authorized_deadline);
+    let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;
@@ -451,6 +445,12 @@ pub async fn stream_attempt(
             // This guard proves finish exists through the accounting awaits;
             // no other task can mutate this local Option.
             StreamEvent::Complete { .. } if finish.is_some() => {
+                // Persist only visible answer material, never reasoning. Accounting
+                // alone is not a saved result and must not authorize a reminder.
+                account.record.provider_metadata.insert(
+                    "providerResult".into(),
+                    serde_json::json!({"content":content,"finishReason":finish}),
+                );
                 account.finish(UsageOutcome::Completed, chrono::Utc::now());
                 account.submit(context.submit.as_ref()).await?;
                 if !cancel.is_cancelled() {
@@ -496,7 +496,54 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
-    if !transport_started {
+    // An interrupted transmitted stream is not a local provider result, even
+    // when an ID, token usage or provisional text arrived before disconnect.
+    let known_unsent = !transport_started || matches!(error, TransportError::RequestNotSent);
+    let result_unknown = transport_started
+        && !known_unsent
+        && matches!(
+            error,
+            TransportError::Network
+                | TransportError::Disconnected
+                | TransportError::MalformedEvent
+                | TransportError::FirstTokenTimeout { .. }
+                | TransportError::IdleTimeout
+                | TransportError::Deadline
+                | TransportError::Cancelled
+        );
+    if result_unknown {
+        account
+            .record
+            .provider_metadata
+            .insert("resultUnknown".into(), serde_json::json!(true));
+        account.record.provider_metadata.insert(
+            "resultUnknownCause".into(),
+            serde_json::json!(error.to_string()),
+        );
+        let cause_code = match error {
+            TransportError::FirstTokenTimeout { .. }
+            | TransportError::IdleTimeout
+            | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+            TransportError::Network | TransportError::Disconnected => {
+                ErrorCode::PROVIDER_NETWORK_ERROR
+            }
+            TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
+            _ => ErrorCode::PROVIDER_ERROR,
+        };
+        account.record.provider_metadata.insert(
+            "resultUnknownCode".into(),
+            serde_json::to_value(cause_code).expect("error code serializes"),
+        );
+    } else if transport_started && !known_unsent {
+        // A fully received terminal rejection/empty result is positive local
+        // evidence, unlike EOF or timeout. It may fund an admitted repair.
+        account.record.provider_metadata.insert("providerTerminalResponse".into(), serde_json::json!({"error": error.to_string(), "status": error.http_status(), "kind": format!("{:?}",error.failure_kind())}));
+    }
+    if known_unsent {
+        account
+            .record
+            .provider_metadata
+            .insert("knownUnsent".into(), serde_json::json!(true));
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
             output_tokens: 0,
@@ -519,6 +566,11 @@ pub async fn stream_attempt(
             account.submit(context.submit.as_ref()).await?;
         }
     }
+    if result_unknown {
+        // Account atomically fenced and published this unknown work. Returning
+        // through the reader path prevents every adapter's retry/failover loop.
+        return Err(ExecutionError::Reader(ReaderError::NotRunnable));
+    }
     Err(if let Some(delay) = retry_after {
         ExecutionError::RetryAfter(error, delay)
     } else {
@@ -535,6 +587,10 @@ pub async fn abandon(context: &AgentContext, grant: &ExecutionGrant) {
     );
     // This path is entered only before the HTTP call. Make that positive
     // evidence explicit; missing generation metadata elsewhere is ambiguous.
+    account
+        .record
+        .provider_metadata
+        .insert("knownUnsent".into(), serde_json::json!(true));
     account.record.usage = Some(squad_protocol::Usage {
         input_tokens: 0,
         output_tokens: 0,
@@ -568,7 +624,16 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
-    let code = if transport.and_then(TransportError::failure_kind)
+    let admission_refusal = match transport {
+        Some(TransportError::AdmissionRefused {
+            message,
+            receipt_id,
+        }) => Some((message, receipt_id)),
+        _ => None,
+    };
+    let code = if admission_refusal.is_some() {
+        ErrorCode::COST_UNKNOWN
+    } else if transport.and_then(TransportError::failure_kind)
         == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
     {
         ErrorCode::RATE_LIMITED
@@ -592,6 +657,7 @@ pub async fn failed_detail(
     };
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable = grant.work.kind == WorkKind::Reply
+        && admission_refusal.is_none()
         && !rejected
         && code != ErrorCode::CONTEXT_TOO_LARGE
         && transport
@@ -604,7 +670,9 @@ pub async fn failed_detail(
         ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
         _ => "The model could not finish this step",
     };
-    let text = if let Some(detail) = detail {
+    let text = if let Some((message, _)) = admission_refusal {
+        message.clone()
+    } else if let Some(detail) = detail {
         detail.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
@@ -647,6 +715,43 @@ pub async fn failed_detail(
     } else {
         text
     };
+    let recovery = admission_refusal.map(|(_, receipt)| RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "r".into(),
+                label: if receipt.is_some() {
+                    "Review exact quote (recommended)"
+                } else {
+                    "Review request and budget (recommended)"
+                }
+                .into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "m".into(),
+                label: "Choose cheaper or free models".into(),
+                selected: false,
+                action: RecoveryAction::Models,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Esc".into(),
+                label: "Cancel and keep saved work".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+        ],
+        details: receipt.as_ref().map_or_else(
+            || serde_json::json!({}),
+            |id| serde_json::json!({"receiptId":id}),
+        ),
+    });
     acknowledged(
         context
             .submit
@@ -672,7 +777,7 @@ pub async fn failed_detail(
                     contest_id: grant.work.contest_id,
                     provider_status,
                     provider_message,
-                    recovery: None,
+                    recovery,
                 },
             })
             .await,

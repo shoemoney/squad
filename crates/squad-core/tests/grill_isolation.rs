@@ -3,6 +3,8 @@
 //! pass, mid-rebuild and after a plan commit).
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -82,32 +84,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         squad_test_support::timeout(Duration::from_secs(15), "grill_isolation.rs::wait", async {
@@ -468,22 +445,203 @@ async fn restart_after_a_pass_does_not_replay_the_pass_or_the_questions() {
 }
 
 #[tokio::test]
-async fn restart_mid_rebuild_commits_one_plan_and_finishes() {
+async fn restart_mid_rebuild_keeps_the_lost_result_unknown_without_another_call() {
     let f = Fixture::scenario(3, Scenario::SlowRebuild).await;
     let room = f.open(OpenMode::Interactive).await;
     seed(&f, &room).await;
     send(&f, &room, "@member0 $grill $GRILL_ROUNDS=2").await;
-    // The rebuild is in flight: the provider call started, no new plan yet.
     f.wait(|| calls(&f, "grill.rebuild") >= 1).await;
+    // A durable attempt alone is not proof that HTTP reached the provider.
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "grill_isolation::accepted rebuild before restart",
+        async {
+            loop {
+                if f.fake.captured_bodies().await.iter().any(|body| {
+                    body["messages"]
+                        .to_string()
+                        .contains("Return only the complete standalone revised plan")
+                }) {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    let unknown: String = f
+        .db()
+        .query_row(
+            "SELECT work_id FROM work WHERE kind='grill.rebuild' ORDER BY rowid DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
     assert_eq!(f.count("grill.plan"), 1);
     room.shutdown().await.unwrap();
     drop(room);
+    let before_calls = f.fake.captured_bodies().await;
+    let before = grill_saved_restart_evidence(&f.db());
+    let held_before:i64=f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get(0)).unwrap();
+    assert!(
+        held_before > 0,
+        "accepted interrupted rebuild keeps an unknown charge"
+    );
     let room = f.open(OpenMode::Interactive).await;
     f.wait(|| terminal(&f)).await;
-    assert_complete_once(&f);
-    // The interrupted attempt was retried, not double-committed.
-    assert!(calls(&f, "grill.rebuild") >= 3);
+    assert_eq!(state(&f), "FAILED");
+    assert_eq!(
+        f.count("grill.plan"),
+        1,
+        "no replacement plan was purchased automatically"
+    );
+    assert_eq!(
+        f.count("grill.complete"),
+        1,
+        "one terminal partial record, not a new plan"
+    );
+    let complete: GrillComplete = serde_json::from_str(
+        &f.db()
+            .query_row(
+                "SELECT payload FROM events WHERE kind='grill.complete'",
+                [],
+                |r| r.get::<_, String>(0),
+            )
+            .unwrap(),
+    )
+    .unwrap();
+    let original: String = f
+        .db()
+        .query_row(
+            "SELECT id FROM events WHERE kind='grill.plan' AND json_extract(payload,'$.version')=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(complete.final_plan_version, 1);
+    assert_eq!(complete.final_plan_event_id.to_string(), original);
+    assert!(
+        complete.reason.is_some(),
+        "the terminal record must state why rebuilding failed"
+    );
+    let state_reason: Option<String> = f
+        .db()
+        .query_row(
+            "SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE kind='grill'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        complete.reason, state_reason,
+        "the partial record must carry the actual failed outcome"
+    );
+
+    assert_eq!(calls(&f, "grill.rebuild"), 1);
+    assert_eq!(
+        f.fake.captured_bodies().await,
+        before_calls,
+        "reopen cannot resend the accepted rebuild"
+    );
+    assert_eq!(
+        grill_saved_restart_evidence(&f.db()),
+        before,
+        "all frozen fields and accepted floor artifacts survive"
+    );
+    let (status, attempt, raw): (String, i64, String) = f
+        .db()
+        .query_row(
+            "SELECT status,attempt,error_json FROM work WHERE work_id=?",
+            [&unknown],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(status, "failed");
+    assert_eq!(attempt, 1);
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert_eq!(
+        error.code,
+        ErrorCode::WORK_CANCELLED,
+        "shutdown cause remains visible beside the unknown result"
+    );
+    let recovery = error.recovery.expect("lost result has labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|option| option.action == RecoveryAction::Cancel)
+    );
+    f.assert_ledger();
+    // If the driver already ended the failed run, Stop is an explicit no-op;
+    // either path must leave no runnable peer and cannot forgive its charge.
+    let pending_before_stop: i64 = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let stopped = room
+        .submit(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        })
+        .await;
+    if pending_before_stop == 0 {
+        assert!(
+            matches!(&stopped,RequestResult::Internal(InternalResult::Text{text}) if text.starts_with("Nothing is running.")),
+            "{stopped:?}"
+        );
+    } else {
+        assert!(
+            matches!(stopped, RequestResult::Accepted { .. }),
+            "Stop must fence remaining work: {stopped:?}"
+        );
+    }
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    assert_eq!(f.db().query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=? AND unresolved=1",[&unknown],|row|row.get::<_,i64>(0)).unwrap(),held_before);
+    assert_eq!(grill_saved_restart_evidence(&f.db()), before);
+    f.assert_ledger();
     room.shutdown().await.unwrap();
+}
+
+fn grill_saved_restart_evidence(db: &rusqlite::Connection) -> Vec<(String, String)> {
+    let mut rows = Vec::new();
+    for sql in [
+        "SELECT 'map:'||scope_key,map_json FROM contest_private_maps WHERE scope_key IN ('grill.setup','grill.settings','grill.provenance') ORDER BY scope_key",
+        "SELECT 'event:'||seq,payload FROM events WHERE kind LIKE 'grill.%' AND kind NOT IN ('grill.state','grill.complete') ORDER BY seq",
+    ] {
+        rows.extend(
+            db.prepare(sql)
+                .unwrap()
+                .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap(),
+        );
+    }
+    rows
 }
 
 #[tokio::test]
