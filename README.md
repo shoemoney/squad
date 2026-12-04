@@ -3,8 +3,8 @@
 <a id="top"></a>
 <img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="100">
 
-![Status](https://img.shields.io/badge/status-prerelease-orange)
-![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
+![Status](https://img.shields.io/badge/status-stable-green)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Language](https://img.shields.io/badge/language-Rust-orange)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple)
@@ -33,9 +33,9 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 **Many minds, one room, a plan you can take away.**
 
-> **Source version:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
+> **Source version:** this branch reports **1.0.0**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
 
-## What’s new in 0.9.0-beta.1
+## What’s new in 1.0.0
 
 This version adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
 
@@ -332,7 +332,7 @@ flowchart TD
 | State | Work |
 |:--|:--|
 | ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
-| 🔨 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
+| 🔨 In progress | v1.0.0 validation: readable results, checked recovery and member fail-over |
 | ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
 
 </details>
