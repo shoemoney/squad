@@ -135,7 +135,7 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
     if !models && !edit {
         return None;
     }
-    Some(RecoveryDecision {
+    let mut recovery = RecoveryDecision {
         options: vec![
             RecoveryOption {
                 entry_tokens: None,
@@ -164,7 +164,25 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
             },
         ],
         details: serde_json::Value::Null,
-    })
+    };
+    if code == ErrorCode::COST_UNKNOWN {
+        for option in &mut recovery.options {
+            option.selected = false;
+        }
+        recovery.options[0].key = "2".into();
+        recovery.options.insert(
+            0,
+            RecoveryOption {
+                entry_tokens: None,
+                key: "1".into(),
+                label: "Review a fresh quote".into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+        );
+    }
+    Some(recovery)
 }
 /// Text for a daily-cap refusal that names what was spent, the cap and the
 /// reservation the request would have needed (all in micro-dollars).

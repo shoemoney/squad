@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
+
 - **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.
 
 - **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.

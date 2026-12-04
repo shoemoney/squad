@@ -368,8 +368,24 @@ fn split_plan_reservation(
             update_daily(db, day, 0, extra, 0)?;
             remaining = amount;
         }
-    } else if amount > remaining {
-        return Err(invalid("Attempt exceeds remaining plan reservation"));
+    } else {
+        // A saved share is authorization for that amount, not for today's
+        // potentially dearer catalog. Check the same full call bound used to
+        // admit ordinary work before freezing the current wire price.
+        let current = dispatch_unit(db, grant, input_tokens)?;
+        if current > amount {
+            return Err(StoreError::DomainOwned(
+                ErrorCode::COST_UNKNOWN,
+                format!(
+                    "This saved step now needs ${:.6}, above its approved ${:.6} share. Review a fresh quote (recommended), choose cheaper models, or cancel; no provider call was started.",
+                    current as f64 / 1e6,
+                    amount as f64 / 1e6
+                ),
+            ));
+        }
+        if amount > remaining {
+            return Err(invalid("Attempt exceeds remaining plan reservation"));
+        }
     }
     ensure_day(db, day)?;
     db.execute(
