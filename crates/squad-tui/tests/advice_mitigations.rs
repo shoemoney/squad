@@ -254,3 +254,36 @@ fn rank3_survey_explanation_keeps_canonical_ballot_and_reason_beside_it() {
         "An offline write was lost in the stated scenario.",
     );
 }
+
+#[test]
+fn rank5_negotiate_limits_and_unchecked_compliance_survive_summary_and_screen() {
+    use squad_protocol::*;
+    let raw = include_str!("../../squad-core/tests/fixtures/results/negotiate.healthy.md");
+    let document = saved(raw, ContestKind::Negotiate);
+    assert!(
+        result::outcome_summary(&document)
+            .unwrap()
+            .contains("Compliance with your limits is unverified")
+    );
+    let report: negotiate::NegotiateReport = serde_json::from_value(serde_json::json!({
+        "setup":{"packVersion":"fixture","ourSide":"Pay within 15 days","counterpart":"Predictable payment","participants":["a","b","c","d"],"models":{},"prompts":{},"rounds":1,"tables":[],"roomWords":500,"planWords":1200,"redactionTokens":[]},
+        "maps":{},"brief":null,"packages":{},
+        "tables":[{"table":1,"negotiator":"a","counterpart":"b","roundsUsed":1,"outcome":"deal","turns":[{"table":1,"round":1,"actor":"b","counterpart":true,"body":{"message":"Pay in 30 days","response":"accept","counterOffer":null,"violatedInterest":null}}]}],
+        "playbook":null,"counts":{"deal":1},"skipped":[],"noRehearsalEvidence":false
+    })).unwrap();
+    let full = squad_core::export::negotiate::report(&report);
+    assert!(full.contains("Our-side limits may have been inferred"));
+    assert!(full.contains("Pay in 30 days")); // Preserve the accepted wrong offer.
+    assert!(full.find("Pay within 15 days").unwrap() < full.find("Pay in 30 days").unwrap());
+    let mut artifact = artifact_fixture("debug", "debug.report");
+    artifact.kind = Some(ContestKind::Negotiate);
+    artifact.artifact_kind = "negotiate.report".parse().unwrap();
+    artifact.body = Some(serde_json::to_value(report).unwrap());
+    let mut view = squad_tui::widgets::negotiate::View::default();
+    view.artifacts.insert(EventId::new(), artifact);
+    for width in [80, 120] {
+        let text = squad_tui::widgets::negotiate::render_width(&view, width).join("\n");
+        visible_copy(&text, "Compliance with your limits is unverified");
+        visible_copy(&text, "Pay within 15 days");
+    }
+}

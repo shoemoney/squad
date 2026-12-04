@@ -135,7 +135,7 @@
   "crates/squad-tui/src/widgets/menu.rs": "e71cb2947e065d211f353016fc880a5fda6f53f053aef1e9a3260944bacb9664",
   "crates/squad-tui/src/widgets/mod.rs": "9b8ec8ae8d9bb6093b184584ef6289e081d1680dd3964fdf661eae6b11b74f47",
   "crates/squad-tui/src/widgets/negative_nancy.rs": "2012555800027ff38e4d9011c08d17e9bcd7afdae707ed722134f79908aa3b02",
-  "crates/squad-tui/src/widgets/negotiate.rs": "420d3a157d3567b35e5973110d451ec79d9fe071db73d477d0bddbe965116a79",
+  "crates/squad-tui/src/widgets/negotiate.rs": "de17aedaa300eaadf4cd23c4e7845bb614895d7ccae6323cc84de213bdc2879b",
   "crates/squad-tui/src/widgets/palette.rs": "32ac237aeb2e7520506c1e58e5e3f81ed1056aeaf9e51911b4880c19e4f9d221",
   "crates/squad-tui/src/widgets/participants.rs": "13c90b5e5bfb57272f106996cb8f51dcc157e0269809d6744e5f4c1771c7a682",
   "crates/squad-tui/src/widgets/pick.rs": "1443afcccdce63ba8211025449621018d6a3a1980cab84ff309e0f2c19700c6f",

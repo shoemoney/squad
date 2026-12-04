@@ -71,6 +71,8 @@ fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
         if let Some(b) = &a.body
             && let Ok(setup) = validation::decode::<negotiate::NegotiateSetup>(b)
         {
+            out.push(squad_core::export::advice::NEGOTIATE.into());
+            out.push(format!("Original our-side limits: {}", setup.our_side));
             if !setup.tables.is_empty() {
                 out.push("PREP".into());
             }
@@ -121,6 +123,8 @@ fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
         if let Some(b) = &a.body
             && let Ok(r) = validation::decode::<negotiate::NegotiateReport>(b)
         {
+            out.push(squad_core::export::advice::NEGOTIATE.into());
+            out.push(format!("Original our-side limits: {}", r.setup.our_side));
             out.push(format!("Rehearsal: {} tables", r.tables.len()));
             let prep = preparation(&r);
             if !prep.is_empty() {

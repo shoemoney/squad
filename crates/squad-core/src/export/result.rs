@@ -1484,7 +1484,9 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let mut body = String::new();
     let caveat = h1.body.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
     let _ = write!(body, "_{caveat}_\n\n");
+    let _ = writeln!(body, "{}\n", super::advice::NEGOTIATE);
     for name in [
+        "Our side",
         "Strategy sheet",
         "Public scenario",
         "Assumptions to confirm",
@@ -1497,7 +1499,8 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let opening = doc.find("Opening").map(|s| clean(&s.body));
     let tables = doc.prefixed("TABLE ").count();
     let summary = format!(
-        "A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
+        "{} A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
+        super::advice::NEGOTIATE_SUMMARY,
         plural(tables, "table", "tables"),
         opening.map_or(String::new(), |o| format!("; the playbook opens: {}", o))
     );

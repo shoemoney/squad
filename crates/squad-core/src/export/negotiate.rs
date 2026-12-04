@@ -108,6 +108,7 @@ pub fn report(r: &NegotiateReport) -> String {
     let mut out = String::from(
         "# NEGOTIATE\n\nRehearsal with modelled counterparts. Hypothetical counterpart, not a fact.\n",
     );
+    out.push_str(super::advice::NEGOTIATE);
     out.push_str("\n## Our side\n\n");
     super::readable::verbatim(&mut out, r.setup.our_side.as_str());
     out.push_str("\n## Known counterpart information\n\n");
@@ -161,6 +162,9 @@ pub fn report(r: &NegotiateReport) -> String {
             );
         }
     }
+    out.push_str("\nOriginal our-side limits beside proposed offers:\n\n");
+    super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+    out.push_str(super::advice::NEGOTIATE);
     section(&mut out, "Packages", &r.packages);
     for t in &r.tables {
         let _ = writeln!(
@@ -169,6 +173,9 @@ pub fn report(r: &NegotiateReport) -> String {
             t.table,
             outcome_label(t.outcome)
         );
+        out.push_str(super::advice::NEGOTIATE);
+        out.push_str("\nOriginal our-side limits:\n\n");
+        super::readable::verbatim(&mut out, r.setup.our_side.as_str());
         for turn in &t.turns {
             let _ = writeln!(
                 out,

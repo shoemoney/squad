@@ -8,3 +8,6 @@ pub const DEBUG: &str = "This procedure and its safety classification come from 
 
 pub const SURVEY: &str =
     "Model interpretation; verify attribution against recorded ballots, not the narrative alone.";
+
+pub const NEGOTIATE_SUMMARY: &str = "Compliance with your limits is unverified.";
+pub const NEGOTIATE: &str = "Compliance with your limits is unverified. Our-side limits may have been inferred by a model; the compliance judgment has not been checked. Confirm BATNAs, concessions and every offer against your original limits before use.";
