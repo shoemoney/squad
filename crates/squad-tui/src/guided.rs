@@ -539,6 +539,7 @@ impl App {
                     return true;
                 }
                 let selection_input = self.input.text().to_owned();
+                let selection_editor = self.input.clone();
                 let recipients = if self.input.text().trim().is_empty() {
                     "@all".into()
                 } else {
@@ -598,6 +599,7 @@ impl App {
                     return true;
                 }
                 self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
+                self.submitted_editor = Some(selection_editor);
                 self.menu_screen(None);
                 self.submit();
                 true
@@ -947,4 +949,134 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
     }
     .into();
     Some(menu)
+}
+
+#[cfg(test)]
+mod advertised_controls {
+    use super::*;
+    use crossterm::event::KeyEvent;
+    use std::time::Duration;
+
+    fn app(screen: Screen) -> App {
+        let mut app =
+            App::new(crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.guided.screen = Some(screen);
+        app
+    }
+    fn state(app: &App) -> String {
+        format!(
+            "{:?}|{}|{:?}|{:?}|{}|{}|{:?}",
+            app.guided.screen,
+            app.guided.selected,
+            app.input.text(),
+            app.help.as_ref().map(|h| h.opened_from()),
+            app.quit,
+            app.quit_confirmation,
+            (
+                app.notice.as_deref(),
+                app.palette.is_some(),
+                app.guided.enabled
+            )
+        )
+    }
+    #[test]
+    fn every_guided_menu_option_and_advertised_footer_key_changes_state() {
+        for screen in [
+            Screen::Start,
+            Screen::Modes(Door::Build),
+            Screen::Modes(Door::Break),
+            Screen::Offer,
+        ] {
+            let menu = decision_menu(&screen).unwrap();
+            let mut keys = menu
+                .options
+                .iter()
+                .map(|row| KeyEvent::new(KeyCode::Char(row.key), KeyModifiers::NONE))
+                .collect::<Vec<_>>();
+            for (label, code, modifiers) in [
+                ("↑", KeyCode::Up, KeyModifiers::NONE),
+                ("↓", KeyCode::Down, KeyModifiers::NONE),
+                ("Enter", KeyCode::Enter, KeyModifiers::NONE),
+                ("Esc", KeyCode::Esc, KeyModifiers::NONE),
+                ("Ctrl+C", KeyCode::Char('c'), KeyModifiers::CONTROL),
+                ("F1", KeyCode::F(1), KeyModifiers::NONE),
+                ("?", KeyCode::Char('?'), KeyModifiers::NONE),
+                ("$", KeyCode::Char('$'), KeyModifiers::NONE),
+                ("@", KeyCode::Char('@'), KeyModifiers::NONE),
+                ("0/", KeyCode::Char('0'), KeyModifiers::NONE),
+            ] {
+                if menu.hint.contains(label) {
+                    keys.push(KeyEvent::new(code, modifiers));
+                }
+            }
+            for key in keys {
+                let mut app = app(screen.clone());
+                let before = state(&app);
+                app.handle(Event::Key(key), Duration::ZERO);
+                assert_ne!(
+                    state(&app),
+                    before,
+                    "inert hint on {screen:?}: {key:?}: {}",
+                    menu.hint
+                );
+            }
+        }
+    }
+    #[test]
+    fn every_guided_editor_advertised_key_changes_its_owned_state() {
+        for (mode, _) in crate::typeahead::MODES {
+            if *mode == "$why_it_fails" {
+                continue;
+            }
+            let material = match *mode {
+                "$trace" => "Retention\n--\nRecords are retained for thirty days.",
+                "$crosscheck" => {
+                    "Maintain service\n--\nKeep the service available; no extra staff."
+                }
+                "$rank" => "user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+                "$tune" => "PROMPT answer clearly\n--\nprovide helpful concise answers",
+                "$negotiate" => "Reliable delivery -- Supplier needs cash",
+                _ => "Build a database service",
+            };
+            for participants in [false, true] {
+                let screen = if participants {
+                    Screen::Participants(door(mode), (*mode).into(), material.into())
+                } else {
+                    Screen::Input(door(mode), (*mode).into())
+                };
+                let mut keys = vec![
+                    KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL),
+                    KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('$'), KeyModifiers::NONE),
+                    KeyEvent::new(KeyCode::Char('@'), KeyModifiers::NONE),
+                ];
+                if !participants {
+                    keys.push(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL));
+                }
+                for key in keys {
+                    let mut app = app(screen.clone());
+                    app.session.snapshot.context.roster =
+                        ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+                            .map(|n| n.parse().unwrap())
+                            .to_vec();
+                    if !participants {
+                        app.input
+                            .apply(EditorAction::Insert(material.into()))
+                            .unwrap();
+                    }
+                    let before = state(&app);
+                    app.handle(Event::Key(key), Duration::ZERO);
+                    assert_ne!(
+                        state(&app),
+                        before,
+                        "inert editor hint on {screen:?}: {key:?}"
+                    );
+                }
+            }
+        }
+    }
 }
