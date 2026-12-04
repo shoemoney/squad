@@ -272,6 +272,39 @@ mod escaped_credential_tests {
 mod tests {
     use super::*;
     #[test]
+    fn captured_parameter_filter_404_is_not_a_missing_or_retired_model() {
+        // Free live run 2026-12-03-242939d7, requests 72 and 77 (Nano/Ultra).
+        // The response identifies the combination, not an individual field.
+        let body = json!({"error": {
+            "message": "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection",
+            "code": 404,
+            "metadata": {"routing_funnel": [{"step":"Initial Endpoints","endpoint_count":1}],
+                "failed_routing_step":"Filter by Parameters"}
+        }});
+        let client = OpenRouterClient::new("http://127.0.0.1:9/", "fixture-key").unwrap();
+        for status in [Some(404), None] {
+            let error = client.provider_error(&body, status, &body.to_string());
+            assert_eq!(
+                error.failure_kind(),
+                Some(ProviderFailureKind::ParametersUnsupported)
+            );
+            assert_eq!(error.recovery_class(), RecoveryClass::EditRequest);
+            assert!(error.request_rejected());
+            assert!(!error.missing_model());
+            assert!(!error.retryable());
+            assert!(!error.size_rejected());
+            assert!(!error.to_string().contains("retired"));
+            assert!(error.to_string().contains("endpoint capabilities"));
+        }
+        // A real missing model retains its existing alias-repair path.
+        let missing = json!({"error":{"code":404,"message":"Model not found"}});
+        assert!(
+            client
+                .provider_error(&missing, Some(404), &missing.to_string())
+                .missing_model()
+        );
+    }
+    #[test]
     fn diagnostics_redact_after_control_filtering_and_json_decoding() {
         let key = "fixture-diagnostic-credential";
         let client = OpenRouterClient::new("http://127.0.0.1:9/", key).unwrap();

@@ -38,6 +38,7 @@ pub enum ProviderFailureKind {
     InFlightBudget,
     Moderation,
     ModelUnavailable,
+    ParametersUnsupported,
     ContextLength,
     RateLimited,
     Timeout,
@@ -107,6 +108,18 @@ impl ProviderFailureKind {
         if let Some(kind) = typed {
             return kind;
         }
+        // A routing rejection says nothing about whether the model exists.
+        // This recorded discriminator is more precise than the generic 404.
+        if status == Some(404)
+            && (error
+                .pointer("/metadata/failed_routing_step")
+                .and_then(Value::as_str)
+                == Some("Filter by Parameters")
+                || message.contains("no endpoints found that can handle the requested parameters")
+                || message.contains("no endpoints support the requested parameters"))
+        {
+            return Self::ParametersUnsupported;
+        }
         // Legacy providers sometimes mask context rejection as 404 or 422.
         // Only use this prose fallback when no canonical type was supplied.
         if matches!(status, None | Some(400 | 404 | 413 | 422))
@@ -164,6 +177,7 @@ impl ProviderFailureKind {
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
             Self::ModelUnavailable => RecoveryClass::SwitchModel,
             Self::InvalidPrompt
+            | Self::ParametersUnsupported
             | Self::MaxTokens
             | Self::TokenBudget
             | Self::StringTooLong
@@ -244,6 +258,9 @@ impl ProviderFailureKind {
                 "The request was blocked by permissions, a guardrail or moderation. Review the request and account policy"
             }
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
+            Self::ParametersUnsupported => {
+                "No endpoint supports this parameter combination. Check endpoint capabilities, use validated prompt-only output when permitted, or choose a compatible model"
+            }
             Self::ContextLength => {
                 "The request exceeds the model's context limit. Shorten it or choose a model with a larger context"
             }
