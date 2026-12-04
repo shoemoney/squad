@@ -27,7 +27,7 @@ The checked-in [state contracts](state-contracts.json) are the reviewed inventor
 
 Setup keeps the masked entry, selected models and scan choices while help is open. Validation and catalog results wait for help to close before advancing. Headless failures print or return their specific repair rather than offering terminal keys.
 
-## 🗂️ Session picker in 1.0
+## 🗂️ Session picker
 
 Session management provides these
 controls to `/sessions` and the palette's **Sessions** picker:

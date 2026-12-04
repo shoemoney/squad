@@ -33,7 +33,7 @@ flowchart TD
 
 - ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
 - 🛑 **Ordinary expert cost confirmation:** Cancel is preselected; Enter/Esc/`n` cancels and `y` confirms. A matching checked guided request or repaired guided plan can preselect Confirm. Read the footer, since Enter follows that screen's selected action.
-- 🧱 **Daily cap:** Enter does not raise it. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
+- 🧱 **Daily cap:** the run action does not raise it; a limit change requires its labelled choice. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
 - 🎛️ **Price class:** Enter keeps the selected class. Cheap, Mid-price, Premium and Free changes require their labelled selection. An unavailable preset is not silently replaced by another class.
 
 These defaults are pinned by `paid_confirmation_defaults_to_cancel_and_requires_literal_y`
