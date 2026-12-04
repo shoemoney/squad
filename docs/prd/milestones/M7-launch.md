@@ -22,7 +22,7 @@
   - [x] M7.P1.L1.T3 — Document addressing, quotes, commands, keyboard interaction, and the canonical question-first flow with the direct debate shortcut for `squad-cli` and `squad-tui` in `README.md`.
   - [x] M7.P1.L1.T4 — Document estimates, optional judging, cases, daily spending, privacy, recovery, regeneration, export, storage, and `/clear` for `squad-core` in `README.md`.
   - [x] M7.P1.L1.T5 — Document development checks, supported platforms, terminal requirements, troubleshooting, and all optional environment variables for the workspace crates in `README.md`.
-  - [x] M7.P1.L1.T6 — Document actual and pending spend, unknown costs, local-day rollover, machine-wide totals, `DAILY_MAX_REACHED`, in-flight completion, and Squad-only accounting for `squad-core` and `squad-tui` in `README.md`.
+  - [x] M7.P1.L1.T6 — Document actual and pending spend, unknown costs, local-day rollover, session-local totals, `DAILY_MAX_REACHED`, in-flight completion, and Squad-only accounting for `squad-core` and `squad-tui` in `README.md`.
   - [x] M7.P1.L1.T7 — Document tournament blind judging, private results, eliminations, trophies, grill shared-floor visibility, plan versions, passing, failure handling, call counts, and exports for `squad-core` and `squad-cli` in `README.md`.
   - [x] M7.P1.L1.T8 — Document eligible picks, normal room use while pending, wrong-pick feedback, cancellation, restart persistence, and collection costs before preflight for `squad-core` and `squad-tui` in `README.md`.
   - [x] M7.P1.L1.T9 — Document one-shot recovery behavior, models and doctor avoiding room open, `--no-wait`, and accepted cursors for `squad-cli` in `README.md`.

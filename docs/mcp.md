@@ -1,5 +1,7 @@
 # 📚 Squad MCP server
 
+Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.
+
 Start with the [pasteable Claude Code, Codex CLI, Cursor and generic client configurations](mcp-clients.md). The [conformance matrix](reports/mcp-conformance/README.md) records the offline client versions, fixes and verification limits; [fixture examples](mcp-fixture-examples.md) show real synthetic outputs.
 
 `squad mcp` gives a coding agent direct contest review tools, ordinary questions and a durable tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.

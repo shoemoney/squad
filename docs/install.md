@@ -47,7 +47,7 @@ flowchart TD
     G --> H[First saved result]
 ```
 
-The unpinned installer follows GitHub's latest **stable** release. Homebrew follows the merged stable formula. A prerelease needs an explicit tag from [Releases](https://github.com/shoemoney/squad/releases); it is not selected automatically. These pages describe the code on the 1.0 development branch. Until 1.0 is published, the installed release can show older screens. Check its version and help first.
+The unpinned installer follows GitHub's latest **stable** release. Homebrew follows the formula currently merged in the external tap; this repository contains a template, not proof of the tap’s current version. A prerelease needs an explicit tag from [Releases](https://github.com/shoemoney/squad/releases); it is not selected automatically. These pages describe the code on the 1.0 development branch. Until 1.0 is published, the installed release can show older screens. Check its version and help first.
 
 ## ⚡ Recommended installer
 

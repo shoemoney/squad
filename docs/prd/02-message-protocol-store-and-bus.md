@@ -2,7 +2,7 @@
 
 ### Part 1: Specification
 
-Squad is one self-contained Rust binary running one process, with one front end per room. The persistent room is `main`. Live delivery uses in-process tokio channels. Durable state lives in `<data_dir>/squad.db`, accessed through `rusqlite` with bundled SQLite. Room state and the machine-wide daily spending ledger share this database so their updates commit atomically. The daily ledger is not namespaced by room.
+Squad is one self-contained Rust binary running one process, with one front end per room. The persistent room is `main`. Live delivery uses in-process tokio channels. Durable state lives in `<data_dir>/squad.db`, accessed through `rusqlite` with bundled SQLite. Room state and the session-local daily spending ledger share this database so their updates commit atomically. Each session data folder has its own ledger, keyed by local calendar day.
 
 This section owns envelope kinds and fields, `Work`, `Cursor`, `Request`, `RequestResult`, the complete `ErrorCode` enum, the SQL schema, transactional commit semantics and the bus interfaces.
 
@@ -2074,7 +2074,7 @@ A judge executor receives the same shape bound to `judge:{caseId}`. It cannot re
 
 ### SQL schema
 
-Room state and the machine-wide daily ledger share `<data_dir>/squad.db`. Production v1 opens only room `main`. A future room uses the same daily ledger rather than creating an independent spending allowance.
+Room state and the session-local daily ledger share `<data_dir>/squad.db`. Production v1 opens only room `main`. Separate session data folders have independent daily allowances; there is no machine-wide or account-wide aggregate cap.
 
 The writer enables these settings before migrations:
 

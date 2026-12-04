@@ -635,7 +635,7 @@ An awaiting-pick projection preserves the contest identity, original question, r
 
 Census, crosscheck, survey, and probe do not award debate wins, losses, or tournament trophies. Repeated state reads, report delivery, recovery, and export do not mutate their results.
 
-Daily spend values come from authoritative accounting and reservations for the local calendar day. All rooms share the same daily total under Protocol, store and bus. Remaining spend is:
+Daily spend values come from authoritative accounting and reservations for the local calendar day. The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Remaining spend is:
 
 ```text
 max(0, limitUsd - spentUsd - reservedUsd)

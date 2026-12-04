@@ -8,6 +8,17 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+### 💥 Breaking changes
+
+- **Planned for 1.0:** Opening saved-data version 26 or 27 upgrades it to 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 -->
+- Follow the [upgrade and recovery-copy rollback walkthrough](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1); the beta cannot open upgraded version-28 data. <!-- pending: schema-28 -->
+- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge; an explicit saved or environment setting still wins.
+- **Changed:** Pin the default Claude, Fable, OpenAI and Grok models to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`; explicit model settings are retained.
+- **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs; invalid selections and negative or nonfinite `--max-usd` values fail as usage errors (exit 2).
+- **Changed:** With `--json`, `--help` and `--version` return versioned JSON records instead of plain text; scripts should read the record’s `text` field.
+- **Changed:** Command results are readable text by default, including export, model proof and plan output; scripts must request `--json` for machine-readable records.
+- **Changed:** `squad send` exits with code 7 when the account-wide free quota is exhausted, without cycling through free members; wait for the displayed local reset time and resume the saved session.
+
 ### PRD quality
 
 - **Fixed:** Limit PRD repairs to the retries already allowed.
@@ -20,8 +31,6 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
-- **Changed:** When `SQUAD_JUDGE_MODEL` is unset, use `baidu/ernie-5.5-flash-preview:free` as judge; an explicit saved or environment setting still wins.
-- **Changed:** Pin the default Claude, Fable, OpenAI and Grok models to `anthropic/claude-opus-5.5`, `anthropic/claude-fable-5.2`, `openai/gpt-6.2-sol` and `x-ai/grok-4.7`; explicit model settings are retained.
 - **Changed:** Paid setup starts with Mid-price; choose Cheap, Mid-price or Premium, or select models yourself if a preset has too few proven models.
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
@@ -37,6 +46,14 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** After local midnight, move reservations for work that has not started to the new day; charge already-started calls to their original day.
+- **Added:** Pause on the provider account’s free daily quota and show the local reset time; this provider quota is separate from the session’s paid spending limit.
+- **Fixed:** Wait, Quit and idle Ctrl+C keep quota-paused queued work so it can resume later.
+- **Added:** Continue with paid models only after approving a one-use quote for the exact contest, saved material, model mapping and amount.
+- **Fixed:** Freeze provider price ceilings for each funded attempt, convert decimal rates precisely, and keep the ceiling across restarts and catalog changes.
+- **Fixed:** Send catalog price ceilings with both paid and free model checks.
+- **Fixed:** Reconcile each attempt’s reported cost once in millionths of a dollar; repeated receipts do not add the charge again.
+
 - **Fixed:** Show the estimated cost, maximum and remaining budget together.
 - **Fixed:** Keep Back selected in ordinary cost confirmation; approving does not raise the spending limit.
 
@@ -50,6 +67,15 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Estimate Patch from the text it will send and count only replacement models that can run that step.
 - **Fixed:** Approve the follow-up at the price shown.
 - **Fixed:** Ask for approval again if its input or price changes.
+
+### Judging evidence
+
+- **Fixed:** Mask tournament model identities without removing numbers or software-version evidence, including sessions with older identity maps.
+- **Fixed:** In Blow it up, distinguish findings retained without a challenge verdict from findings that survived a challenge; neither determines whether the whole report used a fallback judge.
+
+### Model catalog
+
+- **Changed:** Hide retired models and refresh catalog prices, capabilities, provider information and proof-expiry metadata; saved hints are not a guarantee of availability.
 
 ### The guided chain
 
@@ -65,14 +91,16 @@ Changes since v0.9.0-beta.1.
 
 ### Results and saved documents
 
-- **Fixed:** Show readable command results by default.
-- **Fixed:** Use `--json` for machine-readable records, or request diagnostics separately.
 - **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.
 - **Fixed:** Count only results the run accepted.
 - **Fixed:** Show which Negative Nancy stage recorded each finding.
 - **Fixed:** When Crosscheck has no proposed fix, say so instead of repeating the risk as though it were a fix.
 
 ### Modes
+
+- **Fixed:** Label Census totals and missing reviews by phase, separating gap search from gap review and later discoveries.
+- **Fixed:** Finish expired or exhausted Crosscheck assignments with a saved failure state, so older headless runs can stop waiting.
+- **Fixed:** Probe and Negotiate recovery require four checked participating models, with a separate judge; select a fourth ready model or explain why none is available.
 
 - **Fixed:** Retry Debug, Trace and Census using their saved inputs.
 - **Fixed:** Let PRD review finish, return to editing or cancel without getting stuck.
@@ -86,10 +114,11 @@ Changes since v0.9.0-beta.1.
 
 ### Sessions
 
-- **Planned for 1.0:** Opening saved-data version 26 or 27 upgrades it to 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 -->
+- **Fixed:** Preserve user-created indexes, views and triggers during historical database migrations, including upgrades from older-than-beta data.
+- **Fixed:** Resume the intended session and message when `--tournament-entry-tokens` supplies a value.
+
 - **Planned for 1.0:** Store each call’s settled charge as one whole-number amount in millionths of a dollar, keeping provider receipts separate from estimates. <!-- pending: schema-28 -->
 - **Planned for 1.0:** A replaced tournament seat no longer blocks its replacement. <!-- pending: schema-28 -->
-- Follow the [upgrade and recovery-copy rollback walkthrough](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1); the beta cannot open upgraded version-28 data. <!-- pending: schema-28 -->
 - **Added:** Record the newest Squad version that writes a data directory and warn older updated builds about newer data; this warning does not make database upgrades reversible.
 
 - **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.
@@ -113,8 +142,6 @@ Changes since v0.9.0-beta.1.
 
 ### Install and platforms
 
-- **Changed:** `squad catalog prove` requires `--free`, `--cheap` or explicit model IDs; invalid selections and negative or nonfinite `--max-usd` values fail as usage errors (exit 2).
-- **Changed:** With `--json`, `--help` and `--version` return versioned JSON records instead of plain text; scripts should read the record’s `text` field.
 
 - **Added:** Generate Bash, Zsh and Fish completions with `squad completions` and a manual with `squad man`.
 - **Added:** Use `--version` to see the source commit, build date and target.
@@ -124,6 +151,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
 
 ### Reliability
+
+- **Fixed:** Reject invalid `TOKIO_WORKER_THREADS` as a configuration error instead of panicking at startup; the default remains at most four available CPU workers.
 
 - **Changed:** Identify Squad with its name and repository headers on OpenRouter requests, including public catalog requests; catalog requests send no key or prompt, and these headers are kept off the repository-hints host.
 

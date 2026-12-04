@@ -1,12 +1,16 @@
 # 💸 Know the price before you run
 
-> ⚠️ The limit labelled daily is scoped to each session, not a shared account-wide daily allowance. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).
+> ⚠️ The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. `SQUAD_DAILY_MAX_USD` keeps its current name; deletion retains the session ledger. See [session management](session-management.md).
 
 [First run](getting-started.md) · [Measured examples](costs.md) · [Recovery](troubleshooting.md)
 
 ## 🧰 What you need
 
 Squad uses your OpenRouter key and credit. A free roster still needs a key and working free models. Catalog pricing determines whether a model is free; its name alone does not.
+
+Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.
+
+The terminal app and `squad send` have a daily limit and confirmation threshold, with no separate per-job ceiling. `--max-usd` for `squad run plan` and `squad send` is pending and is not available in the checked trunk. <!-- pending: spend-admission -->
 
 ## 💰 Read the quote
 

@@ -25,7 +25,7 @@ brew update
 brew upgrade squad
 ```
 
-> 👀 **You should see:** a formula update and upgrade, or a message that Squad is current. The formula changes only after the tap update is merged. There is no beta formula; use the [tagged installer route](install.md) for prereleases.
+> 👀 **You should see:** a formula update and upgrade, or a message that Squad is current. The formula changes only after the tap update is merged. This repository supplies a stable-formula template, not evidence of the tap’s current contents; use the [tagged installer route](install.md) for an explicit prerelease.
 
 ## 🔁 How a release reaches the tap
 

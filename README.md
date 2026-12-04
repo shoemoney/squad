@@ -4,7 +4,8 @@
 <img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="78">
 
 ![Status: prerelease](https://img.shields.io/badge/status-prerelease-orange)
-![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest-0.9.0--beta.1-blue)
+![Beta tag: 0.9.0-beta.1](https://img.shields.io/badge/beta_tag-0.9.0--beta.1-blue)
+![20+ built-in model rows](https://img.shields.io/badge/built--in_model_rows-20%2B-blue)
 ![Next: 1.0.0 in qualification](https://img.shields.io/badge/1.0.0-in%20qualification-yellow)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
@@ -28,9 +29,9 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ---
 
-**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, a 30+ model catalog ([snapshot](catalog.json): 11 free, 23 paid at `c1d41a628`), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
+**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, 20+ built-in model rows ([how counted](#model-count)), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
 
-> 🧪 **Prerelease.** Latest published release: **v0.9.0-beta.1**. The installer gives the latest **stable** release, v0.8.0. **1.0.0 is in release qualification and is not released.** 🆕 marks what is only on the 1.0 candidate. [Which version do I get?](docs/install.md)
+> 🧪 **Prerelease.** The repository’s beta tag is **v0.9.0-beta.1**. The installer resolves GitHub’s current stable release at installation time; check `squad --version` afterward. **1.0.0 is in release qualification and is not released.** 🆕 marks what is only on the 1.0 candidate. [Which version do I get?](docs/install.md)
 
 ## 📚 Contents
 
@@ -44,14 +45,14 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 💾 **Upgrading from the beta or an unreleased build?** The unreleased 1.0 plan upgrades saved-data versions 26 or 27 to 28 after saving a recovery copy beside each session database. <!-- pending: schema-28 --> Read the [numbered upgrade and recovery-copy rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.
 
-**Today, with the latest stable release (v0.8.0).** You need:
+**Install the current stable channel.** You need:
 
 | 🧰 Before you start | |
 |:--|:--|
 | 💻 A machine | macOS arm64, or Linux x64 with glibc 2.35+ |
 | 🛠️ Tools | Bash, curl, CA certificates, tar (plus xz if tar lacks it), `sha256sum` or macOS `shasum` |
 | 🖥️ A terminal | At least 80 columns by 24 rows |
-| 🔑 An OpenRouter key | [openrouter.ai/keys](https://openrouter.ai/keys). Free models work with no card, but still need a key |
+| 🔑 An OpenRouter key | [openrouter.ai/keys](https://openrouter.ai/keys). Catalog-priced free models still need a key; OpenRouter determines account eligibility |
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
@@ -61,7 +62,7 @@ squad setup
 squad
 ```
 
-> 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` prints the v0.8.0 version. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
+> 👀 **You should see:** the installer prints `Checksum verified.` then `Installed squad … to ~/.local/bin/squad` (and tells you how to add `~/.local/bin` to your PATH if it is not there). `squad --version` identifies the installed release. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
 
 🔐 **Choose a safe key-entry route:**
 
@@ -74,7 +75,7 @@ squad
 | 📥 Other ways to install | Command or page |
 |:--|:--|
 | 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
-| 🧪 The published beta, in its own folder (optional) | To install the beta, select its tag with the commands below; see the [install guide](docs/install.md) |
+| 🧪 The tagged beta, in its own folder (optional) | To install the beta, select its tag with the commands below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 
 ```bash
@@ -90,7 +91,7 @@ prefix of at least eight characters. `squad sessions` lists the saved IDs.
 
 ### 🆕 Coming in 1.0
 
-| | Today (v0.8.0) | 🆕 1.0 candidate |
+| | Earlier stable behavior (v0.8.0) | 🆕 1.0 candidate |
 |:--|:--|:--|
 | 🚪 **First run** | Interactive `squad` opens setup for a missing or invalid key; `squad setup` also works | Same key-triggered setup, plus roster selection when a new session has a valid key but only implicit default member models |
 | 🔑 **Key** | Key entry screen and model picker | Masked key entry, a key check, then roster choice. The key is saved only when you finish setup or explicitly choose to save it |
@@ -193,7 +194,7 @@ flowchart TD
 | 🥊 **Compete** | Models answer independently, rank each other blind, and the weakest is eliminated until one champion remains |
 | 💣 **Challenge** | The champion is attacked, patched and attacked again before you rely on it |
 | 💾 **Save** | Sessions live in local SQLite; results and PRDs save as files |
-| 💸 **Spend safely** | A price is shown before paid work; a per-session daily limit applies; free models cost nothing |
+| 💸 **Spend safely** | A price is shown before paid work; a per-session daily limit applies; catalog-priced free models can still report unexpected provider charges |
 | 🛟 **Recover** | When a member fails, another takes the role over |
 | 🔌 **Plug in** | The same room is available to coding agents as a tool server |
 
@@ -223,7 +224,7 @@ flowchart TD
 | You assemble the document yourself | Write the PRD works backward from the result and saves a file |
 | You track each call's cost elsewhere | A price shows before paid work, with a daily ledger scoped to each session |
 | One model fails and the chat is over | Another member takes the role over and the room shows it |
-| You need a card to try it | Free models work with no card |
+| Provider account requirements | A key is required; OpenRouter determines free-model eligibility and quotas |
 
 > ⚠️ Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks the sources you supply; it does not research the web.
 
@@ -312,7 +313,7 @@ flowchart TD
 
 Recorded on earlier builds, so screens differ from the 1.0 candidate. The beta clips are the synthetic offline fixture; the older per-mode clips include live runs where the [demo page](docs/demo.md) says so.
 
-**0.9.0-beta.1 (published prerelease):** [hero](docs/media/v0.9.0/hero.gif) · [start menu](docs/media/v0.9.0/start-menu.gif) · [chain](docs/media/v0.9.0/chain.gif) · [result reader](docs/media/v0.9.0/result-reader.gif) · [fail-over](docs/media/v0.9.0/member-failover.gif) · [setup](docs/media/v0.9.0/setup.gif)
+**0.9.0-beta.1 (tagged prerelease):** [hero](docs/media/v0.9.0/hero.gif) · [start menu](docs/media/v0.9.0/start-menu.gif) · [chain](docs/media/v0.9.0/chain.gif) · [result reader](docs/media/v0.9.0/result-reader.gif) · [fail-over](docs/media/v0.9.0/member-failover.gif) · [setup](docs/media/v0.9.0/setup.gif)
 
 **v0.1.0 to v0.5.0:** [Tournament](docs/media/tournament.gif) · [Peer-voted tournament](docs/media/tournament-peers.gif) · [Debate](docs/media/debate.gif) · [Grill](docs/media/grill.gif) · [Census](docs/media/census.gif) · [Crosscheck](docs/media/crosscheck.gif) · [Survey](docs/media/survey.gif) · [Probe](docs/media/probe.gif) · [Forge](docs/media/forge.gif) · [Forecast](docs/media/forecast.gif) · [Decide](docs/media/decide.gif) · [Negotiate](docs/media/negotiate.gif) · [Blow it up](docs/media/blow_it_up.gif) · [Readback](docs/media/readback.gif) · [Debug](docs/media/debug.gif) · [Trace](docs/media/trace.gif) · [Rank](docs/media/rank.gif) · [Tune](docs/media/tune.gif) · [Bass Ackwards PRD](docs/media/bass_ackwards_prd.gif)
 
@@ -351,7 +352,7 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 ![Terminal recording of live theme previews in the same room. Synthetic offline fixture.](docs/media/v1.0.0/themes.gif)
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture. `squad theme` lists or creates themes. [Open the GIF file](docs/media/v1.0.0/themes.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. `squad theme list` lists themes; `squad theme new NAME` creates one. [Open the GIF file](docs/media/v1.0.0/themes.gif)</sub>
 
 **Controls:** open `/theme`, use Up and Down to preview, Enter to keep and save, Esc to restore your previous theme. [All themes, credits and custom themes](THEMES.md)
 
@@ -368,21 +369,21 @@ flowchart TD
     A[Quote: likely, maximum] --> B{Fits remaining limit?}
     B -->|Yes| C[Enter runs it]
     B -->|No| D[Capped run, or Back]
-    C --> E[Never over limit]
+    C --> E[Estimate must fit before starting]
     D --> E
     E ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; spending never passes the limit.</sub>
+<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; estimates must fit before dispatch. Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.</sub>
 
 | 🔒 Rule | What it means |
 |:--|:--|
 | 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
 | ⏎ **Guided Enter stays inside your limit** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |
 | 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
-| 🆓 **Free needs no card** | Free models work with no card, subject to provider rate limits |
+| 🆓 **Catalog-priced free** | OpenRouter determines free-model account eligibility, subject to provider rate limits |
 
 | 🎚️ Paid preset | Idea |
 |:--|:--|
@@ -397,7 +398,7 @@ The sets can overlap; their prices are shown before you pick.
   <img src="docs/media/v1.0.0/price-prompt.gif" alt="Terminal recording of the price prompts: a whole-path review before paid work, an affordable run, and a follow-up quote offered as a capped run with Run this step selected. Synthetic offline fixture.">
 </picture>
 
-<sub>🎞️ 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so calls stop before exceeding it and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/price-prompt.gif)</sub>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so admission estimates are bounded and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/price-prompt.gif)</sub>
 
 ### 📏 Measured on real models, 2026-12-03
 
@@ -435,7 +436,13 @@ One run each; prices move, so the quote the app shows before each step is the nu
 | Setting | Default | Effect |
 |:--|:--|:--|
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
-| `SQUAD_DAILY_MAX_USD` | `150` | Per-session daily spending limit; each attempt must fit its reservation before dispatch |
+| `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |
+
+The daily limit applies per session data folder and per local calendar day; it is not shared across sessions, accounts or the machine. Squad never starts work whose estimate would pass your limit; if a provider’s final charge comes in higher than estimated, Squad records it, tells you, and blocks further paid work until the limit changes or the day ends.
+
+The terminal app and `squad send` have a daily limit and confirmation threshold, with no separate per-job ceiling. A `--max-usd` flag for `squad run plan` and `squad send` is being added; it is not available in the checked trunk. <!-- pending: spend-admission -->
+
+Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.
 
 A reservation is headroom, not a charge. A run can start and later stop at the daily limit, and unknown receipts can hold reserved funds until reconciled. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. [Pricing, free setup and limits](docs/pricing-and-limits.md)
 
@@ -514,7 +521,7 @@ Your coding client connects over stdio or authenticated Streamable HTTP and uses
 | `squad completions bash` | Generate shell completions (also zsh and fish) |
 | `squad man` | Print the manual page in roff format |
 | `squad doctor` | Check setup |
-| `squad theme` | List or create themes |
+| `squad theme list` / `squad theme new NAME` | List or create themes |
 | `squad help` | Show command help |
 
 <details>
@@ -541,7 +548,7 @@ Command inventory checked against `crates/squad-cli/src/args.rs` at `c1d41a628`;
 |:--|:--|:--|:--|
 | [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac and Windows; Linux ARM64 and musl/Alpine are planned for 2.0, not promised. See the [roadmap](ROADMAP.md) |
 
-Homebrew installs the published stable formula; the tap has no beta formula. No awk is required, and missing commands are diagnosed before anything downloads. Source needs Git, Rust 1.99.1 and a C compiler and linker (Xcode Command Line Tools on macOS). [Copy-paste instructions and install transcripts](docs/install.md)
+The repository contains a Homebrew formula template; check the tap’s current formula and `squad --version` for the version actually installed. No awk is required, and missing commands are diagnosed before anything downloads. Source needs Git, Rust 1.99.1 and a C compiler and linker (Xcode Command Line Tools on macOS). [Copy-paste instructions and install transcripts](docs/install.md)
 
 ## 🔧 Troubleshooting
 
@@ -585,7 +592,7 @@ flowchart TD
 | When | What | Certainty |
 |:--|:--|:--|
 | ✅ **Shipped** | Guided chain, 19 modes, fail-over, tool server | Published as `v0.9.0-beta.1` |
-| 🔨 **Now** | 1.0.0: every mode completes on real free models, a stranger gets from install to a saved result, installers verified on clean machines | A commitment being finished: release qualification |
+| 🔨 **Now** | 1.0.0: every mode completes on real free models, a stranger gets from install to a saved result, installers verified on clean machines | Qualification target; completion is not established by this page |
 | ⬜ **Next** | Plain numbered interactive mode | Planned for the first release after 1.0; no date promised |
 | ⬜ **2.0** | Linux ARM64 and static (musl) builds | Planned, not promised; no date |
 | ⬜ **Later** | Local models, coding-plan clients and mixed rooms; media tournaments; a web front end | Planned, no commitment |
@@ -613,10 +620,22 @@ flowchart TD
 - A model can be wrong even when its peers agree. Review saved findings.
 - Context limits, invalid responses, unavailable models and the daily cap can prevent completion; summaries reduce coverage on purpose.
 - Free models need an OpenRouter key and can be rate limited or unavailable.
-- Human screen-reader and broader native-terminal verification are not finished.
-- The catalog ships 34 OpenRouter models (11 free, 23 paid); availability changes.
+- The retained reports do not establish completed human screen-reader or broader native-terminal verification.
+- The built-in snapshot has 20+ endpoint rows; live availability and hidden-model filtering change the selectable roster. See the count below.
 
 </details>
+
+<a id="model-count"></a>
+
+### 🔢 Reproduce the model count
+
+At release trunk `ac4aadc60`, the built-in snapshot has **20 endpoint rows: 9 zero-priced and 11 paid**. The separate hints file has **34 rows, 24 unhidden**; one built-in endpoint is hidden by those hints. These are source counts, not a promise of 20 selectable models. Runtime discovery merges provider data and filters unavailable or hidden models.
+
+From a repository checkout, reproduce the built-in count without running the app:
+
+```bash
+git show ac4aadc60:crates/squad-agents/src/catalog/builtin-models.json | python3 -c 'import json,sys; from decimal import Decimal; rows=json.load(sys.stdin)["data"]; free=sum(all(Decimal(v)==0 for v in r["pricing"].values()) for r in rows); print(f"{len(rows)} rows: {free} free, {len(rows)-free} paid")'
+```
 
 ## 📄 License
 

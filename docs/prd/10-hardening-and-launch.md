@@ -77,7 +77,7 @@ Enforce canonical limits through their owning sections. TUI validation provides 
 - Bounded ingress, mailbox wake-ups, feed delivery, and durable paging follow **Protocol, store and bus** and **Room API and CLI**.
 - The TUI loads recent events first and pages older events on scroll through `RoomHandle.page_events`.
 - At the storage ceiling, reject new work with `STORAGE_LIMIT`, preserve history, and provide markdown export and `/clear` guidance.
-- There is no automatic retention deletion in v1. `/clear` is the only room-deletion operation. It deletes the room’s rows, including its scoreboard, in one transaction and then runs `VACUUM`, following **Protocol, store and bus**. It does not reset the machine-wide daily spending total.
+- There is no automatic retention deletion in v1. `/clear` is the only room-deletion operation. It deletes the room’s rows, including its scoreboard, in one transaction and then runs `VACUUM`, following **Protocol, store and bus**. It does not reset the session-local daily spending total.
 
 TUI readability, resizing, transcript navigation, and keyboard behavior follow **TUI (Ratatui)**.
 
@@ -187,9 +187,9 @@ Operational metrics remain local. v1 has no telemetry, and no application data l
 
 ### Cost guard
 
-Use the daily spending configuration owned by **Foundations**, including `SQUAD_DAILY_MAX_USD` with default 20 and `SQUAD_DEBATE_CONFIRM_USD` with default 2. Persist actual spending, outstanding reservations, and unknown-call counts across restarts. The TUI always shows today’s spend and daily max, with a lighter pending segment for reservations, from authoritative `RoomHandle` state. The participants panel footer owns the bar; narrow layouts place it in the status line. The bar changes colour at 75% and 90%.
+Use the daily spending configuration owned by **Foundations**, including `SQUAD_DAILY_MAX_USD` with default 150 and `SQUAD_DEBATE_CONFIRM_USD` with default 2. Persist actual spending, outstanding reservations, and unknown-call counts across restarts. The TUI always shows today’s spend and daily max, with a lighter pending segment for reservations, from authoritative `RoomHandle` state. The participants panel footer owns the bar; narrow layouts place it in the status line. The bar changes colour at 75% and 90%.
 
-“Today” is the local calendar day. Verify the `spend_daily(day TEXT PRIMARY KEY, spent_micros INTEGER, reserved_micros INTEGER, unknown_calls INTEGER)` contract owned by **Protocol, store and bus**, including machine-wide totals across rooms. Spending is the sum of actual per-call costs reported by OpenRouter, including billed failed and cancelled calls. The router updates accounting in the same transaction as the event completing the call. Pending estimates are replaced by actual cost when it arrives.
+“Today” is the local calendar day. Verify the `spend_daily(day TEXT PRIMARY KEY, spent_micros INTEGER, reserved_micros INTEGER, unknown_calls INTEGER)` contract owned by **Protocol, store and bus**, including separate totals for each session data folder. Spending is the sum of actual per-call costs reported by OpenRouter, including billed failed and cancelled calls. The router updates accounting in the same transaction as the event completing the call. Pending estimates are replaced by actual cost when it arrives.
 
 Before dispatch, require an atomic reservation covering estimated input, visible output and supported reasoning budgets, growing contest context where relevant, and every permitted provider attempt. Use resolved model prices and label estimates clearly. Block paid dispatch with `COST_UNKNOWN` when pricing is unavailable. There is no configured pricing override in v1.
 
