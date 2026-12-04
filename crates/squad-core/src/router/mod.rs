@@ -611,7 +611,6 @@ impl Router {
                 config,
                 &request,
                 self.daily_max,
-                self.confirmation_threshold,
                 self.storage_capacity,
                 options,
             )?

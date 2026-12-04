@@ -344,6 +344,16 @@ async fn prepared_question_router(f: &Fixture, threshold: f64) -> squad_core::ro
     router
 }
 
+fn price_question_above_ordinary_threshold(f: &Fixture) {
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.completion','0.001')
+         WHERE slug='fixture/member0'",
+            [],
+        )
+        .unwrap();
+}
+
 fn question(f: &Fixture, body: &str) -> Request {
     let Request::UserMessage { input, parsed, .. } = f.request(body) else {
         panic!("ordinary fixture")
@@ -358,7 +368,7 @@ fn question(f: &Fixture, body: &str) -> Request {
 #[tokio::test]
 async fn within_limit_question_has_no_review_or_extra_confirmation() {
     let f = Fixture::with_roster(1).await;
-    let mut router = prepared_question_router(&f, 1.0).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
     let submit = question(&f, "@member0 fund a small ordinary question");
     let outcome = router.process(submit, None).unwrap();
     assert!(
@@ -382,7 +392,8 @@ async fn within_limit_question_has_no_review_or_extra_confirmation() {
 #[tokio::test]
 async fn above_limit_question_reopens_review_and_requires_the_same_exact_receipt() {
     let f = Fixture::with_roster(1).await;
-    let mut router = prepared_question_router(&f, 0.0).await;
+    let mut router = prepared_question_router(&f, 20.0).await;
+    price_question_above_ordinary_threshold(&f);
     let submit = question(&f, "@member0 save exact review without starting");
     let run = squad_core::router::request_id(&submit);
     let outcome = router.process(submit, None).unwrap();
@@ -394,7 +405,11 @@ async fn above_limit_question_reopens_review_and_requires_the_same_exact_receipt
         panic!("question review required: {:?}", outcome.result);
     };
     assert_eq!(review.run_id, run);
-    assert!(review.quote.upper_bound_micros > 0);
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
+    assert!(
+        review.quote.upper_bound_micros
+            > squad_core::admission::DEFAULT_ORDINARY_CONFIRMATION_MICROS
+    );
     assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
     assert_eq!(
         f.scalar("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily"),
@@ -418,7 +433,8 @@ async fn above_limit_question_reopens_review_and_requires_the_same_exact_receipt
     let reopened = room.question(run).await.unwrap().unwrap();
     assert_eq!(reopened["review"], serde_json::to_value(&review).unwrap());
     room.shutdown().await.unwrap();
-    let mut router = prepared_question_router(&f, 0.0).await;
+    let mut router = prepared_question_router(&f, 20.0).await;
+    price_question_above_ordinary_threshold(&f);
     let wrong = router.process(
         Request::QuestionConfirm {
             request_id: EventId::new(),
@@ -461,7 +477,8 @@ async fn above_limit_question_reopens_review_and_requires_the_same_exact_receipt
 async fn changed_or_expired_question_review_has_recovery_and_creates_no_work() {
     for reason in [QuestionReviewReason::Changed, QuestionReviewReason::Expired] {
         let f = Fixture::with_roster(1).await;
-        let mut router = prepared_question_router(&f, 0.0).await;
+        let mut router = prepared_question_router(&f, 20.0).await;
+        price_question_above_ordinary_threshold(&f);
         let action = question(&f, "@member0 the reviewed question");
         let run = squad_core::router::request_id(&action);
         let pending = router.process(action, None).unwrap();
@@ -534,7 +551,10 @@ async fn assert_ordinary_prepaid_native_send(approve: bool) {
     };
 
     let f = Fixture::with_roster(1).await;
-    let mut router = prepared_question_router(&f, if approve { 0.0 } else { 1.0 }).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    if approve {
+        price_question_above_ordinary_threshold(&f);
+    }
     let action = question(&f, "@member0 run with only the original funded scopes");
     let id = squad_core::router::request_id(&action);
     let prepared = prepare_action(&readonly(&f), &f.config, action.clone()).unwrap();
