@@ -43,3 +43,12 @@ Required reserved changes (base line numbers):
   `Above your allowance or with none set: Enter goes back; Y explicitly approves this plan.`
 
 Do not call PF-03 fixed until the dispatch contract passes against the app.
+
+## F7: refusal microdollars
+
+`daily_max_text` and direct store admission preserve positive sub-cent required,
+remaining and limit amounts as six-decimal USD. Larger quote rounding remains
+conservative; admission arithmetic is unchanged. Before failures:
+`refusal_preserves_subcent_required_remaining_and_limit` (store), plus
+`refusal_keeps_subcent_amounts_visible_80x24` and `_120x36` (actual TUI).
+All passed after the change. The core router already forwards the shared text.
