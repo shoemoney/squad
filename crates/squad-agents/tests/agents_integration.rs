@@ -1835,7 +1835,14 @@ fn captured_input_bound(body: &serde_json::Value) -> u64 {
             content: m["content"].as_str().unwrap().into(),
         })
         .collect::<Vec<_>>();
-    estimate(&messages)
+    let fields = ["response_format", "tools", "tool_choice"]
+        .iter()
+        .filter_map(|key| {
+            body.get(*key)
+                .map(|v| serde_json::json!({(*key):v}).to_string().len() as u64)
+        })
+        .sum::<u64>();
+    estimate(&messages) + fields
 }
 
 struct DeferredNativeExecutor(Arc<Fixture>);
@@ -1930,7 +1937,12 @@ async fn native_stream_admits_final_initial_and_repair_prompts_before_accounting
                 content: "Repair the whole answer and satisfy every schema field.".into(),
             });
         }
-        let final_bound = estimate(&request.messages);
+        request.supports_structured_output = true;
+        request.response_format = Some(
+            serde_json::json!({"type":"json_schema","json_schema":{"name":"native_test","strict":true,"schema":{"type":"object","additionalProperties":false,"properties":{"answer":{"type":"string","maxLength":99}}}}}),
+        );
+        let final_bound = estimate_request(&request);
+        assert!(final_bound > estimate(&request.messages));
         squad_agents::agents::stream_attempt(
             &ctx,
             &grant,
@@ -2058,8 +2070,13 @@ async fn patch_repair_reserves_the_previous_answer_and_all_instructions() {
     });
     let (ctx, _) = f.context();
     let g = f.grant.lock().unwrap().clone();
-    executor(&server)
-        .execute(&ctx, g, CancellationToken::new())
+    let mut exec = executor(&server);
+    let configured = Arc::get_mut(&mut exec).unwrap();
+    configured.request.supports_structured_output = true;
+    configured.request.response_format = Some(
+        serde_json::json!({"type":"json_schema","json_schema":{"name":"patch","strict":true,"schema":{"type":"object","additionalProperties":false,"properties":{"plan":{"type":"string"}}}}}),
+    );
+    exec.execute(&ctx, g, CancellationToken::new())
         .await
         .unwrap();
     let bodies = server.captured_bodies().await;
@@ -2223,4 +2240,29 @@ async fn cancellation_in_shared_cooldown_releases_unsent_attempt() {
         .unwrap();
     assert_eq!(record.outcome, UsageOutcome::Cancelled);
     assert_eq!(record.usage.as_ref().and_then(|u| u.cost_usd), Some(0.0));
+}
+
+#[tokio::test]
+async fn member_wire_schema_context_overflow_never_reaches_transport() {
+    let server = fake::FakeOpenRouter::start().await;
+    let f = Fixture::new("alice", "Short question");
+    f.grant.lock().unwrap().work.max_output_tokens = Some(100);
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    let configured = Arc::get_mut(&mut exec).unwrap();
+    configured.context_length = 4096;
+    configured.request.supports_structured_output = true;
+    configured.request.response_format = Some(
+        serde_json::json!({"type":"json_schema","json_schema":{"name":"member","strict":true,"schema":{"type":"object","additionalProperties":false,"description":"x".repeat(5000)}}}),
+    );
+    let predicted = exec.estimate_input(&ctx, &g).await.unwrap();
+    assert!(predicted > 5000);
+    assert!(
+        exec.execute(&ctx, g, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert!(server.captured_bodies().await.is_empty());
+    assert!(f.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::CONTEXT_TOO_LARGE)));
 }
