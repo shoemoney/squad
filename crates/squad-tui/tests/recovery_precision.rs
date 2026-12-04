@@ -99,7 +99,7 @@ fn check_recovery(mode: FollowupMode, width: u16, height: u16) {
     for expected in [
         "$0.000001".to_string(),
         "(recommended)".to_string(),
-        "Ctrl+C exit".to_string(),
+        "Ctrl+C stop work / quit (draft asks)".to_string(),
     ] {
         assert!(
             visible.contains(&expected),

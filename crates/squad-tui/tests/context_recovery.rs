@@ -1136,9 +1136,9 @@ fn admission_row2_changed_saved_stage_above_threshold_requires_labelled_approval
             .map(|c| c.symbol())
             .collect::<String>();
         assert!(
-            visible.contains("$4.680000")
-                && visible.contains("$10.380000")
-                && visible.contains("$150.000000"),
+            human_price::contains(&visible, "$4.68")
+                && human_price::contains(&visible, "$10.38")
+                && human_price::contains(&visible, "$150.00"),
             "{visible}"
         );
         a.handle(

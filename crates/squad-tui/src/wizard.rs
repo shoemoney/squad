@@ -1187,12 +1187,6 @@ impl Picker {
             judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
         );
         let mut bottom = detail;
-        let action_index = bottom.len();
-        bottom.push(Line::raw(if count > 0 {
-            "> Enter Save and open (recommended)"
-        } else {
-            "> r Retry scan (recommended)"
-        }));
         if self.paid_scanned() {
             bottom.push(Line::styled(
                 format!(
@@ -1384,11 +1378,7 @@ impl Picker {
         let more_below = top + list_height < total;
         let mut summary = format!("{count} ticked. You can tick up to {MAX_MEMBERS}.");
         if count > 0 {
-            summary.push_str(if details_overflow {
-                " Enter saves (recommended)."
-            } else {
-                " Enter saves."
-            });
+            summary.push_str(" Enter saves (recommended).");
         }
         if more_below {
             summary.push_str(&format!(
@@ -1420,10 +1410,6 @@ impl Picker {
             },
         );
         if details_overflow {
-            // The pinned count carries the sole recommendation when details overflow.
-            for span in &mut bottom[action_index].spans {
-                span.content = span.content.replace(" (recommended)", "").into();
-            }
             // Keep the selection count, prices and route to complete details
             // ahead of optional prose. F1 is the existing scrollable reader.
             let mut compact = vec![bottom[summary_index].clone()];

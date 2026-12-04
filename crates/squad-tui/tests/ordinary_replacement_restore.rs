@@ -251,7 +251,9 @@ fn assert_labels(
             .as_ref()
             .expect("live successor failure remains actionable");
         assert_eq!(active.work_id, Some(current.work_id));
-        assert_eq!(active.recovery, error(current.work_id).recovery);
+        let mut expected = error(current.work_id).recovery;
+        expected.as_mut().unwrap().details["recommendedIndex"] = serde_json::json!(1);
+        assert_eq!(active.recovery, expected);
     } else {
         assert!(
             app.session.error_payload.is_none(),

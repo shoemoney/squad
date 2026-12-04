@@ -63,6 +63,11 @@ pub(super) fn ensure(app: &mut App) {
     let Some(work) = error.work_id else {
         return;
     };
+    if crate::widgets::participants::replacement_work(&app.session.snapshot.events, work).is_some()
+    {
+        app.session.dismiss_error();
+        return;
+    }
     let followup = app
         .session
         .snapshot
@@ -84,11 +89,6 @@ pub(super) fn ensure(app: &mut App) {
         .as_ref()
         .is_some_and(|r| r.details["keyRepaired"] == true);
     let hosted = app.key_repair_available && app.session.can_retry(work) && !app.awaiting_ack;
-    if crate::widgets::participants::replacement_work(&app.session.snapshot.events, work).is_some()
-    {
-        app.session.dismiss_error();
-        return;
-    }
     // The Patch producer owns its saved-material recovery inventory.
     if error
         .recovery

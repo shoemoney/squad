@@ -237,7 +237,7 @@ fn admission_row5_selected_keep_models_above_threshold_cannot_approve_on_enter()
             .map(|cell| cell.symbol())
             .collect::<String>();
         assert!(
-            visible.contains("4.680000"),
+            visible.contains("$4.68"),
             "the nonzero first-stage quote must be drawn: {visible}"
         );
         assert!(

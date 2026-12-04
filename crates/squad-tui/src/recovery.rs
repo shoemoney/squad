@@ -938,8 +938,6 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         "↑/↓ move · Enter choose · F7 details · F1 help · Esc leave · Ctrl+C cancels first"
     } else if enter_is_back(recovery) {
         "Enter Back · row key chooses · PgUp/PgDn read · F1 help · Esc cancel"
-    } else if recovery.options.len() > 4 {
-        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
     } else {
         footer(recovery.options.len())
     })

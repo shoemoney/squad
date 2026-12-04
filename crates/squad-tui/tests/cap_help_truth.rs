@@ -92,6 +92,8 @@ fn cap_help(size: (u16, u16)) {
         squad_tui::recovery::decision(&app),
         frozen.recovery.as_ref()
     );
+    squad_tui::recovery::ensure_decision(&mut app);
+    let frozen = app.session.error_payload.as_ref().unwrap().clone();
     key(&mut app, KeyCode::F(1));
     assert_eq!(
         app.help.as_ref().unwrap().display_context(),

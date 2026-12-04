@@ -3,13 +3,13 @@ source: crates/squad-tui/tests/quoted_followup_visibility.rs
 expression: visible
 ---
 ┌ Review the paid follow-up quote ─────────────────────────────────────────────────────────────────────────────────────┐
-│ Likely $0.500000; at most $1.250000; session remaining $6.000000.                                                    │
+│ Likely $0.50; at most $1.25; session remaining $6.00.                                                                │
 │ For: Attack the plan                                                                                                 │
 │ Using: Member0's final plan; word count: 4                                                                           │
-│ Likely $0.500000; at most $1.250000. Session remaining: $6.000000.                                                   │
+│ Likely $0.50; at most $1.25. Session remaining: $6.00.                                                               │
 │ The session spending limit still applies.                                                                            │
 │ Session limit: Applies to this session only; resets each local calendar day. New sessions have separate ledgers.     │
-│ > [y] Run this step · Enter starts paid work · at most $1.250000 (recommended)                                       │
+│ > [Y] Run this step · Enter starts paid work · at most $1.25 (recommended)                                           │
 │   [q] Back to my result · free                                                                                       │
 │                                                                                                                      │
 │                                                                                                                      │
@@ -36,5 +36,5 @@ expression: visible
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
-│ ↑/↓ Choose · Enter selected choice · y Approve · q/Esc back · F1 Help · Ctrl+C stops work or quits (draft asks)      │
+│ ↑/↓ Choose · Enter Use selected · Y Run · Esc/q Back · F1 Help · Ctrl+C stops work or quits (draft asks)             │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

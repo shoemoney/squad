@@ -826,7 +826,7 @@ fn ordinary_overlay_ignores_unprinted_transcript_retry_key() {
             .iter()
             .map(|cell| cell.symbol())
             .collect::<String>();
-        assert!(frame.contains("Retry"), "{frame}");
+        assert!(frame.contains("r. Retry"), "{frame}");
         assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
         let before = squad_tui::recovery::decision(&app).unwrap().clone();
         app.handle(

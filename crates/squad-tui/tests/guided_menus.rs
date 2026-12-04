@@ -1711,9 +1711,9 @@ fn guided_repaired_three_dollar_plan_never_enters_above_two_dollar_threshold() {
             assert!(a.recovery_review);
             let visible = frame(&mut a, width, height);
             assert!(
-                visible.contains("$3.000000")
-                    && visible.contains("$4.000000")
-                    && visible.contains("$150.000000"),
+                visible.contains("$3.00")
+                    && visible.contains("$4.00")
+                    && visible.contains("$150.00"),
                 "{visible}"
             );
             a.input_frame_shown();

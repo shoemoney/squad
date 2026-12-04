@@ -133,7 +133,7 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
             .unwrap();
         let event_id = r.event_id;
         let id = r.message_id.unwrap();
-        use crossterm::event::{Event, KeyEvent};
+        use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
         use squad_tui::help::bindings::{Action, BINDINGS};
         let press = |app: &mut App, action| {
             let binding = BINDINGS.iter().find(|b| b.action == action).unwrap();
@@ -279,6 +279,14 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
             let event = a.session.snapshot.events.last().unwrap().clone();
             a.msg_focus = Some(event.base.id);
             press(&mut a, Action::Retry);
+            assert!(
+                a.pending.is_none(),
+                "unprinted t cannot bypass the failure overlay"
+            );
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
             assert!(
                 matches!(a.pending, Some(Request::Retry { work_id, .. }) if work_id == g.work_id)
             );

@@ -5,7 +5,7 @@ expression: screen
 ┌ Squad setup · 3 of 3 · No models answered ───────────────────────────────────┐
 │ > [r] Retry scan (recommended)                                               │
 │   [k] Change key                                                             │
-│   [f] Use free models ($0)                                                   │
+│   [f] Use free models ($0.00)                                                │
 │   [b] Back                                                                   │
 │                                                                              │
 │ ✗ None of the 5 models Squad checked answered, so the room cannot open yet.  │

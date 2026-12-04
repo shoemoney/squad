@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
  SQUAD / New room
-~$0.50 ▒▒▱▱▱▱▱▱ $5.00 · pending $1.25 · remaining $3.25 · 1 unknown
+Session limit: ~$0.50 / $5.00 · pending $1.25 · remaining $3.25 · 1 unknown ▒▱▱▱
 No members · /models to choose
 ┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
 │   Status details                                                             │

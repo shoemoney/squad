@@ -145,7 +145,10 @@ fn preserves_patch_decision(width: u16, height: u16) {
     let mut app = app(width, height);
     let work = WorkId::new();
     let error = patch_failure(work);
-    let expected = error.recovery.clone();
+    let mut expected = error.recovery.clone();
+    // UI presentation records its stable recommendation without replacing
+    // any of the producer's Patch repair options or details.
+    expected.as_mut().unwrap().details["recommendedIndex"] = serde_json::json!(2);
     feed_group(
         &mut app,
         vec![EnvelopePayload::WorkState(state(

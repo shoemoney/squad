@@ -591,7 +591,7 @@ fn model_scan_progress_full_frame() {
 
 #[test]
 fn accepted_one_model_picker_has_a_recommended_save() {
-    for (width, height) in [(80, 24), (160, 50)] {
+    for (width, height) in [(80, 24), (120, 36), (160, 50)] {
         let mut picker = picker(false, 1);
         picker.use_ready();
         let area = Rect::new(0, 0, width, height);
@@ -599,7 +599,10 @@ fn accepted_one_model_picker_has_a_recommended_save() {
         picker.render(area, &mut buffer);
         let screen = text(&buffer);
         assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
-        assert!(screen.contains("Save and open (recommended)"), "{screen}");
+        assert!(
+            screen.contains("Enter saves (recommended)") && screen.contains("Enter Save and open"),
+            "{screen}"
+        );
         if width == 80 {
             insta::assert_snapshot!("one_model_picker_80x24", screen);
         }

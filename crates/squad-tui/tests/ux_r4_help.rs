@@ -286,9 +286,7 @@ fn f1_plan_confirmation_explains_authorization_before_reference() {
         "{text}"
     );
     assert!(
-        prose.contains(
-            "Expected cost: $1.000000; upper bound: $1.000000; session remaining: $10.000000."
-        ),
+        prose.contains("Expected cost: $1.00; upper bound: $1.00; session remaining: $10.00."),
         "{text}"
     );
     assert!(text.contains("Expected cost") && text.contains("upper bound"));

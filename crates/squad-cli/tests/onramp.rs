@@ -710,9 +710,9 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     for control in ["↑/↓ Move", "e Expert", "f All free", "F1 Help"] {
         assert!(frame.contains(control), "missing {control}: {frame}");
     }
-    assert!(frame.contains("4 more models below ↓"), "{frame}");
+    assert!(frame.contains("3 more models below ↓"), "{frame}");
     assert!(
-        frame.contains("model12"),
+        frame.contains("model13"),
         "the extra visible row must match the hidden count: {frame}"
     );
     assert!(

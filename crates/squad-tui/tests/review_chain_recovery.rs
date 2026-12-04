@@ -103,7 +103,14 @@ fn recover(app: &mut App, mode: FollowupMode) {
         details: serde_json::json!({"savedFollowup":true,"preStart":true}),
     });
     app.session.error_payload = Some(error);
-    press(app, KeyCode::Enter);
+    let size = app.viewport_size;
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.width, size.height))
+            .unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+    press(app, KeyCode::Char('1'));
 }
 #[test]
 fn saved_recovery_uses_shared_readiness_and_tracks_patch_reply() {

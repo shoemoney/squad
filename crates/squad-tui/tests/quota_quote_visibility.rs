@@ -111,7 +111,8 @@ fn complete_quota_quote_approves_its_identity_at_supported_sizes() {
         let (mut app, id) = quoted(width, height, false);
         let visible = draw(&mut app, width, height);
         assert!(
-            human_price::contains(&visible, "$0.0010") && visible.contains("[c] Run"),
+            human_price::contains(&visible, "$0.0010")
+                && visible.contains("[c] Approve the exact displayed paid quote"),
             "{visible}"
         );
         approve(&mut app);
