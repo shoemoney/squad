@@ -909,3 +909,66 @@ async fn legacy_retry_without_saved_price_choice_requires_explicit_paid_review()
     assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), before);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn fresh_message_reviews_two_paid_replies_as_one_quote_before_dispatch() {
+    let mut f = Fixture::with_roster(2).await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.shutdown().await.unwrap();
+    fn fresh(f: &Fixture, text: &str) -> Request {
+        let Request::UserMessage { input, parsed, .. } = f.request(text) else {
+            panic!("expected an ordinary message");
+        };
+        Request::FreshMessage { input, parsed }
+    }
+    let text = "price this whole fresh request before dispatch";
+    let db = readonly(&f);
+    let quote = |target: &str| {
+        let action = fresh(&f, &format!("{target} {text}"));
+        prepare_action(&db, &f.config, action)
+            .unwrap()
+            .ordinary_job_quote(&db, &f.config)
+            .unwrap()
+            .upper_bound_micros()
+    };
+    let one = quote("@member0").max(quote("@member1"));
+    let total = quote("@all");
+    assert!(one > 0 && total > one);
+    drop(db);
+    f.config.budget.ordinary_confirm_micros = one;
+    let room = f.open(OpenMode::Interactive).await;
+    let outcome = room.submit(fresh(&f, &format!("@all {text}"))).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = outcome
+    else {
+        panic!("fresh aggregate review missing: {outcome:?}");
+    };
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
+    assert_eq!(review.quote.upper_bound_micros, total);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let approved = room
+        .submit(Request::QuestionConfirm {
+            request_id: EventId::new(),
+            run_id: review.run_id,
+            confirm: true,
+        })
+        .await;
+    assert!(
+        matches!(approved, RequestResult::Accepted { .. }),
+        "{approved:?}"
+    );
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM work WHERE context_id LIKE 'followup:%'"),
+        2
+    );
+    assert_eq!(
+        f.scalar(
+            "SELECT COUNT(*) FROM work WHERE json_type(scheduling_meta,'$.nativeJob')='object'"
+        ),
+        2
+    );
+    room.shutdown().await.unwrap();
+}
