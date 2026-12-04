@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Daily free-quota errors retain their canonical allowance type in billing diagnostics even when no reset time is supplied.
+
 - **Fixed:** Schema-28 backfill leaves non-finite or unsafe historical float estimates without settled authority, preserving the original ledger instead of saturating an integer.
 
 - **Fixed:** Debate first and repair calls draw their own approved quote shares, and new quotes include rendered member prompts and framed UTF-8 history; unchanged paid plans no longer fail an averaged-share or full-context check.
