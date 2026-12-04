@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/review-kit/v2"))
 from modes_a import Journey as KitJourney, MATERIAL as A_MATERIAL
 from modes_c import MATERIAL as C_MATERIAL
-from harness import Run
+from harness import Run, cost_key
 import journeys
 
 BUILD = ['tournament', 'forge', 'debate', 'decide', 'forecast',
@@ -55,6 +55,11 @@ class ModeJourney(KitJourney):
         for key in ('id', 'selected', 'input_length', 'cursor', 'reader_scroll'):
             assert self.state.get(key) == before.get(key), f'Help changed {key}'
 
+    def drive_visible_cost(self, state, text):
+        if state.get('id')=='cost.confirmation' and not state.get('awaiting_ack'):
+            key=cost_key(text)
+            if key:self.send(key,label='cost-approval')
+
     def finish(self):
         deadline = time.monotonic() + 70
         last_continue = 0
@@ -67,7 +72,7 @@ class ModeJourney(KitJourney):
                 elif time.monotonic()-ready_since>=.3:return s
             else:ready_key=None;ready_since=None
             if s.get('id') == 'cost.confirmation':
-                self.send('Enter' if 'Whole guided path' in text else 'y', label='cost-approval')
+                self.drive_visible_cost(s,text)
             elif s.get('id') == 'decision.admission':
                 self.send('Enter', label='followup-admit')
             elif self.mode=='debug' and '/answer O1' in text and time.monotonic()-last_continue>1:
@@ -99,11 +104,17 @@ class ModeJourney(KitJourney):
             self.provider.mode={'rate':'429','network':'dropped','cancel':'cancelled'}.get(self.case,'happy')
             self.send('Enter', label='start')
             if self.case=='cancel':
-                self.wait(lambda s,t:s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests),'running-before-cancel',10)
+                def streaming(s,t):
+                    self.drive_visible_cost(s,t)
+                    return s.get('id')=='contest.running' and any(request.get('stream') and request.get('mode')=='cancelled' for request in self.provider.requests)
+                self.wait(streaming,'running-before-cancel',15)
                 self.send('C-c',label='cancel-work')
                 if self.observe().get('surface')=='cancellation':self.send('Enter',label='confirm-cancel')
             if self.case in ('rate','network'):
-                self.wait(lambda s,t:bool(s.get('error')), 'provider-failure-visible', 25)
+                def failed(s,t):
+                    self.drive_visible_cost(s,t)
+                    return bool(s.get('error'))
+                self.wait(failed, 'provider-failure-visible', 25)
                 statuses={request.get('status') for request in self.provider.requests}
                 expected=429 if self.case=='rate' else 'connection-dropped'
                 assert expected in statuses, 'Fixture did not inject the requested failure class'

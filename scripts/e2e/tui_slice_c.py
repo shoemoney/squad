@@ -290,7 +290,8 @@ def composer(r):
 def finish(r):
     def done(s):
         if s.get('id') == 'cost.confirmation':
-            r.tm('send-keys', '-t', 'review', 'Enter' if 'Whole guided path' in r.tm('capture-pane','-p','-t','review') else 'y')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.tm('send-keys','-t','review',control)
         elif s.get('id') == 'decision.admission':
             r.tm('send-keys', '-t', 'review', 'Enter')
         return s.get('id') == 'decision.ready' and not s.get('saving')
@@ -998,7 +999,7 @@ def register(execute, binary, output, sizes):
                   for name, ids, _, _, _, defect, _ in CASES],
     }, indent=2) + '\n')
     def owned_case(name, size, scenario, fn, extra, setup):
-        from harness import Run
+        from harness import Run, cost_key
         r = Run(binary, output / (name + '-' + str(size[0]) + 'x' + str(size[1])),
                 size, scenario, setup, extra)
         r.env['COLORFGBG']='15;0'

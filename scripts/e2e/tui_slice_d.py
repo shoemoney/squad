@@ -2,7 +2,7 @@
 import json
 import sqlite3
 import time
-from tui import BUILD, BREAK, MATERIAL
+from tui import BUILD, BREAK, MATERIAL, cost_key
 
 
 def settle(r, timeout=80):
@@ -12,7 +12,9 @@ def settle(r, timeout=80):
         if state.get('id')=='decision.ready' and not state.get('saving'):
             return state
         text=r.tm('capture-pane','-p','-t','review')
-        if state.get('id')=='cost.confirmation':r.send('Enter' if 'Whole guided path' in text else 'y',label='approve-fixture-cost')
+        if state.get('id')=='cost.confirmation':
+            key=cost_key(text)
+            if key and not state.get('awaiting_ack'):r.send(key,label='approve-fixture-cost')
         elif state.get('id')=='decision.admission':r.send('Enter',label='admit-recovery')
         elif not state.get('awaiting_ack') and (state.get('pending_human') or state.get('pending_pick') or 'census · waiting for you' in text.lower()) and '[Enter]' in text:
             r.send('Enter',label='human-pause-default')

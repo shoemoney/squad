@@ -356,7 +356,8 @@ def finish(r):
         if s.get('id') in ('decision.ready', 'failure.ready') and not s.get('saving'):
             return s
         if s.get('id') == 'cost.confirmation':
-            r.send('Enter' if 'Whole guided path' in r.tm('capture-pane','-p','-t','review') else 'y', label='approve-plan')
+            control=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if control and not s.get('awaiting_ack'):r.send(control,label='approve-plan')
         elif '/answer O1' in text:
             r.command('/answer O1 resolver returned no address')
         elif '[Enter]' in text:
@@ -580,7 +581,7 @@ def main():
     import argparse
     import subprocess
     import traceback
-    from harness import Run
+    from harness import Run, cost_key
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('binary', type=Path)
