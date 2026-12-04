@@ -162,6 +162,9 @@ impl PingResult {
             .map_or_else(|| "answered".into(), |k| k.short().into())
     }
     pub fn explanation(&self) -> String {
+        if self.detail.contains("ignored an implausible daily reset") {
+            return "Daily free quota reached. Squad ignored an implausible reset time; retry later or choose another model.".into();
+        }
         if self.detail == "no access; needs credits" && !self.price_known && !self.free {
             return "This paid model needs account credits. Add them at openrouter.ai/credits."
                 .into();
@@ -305,6 +308,9 @@ fn reason(error: &TransportError) -> String {
                     });
                 if let Some(reset) = reset {
                     detail.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+                }
+                if provider_reason.contains("ignored an implausible daily reset") {
+                    detail.push_str("; Squad ignored an implausible daily reset");
                 }
                 return detail;
             }
@@ -1117,6 +1123,38 @@ mod setup_quota_reason_tests {
             "{detail}"
         );
     }
+    #[test]
+    fn daily_quota_startup_detail_reports_ignored_implausible_reset() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::FreeQuotaExhausted,
+            status: Some(429),
+            message: "Quota reached. Squad ignored an implausible daily reset; private diagnostic"
+                .into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert!(detail.contains("ignored an implausible daily reset"));
+        let result = PingResult {
+            nick: "a".into(),
+            model: "fixture/free".into(),
+            free: true,
+            price_known: true,
+            readiness: None,
+            ok: false,
+            detail: detail.clone(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        };
+        assert!(
+            result
+                .explanation()
+                .contains("ignored an implausible reset time")
+        );
+        assert!(!detail.contains("private diagnostic"));
+        assert!(!detail.contains("free-quota-reset-ms="));
+    }
+
     #[test]
     fn typed_account_quota_remains_a_setup_quota_with_generic_provider_message() {
         let error = TransportError::Failure {

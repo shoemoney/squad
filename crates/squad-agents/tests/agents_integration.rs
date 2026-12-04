@@ -1580,19 +1580,53 @@ async fn quota_failed_detail_case(body_headers: bool) {
     quota_reset_payload_case(body_headers, None).await;
 }
 
+#[tokio::test]
+async fn unbelievable_daily_reset_cannot_override_believable_body_reset() {
+    for body_headers in [false, true] {
+        for header_later in [false, true] {
+            quota_reset_payload_values(body_headers, Some(header_later), true).await;
+        }
+    }
+}
+
 async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>) {
+    quota_reset_payload_values(body_headers, header_later, false).await;
+}
+
+async fn quota_reset_payload_values(
+    body_headers: bool,
+    header_later: Option<bool>,
+    unbelievable: bool,
+) {
     use futures::StreamExt;
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
     let reset = chrono::Utc::now() + chrono::Duration::hours(12);
     let earlier = reset.timestamp_millis();
-    let millis = earlier + if header_later.is_some() { 3_600_000 } else { 0 };
+    let millis = earlier
+        + if header_later.is_some() && !unbelievable {
+            3_600_000
+        } else {
+            0
+        };
     let server = MockServer::start().await;
     let mut body = serde_json::json!({"error":{"code":429,"message":"Quota reached",
             "metadata":{"limit_source":"openrouter_free_tier_daily"}}});
     let mut response = ResponseTemplate::new(429);
     if let Some(header_later) = header_later {
-        let body_reset = if header_later { earlier } else { millis };
-        let header_reset = if header_later { millis } else { earlier };
+        let body_reset = if unbelievable && !header_later {
+            earlier + 7 * 86_400_000
+        } else if header_later {
+            earlier
+        } else {
+            millis
+        };
+        let header_reset = if unbelievable && header_later {
+            earlier + 7 * 86_400_000
+        } else if header_later {
+            millis
+        } else {
+            earlier
+        };
         if body_headers {
             body["error"]["metadata"]["headers"] =
                 serde_json::json!({"x-ratelimit-reset":body_reset.to_string()});
@@ -1681,6 +1715,14 @@ async fn quota_reset_payload_case(body_headers: bool, header_later: Option<bool>
         "pause must show the later reset: {pause_line}"
     );
     assert_eq!(failure.free_quota_reset_ms(), Some(millis));
+    if unbelievable {
+        assert!(
+            failure
+                .provider_reason()
+                .unwrap()
+                .contains("ignored an implausible daily reset")
+        );
+    }
     let diagnostic: serde_json::Value =
         serde_json::from_str(payload.provider_message.as_deref().unwrap()).unwrap();
     assert_eq!(

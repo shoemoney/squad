@@ -5,7 +5,12 @@ use super::*;
 // HTTP headers omit them. Retain only a validated public timestamp as control
 // data; never copy arbitrary provider header names/values into human advice.
 fn valid_reset(value: &str) -> Option<i64> {
-    squad_protocol::free_quota::reset_millis(&json!(value))
+    squad_protocol::free_quota::reset_millis(&json!(value)).filter(|reset| {
+        *reset
+            <= chrono::Utc::now()
+                .timestamp_millis()
+                .saturating_add(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)
+    })
 }
 fn daily_reset(error: &Value) -> Option<i64> {
     squad_protocol::free_quota::metadata_reset(error.get("metadata")?)
@@ -231,6 +236,20 @@ impl OpenRouterClient {
                 at.format("%Y-%m-%d %H:%M:%S")
             ));
         }
+        if kind == ProviderFailureKind::FreeQuotaExhausted
+            && (error
+                .pointer("/metadata/quota_reset_ignored")
+                .and_then(Value::as_bool)
+                == Some(true)
+                || error.get("metadata").is_some_and(|meta| {
+                    squad_protocol::free_quota::has_implausible_reset(
+                        meta,
+                        chrono::Utc::now().timestamp_millis(),
+                    )
+                }))
+        {
+            message.push_str(" Squad ignored an implausible daily reset; retry later, review a quote for paid members, or cancel.");
+        }
         let mut diagnostic = if value.get("usage").is_some() || value.get("id").is_some() {
             // Retain a compact billing receipt even when a failed non-streaming
             // response has a very large raw provider diagnostic.
@@ -250,6 +269,15 @@ impl OpenRouterClient {
             value.clone()
         };
         if kind == ProviderFailureKind::FreeQuotaExhausted {
+            if !diagnostic["error"]["metadata"].is_object() {
+                diagnostic["error"]["metadata"] = json!({});
+            }
+            let received = error
+                .pointer("/metadata/quota_received_ms")
+                .and_then(squad_protocol::free_quota::reset_millis)
+                .unwrap_or_else(|| chrono::Utc::now().timestamp_millis())
+                .min(chrono::Utc::now().timestamp_millis());
+            diagnostic["error"]["metadata"]["quota_received_ms"] = json!(received);
             // Billing envelopes retain the daily barrier's numeric reset facts.
             if let Some(reset) = daily_reset(error) {
                 if !diagnostic["error"]["metadata"].is_object() {
@@ -281,6 +309,35 @@ impl OpenRouterClient {
 #[cfg(test)]
 mod escaped_credential_tests {
     use super::*;
+    #[test]
+    fn implausible_only_daily_reset_is_visible_without_creating_a_barrier() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
+        let now = chrono::Utc::now().timestamp_millis();
+        let value = json!({"error":{"code":429,"message":"free-models-per-day quota reached",
+            "metadata":{"quota_reset_ms":now + 7 * 86_400_000}}});
+        let error = client.provider_error(&value, Some(429), &value.to_string());
+        assert_eq!(error.free_quota_reset_ms(), None);
+        assert!(
+            error
+                .provider_reason()
+                .unwrap()
+                .contains("ignored an implausible daily reset")
+        );
+        let diagnostic: Value = serde_json::from_str(error.provider_raw().unwrap()).unwrap();
+        assert!(
+            diagnostic
+                .pointer("/error/metadata/quota_received_ms")
+                .and_then(Value::as_i64)
+                .is_some()
+        );
+        assert_eq!(
+            squad_protocol::free_quota::metadata_reset(
+                diagnostic.pointer("/error/metadata").unwrap()
+            ),
+            None
+        );
+    }
+
     #[test]
     fn unicode_and_json_escaped_credentials_are_redacted_without_header_to_str() {
         for key in ["planted-key-é", "planted-key-\"quoted\\"] {
