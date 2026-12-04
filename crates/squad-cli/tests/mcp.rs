@@ -3437,3 +3437,31 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
     );
     assert!(defects.is_empty(), "{}", defects.join(", "));
 }
+
+#[tokio::test]
+async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    for members in [
+        json!(["member0"]),
+        json!(["member0", "member0", "member1"]),
+        json!(["member0", "member1", "unknown"]),
+    ] {
+        let result = session
+            .tool_response(
+                "squad_forge",
+                json!({"subject":"A fixture plan","members":members,"max_usd":100}),
+            )
+            .await;
+        let result = &result["structuredContent"];
+        assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
+        assert_eq!(
+            result["message"],
+            "This selection needs at least 3 distinct configured members, with no duplicates or unconfigured names."
+        );
+    }
+    assert!(provider.chat_bodies().is_empty());
+    session.finish().await;
+}
+

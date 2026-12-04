@@ -453,10 +453,7 @@ impl Backend {
         {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                format!(
-                    "{} eligible selected members; {min} distinct configured members required.",
-                    members.len()
-                ),
+                format!("This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names."),
             ));
         }
         // Judge-using modes must authorize the judge as well. Peers may fall back to the judge.
