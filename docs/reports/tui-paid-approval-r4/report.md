@@ -1,5 +1,10 @@
 # Live paid review consumers and warning follow-up
 
+Superseded gate attribution: ../tui-paid-approval-r5/report.md compares clean
+release9b88, fixes five branch-caused failures and reproduces the two workflow
+timeouts on both checkouts. Its seven-test table replaces this round's broad
+inherited/integration classification.
+
 This round follows the independent `fix-check-words.md` audit pinned at
 4672a994e. The stale-panel selector and guided footer matrix are retained.
 The user assigned the remaining navigation gates, paid F1 plan selection and
