@@ -986,8 +986,15 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
         (240, 45, 1, false),
         (64_000, 7, 7, true),
     ] {
-        let in_flight = if prior_zero { 0 } else { 2 };
-        let funded = 180 + 19 * i64::from(in_flight);
+        let revocable = cap == 240 && last == 1;
+        let unknown = if prior_zero {
+            0
+        } else if revocable {
+            1
+        } else {
+            2
+        };
+        let funded = if prior_zero { 180 } else { 218 };
         let mut db = Connection::open_in_memory().unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
         let contest = squad_protocol::ContestId::new();
@@ -1002,7 +1009,7 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
             .unwrap();
         db.execute(
             "INSERT INTO spend_daily VALUES(?,180,?,?)",
-            params![DAY, cap - 180, in_flight],
+            params![DAY, cap - 180, unknown],
         )
         .unwrap();
         db.execute(
@@ -1024,7 +1031,11 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
         {
             let work = squad_protocol::WorkId::new().to_string();
             let start = format!("send-{index}");
-            let state = if settled.is_some() {
+            let prepared = revocable && index == 6;
+            let state = if prepared {
+                db.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,contracts_json,amount_micros,remaining_micros,held_micros,choice,approved,day) VALUES('run','job','quote','{}',19,0,0,'paid',1,?)",[DAY]).unwrap();
+                "prepared"
+            } else if settled.is_some() {
                 "settled"
             } else {
                 "unknown"
@@ -1033,18 +1044,23 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
                 "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,
                   unresolved,contest_id,reported_cost_micros,settled_cost_micros)
                  VALUES(?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','unknown',?,?,?,?)",
-                params![work,DAY,settled.is_none(),contest.to_string(),settled,settled],
+                params![work,DAY,state=="unknown",contest.to_string(),settled,settled],
             ).unwrap();
             db.execute(
                 "INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,
                  state,prepared_at,generation_work_id,generation_attempt,settled_cost_micros,provider_request_id)
                  VALUES(?,'run','job',?,'quote',?,? ,?,'2026-12-04T00:00:00Z',?,1,?,?)",
-                params![start,start,bound,DAY,state,work,settled,"generation"],
+                params![start,start,if prior_zero && index>=5 {220}else{bound},DAY,state,work,settled,(!prepared).then_some("generation")],
             ).unwrap();
         }
 
         for (start, charge, spent, calls) in [
-            ("send-5", first, 180 + first, if prior_zero { 0 } else { 1 }),
+            (
+                "send-5",
+                first,
+                180 + first,
+                if prior_zero || revocable { 0 } else { 1 },
+            ),
             ("send-6", last, 180 + first + last, 0),
         ] {
             let tx = db.transaction().unwrap();
@@ -1100,6 +1116,29 @@ fn native_receipts_trim_the_contest_pool_in_the_settlement_transaction() {
                 }
             );
             tx.commit().unwrap();
+            if revocable {
+                let state: String = db
+                    .query_row(
+                        "SELECT state FROM admission_starts WHERE start_id='send-6'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(state, "abandoned");
+                assert_eq!(
+                    squad_store::accounting::daily(&db, DAY)
+                        .unwrap()
+                        .spent_micros
+                        + squad_store::accounting::daily(&db, DAY)
+                            .unwrap()
+                            .reserved_micros,
+                    225
+                );
+                break;
+            }
+        }
+        if revocable {
+            continue;
         }
         assert!(
             !settle(&mut db, "send-6", &receipt(last, "send-6"))

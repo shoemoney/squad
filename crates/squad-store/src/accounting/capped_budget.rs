@@ -174,7 +174,7 @@ pub fn trim_native_contest_pool_after_receipt(
     db: &rusqlite::Transaction<'_>,
     start: &str,
     increase: i64,
-) -> Result<()> {
+) -> Result<Option<ContestId>> {
     let facts = db
         .query_row(
             "SELECT c.contest_id,c.plan_id,c.plan_json,
@@ -198,11 +198,11 @@ pub fn trim_native_contest_pool_after_receipt(
         )
         .optional()?;
     let Some((contest, plan, plan_json, mapping_cap)) = facts else {
-        return Ok(());
+        return Ok(None);
     };
     let saved = plan_json.as_deref().map(saved_cap).transpose()?.flatten();
     let Some(amount) = saved.into_iter().chain(mapping_cap).min() else {
-        return Ok(());
+        return Ok(None);
     };
     let contest_id = contest
         .parse()
@@ -230,8 +230,9 @@ pub fn trim_native_contest_pool_after_receipt(
              ON CONFLICT(contest_id,scope_key) DO NOTHING",
             params![contest, approval_exhaustion_key(&plan, amount), start, amount, used],
         )?;
+        return Ok(Some(contest_id));
     }
-    Ok(())
+    Ok(None)
 }
 fn approval_exhaustion_key(plan: &str, amount: i64) -> String {
     format!("billing.approval.exceeded:{plan}:{amount}")
