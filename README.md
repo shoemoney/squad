@@ -211,7 +211,7 @@ flowchart TD
 **Which mode do I pick?**
 
 ```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 18, "rankSpacing": 28}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 12, "rankSpacing": 26}}}%%
 flowchart TD
     A[Your task] --> B[Have a plan?]
     B -->|No| C[Build]
@@ -220,9 +220,11 @@ flowchart TD
     D -->|No| F[Compare?]
     F -->|Yes| G[Compete]
     F -->|No| H[Check]
-    H ~~~ Z1[" "] ~~~ Z2[" "]
+    G ~~~ Z1[" "] ~~~ Z2[" "] ~~~ Z3[" "]
+    H ~~~ Z1
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
+    style Z3 fill:none,stroke:none
 ```
 
 <sub>In words: no plan yet, go to Build; a plan to attack, Challenge; several answers to compare, Compete; otherwise Check evidence and specs. Jump to [Build](#-build-and-explore) · [Challenge](#-challenge-a-plan) · [Compete](#-compete) · [Check](#-check-evidence-and-specs).</sub>
