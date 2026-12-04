@@ -276,8 +276,6 @@ pub fn render(
     let run: squad_store::tune::TuneRun = serde_json::from_value(archive["tuneArchive"].clone())
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut archive = archive.clone();
-    archive["tuneArchive"] =
-        serde_json::to_value(&run).map_err(|_| super::ExportError::InvalidSnapshot)?;
     disclose_grades(&mut archive);
     let mut out = report(&run);
     out.push_str("\n## Reusable suite and full archive\n\nThe archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.\n\n```json\n");

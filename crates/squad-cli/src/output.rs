@@ -641,7 +641,6 @@ impl Output<'_> {
                 self.human_line(
                     "Grades are provisional: model-graded, not independently checked.",
                 )?;
-                self.human_result(value)?;
             }
             "tune.report" => {
                 if let Ok(report) = serde_json::from_value::<tune::TuneReport>(value.clone()) {
