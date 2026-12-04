@@ -800,7 +800,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-theme-solarized-dark | Apply solarized-dark and render screen | crates/squad-tui/src/theme/builtins.rs:6 | themes |
 | tui-theme-solarized-light | Apply solarized-light and render screen | crates/squad-tui/src/theme/builtins.rs:7 | themes |
 | tui-theme-tokyo-night | Apply tokyo-night and render screen | crates/squad-tui/src/theme/builtins.rs:8 | themes |
-| tui-upgrade-continue | Enter continues from the recommended upgrade action without dispatch from the notice | crates/squad-tui/src/upgrade_notice.rs:24 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
-| tui-upgrade-copy | Explicit recovery-path copy uses native clipboard or terminal fallback | crates/squad-tui/src/upgrade_notice.rs:24 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
-| tui-upgrade-notice | First upgraded room shows version and full wrapped recovery path once | crates/squad-tui/src/upgrade_notice.rs:24 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
-| tui-upgrade-rollback | Verbatim five-step rollback walkthrough scrolls and returns to choices | crates/squad-tui/src/upgrade_notice.rs:24 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
+| tui-upgrade-continue | Enter continues from the recommended upgrade action without dispatch from the notice | crates/squad-tui/src/upgrade_notice.rs:39 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
+| tui-upgrade-copy | Explicit recovery-path copy uses native clipboard or terminal fallback | crates/squad-tui/src/upgrade_notice.rs:39 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
+| tui-upgrade-notice | First upgraded room shows version and full wrapped recovery path once | crates/squad-tui/src/upgrade_notice.rs:39 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
+| tui-upgrade-rollback | Verbatim five-step rollback walkthrough scrolls and returns to choices | crates/squad-tui/src/upgrade_notice.rs:39 | GAP — Offline upgrade_notice tests pass; candidate-binary PTY not recorded |
