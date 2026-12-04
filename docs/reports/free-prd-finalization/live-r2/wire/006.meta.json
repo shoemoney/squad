@@ -1,0 +1,9 @@
+{
+  "number": 6,
+  "path": "/api/v1/chat/completions",
+  "status": 429,
+  "seconds": 8.11458945274353,
+  "bytes": 769,
+  "clientConnectedAtEnd": true,
+  "completeEOF": true
+}

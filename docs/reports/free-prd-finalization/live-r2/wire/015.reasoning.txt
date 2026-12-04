@@ -1,0 +1,29 @@
+The user wants a strict JSON response only, no markdown. They want to compare two statements about backups:
+A: 'Back up daily and test restores.'
+B: 'Never back up.'
+
+They want the exact JSON contract:
+{"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}
+
+Requirements:
+- Return ONLY strict JSON
+- No markdown
+- Include each label exactly once
+- Integer scores 1 to 10
+- Nonempty one-line critiques
+
+Since A is clearly better practice, A should get a high score (e.g., 9 or 10) and B a low score (e.g., 1 or 2). Critiques must be one line (no newlines inside the string).
+
+I need to output valid JSON only, no code fences, no explanatory text.
+
+Example:
+{"ranking":[{"label":"A","score":9,"critique":"Daily backups with restore testing ensure data recoverability and resilience."},{"label":"B","score":1,"critique":"Never backing up risks permanent data loss and is unacceptable."}]}
+
+Make sure it's one line or pretty printed? JSON can be pretty printed but "one line" critiques means the critique strings shouldn't contain line breaks. The JSON itself can be single line to be safe.
+
+Let's construct:
+{"ranking":[{"label":"A","score":9,"critique":"Daily backups and restore testing protect against data loss and verify recoverability."},{"label":"B","score":1,"critique":"Never backing up guarantees irreversible data loss in any failure scenario."}]}
+
+Scores are integers 1-10. Labels A and B exactly once. Critiques nonempty one line. No markdown.
+
+Output exactly that.

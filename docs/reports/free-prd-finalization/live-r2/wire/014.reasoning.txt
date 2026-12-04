@@ -1,0 +1,27 @@
+Here's a thinking process:
+
+1.  **Analyze User Input:**
+   - Task: "Repair reminder: return only the exact JSON contract, no markdown."
+   - Context: "Contest ballot probe."
+   - Compare two items:
+     - A: 'Back up daily and test restores.'
+     - B: 'Never back up.'
+   - Output format requirement: Return ONLY strict JSON `{"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}`
+   - Specific constraints:
+     - Each label exactly once
+     - Integer scores 1 to 10
+     - Nonempty one-line critiques
+     - No markdown
+     - Must match the exact JSON structure implied, but I need to fill in the critiques as one-liners
+
+2.  **Deconstruct the JSON Structure:**
+   ```json
+   {"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}
+   ```
+   Wait, the user provided a template with "one line" as placeholder? Actually, they said: `Return ONLY strict JSON {"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}`. But then they also say: "Include each label exactly once, integer scores 1 to 10, nonempty one-line critiques." So I need to replace "one line" with actual one-line critiques for A and B.
+
+   Let me re-read carefully: `Return ONLY strict JSON {"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}`. This might be the exact format they want, but with "one line" replaced by actual content. Or maybe they want me to output that exact string? But they also say "Include each label exactly once, integer scores 1 to 10, nonempty one-line critiques." So I need to provide real critiques and scores.
+
+   Let's look at the comparison: A: 'Back up daily and test restores.' B: 'Never back up.'
+   Clearly A is much better than B.
+   Scores: A should get a high score (9 or 10), B should get a low

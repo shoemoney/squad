@@ -1,0 +1,141 @@
+# Local-First Task Tracker — Design Document
+
+## 1. Product Scope (v1)
+
+**Core features:**
+- Add task (title, optional notes, due date, tags)
+- Edit any field
+- Mark complete / uncomplete
+- Full-text search across title + notes + tags
+- Export JSON backup (download file)
+- Import JSON backup (restore from file)
+- Works 100% offline after first load
+
+**Non-goals for v1:** sync, multi-device, recurring tasks, priorities, categories, sharing, plugins.
+
+---
+
+## 2. Architecture
+
+| Layer | Choice | Rationale |
+|-------|--------|-----------|
+| Runtime | Single `index.html` (no build step) | Zero deps, runs by double-click, truly local |
+| Storage | `localStorage` (fallback: in-memory) | Synchronous, 5 MB plenty for ~10k tasks, survives browser restarts |
+| Search | Client-side linear scan + `indexOf` | < 10 ms for 5k tasks; no index maintenance |
+| Export/Import | `Blob` + `URL.createObjectURL` / `FileReader` | Native browser APIs, no server |
+
+**Data model (JSON):**
+```json
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "uuid-v4",
+      "title": "Buy milk",
+      "notes": "Oat, 1L",
+      "due": "2025-01-15",
+      "tags": ["errands", "groceries"],
+      "completed": false,
+      "createdAt": "2025-01-10T08:30:00.000Z",
+      "updatedAt": "2025-01-10T08:30:00.000Z"
+    }
+  ]
+}
+```
+
+---
+
+## 3. UI Specification (Single Page)
+
+- **Header:** App title + "Export Backup" button + file input for Import (hidden, triggered by button)
+- **Search bar:** Real-time filter, debounced 150 ms
+- **Add form:** Title (required), Notes (textarea), Due (date picker), Tags (comma-separated), "Add" button
+- **Task list:** Each row shows checkbox, title, due badge, tags chips, inline edit on click, delete icon
+- **Empty state:** "No tasks yet. Add one above."
+- **Toast area:** Transient messages (saved, imported, error)
+
+All styling in `<style>` block — ~200 lines CSS, mobile-responsive.
+
+---
+
+## 4. Acceptance Tests (Concrete, Runnable)
+
+Each test is a manual checklist item; automatable via Playwright if desired.
+
+| ID | Scenario | Steps | Expected |
+|----|----------|-------|----------|
+| AT-1 | Add task | Fill title "Test", click Add | Task appears in list, unchecked, timestamped |
+| AT-2 | Required title | Click Add with empty title | Inline validation error, no task created |
+| AT-3 | Edit title | Click task title, change to "Edited", Enter | Title updates, `updatedAt` changes |
+| AT-4 | Toggle complete | Click checkbox | Checked → strikethrough, `completed: true`; uncheck reverses |
+| AT-5 | Due date badge | Set due tomorrow | Badge shows "Tomorrow"; past due → red "Overdue" |
+| AT-6 | Tags | Add tags "work, urgent" | Two chips rendered; editable inline |
+| AT-7 | Search title | Type "milk" in search | Only tasks with "milk" in title/notes/tags remain visible |
+| AT-8 | Search case-insensitive | Type "MILK" | Same results as AT-7 |
+| AT-9 | Search clears | Click ✕ in search | Full list restored |
+| AT-10 | Export backup | Click Export → save `tasks-backup.json` | File downloads, valid JSON, contains all tasks + version |
+| AT-11 | Import backup | Click Import → select `tasks-backup.json` | Toast "Restored N tasks", list matches exported state |
+| AT-12 | Import overwrite | Add new task → import old backup | List exactly matches backup (no merge) |
+| AT-13 | Corrupt JSON import | Select `corrupt.txt` (not JSON) | Toast "Invalid backup file", existing data untouched |
+| AT-14 | Version mismatch | Import JSON with `"version": 999` | Toast "Unsupported version", data untouched |
+| AT-15 | Offline reload | Disable network → reload page | App loads, all tasks present, all features work |
+| AT-16 | localStorage full | (Simulated) write throws `QuotaExceededError` | Toast "Storage full — export backup now", no data loss |
+| AT-17 | Duplicate IDs | (DevTools) inject two tasks same `id` | On load, dedupe by keeping latest `updatedAt` |
+| AT-18 | Large dataset perf | Insert 5,000 tasks via console | Search < 50 ms, render < 200 ms, no jank |
+| AT-19 | Keyboard only | Tab through all controls | Focus order logical, Enter/Space activate, Escape closes edit |
+| AT-20 | Persist across browser close | Close tab, reopen `index.html` | All tasks restored |
+
+---
+
+## 5. Failure Recovery
+
+| Failure Mode | Detection | Recovery Action |
+|--------------|-----------|-----------------|
+| `localStorage` quota exceeded | `try/catch` on `setItem` | Toast warning, disable Add/Edit until space freed; Export still works |
+| Corrupted `localStorage` (manual edit) | `JSON.parse` throws on load | Toast "Storage corrupted — importing backup recommended", fall back to empty in-memory store |
+| Import file not JSON / wrong schema | `JSON.parse` fails or `version` missing/mismatch | Toast specific error, keep current data |
+| Duplicate task IDs (bug or manual edit) | On load, `Map` by `id` finds collision | Keep entry with newest `updatedAt`, log count to console |
+| Browser private mode (no storage) | `localStorage.setItem` throws | Auto-switch to in-memory array, toast "Private mode — data not persisted", Export still works |
+| Search on huge list | Debounce + `requestIdleCallback` chunking | UI stays responsive; loading spinner if > 200 ms |
+
+**Backup hygiene:** Export produces a standalone file the user can copy to USB, cloud, etc. No server involved.
+
+---
+
+## 6. Implementation Plan (4 Days)
+
+| Day | Deliverable | Details |
+|-----|-------------|---------|
+| 1 | Scaffold + storage | `index.html` with `Storage` module (get/set/clear, quota handling, in-memory fallback), UUID gen, date helpers |
+| 2 | CRUD + render | Add/Edit/Delete/Complete, reactive render (virtual list not needed at v1 scale), inline editing, validation |
+| 3 | Search + UX | Debounced search, tag chips, due badges, keyboard nav, toasts, empty state, responsive CSS |
+| 4 | Export/Import + hardening | Blob download, FileReader import, version gate, corrupt/duplicate recovery, run all AT-1..20, polish |
+
+**Stretch (post-v1):** IndexedDB for >5 MB, PWA manifest + service worker for installability, recurring tasks, priority field.
+
+---
+
+## 7. File Structure (Deliverable)
+
+```
+/task-tracker/
+  index.html      # ~600 lines: HTML + <style> + <script> (ES modules inline)
+  README.md       # Usage, backup instructions, browser support
+```
+
+No build, no dependencies, runs by opening `index.html`.
+
+---
+
+## 8. Risk & Mitigation
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|------------|--------|------------|
+| `localStorage` 5 MB limit | Low for text tasks | Data loss if ignored | Quota check + toast + export encouragement |
+| Browser drops `localStorage` (Safari ITP) | Medium | Persistence loss | Detect on load, warn, in-memory fallback |
+| User loses backup file | User-dependent | Total loss | README stresses "copy backup off-device" |
+| Search O(n) degrades > 20k tasks | Low (v1 scope) | Lag | Document limit; IndexedDB + FTS in v2 |
+
+---
+
+**End of design.** This fits in one file, works offline, covers all required operations, includes testable acceptance criteria, explicit failure handling, and a 4-day implementation plan.

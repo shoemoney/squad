@@ -1,0 +1,13 @@
+The user wants me to design a local-first task tracker for one person. This is a tournament entry task, so I need to provide a strong, complete answer. Let me think through the requirements:
+
+1. Local-first, works offline
+2. Add, edit, complete, search tasks
+3. Export/import backup
+4. Keep first version small
+5. Include concrete acceptance tests
+6. Failure recovery
+7. Implementation plan
+
+I'll design a practical, well-scoped solution. Since it's for one person and local-first, I'll use a simple tech stack - perhaps a vanilla JS/HTML/CSS single file or a small Electron/Tauri app, or even a CLI tool. Given "keep first version small", a single HTML file with embedded JS using localStorage or IndexedDB would be minimal and truly offline.
+
+Let me structure this clearly.

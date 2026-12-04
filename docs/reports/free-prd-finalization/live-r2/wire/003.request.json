@@ -1,0 +1,1 @@
+{"max_tokens":2048,"messages":[{"content":"Answer with one word \"ping\".","role":"user"}],"model":"nvidia/nemotron-3.5-lightning:free","plugins":[{"enabled":false,"id":"web"}],"reasoning":{"effort":"low"},"stream":false}

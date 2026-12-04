@@ -1,0 +1,1 @@
+{"ranking":[{"label":"A","score":9,"critique":"Regular backups with restore testing ensure data resilience."},{"label":"B","score":2,"critique":"No backups leaves data completely vulnerable to loss."}]}

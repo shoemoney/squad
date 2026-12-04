@@ -1,0 +1,32 @@
+We need to produce a direct answer to the original question: design a local-first task tracker for one person, offline, add/edit/complete/search tasks, export backup restore, keep first version small, include concrete acceptance tests, failure recovery, implementation plan.
+
+We must stay within constraints: no extra fluff, just answer. No mention of tournament, no other participants, no acknowledgment. Just answer.
+
+We need to consider length: up to 4096 words, but keep small. Probably a concise design description with sections: Overview, Features, Data Model, Implementation Plan (phases), Acceptance Tests, Failure Recovery, maybe code outline (pseudo). Keep within maybe ~800-1000 words.
+
+We must not fabricate sources; we can describe generic implementation using e.g., SQLite or JSON file, using Python or any language. Provide concrete acceptance tests (e.g., test adding a task, editing, completing, searching, backup/restore). Failure recovery: e.g., atomic writes, backup on crash.
+
+Implementation plan: choose tech stack (e.g., Python, SQLite, or plain JSON). Steps: data model, CLI or simple UI, persistence, backup/restore, tests.
+
+We must separate established facts, assumptions, proposals. Use clear sections.
+
+We must not impersonate others. Use @nano? The instruction says speak only as @nano. But we are delivering answer; we don't need to mention @nano. Just answer.
+
+We must not mention tournament. Just answer the design.
+
+Let's craft answer:
+
+Title: Local‑First Task Tracker (One‑Person) – Minimal Implementation
+
+1. Goals & Constraints (established facts)
+2. Data Model (assumptions)
+3. Core Features (add, edit, complete, search)
+4. Offline Persistence (implementation plan)
+5. Backup & Restore (plan)
+6. Failure Recovery (plan)
+7. Acceptance Tests (concrete)
+8. Minimal Implementation Steps (plan)
+
+Make concise.
+
+Let's write.

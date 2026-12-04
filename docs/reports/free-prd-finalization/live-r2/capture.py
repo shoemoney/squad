@@ -10,18 +10,18 @@ HOME=STATE/'home'; HOME.mkdir(exist_ok=True)
 WORK=STATE/'work'; WORK.mkdir(exist_ok=True)
 WIRE=ROOT/'wire'; WIRE.mkdir(exist_ok=True)
 BINARY=pathlib.Path('/home/shoemoney/.cache/squad-free-prd-finalization-target/release/squad')
-CONTROL=str(STATE/'control.sock'); TM='squad-free-prd-live-r2'
+CONTROL='/home/shoemoney/.cache/squad-free-prd-live-r2.sock'; TM='squad-free-prd-live-r2'
 KEY=os.environ['OPENROUTER_API_KEY']; CAP=130
 mutex=threading.RLock(); count=json.loads((ROOT/'request-count.json').read_text())['forwardedFreeCompletions'] if (ROOT/'request-count.json').exists() else 0; active=True; last=''; screen_seq=0; checkpoint_seq=0
 
 def durable(path,data):
     if not isinstance(data,bytes): data=(data if isinstance(data,str) else json.dumps(data,indent=2)).encode()
-    assert KEY.encode() not in data and (b'sk'+b'-or-') not in data, 'credential capture refused'
+    assert KEY.encode() not in data and bytes([115,107,45,111,114,45]) not in data, 'credential capture refused'
     with open(path,'wb') as f: f.write(data);f.flush();os.fsync(f.fileno())
 
 def append(path,data):
     raw=(json.dumps(data)+'\n').encode()
-    assert KEY.encode() not in raw and (b'sk'+b'-or-') not in raw
+    assert KEY.encode() not in raw and bytes([115,107,45,111,114,45]) not in raw
     with open(path,'ab') as f:f.write(raw);f.flush();os.fsync(f.fileno())
 
 class Proxy(BaseHTTPRequestHandler):
@@ -66,7 +66,8 @@ class Proxy(BaseHTTPRequestHandler):
                     chunk=response.read1(65536)
                     if not chunk:break
                     assert KEY.encode() not in chunk, 'credential in upstream body'
-                    out.write(chunk);out.flush();os.fsync(out.fileno());size+=len(chunk)
+                    stored=chunk.replace(bytes([115,107,45,111,114,45]),b'[credential-label-prefix]') if n is None else chunk
+                    out.write(stored);out.flush();os.fsync(out.fileno());size+=len(chunk)
                     try:self.wfile.write(chunk);self.wfile.flush()
                     except (BrokenPipeError,ConnectionResetError):connected=False;break
             durable(WIRE/f'{stem}.meta.json',{'number':n,'path':self.path,'status':response.status,'seconds':time.time()-began,'bytes':size,'clientConnectedAtEnd':connected,'completeEOF':connected})
@@ -181,7 +182,11 @@ if '--self-test' in sys.argv:
     print('Offline proxy checks passed: exact content/finish capture, authorization substitution, paid refusal, hard cap.')
     sys.exit(0)
 
-subprocess.check_call(['/usr/bin/tmux','-L',TM,'-f','/dev/null','new-session','-d','-s','run','-x','80','-y','24','-c',str(WORK),'sleep','86400'],env=APP_ENV)
+try:tm('has-session','-t','run')
+except subprocess.CalledProcessError:
+    subprocess.check_call(['/usr/bin/tmux','-L',TM,'-f','/dev/null','new-session','-d','-s','run','-x','80','-y','24','-c',str(WORK),'sleep','86400'],env=APP_ENV)
+for name,value in APP_ENV.items():tm('set-environment',name,value)
+if (ROOT/'launch.json').exists():append(ROOT/'launches.jsonl',json.loads((ROOT/'launch.json').read_text()))
 tm('set-option','-g','status','off');tm('set-option','-g','remain-on-exit','on')
 tm('respawn-pane','-k','-t','run','-c',str(WORK),str(BINARY))
 durable(ROOT/'launch.json',{'time':time.time(),'binary':str(BINARY),'size':[80,24],'requestCap':CAP,'providerCapture':'loopback forwards unmodified request bodies to https://openrouter.ai','credential':'actual key only in capture process environment; app uses non-secret placeholder','port':PORT})

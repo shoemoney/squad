@@ -1,0 +1,1 @@
+We need to output strict JSON with ranking array containing two objects, each with label, score (int 1-10), critique (one line nonempty). No markdown, no extra text. Provide ranking for A and B. Provide scores: A likely high, B low. Provide critiques one line each. Ensure JSON is valid. No extra spaces? Probably fine. Provide exactly as requested.

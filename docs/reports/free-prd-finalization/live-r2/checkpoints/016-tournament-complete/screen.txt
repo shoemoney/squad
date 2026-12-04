@@ -1,0 +1,24 @@
+🏆 Congratulations! Super is your champion.
+super won the tournament after 2 elimination rounds (2 accepted rankings,
+including replays). The complete champion answer follows below.
+Saved to design-a-local-first-1.md
+Now what?
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD
+
+> [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [p] ✎  Patch the holes · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Everyone attacks the plan; keep the holes that survive
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

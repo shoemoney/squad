@@ -1,0 +1,1 @@
+{"max_tokens":2048,"messages":[{"content":"Answer with one word \"ping\".","role":"user"}],"model":"nvidia/nemotron-3-ultra-550b-a55b:free","plugins":[{"enabled":false,"id":"web"}],"reasoning":{"effort":"low"},"stream":false}

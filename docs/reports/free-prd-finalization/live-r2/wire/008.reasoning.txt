@@ -1,0 +1,1 @@
+The user says: "Answer with one word "ping"." So they want a response that is just the word "ping". Must obey. No extra punctuation? They said one word "ping". So answer "ping".

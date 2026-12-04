@@ -1,0 +1,1 @@
+We need answer strict JSON only. Need compare A and B. Need ranking with labels A B exactly once, scores ints 1-10, nonempty one-line critiques. No markdown. We can output JSON. Need likely A higher. Ensure valid JSON, no extra. Critiques one line. Use double quotes. Scores maybe A 9 B 2. Need include each label exactly once. Strict JSON. No markdown. Final only.

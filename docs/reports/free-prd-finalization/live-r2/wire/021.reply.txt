@@ -1,0 +1,110 @@
+**Local‑First Task Tracker – Minimal Design**
+
+---
+
+### 1. Goals (established facts)  
+- Operate **offline** – no network or cloud services.  
+- Allow **add**, **edit**, **complete**, **search** of tasks.  
+- Provide a **backup** file that can be **restored** to recreate the same task list.  
+- Keep the **first version small** – simple code base, minimal dependencies, command‑line interface.  
+- Include **concrete acceptance tests** that verify each operation and the backup/restore cycle.  
+- Ensure **failure recovery** so that a crash cannot corrupt the task list.
+
+### 2. Data Model (assumptions)  
+A **Task** is a JSON‑serializable object with the following fields:  
+
+| Field | Type | Requirement |
+|-------|------|-------------|
+| `id` | string (UUID) | Immutable primary key |
+| `title` | string | Required |
+| `description` | string (optional) | – |
+| `status` | enum (`pending`, `active`, `completed`) | Default `pending` |
+| `created_at` | ISO‑8601 timestamp | Set on creation |
+| `updated_at` | ISO‑8601 timestamp | Updated on every mutation |
+
+All tasks are stored in a single persistent store.
+
+### 3. Storage Choice (addressing ambiguity)  
+- **Primary choice:** **SQLite** database (`tasks.db`).  
+  - Provides atomic **transactions** (`BEGIN`/`COMMIT`) guaranteeing that a write is either fully applied or fully rolled back.  
+  - Supports simple SQL queries for search and status filtering.  
+  - Works on all major platforms without external runtime libraries.  
+
+- **Fallback:** If SQLite is unavailable, use a **JSON file** (`tasks.json`) with **copy‑on‑write** semantics: write to a temporary file (`tasks.json.tmp`) then atomically replace the original via `os.replace`. This ensures the file is never left in a half‑written state.
+
+The design documents both options; the implementation selects SQLite when the `sqlite3` module is importable, otherwise falls back to JSON.
+
+### 4. Core Operations  
+
+| Operation | How it works | Key implementation notes |
+|-----------|--------------|--------------------------|
+| **Add** | Generate a UUID, set `status=pending`, set timestamps, insert the task into the store. | In SQLite: `INSERT INTO tasks (…) VALUES (…)`. In JSON: append the dict to a list and write the temporary file. |
+| **Edit** | Load the task by `id`, update allowed fields (`title`, `description`, `status`), refresh `updated_at`. | Use a transaction (SQLite) or rewrite the JSON list (fallback). |
+| **Complete** | Set `status=completed`, update `updated_at`. | Same atomic pattern as Edit. |
+| **Search** | Filter tasks by any textual field (case‑insensitive substring) or by `status`. Return matching `id`s or full objects. | SQLite: `SELECT id FROM tasks WHERE title LIKE ? OR description LIKE ? OR status = ?`. JSON: iterate the list. |
+| **Backup** | Copy the active store to a timestamped file (`tasks_backup_YYYYMMDD_HHMMSS.json` or `.db`). | For SQLite: `sqlite3` dump (`SELECT * FROM tasks`) written to the backup file. For JSON: simple file copy. |
+| **Restore** | Replace the active store with the backup file, then reload the in‑memory task list. | Validate the backup format (JSON object list or SQLite table) before replacement to avoid corruption. |
+
+### 5. Failure‑Recovery Strategy  
+
+1. **Atomic Writes** – All mutations go through a transaction (SQLite) or a copy‑rename (JSON). If the process crashes, the original store remains unchanged.  
+2. **Periodic Checkpoints** – After every 100 successful write operations, invoke `backup()` to create a recent snapshot. This limits potential loss to at most 100 tasks.  
+3. **Recovery Command** – `restore <backup_path>` loads the backup, verifies its structure, overwrites the active store, and reloads tasks into memory. The user can then continue working with a guaranteed consistent state.
+
+### 6. Concrete Acceptance Tests  
+
+| # | Test Description | Steps | Expected Outcome |
+|---|------------------|-------|------------------|
+| 1 | **Add** | Call `add_task("Write report")`. | Task appears with a unique `id`, `status=pending`, timestamps set, and is persisted. |
+| 2 | **Edit Title** | `edit_task(id, title="Write report draft")`. | Task’s `title` changes, `updated_at` > `created_at`. |
+| 3 | **Complete** | `complete_task(id)`. | Task’s `status` becomes `completed`; `updated_at` refreshed. |
+| 4 | **Search by Title** | `search("report")`. | Returns the task created in step 1; no unrelated tasks. |
+| 5 | **Search by Status** | `search("", status="completed")`. | Returns only tasks marked completed. |
+| 6 | **Backup** | `backup()`. | A timestamped backup file exists and contains a JSON representation identical to the current task list. |
+| 7 | **Restore** | `restore(backup_file)`. | After restore, a subsequent `search("report")` yields the same task as before the restore; no duplicates or missing entries. |
+| 8 | **Crash Recovery** | Write a task, simulate a crash (process termination), then `restore` the latest backup. | The task re‑appears exactly as before the crash; the active store is consistent. |
+
+All tests must pass in a clean environment with no prior data.
+
+### 7. Implementation Plan (stepwise)  
+
+1. **Project Scaffold**  
+   - Create a directory, initialize a Python virtual environment.  
+   - Add a `tasks.db` file (SQLite) or `tasks.json` placeholder.  
+
+2. **Data Layer**  
+   - Implement `load_tasks()`, `save_tasks(tasks)`, `execute_transaction(sql)`, `atomic_json_write()`.  
+   - Detect SQLite availability; if absent, use JSON fallback.  
+
+3. **Core Functions**  
+   - `add_task(title, description=None)` → generate UUID → insert.  
+   - `edit_task(id, **kwargs)` → load → modify → persist.  
+   - `complete_task(id)` → set status → persist.  
+   - `search(query, status=None)` → query store → return list.  
+
+4. **Backup & Restore**  
+   - `backup()` → timestamped filename → copy or dump.  
+   - `restore(path)` → validate → replace store → reload in‑memory list.  
+
+5. **CLI Interface**  
+   - Use `argparse` (or a REPL loop) to map commands (`add`, `edit`, `complete`, `search`, `backup`, `restore`) to the core functions.  
+   - Provide helpful usage messages; keep the UI minimal.  
+
+6. **Testing Suite**  
+   - Write a script that runs each acceptance test, asserts expected results, and reports pass/fail.  
+   - Include a fixture that creates a fresh temporary database/file for each test to avoid interference.  
+
+7. **Documentation**  
+   - Add a short `README` describing installation, command usage, backup/restore workflow, and how to run the tests.  
+
+### 8. Summary  
+
+The proposed local‑first task tracker meets all functional requirements while staying minimal:
+
+- **Offline** operation via a single SQLite file (or JSON fallback).  
+- **Atomic writes** guarantee that crashes never corrupt the task list.  
+- **Backup/restore** are simple file copies or dumps, enabling safe recovery.  
+- **Concrete acceptance tests** verify add, edit, complete, search, backup, restore, and crash‑recovery scenarios.  
+- **Implementation plan** breaks the work into clear, manageable steps, keeping the first version small and easy to maintain.
+
+This design satisfies the original prompt’s constraints and provides a solid foundation for a reliable, single‑person task manager.

@@ -1,0 +1,1 @@
+The user asks: "Answer with one word 'ping'." The user wants a response that is exactly the word "ping". Must respond with "ping". No extra text. The user wants one word "ping". So answer with "ping".

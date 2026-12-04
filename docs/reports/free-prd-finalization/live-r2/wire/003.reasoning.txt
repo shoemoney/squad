@@ -1,0 +1,8 @@
+Here's a thinking process:
+
+1.  **Analyze User Input:** The user says: "Answer with one word 'ping'."
+2.  **Identify Intent:** The user wants me to output the single word "ping".
+3.  **Formulate Response:** I need to output exactly "ping" and nothing else, or at least the word "ping" as the primary content. The instruction is clear: "Answer with one word 'ping'."
+4.  **Execute:** Output "ping".
+
+I'll just output the word as requested.✅

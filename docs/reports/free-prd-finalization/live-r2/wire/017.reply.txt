@@ -1,0 +1,154 @@
+# Local-First Task Tracker (v1) — Design
+
+## 1. Scope and non-goals
+
+**Users:** one person, one device.  
+**Connectivity:** fully offline; no account, no server, no cloud sync in v1.  
+**Core actions:** add, edit, mark complete/incomplete, search, export backup, restore backup.  
+**Non-goals (v1):** multi-device sync, sharing, reminders/notifications, recurring tasks, projects, attachments, themes, plugins.
+
+**Design rule:** if a feature requires a network request or a second person, it is out of v1.
+
+## 2. Data model
+
+Store everything in one JSON document, versioned so future migrations are possible:
+
+```json
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "c7a3f1e2-...",
+      "title": "Review quarterly budget",
+      "description": "Check Q3 spend against forecast",
+      "status": "todo",
+      "createdAt": "2024-01-15T09:00:00Z",
+      "updatedAt": "2024-01-16T14:22:00Z",
+      "dueAt": "2024-01-20T17:00:00Z",
+      "tags": ["work", "finance"]
+    }
+  ]
+}
+```
+
+- `id`: UUID v4, generated client-side, never reused.
+- `status`: `"todo"` or `"done"`. Completing a task sets `"done"` and updates `updatedAt`; reopening sets `"todo"`.
+- Timestamps: ISO-8601 UTC. `createdAt` is immutable after creation.
+- All fields optional except `id` and `title`; empty `description` and `tags` default to `""` and `[]`.
+
+## 3. Storage (local, offline, safe writes)
+
+**Reference build:** a single-page vanilla-JS app with embedded CSS, using native `indexedDB` (one object store named `tasks`) plus `localStorage` only for UI preferences, never task data. The app opens without a network and keeps working with the browser closed.
+
+**Write protocol (atomic):**
+1. Serialize the full document to JSON.
+2. Write to a temp file/slot: `tasks.db.json.tmp`.
+3. Flush to disk (where the platform supports it).
+4. Atomically rename `tasks.db.json.tmp` over `tasks.db.json`.
+5. Before replacing, copy the previous good file to `tasks.db.json.bak.<timestamp>`; keep the last 3 backups, delete older ones.
+
+**Read protocol:**
+1. Read `tasks.db.json`.
+2. Validate schema (see §6). If invalid or missing, try the newest `.bak.<timestamp>`.
+3. If all copies are invalid, start with an empty `{"version":1,"tasks":[]}` and surface a recovery notice, never silently destroy data.
+
+## 4. Core operations
+
+### Add
+Input: `title`, optional `description`, `dueAt`, `tags`.  
+Output: new task object with generated `id`, `status: "todo"`, `createdAt = updatedAt = now`.
+
+### Edit
+Input: `id` plus a patch of any writable fields (`title`, `description`, `dueAt`, `tags`).  
+Behavior: set `updatedAt = now`, merge patch, reject if `id` does not exist.
+
+### Complete / reopen
+Input: `id` and boolean `done`.  
+Behavior: set `status` to `"done"` or `"todo"`, set `updatedAt = now`. Idempotent.
+
+### Search
+Input: free-text string `q`.  
+Behavior: case-insensitive substring match against `title`, `description`, and `tags`. Return matches sorted by `updatedAt` descending. Empty `q` returns all tasks sorted by `updatedAt` descending.
+
+### List/filter
+Optional status filter (`todo` / `done`) combinable with search.
+
+## 5. Export backup and restore
+
+### Export
+Serialize the full document to JSON, offer a download named `task-tracker-backup-<YYYY-MM-DD>.json`, or write to a user-chosen folder if the File System Access API is available. Include the `version` field.
+
+### Restore
+1. User selects a JSON file.
+2. Parse and schema-validate before touching live data.
+3. Reject if `version` is unsupported, `tasks` is not an array, or any item lacks `id`/`title`.
+4. Show a preview: “This will replace N existing tasks with M imported tasks. Continue?”
+5. On confirm, atomically write the imported document (current file rotated to `.bak` first), reload the UI.
+6. On cancel or validation failure, leave current data untouched and show a specific error message.
+
+## 6. Acceptance tests
+
+Given/when/then, runnable against the live UI or a headless test harness.
+
+**AT-1 Add task**  
+Given the tracker is open, when I enter “Buy milk” and press Add, then a task with title “Buy milk”, status “todo”, and a new `id` appears in the list, and `createdAt` equals `updatedAt`.
+
+**AT-2 Edit task**  
+Given a task titled “Buy milk”, when I edit the title to “Buy almond milk” and add tag “groceries”, then the list shows “Buy almond milk”, tag “groceries”, `updatedAt` is newer than before, and `createdAt` is unchanged.
+
+**AT-3 Complete and reopen**  
+Given a todo task, when I mark it complete, then status shows “done”; when I mark it incomplete again, then status shows “todo”. Both actions update `updatedAt`.
+
+**AT-4 Search by title**  
+Given tasks “Email Alice” and “Call Bob”, when I search “alice”, then only “Email Alice” appears.
+
+**AT-5 Search by tag**  
+Given a task with tag “work”, when I search “work”, then that task appears; searching “gym” returns nothing.
+
+**AT-6 Offline operation**  
+Given the network is disabled, when I add, edit, complete, and search tasks, then all actions succeed and data persists after refreshing the page.
+
+**AT-7 Export backup**  
+Given two tasks, when I export, then I receive a JSON file containing exactly those two tasks with `version: 1`.
+
+**AT-8 Restore backup replaces data**  
+Given three existing tasks, when I restore a valid backup containing two different tasks and confirm, then the list shows exactly the two imported tasks and the original three are gone.
+
+**AT-9 Restore rejects invalid file**  
+Given a corrupted JSON file or a file missing `tasks`, when I attempt restore, then the app shows an error and current tasks are unchanged.
+
+**AT-10 Search returns empty gracefully**  
+When I search for text matching no task, then the UI shows “No tasks found” rather than an error.
+
+## 7. Failure recovery
+
+| Failure | Detection | Recovery |
+|---|---|---|
+| Process/power loss during write | Temp file `*.tmp` exists on next startup; or main file is truncated/invalid JSON | Delete `.tmp`, load newest `.bak.<timestamp>`, log the event, notify the user |
+| Corrupt main JSON | Schema validation fails on load | Rotate corrupt file to `tasks.db.json.corrupt.<ts>`, restore from newest backup, continue |
+| Missing main file, backup exists | File not found | Load newest backup as the active file |
+| All storage copies invalid | No valid JSON found | Initialize empty document, show “Your task file could not be read; starting empty. Previous copies were preserved as .corrupt files.” |
+| Invalid restore payload | Schema validation before replace | Abort replace, show specific validation error, current data untouched |
+| Disk full / quota exceeded | Write throws `QuotaExceededError` or equivalent | Surface “Storage full — free space or choose another location”, keep previous valid file intact |
+| Restore of unsupported future version | `version > 1` | Reject with “Backup was created by a newer version; cannot restore.” |
+
+Every write keeps the previous good file as `.bak` until three backups exist, so a bad write can never destroy the only copy.
+
+## 8. Implementation plan (v1)
+
+**Week 1 — Foundation**
+- Day 1: JSON schema + validation function; atomic read/write module; backup rotation (keep 3).
+- Days 2–3: IndexedDB wrapper with `get`, `put`, `delete`, `all`, `export`, `import`; offline-first page shell.
+- Days 4–5: Add, edit, complete/reopen forms; task list rendering; `updatedAt` handling.
+
+**Week 2 — Search, backup, recovery, tests**
+- Days 6–7: Search (title/description/tags) + status filter; empty-state UI.
+- Days 8–9: Export JSON file; import/restore with validation, preview, confirmation; `.bak` recovery path wired to startup.
+- Day 10: Automate AT-1 through AT-10; failure-injection tests (corrupt file, missing file, invalid restore); bug fixes and polish.
+
+**Definition of done for v1:** all 10 acceptance tests pass offline, export/restore round-trip preserves data, corrupt-file recovery verified, and the app fits in a single HTML file under ~200 KB with no external runtime dependencies.
+
+## 9. Open decisions for after v1
+
+- Where “documents” live: browser IndexedDB vs. Electron/TAPI local file. Start with IndexedDB; add a file-system export/import layer without changing the data model.
+- Sync architecture (never for v1): if added later, it must be opt-in, end-to-end encrypted, and designed around the same append-tolerant JSON document.

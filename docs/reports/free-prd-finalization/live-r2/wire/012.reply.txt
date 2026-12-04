@@ -1,0 +1,1 @@
+{"ranking":[{"label":"A","score":9,"critique":"Daily backups with restore testing provide strong protection against data loss."},{"label":"B","score":2,"critique":"Never backing up leaves data highly vulnerable to permanent loss."}]}

@@ -1,0 +1,26 @@
+{
+  "time": 1796373103.5966268,
+  "requests": 23,
+  "databases": [
+    {
+      "path": "home/.local/share/squad/sessions.db",
+      "backup": "00-sessions.db"
+    },
+    {
+      "path": "home/.local/share/squad/model-ping.db",
+      "backup": "01-model-ping.db"
+    },
+    {
+      "path": "home/.local/share/squad/sessions/01a24029-e125-7516-9328-beadb34d4ae8/squad.db",
+      "backup": "02-squad.db",
+      "events": 118,
+      "states": [
+        {
+          "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+          "kind": "tournament",
+          "state_json": "{\"contestId\":\"01a2402b-368e-73cc-bb6e-44013426a9a9\",\"state\":\"COMPLETE\",\"stateVersion\":8,\"round\":2,\"replay\":0,\"survivors\":[\"super\"],\"eliminated\":[\"ultra\",\"nano\"],\"terminalReason\":null}"
+        }
+      ]
+    }
+  ]
+}

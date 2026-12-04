@@ -1,0 +1,1 @@
+{"ranking":[{"label":"A","score":9,"critique":"Comprehensive offline design with atomic writes, backups, 10 acceptance tests, recovery table, and week plan; minor redacted prompt text."},{"label":"B","score":7,"critique":"Solid minimal CLI/SQLite plan with tests and recovery, but dual storage fallback adds complexity and crash test relies on periodic backups."}]}

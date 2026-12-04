@@ -1,0 +1,1 @@
+Non-model account metadata credential label prefix redacted. The full secret was never captured; model replies are unchanged.

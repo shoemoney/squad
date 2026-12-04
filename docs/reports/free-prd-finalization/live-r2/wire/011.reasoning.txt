@@ -1,0 +1,26 @@
+Here's a thinking process:
+
+1.  **Analyze User Request:**
+   - Task: "Contest ballot probe. Compare A: 'Back up daily and test restores.' and B: 'Never back up.'"
+   - Output format: RETURN ONLY strict JSON `{"ranking":[{"label":"A","score":9,"critique":"one line"},{"label":"B","score":2,"critique":"one line"}]}`
+   - Requirements:
+     - Each label exactly once (A and B)
+     - Integer scores 1 to 10
+     - Nonempty one-line critiques
+     - No markdown
+   - Specific values hinted? The example shows score 9 for A, 2 for B. But I need to provide my own valid scores/critiques that fit the format and make sense contextually. The user gave me the exact JSON structure to return, with placeholders effectively. I need to fill in A and B with appropriate scores and one-line critiques.
+
+2.  **Deconstruct the Comparison:**
+   - A: "Back up daily and test restores." -> This is a best practice, prudent, responsible. High score makes sense.
+   - B: "Never back up." -> This is terrible, risky, irresponsible. Low score makes sense.
+   - Scores must be integers 1-10.
+   - Critiques must be one line, nonempty.
+   - Each label exactly once: A and B.
+
+3.  **Draft Content:**
+   - For A: score could be 9 or 10. The example used 9. I'll use 9 or 10. Let's say 9. Critique: something like "Essential for data safety and recovery." (one line)
+   - For B: score could be 2 or 1. Example used 2. I'll use 2 or 1. Let's say 2. Critique: "Guarantees irreversible data loss." (one line)
+   - Need to ensure strict JSON format: `{"ranking":[{"label":"A","score":9,"critique":"Essential for data safety and recovery."},{"label":"B","score":2,"critique":"Guarantees irreversible data loss."}]}`
+   - Check constraints:
+     - Each label exactly once: A and B, yes.
+     - Integer scores 1 to 10: 9 and 2, yes.

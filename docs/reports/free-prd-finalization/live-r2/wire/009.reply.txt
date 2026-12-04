@@ -1,0 +1,1 @@
+{"ranking":[{"label":"A","score":9,"critique":"Effective backup strategy ensures data safety."},{"label":"B","score":2,"critique":"Lack of backups creates severe data loss risk."}]}

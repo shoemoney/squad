@@ -1,0 +1,1 @@
+{"max_tokens":2048,"messages":[{"content":"Answer with one word \"ping\".","role":"user"}],"model":"baidu/ernie-5.5-flash-preview:free","plugins":[{"enabled":false,"id":"web"}],"reasoning":{"effort":"low"},"stream":false}

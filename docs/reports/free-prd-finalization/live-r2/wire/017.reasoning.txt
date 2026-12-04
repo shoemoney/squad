@@ -1,0 +1,107 @@
+The user wants a design for a local-first task tracker for one person. Requirements:
+- Work offline
+- Add, edit, complete, search tasks
+- Export backup and restore
+- Keep first version small
+- Include concrete acceptance tests, failure recovery, implementation plan
+- Upper bound 4096 words, within 8192 visible output tokens; fewer if brevity appropriate.
+
+Since this is a tournament entry round 1, I should give my strongest direct answer. No need to mention tournament stuff, just return the answer.
+
+Structure:
+1. Overview / Design principles (local-first, offline-first, single user, small v1)
+2. Data model (Task schema, JSON)
+3. Storage (local file, e.g., tasks.json in app directory; IndexedDB if web, or local file if desktop; I'll pick a simple approach: single JSON file on disk, atomic writes)
+4. Features:
+   - Add task
+   - Edit task
+   - Complete task (toggle)
+   - Search tasks (by title, description, tags, status)
+   - Export backup (JSON file download/copy)
+   - Restore backup (validate and replace)
+5. Acceptance tests (concrete, given/when/then)
+6. Failure recovery (corrupt file, failed write, invalid restore, partial write, atomic write with tmp + rename, backup before restore, checksums)
+7. Implementation plan (phases, small v1, file structure maybe)
+8. Tech stack suggestion (plain HTML/JS + IndexedDB or just Node/Electron? Keep it small: single-file HTML app using localForage? No, keep dependency-free: browser IndexedDB wrapper or just localStorage? LocalStorage has size limits. Better: a small Python/CLI or Electron? Let's propose a vanilla JavaScript single-page app using IndexedDB via a tiny wrapper, with file export/import via File System Access API or classic input[type=file]. That keeps it small and runs offline in any browser.)
+
+Actually to be maximally local-first and small: a single HTML file with embedded JS/CSS, using IndexedDB (idb-keyval or native). Export/import as JSON file. That's tiny and works offline.
+
+Concrete acceptance tests: maybe 8-12 Gherkin-style scenarios.
+
+Failure recovery: atomic write (write temp, fsync, rename), journal/checksum, last-known-good backup, validation on restore, corrupt file handling.
+
+Implementation plan: week-by-week or phase-based, small v1 scope, maybe 2 weeks.
+
+Word count: aim for ~1500-2500 words to be safe under 4096.
+
+Let's write it clearly.
+
+Sections:
+- Scope & non-goals
+- Data model
+- Storage & sync (offline, atomic writes)
+- Core operations (pseudocode/API)
+- Search
+- Export / restore
+- Acceptance tests
+- Failure recovery
+- Implementation plan (v1 milestones)
+- Risks & open decisions
+
+Let's draft.
+
+Data model:
+```json
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "uuid4",
+      "title": string,
+      "description": string,
+      "status": "todo" | "done",
+      "createdAt": ISO8601,
+      "updatedAt": ISO8601,
+      "dueAt": ISO8601 | null,
+      "tags": string[]
+    }
+  ]
+}
+```
+
+Storage: single file `tasks.db.json` in app data dir. Write via temp file + fsync + atomic rename. Read with validation; on corrupt, fall back to `tasks.db.json.bak` (previous good version). Keep last 3 backups.
+
+For web: IndexedDB store `tasks`, export via Blob/download, restore via `<input type=file>`.
+
+I'll present both? Better to pick one concrete stack to keep small: vanilla JS SPA with IndexedDB and File System Access API fallback to input file. But maybe too much. I'll say: "Reference build: single HTML file, vanilla JS, native IndexedDB; export/import via JSON file." That's concrete and small.
+
+API:
+- add(task) -> id
+- edit(id, patch)
+- complete(id, done)
+- list(filter)
+- search(query) -> matches title/description/tags (case-insensitive substring)
+- export() -> JSON string/file
+- restore(json) -> validate schema, replace store
+
+Acceptance tests: Gherkin.
+
+Failure recovery:
+- Power loss during write: atomic rename prevents partial file.
+- Corrupt JSON: detect on load, restore from .bak, log, notify.
+- Invalid restore payload: schema validation, reject before replacing, keep current data.
+- Duplicate restore: import merges? For v1, restore replaces; warn.
+- Export failure: catch IO error, surface message.
+
+Implementation plan:
+Phase 0 (1-2 days): schema, storage layer, atomic read/write.
+Phase 1 (3-4 days): CRUD UI, complete toggle, search.
+Phase 2 (1-2 days): export/import, validation, backup rotation.
+Phase 3 (2-3 days): acceptance tests, failure injection tests, polish.
+Total ~2 weeks for v1.
+
+Word count check: Let's write around 1800 words.
+
+Need to not mention tournament, not declare winner, etc. Just answer.
+
+Let's write final.
