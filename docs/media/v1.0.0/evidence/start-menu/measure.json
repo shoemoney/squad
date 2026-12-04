@@ -1,0 +1,20 @@
+{
+  "name": "start-menu",
+  "seconds": 6.44,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 262034,
+  "mp4_bytes": 137796,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "c0f6fe490c7d73ee56d04f169db0d3c2a3ab682867fe1bc3f123d48358ce1fa8",
+    ".mp4": "bb4347aa60db016b8a4ea866517c1051a0a71c7131b5b3952237af8755ced184"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}

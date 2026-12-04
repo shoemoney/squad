@@ -1,0 +1,21 @@
+# Release documentation recordings
+
+Actual command-line release build from `e97894622d3b7c52f4189d4a4d683333ac8d1da0`; SHA-256 `fdb166bc84e48e403ada99507226f08a82e416d501277d7a11d3a1010ba8a070`. It reports **squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-12-04T00:12:35Z; target x86_64-unknown-linux-gnu)**. This branch has not yet changed its version string to 1.0.0.
+
+All recordings use the **synthetic offline fixture**, loopback only, disposable HOME/data and a non-provider placeholder key. No real provider calls. The existing fixture binary is reused without rebuilding: `/data/cache/targets/rc09/debug/examples/mock_openrouter`, SHA-256 `1a4b571b8bd059dff89c07b0738a8274d22f7b88b03d1010cbda598780bdaa42`. No product source was altered. See [build identity](build.json).
+
+1312 px wide, DejaVu Sans Mono 26 px, real-time playback. No time cuts or speed changes. Startup/preparation before the shown feature is hidden; every shown sequence is continuous. GIFs use `gifsicle -O3 --lossy=80`, below 8,000,000 bytes; MP4s retained. Six full-size GIF frames are extracted per recording with ffmpeg and visually reviewed; their OCR, tape bytes, GIF bytes and MP4 metadata have zero matches for the provider key prefix.
+
+Tools: VHS 0.10.0, ttyd 1.7.7, ffmpeg 8.0.1, gifsicle 1.96, Tesseract 5. No installations or system changes needed. Capture helpers reuse the beta pipeline; the PTY helper only maps unsupported VHS function keys and forwards original app bytes.
+
+Build under the shared lock (one CLI build, no workspace tests):
+
+```sh
+flock /data/cache/targets/squad-dev3-cargo.lock env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media CARGO_BUILD_JOBS=6 cargo build --release -p squad-cli
+```
+
+Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then `python3 docs/media/v1.0.0/finish.py NAME`. Set `REC_TARGET` and `REC_FIXTURE` to equivalent local paths if needed. Portable source tapes live in `tapes/`; the capture helper resolves paths before VHS runs. Review the new full-size frames before publishing.
+
+| Recording | GIF bytes | MP4 bytes | Seconds | Alt text | Evidence |
+|---|---:|---:|---:|---|---|
+| [start-menu](start-menu.gif) · [MP4](start-menu.mp4) | 262,034 | 137,796 | 6.4 | Labelled start choices, selected Build a plan and guided mode choices. Synthetic offline fixture. | [Six stills](evidence/start-menu/contact.png), [checks](evidence/start-menu/measure.json), [tape](tapes/start-menu.tape) |
