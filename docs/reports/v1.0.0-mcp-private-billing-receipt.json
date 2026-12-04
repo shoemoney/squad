@@ -1,0 +1,88 @@
+{
+  "binary": {
+    "role": "binary",
+    "version": "0.9.0-beta.1",
+    "sourceCommit": "11f53dd3c5a2d511afab23fc3073c449c0bee427",
+    "sourceEvidence": "embedded build metadata",
+    "path": "/Users/shoemoney/squad-build/mcp-surface/debug/squad",
+    "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-wzfrrj2i/squad",
+    "sha256": "0b6afe1b145c4e8bfea01234ca8de2ebc583b04340c1a28e40ecb2aa8bafe116"
+  },
+  "fixture": {
+    "role": "fixture",
+    "sourceCommit": "11f53dd3c5a2d511afab23fc3073c449c0bee427",
+    "version": "0.9.0-beta.1",
+    "path": "/Users/shoemoney/squad-build/mcp-surface/debug/examples/mock_openrouter",
+    "snapshot": "/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-e2e-binary-wzfrrj2i/mock_openrouter",
+    "sha256": "429712488477c1708583bff25739673c4757e97019900864a06d78b24f75012d",
+    "sourceFingerprint": "29d8caecaa01ccb999aa468c86c166ce972e339f294093cd0cf43f65417d61ba"
+  },
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 6.116
+    },
+    "mcp-output-task-error": {
+      "status": "PASS",
+      "seconds": 0.605,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-material-directory-swap": {
+      "status": "PASS",
+      "seconds": 17.394,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-stdio-startup-no-probes": {
+      "status": "PASS",
+      "seconds": 1.017,
+      "claimedTransports": [
+        "stdio"
+      ]
+    },
+    "mcp-stdio-billing-notices": {
+      "status": "PASS",
+      "seconds": 0.824,
+      "claimedTransports": [
+        "stdio"
+      ]
+    },
+    "mcp-http-startup-no-probes": {
+      "status": "PASS",
+      "seconds": 1.103,
+      "claimedTransports": [
+        "http"
+      ]
+    },
+    "mcp-http-billing-notices": {
+      "status": "PASS",
+      "seconds": 0.861,
+      "claimedTransports": [
+        "http"
+      ]
+    }
+  },
+  "fieldObservations": {
+    "mcp-output-billingnotices": [
+      "mcp-http-billing-notices",
+      "mcp-http-startup-no-probes",
+      "mcp-stdio-billing-notices",
+      "mcp-stdio-startup-no-probes"
+    ],
+    "mcp-output-eventid": [
+      "mcp-http-billing-notices",
+      "mcp-stdio-billing-notices"
+    ],
+    "mcp-output-acceptedat": [
+      "mcp-http-billing-notices",
+      "mcp-stdio-billing-notices"
+    ]
+  },
+  "rawReportSha256": "25c79699927b772fcc50244cec03897b844a9c6ec6749002db1dae36bb7c7cc4",
+  "completeInventory": false
+}
