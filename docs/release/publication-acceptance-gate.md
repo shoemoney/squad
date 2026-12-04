@@ -112,3 +112,30 @@ This is context binding inside the trusted Actions/artifact boundary, not a
 signature, reproducible-build proof or external transaction guarantee. The review
 found no ordinary workflow bypass through skipped acceptance or `always()`;
 publication remains behind both native jobs and the exact-byte checker.
+
+
+## Shipping structural diagnostics
+
+The CLI default `review-state` feature carries opt-in structural diagnostics;
+`review-faults` is separate and is never a default release feature. The supplied
+artifact privacy check rejects either fault-variable literal in the executable
+and drives its default terminal path with both fault variables set. The native
+MCP regression admits actual offline work with its fault variable set.
+
+State and frame destinations must be newly created regular 0600 files. Existing
+files, final symlinks and special destinations are refused. Each channel has a
+64-record nonblocking queue and a 16 MiB byte budget. Writes occur off the UI
+thread; queue overflow, write failure and the size boundary disable that channel
+with one diagnostic. Disabled channels are cached and checked before snapshot
+construction. Frame diagnostic work is excluded from the effects frame-cost
+sample. A new process needs a fresh destination; release harnesses retain an old
+journal under a distinct name before relaunching.
+
+The journals serialize fixed screen/mode/effect/reason identifiers and numeric or
+boolean state. Palette prose and arbitrary mode strings are never copied; setup
+key/path lengths are not passed. Transcript focus uses a numeric surrogate for
+the generated identity. Palette text assertions use the visible PTY. Source and
+runtime tests cover serialization, inert state, private files and byte budgets;
+full release rows still require execution on the supplied artifact, not a Cargo
+unit-test substitute. Inert here refers to both variables being unset; explicitly
+requesting diagnostics adds bounded serialization/queue work and background I/O.

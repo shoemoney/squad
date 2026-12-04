@@ -2860,7 +2860,7 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
         count,
         "no calls after disconnect"
     );
-    #[cfg(feature = "review-state")]
+    #[cfg(feature = "review-faults")]
     for failed_tool in DIRECT_TOOLS {
         let failed_root = tempfile::tempdir().unwrap();
         let failed_provider = offline::OfflineServer::start("happy", 0, 1500)
@@ -3022,4 +3022,18 @@ fn e2e_artifact_identity() {
         "SQUAD_E2E_IDENTITY:{}",
         json!({"role":"companion", "version":env!("CARGO_PKG_VERSION"), "sourceCommit":env!("SQUAD_BUILD_COMMIT")})
     );
+}
+
+#[cfg(not(feature = "review-faults"))]
+#[tokio::test]
+async fn default_release_diagnostic_feature_ignores_admission_fault_variable() {
+    let root=tempfile::tempdir().unwrap();
+    let provider=offline::OfflineServer::start("happy",0,0).await.unwrap();
+    let mut command=offline_squad(root.path(),&provider);
+    command.env("SQUAD_REVIEW_MCP_ADMISSION_ERROR","1");
+    let mut session=StdioMcp::start(&mut command).await;
+    let result=session.tool("squad_negative_nancy",direct_args("squad_negative_nancy")).await;
+    assert_ne!(result["code"],"UNAVAILABLE","default diagnostic compiled a fault hook: {result}");
+    assert!(!provider.chat_bodies().is_empty(),"no admitted request executed");
+    session.finish().await;
 }

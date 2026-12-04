@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [features]
+review-faults = ["review-state"]
 review-state = []
 
 [dependencies]

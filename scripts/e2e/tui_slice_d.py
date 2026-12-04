@@ -757,6 +757,10 @@ def offline_member_recovery(r):
 
 
 def quote_source(r, event):
+    # Structural numeric identity only; no UUID/string payload in diagnostics.
+    number=0xcbf29ce484222325
+    for byte in event.encode():number=((number ^ byte)*0x100000001b3)&((1<<64)-1)
+    event=number
     if r.state().get('focus_input'):r.send('F6',label='focus-quote-source')
     for direction in ('Up','Down'):
         for _ in range(24):
@@ -852,8 +856,8 @@ def palette_stream_stop(r, query):
     r.wait(lambda s:s.get('palette_filter_length')==len(query))
     entry=r.state().get('palette_entry')
     expected='Stop reply' if query=='x' else 'Open / submit'
-    assert entry and entry['title']==expected and entry['key']==query,entry
-    assert entry['unavailable'] is None,'Palette refuses a focused running reply: '+str(entry)
+    assert entry and entry['key']==query,entry
+    assert not entry['unavailable'],'Palette refuses a focused running reply: '+str(entry)
     assert expected in r.tm('capture-pane','-p','-t','review')
     r.send('Enter',label='palette-stop-stream')
     if query=='Enter':

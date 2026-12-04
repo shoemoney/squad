@@ -1938,11 +1938,11 @@ impl App {
         }
         self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
-        let origin = crate::review_state::surface(self);
+        let origin = crate::review_state::enabled().then(|| crate::review_state::surface(self));
         self.handle_review_inner(event, now);
         self.retire_prd_stage_admissions();
         #[cfg(feature = "review-state")]
-        crate::review_state::observe(self, Some(origin));
+        if let Some(origin) = origin { crate::review_state::observe(self, Some(origin)); }
     }
     fn handle_review_inner(&mut self, event: Event, now: Duration) {
         crate::recovery::ensure_decision(self);

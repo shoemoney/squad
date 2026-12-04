@@ -131,7 +131,9 @@ class Run:
     def launch(self,resume=False,extra_args=()):
         for name in ('exit-code','stty-after'):
             (self.out/name).unlink(missing_ok=True)
-        state_path=self.out/'states.jsonl'; mark=state_path.stat().st_size if state_path.exists() else 0
+        state_path=self.out/'states.jsonl'
+        if state_path.exists():state_path.rename(self.out/('states-'+str(time.monotonic_ns())+'.jsonl'))
+        mark=0
         command=['env','-i',*[f'{k}={v}' for k,v in self.env.items()],str(self.binary),'--env-file',str(self.home/'review.settings') if self.setup else '/dev/null','--data-dir',str(self.state_dir/'data'),*extra_args]
         if not self.setup: command.append('--no-ping')
         if resume: command.append('-r')

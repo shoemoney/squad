@@ -33,4 +33,4 @@ Close Squad and back up the entire data directory before upgrading. Migrations m
 
 [Terminal support](terminal-support.md) · [Accessibility and headless operation](accessibility-and-scripting.md) · [Report a bug](https://github.com/shoemoney/squad/issues).
 
-Set `SQUAD_REVIEW_STATE=/path/to/private-journal.jsonl` to record opt-in structural screen identifiers, selections and input lengths; prompt text and credentials are not recorded. Leave it unset to disable journal writes.
+Set `SQUAD_REVIEW_STATE` and/or `SQUAD_REVIEW_FRAMES` to new private file paths for structural state/frame diagnostics (fixed identifiers, numbers and booleans; no text or key lengths); unset both for inert diagnostics. Each channel stops at 16 MiB or the first write/queue failure.

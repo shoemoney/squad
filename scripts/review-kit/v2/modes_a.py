@@ -104,6 +104,8 @@ class Journey:
         return self.capture(label, True)
 
     def launch(self, resume=False):
+        path=self.out/'state.jsonl'
+        if path.exists():path.rename(self.out/('state-'+str(time.monotonic_ns())+'.jsonl'))
         self.state = {}
         env = {'PATH': os.environ['PATH'], 'HOME': str(self.out/'home'),
                'XDG_CONFIG_HOME': str(self.out/'home/config'),

@@ -34,7 +34,11 @@ pub fn surface(app: &App) -> &'static str {
     }
 }
 
+#[cfg(test)]
+thread_local! { static SNAPSHOTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 pub fn snapshot(app: &App) -> Value {
+    #[cfg(test)]
+    SNAPSHOTS.with(|n| n.set(n.get() + 1));
     let (mut id, mode) = if app.viewport_size.width < crate::layout::MIN_WIDTH
         || app.viewport_size.height < crate::layout::MIN_HEIGHT
     {
@@ -51,8 +55,8 @@ pub fn snapshot(app: &App) -> Value {
         match &app.guided.screen {
             Some(Screen::Start) => ("wizard.start", None),
             Some(Screen::Modes(_)) => ("wizard.modes", None),
-            Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
-            Some(Screen::Participants(_, mode, _)) => ("wizard.participants", Some(mode.as_str())),
+            Some(Screen::Input(_, mode)) => ("wizard.input", closed_mode(mode)),
+            Some(Screen::Participants(_, mode, _)) => ("wizard.participants", closed_mode(mode)),
             Some(Screen::Offer) => ("wizard.expert_offer", None),
             None if app.now_what.reading => ("reader.ready", None),
             None if app.now_what.confirmation.is_some() => ("decision.admission", None),
@@ -78,12 +82,21 @@ pub fn snapshot(app: &App) -> Value {
         .as_ref()
         .and_then(|palette| palette.selected_entry())
         .map(|entry| {
-            json!({"title": &entry.title, "key": &entry.key,
-            "unavailable": &entry.unavailable, "effect": entry.effect.label()})
+            let (id, index) = match &entry.effect {
+                crate::palette::Effect::Key(index) => ("binding", Some(*index)),
+                crate::palette::Effect::Sessions => ("sessions", None),
+                crate::palette::Effect::Theme => ("theme", None),
+                crate::palette::Effect::Local(_) => ("local-command", None),
+                crate::palette::Effect::Insert(_) => ("insert", None),
+                crate::palette::Effect::Topic(_) => ("help-topic", None),
+            };
+            json!({"id":id,"binding_index":index,"key":entry.key,
+                "reason":entry.unavailable.as_ref().map(|_| "unavailable"),
+                "unavailable":entry.unavailable.is_some(),"effect":entry.effect.label()})
         });
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
-        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(), "awaiting_ack":app.awaiting_ack,"pending_human":crate::help::pending_human(app).is_some(),"pending_pick":app.session.pick.is_some(),"patch_running":crate::help::patch_running(app),"focus_input":app.focus_input, "completion_open":app.completion_open,"completion_selected":app.completion.selected, "message_focus":app.msg_focus,"action_menu":app.action_menu, "search_current":app.search.current,"search_matches":app.search.matches.len(), "transcript_follow":app.session.transcript.follow,
+        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(), "awaiting_ack":app.awaiting_ack,"pending_human":crate::help::pending_human(app).is_some(),"pending_pick":app.session.pick.is_some(),"patch_running":crate::help::patch_running(app),"focus_input":app.focus_input, "completion_open":app.completion_open,"completion_selected":app.completion.selected, "message_focus":app.msg_focus.map(|id| id.to_string().bytes().fold(0xcbf29ce484222325u64, |n,b| (n ^ u64::from(b)).wrapping_mul(0x100000001b3))),"action_menu":app.action_menu, "search_current":app.search.current,"search_matches":app.search.matches.len(), "transcript_follow":app.session.transcript.follow,
         "export_open":app.export_path.is_some(),
         "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
         "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
@@ -112,126 +125,298 @@ fn help_snapshot(help: Option<&crate::widgets::help::HelpState>) -> Option<Value
     })
 }
 
-struct Channel {
-    file: std::fs::File,
-    clock: Instant,
-    previous: Value,
-}
-static CHANNEL: OnceLock<Option<Mutex<Channel>>> = OnceLock::new();
-
-pub fn observe(app: &App, input_origin: Option<&'static str>) {
-    record(snapshot(app), input_origin);
-    if cfg!(feature = "review-state")
-        && std::env::var_os("SQUAD_REVIEW_FAULT").as_deref()
-            == Some(std::ffi::OsStr::new("after-init"))
-    {
-        panic!("synthetic review fault after terminal initialization");
+fn closed_mode(mode: &str) -> Option<&'static str> {
+    match mode.trim_start_matches('$') {
+        "tournament" => Some("$tournament"),
+        "forge" => Some("$forge"),
+        "debate" => Some("$debate"),
+        "decide" => Some("$decide"),
+        "forecast" => Some("$forecast"),
+        "bass_ackwards_prd" => Some("$bass_ackwards_prd"),
+        "negotiate" => Some("$negotiate"),
+        "rank" => Some("$rank"),
+        "survey" => Some("$survey"),
+        "census" => Some("$census"),
+        "blow_it_up" => Some("$blow_it_up"),
+        "negative_nancy" => Some("$negative_nancy"),
+        "grill" => Some("$grill"),
+        "debug" => Some("$debug"),
+        "trace" => Some("$trace"),
+        "probe" => Some("$probe"),
+        "crosscheck" => Some("$crosscheck"),
+        "readback" => Some("$readback"),
+        "tune" => Some("$tune"),
+        _ => None,
     }
 }
 
-/// Setup uses the same structural, opt-in channel as the room. Never copies key text.
+const LIMIT: usize = 16 * 1024 * 1024;
+struct Channel {
+    sender: std::sync::mpsc::SyncSender<Vec<u8>>,
+    active: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    clock: Instant,
+    previous: Mutex<Value>,
+}
+static CHANNEL: OnceLock<Option<Channel>> = OnceLock::new();
+static FRAMES: OnceLock<Option<Channel>> = OnceLock::new();
+
+fn open_channel(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        return Err(std::io::Error::other("journal is not a regular file"));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(file)
+}
+fn write_bounded(
+    writer: &mut impl Write,
+    written: &mut usize,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    if bytes.len() > LIMIT.saturating_sub(*written) {
+        return Err(std::io::Error::other("size limit"));
+    }
+    writer.write_all(bytes)?;
+    *written += bytes.len();
+    Ok(())
+}
+fn stop(active: &std::sync::atomic::AtomicBool, reason: &str) {
+    if active.swap(false, std::sync::atomic::Ordering::Relaxed) {
+        eprintln!("Squad structural journal disabled: {reason}.");
+    }
+}
+fn channel(variable: &str, slot: &'static OnceLock<Option<Channel>>) -> Option<&'static Channel> {
+    slot.get_or_init(|| {
+        if !cfg!(feature = "review-state") { return None; }
+        let path = std::env::var_os(variable)?;
+        let mut file = match open_channel(std::path::Path::new(&path)) {
+            Ok(file) => file,
+            Err(_) => { eprintln!("Squad structural journal disabled: cannot create a new private regular file ({variable})."); return None; }
+        };
+        let (sender, receiver) = std::sync::mpsc::sync_channel::<Vec<u8>>(64);
+        let active = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let worker_active = active.clone();
+        let spawn = std::thread::Builder::new().name("squad-journal".into()).spawn(move || {
+            let mut written = 0;
+            while let Ok(bytes) = receiver.recv() {
+                if !worker_active.load(std::sync::atomic::Ordering::Relaxed) { break; }
+                if bytes.len() > LIMIT - written { stop(&worker_active, "16 MiB limit reached"); break; }
+                if write_bounded(&mut file,&mut written,&bytes).is_err() { stop(&worker_active, "write failed"); break; }
+            }
+        });
+        if spawn.is_err() { stop(&active, "writer unavailable"); return None; }
+        Some(Channel { sender, active, clock: Instant::now(), previous: Mutex::new(Value::Null) })
+    }).as_ref().filter(|c| c.active.load(std::sync::atomic::Ordering::Relaxed))
+}
+/// Initialize before entering terminal mode; failures name only the fixed variable.
+pub fn initialize() {
+    let _ = channel("SQUAD_REVIEW_STATE", &CHANNEL);
+    let _ = channel("SQUAD_REVIEW_FRAMES", &FRAMES);
+}
+pub fn enabled() -> bool {
+    channel("SQUAD_REVIEW_STATE", &CHANNEL).is_some()
+}
+fn send(channel: &Channel, value: &Value) {
+    let Ok(mut bytes) = serde_json::to_vec(value) else {
+        stop(&channel.active, "serialization failed");
+        return;
+    };
+    bytes.push(b'\n');
+    if channel.sender.try_send(bytes).is_err() {
+        stop(&channel.active, "writer queue full or disconnected");
+    }
+}
+pub fn observe(app: &App, input_origin: Option<&'static str>) {
+    #[cfg(feature = "review-faults")]
+    if std::env::var_os("SQUAD_REVIEW_FAULT").as_deref() == Some(std::ffi::OsStr::new("after-init"))
+    {
+        panic!("synthetic review fault after terminal initialization");
+    }
+    let Some(channel) = channel("SQUAD_REVIEW_STATE", &CHANNEL) else {
+        return;
+    };
+    let state = snapshot(app);
+    let Ok(mut previous) = channel.previous.try_lock() else {
+        return;
+    };
+    if state == *previous && input_origin.is_none() {
+        return;
+    }
+    *previous = state.clone();
+    send(
+        channel,
+        &json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),"state":state,"input_origin":input_origin}),
+    );
+}
 pub fn observe_setup(
     id: &'static str,
     help: Option<&crate::widgets::help::HelpState>,
     selected: usize,
-    input_length: usize,
+    _input_length: usize,
     problem: bool,
     checked: &[bool],
 ) {
-    if cfg!(feature = "review-state") {
-        record(
-            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help),"problem":problem,"help_open":help.is_some(),"surface":"setup"}),
-            None,
-        );
-    }
-}
-
-pub fn setup(id: &'static str, selected: usize, problem: bool, help: bool) {
-    record(
-        json!({"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}),
-        None,
-    );
-}
-
-fn record(state: Value, input_origin: Option<&'static str>) {
-    if !cfg!(feature = "review-state") {
-        return;
-    }
-    let channel = CHANNEL.get_or_init(|| {
-        let path = std::env::var_os("SQUAD_REVIEW_STATE")?;
-        let mut options = OpenOptions::new();
-        options.create(true).append(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let file = options.open(path).ok()?;
-        Some(Mutex::new(Channel {
-            file,
-            clock: Instant::now(),
-            previous: Value::Null,
-        }))
-    });
-    let Some(channel) = channel else { return };
-    let Ok(mut channel) = channel.lock() else {
+    let Some(channel) = channel("SQUAD_REVIEW_STATE", &CHANNEL) else {
         return;
     };
-    if state == channel.previous && input_origin.is_none() {
-        return;
-    }
-    channel.previous = state.clone();
-    let record = json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),
-        "state":state,"input_origin":input_origin});
-    let _ = write_json_line(&mut channel.file, &record);
+    send(
+        channel,
+        &json!({"process_id":std::process::id(),"elapsed_ns":channel.clock.elapsed().as_nanos(),"input_origin":null,
+        "state":{"schema":1,"id":id,"selected":selected,"checked":checked,"help":help_snapshot(help),"problem":problem,"help_open":help.is_some(),"surface":"setup"}}),
+    );
 }
-
-// Formatting a Value directly into File performs a write for each JSON token.
-// Serialize first so an observation needs one write, not hundreds of syscalls.
+pub fn setup(id: &'static str, selected: usize, problem: bool, help: bool) {
+    let Some(channel) = channel("SQUAD_REVIEW_STATE", &CHANNEL) else {
+        return;
+    };
+    send(
+        channel,
+        &json!({"state":{"schema":1,"id":id,"selected":selected,"problem":problem,"help_open":help,"surface":"setup"}}),
+    );
+}
+#[cfg(test)]
 fn write_json_line(writer: &mut impl Write, value: &Value) -> std::io::Result<()> {
     let mut bytes = serde_json::to_vec(value).map_err(std::io::Error::other)?;
     bytes.push(b'\n');
     writer.write_all(&bytes)
 }
-
-#[cfg(any(feature = "review-state", test))]
 fn frame_record(app: &App, draws: u64, elapsed: std::time::Duration) -> Value {
     let state = snapshot(app);
-    // Keep the timing driver's state-id field compatible; structural consumers
-    // use the complete snapshot captured only after the terminal draw returns.
     json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":state["id"],"structural_state":state})
 }
-
-/// Optional completed-frame timings for the offline release measurement driver.
-/// Compiled out of ordinary builds; no content or typed input is recorded.
 pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
-    #[cfg(feature = "review-state")]
-    {
-        static FRAMES: OnceLock<Option<Mutex<std::fs::File>>> = OnceLock::new();
-        let file = FRAMES.get_or_init(|| {
-            let path = std::env::var_os("SQUAD_REVIEW_FRAMES")?;
-            let mut options = OpenOptions::new();
-            options.create(true).append(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                options.mode(0o600);
-            }
-            options.open(path).ok().map(Mutex::new)
-        });
-        if let Some(file) = file
-            && let Ok(mut file) = file.lock()
-        {
-            let _ = write_json_line(&mut *file, &frame_record(app, draws, elapsed));
-        }
-    }
-    #[cfg(not(feature = "review-state"))]
-    let _ = (app, draws, elapsed);
+    let Some(channel) = channel("SQUAD_REVIEW_FRAMES", &FRAMES) else {
+        return;
+    };
+    send(channel, &frame_record(app, draws, elapsed));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn app() -> App {
+        App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24))
+                .unwrap(),
+        )
+    }
+    #[test]
+    fn disabled_observers_do_not_build_snapshots() {
+        let app = app();
+        if !enabled() && channel("SQUAD_REVIEW_FRAMES", &FRAMES).is_none() {
+            let before = SNAPSHOTS.with(|n| n.get());
+            for _ in 0..100 {
+                observe(&app, None);
+                frame(&app, 1, std::time::Duration::ZERO);
+            }
+            assert_eq!(SNAPSHOTS.with(|n| n.get()), before);
+        } else {
+            panic!("privacy test must run without journal variables");
+        }
+    }
+    #[test]
+    fn budgets_and_failed_writers_stop_without_extra_output() {
+        let mut out = Vec::new();
+        let mut written = LIMIT - 2;
+        write_bounded(&mut out, &mut written, b"12").unwrap();
+        assert!(write_bounded(&mut out, &mut written, b"3").is_err());
+        assert_eq!(out, b"12");
+        struct Failed;
+        impl Write for Failed {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("full"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        assert!(write_bounded(&mut Failed, &mut 0, b"record").is_err());
+        let active = std::sync::atomic::AtomicBool::new(true);
+        stop(&active, "test failure");
+        assert!(!active.load(std::sync::atomic::Ordering::Relaxed));
+    }
+    #[test]
+    fn files_are_new_regular_private_and_never_follow_links() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("journal");
+        let file = open_channel(&path).unwrap();
+        assert!(file.metadata().unwrap().is_file());
+        assert!(open_channel(&path).is_err());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{PermissionsExt, symlink};
+            assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+            let link = root.path().join("link");
+            symlink(&path, &link).unwrap();
+            assert!(open_channel(&link).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), b"");
+        }
+    }
+    #[test]
+    fn all_content_fields_are_excluded_from_both_records() {
+        let sentinels = [
+            "zQ7vN2xK8mP4",
+            "yR9wL3aB6cD5",
+            "xS8kJ4fH2gV7",
+            "wT6nM9pQ3rZ1",
+            "vU5bC7dE8fG2",
+        ];
+        let mut app = app();
+        let material = sentinels.join(" ");
+        app.input.restore_submission(&material);
+        app.search.query = material.clone();
+        app.notice = Some(material.clone());
+        app.palette = Some(crate::palette::Palette {
+            query: String::new(),
+            selected: 0,
+            entries: vec![crate::palette::Entry {
+                title: material.clone(),
+                description: material.clone(),
+                key: "Enter",
+                effect: crate::palette::Effect::Local(material.clone()),
+                unavailable: Some(material.clone()),
+            }],
+            notice: Some(material.clone()),
+        });
+        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::Composer);
+        help.filter = material.clone();
+        app.help = Some(help);
+        for screen in [
+            Some(Screen::Input(crate::guided::Door::Build, material.clone())),
+            Some(Screen::Participants(
+                crate::guided::Door::Build,
+                material.clone(),
+                material.clone(),
+            )),
+            None,
+        ] {
+            app.guided.screen = screen;
+            let records = [
+                snapshot(&app),
+                frame_record(&app, 1, std::time::Duration::ZERO),
+            ];
+            for record in records {
+                let text = record.to_string();
+                for secret in sentinels {
+                    for chunk in secret.as_bytes().windows(6) {
+                        assert!(!text.contains(std::str::from_utf8(chunk).unwrap()));
+                    }
+                }
+                assert!(record.pointer("/mode").is_none_or(Value::is_null));
+            }
+        }
+    }
     #[test]
     fn observation_is_one_write_and_preserves_the_json_line() {
         #[derive(Default)]

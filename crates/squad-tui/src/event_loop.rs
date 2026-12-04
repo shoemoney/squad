@@ -369,8 +369,9 @@ where
                     }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
-                    crate::review_state::frame(app, app.draws, started.elapsed());
-                    app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
+                    let draw_elapsed = started.elapsed();
+                    crate::review_state::frame(app, app.draws, draw_elapsed);
+                    app.fx.observe_frame(FrameSample { draw_and_flush: draw_elapsed, bytes_per_second: 0, input_wait: Duration::ZERO });
                 },
                 signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
                 done = async { match copy_job.as_mut() { Some(job) => job.await, None => pending().await } } => {

@@ -276,7 +276,7 @@ pub(super) async fn choose_after_failure(
             "setup.destination",
             help.as_ref(),
             menu.selected,
-            file.chars().count(),
+            0,
             !problem.is_empty(),
             &[],
         );

@@ -44,6 +44,7 @@ impl CliFailure {
 }
 
 fn main() -> ExitCode {
+    squad_tui::review_state::initialize();
     let cli = Cli::validated();
     resource_limits::warn_if_low();
     let json = cli.json

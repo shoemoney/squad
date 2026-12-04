@@ -21,6 +21,7 @@ libc = "0.2"
 rustix = { version = "1", default-features = false, features = ["std", "process", "fs"] }
 
 [features]
+review-faults = ["review-state", "squad-tui/review-faults"]
 default = ["review-state"]
 e2e-hooks = []
 review-state = ["squad-tui/review-state"]

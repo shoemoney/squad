@@ -120,7 +120,7 @@ def enter_help(r, topic, palette=False):
         r.tm('send-keys','-t','review','-l','Enter')
         r.wait(lambda s:s.get('palette_filter_length')==5)
         entry=r.state().get('palette_entry')
-        assert entry and entry['title']=='Open / submit' and entry['unavailable'] is None,entry
+        assert entry and entry['key']=='Enter' and not entry['unavailable'],entry
         visible(r,'Open / submit')
     key(r,'Enter',lambda s:(s.get('help') or {}).get('topic')==topic)
     assert r.state()['help']['origin']==topic

@@ -588,7 +588,7 @@ impl Backend {
             .await,
         )?;
         cleanup.plan = None;
-        #[cfg(feature = "review-state")]
+        #[cfg(feature = "review-faults")]
         if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
             return Err(BackendError::new(
                 ErrorCode::UNAVAILABLE,
