@@ -114,3 +114,20 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
     assert!(!report.contains("holdout_unavailable"));
     assert!(report.contains(prompt));
 }
+
+#[test]
+fn before_archive_export_labels_accepted_grades() {
+    let id = "01900000-0000-7000-8000-000000000001";
+    let e:squad_protocol::CommittedEnvelope=serde_json::from_value(serde_json::json!({"version":1,"id":id,"roomId":"main","correlationId":id,"sender":"system","recipients":["me"],"createdAt":"2026-11-24T00:00:00Z","seq":"1","acceptedAt":"2026-11-24T00:00:00Z","commitIndex":0,"commitSize":1,"kind":"contest.artifact","payload":{"contestId":id,"stepId":id,"artifactKind":"tune.generation","sourceRefs":[],"body":{"scores":{"c1":0.75}},"data":{"scores":{"c1":0.75}},"kind":"tune"}})).unwrap();
+    let out = squad_core::export::tune::render(
+        &squad_core::export::ExportSnapshot {
+            events: vec![e],
+            ..Default::default()
+        },
+        id.parse().unwrap(),
+    )
+    .unwrap();
+    assert!(out.contains("model-graded, not independently checked"));
+    assert!(out.contains("\"gradeSource\": \"model\""));
+    assert!(out.contains("0.75"));
+}

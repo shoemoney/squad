@@ -336,7 +336,14 @@ fn partial_forecast_events_warn_in_human_and_json_without_changing_prose() {
         let text = String::from_utf8(stdout).unwrap();
         if json {
             let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-            assert!(v["event"]["payload"]["data"]["warnings"].is_array(), "{v}");
+            assert_eq!(
+                v["event"]["payload"]["data"]["warnings"]
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                1
+            );
+            assert_eq!(v["event"]["payload"]["body"], body);
         } else {
             assert!(
                 text.split_whitespace()
@@ -370,3 +377,54 @@ fn tune_event_json_discloses_grade_source_for_older_report_body() {
     let v: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
     assert_eq!(v["event"]["payload"]["body"]["gradeSource"], "model");
 }
+
+#[test]
+fn every_tune_grade_json_route_discloses_model_source() {
+    for kind in ["tune.score", "tune.generation", "tune.holdout"] {
+        let body = json!({"scores":{"c1":0.75},"cases":[]});
+        let e = event(
+            1,
+            "contest.artifact",
+            json!({"contestId":ID,"stepId":ID,"artifactKind":kind,"sourceRefs":[],"data":body,"body":body,"kind":"tune","audience":{"kind":"human"}}),
+        );
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        }
+        .event(&e)
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+        assert_eq!(
+            v["event"]["payload"]["body"]["gradeSource"], "model",
+            "{kind}"
+        );
+    }
+    let e = event(
+        1,
+        "contest.report",
+        json!({"contestId":ID,"stepId":ID,"artifactEventIds":[],"skippedWorkIds":[],"data":{"tuneArchive":{"report":{"resultLine":"Tuned"},"generations":[{"scores":{"c1":0.75}}],"sheets":[{"sheet":{"cases":[]}}],"holdout":{"scores":{"c1":0.75}}}}}),
+    );
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    Output {
+        quiet: false,
+        json: true,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    }
+    .event(&e)
+    .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+    let a = &v["event"]["payload"]["data"]["tuneArchive"];
+    for value in [
+        &a["report"],
+        &a["generations"][0],
+        &a["sheets"][0]["sheet"],
+        &a["holdout"],
+    ] {
+        assert_eq!(value["gradeSource"], "model");
+    }
+}
+

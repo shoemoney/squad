@@ -46,7 +46,10 @@ fn mutations_preserve_placeholder_count_and_are_distinct_from_parent() {
     let input = TuneCaseMaterial::Mutate {
         task: "task".into(),
         prompt: "Original {{input}}".into(),
-        digest: TuneDigest { cases: vec![] },
+        digest: TuneDigest {
+            grade_source: TuneGradeSource::Model,
+            cases: vec![],
+        },
         length_budget: 3,
         placeholders: 1,
     };

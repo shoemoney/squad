@@ -253,13 +253,22 @@ pub fn render(
         _ => None,
     });
     let Some(archive) = archive else {
-        let events: Vec<_> = snapshot
+        let mut events: Vec<_> = snapshot
             .events
             .iter()
             .filter(|e| matches!(&e.content,EnvelopePayload::ContestArtifact(a)if a.contest_id==id))
+            .cloned()
             .collect();
+        for event in &mut events {
+            if let EnvelopePayload::ContestArtifact(a) = &mut event.content {
+                if let Some(body) = &mut a.body {
+                    disclose_grades(body);
+                }
+                disclose_grades(&mut a.data);
+            }
+        }
         return Ok(format!(
-            "# TUNE {id}\n\nIn progress or stopped; no final prompt is available.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
+            "# TUNE {id}\n\nIn progress or stopped; no final prompt is available.\n\nGrades are provisional: model-graded, not independently checked.\n\n## Reusable suite and full archive\n\n```json\n{}\n```\n",
             serde_json::to_string_pretty(&events)
                 .map_err(|_| super::ExportError::InvalidSnapshot)?
         ));
@@ -267,10 +276,9 @@ pub fn render(
     let run: squad_store::tune::TuneRun = serde_json::from_value(archive["tuneArchive"].clone())
         .map_err(|_| super::ExportError::InvalidSnapshot)?;
     let mut archive = archive.clone();
-    if let Some(report) = run.report.as_ref() {
-        archive["tuneArchive"]["report"] =
-            serde_json::to_value(report).map_err(|_| super::ExportError::InvalidSnapshot)?;
-    }
+    archive["tuneArchive"] =
+        serde_json::to_value(&run).map_err(|_| super::ExportError::InvalidSnapshot)?;
+    disclose_grades(&mut archive);
     let mut out = report(&run);
     out.push_str("\n## Reusable suite and full archive\n\nThe archive includes proposals, the frozen split, every candidate, execution, sheet label map, digest, lineage and skipped work.\n\n```json\n");
     out.push_str(

@@ -878,6 +878,7 @@ fn consume(
                             .map(|c| c.label.clone())
                             .collect();
                         let h = TuneHoldout {
+                            grade_source: TuneGradeSource::Model,
                             scores,
                             finalists: run.finalists.clone(),
                             winner,
@@ -1476,6 +1477,7 @@ pub fn advance(
                             s.state = TuneStatus::Scoring;
                         } else {
                             run.generations.push(TuneGeneration {
+                                grade_source: TuneGradeSource::Model,
                                 generation: run.generation,
                                 scores: BTreeMap::new(),
                                 best: None,

@@ -113,6 +113,10 @@ where
         Target::Member(n) => Actor::Member(n.clone()),
         Target::Judge => Actor::Judge,
     };
+    let mut body = body;
+    if grant.work.kind == WorkKind::TuneScore {
+        body["gradeSource"] = serde_json::json!("model");
+    }
     let artifact = ContestArtifact {
         kind: Some(ContestKind::Tune),
         round: Some(grant.work.round.unwrap_or(0)),

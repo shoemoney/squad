@@ -57,6 +57,7 @@ fn frozen_split_and_rotation_are_stable_and_balanced() {
 #[test]
 fn arithmetic_is_unrounded_and_comparison_is_within_one_sheet() {
     let sheet = TuneScoreSheet {
+        grade_source: TuneGradeSource::Model,
         cases: vec![
             TuneCaseScores {
                 case_label: "T1".into(),

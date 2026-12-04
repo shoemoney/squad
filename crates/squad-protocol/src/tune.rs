@@ -215,6 +215,8 @@ pub struct TuneCaseScores {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneScoreSheet {
+    #[serde(default)]
+    pub grade_source: TuneGradeSource,
     pub cases: Vec<TuneCaseScores>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -228,11 +230,15 @@ pub struct TuneDigestCase {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneDigest {
+    #[serde(default)]
+    pub grade_source: TuneGradeSource,
     pub cases: Vec<TuneDigestCase>,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneGeneration {
+    #[serde(default)]
+    pub grade_source: TuneGradeSource,
     pub generation: u32,
     pub scores: std::collections::BTreeMap<String, f64>,
     pub best: Option<String>,
@@ -242,6 +248,8 @@ pub struct TuneGeneration {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TuneHoldout {
+    #[serde(default)]
+    pub grade_source: TuneGradeSource,
     pub scores: std::collections::BTreeMap<String, f64>,
     pub finalists: Vec<String>,
     pub winner: String,
@@ -625,4 +633,37 @@ pub fn try_work_name(kind: &WorkKind) -> Result<&'static str, validation::Valida
             message: "Invalid saved Tune work kind".into(),
         }),
     }
+}
+
+/// Add grading provenance to legacy JSON projections without changing scores.
+pub fn disclose_grades(value: &mut serde_json::Value) {
+    fn annotate(value: &mut serde_json::Value) -> bool {
+        match value {
+            serde_json::Value::Array(items) => {
+                let mut found = false;
+                for item in items {
+                    found |= annotate(item);
+                }
+                found
+            }
+            serde_json::Value::Object(object) => {
+                let own = object.contains_key("scores")
+                    || object.contains_key("resultLine")
+                    || object
+                        .get("cases")
+                        .and_then(serde_json::Value::as_array)
+                        .is_some_and(Vec::is_empty);
+                let mut children = false;
+                for item in object.values_mut() {
+                    children |= annotate(item);
+                }
+                if own || children {
+                    object.insert("gradeSource".into(), serde_json::json!("model"));
+                }
+                own || children
+            }
+            _ => false,
+        }
+    }
+    annotate(value);
 }

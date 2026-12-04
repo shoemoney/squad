@@ -637,6 +637,12 @@ impl Output<'_> {
                     }
                 }
             }
+            "tune.score" | "tune.generation" | "tune.holdout" | "tune.digest" => {
+                self.human_line(
+                    "Grades are provisional: model-graded, not independently checked.",
+                )?;
+                self.human_result(value)?;
+            }
             "tune.report" => {
                 if let Ok(report) = serde_json::from_value::<tune::TuneReport>(value.clone()) {
                     self.human_line(
@@ -768,13 +774,19 @@ impl Output<'_> {
                         a.body.as_ref().unwrap_or(&a.data),
                     );
                 }
-                if a.artifact_kind.as_str() == "tune.report" {
-                    if let Some(v) = &mut a.body {
-                        v["gradeSource"] = json!("model");
+                if a.artifact_kind.as_str().starts_with("tune.") {
+                    if let Some(body) = &mut a.body {
+                        tune::disclose_grades(body);
                     }
-                    a.data["gradeSource"] = json!("model");
+                    tune::disclose_grades(&mut a.data);
                 }
             }
+            if let EnvelopePayload::ContestReport(r) = &mut displayed.content
+                && r.data.get("tuneArchive").is_some()
+            {
+                tune::disclose_grades(&mut r.data);
+            }
+
             self.record(json!({"type":"event","cursor":event.commit.seq,"event":displayed}))
         } else {
             self.human_event(event, latest_round)

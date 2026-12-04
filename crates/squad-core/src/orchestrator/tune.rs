@@ -113,6 +113,7 @@ pub fn promotion(
         .as_ref()
         .is_some_and(|b| scores[b] - champion_score >= 0.05 - 1e-12);
     Ok(TuneGeneration {
+        grade_source: TuneGradeSource::Model,
         generation,
         scores: scores.clone(),
         best: best.clone(),
@@ -154,6 +155,7 @@ pub fn digest(
     cases: &[TuneFrozenCase],
 ) -> TuneDigest {
     TuneDigest {
+        grade_source: TuneGradeSource::Model,
         cases: sheet
             .cases
             .iter()
