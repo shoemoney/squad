@@ -60,6 +60,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     } else {
         render_with_waits(app, frame, now, &squad_core::waiting_notices());
     }
+    crate::free_quota::render_status(app, frame);
     crate::markdown::sanitize_buffer(frame.buffer_mut());
 }
 

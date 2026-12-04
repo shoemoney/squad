@@ -12,15 +12,31 @@ pub fn held(app: &App) -> Option<DateTime> {
     held_work(app).values().map(|(since, _)| *since).min()
 }
 
-fn held_work(app: &App) -> std::collections::BTreeMap<WorkId, (DateTime, Option<ContestId>)> {
+fn held_work(
+    app: &App,
+) -> std::collections::BTreeMap<(WorkId, Cursor), (DateTime, Option<ContestId>)> {
     let mut held = std::collections::BTreeMap::new();
+    // Release follows committed order, not delivery order or elapsed time.
+    // A work id can be held again after an earlier start, even in the same room.
     let mut events = app.session.snapshot.events.iter().collect::<Vec<_>>();
     events.sort_by_key(|e| e.commit.seq);
-    for event in events {
+    let cleared = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::RoomCleared(_)))
+        .map(|e| e.commit.seq)
+        .max();
+    for event in events
+        .into_iter()
+        .filter(|e| cleared.is_none_or(|seq| e.commit.seq > seq))
+    {
         match &event.content {
             EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" => {
                 if let Some(work) = n.work_id {
-                    held.insert(work, (event.commit.accepted_at, n.contest_id));
+                    held.retain(|(id, _), _| *id != work);
+                    held.insert(
+                        (work, event.commit.seq),
+                        (event.commit.accepted_at, n.contest_id),
+                    );
                 }
             }
             EnvelopePayload::WorkState(w)
@@ -32,10 +48,14 @@ fn held_work(app: &App) -> std::collections::BTreeMap<WorkId, (DateTime, Option<
                         | WorkStatus::Cancelled
                 ) =>
             {
-                held.remove(&w.work_id);
+                held.retain(|(id, seq), _| *id != w.work_id || event.commit.seq <= *seq);
             }
-            EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" => {
-                held.retain(|_, (_, contest)| *contest != n.contest_id);
+            EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" && n.contest_id.is_some() =>
+            {
+                held.retain(|(_, seq), (_, contest)| {
+                    *contest != n.contest_id || event.commit.seq <= *seq
+                });
             }
             EnvelopePayload::RoomCleared(_) => held.clear(),
             _ => {}
@@ -174,7 +194,16 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
             ""
         };
         Clear.render(frame.area(), frame.buffer_mut());
-        Paragraph::new(format!("Work saved and waiting since {}.\nAutomatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.\n\n> Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work\n[q] Quit and keep saved work · Ctrl+C keeps saved work\n[p] Review a PAID quote (optional; never the default)\n[c] Approve only the exact displayed paid quote within your limits\n[d] Discard held work (confirmation required)\n[Esc] Back; keep saved work\n\n{}\n{}\n{}", since.format("%Y-%m-%d %H:%M:%S UTC"), confirmation, quote, app.notice.as_deref().or(app.session.last_error.as_deref()).unwrap_or("")))
+        let state = if app
+            .session
+            .quota_reopen_cursor
+            .is_some_and(|cursor| held_work(app).keys().all(|(_, seq)| *seq <= cursor))
+        {
+            "Reopened and waiting to start; work is saved"
+        } else {
+            "Work saved and waiting"
+        };
+        Paragraph::new(format!("{} since {}.\nAutomatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.\n\n> Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work\n[q] Quit and keep saved work · Ctrl+C keeps saved work\n[p] Review a PAID quote (optional; never the default)\n[c] Approve only the exact displayed paid quote within your limits\n[d] Discard held work (confirmation required)\n[Esc] Back; keep saved work\n\n{}\n{}\n{}", state, since.format("%Y-%m-%d %H:%M:%S UTC"), confirmation, quote, app.notice.as_deref().or(app.session.last_error.as_deref()).unwrap_or("")))
             .block(app.theme.panel_focused("Free work saved and held"))
             .wrap(Wrap { trim: false }).render(frame.area(), frame.buffer_mut());
         return true;
@@ -214,4 +243,31 @@ fn latest_quote(app: &App) -> Option<(EventId, &str)> {
                 .map(|id| (id, n.text.as_str())),
             _ => None,
         })
+}
+
+/// Keep the saved-work state visible after Esc returns to the room.
+pub fn render_status(app: &App, frame: &mut Frame<'_>) {
+    if !app.session.quota_held_back
+        || app.help.is_some()
+        || app.palette.is_some()
+        || app.quit_confirmation
+        || app.cost_review().is_some()
+    {
+        return;
+    }
+    let Some(since) = held(app) else {
+        return;
+    };
+    let area = frame.area();
+    if area.width < crate::layout::MIN_WIDTH || area.height < crate::layout::MIN_HEIGHT {
+        return;
+    }
+    let area = ratatui::layout::Rect::new(area.x, area.y, area.width, 1);
+    Clear.render(area, frame.buffer_mut());
+    Paragraph::new(format!(
+        "Saved and waiting · held since {} UTC · free retry limit",
+        since.format("%Y-%m-%d %H:%M")
+    ))
+    .style(app.theme.quiet_chrome())
+    .render(area, frame.buffer_mut());
 }

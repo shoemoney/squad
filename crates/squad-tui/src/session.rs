@@ -302,6 +302,8 @@ pub struct PickView {
 }
 #[derive(Debug, Default)]
 pub struct Session {
+    /// Initial interactive replay boundary; reopening is not a provider start.
+    pub quota_reopen_cursor: Option<Cursor>,
     pub quota_held_back: bool,
     pub quota_discard_confirmation: bool,
     pub presentation_epoch: u64,
@@ -386,6 +388,11 @@ impl Session {
     }
 
     pub fn restore(&mut self, mut snapshot: RoomSnapshot) {
+        if self.quota_reopen_cursor.is_none() && self.seen.is_empty() {
+            self.quota_reopen_cursor = snapshot
+                .cursor
+                .or_else(|| snapshot.events.iter().map(|e| e.commit.seq).max());
+        }
         self.quota_held_back = false;
         self.quota_discard_confirmation = false;
         self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
@@ -2622,7 +2629,13 @@ impl Session {
                 }
             }
             EnvelopePayload::SystemNotice(notice)
-                if notice.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" =>
+                if notice.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT"
+                    && committed.is_some_and(|commit| {
+                        self.snapshot.events.iter().all(|event| {
+                            !matches!(event.content, EnvelopePayload::RoomCleared(_))
+                                || event.commit.seq < commit.seq
+                        })
+                    }) =>
             {
                 self.quota_held_back = false;
                 self.quota_discard_confirmation = false;

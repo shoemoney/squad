@@ -120,6 +120,14 @@ fn legacy_quota_replay_uses_its_saved_local_receipt() {
     assert!(squad_tui::free_quota::reset(&app(4_102_444_800_000)).is_none());
 }
 
+fn deliver(app: &mut App, event: CommittedEnvelope) {
+    app.session.reduce(
+        FeedItem::Committed(event),
+        squad_tui::fx::FeedOrigin::Live,
+        Duration::ZERO,
+        &mut squad_tui::fx::FxQueue::new(),
+    );
+}
 fn held_app() -> (App, WorkId) {
     let mut a = app(1); // The provider reset is long past.
     let mut event = a.session.snapshot.events[0].clone();
@@ -149,7 +157,7 @@ fn held_app() -> (App, WorkId) {
             answers: vec![],
             required_picks: 2,
         }));
-    a.session.snapshot.events.push(event);
+    deliver(&mut a, event);
     (a, work)
 }
 #[test]
@@ -157,6 +165,14 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
     let (mut a, _) = held_app();
     assert!(squad_tui::free_quota::held(&a).is_some());
     key(&mut a, KeyCode::Esc); // Leaving the surface must not turn held work into running work.
+    let mut back = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    back.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let header = back.backend().buffer().content[..80]
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(header.contains("Saved and waiting") && header.contains("free retry limit"));
     a.handle(
         Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
         Duration::ZERO,
@@ -164,7 +180,7 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
     assert!(a.pending.is_none());
     assert!(a.quit);
     let snapshot = a.session.snapshot.clone();
-    let (mut reopened, _) = held_app();
+    let mut reopened = app(1);
     reopened.session.restore(snapshot);
     assert!(squad_tui::free_quota::held(&reopened).is_some());
     let mut screen = Terminal::new(TestBackend::new(80, 24)).unwrap();
@@ -178,7 +194,9 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("Free work saved and held") && text.contains("[p] Review a PAID quote"));
+    assert!(
+        text.contains("Reopened and waiting to start") && text.contains("[p] Review a PAID quote")
+    );
     key(&mut reopened, KeyCode::Enter);
     assert!(reopened.quit);
     assert!(reopened.pending.is_none());
@@ -199,14 +217,16 @@ fn held_clears_only_for_matching_work_or_paid_contest_approval() {
         };
         w.work_id = WorkId::new();
         w.status = status.clone();
-        a.session.snapshot.events.push(e.clone());
+        e.base.id = EventId::new();
+        deliver(&mut a, e.clone());
         assert!(squad_tui::free_quota::held(&a).is_some());
         let EnvelopePayload::WorkState(w) = &mut e.content else {
             panic!()
         };
         w.work_id = work;
         e.commit.seq = Cursor::new(4).unwrap();
-        a.session.snapshot.events.push(e);
+        e.base.id = EventId::new();
+        deliver(&mut a, e);
         assert!(squad_tui::free_quota::held(&a).is_none());
     }
     let (mut a, _) = held_app();
@@ -217,7 +237,8 @@ fn held_clears_only_for_matching_work_or_paid_contest_approval() {
     };
     n.code = Text::diagnostic("FREE_QUOTA_PAID_APPROVED");
     n.work_id = None;
-    a.session.snapshot.events.push(approval);
+    approval.base.id = EventId::new();
+    deliver(&mut a, approval);
     assert!(squad_tui::free_quota::held(&a).is_none());
 }
 #[test]
@@ -312,4 +333,154 @@ fn held_paid_refusal_is_visible_and_never_silently_approved() {
     key(&mut a, KeyCode::Enter);
     assert!(a.quit);
     assert!(a.pending.is_none());
+}
+
+#[test]
+fn held_order_rehold_and_clear_replay_match_live() {
+    let (mut a, work) = held_app();
+    let marker = a.session.snapshot.events.last().unwrap().clone();
+    let mut running = a.session.snapshot.events[0].clone();
+    let EnvelopePayload::WorkState(w) = &mut running.content else {
+        panic!()
+    };
+    w.work_id = work;
+    w.status = WorkStatus::Running;
+    w.error = None;
+    running.base.id = EventId::new();
+    running.commit.seq = Cursor::new(1).unwrap();
+    deliver(&mut a, running.clone()); // A historical start cannot release the newer hold.
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    key(&mut a, KeyCode::Esc);
+    running.base.id = EventId::new();
+    running.commit.seq = Cursor::new(3).unwrap();
+    deliver(&mut a, running.clone());
+    assert!(squad_tui::free_quota::held(&a).is_none());
+    let mut again = marker.clone();
+    again.base.id = EventId::new();
+    again.commit.seq = Cursor::new(4).unwrap();
+    deliver(&mut a, again);
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    assert!(
+        squad_tui::free_quota::reset(&a).is_some(),
+        "a new hold must reopen its recovery choices"
+    );
+    running.base.id = EventId::new();
+    running.commit.seq = Cursor::new(4).unwrap();
+    deliver(&mut a, running); // Equal sequence is not a later start.
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    let mut replay = app(1);
+    replay.session.restore(a.session.snapshot.clone());
+    assert_eq!(
+        squad_tui::free_quota::held(&a),
+        squad_tui::free_quota::held(&replay)
+    );
+    let mut clear = marker.clone();
+    clear.base.id = EventId::new();
+    clear.commit.seq = Cursor::new(10).unwrap();
+    clear.content =
+        serde_json::from_value(serde_json::json!({"kind":"room.cleared","payload":{"epoch":2}}))
+            .unwrap();
+    deliver(&mut a, clear);
+    assert!(squad_tui::free_quota::held(&a).is_none());
+    let mut replay = app(1);
+    replay.session.restore(a.session.snapshot.clone());
+    assert!(squad_tui::free_quota::held(&replay).is_none());
+    let mut stale = marker.clone();
+    stale.base.id = EventId::new();
+    stale.commit.seq = Cursor::new(7).unwrap();
+    deliver(&mut a, stale); // A late page from before clear cannot resurrect held work.
+    assert!(squad_tui::free_quota::held(&a).is_none());
+    assert!(a.session.transcript.cards.is_empty());
+}
+
+#[test]
+fn reopened_held_screens_still_mark_the_safe_default() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (initial, _) = held_app();
+        let mut a = app(1);
+        a.session.restore(initial.session.snapshot);
+        let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+        t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let screen = t
+            .backend()
+            .buffer()
+            .content
+            .chunks(w as usize)
+            .map(|row| {
+                row.iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(screen.contains("Reopened and waiting to start"));
+        assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
+        insta::assert_snapshot!(format!("quota_reopened_{w}x{h}"), screen);
+    }
+}
+
+#[test]
+fn held_paid_approval_is_contest_scoped_and_ordered() {
+    let (mut a, _) = held_app();
+    let marker = a.session.snapshot.events.last().unwrap().clone();
+    let mut second = marker.clone();
+    second.base.id = EventId::new();
+    second.commit.seq = Cursor::new(3).unwrap();
+    let EnvelopePayload::SystemNotice(n) = &mut second.content else {
+        panic!()
+    };
+    n.work_id = Some(WorkId::new());
+    deliver(&mut a, second);
+    let other = WorkId::new();
+    let other_contest = ContestId::new();
+    let mut third = marker.clone();
+    third.base.id = EventId::new();
+    third.commit.seq = Cursor::new(4).unwrap();
+    let EnvelopePayload::SystemNotice(n) = &mut third.content else {
+        panic!()
+    };
+    n.work_id = Some(other);
+    n.contest_id = Some(other_contest);
+    deliver(&mut a, third);
+    let mut approval = marker.clone();
+    approval.base.id = EventId::new();
+    approval.commit.seq = Cursor::new(5).unwrap();
+    let EnvelopePayload::SystemNotice(n) = &mut approval.content else {
+        panic!()
+    };
+    n.code = Text::diagnostic("FREE_QUOTA_PAID_APPROVED");
+    n.work_id = None;
+    deliver(&mut a, approval.clone());
+    assert!(
+        squad_tui::free_quota::held(&a).is_some(),
+        "approval cannot release another contest"
+    );
+    let mut start = a.session.snapshot.events[0].clone();
+    start.base.id = EventId::new();
+    start.commit.seq = Cursor::new(6).unwrap();
+    let EnvelopePayload::WorkState(w) = &mut start.content else {
+        panic!()
+    };
+    w.work_id = other;
+    w.contest_id = Some(other_contest);
+    w.status = WorkStatus::Running;
+    w.error = None;
+    deliver(&mut a, start);
+    assert!(
+        squad_tui::free_quota::held(&a).is_none(),
+        "approval must have released every held row of its contest"
+    );
+    let mut again = marker;
+    again.base.id = EventId::new();
+    again.commit.seq = Cursor::new(7).unwrap();
+    deliver(&mut a, again);
+    approval.base.id = EventId::new();
+    deliver(&mut a, approval);
+    assert!(
+        squad_tui::free_quota::held(&a).is_some(),
+        "old approval cannot release a later marker"
+    );
 }
