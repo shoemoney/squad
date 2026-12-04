@@ -11,7 +11,7 @@ expression: visible
 │ stages separately.                                                           │
 │   1/f Free models · $0.00; keep the brief                                    │
 │   2/c Choose cheaper paid models; keep the brief                             │
-│ > 3/t Keep chosen models · run stage by stage (recommended)                  │
+│ > 3/t/T Keep chosen models · Run stage by stage (recommended)                │
 │   4/q Cancel · keep the brief                                                │
 │ Planned full-attempt bounds: upper limits, not charges.                      │
 │ tournament: first-pass bound $2.35; all attempts $3.53                       │
@@ -24,5 +24,5 @@ expression: visible
 │                                                                              │
 │                                                                              │
 │                                                                              │
-│ ↑/↓ Highlight · Enter Use selected · Esc/q Cancel · F1 Help                  │
+│ ↑/↓ Highlight · Enter Use selected · 3/t/T Run · Esc/q Cancel · F1 Help      │
 └──────────────────────────────────────────────────────────────────────────────┘

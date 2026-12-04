@@ -85,13 +85,14 @@ fn footer_contract(size: (u16, u16)) {
                     assert!(visible.contains("↑/↓ Highlight"), "{visible}");
                     assert!(visible.contains("Enter Use selected"), "{visible}");
                     assert!(
-                        visible
-                            .contains("3/t Keep chosen models · Run stage by stage (recommended)"),
+                        visible.contains(
+                            "3/t/T Keep chosen models · Run stage by stage (recommended)"
+                        ),
                         "{visible}"
                     );
                 } else {
                     assert!(
-                        visible.contains("1/2 Choose models") && visible.contains("3/t Run"),
+                        visible.contains("1/2 Choose models") && visible.contains("3/t/T Run"),
                         "{visible}"
                     );
                     assert!(visible.contains("Enter Back"), "{visible}");

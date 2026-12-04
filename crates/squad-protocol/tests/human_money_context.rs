@@ -136,3 +136,50 @@ fn signed_quote_orderings_are_preserved_without_changing_policy() {
         ["$-0.004999", "$-0.004999", "$-0.004999"]
     );
 }
+
+#[test]
+fn fractional_micro_estimate_does_not_disable_affordability_display() {
+    assert_eq!(
+        human_money::quote_usd(0.003412345, 0.004999, 0.004999),
+        ["$0.0034", "$0.004999", "$0.004999"]
+    );
+}
+#[test]
+fn every_public_money_helper_caps_decimal_places() {
+    for zero in [0.0, -0.0] {
+        for role in [Nearest, Up, Down] {
+            assert_eq!(human_money::usd(zero, role), "$0.00");
+        }
+    }
+    for value in [
+        f64::from_bits(1),
+        1e-100,
+        0.00000001,
+        0.00000104,
+        0.00000199,
+        -1e-100,
+    ] {
+        for role in [Nearest, Up, Down] {
+            let values = vec![
+                human_money::usd(value, role),
+                human_money::compare_usd((value, role), (1., Down))[0].clone(),
+                human_money::sum_usd(&[(value, role)], (value, Up)).0[0].clone(),
+                human_money::sum_compare_usd(&[(value, role)], (value, Up), (1., Down)).0[0]
+                    .clone(),
+                human_money::quote_usd(value, 0.000001, 1.)[0].clone(),
+            ];
+            for shown in values {
+                let decimals = shown.split_once('.').map_or(0, |(_, part)| {
+                    part.chars().take_while(char::is_ascii_digit).count()
+                });
+                assert!(decimals <= 6, "{value} {role:?}: {shown}");
+                assert!(
+                    !shown.contains("$0.00")
+                        || shown.contains("$0.000001")
+                        || shown.contains("$0.000002"),
+                    "nonzero amount lost: {shown}"
+                );
+            }
+        }
+    }
+}

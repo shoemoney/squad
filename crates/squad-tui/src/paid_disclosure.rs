@@ -250,8 +250,8 @@ impl App {
         let Event::Key(key) = event else {
             return false;
         };
-        if key.kind == KeyEventKind::Release {
-            return false;
+        if key.kind != KeyEventKind::Press {
+            return true;
         }
         let Some(menu) = self.now_what.menu.as_ref() else {
             return false;
@@ -259,6 +259,10 @@ impl App {
         let selected = menu.clone().key(*key);
         if !matches!(selected,Choice::Selected(selected) if selected==action) {
             return false;
+        }
+        // Generic numbered menu shortcuts never carry paid approval intent.
+        if key.code != KeyCode::Enter && !matches!(key.code, KeyCode::Char('y' | 'Y')) {
+            return true;
         }
         let drawn = self
             .followup_disclosure_id()

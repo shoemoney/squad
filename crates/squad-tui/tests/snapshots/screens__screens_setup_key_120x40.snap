@@ -7,7 +7,7 @@ Buffer {
     content: [
         "┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────────────────────────────────────────────┐",
         "│xSquad compares model answers, has models review them, and saves the result.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",
-        "│xYour first contest with free models costs $0. An OpenRouter key is required.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",
+        "│xYour first contest with free models: $0.00. An OpenRouter key is required.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",
         "│xWithout a key: read help and quit setup; no offline demo is included.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",
         "│xCreating a key is free.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",
         "│xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx│",

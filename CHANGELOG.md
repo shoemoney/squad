@@ -6,6 +6,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; recovery defaults to Back when its quote cannot justify Enter.
+
+- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
+- Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
+- Budget details reuse their header prices and give complete resize instructions.
+
 - **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
 
 - **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.

@@ -2,6 +2,6 @@
 source: crates/squad-tui/tests/budget.rs
 expression: "screen(32, 3)"
 ---
-Session limit: resize to 64 colu
-pending $1.50▰▰▰▒▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
-Applies to this session only; re
+Resize to 64 cols for amounts.
+Session only; local-day reset.
+Amounts appear after resizing.

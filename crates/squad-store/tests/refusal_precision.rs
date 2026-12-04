@@ -35,3 +35,14 @@ fn refusal_preserves_subcent_required_remaining_and_limit() {
             .unwrap();
     }
 }
+
+#[test]
+fn preview_reuses_the_same_session_maximum_everywhere() {
+    let shown = accounting::preview_refusal(0.009999, 10000, 9999, 0);
+    assert!(
+        shown.contains("this session limit of $0.009999."),
+        "{shown}"
+    );
+    assert!(shown.contains("session limit $0.009999."), "{shown}");
+    assert!(!shown.contains("session limit $0.01."), "{shown}");
+}

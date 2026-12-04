@@ -2804,7 +2804,7 @@ impl App {
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
-                        || key.code == KeyCode::Enter)
+                        || (key.code == KeyCode::Enter && key.modifiers.is_empty()))
                         && self.cost_review().is_some()
                         && !self.awaiting_ack =>
                     {

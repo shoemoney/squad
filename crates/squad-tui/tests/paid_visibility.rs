@@ -202,7 +202,13 @@ fn hidden_preflight_enter_chooses_safe_back() {
 fn a_long_confirmation_limit_is_not_split_mid_number() {
     for size in [(80, 24), (120, 36)] {
         let mut a = paid(size);
-        a.confirmation_limit_usd = 1e-120;
+        a.confirmation_limit_usd = 1e120;
+        let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = 1e121;
+        plan.estimate.reserved_usd = 1e122;
+        plan.estimate.remaining_usd = 1e123;
         let visible = draw(&mut a, size);
         assert!(
             visible.contains("needs"),
@@ -265,7 +271,13 @@ fn covered_preflight_leaves_export_filename_keys_to_visible_editor() {
 fn advertised_size_recovers_a_long_actual_confirmation_limit() {
     for size in [(80, 24), (120, 36)] {
         let mut a = paid(size);
-        a.confirmation_limit_usd = 1e-100;
+        a.confirmation_limit_usd = 1e100;
+        let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = 1e101;
+        plan.estimate.reserved_usd = 1e102;
+        plan.estimate.remaining_usd = 1e103;
         let mut visible = draw(&mut a, size);
         if visible.contains("needs ") {
             let dimensions = visible
@@ -283,13 +295,33 @@ fn advertised_size_recovers_a_long_actual_confirmation_limit() {
             visible = draw(&mut a, (width, height));
         }
         assert!(
-            human_price::contains(&visible, &format!("$0.{}10", "0".repeat(99))),
+            human_price::contains(&visible, &format!("${:.2}", 1e100)),
             "advertised size cannot recover actual-limit disclosure: {visible}"
         );
         key(&mut a, KeyCode::Char('y'));
         assert!(
             matches!(a.pending, Some(Request::DebateConfirm { .. })),
             "{visible}"
+        );
+    }
+}
+
+#[test]
+fn submicro_confirmation_limit_uses_complete_bounded_text() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = paid(size);
+        a.confirmation_limit_usd = 1e-100;
+        let shown = draw(&mut a, size);
+        assert!(shown.contains("<$0.000001"), "{shown}");
+        assert!(
+            shown.contains("recommended") && !shown.contains("needs "),
+            "{shown}"
+        );
+        assert_eq!(a.confirmation_limit_usd, 1e-100);
+        key(&mut a, KeyCode::Char('y'));
+        assert!(
+            matches!(a.pending, Some(Request::DebateConfirm { .. })),
+            "{shown}"
         );
     }
 }

@@ -1795,6 +1795,9 @@ impl App {
             }
             return false;
         };
+        if self.now_what.confirmation.is_some() && key.kind != KeyEventKind::Press {
+            return true;
+        }
         if key.kind == KeyEventKind::Release {
             return true;
         }
