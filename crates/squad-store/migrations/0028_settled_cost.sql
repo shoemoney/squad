@@ -64,3 +64,15 @@ CREATE TABLE admission_starts (
     consumed INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
     UNIQUE (run_id, job_id, scope)
 ) STRICT;
+
+-- Upgrade facts only. The migration runner records the verified copy and
+-- versions in this same transaction; rendering never acknowledges the notice.
+CREATE TABLE IF NOT EXISTS upgrade_notice_pending (
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+  from_version INTEGER NOT NULL,
+  to_version INTEGER NOT NULL,
+  recovery_path BLOB,
+  copy_error TEXT,
+  created_at TEXT NOT NULL,
+  CHECK ((recovery_path IS NOT NULL) != (copy_error IS NOT NULL))
+) STRICT;
