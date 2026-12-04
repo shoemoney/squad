@@ -1045,3 +1045,60 @@ async fn patch_result_waits_for_complete_failover_commit() {
         LifecycleStatus::Complete
     );
 }
+
+#[test]
+fn chain_recovery_help_names_only_the_current_choices_and_keeps_the_file() {
+    for size in [(80, 24), (120, 36)] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("plan-chains.json");
+        std::fs::write(&path, "{broken").unwrap();
+        let mut a = app();
+        a.viewport_size = size.into();
+        let mut r = result(&dir.path().join("plan.md"));
+        saved_followups::attach(&mut a, &mut r);
+        a.now_what.result = Some(r);
+        a.configure_plan_chains(dir.path());
+        let selected = a.now_what.menu.as_ref().unwrap().selected;
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        let help = a.help.as_ref().unwrap();
+        assert_eq!(
+            squad_tui::help::topic(help.display_context()).id,
+            "chain-recovery",
+            "generic chain help at {size:?}"
+        );
+        let notice = help.notice.as_deref().unwrap();
+        for label in [
+            "Saved plan chain could not be loaded",
+            "Start a fresh chain",
+            "folder path",
+            "Leave",
+        ] {
+            assert!(notice.contains(label), "missing {label}: {notice}");
+        }
+        assert!(a.pending.is_none());
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, std::time::Duration::ZERO))
+            .unwrap();
+        let screen = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(screen.contains("Recover a saved plan chain"));
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert!(a.help.is_none());
+        assert_eq!(a.now_what.menu.as_ref().unwrap().selected, selected);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{broken");
+        assert!(a.pending.is_none());
+    }
+}

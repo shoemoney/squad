@@ -340,7 +340,9 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
     );
     assert!(view.text().contains("Enter: Back (recommended)"));
     let ordinary = squad_tui::help::topic(squad_tui::help::HelpContext::Confirm).summary;
-    assert!(ordinary.contains("Enter runs work inside your limit and never approves work above it"));
+    assert!(
+        ordinary.contains("Enter runs work inside your limit and never approves work above it")
+    );
     let followup = squad_tui::help::topic(squad_tui::help::HelpContext::FollowupConfirm).summary;
     assert!(followup.contains("within the confirmation limit"));
     assert!(followup.contains("Enter returns to the result even with Run highlighted"));

@@ -172,3 +172,20 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Confirm],
 };
+
+#[allow(non_upper_case_globals)]
+pub static ChainRecovery: HelpTopic = HelpTopic {
+    id: "chain-recovery",
+    title: "Recover a saved plan chain",
+    summary: "Use the recovery choices shown for this saved file. Close help before choosing; opening help does not change the file or send work.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
+    see_also: &[HelpContext::ResultMenu],
+};

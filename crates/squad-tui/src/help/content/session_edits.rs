@@ -15,7 +15,7 @@ pub static SessionRename: HelpTopic = HelpTopic {
         ("Delete", "Remove next character"),
     ],
     commands: &[],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Sessions],
 };
 #[allow(non_upper_case_globals)]
@@ -32,6 +32,7 @@ pub static SessionDelete: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "Deleting removes the named session files. Review the confirmation before choosing Delete.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Sessions],
 };

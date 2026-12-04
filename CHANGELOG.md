@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Recovery help takes priority over retained transcript focus, and unreadable saved plan chains open help for their own recovery choices. Verify preflight Enter against the same plan and allowance after the quote is drawn.
+
 - **Fixed:** Bind fresh Enter gestures and deferred terminal input to the displayed decision; Help navigation and terminal reply bytes cannot authorize an underlying price. Keep shared menu navigation and editor repetition available.
 - **Fixed:** Filter repeated activation keys before room menus and confirmations, require a fresh Enter gesture across displayed decisions, and give a pending preflight priority over stale transcript focus. Arrow and page scrolling still repeat. Legacy terminals require a different key before Enter on a new confirmation.
 

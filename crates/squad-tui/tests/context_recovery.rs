@@ -1042,3 +1042,47 @@ fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirm
         assert!(input.text.as_str().contains("Design a bridge"));
     }
 }
+
+#[test]
+fn recovery_help_owns_retained_transcript_focus() {
+    use squad_tui::help::HelpContext;
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.guided.screen = None;
+        a.viewport_size = size.into();
+        a.focus_input = false;
+        a.composed.verdict_expanded = true;
+        assert!(recovery::decision(&a).is_some());
+        assert_eq!(
+            a.help_context(),
+            HelpContext::Error,
+            "retained transcript owns recovery fallback at {size:?}"
+        );
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        let help = a.help.as_ref().unwrap();
+        assert_eq!(help.context, HelpContext::Error);
+        assert_eq!(help.display_context(), HelpContext::Error);
+        assert!(help.notice.as_deref().unwrap().contains("Shorter plans"));
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let screen = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(screen.contains(squad_tui::help::topic(HelpContext::Error).title));
+        a.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert!(a.help.is_none() && recovery::decision(&a).is_some());
+        assert!(!a.focus_input && a.pending.is_none());
+    }
+}

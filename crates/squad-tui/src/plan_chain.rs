@@ -374,6 +374,15 @@ impl App {
             }
         }
     }
+    /// Bind help to the recovery menu, not merely an old manifest error.
+    pub(crate) fn chain_recovery_active(&self) -> bool {
+        self.now_what.chain_error.is_some()
+            && self.now_what.menu.as_ref().is_some_and(|menu| {
+                menu.options
+                    .iter()
+                    .any(|row| matches!(row.action, Action::FreshChain | Action::ChainFolder))
+            })
+    }
     pub(crate) fn show_chain_recovery(&mut self) {
         use crate::widgets::menu::{Menu, OptionRow};
         let option = |key, label: &str, description: &str, action| OptionRow {

@@ -186,14 +186,16 @@ fn modal_footer_never_advertises_search_focus_or_live_keys_consumed_by_dispatch(
 
 #[test]
 fn plan_help_and_footer_follow_actual_approval_cancel_and_interrupt_dispatch() {
-    // This base deliberately documents the old recovery Enter exception. When the
-    // confirmation owner lands its repair, this contract requires copy review too.
+    // Ordinary and repaired plans use the same allowance; Enter never elevates approval.
     assert!(
         help::topic(HelpContext::Confirm)
             .summary
-            .contains("Recovery review: Enter approves")
+            .contains("Enter runs work inside your limit and never approves work above it")
     );
-    for recovery in [false, true] {
+    for (recovery, limit) in [false, true]
+        .into_iter()
+        .flat_map(|recovery| [3.0, 1.0, 0.0].map(|limit| (recovery, limit)))
+    {
         for code in [
             KeyCode::Enter,
             KeyCode::Char('y'),
@@ -203,6 +205,13 @@ fn plan_help_and_footer_follow_actual_approval_cancel_and_interrupt_dispatch() {
         ] {
             let mut a = surface("plan");
             a.recovery_review = recovery;
+            a.confirmation_limit_usd = limit;
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
+            a.input_frame_shown();
             let footer = squad_tui::ui::room_key_help(&a);
             assert!(footer.contains("Ctrl+C cancel plan") && !footer.contains("Ctrl+C quit"));
             let modifiers = if code == KeyCode::Char('c') {
@@ -211,11 +220,11 @@ fn plan_help_and_footer_follow_actual_approval_cancel_and_interrupt_dispatch() {
                 KeyModifiers::NONE
             };
             press(&mut a, code, modifiers);
-            let approves = code == KeyCode::Char('y') || (code == KeyCode::Enter && recovery);
+            let approves = code == KeyCode::Char('y') || (code == KeyCode::Enter && limit >= 2.0);
             assert_eq!(
                 matches!(a.pending, Some(Request::ContestConfirm { .. })),
                 approves,
-                "{code:?} recovery={recovery}"
+                "{code:?} recovery={recovery}, limit={limit}"
             );
             assert_eq!(
                 matches!(a.pending, Some(Request::ContestCancel { .. })),
@@ -651,6 +660,7 @@ fn topic_origin(context: HelpContext, key: KeyEvent) -> Option<App> {
             | MissingKey
             | RoomLocked
             | WizardKey
+            | ReplyKey
             | ModelPicker
             | ScanConsent
             | ModelScan
@@ -796,6 +806,57 @@ fn topic_origin(context: HelpContext, key: KeyEvent) -> Option<App> {
         FreeQuota => {
             a = quota_fixture::app(4_102_444_800_000);
             quota_fixture::quote(&mut a);
+            if matches!(
+                key.code,
+                KeyCode::Up
+                    | KeyCode::Down
+                    | KeyCode::PageUp
+                    | KeyCode::PageDown
+                    | KeyCode::Home
+                    | KeyCode::End
+            ) {
+                let EnvelopePayload::SystemNotice(quote) =
+                    &mut a.session.snapshot.events.last_mut().unwrap().content
+                else {
+                    unreachable!()
+                };
+                quote.text = Text::diagnostic(format!(
+                    "{}\n{}",
+                    quote.text,
+                    (0..100)
+                        .map(|line| format!("Retained receipt detail {line}\n"))
+                        .collect::<String>()
+                ));
+                // Establish the quote's measured pages before choosing an interior row.
+                let _ = observe(&mut a);
+                if matches!(key.code, KeyCode::Up | KeyCode::PageUp | KeyCode::Home) {
+                    for _ in 0..5 {
+                        press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+                    }
+                }
+            }
+        }
+        SessionRename => a = component_fixture("sessions-rename", key),
+        SessionDelete => a = component_fixture("sessions-delete", key),
+        DebateMembers => {
+            a.input.restore_submission("@all $debate A retained draft");
+            a.session.error_payload = Some(squad_core::router::error(
+                ErrorCode::INVALID_COMMAND,
+                "$debate requires exactly two distinct members",
+            ));
+            squad_tui::recovery::ensure_decision(&mut a);
+            press(&mut a, KeyCode::Char('p'), KeyModifiers::NONE);
+            assert!(a.debate_repair.is_some());
+            if matches!(key.code, KeyCode::Up | KeyCode::Char(' ')) {
+                press(&mut a, KeyCode::Down, KeyModifiers::NONE);
+            }
+        }
+        ChainRecovery => {
+            a.now_what.chain_error = Some("Saved chain cannot be read".into());
+            a.rebuild_now_what();
+            // Enter opens the folder notice; navigation starts away from an edge.
+            a.now_what.menu.as_mut().unwrap().selected =
+                if key.code == KeyCode::Down { 0 } else { 1 };
         }
         ResultMenu | FollowupConfirm | ResultReader => {
             let mut result = squad_tui::now_what::ResultPlan {
@@ -860,7 +921,7 @@ fn topic_origin(context: HelpContext, key: KeyEvent) -> Option<App> {
 }
 #[path = "support/quota_fixture.rs"]
 mod quota_fixture;
-// Explicit pre-App/stored-reference exceptions. This is the only key table:
+// Explicit pre-App/host-loop/stored-reference exceptions. This is the only key table:
 // those asynchronous CLI loops require a real TerminalGuard and cannot be
 // invoked through App.handle without changing the dispatcher API.
 fn external_keys(context: HelpContext) -> &'static [&'static str] {
@@ -868,6 +929,8 @@ fn external_keys(context: HelpContext) -> &'static [&'static str] {
     match context {
         Startup | WizardKey | ModelPicker | ModelScan | KeyCheck | CatalogWait => &["Ctrl+C", "F1"],
         MissingKey => &["Ctrl+C", "F1"],
+        // Re-entry host loop in squad-cli/src/adapter_ordinary.rs, outside App.
+        ReplyKey => &["Enter", "Esc", "Alt+o", "Backspace", "F1"],
         RoomLocked => &["Ctrl+C"],
         ScanConsent => &["f", "a", "Esc", "q", "?"],
         CreditsLink => &["Enter", "Esc", "q", "F1", "Ctrl+C"],

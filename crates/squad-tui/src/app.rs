@@ -286,6 +286,9 @@ impl App {
         if self.search_open {
             return H::Search;
         }
+        if self.chain_recovery_active() {
+            return H::ChainRecovery;
+        }
         if self.guided.screen.is_some() || self.now_what.menu.is_some() {
             return H::GuidedMenus;
         }
@@ -324,6 +327,9 @@ impl App {
         }
         if crate::help::patch_running(self) && crate::recovery::decision(self).is_none() {
             return H::PatchRunning;
+        }
+        if crate::recovery::decision(self).is_some() {
+            return H::Error;
         }
         if !self.focus_input {
             if let Some(id) = self.msg_focus

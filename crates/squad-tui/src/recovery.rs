@@ -706,7 +706,8 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         "↑/↓ move · Enter choose · F7 details · F1 help · Esc leave · Ctrl+C cancels first"
     } else {
         footer(recovery.options.len())
-    }).render(
+    })
+    .render(
         Rect {
             y: inner.bottom() - 2,
             height: 2,
@@ -740,7 +741,6 @@ pub fn showing_details(app: &App) -> bool {
                     .related_event_id
                     .is_none_or(|id| text.contains(&id.to_string()))
         })
-
 }
 
 #[cfg(test)]

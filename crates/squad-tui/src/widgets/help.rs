@@ -310,7 +310,7 @@ impl HelpState {
         }
         if matches!(
             routed,
-            HelpContext::FollowupConfirm | HelpContext::ResultMenu
+            HelpContext::FollowupConfirm | HelpContext::ResultMenu | HelpContext::ChainRecovery
         ) && let Some(menu) = &app.now_what.menu
         {
             let mut lines = vec![if let Some(action) = app.now_what.confirmation {

@@ -125,7 +125,10 @@ fn preflight_enter_above_limit_cancels_with_stale_transcript_focus() {
 }
 
 fn preflight_focus_after_draw(limit: f64, runs: bool) {
-    for size in [(80, 24), (120, 36)] {
+    for (size, recovery) in [(80, 24), (120, 36)]
+        .into_iter()
+        .flat_map(|size| [false, true].map(|recovery| (size, recovery)))
+    {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         a.guided.screen = None;
         a.confirmation_limit_usd = limit;
@@ -150,6 +153,7 @@ fn preflight_focus_after_draw(limit: f64, runs: bool) {
             preflight: plan.plan,
             cursor: Cursor::new(1).unwrap(),
         });
+        a.recovery_review = recovery;
         let mut terminal =
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
         terminal

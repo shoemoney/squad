@@ -43,6 +43,7 @@ GuidedMaterial => guided,
 GuidedParticipants => guided,
 GuidedOffer => guided,
 ResultMenu => guided,
+ChainRecovery => guided,
 FollowupConfirm => guided,
 ResultReader => room,
 ThemePicker => room,
@@ -900,6 +901,9 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
         })
     {
         return HelpContext::StatusDetails;
+    }
+    if app.chain_recovery_active() {
+        return HelpContext::ChainRecovery;
     }
     if fallback != HelpContext::GuidedMenus {
         return fallback;

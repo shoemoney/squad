@@ -12,6 +12,9 @@ pub static ReplyKey: HelpTopic = HelpTopic {
         ("F1", "Help"),
     ],
     commands: &[],
-    tips: &["A rejected or unchanged key keeps you here. Esc returns without replacing the key."],
+    tips: &[
+        "A rejected or unchanged key keeps you here. Esc returns without replacing the key.",
+        "Esc or F1 closes help and returns to the same screen.",
+    ],
     see_also: &[HelpContext::Error],
 };

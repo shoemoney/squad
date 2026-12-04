@@ -18,6 +18,7 @@ pub static DebateMembers: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "A third selection is refused until you uncheck a member. Protected source text remains unchanged.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Debate],
 };
