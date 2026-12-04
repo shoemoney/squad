@@ -101,7 +101,7 @@ The shared moves are `collect` for mutually invisible parallel answers, `pick` f
 
 Census, crosscheck, survey, and probe support preflight against the remaining daily amount, `/stop`, restart recovery, and Markdown export. A member whose step fails after retry is skipped and named in the report. Their judge calls use the judge system prompt, a mode-specific task prompt, strict JSON schemas, medium reasoning effort, and a visible output ceiling of 4,096 tokens.
 
-The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new requests until the next local day or until the max is raised; in-flight calls finish. Contest preflight must fit within the remaining daily amount. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.
+The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new paid requests until the next local day or until the max is raised; in-flight calls finish. Contest preflight must fit within the remaining daily amount. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.
 
 Credentials are loaded from `.env` or the process environment. `setup.sh` creates `.env` with mode 0600 and never overwrites an existing file. `.env` is excluded from version control. The OpenRouter key is never logged, printed by `squad doctor`, or stored in the database. The owner’s local key vault is local setup only; the repository and `setup.sh` know nothing about any vault.
 
@@ -211,7 +211,10 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 24. **Inspect daily spending.** As the builder, I can understand reported spending and remaining capacity.
 
-    - **Acceptance:** An always-visible bar such as `$3.42 ▰▰▰▱▱▱▱▱▱▱ $150.00` shows today’s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Missing cost is recorded as `cost unknown`, never zero; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today’s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.
+    - **Acceptance:** An always-visible bar such as `$3.42 ▰▰▰▱▱▱▱▱▱▱ $150.00` shows today’s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Unresolved cost is recorded as `cost unknown`, subject to the current-trunk exception below; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today’s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new paid generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.
+
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
 
 25. **Work in the terminal.** As the builder, I can operate Squad through its TUI.
 
@@ -331,7 +334,7 @@ It skips answer collection and the pick, retains the free-text instruction, and 
 
 Launch `squad` with `SQUAD_DAILY_MAX_USD=20`. The spend bar remains visible while ordinary replies and contests run. Each in-flight call contributes a lighter reserved segment; its reported actual cost replaces that reservation when the completing event commits. Billed failed and cancelled calls remain included.
 
-If any call returns no cost, the bar shows `~` and `squad doctor` reports the unresolved count. At the daily max, new generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A contest estimate that does not fit the remaining daily amount is refused before execution. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day’s spending.
+If any call returns no cost, the bar shows `~` and `squad doctor` reports the unresolved count. At the daily max, new paid generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A contest estimate that does not fit the remaining daily amount is refused before execution. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day’s spending.
 
 ### Tournament walkthrough
 
@@ -537,3 +540,5 @@ follow [Tune and backward PRDs](12-tune-and-bass-ackwards.md). Readback and Debu
 can pause for human evidence. PRD review is optional and off by default. Human
 steps keep the room's active claim, release participant holds and have no expiry.
 MCP exposure remains roster discovery and the tournament workflow (D87/D100).
+
+The daily cap is a paid-admission guard, not a blanket refusal of free work: the zero-cost/all-free admission exception can still dispatch at the cap.

@@ -96,14 +96,14 @@
     {
       "claim": "- Approval requires a fresh press of the printed key; modified Enter does nothing on a spending review. <!-- pending: next-batch-approval -->",
       "doc": "CHANGELOG.md:28",
-      "source": "origin/fix/v1.0.0-tui-blind-c-words@5ec90dad1:crates/squad-tui/src/widgets/menu.rs:12; recovery.rs:47–129; guided_chain_review.rs:155",
+      "source": "origin/fix/v1.0.0-tui-blind-c-words@5ec90dad1:crates/squad-tui/src/widgets/menu.rs:12; recovery.rs:47\u2013129; guided_chain_review.rs:155",
       "verdict": "true only on a named unmerged branch",
       "note": "Visibly coming with next batch, owner-directed policy"
     },
     {
       "claim": "- On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. <!-- pending: next-batch-approval -->",
       "doc": "CHANGELOG.md:29",
-      "source": "origin/fix/v1.0.0-tui-blind-c-words@5ec90dad1:crates/squad-tui/src/widgets/menu.rs:12; recovery.rs:47–129; guided_chain_review.rs:155",
+      "source": "origin/fix/v1.0.0-tui-blind-c-words@5ec90dad1:crates/squad-tui/src/widgets/menu.rs:12; recovery.rs:47\u2013129; guided_chain_review.rs:155",
       "verdict": "true only on a named unmerged branch",
       "note": "Visibly coming with next batch, owner-directed policy"
     },

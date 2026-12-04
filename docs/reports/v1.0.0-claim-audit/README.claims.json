@@ -621,7 +621,7 @@
     {
       "claim": "| \u23ce **Guided Enter approves fitting estimates** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |",
       "doc": "README.md:386",
-      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:36",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-tui/tests/preflight.rs:300",
       "verdict": "true on trunk",
       "note": "Literal y approval; separate checked guided path"
     },

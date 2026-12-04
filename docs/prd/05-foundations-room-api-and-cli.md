@@ -641,9 +641,12 @@ Daily spend values come from authoritative accounting and reservations for the l
 max(0, limitUsd - spentUsd - reservedUsd)
 ```
 
-`spentUsd` reflects actual per-call cost reported by OpenRouter, including billed failed or cancelled calls. In-flight estimates appear in `reservedUsd` and are replaced by actual accounting when it arrives. Unknown charges remain reserved, increment `unknownCalls`, and set `hasUnreconciledCharges`. Shared `Usage.costUsd` remains nullable; unknown cost is never represented as known zero. State reads do not estimate actual spend from token prices.
+`spentUsd` reflects actual per-call cost reported by OpenRouter, including billed failed or cancelled calls. In-flight estimates appear in `reservedUsd` and are replaced by actual accounting when it arrives. Unknown charges remain reserved, increment `unknownCalls`, and set `hasUnreconciledCharges`. Shared `Usage.costUsd` remains nullable; the missing-ID failed/cancelled settlement exception below limits the unknown-retention guarantee. State reads do not estimate actual spend from token prices.
 
-The TUI uses this projection for its always-visible daily spend bar, including the pending segment and `~` prefix for unknown cost. At the daily max, reject new generation with `DAILY_MAX_REACHED`; in-flight calls finish. The exact message substitutes the effective max formatted to two decimal places:
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
+
+The TUI uses this projection for its always-visible daily spend bar, including the pending segment and `~` prefix for unknown cost. At the daily max, reject new paid generation with `DAILY_MAX_REACHED`; in-flight calls finish. The exact message substitutes the effective max formatted to two decimal places:
 
 ```text
 Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.
@@ -955,3 +958,5 @@ rename, files use mode 0600, and recovery repeats the same destination and bytes
 A disk failure preserves the stored exportable report and records `save_failed`.
 One-shot JSON output includes `export.ready` and human output prints the saved
 path. Optional PRD human review returns at `AWAITING_HUMAN` before saving.
+
+The daily cap is a paid-admission guard, not a blanket refusal of free work: the zero-cost/all-free admission exception can still dispatch at the cap.

@@ -270,7 +270,10 @@ pub struct Completion {
 
 For a user message, `messageId` equals its envelope ID. Generated content uses a stable `messageId` throughout its work, including automatic attempts. The router allocates that identity before execution. Generation attempts are positive integers counting provider calls.
 
-`model` is the concrete model reported by the response. Every completion request uses the startup-probed concrete slug. Each attempt records the response model separately; a mismatch with the requested concrete slug logs a warning and is reported by `squad doctor`. `usage: null` means token usage was unavailable. A present `Usage` retains the original numeric token fields and nullable numeric cost. Missing usage or cost is never replaced with zero.
+`model` is the concrete model reported by the response. Every completion request uses the startup-probed concrete slug. Each attempt records the response model separately; a mismatch with the requested concrete slug logs a warning and is reported by `squad doctor`. `usage: null` means token usage was unavailable. A present `Usage` retains the original numeric token fields and nullable numeric cost. Missing usage or cost stays nullable in the usage record; ledger settlement has the current-trunk exception below.
+
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
 
 An empty completed answer is permitted only when `finishReason` is `content_filter`. Truncation and filtering remain visible in accepted finals and completed debate turns.
 
@@ -2895,7 +2898,10 @@ Survey question-first collection also uses `contest_answers`, without creating `
 
 The attempt’s local day is fixed when its provider-call start record commits. Responses and later reconciliation update that day even if they arrive after midnight. Before a new provider call, the router rechecks the current local day and transfers any unstarted reservation to that day atomically. An in-flight call retains its original day. A new day selects a new daily row; it does not erase prior spending or unresolved calls.
 
-Actual cost is added once for each `(work_id, attempt)`. A later correction applies only the difference from `reported_cost_micros`. A response without a cost increments `unknown_calls` once and retains the unresolved reservation under Cost guard; later reported cost replaces that unknown state atomically. Billed failures and cancellations follow the same path as successful calls.
+Actual cost is added once for each `(work_id, attempt)`. A later correction applies only the difference from `reported_cost_micros`. A response without a cost normally increments `unknown_calls` once and retains its reservation under Cost guard, subject to the missing-ID settlement exception below; later reported cost replaces that unknown state atomically. Billed failures and cancellations follow the same path as successful calls.
+
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
 
 `models::save_roster(tx, models)` atomically replaces member cache rows, preserving the judge and removing departed members. Delete/reinsert avoids roster-order UNIQUE conflicts and respects the non-null member-order constraint; invalid input or a write failure preserves the previous roster. `save_model` returns a typed domain error for invalid cache roles, roster order or context length.
 
@@ -3045,6 +3051,9 @@ Startup proceeds in this order:
 4. Apply the Agents and OpenRouter startup model-resolution contract through the router-owned writer.
 5. Invalidate execution ownership left by the previous process. Advance lease fences before assigning recovered work.
 6. Distinguish unstarted attempts from calls that may have started. Reuse an unstarted ordinal when permitted; consume uncertain calls and retain their unresolved accounting reservations.
+
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
 7. Restore deadlines, held-work and deferred-history metadata, repair records and terminal tombstones. Apply contest and judge recovery according to Contests.
 8. Construct scoped agent contexts and spawn case-bound judge executors for eligible unfinished work. Rebuild presence as a fresh in-memory snapshot.
 9. In interactive mode, re-wake every context with eligible unfinished work and start periodic work scans. In one-shot mode, enable only work created by that invocation. Expose the recovered room state before new progression.

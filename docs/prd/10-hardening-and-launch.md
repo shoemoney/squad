@@ -211,9 +211,12 @@ Question-first answer collection uses ordinary `reply` work and ordinary daily s
 
 Survey preflight must account for whether its answer collection remains to be performed. Reused answers incur no new answer calls, while answers already collected remain charged once. Recovery must not recollect them merely to recreate the report.
 
-Reconcile reservations against the attempt accounting owned by **Agents and OpenRouter**. That section uses OpenRouter’s `GET /api/v1/generation?id=` lookup when terminal usage is missing. Missing cost remains unavailable rather than zero. Record the call as `cost unknown`, retain uncertain reservations, show a `~` prefix on the spend bar, and report the count through `squad doctor`. Replayed accounting must not increment spending twice.
+Reconcile reservations against the attempt accounting owned by **Agents and OpenRouter**. That section uses OpenRouter’s `GET /api/v1/generation?id=` lookup when terminal usage is missing. Unresolved costs normally retain uncertainty, with the current-trunk exception below. Record the call as `cost unknown`, retain uncertain reservations, show a `~` prefix on the spend bar, and report the count through `squad doctor`. Replayed accounting must not increment spending twice.
 
-At the daily max, reject new generation requests, including queued calls that have not been dispatched, with `DAILY_MAX_REACHED`. In-flight calls finish. With the default max, the message is `Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` Format the amount from the configured max. Refuse a contest before it starts when its preflight estimate would exceed the remaining daily amount, using the same code. New requests may proceed on the next local day or after the max is raised, subject to reservations and the owning admission contract.
+> ⚠️ **Current-trunk exception:** an ended failed or cancelled attempt without a stored or supplied provider request ID can settle at zero and release its hold. The general unknown-retention description above applies to other unresolved receipts. **Coming with 1.0, pending `fix/v1.0.0-one-admission`:** retain that missing-ID uncertainty and possible cost as well. <!-- pending: fix/v1.0.0-one-admission -->
+
+
+At the daily max, reject new paid generation requests, including queued calls that have not been dispatched, with `DAILY_MAX_REACHED`. In-flight calls finish. With the default max, the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` Format the amount from the configured max. Refuse a contest before it starts when its preflight estimate would exceed the remaining daily amount, using the same code. New requests may proceed on the next local day or after the max is raised, subject to reservations and the owning admission contract.
 
 The daily total counts only Squad’s own calls. It does not include other applications using the same key. In-flight calls and uncertain billing mean the local daily max is not a guaranteed provider invoice cap.
 
@@ -340,3 +343,5 @@ The following remain outside v1 acceptance:
 
 v1 includes human-triggered quotes, standalone judge cases and follow-ups, regeneration, markdown export, the room scoreboard, the daily spend bar, tournaments, grills, census, crosscheck, survey, probe, and question-first contests with a pick step. These are release requirements.
 
+
+The daily cap is a paid-admission guard, not a blanket refusal of free work: the zero-cost/all-free admission exception can still dispatch at the cap.
