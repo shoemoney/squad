@@ -173,17 +173,28 @@ async fn unconfirmed_deadline_keeps_timeout_code_and_blocks_retry() {
     let grant = fixture.grant.lock().unwrap().clone();
     let error = TransportError::UnconfirmedTimeout {
         cause: Box::new(TransportError::Deadline),
-        message: "The model ran out of time. Its result is unknown and the possible charge is held.".into(),
+        message:
+            "The model ran out of time. Its result is unknown and the possible charge is held."
+                .into(),
     };
     assert!(!error.retryable());
     squad_agents::agents::failed_detail(
-        &context, &grant, ErrorCode::PROVIDER_ERROR, Some(&error), None,
-    ).await.unwrap();
+        &context,
+        &grant,
+        ErrorCode::PROVIDER_ERROR,
+        Some(&error),
+        None,
+    )
+    .await
+    .unwrap();
     let saved = fixture.requests.lock().unwrap();
-    let payload = saved.iter().find_map(|request| match request {
-        ExecutorRequest::Failed { error, .. } => Some(error),
-        _ => None,
-    }).unwrap();
+    let payload = saved
+        .iter()
+        .find_map(|request| match request {
+            ExecutorRequest::Failed { error, .. } => Some(error),
+            _ => None,
+        })
+        .unwrap();
     assert_eq!(payload.code, ErrorCode::PROVIDER_TIMEOUT);
     assert!(!payload.retryable);
     assert!(payload.text.as_str().contains("possible charge is held"));
