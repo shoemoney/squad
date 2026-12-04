@@ -3,7 +3,7 @@ use super::*;
 use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
 
 #[derive(Clone)]
-enum DestinationAction {
+pub(super) enum DestinationAction {
     Session,
     File,
     Exit,
@@ -308,6 +308,7 @@ pub(super) async fn choose_after_failure(
                                 Err(reason) => {
                                     menu.title = destination_title(&candidate, &reason);
                                     menu.selected = 0;
+                                    menu.recommended = Some(0);
                                     problem = reason;
                                     editing = false;
                                 }
@@ -560,7 +561,7 @@ mod atomic_parent_probe_tests {
     }
 }
 
-fn destination_menu(original: &Path, reason: &str) -> Menu<DestinationAction> {
+pub(super) fn destination_menu(original: &Path, reason: &str) -> Menu<DestinationAction> {
     let row = |key, label: &str, description: &str, action| OptionRow {
         key,
         label: label.into(),
@@ -594,6 +595,7 @@ fn destination_menu(original: &Path, reason: &str) -> Menu<DestinationAction> {
         2,
     );
     menu.selected = 0;
+    menu.recommended = Some(0);
     menu.hint =
         "↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/? help".into();
     menu

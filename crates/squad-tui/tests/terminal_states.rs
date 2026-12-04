@@ -595,6 +595,15 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
             .iter()
             .map(|cell| cell.symbol())
             .collect::<String>();
+        if width == 80 {
+            let rows = buffer
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            insta::assert_snapshot!("retained_failure_card_80x24", rows);
+        }
         assert!(
             !screen.contains("Enter: send"),
             "retained card cannot claim input ownership: {screen}"
@@ -604,7 +613,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\n> New chat (recommended): type @all and your edited question.\n\nModels: /models opens setup and scan choices.\n\nCredits: open openrouter.ai/credits.\n\nExit: Ctrl+C quits."
+        "Draft kept for editing.\n\n> New chat (recommended): in input, type @all and your edited question. F6 switches focus.\n\nModels: /models opens setup and scan choices.\n\nCredits: open openrouter.ai/credits.\n\nExit: Ctrl+C quit options."
     );
     assert!(
         !lines.join(" ").contains("MODEL UNAVAILABLE")

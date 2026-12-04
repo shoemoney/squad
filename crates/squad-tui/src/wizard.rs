@@ -545,6 +545,7 @@ pub struct Picker {
     pub preferred_judge: Option<String>,
     pub checked: Vec<bool>,
     pub selected: usize,
+    pub recovery_recommended: usize,
     pub message: String,
     pub no_selection_reason: Option<String>,
     free_selection_ack: bool,
@@ -700,6 +701,7 @@ impl Picker {
             results,
             checked,
             selected,
+            recovery_recommended: 0,
             message: String::new(),
             no_selection_reason: None,
             free_selection_ack: false,
@@ -1607,15 +1609,20 @@ impl Picker {
             ],
         );
         let actions = [
-            "[r] Retry scan (recommended)",
+            "[r] Retry scan",
             "[k] Change key",
             "[f] Use free models ($0)",
             "[b] Back",
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
             Paragraph::new(format!(
-                "{} {label}",
-                if i == self.selected { ">" } else { " " }
+                "{} {label}{}",
+                if i == self.selected { ">" } else { " " },
+                if i == self.recovery_recommended {
+                    " (recommended)"
+                } else {
+                    ""
+                }
             ))
             .style(if i == self.selected {
                 theme.selected()

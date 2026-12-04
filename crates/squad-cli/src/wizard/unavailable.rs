@@ -70,7 +70,7 @@ pub(super) async fn choose(
     }
 }
 
-fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Menu<Decision> {
+pub(super) fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Menu<Decision> {
     let row = |key, label: &str, description: &str, action| OptionRow {
         key,
         label: label.into(),
@@ -123,6 +123,7 @@ fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Menu<Decision
         2,
     );
     menu.selected = 0;
+    menu.recommended = Some(0);
     menu.hint = "↑/↓ choose · Enter selected action · Esc/q quit · F1/? help".into();
     menu
 }

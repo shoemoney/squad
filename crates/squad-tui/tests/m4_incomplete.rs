@@ -149,24 +149,37 @@ fn incomplete_output_names_focus_retry_and_cancelled_edit_path() {
             (WorkStatus::Failed, "retry"),
             (WorkStatus::Cancelled, "resend"),
         ] {
-            let mut app = app();
-            app.session
-                .transcript
-                .cards
-                .insert(mid(1), card(1, "grok", "Partial reply", Some(status)));
-            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-            terminal
-                .draw(|f| ui::render(&mut app, f, Duration::ZERO))
-                .unwrap();
-            let screen = terminal
-                .backend()
-                .buffer()
-                .content
-                .iter()
-                .map(|c| c.symbol())
-                .collect::<String>();
-            assert!(screen.contains(expected), "{screen}");
-            assert!(screen.contains("F6"), "{screen}");
+            for focused in [true, false] {
+                let mut app = app();
+                app.focus_input = focused;
+                app.session.transcript.cards.insert(
+                    mid(1),
+                    card(1, "grok", "Partial reply", Some(status.clone())),
+                );
+                let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+                terminal
+                    .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                    .unwrap();
+                let screen = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert!(screen.contains(expected), "{screen}");
+                assert!(screen.contains("F6 switches focus"), "{screen}");
+                assert!(
+                    !screen.contains("F6 transcript") && !screen.contains("F6 compose"),
+                    "{screen}"
+                );
+                if width == 80 {
+                    insta::assert_snapshot!(
+                        format!("incomplete_{status:?}_focus{focused}_80x24"),
+                        screen
+                    );
+                }
+            }
         }
     }
 }

@@ -6,9 +6,9 @@ expression: t
 │ Members: bad                                                                 │
 │ Their contest output was unusable. This contest may stall or end early.      │
 │                                                                              │
-│ > s  Swap them for ready models (default)                                    │
+│   s  Swap them for ready models                                              │
 │   r  Run anyway                                                              │
-│   c  Cancel                                                                  │
+│ > c  Cancel (recommended)                                                    │
 │                                                                              │
 │                                                                              │
 │                                                                              │

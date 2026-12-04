@@ -400,6 +400,10 @@ fn human_pause_default_fits_with_exit_at_eighty_columns() {
             answers: Default::default(),
         });
         let output = screen(&mut app, width, height);
+        if width == 80 {
+            insta::assert_snapshot!("human_pause_readback_80x24", output);
+        }
+
         assert!(
             output
                 .lines()

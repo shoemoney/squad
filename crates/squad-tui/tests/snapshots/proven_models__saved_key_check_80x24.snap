@@ -12,7 +12,7 @@ expression: screen
 │ │ ••••••••••••▏                                            │                 │
 │ ╰──────────────────────────────────────────────────────────╯                 │
 │ > Wait (recommended)                                                         │
-│ … Checking saved key…                                                        │
+│ … Checking your key with OpenRouter… Ctrl+C cancels                          │
 │                                                                              │
 │ Session only: the key stays in memory and is not saved. Only nonsecret model │
 │ IDs are retained. Supply the key again after exit.                           │

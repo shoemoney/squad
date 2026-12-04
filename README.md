@@ -372,3 +372,5 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 🥊 Bring a question. Leave with fewer untested assumptions.
 
 [Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
+
+Decision menus keep a named recommended choice visible while you browse. After a saved result, Enter reads it; choose the next paid step explicitly to review its quote.

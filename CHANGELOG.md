@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Keep menu recommendations pinned while scrolling, prefer keeping or reading retained work over new paid steps, and use a distinct Wait action while saving diagnostics. Recovery, scanning and accounting screens name their safe default; reply guidance names the required focus.
+
 - **Fixed:** Retained no-judge cards also avoid claiming input keys; real terminal fixtures prove saved-key Esc cancels a pending check at narrow and large sizes.
 
 - **Tests:** Add full 80×24 setup, model recovery, quote waiting, accounting, save-failure and unsaved-quit fixtures; retain an explicitly ignored red test for paid setup pending the shared admission signature.

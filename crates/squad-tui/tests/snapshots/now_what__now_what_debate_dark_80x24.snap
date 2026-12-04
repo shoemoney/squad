@@ -2,20 +2,20 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
+[v] Read the result (recommended)                                               
 🏆  Debate complete! Member0 is your winner.                                     
 Result ready. Read the report for its outcome and evidence.                     
 Saved to shoe-marketplace-plan.md                                               
 Now what?                                                                       
 [Debate mode]                                                                   
                                                                                 
-> [b] 💣  Blow it up (recommended) · quote at start                              
+> [v] ▤  Read the result · free                                                 
+  [b] 💣  Blow it up · quote at start                                            
   [n] !  Negative Nancy · quote at start                                        
-  [p] ✎  Patch the holes · unavailable                                          
   [q] →  Back to the room · free                                                
   More actions · Enter expands · Tab folds                                      
                                                                                 
-    Everyone attacks the plan; keep the holes that survive                      
-                                                                                
+    Open the saved report                                                       
                                                                                 
                                                                                 
                                                                                 

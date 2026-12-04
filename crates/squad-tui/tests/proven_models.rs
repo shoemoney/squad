@@ -240,7 +240,7 @@ fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
     );
 }
 #[test]
-fn admission_defaults_to_swap_and_chat_stays_open() {
+fn admission_defaults_to_cancel_and_explicit_swap_keeps_chat_open() {
     let mut busy = make_app();
     busy.awaiting_ack = true;
     busy.queue(request(FollowupMode::Patch));
@@ -260,8 +260,8 @@ fn admission_defaults_to_swap_and_chat_stays_open() {
         app.queue(request(mode));
         assert!(app.pending.is_none());
         assert_eq!(app.readiness_admission.members, ["bad"]);
-        assert_eq!(app.readiness_admission.selected, 0);
-        press(&mut app, KeyCode::Enter);
+        assert_eq!(app.readiness_admission.selected, 2);
+        press(&mut app, KeyCode::Char('s'));
         let Some(Request::FollowupStart { source, .. }) = app.pending else {
             panic!("swap must queue the contest");
         };
@@ -330,12 +330,7 @@ fn captures_every_requested_screen_at_both_sizes() {
             &mut buf,
         );
         let t = text(&buf);
-        for label in [
-            "bad",
-            "Swap them for ready models (default)",
-            "Run anyway",
-            "Cancel",
-        ] {
+        for label in ["bad", "Swap them for ready models", "Run anyway", "Cancel"] {
             assert!(t.contains(label), "{t}");
         }
         assert!(
@@ -372,7 +367,7 @@ fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
         app.queue(request);
         assert!(app.pending.is_none(), "{raw}");
         assert!(app.readiness_admission.pending.is_some(), "{raw}");
-        press(&mut app, KeyCode::Enter);
+        press(&mut app, KeyCode::Char('s'));
         assert!(app.pending.is_some(), "{raw}");
         let Request::UserMessage { parsed, .. } = app.pending.unwrap() else {
             panic!("typed contest request");
@@ -525,12 +520,12 @@ fn rejected_saved_and_new_key_full_frames() {
         ),
         (
             "saved_key_check",
-            "Checking saved key…",
+            "Checking your key with OpenRouter… Ctrl+C cancels",
             squad_tui::wizard::Tone::Working,
         ),
         (
             "new_key_check",
-            "Checking your key with OpenRouter…",
+            "Checking your key with OpenRouter… Ctrl+C cancels",
             squad_tui::wizard::Tone::Working,
         ),
     ] {
@@ -540,13 +535,20 @@ fn rejected_saved_and_new_key_full_frames() {
             &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
             area,
             &mut buffer,
-            12,
+            if tone == squad_tui::wizard::Tone::Problem {
+                0
+            } else {
+                12
+            },
             status,
             tone,
             None,
         );
         let screen = text(&buffer);
-        assert!(screen.contains("••••"));
+        assert_eq!(
+            screen.contains("••••"),
+            tone != squad_tui::wizard::Tone::Problem
+        );
         insta::assert_snapshot!(format!("{name}_80x24"), screen);
     }
 }
@@ -601,4 +603,21 @@ fn accepted_one_model_picker_has_a_recommended_save() {
             insta::assert_snapshot!("one_model_picker_80x24", screen);
         }
     }
+}
+
+#[test]
+fn context_repair_recommendation_stays_on_safe_back() {
+    let mut picker = picker(false, 0);
+    for result in &mut picker.results {
+        result.ok = false;
+    }
+    picker.recovery_recommended = 3;
+    picker.selected = 2;
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buffer = Buffer::empty(area);
+    picker.render(area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(frame.contains("[b] Back (recommended)"), "{frame}");
+    assert_eq!(frame.matches("(recommended)").count(), 1);
+    insta::assert_snapshot!("context_repair_back_80x24", frame);
 }

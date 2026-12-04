@@ -63,8 +63,8 @@ impl<A: Clone> Menu<A> {
             icons: vec![],
             full_list: false,
             folded_primary: None,
-            selected: 0,
-            recommended: Some(0),
+            selected: exit,
+            recommended: Some(exit),
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
@@ -110,7 +110,8 @@ impl<A: Clone> Menu<A> {
             + details
             + 2
             + self.hint.lines().count()
-            + usize::from(self.trail.is_some()))
+            + usize::from(self.trail.is_some())
+            + usize::from(self.recommended.is_some()))
         .min(u16::MAX as usize) as u16
     }
     pub fn key(&mut self, key: KeyEvent) -> Choice<A> {
@@ -644,6 +645,34 @@ impl<A: Clone> Menu<A> {
     }
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
+        if let Some(index) = self
+            .recommended
+            .and_then(|i| self.options.get(i).map(|_| i))
+        {
+            if area.height == 0 {
+                return;
+            }
+            let row = &self.options[index];
+            let prefix = format!("[{}] ", row.key);
+            let suffix = " (recommended)";
+            let label = compact_text(
+                &row.label,
+                usize::from(area.width)
+                    .saturating_sub(crate::text::display_width(&prefix) + suffix.len()),
+            );
+            Paragraph::new(format!("{prefix}{label}{suffix}"))
+                .style(theme.body())
+                .render(Rect::new(area.x, area.y, area.width, 1), buf);
+            let mut choices = self.clone();
+            choices.recommended = None;
+            choices.render_clean(
+                Rect::new(area.x, area.y + 1, area.width, area.height - 1),
+                buf,
+                theme,
+                expert,
+            );
+            return;
+        }
         if expert && !self.full_list && self.folded_primary.is_none() {
             Paragraph::new(crate::markdown::wrap_chrome_lines(
                 &self.expert_lines(Some(theme), area.width),
@@ -772,6 +801,265 @@ fn wrapped_text(text: &str, width: usize) -> Vec<String> {
 mod layout_tests {
     use super::*;
     #[test]
+    fn all_menu_callers_tui_draw_one_persistent_recommendation() {
+        use crate::{
+            app::App,
+            fx::TerminalCaps,
+            now_what::{Action, ResultPlan},
+            session::LifecycleStatus,
+        };
+        use squad_protocol::*;
+        fn app() -> App {
+            App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap())
+        }
+        fn check<A: Clone>(menu: &Menu<A>) {
+            assert!(menu.recommended.is_some());
+            let mut menu = menu.clone();
+            for row in &mut menu.options {
+                row.label.push_str(&" Long identity 界".repeat(30));
+            }
+            menu.full_list = true;
+            for cursor in 0..menu.options.len() {
+                menu.selected = cursor;
+                let area = Rect::new(0, 0, 80, 24);
+                let mut buffer = Buffer::empty(area);
+                menu.render(
+                    area,
+                    &mut buffer,
+                    &Theme::new(crate::fx::ColorTier::NoColor),
+                    false,
+                );
+                let frame = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let expected = std::collections::BTreeMap::from([
+            ("crates/squad-tui/src/theme/picker.rs".to_owned(), 1),
+            ("crates/squad-tui/src/followup_recovery.rs".to_owned(), 1),
+            ("crates/squad-tui/src/guided.rs".to_owned(), 1),
+            ("crates/squad-tui/src/recovery.rs".to_owned(), 1),
+            ("crates/squad-tui/src/now_what.rs".to_owned(), 2),
+            ("crates/squad-tui/src/plan_chain.rs".to_owned(), 1),
+            ("crates/squad-cli/src/wizard.rs".to_owned(), 3),
+            (
+                "crates/squad-cli/src/wizard/setup_destination.rs".to_owned(),
+                1,
+            ),
+            ("crates/squad-cli/src/wizard/unavailable.rs".to_owned(), 1),
+        ]);
+        fn walk(
+            root: &std::path::Path,
+            path: &std::path::Path,
+            found: &mut std::collections::BTreeMap<String, usize>,
+        ) {
+            for entry in std::fs::read_dir(path).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    walk(root, &path, found);
+                } else if path.extension().is_some_and(|s| s == "rs") {
+                    let source = std::fs::read_to_string(&path).unwrap();
+                    struct Calls(usize);
+                    impl<'ast> syn::visit::Visit<'ast> for Calls {
+                        fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
+                            if item.attrs.iter().any(|attr|attr.path().is_ident("cfg") && matches!(&attr.meta,syn::Meta::List(list) if list.tokens.to_string()=="test")) {return;}
+                            syn::visit::visit_item_mod(self, item);
+                        }
+                        fn visit_expr_call(&mut self, item: &'ast syn::ExprCall) {
+                            if let syn::Expr::Path(path) = &*item.func {
+                                let names = path
+                                    .path
+                                    .segments
+                                    .iter()
+                                    .map(|segment| segment.ident.to_string())
+                                    .collect::<Vec<_>>();
+                                if names.ends_with(&["Menu".to_owned(), "new".to_owned()]) {
+                                    self.0 += 1;
+                                }
+                            }
+                            syn::visit::visit_expr_call(self, item);
+                        }
+                    }
+                    let mut calls = Calls(0);
+                    syn::visit::Visit::visit_file(&mut calls, &syn::parse_file(&source).unwrap());
+                    let count = calls.0;
+                    if count > 0 {
+                        found.insert(
+                            path.strip_prefix(root)
+                                .unwrap()
+                                .to_string_lossy()
+                                .into_owned(),
+                            count,
+                        );
+                    }
+                }
+            }
+        }
+        let mut found = std::collections::BTreeMap::new();
+        walk(root, &root.join("crates/squad-tui/src"), &mut found);
+        walk(root, &root.join("crates/squad-cli/src"), &mut found);
+        assert_eq!(
+            found, expected,
+            "New Menu caller needs a runtime fixture in the all_menu_callers contract"
+        );
+        let mut host = app();
+        for kind in [
+            ContestKind::Tournament,
+            ContestKind::Debate,
+            ContestKind::Grill,
+            ContestKind::Census,
+            ContestKind::Crosscheck,
+            ContestKind::Survey,
+            ContestKind::Probe,
+            ContestKind::Forge,
+            ContestKind::Tune,
+            ContestKind::BassAckwardsPrd,
+            ContestKind::Forecast,
+            ContestKind::Decide,
+            ContestKind::Negotiate,
+            ContestKind::BlowItUp,
+            ContestKind::NegativeNancy,
+            ContestKind::Readback,
+            ContestKind::Debugging,
+            ContestKind::Trace,
+            ContestKind::Rank,
+        ] {
+            host.now_what.result = Some(ResultPlan {
+                repeat: None,
+                chain: None,
+                id: ContestId::new(),
+                kind,
+                question: "Fixture".into(),
+                rematch_prompt: "Fixture".into(),
+                rematch_command: None,
+                plan: Some("Retain the plan".into()),
+                action: None,
+                champion: None,
+                members: vec![],
+                saved: None,
+                root: None,
+                findings: None,
+                status: LifecycleStatus::Complete,
+                error: None,
+                can_save: true,
+            });
+            host.rebuild_now_what();
+            check(host.now_what.menu.as_ref().unwrap());
+        }
+        host.choose_now_what(Action::BlowUp);
+        check(host.now_what.menu.as_ref().unwrap());
+        host.show_followup_recovery(Action::BlowUp, "Fixture refusal".into());
+        check(host.now_what.menu.as_ref().unwrap());
+        host.now_what.chain_error = Some("Unreadable chain".into());
+        host.show_chain_recovery();
+        check(host.now_what.menu.as_ref().unwrap());
+        let theme = Theme::new(crate::fx::ColorTier::NoColor);
+        let dir = tempfile::tempdir().unwrap();
+        let picker = crate::theme::picker::Picker::new(&theme, dir.path().into());
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        check(&picker.menu);
+        picker.render(area, &mut buffer, &theme);
+        assert_eq!(
+            buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .matches("(recommended)")
+                .count(),
+            1
+        );
+        for screen in [
+            crate::guided::Screen::Start,
+            crate::guided::Screen::Modes(crate::guided::Door::Build),
+            crate::guided::Screen::Modes(crate::guided::Door::Break),
+            crate::guided::Screen::Offer,
+        ] {
+            let mut host = app();
+            host.guided.screen = Some(screen);
+            for _ in 0..100 {
+                let mut buffer = Buffer::empty(area);
+                crate::guided::render(&host, area, &mut buffer);
+                assert_eq!(
+                    buffer
+                        .content
+                        .iter()
+                        .map(|c| c.symbol())
+                        .collect::<String>()
+                        .matches("(recommended)")
+                        .count(),
+                    1
+                );
+                host.handle(
+                    crossterm::event::Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+                    std::time::Duration::ZERO,
+                );
+            }
+        }
+        let mut host = app();
+        host.session.error_payload=Some(serde_json::from_value(serde_json::json!({"code":"MODEL_UNAVAILABLE","text":"fixture","retryable":false,"recovery":{"options":(0..5).map(|i|serde_json::json!({"key":i.to_string(),"label":format!("Choice {i}"),"selected":i==0,"action":if i==4 {"cancel"} else {"edit"}})).collect::<Vec<_>>(),"details":{}}})).unwrap());
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| crate::recovery::render(&host, frame))
+            .unwrap();
+        assert_eq!(
+            terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .matches("(recommended)")
+                .count(),
+            1
+        );
+    }
+    #[test]
+    fn long_scrolled_decision_keeps_one_named_recommendation() {
+        let mut menu = Menu::new(
+            vec!["Choose".into()],
+            (0..50)
+                .map(|i| OptionRow {
+                    key: 'a',
+                    label: format!("Option {i} {}", "long identity ".repeat(15)),
+                    compact_label: None,
+                    description: String::new(),
+                    price: None,
+                    action: i,
+                })
+                .collect(),
+            49,
+        );
+        menu.recommended = Some(0);
+        menu.selected = 49;
+        menu.full_list = true;
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut buffer,
+            &Theme::new(crate::fx::ColorTier::NoColor),
+            false,
+        );
+        let screen = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+    }
+    #[test]
     fn explicit_and_legacy_recommendations_do_not_duplicate_and_lists_can_opt_out() {
         for (width, height) in [(80, 24), (160, 50)] {
             for icons in [false, true] {
@@ -858,6 +1146,8 @@ mod layout_tests {
                     ],
                     1,
                 );
+                menu.selected = 0;
+                menu.recommended = Some(0);
                 menu.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
                 let area = Rect::new(0, 0, width, height);
                 let mut buffer = Buffer::empty(area);
@@ -957,9 +1247,12 @@ mod layout_tests {
             .chunks(32)
             .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
             .collect::<Vec<_>>();
-        let selected = rows.iter().position(|r| r.contains("[a]")).unwrap();
+        let selected = rows
+            .iter()
+            .position(|r| r.starts_with(">") && r.contains("[a]"))
+            .unwrap();
         assert!(rows[selected].contains('…'));
-        assert!(rows[selected].contains("(recommended)"));
+        assert!(rows.join("\n").contains("(recommended)"));
         assert!(
             b[(31, selected as u16)]
                 .modifier

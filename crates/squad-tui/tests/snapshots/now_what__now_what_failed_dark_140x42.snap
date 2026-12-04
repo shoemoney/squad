@@ -2,19 +2,19 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
+[r] Retry with Member0, Member1, Member2, Member3 (recommended)                                                                             
 tournament · Failed                                                                                                                         
 Saved to shoe-marketplace-plan.md                                                                                                           
 Now what?                                                                                                                                   
 Suggested path: Recover → Review result → Write the PRD                                                                                     
                                                                                                                                             
-> [r] ↻  Retry with Member0, Member1, Member2, Member3 (recommended) · quote at start                                                       
+> [r] ↻  Retry with Member0, Member1, Member2, Member3 · quote at start                                                                     
   [b] 💣  Blow it up · quote at start                                                                                                        
   [n] !  Negative Nancy · quote at start                                                                                                    
   [q] →  Back to the room · free                                                                                                            
   More actions · Enter expands · Tab folds                                                                                                  
                                                                                                                                             
     Run the admitted material with the current room members                                                                                 
-                                                                                                                                            
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             

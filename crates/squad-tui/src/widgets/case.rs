@@ -246,13 +246,25 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             c.line(status, body);
         }
     }
+    if view.settled && view.failure.is_none() && view.entries.iter().any(|entry| {
+        matches!(entry, CaseEntry::Followup { event, .. } if !view.entries.iter().any(|other| matches!(other, CaseEntry::Ruling(ruling) if ruling.judge_invocation_id == event.judge_invocation_id)))
+    }) {
+        c.line(
+            "> Retry (recommended): quote the source and ask @judge again",
+            body,
+        );
+        c.line("Exit: Ctrl+C quit options", body);
+    }
     if let Some(error) = &view.failure {
         c.line(&format!("Judging failed: {error}"), body);
         c.line(
             "> Retry (recommended): quote the source and ask @judge again",
             body,
         );
-        c.line("Debate: /judge · New debate: $debate · Exit: Ctrl+C", body);
+        c.line(
+            "Debate: /judge · New debate: $debate · Exit: Ctrl+C quit options",
+            body,
+        );
     }
     if view.original_verdict.is_some()
         || view

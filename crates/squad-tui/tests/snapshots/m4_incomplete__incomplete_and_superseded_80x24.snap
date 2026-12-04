@@ -12,12 +12,12 @@ No members · /models to choose
  grok · incomplete · failed
    Half an ans
    — Output stopped: this reply did not finish.
-   Next: F6 transcript · select reply · t retry (recommended)
+   In transcript: select reply, t retry (recommended). F6 switches focus.
 
  gemini · incomplete · cancelled
    Stopped early
    — Output stopped: cancelled before it finished.
-   Next: F6 compose · edit and resend (recommended)
+   In input: edit and resend (recommended). F6 switches focus.
 
  claude · complete
    Second attempt answer

@@ -910,7 +910,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     // Full menus paint their own controls. The compact resumed Start strip
     // paints choices only, so it still needs the room's idle quit/active stop row.
-    let footer = if (app.theme_picker.is_some()
+    let footer = if app
+        .transient
+        .as_ref()
+        .is_some_and(|text| text.contains("Cost unknown: pending is a held reserve"))
+    {
+        "PANEL · Esc/q/F7 close · ↑/↓ scroll · F1 help · Ctrl+C stop/quit options".into()
+    } else if (app.theme_picker.is_some()
         || app.now_what.menu.is_some()
         || (app.guided.screen.is_some() && compact_start_area.is_none()))
         && !app.quit_confirmation
@@ -1045,6 +1051,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
+        } else if text.contains("Cost unknown: pending is a held reserve") {
+            format!("{text}\n\n> Wait (recommended) · Esc closes this explanation")
         } else {
             text.clone()
         };

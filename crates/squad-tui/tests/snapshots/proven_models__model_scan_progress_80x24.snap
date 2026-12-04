@@ -3,6 +3,7 @@ source: crates/squad-tui/tests/proven_models.rs
 expression: text(&buffer)
 ---
 ┌ Squad setup · 2 of 3 · Checking which models answer ─────────────────────────┐
+│ > Wait (recommended) · Esc Back                                              │
 │ Asking each model for a one-word reply…  2 of 8 · 3.0s                       │
 │                                                                              │
 │   [ ] claude         FREE ✓ ready                                            │
@@ -14,7 +15,6 @@ expression: text(&buffer)
 │   [ ] perplexity          · waiting for an answer                            │
 │   [ ] judge (ernie)       · waiting for an answer                            │
 │ Free models cost nothing. They may be busy or unavailable.                   │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │
