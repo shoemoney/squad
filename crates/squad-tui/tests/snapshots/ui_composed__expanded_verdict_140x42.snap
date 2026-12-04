@@ -4,17 +4,17 @@ expression: expanded
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opu…  ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+claude · 5.5          ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 ready                 │VERDICT                                                                                                             │
 1 win, 0 losses       │Winner: @claude                                                                                                     │
-fable · claude-fabl…  │Weighted score                                                                                                      │
+fable · 5.2           │Weighted score                                                                                                      │
 ready                 │claude 8.00 : 7.00 openai                                                                                           │
-openai · gpt-sol-la…  │Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
+openai · 6.2-sol      │Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
 ready                 │Decision                                                                                                            │
 0 wins, 1 loss        │Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
 gemini · 4-neon       │responsive room that survives restarts.                                                                             │
 ready                 │Takeaway · What to steal from the loser                                                                             │
-grok · grok-latest    │• Bounded input-first scheduling                                                                                    │
+grok · 4.7            │• Bounded input-first scheduling                                                                                    │
 ready                 │Criteria · scale 1–10                claude             openai                                                      │
 muse · muse-wonder    │Fit                                    8/10               7/10                                                      │
 ready                 │@claude: A concrete, testable proposal supported by the discussion.                                                 │

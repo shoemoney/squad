@@ -11,7 +11,7 @@ pub async fn execute(
     client: &OpenRouterClient,
     request: ChatRequest,
     data: &Value,
-    validate: fn(&WorkKind, &Value, &Value) -> validation::ValidationResult,
+    validate: fn(&WorkKind, &Value, &mut Value) -> validation::ValidationResult,
     already_repaired: bool,
     cancel: CancellationToken,
 ) -> Result<(), ReaderError> {
@@ -22,9 +22,9 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = complete_object(&output).and_then(|v| {
+    let result = complete_object(&output).and_then(|mut v| {
         validate_shape(&grant.work.kind, &v)
-            .and_then(|()| validate(&grant.work.kind, data, &v))
+            .and_then(|()| validate(&grant.work.kind, data, &mut v))
             .map(|()| v)
     });
     match result {

@@ -97,10 +97,10 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
             let mut reason = String::from(
                 "Response schema, references, citations or dispositions failed validation",
             );
-            let result = match complete_json(&output) {
+            let result = match complete_object(&output) {
                 Err(e) => {
                     reason = format!(
-                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}); it was probably cut off. Shorten every field and return the whole object.",
+                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}); return one unambiguous complete object within the frozen word/token limits.",
                         output.content.len(),
                         output.finish_reason
                     );

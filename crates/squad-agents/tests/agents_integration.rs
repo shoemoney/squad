@@ -1502,3 +1502,52 @@ async fn cached_usage_cost_is_authoritative_and_generation_fallback_uses_native_
         (21, 34, Some(0.00123456))
     );
 }
+
+#[tokio::test]
+async fn actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization() {
+    for kind in [
+        WorkKind::BassAckwardsPrdMerge,
+        WorkKind::NegativeNancyRevision,
+    ] {
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![fake::streaming("saved response", "stop")])
+            .await;
+        let fixture = Fixture::new("alice", "immutable source");
+        {
+            let mut grant = fixture.grant.lock().unwrap();
+            grant.work.kind = kind.clone();
+            grant.work.max_output_tokens = Some(137);
+            grant.binding.effort = ReasoningEffort::Medium;
+        }
+        let (context, _) = fixture.context();
+        let grant = fixture.grant.lock().unwrap().clone();
+        let mut request = executor(&server).request.clone();
+        // Native saved material and a fresh request profile can both carry a
+        // larger ceiling than the grant funded after actual-input admission.
+        request.visible_ceiling = 8192;
+        squad_agents::agents::stream_attempt(
+            &context,
+            &grant,
+            &OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap(),
+            request,
+            CancellationToken::new(),
+            false,
+        )
+        .await
+        .unwrap();
+        let bodies = server.captured_bodies().await;
+        assert_eq!(bodies.len(), 1);
+        let reasoning =
+            constants::reasoning_budget(constants::effective_effort(&kind, grant.binding.effort));
+        assert_eq!(
+            bodies[0]["reasoning"]["max_tokens"], reasoning,
+            "reasoning is fully funded, never hidden inside the visible cap"
+        );
+        assert_eq!(
+            bodies[0]["max_tokens"],
+            137 + reasoning,
+            "the final wire body must honor the funded visible allowance after all native profile overrides"
+        );
+    }
+}

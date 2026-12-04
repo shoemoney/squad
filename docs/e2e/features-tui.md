@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-681 feature rows; 374 mapped to candidate journeys; 307 GAP rows.
+685 feature rows; 374 mapped to candidate journeys; 311 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -101,19 +101,19 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-cancel-mid-run | Cancel active work and complete retry | crates/squad-tui/src/now_what.rs:20 | pty:keyboard_contract_interrupt_retains_completed_sibling_output |
 | tui-canonical-transcript | Commands, quotes, recall, search, regeneration, export, stop and recovery | crates/squad-cli/tests/support/canonical_pty_audit.rs:120 | pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery |
 | tui-chain-free | Enter-only free chain through saved PRD and reader | crates/squad-tui/src/plan_chain.rs:28 | kit:chaos-chain |
-| tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
+| tui-chain-prd-budget | Enter-only paid chain with insufficient PRD budget recovers | crates/squad-tui/src/followup_recovery.rs:449 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-chain-resume-attack | Quit and resume guided chain at attack | crates/squad-tui/src/plan_chain.rs:28 | GAP |
 | tui-chain-resume-nancy | Quit and resume guided chain at nancy | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop |
 | tui-chain-resume-patch | Quit and resume guided chain at patch | crates/squad-tui/src/plan_chain.rs:28 | GAP |
 | tui-chain-resume-prd | Quit and resume guided chain at prd | crates/squad-tui/src/plan_chain.rs:28 | pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume |
 | tui-chain-resume-tournament | Quit and resume guided chain at tournament | crates/squad-tui/src/plan_chain.rs:28 | GAP |
-| tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-tui/src/followup_recovery.rs:379 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
+| tui-chain-small-context | Enter-only paid small-context chain recovers | crates/squad-tui/src/followup_recovery.rs:449 | pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd |
 | tui-command-controls | Typed /help, /who, /set, /regen and /clear with rendered/durable effects | scripts/e2e/tui.py:262 | commands |
 | tui-editor-controls | Composer editing, multiline input, history, focus and suspend notice | scripts/e2e/tui.py:301 | editor |
 | tui-failure-cancel | Tournament cancel failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:cancel |
 | tui-failure-network | Tournament network failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:network |
 | tui-failure-rate | Tournament rate failure → healthy retry → saved result and reader | scripts/e2e/tui.py:98 | failure:rate |
-| tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:175 | navigation |
+| tui-guided-expert | Ctrl+G persists expert/guided preference | crates/squad-tui/src/guided.rs:254 | navigation |
 | tui-help-account-credits | Help topic account-credits opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:172 | GAP |
 | tui-help-actions | Help topic actions opens and returns to origin | crates/squad-tui/src/help/content/panels.rs:95 | GAP |
 | tui-help-admission-wait | Help topic admission-wait opens and returns to origin | crates/squad-tui/src/help/content/room.rs:227 | GAP |
@@ -558,33 +558,33 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-mode-tune-running | tune: running | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-mode-tune-save | tune: save | crates/squad-tui/src/typeahead.rs:46 | mode:tune |
 | tui-no-color | NO_COLOR renders without colour SGR | crates/squad-tui/src/fx/caps.rs:88 | no-color |
-| tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:100 | GAP |
-| tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:89 | GAP |
-| tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:126 | GAP |
-| tui-overlay-export-path | Interactive overlay export_path | crates/squad-tui/src/app.rs:110 | mode:tournament |
-| tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:81 | mode:tournament |
-| tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:74 | navigation |
-| tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:101 | GAP |
-| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:103 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:104 | GAP |
+| tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:93 | GAP |
+| tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:130 | GAP |
+| tui-overlay-export-path | Interactive overlay export_path | crates/squad-tui/src/app.rs:114 | mode:tournament |
+| tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:85 | mode:tournament |
+| tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:78 | navigation |
+| tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:105 | GAP |
+| tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:107 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:57 | GAP |
-| tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:129 | GAP |
-| tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:76 | navigation |
-| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:123 | GAP |
-| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:125 | commands |
+| tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:133 | GAP |
+| tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:80 | navigation |
+| tui-overlay-stop-confirmation | Interactive overlay stop_confirmation | crates/squad-tui/src/app.rs:127 | GAP |
+| tui-overlay-transient | Interactive overlay transient | crates/squad-tui/src/app.rs:129 | commands |
 | tui-palette-insert | Palette effect Insert | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-key | Palette effect Key | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-local | Palette effect Local | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-sessions | Palette effect Sessions | crates/squad-tui/src/palette.rs:12 | GAP |
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | GAP |
-| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:772 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2643 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2580 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2387 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2146 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
-| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:505 | pty:signals_during_stream_leave_work_resumable |
-| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1702 | pty:startup_ping_recovery_cases_at_both_sizes |
-| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1379 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
+| tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:780 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2806 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2734 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2541 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2300 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:513 | pty:signals_during_stream_leave_work_resumable |
+| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1843 | pty:startup_ping_recovery_cases_at_both_sizes |
+| tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1436 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-quota-paid-quote | Paid continuation quote and spending refusal; native free_quota.rs fixture | crates/squad-tui/src/free_quota.rs:60 | GAP |
 | tui-quota-pause | Daily free quota: local reset and preselected wait; native free_quota.rs fixture | crates/squad-tui/src/free_quota.rs:60 | GAP |
 | tui-quota-quit | Quit a quota-paused session while keeping saved work; native free_quota.rs fixture | crates/squad-tui/src/free_quota.rs:60 | GAP |
@@ -616,24 +616,26 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-recovery-validation | Dead-end recovery Validation | crates/squad-tui/src/help/mod.rs:117 | GAP |
 | tui-recovery-wizardkey | Dead-end recovery WizardKey | crates/squad-tui/src/help/mod.rs:117 | kit:setup-bad-key |
 | tui-result-action-ask | Result/recovery action Ask | crates/squad-tui/src/now_what.rs:30 | GAP |
-| tui-result-action-back | Result/recovery action Back | crates/squad-tui/src/now_what.rs:35 | GAP |
+| tui-result-action-back | Result/recovery action Back | crates/squad-tui/src/now_what.rs:36 | GAP |
 | tui-result-action-blowup | Result/recovery action BlowUp | crates/squad-tui/src/now_what.rs:23 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-result-action-chainfolder | Result/recovery action ChainFolder | crates/squad-tui/src/now_what.rs:39 | GAP |
-| tui-result-action-checkkey | Result/recovery action CheckKey | crates/squad-tui/src/now_what.rs:32 | GAP |
+| tui-result-action-chainfolder | Result/recovery action ChainFolder | crates/squad-tui/src/now_what.rs:40 | GAP |
+| tui-result-action-changejudge | Result/recovery action ChangeJudge | crates/squad-tui/src/now_what.rs:32 | GAP |
+| tui-result-action-checkkey | Result/recovery action CheckKey | crates/squad-tui/src/now_what.rs:33 | GAP |
+| tui-result-action-editplan | Result/recovery action EditPlan | crates/squad-tui/src/now_what.rs:41 | GAP |
 | tui-result-action-errordetails | Result/recovery action ErrorDetails | crates/squad-tui/src/now_what.rs:22 | GAP |
 | tui-result-action-forge | Result/recovery action Forge | crates/squad-tui/src/now_what.rs:27 | GAP |
-| tui-result-action-freshchain | Result/recovery action FreshChain | crates/squad-tui/src/now_what.rs:38 | GAP |
+| tui-result-action-freshchain | Result/recovery action FreshChain | crates/squad-tui/src/now_what.rs:39 | GAP |
 | tui-result-action-grill | Result/recovery action Grill | crates/squad-tui/src/now_what.rs:25 | GAP |
-| tui-result-action-leave | Result/recovery action Leave | crates/squad-tui/src/now_what.rs:34 | GAP |
+| tui-result-action-leave | Result/recovery action Leave | crates/squad-tui/src/now_what.rs:35 | GAP |
 | tui-result-action-models | Result/recovery action Models | crates/squad-tui/src/now_what.rs:31 | GAP |
 | tui-result-action-nancy | Result/recovery action Nancy | crates/squad-tui/src/now_what.rs:24 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-patch | Result/recovery action Patch | crates/squad-tui/src/now_what.rs:26 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-prd | Result/recovery action Prd | crates/squad-tui/src/now_what.rs:28 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-read | Result/recovery action Read | crates/squad-tui/src/now_what.rs:21 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-rematch | Result/recovery action Rematch | crates/squad-tui/src/now_what.rs:29 | GAP |
-| tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:33 | GAP |
-| tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:37 | GAP |
-| tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:36 | GAP |
+| tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:34 | GAP |
+| tui-result-action-usesummary | Result/recovery action UseSummary | crates/squad-tui/src/now_what.rs:38 | GAP |
+| tui-result-action-withoutsmallest | Result/recovery action WithoutSmallest | crates/squad-tui/src/now_what.rs:37 | GAP |
 | tui-session-delete | TUI-002: no TUI delete control | crates/squad-tui/src/session_picker.rs:31 | expected:TUI-002 |
 | tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:31 | navigation |
 | tui-session-rename | TUI-001: no TUI rename control | crates/squad-tui/src/session_picker.rs:31 | expected:TUI-001 |
@@ -665,11 +667,13 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:231 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
-| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:812 | kit:paid-scan |
-| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:587 | kit:setup-good-key |
-| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1162 | kit:paid-scan |
-| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:244 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1001 | GAP |
+| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1003 | kit:paid-scan |
+| tui-state-setup-destination | Setup structural step setup.destination | crates/squad-cli/src/wizard/setup_destination.rs:276 | GAP |
+| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:716 | kit:setup-good-key |
+| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1518 | kit:paid-scan |
+| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:253 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
+| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1155 | GAP |
+| tui-state-setup-unavailable | Setup structural step setup.unavailable | crates/squad-cli/src/wizard/unavailable.rs:83 | GAP |
 | tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
 | tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |
 | tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | GAP |

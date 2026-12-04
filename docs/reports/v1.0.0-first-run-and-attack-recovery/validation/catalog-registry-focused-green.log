@@ -1,0 +1,37 @@
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-protocol)
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-agents)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.05s
+     Running tests/agents_registry.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/agents_registry-04d3c36b399b9901)
+
+running 5 tests
+test defaults_and_arbitrary_repeated_models_keep_personas_and_order ... ok
+test implicit_unsupported_defaults_omit_and_explicit_values_fail ... ok
+test precedence_budgets_and_complete_output_reservations ... ok
+test roster_bounds_are_checked_even_for_programmatic_configs ... ok
+test judges_have_task_specific_effort_and_visible_caps ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/catalog.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/catalog-96271c7002a81203)
+
+running 17 tests
+test merge_keeps_new_models_and_endpoint_order_after_ranked_hints ... ok
+test hostile_hints_cannot_promote_paid_models_rebind_ids_or_change_accounting ... ok
+test proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_date ... ok
+test packaged_catalog_contains_existing_qualified_paid_picker_models ... ok
+test packaged_default_judge_is_recommended_with_role_evidence_without_full_proof_promotion ... ok
+test shipped_default_roster_and_judge_resolve_in_packaged_catalog_without_alias_probes ... ok
+test cache_refresh_expiry_and_delta_are_offline_and_deterministic ... ok
+test corrupt_cache_unwritable_path_and_independent_source_fallback_do_not_fail ... ok
+test timeout_is_bounded_and_uses_builtin_without_error ... ok
+test disable_beats_refresh_with_zero_fetches_even_without_cache ... ok
+test independent_source_outcomes_fit_one_startup_line ... ok
+test size_entry_note_and_schema_limits_are_enforced ... ok
+test failed_notes_are_remembered_for_six_hours_without_warm_start_noise ... ok
+test independent_cache_expiry_reports_only_the_source_fetched ... ok
+test bad_json_http_failure_new_schema_and_oversize_preserve_last_good ... ok
+test free_is_exact_for_both_prices_and_not_a_slug_convention ... ok
+test review_oversized_catalog_explains_rejection_in_startup_status ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

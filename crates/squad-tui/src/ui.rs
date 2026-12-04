@@ -1015,6 +1015,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             app.recovery_review,
         );
     }
+    if let Some(review) = &app.guided_chain_review {
+        let rect = crate::guided_chain_review::rect(area);
+        dialog = Some(rect);
+        clear_overlay_rows(rect, area, frame.buffer_mut());
+        crate::guided_chain_review::render(review, &theme, rect, frame.buffer_mut());
+    }
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
         let target = if ping { area } else { geometry.transcript };

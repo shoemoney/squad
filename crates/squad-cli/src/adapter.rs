@@ -783,7 +783,10 @@ impl Runtime {
                     if picker {
                         reopening_room = true;
                         let prd_free_scan = final_draft.prd_free_scan;
+                        let prd_judge_repair = final_draft.prd_judge_repair.clone();
+                        let paid_price_class = final_draft.paid_price_class;
                         let exhausted_patch_models = final_draft.exhausted_patch_models.clone();
+                        let member_recovery_task = final_draft.member_recovery_task.clone();
                         draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
@@ -794,12 +797,34 @@ impl Runtime {
                             squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = if !exhausted_patch_models.is_empty() {
-                            crate::wizard::run_patch_model_recovery(
+                        let mut member_recovery_exhausted = false;
+                        let saved = if let Some(failed) = &prd_judge_repair {
+                            crate::wizard::run_prd_judge_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                failed,
+                            )
+                            .await
+                        } else if !exhausted_patch_models.is_empty() {
+                            crate::wizard::run_member_model_recovery(
                                 &options,
                                 environment,
                                 &config,
                                 &exhausted_patch_models,
+                                member_recovery_task.as_deref().unwrap_or("Patch"),
+                            )
+                            .await
+                            .map(|(saved, exhausted)| {
+                                member_recovery_exhausted = exhausted;
+                                saved
+                            })
+                        } else if let Some(class) = paid_price_class {
+                            crate::wizard::run_paid_price_recovery(
+                                &options,
+                                environment,
+                                &config,
+                                class,
                             )
                             .await
                         } else if prd_free_scan {
@@ -840,19 +865,30 @@ impl Runtime {
                             return Ok((crate::wizard::quit_exit_code(), session_id));
                         }
                         if saved.is_none()
+                            && !member_recovery_exhausted
+                            && prd_judge_repair.is_none()
                             && let Some(draft) = &mut draft
                         {
                             draft.edit_after_cancelled_model_repair();
                         }
                         let next = if let Some(saved) = saved {
+                            if prd_judge_repair.is_some()
+                                && let Some(draft) = &mut draft
+                            {
+                                draft.accepted_explicit_prd_judge = true;
+                            }
                             options.env_file = Some(saved.path);
-                            SquadConfig::load_with_env(&options, &saved.environment).map_err(
-                                |e| RoomError {
-                                    code: ErrorCode::CONFIG_INVALID,
-                                    message: e.to_string(),
-                                    retryable: false,
-                                },
-                            )?
+                            if let Some(config) = saved.session_config {
+                                config
+                            } else {
+                                SquadConfig::load_with_env(&options, &saved.environment).map_err(
+                                    |e| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message: e.to_string(),
+                                        retryable: false,
+                                    },
+                                )?
+                            }
                         } else {
                             config
                         };
