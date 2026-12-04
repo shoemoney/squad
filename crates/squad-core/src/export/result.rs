@@ -998,13 +998,23 @@ fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .find(|line| !line.trim().is_empty())
         .unwrap_or("")
         .to_owned();
+    let counts = regex::Regex::new(r"Count qualifications: (\d+) confirmed ledger gaps; (\d+) unresolved ledger gaps; (\d+) separate rating-stage discoveries\.")
+        .expect("typed Census count line");
+    let qualifications = counts.captures(&rest).map(|counts| {
+        let missing = rest.lines().filter(|line| line.starts_with("Missing:")).collect::<Vec<_>>().join(" ");
+        let confirmed = counts[1].parse::<usize>().unwrap_or(0);
+        let additions = counts[3].parse::<usize>().unwrap_or(0);
+        format!("{}Found {} gaps: {confirmed} confirmed in ledger + {additions} rating-stage discoveries; {} ledger gaps unresolved. {missing}",
+            if found.contains("Nothing found yet.") { "Nothing found yet. " } else { "" },
+            confirmed + additions, &counts[2])
+    });
     let body = format!("**{head}**\n\n{}", clean(&rest));
     let mut appendix = String::new();
     for s in doc.prefixed("Plan version") {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
-        summary: format!("{head}. {found}").replace("..", "."),
+        summary: qualifications.unwrap_or_else(|| format!("{head}. {found}").replace("..", ".")),
         body,
         appendix,
     })
@@ -2425,7 +2435,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                         Some("Reduced participation.")
                     } else if line.starts_with("Not re-voted ")
                         || line.starts_with("Members without usable comparisons:")
-                        || line.starts_with("Missing:")
+                        || (line.starts_with("Missing:") && kind != ContestKind::Census)
                         || line.starts_with("Skipped")
                     {
                         None

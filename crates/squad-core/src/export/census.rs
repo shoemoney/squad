@@ -14,6 +14,21 @@ fn report_text_for(report: &CensusReport, details: bool, controls: bool) -> Stri
         report.plan_version,
         report.headline()
     );
+    let confirmed = report
+        .gaps
+        .iter()
+        .filter(|gap| gap.disposition == CensusDisposition::Confirmed)
+        .count();
+    let unresolved = report
+        .gaps
+        .iter()
+        .filter(|gap| gap.disposition == CensusDisposition::Unresolved)
+        .count();
+    let _ = writeln!(
+        out,
+        "Count qualifications: {confirmed} confirmed ledger gaps; {unresolved} unresolved ledger gaps; {} separate rating-stage discoveries. Unresolved gaps are not confirmed omissions.",
+        report.additions.len()
+    );
     if report.estimate_low.is_some() {
         let _ = writeln!(out, "{CENSUS_RANGE_NOTE}");
     }

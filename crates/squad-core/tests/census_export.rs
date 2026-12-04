@@ -143,3 +143,76 @@ fn missing_member_phases_use_plain_words_in_compact_and_full_reports() {
         assert!(!shown.contains("census.hunt") && !shown.contains("census.rate"));
     }
 }
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn census_opening_keeps_missing_review_phase_and_qualifies_unresolved_counts() {
+    let report = squad_core::orchestrator::census::report(
+        squad_protocol::ContestId::new(),
+        1,
+        1,
+        (0..22)
+            .map(|index| CensusGapOutcome {
+                gap: CensusGap {
+                    id: text(&format!("gap{index}")),
+                    omission: text(&format!("Missing scenario {index}")),
+                    consequence: text("The case remains unreviewed"),
+                    lenses: vec![],
+                    source_find_ids: vec![],
+                },
+                disposition: CensusDisposition::Unresolved,
+                votes: 3,
+                covered: 0,
+                trivial: 0,
+                finders: vec!["alpha".parse().unwrap()],
+                finder_count: 1,
+                priority: None,
+                citations: vec![],
+            })
+            .collect(),
+        (0..3)
+            .map(|index| CensusFinalAddition {
+                id: text(&format!("addition{index}")),
+                omission: text(&format!("Additional omission {index}")),
+                consequence: text("A separate risk"),
+                source_addition_ids: vec![],
+            })
+            .collect(),
+        vec![squad_protocol::CensusMissing {
+            member: "bonsai".parse().unwrap(),
+            step: squad_protocol::Text::new("census.rate").unwrap(),
+        }],
+        &[],
+    );
+    let raw = format!(
+        "# Census record\n\n{}",
+        squad_core::export::census::report_text(&report)
+    );
+    let saved = paid_document(&raw, squad_protocol::ContestKind::Census);
+    assert!(saved.contains("Unresolved gaps are not confirmed omissions"));
+    let opening = saved
+        .split("## Full result")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for text in [
+        "Found 3 gaps: 0 confirmed in ledger + 3 rating-stage discoveries",
+        "22 ledger gaps unresolved",
+        "Missing: @bonsai · gap review",
+    ] {
+        assert!(opening.contains(text), "missing {text}\n{opening}");
+    }
+}
