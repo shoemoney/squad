@@ -180,7 +180,7 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
         // A committed failed sibling is the durable account-wide quota barrier.
         let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":reset.timestamp_millis()}}}).to_string());
         let failed = Work { work_id:WorkId::new(),message_id:MessageId::new(),kind:WorkKind::Reply,target:Target::Member("alice".parse().unwrap()),context_id:ContextId("alice".into()),in_reply_to_message_id:Some(MessageId::new()),contest_id:None,step_id:None,..work.clone() };
         squad_store::work::insert(tx,&failed,&binding,None)?;
         tx.execute("UPDATE work SET status='failed',runnable=0,error_json=? WHERE work_id=?",params![serde_json::to_string(&failure)?,failed.work_id.to_string()])?;
@@ -214,7 +214,7 @@ fn quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline() {
             let expired_reset = claim_at - chrono::Duration::seconds(1);
             let mut failure = squad_core::router::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
             failure.provider_status = Some(429);
-            failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":expired_reset.timestamp_millis()}}}).to_string());
+            failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":now.timestamp_millis(),"quota_reset_ms":expired_reset.timestamp_millis()}}}).to_string());
             assert_eq!(db.execute("UPDATE work SET error_json=? WHERE status='failed' AND kind='reply'", [serde_json::to_string(&failure)?])?, 1);
             assert!(squad_store::free_quota::active(db, claim_at)?.is_none());
             // Resume the final admitted attempt, so deadline expiry is terminal
