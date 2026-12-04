@@ -1045,12 +1045,12 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             None
         };
         if !free_only {
-            let estimate = match &paid_admission {
-                Some(admission) => admission.quote_text()?,
-                None => paid_plan.consent(scan.budget.daily_max_usd),
-            };
             let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
+                let estimate = match &paid_admission {
+                    Some(admission) => admission.quote_text()?,
+                    None => paid_plan.consent(scan.budget.daily_max_usd),
+                };
                 let theme = setup_theme(guard.capabilities().background);
                 squad_tui::review_state::observe_setup(
                     "setup.consent",
@@ -1075,6 +1075,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                     include_paid,
                                 );
                             }
+                        } else if paid_admission.is_none() {
+                            scan_admission::render_free_consent(&theme, f.area(), f.buffer_mut());
                         } else {
                             squad_tui::wizard::render_scan_consent_with_default(
                                 &theme,
@@ -1132,7 +1134,11 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             );
                             help.notice = Some(format!(
                                 "{} Esc or q returns to key entry.\n{estimate}",
-                                if include_paid
+                                if paid_admission.is_none() {
+                                    "Enter or f checks free models. No paid models are available to check."
+                                } else if paid_admission.as_ref().is_some_and(|a| a.refused()) {
+                                    "Paid checks are unavailable. Press f for free checks or Esc to go Back."
+                                } else if include_paid
                                     && paid_admission
                                         .as_ref()
                                         .is_some_and(|a| a.requires_approval())
@@ -1161,9 +1167,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             break;
                         }
                         bindings::APPROVE_PAID => {
-                            if let Some(admission) = &mut paid_admission
-                                && !admission.start_event(event)?
-                            {
+                            let Some(admission) = &mut paid_admission else {
+                                continue;
+                            };
+                            if !admission.start_event(event)? {
                                 continue;
                             }
                             include_paid = true;
@@ -4360,6 +4367,22 @@ mod session_c_judge_tests {
         let mut within = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
         assert!(!within.requires_approval());
         assert!(within.start_key(KeyCode::Enter).unwrap());
+        let funded_text = within.quote_text().unwrap();
+        let catalog = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        catalog
+            .execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.2"}"#],
+            )
+            .unwrap();
+        assert_eq!(within.quote_text().unwrap(), funded_text);
+        catalog
+            .execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.1"}"#],
+            )
+            .unwrap();
+        drop(catalog);
         drop(within); // cancels an automatically funded but definitely unstarted job
         let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
         let held: i64 = db

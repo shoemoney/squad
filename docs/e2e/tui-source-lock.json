@@ -5,7 +5,7 @@
   "crates/squad-cli/src/models.rs": "b098a12609d5a8c25b86cf72bc9ddf63384cfa17f402d3d6aaecc5d3ff070f9b",
   "crates/squad-cli/src/onboarding.rs": "8a157e362c24fad29fb721b55e6e2eab48c04b4da2a2646be6bb4bb31601ad65",
   "crates/squad-cli/src/sessions.rs": "eded978e0a04cfdc34c750ddc01c327266e6b99214c1699b9554e4cb42fc19cc",
-  "crates/squad-cli/src/wizard.rs": "cc1d6646104fd2c8f081d4bd4896c3ba9efcbc5019fce8849ad4276123dea989",
+  "crates/squad-cli/src/wizard.rs": "fc0115465b445898c80e2bb906782a9ddc83e6763ed162fd7ce2cc849da77070",
   "crates/squad-protocol/src/parser/parser.rs": "5841b5c9df6708a3304038cf4020d8704b48d8d71a6648095949904dfc1d4a46",
   "crates/squad-tui/src/accessibility.rs": "508ed0217a3340c4d5153e5fa793d8dd405dbd091710a3c04ca296b7c88dd411",
   "crates/squad-tui/src/actions.rs": "a1dc33185a26984a190d924bc503dc095521f93634b0030719911e65fe4cb121",

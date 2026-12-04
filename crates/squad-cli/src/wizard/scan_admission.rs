@@ -22,6 +22,7 @@ pub(super) struct ScanAdmission {
     policy: AdmissionPolicy,
     review: Option<ReviewQuote>,
     ready: bool,
+    funded_quote: Option<Quote>,
     refusal: Option<String>,
     _lock: Option<squad_store::room_lock::RoomLock>,
     snapshot: ResolutionSnapshot,
@@ -113,6 +114,7 @@ impl ScanAdmission {
             policy,
             review: None,
             ready: false,
+            funded_quote: None,
             refusal: None,
             _lock: Some(lock),
             snapshot: snapshot.clone(),
@@ -130,7 +132,8 @@ impl ScanAdmission {
             &self.policy,
             approval,
         ) {
-            AdmissionDecision::Run(_) => {
+            AdmissionDecision::Run(permit) => {
+                self.funded_quote = Some(permit.quote().clone());
                 self.ready = true;
                 self.review = None;
                 Ok(())
@@ -151,21 +154,24 @@ impl ScanAdmission {
         self.review.is_some() || self.refusal.is_some()
     }
     pub fn quote_text(&self) -> Result<String, String> {
+        if let Some(reason) = &self.refusal {
+            return Ok(format!("Paid scan refused: {reason}"));
+        }
         let fallback;
         let quote = if let Some(review) = &self.review {
             review.quote()
+        } else if let Some(quote) = &self.funded_quote {
+            quote
         } else {
             fallback = quote_only(&self.db, &AdmissionRequest::Job(self.job.clone()))
                 .map_err(|e| e.message().to_owned())?;
             &fallback
         };
+        let micros = quote.upper_bound_micros();
         Ok(format!(
-            "{}Exact scan maximum: ${:.6}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Daily budget: ${:.2}.",
-            self.refusal
-                .as_ref()
-                .map(|reason| format!("Paid scan refused: {reason}\n"))
-                .unwrap_or_default(),
-            quote.upper_bound_micros() as f64 / 1_000_000.,
+            "Exact scan maximum: ${}.{:06}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Daily budget: ${:.2}.",
+            micros / 1_000_000,
+            micros % 1_000_000,
             self.policy.daily_limit_micros as f64 / 1_000_000.
         ))
     }
@@ -509,6 +515,27 @@ impl Drop for ScanAdmission {
     }
 }
 
+pub(super) fn render_free_consent(
+    theme: &squad_tui::theme::Theme,
+    area: ratatui::layout::Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+) {
+    use ratatui::widgets::{Paragraph, Widget};
+    let body = squad_tui::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Squad setup · 2 of 3 · Scan models before choosing",
+        &[
+            ("Enter/f", "Free scan"),
+            ("Esc/q", "Back"),
+            ("F1/?", "Help"),
+        ],
+    );
+    Paragraph::new("> [Enter/f] Free scan: $0.00 (recommended)\n  [Esc/q] Back\n\nNo paid models are available to check.")
+        .render(body, buffer);
+}
+
 pub(super) fn render_review(
     theme: &squad_tui::theme::Theme,
     area: ratatui::layout::Rect,
@@ -613,6 +640,21 @@ pub(super) fn unavailable_report(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn no_paid_targets_offer_only_free_scan_and_back() {
+        let theme = super::super::setup_theme(None);
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            render_free_consent(&theme, area, &mut buffer);
+            let screen: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(screen.contains("> [Enter/f] Free scan: $0.00 (recommended)"));
+            assert!(screen.contains("[Esc/q] Back"));
+            assert_eq!(screen.matches("(recommended)").count(), 1);
+            assert!(!screen.contains("[a]"));
+        }
+    }
+
     #[test]
     fn daily_kind_requires_a_real_identifier() {
         use squad_agents::openrouter::{ProviderFailureKind, TransportError};

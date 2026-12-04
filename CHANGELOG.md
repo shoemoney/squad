@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Setup displays the funded scan amount and refreshes revised reviews before approval. If no paid scan is available, setup offers free scan and Back.
 - **Fixed:** Setup displays the retained approval review, requires an exact daily-quota identifier, and rejects modified or repeated paid-scan keys. Fault and cancellation checks cover scan hold cleanup.
 - **Fixed:** Setup scans use exact shared-admission quotes and single-use probe permits. Saved paid rooms require explicit approval for a new review; plain Enter goes Back. Daily quota messages recognize only the two published whole identifiers.
 

@@ -42,6 +42,24 @@
     "sites": 1
   },
   {
+    "key": "detail/FreeQuotaReleaseReason/ManualReopen",
+    "state": "detail/FreeQuotaReleaseReason/ManualReopen",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/FreeQuotaReleaseReason/PaidApproval",
+    "state": "detail/FreeQuotaReleaseReason/PaidApproval",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "detail/FreeQuotaReleaseReason/ProviderReset",
+    "state": "detail/FreeQuotaReleaseReason/ProviderReset",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "detail/GrillPassReason/Error",
     "state": "detail/GrillPassReason/Error",
     "cause": "",
@@ -2923,19 +2941,19 @@
   },
   {
     "key": "setup/scan_admission/27e86fc8bddc495e",
-    "state": "setup/scan_admission/274/Scan needs explicit approval; ",
+    "state": "setup/scan_admission/280/Scan needs explicit approval; ",
     "cause": "Scan needs explicit approval; no checks sent.",
     "sites": 1
   },
   {
     "key": "setup/scan_admission/c86c11a5b7facbd3",
-    "state": "setup/scan_admission/260/Injected setup fault",
+    "state": "setup/scan_admission/266/Injected setup fault",
     "cause": "Injected setup fault",
     "sites": 1
   },
   {
     "key": "setup/scan_admission/faf5a7e97b661cf3",
-    "state": "setup/scan_admission/377/Scan changed; return and revie",
+    "state": "setup/scan_admission/383/Scan changed; return and revie",
     "cause": "Scan changed; return and review a fresh quote. No further checks sent.",
     "sites": 1
   },
@@ -2995,7 +3013,7 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1663/Cannot draw model picker.",
+    "state": "setup/wizard/1670/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -3007,7 +3025,7 @@
   },
   {
     "key": "setup/wizard/27b172c83e75a390",
-    "state": "setup/wizard/1809/Cannot draw judge recovery cho",
+    "state": "setup/wizard/1816/Cannot draw judge recovery cho",
     "cause": "Cannot draw judge recovery choices.",
     "sites": 1
   },
@@ -3025,7 +3043,7 @@
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/1096/Cannot draw setup.",
+    "state": "setup/wizard/1098/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 4
   },
@@ -3055,13 +3073,13 @@
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/1099/Cannot read setup input.",
+    "state": "setup/wizard/1101/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 3
   },
   {
     "key": "setup/wizard/4e3bc880e7c354fe",
-    "state": "setup/wizard/1589/Cannot draw exhausted member r",
+    "state": "setup/wizard/1596/Cannot draw exhausted member r",
     "cause": "Cannot draw exhausted member recovery.",
     "sites": 1
   },
@@ -3085,13 +3103,13 @@
   },
   {
     "key": "setup/wizard/64777a1c7cd97767",
-    "state": "setup/wizard/1509/Cannot draw judge selection.",
+    "state": "setup/wizard/1516/Cannot draw judge selection.",
     "cause": "Cannot draw judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/2808/Existing settings need repair.",
+    "state": "setup/wizard/2815/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
@@ -3103,19 +3121,19 @@
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1666/Cannot read picker input.",
+    "state": "setup/wizard/1673/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/75e8f5bc6c2bcc8f",
-    "state": "setup/wizard/1592/Cannot read exhausted recovery",
+    "state": "setup/wizard/1599/Cannot read exhausted recovery",
     "cause": "Cannot read exhausted recovery input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/2779/Cannot read existing settings;",
+    "state": "setup/wizard/2786/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
@@ -3127,7 +3145,7 @@
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/1304/Cannot read scan input.",
+    "state": "setup/wizard/1311/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -3145,7 +3163,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/1197/Invalid candidate nick.",
+    "state": "setup/wizard/1204/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3163,7 +3181,7 @@
   },
   {
     "key": "setup/wizard/b9c9168be788d893",
-    "state": "setup/wizard/1512/Cannot read judge selection.",
+    "state": "setup/wizard/1519/Cannot read judge selection.",
     "cause": "Cannot read judge selection.",
     "sites": 1
   },
@@ -3187,19 +3205,19 @@
   },
   {
     "key": "setup/wizard/d99ac21ba8d4b306",
-    "state": "setup/wizard/1810/Cannot read judge recovery cho",
+    "state": "setup/wizard/1817/Cannot read judge recovery cho",
     "cause": "Cannot read judge recovery choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/da4b947227f6fdd2",
-    "state": "setup/wizard/1491/Judge repair requires an activ",
+    "state": "setup/wizard/1498/Judge repair requires an activ",
     "cause": "Judge repair requires an active room.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/2806/Cannot prepare existing settin",
+    "state": "setup/wizard/2813/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3211,7 +3229,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/1293/Cannot draw setup scan.",
+    "state": "setup/wizard/1300/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
@@ -3679,37 +3697,37 @@
   },
   {
     "key": "terminal-call/bass_ackwards_prd/daily_max_reached",
-    "state": "terminal-call/bass_ackwards_prd/710/daily_max_reached",
+    "state": "terminal-call/bass_ackwards_prd/771/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_done",
-    "state": "terminal-call/bass_ackwards_prd/1415/insufficient_done",
+    "state": "terminal-call/bass_ackwards_prd/1476/insufficient_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/insufficient_trees",
-    "state": "terminal-call/bass_ackwards_prd/1468/insufficient_trees",
+    "state": "terminal-call/bass_ackwards_prd/1529/insufficient_trees",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/judge_failed",
-    "state": "terminal-call/bass_ackwards_prd/1405/judge_failed",
+    "state": "terminal-call/bass_ackwards_prd/1466/judge_failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/no_shared_done",
-    "state": "terminal-call/bass_ackwards_prd/1461/no_shared_done",
+    "state": "terminal-call/bass_ackwards_prd/1522/no_shared_done",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal-call/bass_ackwards_prd/stopped",
-    "state": "terminal-call/bass_ackwards_prd/1703/stopped",
+    "state": "terminal-call/bass_ackwards_prd/1764/stopped",
     "cause": "",
     "sites": 1
   },
@@ -3913,19 +3931,19 @@
   },
   {
     "key": "terminal/bass_ackwards_prd/cancelled",
-    "state": "terminal/bass_ackwards_prd/789/cancelled",
+    "state": "terminal/bass_ackwards_prd/850/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/bass_ackwards_prd/dynamic reason (inspect assignment)",
-    "state": "terminal/bass_ackwards_prd/606/dynamic reason (inspect assignment)",
+    "state": "terminal/bass_ackwards_prd/667/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/bass_ackwards_prd/expired",
-    "state": "terminal/bass_ackwards_prd/789/expired",
+    "state": "terminal/bass_ackwards_prd/850/expired",
     "cause": "",
     "sites": 1
   },
@@ -3961,55 +3979,55 @@
   },
   {
     "key": "terminal/census/cancelled",
-    "state": "terminal/census/466/cancelled",
+    "state": "terminal/census/561/cancelled",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/daily_max_reached",
-    "state": "terminal/census/405/daily_max_reached",
+    "state": "terminal/census/500/daily_max_reached",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/dynamic reason (inspect assignment)",
-    "state": "terminal/census/712/dynamic reason (inspect assignment)",
+    "state": "terminal/census/807/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/expired",
-    "state": "terminal/census/466/expired",
+    "state": "terminal/census/561/expired",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/failed",
-    "state": "terminal/census/1432/failed",
+    "state": "terminal/census/1527/failed",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/judge_attempts_exhausted",
-    "state": "terminal/census/752/judge_attempts_exhausted",
+    "state": "terminal/census/847/judge_attempts_exhausted",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_hunts",
-    "state": "terminal/census/803/no_hunts",
+    "state": "terminal/census/898/no_hunts",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/no_ratings",
-    "state": "terminal/census/972/no_ratings",
+    "state": "terminal/census/1067/no_ratings",
     "cause": "",
     "sites": 1
   },
   {
     "key": "terminal/census/stopped",
-    "state": "terminal/census/1432/stopped",
+    "state": "terminal/census/1527/stopped",
     "cause": "",
     "sites": 1
   },
@@ -4146,6 +4164,12 @@
     "sites": 1
   },
   {
+    "key": "terminal/held_cancel/dynamic reason (inspect assignment)",
+    "state": "terminal/held_cancel/87/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "terminal/negative_nancy/dynamic reason (inspect assignment)",
     "state": "terminal/negative_nancy/706/dynamic reason (inspect assignment)",
     "cause": "",
@@ -4242,14 +4266,20 @@
     "sites": 1
   },
   {
+    "key": "terminal/recovery/dynamic reason (inspect assignment)",
+    "state": "terminal/recovery/384/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "terminal/stop/dynamic reason (inspect assignment)",
-    "state": "terminal/stop/146/dynamic reason (inspect assignment)",
+    "state": "terminal/stop/147/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
   {
     "key": "terminal/stop/stopped",
-    "state": "terminal/stop/246/stopped",
+    "state": "terminal/stop/247/stopped",
     "cause": "",
     "sites": 6
   },
@@ -4266,8 +4296,20 @@
     "sites": 1
   },
   {
+    "key": "terminal/tournament_recovery/dynamic reason (inspect assignment)",
+    "state": "terminal/tournament_recovery/484/dynamic reason (inspect assignment)",
+    "cause": "",
+    "sites": 1
+  },
+  {
+    "key": "terminal/tournament_recovery/fixture",
+    "state": "terminal/tournament_recovery/858/fixture",
+    "cause": "",
+    "sites": 1
+  },
+  {
     "key": "terminal/tournaments/dynamic reason (inspect assignment)",
-    "state": "terminal/tournaments/851/dynamic reason (inspect assignment)",
+    "state": "terminal/tournaments/854/dynamic reason (inspect assignment)",
     "cause": "",
     "sites": 2
   },
