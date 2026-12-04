@@ -771,3 +771,43 @@ async fn configured_half_dollar_threshold_reviews_a_one_dollar_ordinary_quote() 
     assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 fill the queue"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let first_work: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    let (template, binding) = squad_store::work::template(&db, first_work.parse().unwrap())
+        .unwrap()
+        .unwrap();
+    for _ in 1..constants::AGENT_QUEUE_DEPTH {
+        let mut work = template.clone();
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        squad_store::work::insert(&db, &work, &binding, None).unwrap();
+    }
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let outcome = router
+        .process(question(&f, "@member0 save this while busy"), None)
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert!(outcome.events.iter().any(|event| matches!(&event.content,
+        EnvelopePayload::Error(error) if error.code == ErrorCode::AGENT_QUEUE_FULL)));
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM work"),
+        constants::AGENT_QUEUE_DEPTH as i64
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

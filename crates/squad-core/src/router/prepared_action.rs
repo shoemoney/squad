@@ -75,6 +75,14 @@ impl PreparedAction {
     pub fn work(&self) -> &[PreparedWork] {
         &self.planned
     }
+    pub(super) fn ordinary_has_no_work(&self) -> bool {
+        self.planned.is_empty()
+            && matches!(self.native_result, RequestResult::Accepted { .. })
+            && matches!(
+                self.action,
+                Request::UserMessage { .. } | Request::QuestionStart { .. }
+            )
+    }
     pub fn canonical_planning_result(&self) -> &RequestResult {
         &self.native_result
     }

@@ -260,6 +260,10 @@ pub(crate) fn process(
         }
         let prepared = prepared?;
         squad_store::storage::ensure_capacity(tx, storage_capacity)?;
+        if prepared.ordinary_has_no_work() {
+            prepared.commit_ordinary_without_work(tx, group, &config)?;
+            return Ok(group.accepted(id));
+        }
         let ceiling = options.and_then(|options| options.ceiling_micros);
         let budget = if let Some((run_id, _)) = prepared.parent_financial_sources().first() {
             match ceiling {

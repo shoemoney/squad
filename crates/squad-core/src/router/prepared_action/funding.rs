@@ -18,6 +18,50 @@ pub enum PreparedOrdinaryDecision {
 }
 
 impl PreparedAction {
+    /// Commit canonical input and queue diagnostics when no send was formed.
+    pub(in crate::router) fn commit_ordinary_without_work(
+        &self,
+        tx: &Transaction<'_>,
+        group: &mut CommitGroup,
+        config: &SquadConfig,
+    ) -> Result<()> {
+        self.validate_current(tx, config)?;
+        if !self.ordinary_has_no_work() {
+            return Err(refuse("A send quote is required for this action"));
+        }
+        let before: i64 = tx.query_row("SELECT COUNT(*) FROM work", [], |r| r.get(0))?;
+        self.materialize_ordinary(tx, group, config)?;
+        let after: i64 = tx.query_row("SELECT COUNT(*) FROM work", [], |r| r.get(0))?;
+        if before != after {
+            return Err(refuse(
+                "The queue changed before the input was saved. [r] Retry (recommended); [Esc] Cancel.",
+            ));
+        }
+        Ok(())
+    }
+
+    fn materialize_ordinary(
+        &self,
+        tx: &Transaction<'_>,
+        group: &mut CommitGroup,
+        config: &SquadConfig,
+    ) -> Result<()> {
+        let id = super::super::request_id(&self.action);
+        match self.action.clone() {
+            Request::UserMessage { input, parsed, .. }
+            | Request::QuestionStart { input, parsed, .. } => {
+                let bindings = bindings(tx, config)?;
+                let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
+                super::super::ordinary_message(tx, group, id, input, parsed, &roster, &bindings)
+            }
+            Request::Retry { work_id, .. } => super::super::retry::apply(tx, group, id, work_id),
+            Request::Regen { message_id, .. } => {
+                super::super::regen::apply(tx, group, id, message_id)
+            }
+            _ => Err(refuse("This action has no complete ordinary materializer")),
+        }
+    }
+
     /// Join the caller's Store commit. An error must roll that commit back,
     /// including the work and event writes. No provider is started here.
     pub fn fund_ordinary_in(
@@ -59,19 +103,7 @@ impl PreparedAction {
             row.get(0)
         })?;
         let id = super::super::request_id(&self.action);
-        match self.action.clone() {
-            Request::UserMessage { input, parsed, .. }
-            | Request::QuestionStart { input, parsed, .. } => {
-                let bindings = bindings(tx, config)?;
-                let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
-                super::super::ordinary_message(tx, group, id, input, parsed, &roster, &bindings)?;
-            }
-            Request::Retry { work_id, .. } => super::super::retry::apply(tx, group, id, work_id)?,
-            Request::Regen { message_id, .. } => {
-                super::super::regen::apply(tx, group, id, message_id)?
-            }
-            _ => return Err(refuse("This action has no complete ordinary materializer")),
-        }
+        self.materialize_ordinary(tx, group, config)?;
 
         let mut query = tx.prepare(
             "SELECT work_id,target,context_id,held_by_contest_id
