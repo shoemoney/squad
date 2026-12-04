@@ -660,6 +660,8 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.help.RoomLocked` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.ScanConsent` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Search` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.SessionDelete` | — | — | tui | [tui owner evidence](features-tui.md) |
+| `tui.palette.help.SessionRename` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Sessions` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Settings` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.palette.help.Startup` | — | — | tui | [tui owner evidence](features-tui.md) |
