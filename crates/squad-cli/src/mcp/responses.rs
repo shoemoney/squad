@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const MAX_RESPONSE_BYTES: usize = 128 * 1024;
+pub(super) const MAX_RESPONSE_BYTES: usize = 120 * 1024;
 const CHUNK_BYTES: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const MAX_SNAPSHOTS: usize = 64;
@@ -83,7 +83,7 @@ impl Responses {
                 created: Instant::now(),
             },
         );
-        let value = json!({"code":"RESPONSE_TRUNCATED","message":"Answer exceeds the 128 KiB wire limit; fetch the complete original tool result with next_call.",
+        let value = json!({"code":"RESPONSE_TRUNCATED","message":"Answer uses chunk delivery to reserve envelope space under the 128 KiB wire limit; fetch the complete original tool result with next_call.",
             "truncated":true,"result_id":id,"total_bytes":total,"expires_in_seconds":300,
             "next_call":next_call(&id, 0),"encoding":"utf-8-json",
             "recovery":"Save every chunk now. Snapshots expire after five minutes, on capacity eviction, or server restart. Reading chunks never starts paid work."});

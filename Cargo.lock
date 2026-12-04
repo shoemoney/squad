@@ -3766,6 +3766,7 @@ dependencies = [
 name = "squad-cli"
 version = "0.9.0-beta.1"
 dependencies = [
+ "async-stream",
  "axum",
  "chrono",
  "clap",
@@ -3773,6 +3774,7 @@ dependencies = [
  "clap_mangen",
  "crossterm",
  "filedescriptor",
+ "futures",
  "http-body",
  "insta",
  "jsonschema",

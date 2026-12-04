@@ -78,6 +78,44 @@ async fn request_lifetime(mut request: Request, next: Next) -> Response {
     )
 }
 
+// Filter after the SDK has constructed JSON/SSE, including its own HTTP errors.
+async fn outbound(
+    State(backend): State<Arc<super::backend::Backend>>,
+    request: Request,
+    next: Next,
+) -> Response {
+    use futures::StreamExt;
+    let response = next.run(request).await;
+    let (mut parts, body) = response.into_parts();
+    let sse = parts
+        .headers
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|v| v.as_bytes().starts_with(b"text/event-stream"));
+    parts.headers.remove(header::CONTENT_LENGTH);
+    let stream = async_stream::stream! {
+        let mut input = body.into_data_stream();
+        let mut pending = Vec::new();
+        while let Some(chunk) = input.next().await {
+            match chunk {
+                Err(error) => { yield Err::<axum::body::Bytes, axum::Error>(error); return; }
+                Ok(chunk) => pending.extend_from_slice(&chunk),
+            }
+            if sse {
+                while let Some(end) = pending.windows(2).position(|w| w == b"\n\n").map(|n| n+2)
+                    .or_else(|| pending.windows(4).position(|w| w == b"\r\n\r\n").map(|n|n+4)) {
+                    let event: Vec<_> = pending.drain(..end).collect();
+                    yield Ok(axum::body::Bytes::from(super::wire::sse_bytes(&event,&backend)));
+                }
+            }
+        }
+        if !pending.is_empty() {
+            let bytes = if sse { super::wire::sse_bytes(&pending,&backend) } else { super::wire::json_bytes(&pending,&backend) };
+            yield Ok(axum::body::Bytes::from(bytes));
+        }
+    };
+    Response::from_parts(parts, axum::body::Body::from_stream(stream))
+}
+
 pub struct HttpOptions {
     pub listen: SocketAddr,
     pub allow_remote: bool,
@@ -191,6 +229,7 @@ fn authenticated_router(
         .with_allowed_hosts([endpoint.host.clone()])
         .with_allowed_origins([endpoint.origin.clone()])
         .with_max_request_body_bytes(MAX_REQUEST_BYTES);
+    let backend = server.backend.clone();
     let service: StreamableHttpService<_, LocalSessionManager> =
         StreamableHttpService::new(move || Ok(server.new_session()), Arc::default(), config);
     let mcp = Router::new()
@@ -200,7 +239,8 @@ fn authenticated_router(
 
     Ok(app
         .merge(mcp)
-        .layer(middleware::from_fn_with_state(endpoint, check_endpoint)))
+        .layer(middleware::from_fn_with_state(endpoint, check_endpoint))
+        .layer(middleware::from_fn_with_state(backend, outbound)))
 }
 
 fn validate_options(options: &HttpOptions) -> Result<(), String> {

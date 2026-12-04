@@ -25,6 +25,8 @@ e2e-hooks = []
 review-state = ["squad-tui/review-state"]
 
 [dependencies]
+async-stream = "0.3"
+futures = "0.3"
 tempfile = { workspace = true }
 semver = "1"
 clap_mangen = "0.3"

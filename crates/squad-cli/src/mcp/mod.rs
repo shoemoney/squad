@@ -4,6 +4,7 @@ pub mod http;
 mod responses;
 mod tasks;
 pub mod types;
+mod wire;
 use rmcp::{
     model::*,
     service::{RequestContext, RoleServer},
@@ -552,10 +553,12 @@ async fn serve_stdio(server: SquadMcp) -> Result<(), String> {
     let cancellation = tokio_util::sync::CancellationToken::new();
     let stopped = cancellation.clone();
     let serving = async move {
-        let service = match server
-            .serve_with_ct(rmcp::transport::stdio_pipes(), stopped)
-            .await
-        {
+        let (reader, writer) = rmcp::transport::stdio_pipes();
+        let transport = wire::Guard {
+            inner: rmcp::transport::async_rw::AsyncRwTransport::new_server(reader, writer),
+            backend: server.backend.clone(),
+        };
+        let service = match server.serve_with_ct(transport, stopped).await {
             Ok(service) => service,
             Err(ServerInitializeError::Cancelled) => return Ok(()),
             Err(_) => return Err("MCP protocol startup failed".to_owned()),

@@ -10,6 +10,9 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Hide your key in malformed-request errors and protocol metadata.
+- **Fixed:** Bound complete protocol messages, including task updates and library errors.
+
 - **Fixed:** Keep answer chunks private to the HTTP session that created them.
 
 - **Fixed:** Include answer delivery and quota recovery in the supplied-binary release checks.

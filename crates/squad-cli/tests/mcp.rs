@@ -3332,3 +3332,103 @@ async fn http_snapshots_are_private_to_the_creating_session() {
     );
     client.child.kill().await.unwrap();
 }
+
+#[tokio::test]
+async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_transports() {
+    let provider = FakeOpenRouter::start().await;
+    let key = format!("sk-or-v1-{}", "f".repeat(64));
+    let mut defects = Vec::new();
+    for http in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut command = squad(root.path(), &provider);
+        command.env("OPENROUTER_API_KEY", &key);
+        let mut stdio = if http {
+            None
+        } else {
+            Some(StdioMcp::start(&mut command).await)
+        };
+        let mut web = if http {
+            Some(ConformanceHttp::start_command(root.path(), &mut command).await)
+        } else {
+            None
+        };
+        for (id, method, params) in [
+            (
+                json!(1),
+                "tools/call",
+                json!({"name":"squad_result_read","arguments":{"result_id":"unknown","offset":key}}),
+            ),
+            (
+                json!(2),
+                "tools/call",
+                json!({"name":"squad_roster","arguments":{(key.clone()):"unknown"}}),
+            ),
+            (
+                json!(3),
+                "tools/call",
+                json!({"name":"squad_result_read","arguments":{"result_id":"unknown","offset":"x".repeat(200000)}}),
+            ),
+            (json!(key), "ping", json!({})),
+            (json!("x".repeat(200000)), "ping", json!({})),
+            (json!(key), "tasks/get", json!({"taskId":key})),
+        ] {
+            let request = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
+            let encoded = if let Some(web) = &web {
+                let response = web.post().json(&request).send().await.unwrap();
+                let body = response.text().await.unwrap();
+                if body.len() > 128 * 1024 {
+                    defects.push("HTTP/SSE envelope exceeded cap");
+                }
+                body
+            } else {
+                let client = stdio.as_mut().unwrap();
+                client.write(request).await;
+                client.output.next_line().await.unwrap().unwrap()
+            };
+            if method == "tools/call" {
+                let response: Value = serde_json::from_str(&encoded).unwrap_or_else(|_| {
+                    encoded
+                        .lines()
+                        .find_map(|line| {
+                            line.strip_prefix("data:")
+                                .and_then(|data| serde_json::from_str(data).ok())
+                        })
+                        .unwrap()
+                });
+                assert_eq!(
+                    response["result"]["isError"], true,
+                    "oversized SDK tool errors retain isError"
+                );
+            }
+            if encoded.len() > 128 * 1024 {
+                defects.push(if http {
+                    "HTTP response exceeded cap"
+                } else {
+                    "stdio response exceeded cap"
+                });
+            }
+            if encoded.contains(&key) {
+                defects.push(if http {
+                    "HTTP leaked configured key"
+                } else {
+                    "stdio leaked configured key"
+                });
+            }
+        }
+        if let Some(client) = stdio {
+            client.finish().await;
+        }
+        if let Some(web) = &mut web {
+            web.child.kill().await.unwrap();
+        }
+    }
+    assert!(
+        provider
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    assert!(defects.is_empty(), "{}", defects.join(", "));
+}

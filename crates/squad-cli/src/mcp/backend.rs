@@ -13,6 +13,23 @@ use std::{
 use tokio::sync::{Mutex, MutexGuard};
 use uuid::Uuid;
 
+fn scrub_output(value: &mut Value, key: &config::OpenRouterApiKey) {
+    match value {
+        Value::String(s) => *s = key.redact(&squad_tui::markdown::sanitize(s)),
+        Value::Array(a) => a.iter_mut().for_each(|v| scrub_output(v, key)),
+        Value::Object(o) => {
+            // Provider material can put credentials in property names,
+            // including nested structuredContent, as well as values.
+            let original = std::mem::take(o);
+            for (name, mut value) in original {
+                scrub_output(&mut value, key);
+                o.insert(key.redact(&squad_tui::markdown::sanitize(&name)), value);
+            }
+        }
+        _ => {}
+    }
+}
+
 pub struct Backend {
     responses: super::responses::Responses,
     pub(super) mode_workers: tokio_util::task::TaskTracker,
@@ -119,27 +136,11 @@ impl Backend {
         owner: &str,
         result: rmcp::model::CallToolResult,
     ) -> rmcp::model::CallToolResult {
-        fn scrub(value: &mut Value, key: &config::OpenRouterApiKey) {
-            match value {
-                Value::String(s) => *s = key.redact(&squad_tui::markdown::sanitize(s)),
-                Value::Array(a) => a.iter_mut().for_each(|v| scrub(v, key)),
-                Value::Object(o) => {
-                    // Provider material can put credentials in property names,
-                    // including nested structuredContent, as well as values.
-                    let original = std::mem::take(o);
-                    for (name, mut value) in original {
-                        scrub(&mut value, key);
-                        o.insert(key.redact(&squad_tui::markdown::sanitize(&name)), value);
-                    }
-                }
-                _ => {}
-            }
-        }
         let Ok(config) = &self.config else {
             return self.responses.bound_owned(owner, result);
         };
         let mut value = serde_json::to_value(&result).expect("tool result serializes");
-        scrub(&mut value, &config.openrouter_api_key);
+        scrub_output(&mut value, &config.openrouter_api_key);
         // The SDK text mirror contains serialized JSON: decode before cleaning,
         // then rebuild it from the same scrubbed structured value.
         if let Some(structured) = value.get("structuredContent").cloned()
@@ -174,6 +175,19 @@ impl Backend {
             self.responses
                 .read_owned(owner, &args.result_id, args.offset),
         )
+    }
+
+    pub(super) fn scrub_wire_value(&self, value: &mut Value) {
+        if let Ok(config) = &self.config {
+            scrub_output(value, &config.openrouter_api_key);
+        }
+    }
+    pub(super) fn scrub_wire_text(&self, text: &str) -> String {
+        let text = squad_tui::markdown::sanitize(text);
+        self.config
+            .as_ref()
+            .map(|c| c.openrouter_api_key.redact(&text))
+            .unwrap_or(text)
     }
 
     fn check_confirmation(&self, confirm: bool) -> Result<(), BackendError> {
