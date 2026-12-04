@@ -57,6 +57,11 @@ Changes since v0.9.0-beta.1.
 
 ### The guided chain
 
+- **Fixed:** Keep a failed Negative Nancy revision and its reason visible in the main viewport when the retry timer restarts.
+
+- **Fixed:** Preserve the rejecting PRD validation check in failed-attempt diagnostics, including exhausted repairs.
+- **Fixed:** Mark an unfinished PRD prominently and name the review, finalization or human-note work still missing.
+
 - **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
 - **Fixed:** Wait for a complete committed replacement before declaring Patch failed.
 - **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.
