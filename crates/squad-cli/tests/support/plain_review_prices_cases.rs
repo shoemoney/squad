@@ -265,3 +265,104 @@ async fn review_f1_paused_room_chat_has_a_fresh_bound_before_dispatch() {
     .await
     .unwrap();
 }
+
+async fn review_configured_followup_policy(
+    scenario: &'static str,
+    budget: &'static str,
+    threshold: &'static str,
+    enter_runs: bool,
+) {
+    let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_parameters(
+            root.path(),
+            &server.base_url,
+            false,
+            budget,
+            false,
+            (false, false, Some(threshold)),
+        );
+        for title in [
+            "Start",
+            "Choose a mode",
+            "Task choices",
+            "Participants choices",
+        ] {
+            let question = p.until("Choice:");
+            assert!(question.contains(title), "{question}");
+            p.send("\n");
+        }
+        for _ in 0..100 {
+            let question = p.until("Choice:");
+            if question.contains("Next step") {
+                break;
+            }
+            p.send(if question.contains("Read document") {
+                "3\n"
+            } else {
+                "1\n"
+            });
+        }
+        p.send("103\n");
+        let quote = p.until("Choice:");
+        let expected = regex::Regex::new(r"Likely ([0-9]+\.[0-9]+) dollars")
+            .unwrap()
+            .captures(&quote)
+            .unwrap()[1]
+            .parse::<f64>()
+            .unwrap();
+        let policy = threshold.parse::<f64>().unwrap();
+        if enter_runs {
+            assert!(expected > 2.0 && expected < policy, "{quote}");
+        } else {
+            assert!(expected > policy && expected < 2.0, "{quote}");
+        }
+        let before = review_generation_count(&server);
+        p.send("\n");
+        if !enter_runs {
+            let back = p.until("Choice:");
+            assert!(
+                back.contains("Next step") && p.text().matches("Saved file:").count() == 1,
+                "Enter ignored the configured {threshold} dollar threshold: {back}"
+            );
+            assert_eq!(
+                review_generation_count(&server),
+                before,
+                "Enter approved above configured threshold"
+            );
+        } else {
+            for _ in 0..100 {
+                let question = p.until("Choice:");
+                assert!(
+                    !question.contains("Next step") || p.text().matches("Saved file:").count() >= 2,
+                    "Enter incorrectly retained the default two-dollar threshold: {question}"
+                );
+                if question.contains("Next step") {
+                    break;
+                }
+                p.send(if question.contains("Read document") {
+                    "3\n"
+                } else {
+                    "1\n"
+                });
+            }
+            assert_mode_outcome(root.path(), "blow_it_up");
+            assert!(review_generation_count(&server) > before);
+        }
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_f2_lower_configured_threshold_keeps_enter_safe() {
+    review_configured_followup_policy("happy", "200", "0.01", false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn review_f2_higher_configured_threshold_allows_enter_within_policy() {
+    review_configured_followup_policy("plain-followup-expensive", "20000", "100", true).await;
+}

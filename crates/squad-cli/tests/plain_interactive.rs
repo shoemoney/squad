@@ -36,6 +36,24 @@ impl Plain {
         human_review: bool,
         ping: bool,
     ) -> Self {
+        Self::start_parameters(
+            root,
+            base,
+            resume,
+            budget,
+            setup,
+            (human_review, ping, None),
+        )
+    }
+    fn start_parameters(
+        root: &Path,
+        base: &str,
+        resume: bool,
+        budget: &str,
+        setup: bool,
+        flags: (bool, bool, Option<&str>),
+    ) -> Self {
+        let (human_review, ping, threshold) = flags;
         let pair = native_pty_system()
             .openpty(PtySize {
                 rows: 24,
@@ -67,6 +85,9 @@ impl Plain {
             command.env("SQUAD_PRD_HUMAN_REVIEW", "1");
         }
         command.env("SQUAD_DAILY_MAX_USD", budget);
+        if let Some(threshold) = threshold {
+            command.env("SQUAD_DEBATE_CONFIRM_USD", threshold);
+        }
         command.env("SQUAD_JUDGE_MODEL", "fixture/judge");
         for i in 0..6 {
             command.env(
