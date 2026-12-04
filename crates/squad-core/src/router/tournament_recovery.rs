@@ -1,5 +1,6 @@
 //! One-use, state-bound recovery of saved tournament answers.
 use super::{bounds, tournaments as gate};
+use crate::orchestrator::tournament::LIVE_WORK_SQL;
 use crate::prompts::PromptPack;
 use rusqlite::{OptionalExtension, Transaction, params};
 use squad_protocol::*;
@@ -84,7 +85,7 @@ fn price(tx: &Transaction<'_>, s: &TournamentState, retry: bool) -> Result<Quote
             binding.model = Text::new(paid).map_err(|_| gate::invalid())?;
         }
     }
-    let history: i64 = tx.query_row("SELECT COALESCE(MAX(bytes),0) FROM (SELECT SUM(length(CAST(h.content AS BLOB))+80) bytes FROM history h WHERE h.excluded=0 AND h.context_id IN (SELECT context_id FROM work WHERE contest_id=?1 AND kind='reply' AND json_type(scheduling_meta,'$.replacedBy') IS NULL) AND ((h.pos<=COALESCE((SELECT json_extract(map_json,'$.through') FROM contest_private_maps WHERE contest_id=?1 AND scope_key='tournament.history'),9223372036854775807) AND h.projection_key NOT GLOB 'tournament.*') OR h.event_seq IN (SELECT event_seq FROM contest_events WHERE contest_id=?1)) GROUP BY h.context_id)", [s.contest_id.to_string()], |r| r.get(0))?;
+    let history: i64 = tx.query_row(&format!("SELECT COALESCE(MAX(bytes),0) FROM (SELECT SUM(length(CAST(h.content AS BLOB))+80) bytes FROM history h WHERE h.excluded=0 AND h.context_id IN (SELECT context_id FROM work WHERE contest_id=?1 AND kind='reply' AND debate_id IS NULL AND {LIVE_WORK_SQL}) AND ((h.pos<=COALESCE((SELECT json_extract(map_json,'$.through') FROM contest_private_maps WHERE contest_id=?1 AND scope_key='tournament.history'),9223372036854775807) AND h.projection_key NOT GLOB 'tournament.*') OR h.event_seq IN (SELECT event_seq FROM contest_events WHERE contest_id=?1)) GROUP BY h.context_id)"), [s.contest_id.to_string()], |r| r.get(0))?;
     let history = u64::try_from(history).map_err(|_| gate::invalid())?;
     let mut steps = gate::planned_steps_with_limit(
         &pack,
@@ -321,7 +322,11 @@ pub fn offer(
         ),
         false,
     )?);
-    options.push(option("stop", "Stop".into(), true)?);
+    options.push(option(
+        "stop",
+        "Stop (recommended: safest; no new calls)".into(),
+        true,
+    )?);
     let mut error = super::error(
         ErrorCode::INVALID_STATE_TRANSITION,
         format!(
@@ -513,7 +518,7 @@ fn submit_choice(
         // Refuse while any abandoned provider operation is still leased. Its
         // settlement remains owned by the original immutable attempt.
         let pending: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status IN ('queued','running') AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",
+            &format!("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND status IN ('queued','running') AND {LIVE_WORK_SQL})"),
             [s.contest_id.to_string()],
             |r| r.get(0),
         )?;
@@ -561,7 +566,12 @@ fn submit_choice(
                     false,
                 )?,
                 make_option("2", "Back to recovery choices".into(), back_action, false)?,
-                make_option("3", "Stop".into(), "stop", true)?,
+                make_option(
+                    "3",
+                    "Stop (recommended: safest; no new calls)".into(),
+                    "stop",
+                    true,
+                )?,
             ];
             store_map(tx, s.contest_id, SCOPE, serde_json::to_value(&saved)?)?;
             let mut error = super::error(
@@ -706,6 +716,7 @@ fn submit_choice(
                     entrant: nick.clone(),
                     outcome: gate::entry_forfeit(tx, &work, group.accepted_at)?,
                 });
+                squad_store::accounting::release_unstarted_work(tx, work.work_id)?;
             }
         }
         s.round = prepare_rounds(tx, &s)?;

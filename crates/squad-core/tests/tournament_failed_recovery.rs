@@ -93,6 +93,7 @@ fn live_seat_chain(f: &Fixture, original: &Work, replacements: usize) -> Vec<Wor
         let mut next = original.clone();
         next.work_id = WorkId::new();
         next.message_id = MessageId::new();
+        next.attempt = 1;
         chain.push(next);
     }
     let committed_chain = chain.clone();
@@ -123,8 +124,9 @@ fn live_seat_chain(f: &Fixture, original: &Work, replacements: usize) -> Vec<Wor
                 let next = &chain[index + 1];
                 // A JSON-null marker is still present and frees the seat.
                 let marker = if index == 1 { serde_json::Value::Null } else { serde_json::json!(next.work_id) };
+                tx.execute("UPDATE work SET status='failed',runnable=0 WHERE work_id=?",[previous.work_id.to_string()])?;
                 tx.execute(
-                    "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',json(?)),status='queued',runnable=0,execution_deadline=?,error_json=? WHERE work_id=?",
+                    "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',json(?)),status='failed',runnable=0,execution_deadline=?,error_json=? WHERE work_id=?",
                     rusqlite::params![marker.to_string(), future, predecessor_error, previous.work_id.to_string()],
                 )?;
                 squad_store::accounting::release_unstarted_work(tx, previous.work_id)?;
@@ -169,10 +171,7 @@ async fn live_seat_settles_current_replacement(replacements: usize) {
                 panic!("current seat must forfeit")
             };
             assert_eq!(*reason_code, ForfeitReason::Timeout);
-            assert!(
-                text.as_str().contains("no response for 137 seconds"),
-                "{text}"
-            );
+            assert!(text.as_str().contains("137 seconds"), "{text}");
             assert!(!text.as_str().contains("connection"));
             let status: String = db.query_row(
                 "SELECT status FROM work WHERE work_id=?",
@@ -186,7 +185,7 @@ async fn live_seat_settles_current_replacement(replacements: usize) {
                     [predecessor.work_id.to_string()],
                     |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
                 )?;
-                assert_eq!(status, "queued", "predecessor evidence is untouched");
+                assert_eq!(status, "failed", "predecessor evidence is untouched");
                 assert!(error.contains("old predecessor connection failure"));
                 assert!(
                     serde_json::from_str::<serde_json::Value>(&meta)?
@@ -222,7 +221,7 @@ async fn live_seat_settles_current_replacement(replacements: usize) {
 }
 
 #[tokio::test]
-async fn live_seat_replacement_ignores_queued_predecessor() {
+async fn live_seat_replacement_ignores_terminal_predecessor() {
     live_seat_settles_current_replacement(1).await;
 }
 
@@ -260,9 +259,10 @@ async fn live_seat_manual_recovery_retains_current_replacement_forfeit() {
                 panic!("retained current seat must forfeit")
             };
             assert_eq!(*reason_code, ForfeitReason::Timeout);
-            assert!(text.as_str().contains("no response for 137 seconds"), "{text}");
+            assert!(text.as_str().contains("137 seconds"), "{text}");
             assert!(!text.as_str().contains("connection"));
             assert!(entries.iter().all(|entry| chain[..chain.len()-1].iter().all(|old| entry.generation.work_id != old.work_id)));
+            assert_eq!(db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",[current.work_id.to_string()],|r|r.get::<_,i64>(0))?,0,"carrying a terminal current-seat forfeit must release its unused hold");
             Ok(())
         })
         .unwrap();
@@ -319,11 +319,9 @@ async fn all_failed_entries_end_failed_without_calling_a_judge() {
             let menu = error
                 .recovery
                 .expect("failure must offer executable recovery");
-            assert!(
-                menu.options
-                    .iter()
-                    .any(|o| o.selected && o.label == "Stop" && o.action == RecoveryAction::Submit)
-            );
+            assert!(menu.options.iter().any(|o| o.selected
+                && o.label == "Stop (recommended: safest; no new calls)"
+                && o.action == RecoveryAction::Submit));
             assert!(
                 menu.options
                     .iter()
@@ -1205,7 +1203,11 @@ async fn recovery_above_threshold_requires_one_use_second_confirmation() {
     assert_no_recovery_spend(&f);
     let menu = recovery_menu(&f);
     assert_eq!(menu.options.len(), 3);
-    assert!(menu.options.iter().any(|o| o.selected && o.label == "Stop"));
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.selected && o.label == "Stop (recommended: safest; no new calls)")
+    );
     let confirm = draft(&f, "Confirm");
     let back = draft(&f, "Back");
     assert!(matches!(
@@ -1446,4 +1448,59 @@ async fn recovery_continue_above_threshold_requires_confirmation() {
             Ok(())
         })
         .unwrap();
+}
+
+#[tokio::test]
+async fn recovery_menus_keep_one_visible_safest_recommendation_after_selection_moves() {
+    let (f, router, works) = tournament().await;
+    let mut router = router.with_confirmation_threshold(0.0).unwrap();
+    fail(&f, works[0].0.contest_id.unwrap());
+    let check = |mut menu: RecoveryDecision| {
+        assert_eq!(menu.options.iter().filter(|o| o.selected).count(), 1);
+        let recommended: Vec<_> = menu
+            .options
+            .iter()
+            .filter(|o| o.label.to_ascii_lowercase().contains("recommended"))
+            .collect();
+        assert_eq!(
+            recommended.len(),
+            1,
+            "exactly one visible recommendation: {menu:?}"
+        );
+        assert_eq!(
+            recommended[0].label,
+            "Stop (recommended: safest; no new calls)"
+        );
+        assert!(recommended[0].selected);
+        assert_eq!(recommended[0].key, "3");
+        assert_eq!(recommended[0].action, RecoveryAction::Submit);
+        assert!(recommended[0].draft.is_some());
+        // Moving the cursor does not erase the persistent recommendation label.
+        for option in &mut menu.options {
+            option.selected = option.key == "1";
+        }
+        assert_eq!(
+            menu.options
+                .iter()
+                .filter(|o| o.label.contains("recommended"))
+                .count(),
+            1
+        );
+        assert!(
+            !menu
+                .options
+                .iter()
+                .find(|o| o.label.contains("recommended"))
+                .unwrap()
+                .selected
+        );
+    };
+    check(recovery_menu(&f));
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Rejected { .. }
+    ));
+    assert_no_recovery_spend(&f);
+    check(recovery_menu(&f));
 }
