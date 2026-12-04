@@ -1391,3 +1391,45 @@ async fn mode_descriptions_and_question_help_match_the_shared_catalogue() {
     .await
     .unwrap();
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn escaped_file_words_and_other_leading_backslashes_stay_literal() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for file_word in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            let file = root.path().join("content.txt");
+            std::fs::write(&file, "This file must not become the task.").unwrap();
+            let (typed, expected) = if file_word {
+                (
+                    format!("\\file:{}", file.display()),
+                    format!("file:{}", file.display()),
+                )
+            } else {
+                ("\\path".into(), "\\path".into())
+            };
+            let mut p = Plain::start(root.path(), &base, false, "200");
+            p.until("Choice:");
+            p.send("\n");
+            p.until("Choice:");
+            p.send("forge\n");
+            p.until("Task:");
+            p.send(&format!("{typed}\n"));
+            p.until("Participants:");
+            p.send("\n");
+            p.until("Choice:");
+            p.send("2\n");
+            let draft = p.until("Choice:");
+            assert!(draft.contains(&expected), "{draft}");
+            assert!(
+                !draft.contains("This file must not become the task."),
+                "{draft}"
+            );
+            p.send("quit\n");
+            p.finish(0);
+        }
+    })
+    .await
+    .unwrap();
+}

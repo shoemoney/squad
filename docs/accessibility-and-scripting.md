@@ -150,7 +150,9 @@ they do not substitute for manual testing with a screen reader or braille displa
 Choice prompts accept numbered options and named commands.
 Text prompts keep numeric answers and whitespace literally.
 At a text prompt, `back` returns and `quit` leaves; prefix any answer with a
-backslash to enter it literally, for example `\back`, `\quit`, or `\?`.
+backslash to enter a command word literally, for example `\back`, `\quit`, or `\?`.
+Use `\file:` to enter a literal file-prefix word. Other leading backslashes
+remain part of the text. Settings-file prompts take paths, not file contents.
 Every prompt discards queued input before asking for a fresh line. Pasted blank
 lines or option numbers cannot approve a later quote or secret save.
 Enter uses the displayed default. Task entry supports `\n` for a line break

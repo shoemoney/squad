@@ -129,6 +129,7 @@ struct Input {
     ids: Option<Vec<usize>>,
     working_line: Vec<u8>,
     file_text: bool,
+    literal_text: bool,
     help_context: String,
     help_prefix: Option<String>,
 }
@@ -142,6 +143,7 @@ impl Input {
         loop {
             let _echo = if secret { Some(Echo::hide()?) } else { None };
             self.working_line.clear();
+            self.literal_text = false;
             {
                 #[cfg(unix)]
                 rustix::termios::tcflush(io::stdin(), rustix::termios::QueueSelector::IFlush)
@@ -176,7 +178,13 @@ impl Input {
                 return Ok(Answer::Quit);
             }
             let line = line.trim_end_matches(['\r', '\n']);
-            if let Some(literal) = line.strip_prefix('\\') {
+            if let Some(literal) = line.strip_prefix('\\')
+                && (matches!(
+                    literal.to_ascii_lowercase().as_str(),
+                    "back" | "quit" | "exit" | "help" | "?"
+                ) || literal.starts_with("file:"))
+            {
+                self.literal_text = true;
                 return Ok(Answer::Text(literal.into()));
             }
             match line.to_ascii_lowercase().as_str() {
@@ -192,6 +200,7 @@ impl Input {
                 "back" => return Ok(Answer::Back),
                 _ => {
                     return Ok(Answer::Text(if line.is_empty() {
+                        self.literal_text = true;
                         default.into()
                     } else {
                         line.into()
@@ -232,6 +241,8 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
         loop {
             let answer = self.line(label, default, secret).await?;
             if !secret
+                && !self.literal_text
+                && label != "Settings file:"
                 && let Answer::Text(text) = &answer
                 && let Some(path) = text.strip_prefix("file:")
             {
@@ -483,7 +494,7 @@ pub async fn run(
     #[cfg(unix)]
     let _input_terminal = Echo::line_mode()?;
     say(
-        "Input limit: 65536 bytes per line. Text prompts also accept file: followed by a UTF-8 file path. Text is echoed only after submission. Backspace edits the current line.",
+        "Input limit: 65536 bytes per line.\nTask and content prompts accept file: followed by a regular UTF-8 file path.\nFile limit: one mebibyte.\nText is confirmed after Enter.\nBackspace edits the current line.",
     )?;
     let mut input = Input::default();
     tokio::pin!(interrupt);
@@ -1447,7 +1458,7 @@ async fn session_loop(
                         )?;
                         match input.text("Request:", &saved, false).await? {
                             Answer::Text(text) => {
-                                if input.file_text || text == saved {
+                                if input.file_text || input.literal_text || text == saved {
                                     text
                                 } else {
                                     text.replace("\\n", "\n")
@@ -1580,13 +1591,13 @@ async fn session_loop(
                 Answer::Back => continue 'session,
                 Answer::Quit => return Ok(0),
             };
-            let literal = input.file_text || task == task_default;
-            task_default.clone_from(&task);
+            let literal = input.file_text || input.literal_text || task == task_default;
             let task = if literal {
                 task
             } else {
                 task.replace("\\n", "\n")
             };
+            task_default.clone_from(&task);
             let mut offset = 0;
             while task[offset..].starts_with('@') {
                 let Some(end) = task[offset..].find(' ') else {
