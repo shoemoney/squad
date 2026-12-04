@@ -2227,7 +2227,7 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
     let (state, error, sends, settled): (String, Option<String>, i64, i64) = db.query_row(
         "SELECT w.status,json_extract(w.error_json,'$.code'),
            (SELECT COUNT(*) FROM admission_starts WHERE generation_work_id=w.work_id AND sent_at IS NOT NULL),
-           (SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE work_id=w.work_id AND reported_cost_micros IS NOT NULL)
+           (SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE work_id=w.work_id AND model='fixture/member0' AND reported_cost_micros IS NOT NULL)
          FROM work w WHERE target='member0' AND kind='reply' AND round=2", [],
          |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
     ).unwrap();
@@ -2275,7 +2275,10 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         );
     } else {
         assert_eq!((state.as_str(), sends), ("completed", 1));
-        assert!(settled > 0, "a real later-stage paid receipt was settled");
+        assert_eq!(
+            settled, 45,
+            "the mapped paid model's later-stage receipt settled at its exact reported cost"
+        );
     }
     let (spent, reserved): (i64, i64) = db.query_row(
         "SELECT spent_micros,reserved_micros FROM spend_daily WHERE reserved_micros+spent_micros>0", [],
