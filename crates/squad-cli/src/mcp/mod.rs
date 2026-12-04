@@ -397,9 +397,19 @@ impl SquadMcp {
     }
 }
 
-#[tool_handler(router = self.tool_router)]
-impl ServerHandler for SquadMcp {
-    async fn call_tool(
+impl SquadMcp {
+    fn for_context(&self, context: &RequestContext<RoleServer>) -> Self {
+        let mut server = self.clone();
+        if let Some(parts) = context.extensions.get::<axum::http::request::Parts>()
+            && !parts.headers.contains_key("Mcp-Session-Id")
+            && let Some(principal) = parts.extensions.get::<http::AuthenticatedOwner>()
+        {
+            server.session_owner.clone_from(&principal.owner);
+            server.tasks = principal.tasks.clone();
+        }
+        server
+    }
+    async fn dispatch_tool(
         &self,
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
@@ -467,28 +477,48 @@ impl ServerHandler for SquadMcp {
         let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);
         self.tool_router.call(tcc).await
     }
+}
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for SquadMcp {
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, rmcp::ErrorData> {
+        self.for_context(&context)
+            .dispatch_tool(request, context)
+            .await
+    }
 
     async fn get_task(
         &self,
         request: GetTaskParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<GetTaskResult, rmcp::ErrorData> {
-        Ok(GetTaskResult::new(self.tasks.get_task(&request.task_id)?))
+        Ok(GetTaskResult::new(
+            self.for_context(&context)
+                .tasks
+                .get_task(&request.task_id)?,
+        ))
     }
     async fn update_task(
         &self,
         request: UpdateTaskParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<(), rmcp::ErrorData> {
-        self.tasks
+        self.for_context(&context)
+            .tasks
             .update_task(&request.task_id, request.input_responses)
     }
     async fn cancel_task(
         &self,
         request: CancelTaskParams,
-        _: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<(), rmcp::ErrorData> {
-        self.tasks.cancel_task(&request.task_id)
+        self.for_context(&context)
+            .tasks
+            .cancel_task(&request.task_id)
     }
 
     fn get_info(&self) -> ServerConfig {

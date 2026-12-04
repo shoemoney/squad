@@ -416,9 +416,9 @@ structured representations. Oversized results (including run history) return
 `total_bytes`, `expires_in_seconds: 300`, `encoding: "utf-8-json"`, `recovery`, and
 `next_call`. An oversized error retains `isError: true`. The immutable complete
 answer is scrubbed before being retained in a private temporary file. Snapshots
-are private to the protocol session that created them; another HTTP session gets
+are private to the legacy protocol session or modern authenticated caller that created them; another identity gets
 the same `RESULT_EXPIRED` response as an unknown ID, even with the same bearer token.
-A reconnect that creates a new protocol session also loses access to old snapshots.
+A legacy reconnect that creates a new protocol session loses access to old snapshots. Modern sessionless HTTP requests retain access under the configured authenticated owner, including token refresh; an endpoint admits one configured owner subject or bearer credential.
 
 Call `squad_result_read` with `{ "result_id": "<returned id>", "offset": 0 }`.
 `result_id` is required (string); `offset` is an optional nonnegative integer,
@@ -511,4 +511,4 @@ suppressed. Oversized SDK argument diagnostics remain structured tool errors wit
 `isError: true` and `code: "WIRE_MESSAGE_TOO_LARGE"`. No provider credential is
 returned, including in SDK errors or protocol metadata. Ordinary question and
 tournament history remains shared within the selected room; temporary answer
-snapshots and task handles belong to their creating protocol session.
+snapshots and task handles belong to their creating legacy protocol session or modern authenticated owner.

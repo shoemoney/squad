@@ -35,6 +35,12 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// Only blocking direct contests use the lifetime of their POST response.
 /// Durable run tools and negotiated tasks retain their explicit lifetimes.
 #[derive(Clone)]
+pub(crate) struct AuthenticatedOwner {
+    pub owner: String,
+    pub tasks: Arc<super::tasks::Tasks>,
+}
+
+#[derive(Clone)]
 pub(crate) struct RequestLifetime(pub tokio_util::sync::CancellationToken);
 
 struct ResponseLifetime {
@@ -230,12 +236,21 @@ fn authenticated_router(
         .with_allowed_origins([endpoint.origin.clone()])
         .with_max_request_body_bytes(MAX_REQUEST_BYTES);
     let backend = server.backend.clone();
+    // This endpoint admits exactly one configured principal. Its server-generated
+    // identity survives token refresh and per-request SDK handler construction.
+    let principal = AuthenticatedOwner {
+        owner: server.session_owner.clone(),
+        tasks: server.tasks.clone(),
+    };
     let service: StreamableHttpService<_, LocalSessionManager> =
         StreamableHttpService::new(move || Ok(server.new_session()), Arc::default(), config);
     let mcp = Router::new()
         .route_service(MCP_PATH, service)
         .route_layer(middleware::from_fn(request_lifetime))
-        .route_layer(middleware::from_fn_with_state(Arc::new(auth), authorize));
+        .route_layer(middleware::from_fn_with_state(
+            (Arc::new(auth), principal),
+            authorize,
+        ));
 
     Ok(app
         .merge(mcp)
@@ -357,7 +372,11 @@ async fn check_endpoint(
     next.run(request).await
 }
 
-async fn authorize(State(auth): State<Arc<Auth>>, mut request: Request, next: Next) -> Response {
+async fn authorize(
+    State((auth, principal)): State<(Arc<Auth>, AuthenticatedOwner)>,
+    mut request: Request,
+    next: Next,
+) -> Response {
     let authenticated = match bearer(request.headers()) {
         Some(token) => match auth.as_ref() {
             Auth::Bearer(expected) => bool::from(token.as_bytes().ct_eq(expected)),
@@ -380,6 +399,7 @@ async fn authorize(State(auth): State<Arc<Auth>>, mut request: Request, next: Ne
             .into_response();
     }
     request.headers_mut().remove(header::AUTHORIZATION);
+    request.extensions_mut().insert(principal);
     next.run(request).await
 }
 
@@ -492,6 +512,118 @@ pub fn ensure_token(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn modern_http_continuations_use_authenticated_identity() {
+        async fn endpoint(server: SquadMcp, token: &str) -> (String, tokio::task::JoinHandle<()>) {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let options = HttpOptions {
+                listen: address,
+                allow_remote: false,
+                public_url: Url::parse(&format!("http://{address}/mcp")).unwrap(),
+                auth: AuthOptions::BearerFile("unused".into()),
+            };
+            let app = authenticated_router(
+                server,
+                &options,
+                StreamableHttpServerConfig::default(),
+                Auth::Bearer(token.as_bytes().to_vec()),
+            )
+            .unwrap();
+            let task = tokio::spawn(async move {
+                axum::serve(listener, app).await.unwrap();
+            });
+            (format!("http://{address}/mcp"), task)
+        }
+        async fn call(
+            url: &str,
+            token: &str,
+            name: &str,
+            args: serde_json::Value,
+        ) -> serde_json::Value {
+            let text = reqwest::Client::new()
+                .post(url)
+                .bearer_auth(token)
+                .header("accept", "application/json, text/event-stream")
+                .header("MCP-Protocol-Version", "2026-07-28")
+                .header("Mcp-Method", "tools/call")
+                .header("Mcp-Name", name)
+                .json(
+                    &serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+                    "name":name,"arguments":args,"_meta":{
+                        "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+                        "io.modelcontextprotocol/clientInfo":{"name":"fixture","version":"1"},
+                        "io.modelcontextprotocol/clientCapabilities":{}
+                    }}}),
+                )
+                .send()
+                .await
+                .unwrap()
+                .text()
+                .await
+                .unwrap();
+            let text = text
+                .lines()
+                .find_map(|line| line.strip_prefix("data: "))
+                .unwrap_or(&text);
+            let value: serde_json::Value = serde_json::from_str(text).unwrap();
+            assert!(value.get("error").is_none(), "{value}");
+            value["result"]["structuredContent"].clone()
+        }
+        let backend = Arc::new(super::super::backend::Backend::new(
+            Err("fixture".into()),
+            false,
+        ));
+        let server = SquadMcp::new(backend);
+        let a_token = "a".repeat(32);
+        let b_token = "b".repeat(32);
+        let (a, a_task) = endpoint(server.clone(), &a_token).await;
+        let (b, b_task) = endpoint(server.new_session(), &b_token).await;
+        let mut args = serde_json::json!({"subject":"fixture"});
+        args["x".repeat(150_000)] = serde_json::json!(true);
+        let marker = call(&a, &a_token, "squad_grill", args).await;
+        assert_eq!(marker["code"], "RESPONSE_TRUNCATED");
+        let id = marker["result_id"].clone();
+        let mut offset = 0;
+        let mut joined = String::new();
+        loop {
+            let chunk = call(
+                &a,
+                &a_token,
+                "squad_result_read",
+                serde_json::json!({"result_id":id,"offset":offset}),
+            )
+            .await;
+            assert!(chunk["data"].is_string(), "{chunk}");
+            joined.push_str(chunk["data"].as_str().unwrap());
+            offset = chunk["next_offset"].as_u64().unwrap();
+            if chunk["done"] == true {
+                break;
+            }
+        }
+        assert_eq!(offset, marker["total_bytes"].as_u64().unwrap());
+        let recovered: serde_json::Value = serde_json::from_str(&joined).unwrap();
+        assert_eq!(recovered["isError"], true);
+        let foreign = call(
+            &b,
+            &b_token,
+            "squad_result_read",
+            serde_json::json!({"result_id":id,"offset":0}),
+        )
+        .await;
+        let unknown = call(
+            &b,
+            &b_token,
+            "squad_result_read",
+            serde_json::json!({"result_id":"unknown","offset":0}),
+        )
+        .await;
+        assert_eq!(foreign, unknown);
+        assert_eq!(foreign["code"], "RESULT_EXPIRED");
+        a_task.abort();
+        b_task.abort();
+    }
 
     #[test]
     fn authorization_requires_one_bearer_header() {
