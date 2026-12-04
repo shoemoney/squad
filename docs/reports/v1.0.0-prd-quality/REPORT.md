@@ -64,8 +64,8 @@ replay exhausts repair and proves remaining gaps are disclosed.
 Replayed synthetic title: **Local-First Task Tracker v1**.
 Main sections: Overview; Requirements; Definition of done; Dependency order;
 Milestones (Offline task workflow, Portable backups and recovery); Open questions;
-Risks addressed; Risks still open; Appendix. The appendix includes Checks,
-Original request and producer checks, PRD stage accounting, Provenance, Changes
+Risks addressed; Risks still open; Appendix. The appendix includes historical review evidence, Checks,
+Original request, dependency and review checks, PRD stage accounting, Provenance, Changes
 after review, and Last must-haves.
 
 A separate offline admission test uses three requests: the captured tracker,
@@ -155,9 +155,9 @@ does not reproduce in isolation. See `latest-base-isolated.json` for every exact
 result and complete log. None of these setup/approval/menu-chain test files or
 their production implementation were edited by this branch.
 
-The full gate therefore remains unverified. PRD-specific tests and context checks
-are green; the separate saved-file Run details cost correction also remains with
-its declared writer/TUI owner.
+That earlier gate remained unverified and is superseded by the follow-up below.
+The separate saved-file Run details cost correction remains with its declared
+writer/TUI owner.
 
 No real provider calls or pre-existing service stops were made. No authored
 changes were made to saved-document writers/exporters, setup/quotes or TUI.
@@ -176,7 +176,7 @@ clauses, not a semantic completeness guarantee; this limitation is also printed
 in the PRD report.
 
 
-## Coordinator follow-up: editorial consistency and accepted gate
+## Coordinator follow-up: editorial consistency and replacement gate
 
 The round-four/five live-run report on `origin/test/v1.0.0-first-run-live`
 reports full-build PRDs. Scope loss is therefore run-dependent; the first
@@ -203,3 +203,72 @@ context budgets, repair reservations and deadlines are unchanged.
 
 Merge `03d419b21` brings in first-run tests-only head `2380d62ae` before the new gate.
 The previous 4,046/8 result above is superseded by the result recorded below.
+
+
+Editorial validation receipts: `editorial-validation.json` and four compressed
+logs retain the four unit checks, six captured workflows, three-request admission,
+and the expected failing replay with the candidate editorial gate disabled.
+The gate mutation creates no repair row and the replay fails as expected; the
+original source was restored before the replacement workspace gate.
+
+
+The replacement gate on `5343ca92a` after merging `2380d62ae` completed:
+**4,057 passed, 2 failed, 15 ignored**, 430 top-level targets; formatting and
+workspace Clippy passed. Every PRD/core test passed. The two failures were the
+unchanged 45-second menu-follow-up terminal wait at
+`crates/squad-tui/tests/now_what_workflows.rs:197`:
+
+- `offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`
+- `realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`
+
+Both reproduce **alone**, one exact test per Cargo invocation, on untouched
+`2380d62ae0ca20a129ecfc1f054eaf928ab8a4ff` with six build jobs, six harness threads
+and timeout multiplier 1. They fail at the same line, message and unchanged 45s
+wait; total case durations are 173.09s and 144.95s. Complete commands/results and
+logs are retained in `base2380-isolated.json` and its two compressed logs.
+`full-gate-2380.json` and its compressed log retain the complete replacement gate.
+Latest first-run head `e97894622` adds verification documents only; production and
+tests are byte-identical to this isolated base. No TUI tests or deadlines were
+changed here.
+
+## Round-five-b native architecture and prerequisite prose
+
+The report at `origin/test/v1.0.0-first-run-live` commit `225c05835` describes
+another complete-build PRD. Its imported fixed remedies still prescribe browser
+IndexedDB/notifications/mirrors and whole-file Web Worker parsing, while final
+tasks choose native single-owner SQLite and streaming/staging. A register is
+required before affected work but its consumers are allowed to start in parallel.
+Questions about platform, verification ownership and disk budget correspond to
+planned decision tasks, not established answers.
+
+**Would head `5343ca92a` have repaired that shape? No.** It would have labelled the
+imported remedies as historical evidence, but its candidate check would not have
+requested browser/native replacement safeguards or enforced that prerequisite
+prose. It could also mistake a task to choose an answer for an answered question.
+Four newly written unit regressions failed against that behavior before the fix.
+The original wick document is unavailable here; the fixture
+`reported-native-consistency.json` uses our own wording modelled on the report.
+
+The new guard checks explicit browser/native alternatives absent from final
+tasks. A fixed imported remedy or editable risk naming IndexedDB,
+BroadcastChannel, memory-mode mirrors or Web Worker parsing must be explicitly
+reconciled with declared native SQLite/streaming safeguards in the current
+overview or task risks. It does not restore the obsolete design or rewrite the
+source ledger. This is a targeted lexical guard, not general proof that arbitrary
+architecture descriptions are equivalent or incompatible.
+
+Prerequisite checks now also read explicit task-number before/after prose and
+inline Requires/Consumes statements, deduplicate the same edge and require the
+producer as a predecessor. Ambiguous “before affected work” gates fail with a
+request to name affected consumers. Existing graph levels then put consumers
+later. A planned choose/select/measure/define decision does not close its question.
+
+Merge and authorized revision gain one short sentence requesting replacement
+safeguards and preserving questions awaiting decisions. Context/output/repair
+limits are unchanged. Eight editorial unit checks, six original quality checks,
+seven captured/report workflow replays, and all eleven follow-up recovery/context
+tests pass, including the three-request paid-131,072-token admission proof and
+existing paid small-context tests. No real provider calls were made. The native
+loopback fixture first returns the contradictory candidate, then uses exactly one
+existing bounded repair to return explicit native mitigation and the register
+predecessor; the repaired structure reports 4/4 honestly.

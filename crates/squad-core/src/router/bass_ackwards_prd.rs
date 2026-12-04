@@ -1780,8 +1780,9 @@ fn full_document(
     let mut out = render_reconciled_document(setup, &done(tx, setup.contest_id)?, d, checks);
     let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
     let dependencies = script::dependency_findings(d);
-    let editorial = script::editorial_findings(d);
-    out.push_str("\n### Original request and producer checks\n\n");
+    let mut editorial = script::editorial_findings(d);
+    editorial.extend(script::review_findings(d, &setup.end_result));
+    out.push_str("\n### Original request, dependency and review checks\n\n");
     if gaps.is_empty() {
         out.push_str("Named request terms are covered by requirements or tasks. This lexical check does not establish semantic completeness.\n");
     } else {

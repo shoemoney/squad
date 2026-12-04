@@ -1624,6 +1624,7 @@ async fn retained_explicit_failed_free_judge_never_selects_paid_room_alternative
 struct QualityReplay {
     repair_succeeds: bool,
     editorial_defect: bool,
+    native_defect: bool,
 }
 impl Respond for QualityReplay {
     fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
@@ -1699,7 +1700,9 @@ impl Respond for QualityReplay {
             }
         }
         if self.repair_succeeds
-            && (self.editorial_defect || text.contains("Repair your prior response"))
+            && (self.editorial_defect
+                || self.native_defect
+                || text.contains("Repair your prior response"))
         {
             doc = serde_json::from_str(include_str!(
                 "fixtures/prd-quality/repaired-task-tracker.json"
@@ -1726,6 +1729,31 @@ impl Respond for QualityReplay {
             );
             doc["openQuestions"] = json!(["What is the restore file limit?"]);
         }
+        if self.native_defect {
+            let f: Value = serde_json::from_str(include_str!(
+                "fixtures/prd-quality/reported-native-consistency.json"
+            ))
+            .unwrap();
+            let lines = doc["milestones"][0]["phases"][0]["lineItems"]
+                .as_array_mut()
+                .unwrap();
+            let prior = lines[0]["text"].as_str().unwrap().to_owned();
+            lines[0]["text"] = json!(format!("{prior} {}", f["finalTask"].as_str().unwrap()));
+            lines[1]["text"] = f["registerTask"].clone();
+            lines[1]["dependsOn"] = json!([]);
+            lines[1]["precondition"] = json!("The original request is recorded.");
+            if text.contains("Repair your prior response") {
+                let register = lines[1]["localId"].as_str().unwrap().to_owned();
+                let consumer = lines[0]["localId"].as_str().unwrap().to_owned();
+                lines[1]["text"] =
+                    json!("Creates: unresolved-requirement register. Approve it before Task 1.");
+                lines[0]["dependsOn"] = json!([register]);
+                lines[0]["precondition"] = json!("Consumes: unresolved-requirement register.");
+                assert_ne!(register, consumer);
+                let prior = doc["overview"].as_str().unwrap();
+                doc["overview"] = json!(format!("{prior} {}", f["replacement"].as_str().unwrap()));
+            }
+        }
         streaming(&doc.to_string(), "stop")
     }
 }
@@ -1734,6 +1762,7 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: false,
+        native_defect: false,
     })
     .await;
     let captured: Value = serde_json::from_str(include_str!(
@@ -1801,6 +1830,7 @@ async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: false,
         editorial_defect: false,
+        native_defect: false,
     })
     .await;
     let captured: Value = serde_json::from_str(include_str!(
@@ -1841,6 +1871,7 @@ async fn captured_report_editorial_conflicts_use_existing_repair_path() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: true,
         editorial_defect: true,
+        native_defect: false,
     })
     .await;
     let captured: Value = serde_json::from_str(include_str!(
@@ -1879,5 +1910,70 @@ async fn captured_report_editorial_conflicts_use_existing_repair_path() {
     assert!(report.markdown.contains("### Historical review evidence"));
     assert!(report.markdown.contains("#### Previously marked addressed"));
     assert_eq!(report.markdown.matches("## Risks addressed").count(), 1);
+    f.assert_ledger();
+}
+
+#[tokio::test]
+async fn reported_native_remedies_and_prerequisite_prose_use_bounded_repair() {
+    let f = Fixture::with_answers(QualityReplay {
+        repair_succeeds: true,
+        editorial_defect: false,
+        native_defect: true,
+    })
+    .await;
+    let cases: Value = serde_json::from_str(include_str!(
+        "fixtures/prd-quality/reported-native-consistency.json"
+    ))
+    .unwrap();
+    let mut goal = format!(
+        "Original question:\nDesign a local-first task tracker for one person. It must work offline, let users add, edit, complete and search tasks, and export a backup they can restore. Include concrete acceptance tests, failure recovery, and an implementation plan.\n\nCurrent best version:\n{}\n\nFinding ledger (fixed):",
+        cases["finalTask"].as_str().unwrap()
+    );
+    for (i, handling) in cases["fixedRemedies"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        goal.push_str(&format!("\nSaved evidence {i}\n{}",json!({"status":"fixed","handling":handling,"detail":{"title":"Prior browser safeguard","exploit":"A previous revision could lose a consistent backup."}})));
+    }
+    let h = Harness::new(&f);
+    assert!(matches!(
+        h.send(&format!("@all $bass_ackwards_prd {goal}")),
+        RequestResult::Accepted { .. }
+    ));
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    let db = f.db();
+    let repaired: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM mode_repairs WHERE rejected_output LIKE '%before affected work%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(repaired, 1);
+    let contest = h.state().contest_id;
+    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .unwrap();
+    assert!(report.markdown.contains("PRD structure checks passed: 4/4"));
+    assert!(
+        report
+            .markdown
+            .contains("superseded by single-owner SQLite")
+    );
+    let risks = report
+        .markdown
+        .split("## Risks addressed")
+        .nth(1)
+        .unwrap()
+        .split("## Appendix")
+        .next()
+        .unwrap();
+    assert!(!risks.contains("IndexedDB"));
+    assert!(!risks.contains("Web Worker"));
+    assert!(report.markdown.contains("#### Previously marked addressed"));
     f.assert_ledger();
 }

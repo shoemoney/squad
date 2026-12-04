@@ -6,7 +6,7 @@ use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 #[path = "prd_editorial.rs"]
 mod editorial;
-pub use editorial::{editorial_findings, reconciled_view};
+pub use editorial::{editorial_findings, reconciled_view, review_findings};
 pub fn prepare(_parsed: &ParsedInput) -> Result<(), crate::prompts::PromptError> {
     Ok(())
 }
@@ -385,10 +385,34 @@ pub fn request_gaps(
 /// Exact normalized phrases avoid inventing semantic links between unrelated work.
 #[allow(clippy::expect_used)] // Fixed regex literal.
 pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
+    fn edge(
+        consumer: &BassAckwardsPrdLineItem,
+        producer: &BassAckwardsPrdLineItem,
+        artifact: &str,
+        reported: &mut BTreeSet<(String, String)>,
+        findings: &mut Vec<String>,
+    ) {
+        let p = identity(&producer.key, &producer.local_id);
+        let c = identity(&consumer.key, &consumer.local_id);
+        if p != c
+            && !consumer.depends_on.iter().any(|id| id == p)
+            && reported.insert((c.to_owned(), p.to_owned()))
+        {
+            findings.push(format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level."));
+        }
+    }
     let pattern = regex::Regex::new(
         r"(?i)^(?:create|build|implement|add) (?:the |a |an )?(.+?)(?:[.;]| that | before |$)",
     )
     .expect("constant producer pattern");
+    let before = regex::Regex::new(r"(?i)\bbefore (?:the )?task\s*(\d+)\b")
+        .expect("constant before pattern");
+    let after = regex::Regex::new(
+        r"(?i)\b(?:after|requires?|needs?|depends on|blocked by) (?:the )?task\s*(\d+)\b",
+    )
+    .expect("constant after pattern");
+    let consumes = regex::Regex::new(r"(?i)\b(?:consumes|requires?|needs?)\b")
+        .expect("constant consumption pattern");
     let normalize = |s: &str| {
         s.split(|c: char| !c.is_alphanumeric())
             .filter(|s| !s.is_empty())
@@ -399,6 +423,41 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
     let lines = d.lines();
     let mut findings = vec![];
     let mut reported_edges = BTreeSet::new();
+    for line in &lines {
+        let prose = format!("{} {}", line.text, line.precondition);
+        let normalized = normalize(&prose);
+        if normalized.contains("before affected work")
+            || normalized.contains("before any affected work")
+        {
+            findings.push(format!("{} requires a prerequisite before affected work, but does not name the affected tasks. Name consumers and require explicit predecessor edges; parallel work cannot bypass this gate.",identity(&line.key,&line.local_id)));
+        }
+        for (pattern, producer_first) in [(&before, true), (&after, false)] {
+            for capture in pattern.captures_iter(&prose) {
+                let number = capture
+                    .get(1)
+                    .and_then(|m| m.as_str().parse::<usize>().ok());
+                let other = number
+                    .and_then(|n| n.checked_sub(1))
+                    .and_then(|n| lines.get(n));
+                if let Some(other) = other {
+                    let (consumer, producer) = if producer_first {
+                        (*other, *line)
+                    } else {
+                        (*line, *other)
+                    };
+                    edge(
+                        consumer,
+                        producer,
+                        "a prose-declared prerequisite",
+                        &mut reported_edges,
+                        &mut findings,
+                    );
+                } else {
+                    findings.push(format!("{} names an unknown prerequisite task; reconcile prose with the declared tasks.",identity(&line.key,&line.local_id)));
+                }
+            }
+        }
+    }
     for producer in &lines {
         let captured = pattern.captures(&producer.text);
         let deliverable = producer
@@ -415,21 +474,26 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
                 continue;
             }
             for consumer in &lines {
-                let p = identity(&producer.key, &producer.local_id);
-                let c = identity(&consumer.key, &consumer.local_id);
-                if p != c
-                    && format!(" {} ", normalize(&consumer.precondition))
-                        .contains(&format!(" {artifact} "))
-                    && !consumer.depends_on.iter().any(|id| id == p)
-                    && reported_edges.insert((c.to_owned(), p.to_owned()))
-                {
-                    findings.push(format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level."));
+                let text = if consumes.is_match(&consumer.text) {
+                    format!("{} {}", consumer.precondition, consumer.text)
+                } else {
+                    consumer.precondition.clone()
+                };
+                if format!(" {} ", normalize(&text)).contains(&format!(" {artifact} ")) {
+                    edge(
+                        consumer,
+                        producer,
+                        &artifact,
+                        &mut reported_edges,
+                        &mut findings,
+                    );
                 }
             }
         }
     }
     findings
 }
+
 pub fn checks_for_request(
     d: &BassAckwardsPrdDocument,
     done: &BassAckwardsPrdDone,
@@ -437,7 +501,8 @@ pub fn checks_for_request(
 ) -> BassAckwardsPrdChecks {
     let mut result = checks(d, done);
     let gaps = request_gaps(d, done, material);
-    let editorial = editorial_findings(d);
+    let mut editorial = editorial_findings(d);
+    editorial.extend(review_findings(d, material));
     result.covered &= gaps.is_empty() && editorial.is_empty();
     result.uncovered.extend(editorial);
     result.uncovered.extend(
@@ -476,6 +541,10 @@ pub fn quality_findings(
     };
     let mut findings = dependency_findings(&candidate);
     findings.extend(editorial_findings(&candidate));
+    findings.extend(review_findings(
+        &candidate,
+        data["endResult"].as_str().unwrap_or(""),
+    ));
     if let Ok(done) = serde_json::from_value::<BassAckwardsPrdDone>(data["done"].clone()) {
         let gaps = request_gaps(&candidate, &done, data["endResult"].as_str().unwrap_or(""));
         if !gaps.is_empty() {
