@@ -112,6 +112,8 @@ pub struct App {
     pub redraw: bool,
     pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
+    pub(crate) pending_question_refresh: Option<EventId>,
+    question_answer: Option<(EventId, EventId)>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
     pub export_alternative: Option<String>,
@@ -443,6 +445,8 @@ impl App {
             redraw: false,
             input_area: Default::default(),
             pending: None,
+            pending_question_refresh: None,
+            question_answer: None,
             export_path: None,
             export_error: None,
             export_alternative: None,
@@ -546,6 +550,13 @@ impl App {
             self.session.begin_request(&request);
             self.quota_quote_pending =
                 matches!(&request, Request::FreeQuotaPaid { quote_id: None, .. });
+            if let Request::QuestionConfirm {
+                request_id, run_id, ..
+            }
+            | Request::QuestionCancel { request_id, run_id } = &request
+            {
+                self.question_answer = Some((*request_id, *run_id));
+            }
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -719,6 +730,13 @@ impl App {
             return;
         }
 
+        if let Some((expected, run_id)) = self.question_answer.take()
+            && matches!(&result, RequestResult::Accepted { request_id, .. } if *request_id == expected)
+        {
+            self.session.snapshot.preflights.retain(
+                |p| !matches!(p, PendingPreflight::Question(question) if question.run_id == run_id),
+            );
+        }
         self.finish_guided_chain_change(&result);
         if self.retired_prd_result(&result) {
             return;
@@ -747,6 +765,20 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
+                if let Some(recovery) = &error.recovery
+                    && let (Ok(run), Ok(reason)) = (
+                        serde_json::from_value::<EventId>(recovery.details["runId"].clone()),
+                        serde_json::from_value::<QuestionReviewReason>(
+                            recovery.details["reason"].clone(),
+                        ),
+                    )
+                    && let Some(PendingPreflight::Question(question)) =
+                        self.session.snapshot.preflights.first_mut()
+                    && question.run_id == run
+                {
+                    question.reason = reason;
+                }
+
                 if matches!(&self.now_what.pending_request,
                     Some(Request::FollowupStart { source, .. } | Request::FollowupApprove {source,..}) if source.mode == FollowupMode::Prd)
                 {
@@ -818,13 +850,20 @@ impl App {
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some(if guided_initial_review {
-                    "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
-                } else if self.recovery_review {
-                    "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
-                } else {
-                    bindings::admission_hint()
-                });
+                self.notice = Some(
+                    if matches!(
+                        self.session.snapshot.preflights.first(),
+                        Some(PendingPreflight::Question(_))
+                    ) {
+                        "Review the exact question maximum before approving.".into()
+                    } else if guided_initial_review {
+                        "Review this guided request and its frozen limits · Enter/y confirms (selected) · Esc/n cancels".into()
+                    } else if self.recovery_review {
+                        "Review the changed frozen stage plan · Enter/y confirms (selected) · Esc/n cancels".into()
+                    } else {
+                        bindings::admission_hint()
+                    },
+                );
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 if std::mem::take(&mut self.interrupt_pending) {
@@ -2006,6 +2045,56 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.help.is_none()
+            && let Some(plan @ PendingPreflight::Question(question)) =
+                self.session.snapshot.preflights.first()
+            && let Event::Key(key) = &event
+        {
+            let approve = matches!(
+                (key.code, key.modifiers),
+                (KeyCode::Char('y'), KeyModifiers::NONE)
+                    | (KeyCode::Char('Y'), KeyModifiers::SHIFT)
+            );
+            let stale = matches!(
+                question.reason,
+                QuestionReviewReason::Expired | QuestionReviewReason::Changed
+            );
+            let refresh = stale
+                && matches!(key.code, KeyCode::Char('r') | KeyCode::Enter)
+                && key.modifiers.is_empty();
+            let cancel = !refresh
+                && matches!(key.code, KeyCode::Esc | KeyCode::Enter)
+                && key.modifiers.is_empty();
+            if approve
+                || cancel
+                || refresh
+                || matches!(
+                    key.code,
+                    KeyCode::Enter | KeyCode::Esc | KeyCode::Char('y' | 'Y')
+                )
+            {
+                if key.kind == KeyEventKind::Press && !self.awaiting_ack {
+                    if refresh {
+                        self.pending_question_refresh = Some(question.run_id);
+                        self.awaiting_ack = true;
+                        self.dirty = true;
+                    } else if cancel {
+                        self.preflight_cancel_pending = true;
+                        self.preflight_restore_pending = true;
+                        self.queue(actions::preflight(plan, false));
+                    } else if approve && !stale {
+                        self.queue(actions::preflight(plan, true));
+                    }
+                }
+                return;
+            }
+            if !bindings::matches(key, Action::Help)
+                && !(key.code == KeyCode::Char('c') && key.modifiers == KeyModifiers::CONTROL)
+            {
+                return;
+            }
+        }
+
         if self.quit_confirmation
             && self.help.is_none()
             && !matches!(&event, Event::Key(_) | Event::Resize(..))

@@ -26,6 +26,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.
+
 - **Fixed:** Paid quota continuation keeps a contest within its accepted quote across later calls. A tournament that needs more money pauses with a new quote or a choice to keep its saved answers.
 
 - **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.

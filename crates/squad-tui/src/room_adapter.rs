@@ -109,7 +109,33 @@ impl RoomPort for RoomHandle {
         self.storage_errors()
     }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
-        Box::pin(self.submit(request))
+        Box::pin(async move {
+            if matches!(
+                &request,
+                Request::UserMessage {
+                    parsed: squad_protocol::ParsedInput::Message { .. },
+                    ..
+                } | Request::QuestionStart {
+                    parsed: squad_protocol::ParsedInput::Message { .. },
+                    ..
+                } | Request::Retry { .. }
+                    | Request::Regen { .. }
+            ) {
+                self.submit_bounded_question(
+                    request,
+                    squad_core::room::QuestionAdmissionOptions {
+                        ceiling_micros: None,
+                        force_review: false,
+                    },
+                )
+                .await
+            } else {
+                self.submit(request).await
+            }
+        })
+    }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        Box::pin(RoomHandle::refresh_question(self, run_id))
     }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         // Register live delivery first, then replay whole durable commit groups.
@@ -181,6 +207,9 @@ impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
     }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         (**self).submit(request)
+    }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        (**self).refresh_question(run_id)
     }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         (**self).subscribe(after)
@@ -603,6 +632,9 @@ impl RoomPort for SwitchableRoom {
     }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         self.inner.submit(request)
+    }
+    fn refresh_question(&self, run_id: EventId) -> RoomFuture<'_, RequestResult> {
+        self.inner.refresh_question(run_id)
     }
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
         self.inner.subscribe(after)

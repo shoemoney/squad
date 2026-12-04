@@ -1926,6 +1926,7 @@ impl App {
             return false;
         }
         let kind = match plan {
+            PendingPreflight::Question(_) => return false,
             PendingPreflight::Debate(_) => ContestKind::Debate,
             PendingPreflight::Contest(plan) => plan.kind,
         };
@@ -1952,6 +1953,7 @@ impl App {
             return false;
         }
         let plan_id = match plan {
+            PendingPreflight::Question(_) => return false,
             PendingPreflight::Debate(plan) => plan.plan_id,
             PendingPreflight::Contest(plan) => plan.plan_id,
         };

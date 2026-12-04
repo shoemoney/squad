@@ -56,24 +56,30 @@ pub fn restored_status<'a>(status: &PreflightStatus, prior: &'a str) -> Option<&
 impl PreflightView {
     pub fn plan_id(&self) -> PlanId {
         match &self.plan {
+            PendingPreflight::Question(p) => p.run_id.to_string().parse().expect("valid run ID"),
             PendingPreflight::Debate(p) => p.plan_id,
             PendingPreflight::Contest(p) => p.plan_id,
         }
     }
     pub fn model_calls(&self) -> u32 {
         match &self.plan {
+            PendingPreflight::Question(p) => p.work_ids.len() as u32,
             PendingPreflight::Debate(p) => p.estimate.model_calls,
             PendingPreflight::Contest(p) => p.estimate.model_calls,
         }
     }
     pub fn confirmation_required(&self) -> bool {
         match &self.plan {
+            PendingPreflight::Question(_) => true,
             PendingPreflight::Debate(p) => p.confirmation_required,
             PendingPreflight::Contest(p) => p.confirmation_required,
         }
     }
     pub fn approval_reason(&self, limit: f64) -> String {
         let estimate = match &self.plan {
+            PendingPreflight::Question(_) => {
+                return "Review the exact maximum before approving.".into();
+            }
             PendingPreflight::Debate(plan) => &plan.estimate,
             PendingPreflight::Contest(plan) => &plan.estimate,
         };
@@ -87,6 +93,7 @@ impl PreflightView {
     /// It explains the core's number and never replaces it.
     pub fn breakdown(&self) -> String {
         match &self.plan {
+            PendingPreflight::Question(_) => "Question request".into(),
             PendingPreflight::Debate(p) => {
                 if p.judge_only {
                     return "judge only · 1 final judging call · no round scoring".into();
@@ -290,6 +297,7 @@ impl PreflightView {
     }
     pub fn text_with(&self, post_pick: Option<&PostPick>) -> String {
         let (e, people, extra, warning) = match &self.plan {
+            PendingPreflight::Question(p) => return question_text(p, self.pending),
             PendingPreflight::Debate(p) => (
                 &p.estimate,
                 p.debaters
@@ -351,6 +359,28 @@ impl PreflightView {
         lines.join("\n")
     }
 }
+pub(crate) fn question_text(p: &QuestionPreflight, pending: bool) -> String {
+    let amount = p.quote.upper_bound_micros;
+    let options = if pending {
+        "> Wait for acknowledgement (recommended)"
+    } else if matches!(
+        p.reason,
+        QuestionReviewReason::Expired | QuestionReviewReason::Changed
+    ) {
+        "> [Enter/r] Get a new quote (recommended)\n  [Esc] Cancel"
+    } else {
+        "> [Enter/Esc] Cancel and go back (recommended)\n  [y / Shift+Y] Approve this run"
+    };
+    format!(
+        "Exact maximum: ${}.{:06} · {:?}\nReview expires {}\n\n{}",
+        amount / 1_000_000,
+        amount % 1_000_000,
+        p.quote.price_class,
+        p.expires_at,
+        options
+    )
+}
+
 pub fn render(view: &PreflightView, area: Rect, buffer: &mut Buffer) {
     render_with_source(view, "", area, buffer);
 }
@@ -588,6 +618,12 @@ pub fn render_themed_with_limit(
     confirm_selected: bool,
     limit: f64,
 ) {
+    if let PendingPreflight::Question(p) = &view.plan {
+        Paragraph::new(question_text(p, view.pending))
+            .block(theme.overlay("Question review"))
+            .render(area, buffer);
+        return;
+    }
     let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);

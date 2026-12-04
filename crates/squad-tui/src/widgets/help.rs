@@ -243,7 +243,12 @@ impl HelpState {
             && !app.awaiting_ack
             && let Some(plan) = app.session.snapshot.preflights.first()
         {
+            if let squad_protocol::PendingPreflight::Question(question) = plan {
+                help.notice = Some(super::preflight::question_text(question, app.awaiting_ack));
+                return help;
+            }
             let (kind, participants, estimate) = match plan {
+                squad_protocol::PendingPreflight::Question(_) => unreachable!(),
                 squad_protocol::PendingPreflight::Debate(plan) => (
                     squad_protocol::ContestKind::Debate,
                     plan.debaters
