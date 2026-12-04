@@ -197,7 +197,7 @@ pub fn render_key_at_destination(
                 ("Alt+o", "Open key page"),
                 ("Enter", "Check key"),
                 ("Esc", "Quit setup options"),
-                ("F1/?", "Help"),
+                ("F1", "Help"),
             ]
         },
     );

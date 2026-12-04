@@ -4188,7 +4188,7 @@ async fn blocked_free_setup_saves_key_and_enter_can_try_later() {
         let before = server.all_http_requests();
         pty.send(b"\x1bOP");
         pty.wait_for("blocked scan help", |s| {
-            s.contains("Help") && s.contains("Save my key and try again later")
+            s.contains("Help ·") && s.contains("Enter chooses Save my key and try again later")
         });
         pty.send(b"\x1b");
         pty.wait_for("help closes before decision", |s| {

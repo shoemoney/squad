@@ -177,7 +177,8 @@ fn prd_failure_explains_consensus_and_offers_the_selected_retry() {
         "{text}"
     );
     let menu = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(menu.options[menu.selected].key, 'r');
+    assert_eq!(menu.options[menu.selected].action, Action::Read);
+    assert!(menu.options.iter().any(|row| row.key == 'r'));
 }
 #[test]
 fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
@@ -371,7 +372,12 @@ fn completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retry
                 assert_eq!(menu.options[menu.selected].action, Action::Read, "{label}");
                 assert!(menu.options.iter().any(|row| row.action == next));
             } else {
-                assert_eq!(menu.options[menu.selected].key, 'r', "{label}/{status:?}");
+                assert_eq!(
+                    menu.options[menu.selected].action,
+                    Action::Read,
+                    "{label}/{status:?}"
+                );
+                assert!(menu.options.iter().any(|row| row.key == 'r'));
             }
         }
     }

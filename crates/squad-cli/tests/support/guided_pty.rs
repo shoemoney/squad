@@ -1018,7 +1018,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             || s.contains("Run this step")
     });
     if !resumed.contents().contains("Run this step") {
-        resumed.send(b"\r");
+        resumed.send(b"r");
     }
     let mut seen_recovery = std::collections::BTreeSet::new();
     for step in 0..6 {
@@ -1264,9 +1264,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             break;
         }
         let flat = frame.split_whitespace().collect::<Vec<_>>().join(" ");
-        let models_selected = frame.lines().any(|line| {
-            line.contains("Change models") && (line.contains("selected") || line.contains("> "))
-        }) || flat.contains("Currently selected: Change models");
+        let models_selected = frame.contains("[m]") && frame.contains("Change models");
         let key = if models_selected {
             "model repair".to_owned()
         } else {
@@ -1290,7 +1288,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             "Patch must progress after Enter saves working models: {frame}"
         );
         capture(&pty, &format!("run13-patch-failed-{step}"));
-        choose_next_or_selected(&pty);
+        pty.send(if models_selected { b"m" } else { b"r" });
         if models_selected {
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
@@ -2325,8 +2323,8 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
                 "one usable captured attacker must default to keeping its real findings: {partial}"
             );
         }
-        for saved in ["Champion patched the plan", "-nancy.md"] {
-            choose_next_or_selected(&pty);
+        for (saved, action) in [("Champion patched the plan", b"p"), ("-nancy.md", b"n")] {
+            pty.send(action);
             pty.wait_for("captured next stage quote", |s| s.contains("Run this step"));
             choose_next_or_selected(&pty);
             pty.wait_for("captured next saved stage", |s| {
