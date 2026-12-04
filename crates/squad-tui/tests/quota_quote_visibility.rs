@@ -202,7 +202,7 @@ fn quota_never_breaks_a_money_token_to_make_approval_fit() {
         let visible = draw(&mut app, width, height);
         assert!(visible.contains("Window too small"), "{visible}");
         assert!(
-            !human_price::contains(&visible, "$123"),
+            !visible.contains("$123"),
             "partial monetary token visible: {visible}"
         );
         approve(&mut app);
@@ -242,7 +242,7 @@ fn quota_padded_body_contract(width: u16, height: u16) {
         "{width}x{height}: {visible}"
     );
     assert!(
-        !human_price::contains(&visible, "$777"),
+        !visible.contains("$777"),
         "partial monetary token: {visible}"
     );
     approve(&mut app);
@@ -277,4 +277,18 @@ fn quota_measures_actual_padded_body_80x24() {
 #[test]
 fn quota_measures_actual_padded_body_120x36() {
     quota_padded_body_contract(120, 36);
+}
+
+#[test]
+fn partial_price_negatives_reject_digit_and_decimal_continuations() {
+    for prefix in ["$123", "$777"] {
+        for suffix in [".45", "4.12", ".000001"] {
+            let clipped = format!("Window too small: {prefix}{suffix}");
+            // Positive complete-token matching deliberately cannot detect this
+            // partial prefix. No-partial-price guards must use raw matching.
+            assert!(!human_price::contains(&clipped, prefix));
+            assert!(clipped.contains(prefix));
+        }
+        assert!(!"Window too small: resize to read the quote".contains(prefix));
+    }
 }
