@@ -35,6 +35,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Report resumed questions and participation from current assignments, with explicit quota-paused status and preserved attempt history.
+
 - **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
 
 - **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
