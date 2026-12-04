@@ -74,3 +74,5 @@ pub mod session_lifecycle;
 pub mod document;
 
 mod migration_recovery;
+
+pub mod format_guard;

@@ -40,6 +40,24 @@ Changes since v0.9.0-beta.1.
 
 - **Fixed:** Debate round pricing refusals retain their true code and fresh-quote choices; they cannot advance a round as an unscored result.
 
+- **Fixed:** Session deletion retains receipt replay and conflicting-cost evidence alongside existing billing totals and holds.
+- **Fixed:** Session deletion also retains whole-run billing ceilings and one-use approval/start facts for late charges.
+
+- **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
+- **Fixed:** Interrupted deletions block room work and offer working restore, finish and later recovery commands.
+- **Fixed:** Committed deletions durably retain file-removal intent and resume ledger archiving and file cleanup on startup.
+- **Fixed:** Deletion disclosure counts orphan recovery scratch files and includes them in removal commands.
+- **Fixed:** Newer saved formats are checked without SQLite before writability probes, chmod, locks, WAL setup or legacy conversion.
+
+
+- **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
+- **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.
+- **Fixed:** Session deletion counts retained recovery copies and shows how to remove them; copies are retained indefinitely until explicit removal.
+
+- **Fixed:** Preserve exact closed-beta database bytes in verified recovery copies, announce completed upgrades with their recovery path, and offer labelled retry/cancel choices when storage cannot upgrade.
+
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged, and deletion explains when recovery copies are retained.
+
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
 
 - **Fixed:** Admission counts separately emitted response schemas as well as completed messages; previews reserve a bounded sanitized schema allowance and oversized requests stop before transport.
@@ -81,7 +99,6 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
 
 - **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
-- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged.
 
 - **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
 

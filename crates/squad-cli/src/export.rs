@@ -4,6 +4,7 @@ use rusqlite::{Connection, OpenFlags};
 use std::{io::Write, path::Path};
 
 pub fn open_readonly(data_dir: &Path) -> rusqlite::Result<Connection> {
+    squad_store::format_guard::check(&data_dir.join("squad.db"))?;
     let db = Connection::open_with_flags(
         data_dir.join("squad.db"),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -16,15 +17,28 @@ pub fn run(
     args: &Export,
     stdout: &mut dyn Write,
 ) -> Result<(), squad_core::room::RoomError> {
+    run_with_prompt(data_dir, args, stdout, false)
+}
+pub fn run_with_prompt(
+    data_dir: &Path,
+    args: &Export,
+    stdout: &mut dyn Write,
+    prompt: bool,
+) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        write_private(path, markdown.as_bytes()).map_err(|_| {
+        let saved = (if prompt {
+            write_private_with_prompt(path, markdown.as_bytes(), true)
+        } else {
+            write_private(path, markdown.as_bytes())
+        })
+        .map_err(|error| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
-                format!("Could not write export: {}.", path.display()),
+                format!("Could not write export: {}. {error}", path.display()),
             )
         })?;
-        writeln!(stdout, "{}", path.display())
+        writeln!(stdout, "{}", saved.display())
     } else {
         write!(stdout, "{}", squad_tui::markdown::sanitize(&markdown))
     }
@@ -36,8 +50,41 @@ pub fn run(
     })
 }
 
-pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    squad_store::document::write_private(path, bytes, true)
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<std::path::PathBuf> {
+    write_private_with_prompt(path, bytes, false)
+}
+pub(crate) fn write_private_with_prompt(
+    path: &Path,
+    bytes: &[u8],
+    prompt: bool,
+) -> std::io::Result<std::path::PathBuf> {
+    use squad_store::document::{EXPORT_CHOICES, ExportChoice};
+    use std::io::IsTerminal;
+    let mut choice = ExportChoice::KeepBoth;
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink()) {
+        eprintln!("{}\nDestination: {}", EXPORT_CHOICES, path.display());
+        if prompt && std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
+            eprintln!("Choose 1, 2 or 3; Enter keeps both:");
+            let mut answer = String::new();
+            std::io::stdin().read_line(&mut answer)?;
+            choice = match answer.trim() {
+                "" | "1" => ExportChoice::KeepBoth,
+                "2" => ExportChoice::Replace,
+                "3" => ExportChoice::Cancel,
+                _ => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::InvalidInput,
+                        "Choose keep both (recommended), replace, or cancel.",
+                    ));
+                }
+            };
+        } else {
+            eprintln!(
+                "Noninteractive export: keeping both (recommended). To choose replace or cancel, run this export in a terminal."
+            );
+        }
+    }
+    squad_store::document::write_export(path, bytes, choice)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics

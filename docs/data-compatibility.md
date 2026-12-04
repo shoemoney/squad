@@ -99,7 +99,7 @@ guarantee.
 
 ## Recovery-copy lifetime and returning to an older build
 
-Recovery images have no automatic pruning. Keep them while rollback or billing
+Ordinary deletion reports the retained recovery-image count, directory and an interactive removal command. Recovery images have no automatic pruning. Keep them while rollback or billing
 reconciliation may be needed. A source-format-26 image from a 26 → 28 upgrade is
 beta-compatible; a source-format-27 image from a 27 → 28 upgrade is not. It
 requires a schema-27-compatible build. A compatible image restores its snapshot,

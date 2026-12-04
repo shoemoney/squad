@@ -36,6 +36,8 @@ pub struct Store {
     vacuum_pending: Arc<AtomicBool>,
     path: Arc<std::path::PathBuf>,
     errors: Arc<std::sync::Mutex<Option<String>>>,
+    upgrade_notice: Option<Arc<String>>,
+    recovery_copy: Option<Arc<std::path::PathBuf>>,
 }
 impl Store {
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self> {
@@ -43,6 +45,10 @@ impl Store {
     }
     /// The writer owns the lock until all queued jobs finish and SQLite closes.
     pub fn open_room(data_dir: &std::path::Path) -> std::result::Result<Self, RoomOpenError> {
+        crate::format_guard::check(&data_dir.join("squad.db"))
+            .map_err(|error| StoreError::from(error).at_path(&data_dir.join("squad.db")))
+            .map_err(RoomOpenError::Store)?;
+        crate::session_lifecycle::ensure_resumable(data_dir).map_err(RoomOpenError::Store)?;
         crate::open::private_dir(data_dir).map_err(RoomOpenError::Lock)?;
         let lock = crate::room_lock::RoomLock::acquire(&data_dir.join("main.lock"))
             .map_err(RoomOpenError::Lock)?;
@@ -52,8 +58,17 @@ impl Store {
         Self::connect(path, lock).map_err(|error| error.at_path(path))
     }
     fn connect(path: &std::path::Path, lock: Option<crate::room_lock::RoomLock>) -> Result<Self> {
+        crate::format_guard::check(path)?;
+        if path != std::path::Path::new(":memory:")
+            && let Some(dir) = path.parent()
+        {
+            crate::session_lifecycle::ensure_resumable(dir)?;
+        }
         let mut connection = crate::open(path)?;
-        crate::schema::migrate(&mut connection)?;
+        let upgrade_notice = crate::schema::migrate_with_notice(&mut connection)?;
+        if let Some(notice) = &upgrade_notice {
+            crate::schema::show_upgrade_notice(&notice.text);
+        }
         connection.execute_batch("INSERT OR IGNORE INTO room_meta VALUES ('main',2,1,1,1,NULL); INSERT OR IGNORE INTO vars(name,value) VALUES ('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);")?;
         let (sender, receiver) = mpsc::channel::<Message>();
         let vacuum_pending = Arc::new(AtomicBool::new(false));
@@ -92,7 +107,19 @@ impl Store {
             vacuum_pending,
             path: Arc::new(path.to_owned()),
             errors: Arc::default(),
+            recovery_copy: upgrade_notice
+                .as_ref()
+                .map(|notice| Arc::new(notice.recovery_copy.clone())),
+            upgrade_notice: upgrade_notice.map(|notice| Arc::new(notice.text)),
         })
+    }
+    pub fn recovery_copy(&self) -> Option<&std::path::Path> {
+        self.recovery_copy
+            .as_deref()
+            .map(std::path::PathBuf::as_path)
+    }
+    pub fn upgrade_notice(&self) -> Option<&str> {
+        self.upgrade_notice.as_deref().map(String::as_str)
     }
     /// Out-of-band diagnostic survives when the failed write cannot emit an event.
     pub fn errors(&self) -> Arc<std::sync::Mutex<Option<String>>> {
