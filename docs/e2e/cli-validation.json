@@ -9,8 +9,8 @@
     "passed": 47,
     "failed": 0
   },
-  "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
-  "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
+  "binary": "/tmp/squad-e2e-repaired-artifacts-hms2lph8/squad",
+  "binarySha256": "4ad6a2a5baba9c513caa37103bd489cfdb2200c5d0e577151669d2a481ca08f8",
   "isolation": [
     {
       "command": [
@@ -286,8 +286,8 @@
       "NEEDS_DEV_BUILD": 438,
       "NOT_APPLICABLE": 2
     },
-    "candidateCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
-    "manifestSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265"
+    "candidateCommit": "eb6517dabc5b96d4a0caa86f805e089546e6de12",
+    "manifestSha256": "e65d4420a88696f85aa151e07b692655d852fd50ccf935380bed4c046f88a93c"
   },
   "installedBinary": {
     "installer": {
@@ -309,7 +309,7 @@
     },
     "identity": {
       "binary": "/tmp/squad-e2e-manifest-beta-xxnbihig/bin/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-cpoq26sz/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-c9uxgo7a/squad",
       "binarySha256": "384f2501a297d9658ebd808ffafbc41eccc868b42b844ee3ac41df629a40e6fd",
       "binaryVersion": "squad 0.9.0-beta.1",
       "sourceCommit": "a8dfd63161d32c83c863bd0e2d572dc7130d5efc",
@@ -328,15 +328,15 @@
     },
     "needsDevBuild": 438,
     "currentCandidateIdentity": {
-      "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
-      "executionBinary": "/tmp/squad-pinned-artifact-t2rqcd_2/squad",
-      "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
-      "binaryVersion": "squad 0.9.0-beta.1 (commit a2da79ed246cffe990e6d2c9872fa6398ae862e8; built 2026-12-03T23:34:11Z; target x86_64-unknown-linux-gnu)",
-      "sourceCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
+      "binary": "/tmp/squad-e2e-repaired-artifacts-hms2lph8/squad",
+      "executionBinary": "/tmp/squad-pinned-artifact-7qroo56w/squad",
+      "binarySha256": "4ad6a2a5baba9c513caa37103bd489cfdb2200c5d0e577151669d2a481ca08f8",
+      "binaryVersion": "squad 0.9.0-beta.1 (commit eb6517dabc5b96d4a0caa86f805e089546e6de12; built 2026-12-04T00:31:15Z; target x86_64-unknown-linux-gnu)",
+      "sourceCommit": "eb6517dabc5b96d4a0caa86f805e089546e6de12",
       "sourceCommitOrigin": "embedded",
       "identityValid": true
     },
-    "currentManifestSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265",
+    "currentManifestSha256": "e65d4420a88696f85aa151e07b692655d852fd50ccf935380bed4c046f88a93c",
     "currentCandidateCounts": {
       "PASS": 385,
       "NEEDS_DEV_BUILD": 438,
@@ -360,11 +360,11 @@
     "nativeMac": "not run"
   },
   "identity": {
-    "binary": "/tmp/squad-e2e-combined-artifacts-sbrr2gih/squad",
-    "executionBinary": "/tmp/squad-pinned-artifact-t2rqcd_2/squad",
-    "binarySha256": "f27ae5e3bc2ed3ddfc2f59ee81b7f08b1a171051028dbef36f638ad07359dd04",
-    "binaryVersion": "squad 0.9.0-beta.1 (commit a2da79ed246cffe990e6d2c9872fa6398ae862e8; built 2026-12-03T23:34:11Z; target x86_64-unknown-linux-gnu)",
-    "sourceCommit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
+    "binary": "/tmp/squad-e2e-repaired-artifacts-hms2lph8/squad",
+    "executionBinary": "/tmp/squad-pinned-artifact-7qroo56w/squad",
+    "binarySha256": "4ad6a2a5baba9c513caa37103bd489cfdb2200c5d0e577151669d2a481ca08f8",
+    "binaryVersion": "squad 0.9.0-beta.1 (commit eb6517dabc5b96d4a0caa86f805e089546e6de12; built 2026-12-04T00:31:15Z; target x86_64-unknown-linux-gnu)",
+    "sourceCommit": "eb6517dabc5b96d4a0caa86f805e089546e6de12",
     "sourceCommitOrigin": "embedded",
     "identityValid": true
   },
@@ -397,13 +397,13 @@
     "NOT_APPLICABLE": 2
   },
   "manifest": {
-    "contractSha256": "de3072107eed891b3156a7a67f8b694028e377efbc394225c5a31bf536461265",
+    "contractSha256": "e65d4420a88696f85aa151e07b692655d852fd50ccf935380bed4c046f88a93c",
     "files": 675,
     "registryRows": 825,
     "mappings": 385,
     "provenance": {
       "driverCheckout": {
-        "commit": "c35b1522b0578e663382f030c94c10d64139c7c0",
+        "commit": "eb6517dabc5b96d4a0caa86f805e089546e6de12",
         "statusPorcelainEmpty": true,
         "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
@@ -417,7 +417,7 @@
     "evidence": "cli-results.json"
   },
   "localBuild": {
-    "commit": "a2da79ed246cffe990e6d2c9872fa6398ae862e8",
+    "commit": "eb6517dabc5b96d4a0caa86f805e089546e6de12",
     "statusPorcelainEmpty": true,
     "statusPorcelainSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "command": [
@@ -431,9 +431,9 @@
       "--example",
       "mock_openrouter"
     ],
-    "started": "2026-12-03T23:34:09.335278+00:00",
+    "started": "2026-12-04T00:31:14.447018+00:00",
     "exit": 0,
-    "seconds": 215.878,
+    "seconds": 156.218,
     "statusPorcelainEmptyAfter": true
   },
   "legacyRefusal": {
@@ -487,8 +487,46 @@
       "id": "CLI-SESSION-JSON-001",
       "trigger": "sessions list --json or --quiet after deleting the final session",
       "before": "exit 0 plus human No sessions yet diagnostics on stderr",
-      "after": "clean JSON envelope or no quiet output",
+      "after": "clean empty JSON envelope or no quiet output, retaining exact damaged-store ID/path/recovery diagnostics",
       "regression": "scripts/e2e/suite.py::session_delete"
     }
-  ]
+  ],
+  "failedPreRepairGate": {
+    "commit": "3802b57b40d6693b3e97e182872f0efac46eb11d",
+    "started": "2026-12-03T23:47:18.561821+00:00",
+    "uptime": "17:47:18 up 15 days,  3:43,  1 user,  load average: 31.63, 14.06, 12.99",
+    "command": [
+      "env",
+      "-u",
+      "NO_COLOR",
+      "-u",
+      "COLORTERM",
+      "-u",
+      "SQUAD_THEME",
+      "-u",
+      "COLORFGBG",
+      "bash",
+      "-c",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+    ],
+    "environment": {
+      "CARGO_TARGET_DIR": "/home/shoemoney/squad-targets/e2e-cli",
+      "CARGO_BUILD_JOBS": "4",
+      "RUST_TEST_THREADS": "2",
+      "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER": "/tmp/squad-e2e-quiet-runner.py"
+    },
+    "log": "/tmp/squad-e2e-release-trunk-gate.log",
+    "statusPorcelainEmptyBefore": true,
+    "statusPorcelainEmptyAfter": true,
+    "commitAfter": "3802b57b40d6693b3e97e182872f0efac46eb11d",
+    "exit": 101,
+    "seconds": 2485.529,
+    "totals": {
+      "passed": 4587,
+      "failed": 1,
+      "ignored": 17
+    },
+    "logSha256": "1a0c8123d6d4de7cd1be76aa3faf1ff5f2a47b559f24dacc69745bc8cc8c0ec0",
+    "finished": "2026-12-04T00:28:45.034204+00:00"
+  }
 }

@@ -1,8 +1,10 @@
 # CLI inventory and process evidence
 
 Fixed defect **CLI-SESSION-JSON-001**: listing after deleting the last session
-leaked human diagnostics into JSON and quiet output. The CLI now keeps both
-channels clean; `scripts/e2e/suite.py::session_delete` checks the exact result.
+leaked empty-list progress into JSON and quiet output. Empty listings now keep
+both channels clean; JSON still reports damaged-store IDs, paths and recovery.
+The unchanged native missing-store assertion and the strengthened process case
+both pass; `scripts/e2e/suite.py::session_delete` checks the exact result.
 
 The complete release is **not yet proven by this lane**. The fail-closed aggregate
 returns exit 1 for 438 supported non-CLI rows without accepted owner evidence.
@@ -75,7 +77,7 @@ runner accepts a provided artifact and never builds it, so its manifest states
 **An installed release binary is identified by hash and version only.** Its
 embedded or supplied commit is informational and does not prove a clean build.
 The separate local build record reports a clean checkout before and after the
-build at `a2da79ed246cffe990e6d2c9872fa6398ae862e8`; the final native gate records
+build at `eb6517dabc5b96d4a0caa86f805e089546e6de12`; the final native gate records
 its own pre/post cleanliness and exact commit. No clean-source claim is inferred
 from an installed binary's embedded commit.
 
@@ -144,6 +146,12 @@ The earlier gate on `c64f47f04` passed 3,903 tests with zero failures and 17
 ignored tests, but predates this manifest repair and is only a checkpoint.
 A subsequent gate on `8b6e94cdc` passed formatting, Clippy and about 1,160 tests
 without failure before being stopped as superseded to integrate those heads.
+The complete gate on `3802b57b4` passed formatting and Clippy, then recorded
+4,587 passed, one failed and 17 ignored tests. The unchanged missing-store test
+also failed alone: the initial empty-output repair suppressed actionable JSON
+diagnostics. The repair separates progress from damaged-store diagnostics; its
+original assertion now passes alone and the process suite passes all 47 cases.
+The failed gate remains archived in validation metadata.
 The new full gate runs after the evidence commit so the completion report can name
 its exact tested SHA. It runs the requested format, Clippy and workspace-test
 command, with `CARGO_BUILD_JOBS=4`, `RUST_TEST_THREADS=2`, and `uptime` recorded.
