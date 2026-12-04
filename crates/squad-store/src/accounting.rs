@@ -799,9 +799,11 @@ impl CatalogPrices {
         // Capability metadata (web_search_options) does not enable search.
         // Dedicated search models and :online variants do enable it implicitly.
         let native_search = model.split(':').any(|v| v == "online")
-            || model.starts_with("perplexity/sonar")
+            || squad_protocol::roster::SEARCH_MODEL_PREFIXES
+                .iter()
+                .any(|prefix| model.starts_with(prefix))
             || model.contains("search");
-        let bounded = model == "perplexity/sonar-pro-search";
+        let bounded = squad_protocol::roster::BOUNDED_SEARCH_MODELS.contains(&model);
         if native_search && !bounded {
             return Err(StoreError::DomainOwned(
                 ErrorCode::COST_UNKNOWN,

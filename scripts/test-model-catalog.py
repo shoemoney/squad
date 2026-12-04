@@ -32,11 +32,9 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(catalog.get("proof_version"), 1)
         self.assertEqual(catalog, json.loads(
             (ROOT / "crates/squad-agents/src/catalog/builtin-catalog.json").read_text()))
-        source = (ROOT / "crates/squad-protocol/src/roster.rs").read_text()
-        judge = re.search(r'pub const DEFAULT_FREE_JUDGE: &str = "([^"\n]+)"', source).group(1)
-        block = re.search(r"pub const FREE_MODELS:.*?=\s*&\[(.*?)\n\];", source, re.S)
-        self.assertIsNotNone(block)
-        members = re.findall(r'\bmodel:\s*"([^"\n]+)"', block.group(1))
+        policy = json.loads((ROOT / "crates/squad-protocol/src/catalog-policy.json").read_text())
+        judge = policy["free_judge"]
+        members = [row["model"] for row in policy["free_candidates"] if row["model"] != judge]
         self.assertGreaterEqual(len(members), 3)
         self.assertEqual(len(set(members)), len(members))
         self.assertNotIn(judge, members, "reserve an independent judge")

@@ -1,0 +1,193 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 23s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-core/ea0abcb124d7f227/out/squad_core-ea0abcb124d7f227)
+
+running 155 tests
+test contest_failure::tests::plain_causes_keep_known_facts_without_raw_codes ... ok
+test export::blow_it_up::review_tests::human_status_omits_reported_and_explains_failure_codes ... ok
+test constraints::deadline_regressions::ambiguous_dates_are_flagged_instead_of_chosen_by_position ... ok
+test constraints::deadline_regressions::observation_date_is_not_a_deadline_and_notify_is_not_no ... ok
+test export::readable::integration_literal_edge_tests::an_unclosed_span_cannot_hide_html_across_paragraphs ... ok
+test export::readable::inline_fence_regression::inline_code_does_not_hide_following_technical_headings ... ok
+test export::crosscheck::legacy_label_tests::captured_zero_based_lens_labels_get_a_scoped_display_and_exact_evidence ... ok
+test export::readable::integration_literal_edge_tests::public_labels_cannot_decode_an_unrelated_literal ... ok
+test export::readable::integration_literal_edge_tests::nonliteral_details_escape_html_but_json_stays_verbatim ... ok
+test export::readable::integration_literal_tests::decimal_prose_and_inline_identifiers_keep_their_meaning ... ok
+test constraints::tests::supplied_word_ceiling_and_deadline_are_checked_without_claiming_semantic_validation ... ok
+test export::readable::review_regressions::adjacent_literal_and_path_fragments_round_trip_without_nested_placeholders ... ok
+test export::readable::integration_literal_tests::generic_syntax_and_technical_json_remain_verbatim ... ok
+test export::readable::integration_literal_edge_tests::mismatched_backtick_runs_do_not_hide_plain_html ... ok
+test export::readable::run_thirteen_source_tests::verbatim_fences_cannot_be_closed_by_the_source ... ok
+test export::readable::round_ten_preservation_tests::zero_based_source_mentions_do_not_renumber_unrelated_cases ... ok
+test export::readable::round_ten_preservation_tests::lowercase_identifiers_links_paths_and_addresses_remain_verbatim ... ok
+test export::readable::run_thirteen_source_tests::typed_field_prose_preserves_code_links_paths_addresses_and_other_identifiers ... ok
+test export::readable::tests::nested_fence_markers_leave_literal_tables_verbatim ... ok
+test export::readable::tests::literal_markers_and_code_are_retained_without_rewriting_the_source ... ok
+test export::readable::tests::private_cache_locators_stay_intact_for_redaction_in_run_details ... ok
+test export::readable::tests::diagnostic_notices_do_not_hide_following_flat_event_headings ... ok
+test export::readable::tests::tables_preserve_escaped_pipes_inline_code_and_wide_characters ... ok
+test export::result::regression_tests::empty_or_reversed_section_spans_are_empty ... ok
+test export::readable::tests::prose_versions_and_literal_code_do_not_become_diagnostics ... ok
+test export::readable::unbound_short_reference_tests::ordinary_named_products_are_not_bound_entity_addresses ... ok
+test export::tune::human_result_tests::failure_explains_the_stop_without_claiming_verified_scores ... ok
+test export::tune::lineage_tests::saved_tune_lineage_rejects_cycles_and_missing_parents ... ok
+test export::readable::run_thirteen_source_tests::wide_preserved_source_has_a_narrow_rendering_and_exact_original ... ok
+test export::result::regression_tests::whole_roster_failure_keeps_a_short_summary_and_every_participation_reason ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::answered_questions_fail_while_unresolved_questions_remain ... ok
+test export::result::regression_tests::export_to_save_retains_verbatim_code_and_accepted_partial_frames ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::implemented_mitigation_can_leave_only_verification_open ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::current_risks_do_not_reimport_historical_designs ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::collective_fixes_claim_requires_named_prerequisites ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::imported_fixed_limits_and_snapshot_design_require_current_reconciliation ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::named_before_and_inline_consumption_require_predecessors ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::planned_decisions_are_not_answers_to_open_questions ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::prerequisite_prose_cannot_leave_affected_work_parallel ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::reported_stale_slot_and_size_claims_conflict_with_final_tasks ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::open_import_cannot_be_streaming_and_unhandled_at_once ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::open_risk_cannot_claim_a_planned_stubbed_lock_is_done ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_pass_declared_dependency_check ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::stale_risks_and_answered_questions_fail_candidate_repair_gate ... ok
+test orchestrator::bass_ackwards_prd::editorial::tests::reported_fixed_browser_remedies_need_explicit_native_reconciliation ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::request_capability_with_single_support_stays_in_main_requirements ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::shared_generic_words_never_authorize_contrary_single_source_scope ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_prd_does_not_cover_original_request ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::structured_acceptance_tests_do_not_need_to_echo_the_word_test ... ok
+test orchestrator::crosscheck::residual_risk_tests::description_only_ruling_does_not_manufacture_remediation ... ok
+test orchestrator::rounds::deadline_bounds_tests::zero_adjacent_and_overflow_deadlines_do_not_unwind ... ok
+test orchestrator::trace::tests::a_claim_backed_only_by_counter_quotes_is_unsupported ... ok
+test orchestrator::trace::tests::assemble_projection_has_no_member_nick_keys ... ok
+test orchestrator::trace::tests::counter_quote_sources_are_not_independent_support ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_diagnostics_cover_each_missing_edge_once ... ok
+test orchestrator::bass_ackwards_prd::quality_regressions::captured_producer_edges_put_consumers_at_later_levels ... ok
+test orchestrator::bass_ackwards_prd::redaction_tests::blinding_preserves_structural_ids_and_scrubs_nested_unicode_prose ... ok
+test ping::plain_failure_tests::classifies_status_and_provider_reason_without_leaking_payloads ... ok
+test ping::setup_quota_reason_tests::daily_quota_detail_drops_invalid_reset_tokens_without_echoing_them ... ok
+test ping::setup_quota_reason_tests::daily_quota_detail_keeps_only_the_named_cause_and_validated_public_reset ... ok
+test ping::setup_quota_reason_tests::named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence ... ok
+test ping::setup_quota_reason_tests::ordinary_rate_limit_does_not_claim_an_account_daily_quota ... ok
+test ping::setup_quota_reason_tests::typed_account_quota_remains_a_setup_quota_with_generic_provider_message ... ok
+test ping::tests::visible_content_accepts_punctuation_and_capitals_but_rejects_empty ... ok
+test prompts::tests::blind_judge_transform_discards_identity_before_validating_inputs ... ok
+test prompts::tests::embedded_inventory_and_every_registered_composition_render ... ok
+test prompts::tests::embedded_text_matches_repository_pack ... ok
+test prompts::tests::every_mode_accepts_partial_overrides_and_rejects_contract_drift ... ok
+test prompts::tests::every_new_mode_judge_discards_the_identity_header ... ok
+test prompts::tests::json_encoding_is_single_pass_and_preserves_schema_and_payload ... ok
+test prompts::tests::override_placeholder_errors_name_template_and_placeholder ... ok
+test prompts::tests::partial_overrides_retain_defaults_and_are_frozen_at_load ... ok
+test prompts::tests::registers_all_seventeen_mode_templates_and_shared_repair ... ok
+test prompts::tests::rejects_non_utf8_and_invalid_override_directory ... ok
+test prompts::tests::selected_normalization_sections_are_separate_and_validated_at_startup ... ok
+test prompts::tests::strict_input_names_and_numeric_identity_validation ... ok
+test ping::current_snapshot_cache_tests::current_available_model_can_still_use_its_cached_success_without_calls ... ok
+test ping::current_snapshot_cache_tests::current_missing_model_cannot_be_revived_by_an_earlier_cached_success ... ok
+test ping::current_snapshot_cache_tests::current_unpriced_model_keeps_its_real_reason_instead_of_not_found ... ok
+test resolution::tests::cancelling_before_scan_is_polled_creates_no_paid_hold ... ok
+test resolution::tests::corrupted_catalog_timestamps_do_not_wrap_into_valid_dates ... ok
+test resolution::tests::automatic_alias_repair_without_a_price_bound_forms_no_request ... FAILED
+test resolution::tests::concurrent_member_and_judge_share_a_successful_alias_probe ... ok
+test resolution::tests::dropped_probe_settles_hold ... ok
+test resolution::tests::configured_ttl_zero_refreshes_and_provider_endpoints_are_isolated ... ok
+test resolution::tests::orphan_scan_child ... ok
+test resolution::tests::durable_aliases_survive_reopen_without_renewing_ttl_and_expire_exactly ... ok
+
+running 1 test
+test resolution::tests::killed_scan_orphan_is_settled_on_reopen ... ok
+test resolution::tests::probe_receipt_recovery_releases_once_and_preserves_unknown_hold ... ok
+test resolution::tests::refused_connection_is_proven_unsent_and_releases_hold ... ok
+test resolution::tests::ttl_uses_normal_configuration_loader_and_rejects_invalid_values ... ok
+test router::blow_it_up::tests::anonymous_quote_maps_back_to_original_utf8_span ... ok
+test router::blow_it_up::tests::projection_redacts_all_prose_without_changing_vector_ids ... ok
+test router::bounds::catalog_limit_tests::saved_limits_do_not_wrap_signed_or_oversized_values ... ok
+test router::bounds::fee_tests::cumulative_tournament_bound_includes_three_rounds_at_forty_percent ... ok
+test router::bounds::fee_tests::fallback_member_is_priced_with_judge_reasoning_effort ... ok
+test router::bounds::fee_tests::history_bounds_count_utf8_bytes_and_only_the_owning_member ... ok
+test router::bounds::fee_tests::hostile_saved_pricing_counts_sizes_and_contexts_return_errors ... ok
+test router::bounds::fee_tests::planned_calls_and_repair_shares_include_fixed_fees ... ok
+test router::bounds::fee_tests::saved_reservation_cost_checks_signed_and_overflow_boundaries ... ok
+test router::decide::no_panic_tests::saved_score_proposals_reject_non_object_values ... ok
+test router::expected_cost::tests::calibrates_recent_successful_same_model_calls_without_changing_safety_bounds ... ok
+test router::expected_cost::tests::captured_c_prd_receipts_calibrate_likely_cost_without_relaxing_dispatch_bounds ... ok
+test router::expected_cost::tests::missing_bindings_and_hostile_samples_return_errors ... ok
+test router::expected_cost::tests::roster_weighting_prices_each_member_instead_of_multiplying_the_dearest ... ok
+test router::expected_cost::tests::tournament_judge_forecast_and_upper_bound_keep_fixed_high_effort ... ok
+test resolution::tests::successful_probe_without_cost_or_id_closes_reservation ... ok
+test resolution::tests::missing_cached_slug_repairs_once_and_preserves_frozen_work ... ok
+test router::failover::coverage::approved_paid_variants_remain_eligible_for_parameter_failover ... ok
+test resolution::tests::paid_probe_without_receipt_settles_conservatively ... ok
+test router::failover::coverage::first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_changes_price_class ... ok
+test router::failover::coverage::paid_quote_for_stopped_a_cannot_switch_unreviewed_b_with_identical_price_and_members ... ok
+test router::failover::coverage::paid_quote_is_consumed_once_without_a_second_reservation_or_dispatch ... ok
+test router::failover::coverage::quota_can_resume_a_debate_turn_without_allocating_a_duplicate_live_slot ... ok
+test router::failover::coverage::corrupted_tune_saved_state_returns_a_recoverable_error_without_panicking ... ok
+test router::failover::coverage::quota_paid_switch_after_local_midnight_transfers_the_reservation_day ... ok
+test router::failover::coverage::paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending ... ok
+test router::failover::coverage::quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role ... ok
+test router::failover::coverage::unpriceable_candidate_does_not_block_a_later_eligible_replacement ... ok
+test router::failover::coverage::recently_failed_models_are_skipped_when_a_fresh_eligible_model_exists_and_disclosed_otherwise ... ok
+test router::failover::tests::recent_failure_is_timed_from_the_end_of_a_long_call ... ok
+test router::failover::coverage::unsafe_parameter_retry_fails_over_without_changing_the_catalog ... ok
+test router::followup_prd_route_tests::context_recovery_prefers_larger_same_price_room_members_before_staging_alone ... ok
+test router::followup_prd_route_tests::direct_prd_entry_routes_retain_checked_recovery_on_context_and_budget_refusal ... ok
+test router::followup_prd_route_tests::free_prd_judge_uses_a_large_selected_member_instead_of_tiny_unused_free_seat ... ok
+test router::followup_prd_route_tests::native_prd_refusal_preserves_inline_human_review_on_checked_recovery ... ok
+test router::followup_prd_route_tests::paid_native_prd_budget_recovery_selects_free_members_and_free_frozen_judge ... ok
+test router::followup_prd_route_tests::paid_prd_budget_recovery_checks_cheaper_room_spares_when_current_roster_has_three ... ok
+test router::followup_prd_route_tests::every_prd_route_applies_summary_and_preserves_today_and_originals ... ok
+test router::observability_tests::step_attempt_barrier_and_report_traces_exclude_bodies ... ok
+test router::prd_recovery::display_tests::unavailable_context_reason_names_frozen_judge_model_and_bounds ... ok
+test router::followup_prd_route_tests::replaced_retry_wrapper_cannot_revive_its_still_valid_canonical_source ... ok
+test router::questions::review_tests::review_reply_lookup_uses_trigger_index ... ok
+test router::questions::review_tests::review_single_question_does_not_decode_unrelated_runs ... ok
+test router::stage_approval::patch_quote_regressions::paid_patch_quote_is_read_only_and_reprices_the_actual_repaired_author_binding ... ok
+test router::stage_approval::patch_quote_regressions::patch_quote_omits_unrunnable_alternate_without_blocking_healthy_primary ... ok
+test router::stage_approval::patch_quote_regressions::patch_quote_refuses_unrunnable_primary_with_parameter_reason ... ok
+test router::stage_approval::tests::approval_contract_rejects_changed_source_material_models_cap_shape_and_output_quality ... ok
+test router::stage_approval::tests::material_and_physical_context_digest_reads_real_catalog_and_current_prompt_pack ... ok
+test router::stage_approval::tests::quote_capability_is_exact_one_use_expiring_and_not_durable ... ok
+test router::storage_guard_tests::an_unreadable_store_size_refuses_new_work ... ok
+test router::tournaments::bound_tests::accepted_entry_cap_covers_json_escaping_redaction_and_keeps_usage ... ok
+test router::tournaments::bound_tests::recovery_roster_change_preserves_literal_brief_control_characters ... ok
+test router::tune::tests::blind_prose_scrubbing_preserves_structural_label_maps ... ok
+test router::stage_approval::patch_quote_regressions::patch_quote_renders_repeated_persona_for_primary_and_every_alternate ... ok
+test runtime::accounting::tests::retries_grow_and_stop_after_the_limit ... ok
+test runtime::accounting::tests::unresolved_rows_back_off_instead_of_polling_every_tick ... ok
+test runtime::bass_ackwards_prd::quality_submit_tests::quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt ... ok
+test runtime::decide::tests::decide_fallback_uses_replacement_output_and_reasoning_capabilities ... ok
+test runtime::negotiate::tests::counterpart_projection_rejects_corrupt_saved_table_numbers ... ok
+test runtime::negotiate::tests::negotiator_and_counterpart_prompts_never_carry_violated_interest ... ok
+test runtime::negotiate::tests::playbook_judge_still_sees_violated_interest ... ok
+test runtime::accounting::tests::poisoned_row_never_ends_the_reconciler_task ... ok
+test router::failover::coverage::quota_mid_mode_keeps_every_isolated_step_and_resumes_only_after_reset ... ok
+test router::failover::coverage::every_isolated_single_seat_preserves_material_and_replaces_each_failure_class has been running for over 60 seconds
+test router::failover::coverage::every_isolated_single_seat_preserves_material_and_replaces_each_failure_class ... ok
+
+failures:
+
+---- resolution::tests::automatic_alias_repair_without_a_price_bound_forms_no_request stdout ----
+
+thread 'resolution::tests::automatic_alias_repair_without_a_price_bound_forms_no_request' (11058601) panicked at crates/squad-core/src/resolution_tests.rs:544:5:
+assertion failed: fake.captured_bodies().await.is_empty()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    resolution::tests::automatic_alias_repair_without_a_price_bound_forms_no_request
+
+test result: FAILED. 154 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.45s
+
+error: test failed, to rerun pass `-p squad-core --lib`

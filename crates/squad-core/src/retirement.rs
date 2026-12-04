@@ -47,14 +47,25 @@ fn fingerprint(model: &Model) -> String {
     )
 }
 
-/// Run four existing strict contest contracts only after explicit consent to
-/// this model and finite maximum. No retries/repair; every call uses the ordinary
-/// durable budget ledger. A successful receipt is pending until roster commit.
-pub async fn prove_retired(
+/// Transport envelope for the shared admission owner's opaque approval type.
+/// Carrying evidence is not validation or a permit; shared admission must consume it.
+pub struct RetiredProofStart<A> {
+    pub caller_ceiling_usd: f64,
+    pub approval: A,
+}
+
+/// Run four existing strict contracts with a caller-supplied ceiling and approval.
+/// No retries/repair; every call uses the durable budget ledger. A successful
+/// receipt is pending until roster commit. Shared admission integration is pending.
+pub async fn prove_retired<A: Send + Sync>(
     config: &SquadConfig,
     model: &str,
-    max_usd: f64,
+    start: RetiredProofStart<A>,
 ) -> Result<String, RoomError> {
+    // Keep the caller evidence alive through the start boundary. The shared
+    // decide_admission signature is pending; this is not a local policy check.
+    let _caller_approval = &start.approval;
+    let max_usd = start.caller_ceiling_usd;
     squad_store::accounting::reported_micros(max_usd)
         .map_err(|_| refusal("Keep proof needs a finite, nonnegative maximum cost."))?;
     // Admission ceilings round down; provider charges round up. A sub-micro
@@ -511,10 +522,13 @@ pub async fn prepare(
     let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let maximum = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
         .map_err(|_| refusal("Invalid daily limit."))?;
-    let mut persistence = crate::resolution::ResolutionPersistence::new(store, maximum)?;
+    let mut persistence = crate::resolution::ResolutionPersistence::new(store.clone(), maximum)?;
+    let client = crate::room::configured_client(config)?;
+    let mut effective = config.clone();
+    restore_pins(&mut effective, &store, &client).await?;
     squad_agents::resolver::resolve_persisted_with_progress(
-        &crate::room::configured_client(config)?,
-        config,
+        &client,
+        &effective,
         u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
         &mut persistence,
         &|_| {},

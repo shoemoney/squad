@@ -182,6 +182,9 @@ def audit(raw, write=False, skip_unpriced=()):
         encoded = json.dumps(hints, indent=2, ensure_ascii=False) + "\n"
         hints_path.write_text(encoded)
         (snapshot.parent / "builtin-catalog.json").write_text(encoded)
+        protocol_snapshot = ROOT / "crates/squad-protocol/src/catalog-models.json"
+        protocol_snapshot.parent.mkdir(parents=True, exist_ok=True)
+        protocol_snapshot.write_bytes(snapshot.read_bytes())
     report = "# OpenRouter release catalog audit\n\nBase: `c1d41a628747342522c37f8ba848c43489e10df2` (`origin/release-1.0.0`). Branch: `fix/v1.0.0-catalog-refresh`. Capture time: raw/capture.json.\n\n"
     report += f"{len(hints['models'])} curated hints and {len(previous)} snapshot rows. Numeric and availability baselines cover {len(observed)} IDs. Counts overlap: " + json.dumps(counts) + ".\n\n"
     report += "| ID | Shipped metadata | Live metadata | Verdict |\n|---|---|---|---|\n" + "\n".join(rows)

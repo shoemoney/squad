@@ -1,0 +1,80 @@
+{
+  "paid_defaults": [
+    [
+      "CLAUDE",
+      "anthropic/claude-opus-5.5"
+    ],
+    [
+      "FABLE",
+      "anthropic/claude-fable-5.2"
+    ],
+    [
+      "OPENAI",
+      "openai/gpt-6.2-sol"
+    ],
+    [
+      "GEMINI",
+      "google/gemini-4-neon"
+    ],
+    [
+      "GROK",
+      "x-ai/grok-4.7"
+    ],
+    [
+      "MUSE",
+      "meta/muse-wonder"
+    ],
+    [
+      "PERPLEXITY",
+      "perplexity/sonar-pro-search"
+    ]
+  ],
+  "free_candidates": [
+    {
+      "nick": "super",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "note": "reads images and video"
+    },
+    {
+      "nick": "ultra",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "note": "large open model"
+    },
+    {
+      "nick": "nano",
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "note": "small open model"
+    },
+    {
+      "nick": "ernie",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "note": "chain-tested judge; full proof incomplete"
+    }
+  ],
+  "free_judge": "baidu/ernie-5.5-flash-preview:free",
+  "notes": {
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "small open model",
+    "google/gemma-4-26b-a4b-it:free": "open model for chat",
+    "anthropic/claude-opus-latest": "general reasoning",
+    "anthropic/claude-opus-5.5": "general reasoning",
+    "anthropic/claude-fable-latest": "built for coding",
+    "anthropic/claude-fable-5.2": "built for coding",
+    "openai/gpt-sol-latest": "general chat and reasoning",
+    "openai/gpt-6.2-sol": "general chat and reasoning",
+    "google/gemini-4-neon": "reads images and text",
+    "x-ai/grok-latest": "general chat and reasoning",
+    "x-ai/grok-4.7": "general chat and reasoning",
+    "meta/muse-wonder": "open model, creative writing",
+    "perplexity/sonar-pro-search": "searches the web"
+  },
+  "replacements": {
+    "openrouter/free": "nvidia/nemotron-3.5-super-vl:free"
+  },
+  "search_model_prefixes": [
+    "perplexity/sonar"
+  ],
+  "bounded_search_models": [
+    "perplexity/sonar-pro-search"
+  ],
+  "unknown_alias_reservation_usd": 0.01
+}

@@ -299,7 +299,7 @@ impl fmt::Display for ConfigError {
             Self::DuplicateNick(n) => write!(f, "Duplicate member nick: {n}."),
             Self::EmptyModel(v) => write!(f, "{v} must contain an OpenRouter model slug."),
             Self::UnknownModel { variable, slug } => {
-                write!(f, "Unknown OpenRouter model in {variable}: {slug}.")
+                write!(f, "Unknown OpenRouter model in {variable}: {slug}.\n1. Pick a replacement (recommended): run `squad setup` in a terminal.\n2. Retry after refreshing the catalog.\n3. Cancel; retain the saved binding.")
             }
             Self::UnconfiguredMember { variable, nick } => {
                 write!(f, "{variable} refers to an unconfigured member: {nick}.")
@@ -414,15 +414,7 @@ impl LoadOptions {
     }
 }
 
-pub const DEFAULT_MODELS: [(&str, &str); 7] = [
-    ("CLAUDE", "anthropic/claude-opus-5.5"),
-    ("FABLE", "anthropic/claude-fable-5.2"),
-    ("OPENAI", "openai/gpt-6.2-sol"),
-    ("GEMINI", "google/gemini-4-neon"),
-    ("GROK", "x-ai/grok-4.7"),
-    ("MUSE", "meta/muse-wonder"),
-    ("PERPLEXITY", "perplexity/sonar-pro-search"),
-];
+pub use crate::roster::DEFAULT_MODELS;
 
 impl SquadConfig {
     /// Production entry point; does not mutate the process environment.

@@ -1,0 +1,432 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling once_cell v1.21.4
+   Compiling rusqlite v0.41.1
+   Compiling ahash v0.8.13
+   Compiling referencing v0.46.10
+   Compiling tempfile v3.27.0
+   Compiling rusty-fork v0.3.1
+   Compiling jsonschema v0.46.10
+   Compiling proptest v1.12.0
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+   Compiling squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-store)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.39s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/b6f3ce6049090ae3/out/squad_store-b6f3ce6049090ae3)
+
+running 14 tests
+test accounting::held_refusal_tests::refusal_distinguishes_spend_holds_and_available_money ... ok
+test accounting::corrupt_balance_tests::corrupt_balances_and_reservations_return_useful_errors ... ok
+test accounting::corrupt_balance_tests::ledger_overflow_and_underflow_leave_integer_balances_unchanged ... ok
+test accounting::review_refusal_tests::review_refusal_memory_is_owned_by_the_error ... ok
+test events::group_tests::commit_end_rejects_zero_underflow_and_overflow ... ok
+test error::integer_tests::sqlite_counters_preserve_boundaries_without_wrapping ... ok
+test accounting::corrupt_balance_tests::admission_at_zero_and_each_micro_dollar_boundary ... ok
+test readers::damaged_dispatch_tests::recovery_can_inspect_damaged_work_but_dispatch_returns_a_useful_error ... ok
+test prompt_provenance::tests::every_structured_mode_step_records_its_canonical_schema_identity ... ok
+test session_lifecycle::tests::failed_delete_rolls_back_rows_and_tombstone ... ok
+test session_lifecycle::tests::migration_from_26_and_delete_preserve_spend ... ok
+test session_lifecycle::tests::unsafe_pending_receipt_paths_are_not_read_or_followed ... ok
+test session_lifecycle::tests::pending_receipt_defers_to_commit_and_unknown_receipts_remain_final ... ok
+test prompt_provenance::tests::new_mode_invocations_keep_step_schema_projection_and_plan_settings_after_reopen ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/alias_cache.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/ecaa86c32652de27/out/alias_cache-ecaa86c32652de27)
+
+running 1 test
+test alias_cache_migration_is_additive_strict_and_idempotent ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/attempt_recovery.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/4a56fd9c55abaa47/out/attempt_recovery-4a56fd9c55abaa47)
+
+running 5 tests
+test expired_current_owner_can_fail_but_cannot_publish_or_fail_replacement ... ok
+test an_unstarted_repair_claim_does_not_inherit_the_previous_calls_started_flag ... ok
+test expired_unstarted_lease_reuses_ordinal_but_retains_deadline_and_frozen_boundary ... ok
+test interrupted_round_calls_keep_two_attempt_limit_and_unknown_accounting ... ok
+test completing_work_clears_a_stale_expiry_error_but_failing_keeps_it ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+     Running tests/bass_ackwards_prd.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/8aa44846d03ac49a/out/bass_ackwards_prd-8aa44846d03ac49a)
+
+running 2 tests
+test fresh_step_history_rejects_sibling_work_and_stale_epochs ... ok
+test migration_records_round_trip_and_cascade_on_clear ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/blow_it_up.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/e97f7538eb95426e/out/blow_it_up-e97f7538eb95426e)
+
+running 4 tests
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+test private_draw_pool_and_tally_round_trip_and_cascade_with_contest ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/census.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/c8057b85fcaf8b37/out/census-c8057b85fcaf8b37)
+
+running 2 tests
+test census_migration_preserves_released_records_and_integrity ... ok
+test all_seven_modes_compete_for_one_active_claim ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/clear.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/c0af4c644fdf8a12/out/clear-c0af4c644fdf8a12)
+
+running 2 tests
+test failed_post_commit_vacuum_retries_on_the_next_writer_job ... ok
+test populated_clear_is_foreign_key_safe_and_retains_only_accounting_and_counters ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/contest_boundaries.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/0247abf49d0ec1c2/out/contest_boundaries-0247abf49d0ec1c2)
+
+running 3 tests
+test storage_ceiling_refuses_new_work_but_not_reads_exports_or_reconciliation ... ok
+test duplicate_source_projections_collapse_and_fresh_cases_get_their_own_single_copy ... ok
+test export_readers_return_consistent_boundaries_without_private_material ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/crash_recovery.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/8cfb3e800f2b67ad/out/crash_recovery-8cfb3e800f2b67ad)
+
+running 1 test
+test interrupted_transaction_rolls_back_counters_receipts_and_accounting_under_wal_full ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/crosscheck.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/9994af9f824a881e/out/crosscheck-9994af9f824a881e)
+
+running 5 tests
+test grid_rejects_self_review_and_keeps_no_eligible_reviewer_open ... ok
+test acceptance_is_human_only_version_bound_and_never_creates_unknown_cells ... ok
+test every_mode_competes_for_the_same_active_claim ... ok
+test crashes_at_assignment_artifact_barrier_and_next_work_leave_no_partial_commit ... ok
+test upgrade_preserves_released_events_and_foreign_keys ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/daily_spend.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/9e4e47ba0040fa25/out/daily_spend-9e4e47ba0040fa25)
+
+running 11 tests
+test cost_conversion_rounds_once_and_reservations_round_up ... ok
+test midnight_moves_only_unstarted_reservations_and_daily_admission_rolls_back ... ok
+test paid_fallback_keeps_known_and_unknown_charges_inside_the_original_quote ... ok
+test capped_plan_rollover_uses_only_the_new_days_available_headroom ... ok
+test text_prices_bound_reasoning_and_reachable_tiers_but_ignore_other_modalities ... ok
+test unbounded_search_charges_cannot_be_admitted_as_one_search ... ok
+test remaining_budget_cap_prices_actual_calls_and_recycles_only_its_own_refunds ... ok
+test unknown_billed_failure_correction_and_clear_preserve_the_ledger ... ok
+test unexpected_search_receipt_is_charged_even_when_search_was_not_reserved ... ok
+test rolling_plan_topups_fail_atomically_and_preserve_unknown_shares_across_days_and_clear ... ok
+test rolling_rounds_at_forty_percent_of_daily_cap_stop_before_third_call ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+
+     Running tests/debugging.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/47bf9df6d4f7f40e/out/debugging-47bf9df6d4f7f40e)
+
+running 4 tests
+test mode_snapshot_cascades_with_room_content ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/decide.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/1c52d0046f4dd669/out/decide-1c52d0046f4dd669)
+
+running 3 tests
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/event_pages.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/19beb599f2619fa3/out/event_pages-19beb599f2619fa3)
+
+running 9 tests
+test generic_controls_artifacts_reports_and_budget_replay_without_private_maps ... ok
+test durable_catchup_after_broadcast_lag_never_invents_ephemeral_history ... ok
+test groups_are_complete_in_both_directions_and_at_high_water ... ok
+test late_round_scores_and_state_events_replay_without_recomputing_the_tally ... ok
+test malformed_future_and_cleared_cursors_require_explicit_reset ... ok
+test v1_open_and_replay_measurements ... ignored, manual release measurement; run with --release --ignored --nocapture
+test replay_statement_count_is_independent_of_page_size_and_preserves_envelopes ... ok
+test incomplete_or_inconsistent_groups_never_advance_replay ... ok
+test entirely_missing_groups_cannot_be_skipped_as_end_of_history ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.37s
+
+     Running tests/followup_migration.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/e4f9d0bbd51f1e39/out/followup_migration-e4f9d0bbd51f1e39)
+
+running 1 test
+test populated_v23_upgrade_preserves_work_indexes_triggers_and_foreign_keys ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/forecast.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/385501e3300d422f/out/forecast-385501e3300d422f)
+
+running 3 tests
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/forge.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/6ef19f0e0c9b68c0/out/forge-6ef19f0e0c9b68c0)
+
+running 5 tests
+test private_maps_are_immutable_and_clear_cascades_invocations ... ok
+test state_version_and_terminal_invariants ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/grill.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/5bbd814231552138/out/grill-5bbd814231552138)
+
+running 2 tests
+test migration_preserves_old_events_and_references ... ok
+test retained_floor_is_exact_and_next_round_excludes_earlier_answers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/guided_nancy_migration.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/6712c816746b639d/out/guided_nancy_migration-6712c816746b639d)
+
+running 1 test
+test both_development_v24_databases_keep_work_constraints_and_custom_objects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/m6_failures.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/bb9a1a61bcc70fb1/out/m6_failures-bb9a1a61bcc70fb1)
+
+running 4 tests
+test corrupt_database_is_rejected_without_replacing_the_file ... ok
+test full_database_rolls_back_the_whole_commit_and_can_be_read_afterward ... ok
+test sqlite_busy_commit_is_not_acknowledged_and_preserves_history_and_accounting ... ok
+test concurrent_reservations_serialize_at_equality_and_survive_reopen ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/mode_migrations.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/e6f2862c4f4c39e6/out/mode_migrations-e6f2862c4f4c39e6)
+
+running 4 tests
+test m9_preserves_populated_m8_work_and_defaults_human_review_to_off ... ok
+test scaffold_registers_question_storage_and_all_nineteen_kinds ... ok
+test a_v0_6_0_database_upgrades_in_one_step_without_losing_rows ... ok
+test every_populated_mode_schema_upgrades_without_losing_events_work_or_indexes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+
+     Running tests/negotiate.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/e9aabc66265c7826/out/negotiate-e9aabc66265c7826)
+
+running 7 tests
+test invocation_is_bound_to_assignment_not_caller_selected_recipient ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test state_version_and_terminal_invariants ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+test private_table_journal_round_trips_and_clear_removes_it ... ok
+test private_maps_are_immutable_and_clear_cascades_invocations ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/new_mode_visibility.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/f17a840c26cb5199/out/new_mode_visibility-f17a840c26cb5199)
+
+running 5 tests
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+test corrupted_fallback_history_shapes_return_a_useful_error ... ok
+test missing_census_word_limit_in_a_saved_row_returns_a_useful_error ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/no_panics.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/13a63f035ecda07d/out/no_panics-13a63f035ecda07d)
+
+running 6 tests
+test corrupt_tune_rows_fail_at_load ... ok
+test corrupt_sequence_and_history_positions_return_errors_before_writes ... ok
+test replay_pages_reject_corrupt_commit_arithmetic_before_loading_payloads ... ok
+test corrupt_state_rows_reach_each_mode_decoder ... ok
+test saved_tune_setup_limits_and_rotation_are_validated_before_replay ... ok
+test corrupt_saved_rank_tallies_and_ballot_references_fail_at_load ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/permissions.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/8b7d3e2e7d88b75d/out/permissions-8b7d3e2e7d88b75d)
+
+running 6 tests
+test dropping_lock_releases_ownership_with_a_duplicated_descriptor ... ok
+test advisory_lock_uses_live_ownership_and_records_pid ... ok
+test room_lock_refuses_symlinks_and_fifos_without_touching_the_target ... ok
+test database_wal_and_lock_are_private_on_creation_and_reopen ... ok
+test reopening_repairs_existing_auxiliary_and_lock_permissions ... ok
+test locked_room_open_keeps_the_descriptor_for_every_store_clone ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/probe.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/16747323c6909b87/out/probe-16747323c6909b87)
+
+running 2 tests
+test all_seven_modes_share_one_active_claim ... ok
+test migration_preserves_released_records_and_foreign_keys ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/property_events.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/4992555ac88d1bb6/out/property_events-4992555ac88d1bb6)
+
+running 10 tests
+test crosscheck::property_stored_state ... ok
+test blow_it_up::property_stored_state ... ok
+test census::property_stored_state ... ok
+test bass_ackwards_prd::property_stored_state ... ok
+test decide::property_stored_state ... ok
+test grill::property_stored_state ... ok
+test negative_nancy::property_stored_state ... ok
+test negotiate::property_stored_state ... ok
+test probe::property_stored_state ... ok
+test property_event_storage_replay_round_trip ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.22s
+
+     Running tests/rank.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/52ed772dbcc0798c/out/rank-52ed772dbcc0798c)
+
+running 3 tests
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/readback.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/0617b08d01e21d6b/out/readback-0617b08d01e21d6b)
+
+running 4 tests
+test mode_snapshot_cascades_with_room_content ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/readers.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/70432e36835777e7/out/readers-70432e36835777e7)
+
+running 8 tests
+test another_member_judge_or_case_cannot_read_a_step_bound_work ... ok
+test a_stale_epoch_or_lease_or_finished_work_is_not_readable ... ok
+test artifact_reader_refuses_events_outside_the_frozen_assignment ... ok
+test table_lists_every_new_work_kind_once ... ok
+test alternate_context_ids_and_tampered_assignments_are_refused has been running for over 60 seconds
+test guessed_work_ids_are_unknown_to_every_reader ... ok
+test repair_diagnostics_are_attempt_bound_and_private_for_every_new_kind ... ok
+test alternate_context_ids_and_tampered_assignments_are_refused ... ok
+test the_assigned_executor_reads_its_own_new_mode_step ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 92.16s
+
+     Running tests/schema.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/c23db9b6ba016e2c/out/schema-c23db9b6ba016e2c)
+
+running 10 tests
+test contest_references_are_kind_checked ... ok
+test active_claims_json_shapes_and_future_work_are_constrained ... ok
+test cached_model_roles_and_provenance_are_validated ... ok
+test every_opened_connection_enforces_durability_and_foreign_keys ... ok
+test local_day_keys_are_canonical ... ok
+test money_conversion_is_once_per_call_and_reservations_round_up ... ok
+test failed_roster_write_restores_previous_members_and_judge ... ok
+test judge_work_context_visible_ceiling_and_unique_round_are_enforced ... ok
+test roster_reorder_and_removal_are_atomic ... ok
+test initial_schema_is_atomic_complete_and_reopenable ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+
+     Running tests/storage_lifecycle.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/2642151af9152a61/out/storage_lifecycle-2642151af9152a61)
+
+running 1 test
+test accepted_content_receipts_terminal_work_and_active_case_anchors_survive_reopen_until_clear ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/survey.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/fd1367a748c0eaa8/out/survey-fd1367a748c0eaa8)
+
+running 2 tests
+test migration_preserves_released_records_and_enforces_ballot_evidence_and_identity ... ok
+test every_mode_competes_for_the_same_active_claim ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/tournament_migration.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/a737fc21768d714f/out/tournament_migration-a737fc21768d714f)
+
+running 3 tests
+test migration_preserves_released_rows_and_extends_registered_mode_kinds ... ok
+test review_judge_round_rejects_second_case_and_peers_allow_separate_cases ... ok
+test review_development_schema_has_actionable_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/trace.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/b69df5d3d87d91f2/out/trace-b69df5d3d87d91f2)
+
+running 3 tests
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests/tune.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/fd6b01848f58e2c8/out/tune-fd6b01848f58e2c8)
+
+running 4 tests
+test execution_pairs_are_immutable_and_clear_with_their_contest ... ok
+test artifact_reader_refuses_finished_and_expired_work ... ok
+test member_repair_diagnostics_are_private_and_attempt_bound ... ok
+test artifact_reads_require_both_work_assignment_and_audience ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/ux_r5_storage.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/7151aa0f30177aaf/out/ux_r5_storage-7151aa0f30177aaf)
+
+running 3 tests
+test readonly_and_permission_errors_explain_the_repair_without_sql ... ok
+test failed_background_write_publishes_diagnostic_outside_the_failed_transaction ... ok
+test full_store_reports_cause_rolls_back_and_can_reopen ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/wal_connection_lifecycle.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-store/051e6bf50f03954d/out/wal_connection_lifecycle-051e6bf50f03954d)
+
+running 4 tests
+
+running 1 test
+test concurrent_wal_open_and_close_completes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.27s
+
+test concurrent_wal_open_and_close_completes ... ok
+test close_removes_wal_files_before_returning ... ok
+test reopening_a_current_schema_writes_nothing ... ok
+test second_store_open_waits_for_the_active_writer ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+   Doc-tests squad_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

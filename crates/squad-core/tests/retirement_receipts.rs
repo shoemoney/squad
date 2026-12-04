@@ -126,9 +126,16 @@ async fn proof_limits_and_unpriced_paid_models_form_no_request() {
         let mut cfg = receipt_config(root.path(), &server);
         cfg.budget.daily_max_usd = daily;
         assert!(
-            squad_core::prove_retired(&cfg, "openrouter/free", maximum)
-                .await
-                .is_err()
+            squad_core::prove_retired(
+                &cfg,
+                "openrouter/free",
+                squad_core::retirement::RetiredProofStart {
+                    caller_ceiling_usd: maximum,
+                    approval: None::<()>
+                }
+            )
+            .await
+            .is_err()
         );
         assert!(
             server
@@ -177,9 +184,16 @@ async fn pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_p
         .mount(&server)
         .await;
     let mut cfg = receipt_config(root.path(), &server);
-    let receipt = squad_core::prove_retired(&cfg, "openrouter/free", 0.01)
-        .await
-        .unwrap();
+    let receipt = squad_core::prove_retired(
+        &cfg,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            caller_ceiling_usd: 0.01,
+            approval: None::<()>,
+        },
+    )
+    .await
+    .unwrap();
     let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
     let catalog = squad_agents::resolver::normalize_catalog(raw).unwrap();
     assert!(
@@ -322,9 +336,16 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
             .await;
         let cfg = receipt_config(root.path(), &server);
         assert!(
-            squad_core::prove_retired(&cfg, "openrouter/free", 0.006144)
-                .await
-                .is_err(),
+            squad_core::prove_retired(
+                &cfg,
+                "openrouter/free",
+                squad_core::retirement::RetiredProofStart {
+                    caller_ceiling_usd: 0.006144,
+                    approval: None::<()>
+                }
+            )
+            .await
+            .is_err(),
             "{failure}"
         );
         assert_eq!(
@@ -365,6 +386,23 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
         .expect(4)
         .mount(&server)
         .await;
+    Mock::given(method("POST"))
+        .and(wiremock::matchers::body_partial_json(
+            serde_json::json!({"model":"openrouter/free","stream":true}),
+        ))
+        .respond_with(
+            ResponseTemplate::new(404).set_body_json(
+                serde_json::json!({"error":{"code":404,"message":"Model not found"}}),
+            ),
+        )
+        .with_priority(1)
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(wiremock::matchers::body_partial_json(serde_json::json!({"model":"~fixture/moving"})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"gen-unapproved-alias", "model":"fixture/new-paid", "choices":[{"message":{"content":"ok"}}], "usage":{"cost":0.00001}})))
+        .with_priority(1).expect(0).mount(&server).await;
     let mut cfg = receipt_config(root.path(), &server);
     std::fs::create_dir_all(&cfg.data_dir).unwrap();
     for seat in &mut cfg.agents {
@@ -389,9 +427,16 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
             Ok(())
         })
         .unwrap();
-    let receipt = squad_core::prove_retired(&cfg, "openrouter/free", 0.01)
-        .await
-        .unwrap();
+    let receipt = squad_core::prove_retired(
+        &cfg,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            caller_ceiling_usd: 0.01,
+            approval: None::<()>,
+        },
+    )
+    .await
+    .unwrap();
     squad_core::retirement::commit_roster(&cfg,serde_json::json!({"members":cfg.agents.iter().map(|a|serde_json::json!({"model":a.model})).collect::<Vec<_>>(),"judge":cfg.judge.model}),Some(("openrouter/free",&receipt))).unwrap();
     let new = catalog["fixture/new-paid"].clone();
     store
@@ -427,6 +472,61 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
             )?)
         })
         .unwrap();
+    // A rejected kept model must not repair its original alias, even after the
+    // provider and mutable cache have moved it to a paid identity.
+    let rejected = catalog["openrouter/free"].clone();
+    store
+        .call(move |db| {
+            db.execute(
+                "UPDATE alias_cache SET model_json=? WHERE alias='~fixture/moving'",
+                [serde_json::to_string(&rejected).unwrap()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let kept_client = launcher.client.lock().unwrap().as_ref().unwrap().clone();
+    use futures::StreamExt;
+    use squad_agents::openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy};
+    let events = kept_client
+        .stream(
+            ChatRequest {
+                model: "openrouter/free".into(),
+                messages: vec![],
+                visible_ceiling: 16,
+                published_output_limit: 1024,
+                supports_reasoning: false,
+                supports_structured_output: false,
+                reasoning_effort: squad_protocol::config::ReasoningEffort::Low,
+                reasoning_explicit: false,
+                response_format: None,
+                policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Executor),
+            },
+            tokio_util::sync::CancellationToken::new(),
+        )
+        .collect::<Vec<_>>()
+        .await;
+    assert!(!events.is_empty());
+    let posts = server
+        .received_requests()
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|r| r.method == "POST")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        posts.len(),
+        5,
+        "automatic repair sent an unapproved identity request"
+    );
+    assert!(posts.iter().all(
+        |r| serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["model"]
+            == "openrouter/free"
+    ));
+    let cached: String = store.call(|db| Ok(db.query_row("SELECT json_extract(model_json,'$.id') FROM alias_cache WHERE alias='~fixture/moving'", [], |row|row.get(0))?)).unwrap();
+    assert_eq!(
+        cached, "openrouter/free",
+        "repair changed the kept alias cache"
+    );
     room.shutdown().await.unwrap();
     assert_eq!(
         actual, "openrouter/free",
@@ -440,7 +540,7 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
         })
         .unwrap();
     let expired = RoomHandle::open_with_launcher(
-        cfg,
+        cfg.clone(),
         "main",
         OpenMode::OneShot,
         client(&server),
@@ -454,6 +554,17 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
             .is_some_and(|error| error.retired_model() == Some("openrouter/free")),
         "Expired Keep followed the moved alias"
     );
+    for error in [
+        squad_core::retirement::prepare(&cfg).await.err(),
+        squad_core::ping::diagnose(&cfg).await.err(),
+    ] {
+        assert_eq!(
+            error
+                .expect("expired pin bypassed public preflight")
+                .retired_model(),
+            Some("openrouter/free")
+        );
+    }
     assert_eq!(
         server
             .received_requests()
@@ -462,7 +573,7 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
             .iter()
             .filter(|r| r.method == "POST")
             .count(),
-        4
+        5
     );
 }
 
@@ -513,5 +624,81 @@ async fn zero_cost_proof_obeys_the_existing_free_admission_rule_after_paid_budge
             daily.unknown_calls
         ),
         (1000000, 0, 0)
+    );
+}
+
+#[tokio::test]
+async fn unapproved_keep_above_confirmation_threshold_forms_no_request() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(inventory(
+            serde_json::json!({"prompt":"0.000001","completion":"0.000001"}),
+        )))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(StrictProof)
+        .expect(0)
+        .mount(&server)
+        .await;
+    let mut cfg = receipt_config(root.path(), &server);
+    cfg.budget.debate_confirm_usd = 0.;
+    let result = squad_core::prove_retired(
+        &cfg,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            caller_ceiling_usd: 0.01,
+            approval: None::<()>,
+        },
+    )
+    .await;
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|request| request.method != "POST")
+    );
+    assert!(result.is_err(), "unapproved Keep returned a receipt");
+}
+
+#[tokio::test]
+async fn reopen_and_refusal_loops_never_start_keep_proofs_without_choice() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(inventory(
+            serde_json::json!({"prompt":"0","completion":"0"}),
+        )))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let cfg = receipt_config(root.path(), &server);
+    for _ in 0..3 {
+        let error = RoomHandle::open_with_launcher(
+            cfg.clone(),
+            "main",
+            OpenMode::OneShot,
+            client(&server),
+            &Launcher::default(),
+        )
+        .await
+        .err()
+        .expect("retired open admitted without a choice");
+        assert_eq!(error.retired_model(), Some("openrouter/free"));
+    }
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.method != "POST")
     );
 }

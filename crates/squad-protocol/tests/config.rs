@@ -656,7 +656,7 @@ fn deferred_error_strings() {
             slug: "unknown/slug".into()
         }
         .to_string(),
-        "Unknown OpenRouter model in SQUAD_MODEL_A: unknown/slug."
+        "Unknown OpenRouter model in SQUAD_MODEL_A: unknown/slug.\n1. Pick a replacement (recommended): run `squad setup` in a terminal.\n2. Retry after refreshing the catalog.\n3. Cancel; retain the saved binding."
     );
     assert_eq!(
         ConfigError::DataDirectoryNotWritable(Path::new("/unwritable").into()).to_string(),

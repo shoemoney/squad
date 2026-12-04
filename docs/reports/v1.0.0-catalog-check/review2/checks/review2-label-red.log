@@ -1,0 +1,83 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling syn v3.0.10
+   Compiling smallvec v1.16.6
+   Compiling parking_lot_core v0.9.12
+   Compiling tokio v1.54.1
+   Compiling parking_lot v0.12.5
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling serde_derive v1.0.229
+   Compiling zerovec v0.11.9
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling serde v1.0.229
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling ref-cast v1.0.27
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling fluent-uri v0.4.1
+   Compiling idna_adapter v1.2.2
+   Compiling ahash v0.8.13
+   Compiling serde_derive_internals v0.30.0
+   Compiling referencing v0.46.10
+   Compiling schemars_derive v1.2.3
+   Compiling idna v1.1.0
+   Compiling chrono v0.4.45
+   Compiling email_address v0.2.10
+   Compiling jsonschema v0.46.10
+   Compiling schemars v1.2.3
+   Compiling tokio-util v0.7.20
+   Compiling insta v1.49.0
+   Compiling squad-test-support v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-test-support)
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+warning: unused variable: `models`
+  --> crates/squad-protocol/src/roster.rs:38:26
+   |
+38 | fn picker_candidates_for(models: &serde_json::Value) -> Vec<PickerCandidate> {
+   |                          ^^^^^^ help: if this is intentional, prefix it with an underscore: `_models`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `squad-protocol` (lib test) generated 1 warning (1 duplicate)
+warning: `squad-protocol` (lib) generated 1 warning (run `cargo fix --lib -p squad-protocol` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 02s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/e88b624261c1e72b/out/squad_protocol-e88b624261c1e72b)
+
+running 1 test
+test roster::tests::fallback_labels_follow_changed_prices_in_either_default_list ... FAILED
+
+failures:
+
+---- roster::tests::fallback_labels_follow_changed_prices_in_either_default_list stdout ----
+
+thread 'roster::tests::fallback_labels_follow_changed_prices_in_either_default_list' (10960455) panicked at crates/squad-protocol/src/roster.rs:94:9:
+assertion failed: !candidates.iter().find(|c| c.id == free_id).unwrap().free
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    roster::tests::fallback_labels_follow_changed_prices_in_either_default_list
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-protocol --lib`

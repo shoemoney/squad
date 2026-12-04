@@ -207,7 +207,7 @@ impl ResolutionStore for ResolutionPersistence {
                 // The transport caps legacy identity discovery at zero; this
                 // is an admission ceiling, not an invented catalog price.
                 None if !model.starts_with('~') && model.ends_with("-latest") => 0.0,
-                None => 0.01, // A conservative provisional hold while an alias identity is unknown.
+                None => squad_protocol::roster::UNKNOWN_ALIAS_RESERVATION_USD, // A conservative provisional hold while an alias identity is unknown.
             };
             let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;
             let reservation = format!("startup:{id}:{attempt}");

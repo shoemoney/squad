@@ -1,0 +1,12 @@
+{
+  "review2-format": 0,
+  "review2-fmt-check": 0,
+  "review2-clippy": 0,
+  "review2-protocol": 0,
+  "review2-store": 0,
+  "review2-agents": 0,
+  "review2-core-full": 101,
+  "review2-proof-pending": 101,
+  "review2-core-other": 0,
+  "review2-cli": 0
+}

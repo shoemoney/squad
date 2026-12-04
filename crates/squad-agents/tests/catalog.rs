@@ -607,3 +607,20 @@ fn packaged_catalog_contains_existing_qualified_paid_picker_models() {
         "the default paid tier needs a qualified three-member pool"
     );
 }
+
+#[test]
+fn policy_replacements_preserve_existing_full_role_qualification() {
+    let hints: serde_json::Value =
+        serde_json::from_str(include_str!("../src/catalog/builtin-catalog.json")).unwrap();
+    for (retired, suggested) in squad_protocol::roster::REPLACEMENTS {
+        assert_eq!(
+            squad_agents::catalog::retirement::replacement(retired),
+            Some(*suggested)
+        );
+        let evidence = &hints["models"][*suggested];
+        assert_ne!(evidence["hidden"], true);
+        for role in ["attack", "ballot", "ruling", "revise"] {
+            assert_eq!(evidence["proven"][role], true, "{suggested}: {role}");
+        }
+    }
+}

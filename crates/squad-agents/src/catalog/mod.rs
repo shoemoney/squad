@@ -21,7 +21,7 @@ pub const MAX_MODELS_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_ENTRIES: usize = 512;
 pub const MAX_NOTE_CHARS: usize = 120;
 const BUILTIN_CATALOG: &[u8] = include_bytes!("builtin-catalog.json");
-const BUILTIN_MODELS: &[u8] = include_bytes!("builtin-models.json");
+const BUILTIN_MODELS: &[u8] = squad_protocol::roster::catalog_models().as_bytes();
 
 /// Only presentation hints, keyed by an existing OpenRouter ID. Unknown fields are ignored.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

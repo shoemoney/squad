@@ -1,0 +1,34 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running tests/retirement_receipts.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-core/b5752d7dfc24fee4/out/retirement_receipts-b5752d7dfc24fee4)
+
+running 1 test
+test unapproved_keep_above_confirmation_threshold_forms_no_request ... FAILED
+
+failures:
+
+---- unapproved_keep_above_confirmation_threshold_forms_no_request stdout ----
+
+thread 'unapproved_keep_above_confirmation_threshold_forms_no_request' (11071008) panicked at crates/squad-core/tests/retirement_receipts.rs:656:5:
+assertion failed: server.received_requests().await.unwrap().iter().all(|request|
+        request.method != "POST")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    unapproved_keep_above_confirmation_threshold_forms_no_request
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p squad-core --test retirement_receipts`

@@ -4,34 +4,24 @@ pub struct Candidate {
     pub model: &'static str,
     pub note: Option<&'static str>,
 }
-// The default judge completed the free contest chain on v0.8.0 (2026-12-03),
-// but has not passed the strict all-four catalog proof. Recommendations and
-// discovery order do not grant proof flags. See the dated recheck report.
-pub const DEFAULT_FREE_JUDGE: &str = "baidu/ernie-5.5-flash-preview:free";
+include!(concat!(env!("OUT_DIR"), "/catalog_policy.rs"));
 
-// The three entrants retain their 2026-12-02 evidence and fallback order.
-pub const FREE_MODELS: &[Candidate] = &[
-    Candidate {
-        nick: "super",
-        model: "nvidia/nemotron-3.5-super-vl:free",
-        note: Some("reads images and video"),
-    },
-    Candidate {
-        nick: "ultra",
-        model: "nvidia/nemotron-3-ultra-550b-a55b:free",
-        note: Some("large open model"),
-    },
-    Candidate {
-        nick: "nano",
-        model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        note: Some("small open model"),
-    },
-    Candidate {
-        nick: "ernie",
-        model: DEFAULT_FREE_JUDGE,
-        note: Some("chain-tested judge; full proof incomplete"),
-    },
-];
+pub const fn catalog_models() -> &'static str {
+    include_str!("catalog-models.json")
+}
+fn catalog_data() -> &'static serde_json::Value {
+    static MODELS: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    MODELS.get_or_init(|| serde_json::from_str(catalog_models()).expect("packaged catalog"))
+}
+fn catalog_free_in(models: &serde_json::Value, id: &str) -> bool {
+    models["data"].as_array().is_some_and(|rows| {
+        rows.iter()
+            .any(|model| model["id"] == id && crate::pricing_is_free(&model["pricing"]))
+    })
+}
+pub fn catalog_free(id: &str) -> bool {
+    catalog_free_in(catalog_data(), id)
+}
 
 /// Integration seam: catalog providers can replace this list without changing the picker.
 #[derive(Clone, Debug)]
@@ -44,13 +34,16 @@ pub struct PickerCandidate {
     pub hidden: bool,
 }
 pub fn picker_candidates() -> Vec<PickerCandidate> {
+    picker_candidates_for(catalog_data())
+}
+fn picker_candidates_for(models: &serde_json::Value) -> Vec<PickerCandidate> {
     FREE_MODELS
         .iter()
         .map(|c| {
             (
                 c.nick.to_owned(),
                 c.model.to_owned(),
-                true,
+                catalog_free_in(models, c.model),
                 c.note.map(str::to_owned),
             )
         })
@@ -58,7 +51,7 @@ pub fn picker_candidates() -> Vec<PickerCandidate> {
             (
                 nick.to_lowercase(),
                 (*id).to_owned(),
-                false,
+                catalog_free_in(models, id),
                 picker_note(id).map(str::to_owned),
             )
         }))
@@ -76,16 +69,46 @@ pub fn picker_candidates() -> Vec<PickerCandidate> {
 
 /// Built-in notes for paid defaults when discovery is unavailable.
 pub fn picker_note(id: &str) -> Option<&'static str> {
-    match id.trim_start_matches('~') {
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("small open model"),
-        "google/gemma-4-26b-a4b-it:free" => Some("open model for chat"),
-        "anthropic/claude-opus-latest" | "anthropic/claude-opus-5.5" => Some("general reasoning"),
-        "anthropic/claude-fable-latest" | "anthropic/claude-fable-5.2" => Some("built for coding"),
-        "openai/gpt-sol-latest" | "openai/gpt-6.2-sol" => Some("general chat and reasoning"),
-        "google/gemini-4-neon" => Some("reads images and text"),
-        "x-ai/grok-latest" | "x-ai/grok-4.7" => Some("general chat and reasoning"),
-        "meta/muse-wonder" => Some("open model, creative writing"),
-        "perplexity/sonar-pro-search" => Some("searches the web"),
-        _ => None,
+    let id = id.trim_start_matches('~');
+    PICKER_NOTES
+        .iter()
+        .find_map(|(model, note)| (*model == id).then_some(*note))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fallback_labels_follow_changed_prices_in_either_default_list() {
+        let mut models: serde_json::Value = serde_json::from_str(catalog_models()).unwrap();
+        let free_id = FREE_MODELS[0].model;
+        let paid_id = DEFAULT_MODELS[0].1;
+        for row in models["data"].as_array_mut().unwrap() {
+            if row["id"] == free_id {
+                row["pricing"]["prompt"] = serde_json::json!("0.001");
+            }
+            if row["id"] == paid_id {
+                row["pricing"] = serde_json::json!({"prompt":"0","completion":"0"});
+            }
+        }
+        let candidates = picker_candidates_for(&models);
+        assert!(!candidates.iter().find(|c| c.id == free_id).unwrap().free);
+        assert!(candidates.iter().find(|c| c.id == paid_id).unwrap().free);
+    }
+    #[test]
+    fn packaged_picker_labels_and_selectors_come_from_catalog_data() {
+        let models: serde_json::Value = serde_json::from_str(catalog_models()).unwrap();
+        let rows = models["data"].as_array().unwrap();
+        for candidate in picker_candidates() {
+            let model = rows
+                .iter()
+                .find(|row| row["id"] == candidate.id)
+                .expect("selector absent from numeric catalog");
+            assert_eq!(candidate.free, crate::pricing_is_free(&model["pricing"]));
+        }
+        assert!(rows.iter().any(|row| row["id"] == DEFAULT_FREE_JUDGE));
+        for (_, replacement) in REPLACEMENTS {
+            assert!(rows.iter().any(|row| row["id"] == *replacement));
+        }
     }
 }

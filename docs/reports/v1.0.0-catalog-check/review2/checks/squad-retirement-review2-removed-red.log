@@ -1,0 +1,37 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.67s
+     Running tests/retired_catalog.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-core/27e9accb1d9ef4d5/out/retired_catalog-27e9accb1d9ef4d5)
+
+running 1 test
+test arbitrary_removed_saved_member_and_judge_have_choices_without_requests ... FAILED
+
+failures:
+
+---- arbitrary_removed_saved_member_and_judge_have_choices_without_requests stdout ----
+
+thread 'arbitrary_removed_saved_member_and_judge_have_choices_without_requests' (10923977) panicked at crates/squad-core/tests/retired_catalog.rs:358:134:
+Unknown OpenRouter model in SQUAD_MODEL_A: fixture/arbitrary-gone.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    arbitrary_removed_saved_member_and_judge_have_choices_without_requests
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p squad-core --test retired_catalog`

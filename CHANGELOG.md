@@ -15,6 +15,9 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Fixed:** Preserve unknown saved roster bindings during recovery and provide labelled replacement, retry and cancel steps. Restore exact Keep pins before installing automatic alias recovery and before public preflight resolution.
+- **Changed:** Generate built-in selectors, notes, replacement suggestions and search-billing selectors from packaged catalog policy; derive fallback free labels from the generated numeric snapshot.
+
 - **Fixed:** Connect saved-session startup and room navigation to retired-model replacement, cancellation and explicit bounded Keep proofs. Persist roster decisions with ledger-backed proof receipts and validate them before configured or resolved models can send requests. Piped callers receive actionable refusal choices.
 
 - **Fixed:** Refuse retired setup scan targets and frozen resumed work before request formation; scope explicit proof Keep decisions to a freshly verified client.

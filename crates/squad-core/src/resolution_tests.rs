@@ -504,3 +504,48 @@ fn corrupted_catalog_timestamps_do_not_wrap_into_valid_dates() {
         assert!(catalog_timestamp(seconds).is_err());
     }
 }
+
+#[tokio::test]
+async fn automatic_alias_repair_without_a_price_bound_forms_no_request() {
+    let fake = FakeOpenRouter::start().await;
+    fake.catalog(catalog()).await;
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .respond_with(alias_probe(MODEL))
+        .expect(0)
+        .mount(&fake.server)
+        .await;
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &fake.base_url());
+    let store = Store::open(root.path().join("repair.db")).unwrap();
+    let mut persistence = ResolutionPersistence::new(store.clone(), 1_000_000).unwrap();
+    let model = normalize_catalog(catalog()).unwrap().remove(MODEL).unwrap();
+    persistence
+        .save_alias(
+            &cfg.openrouter_base_url,
+            &cfg.agents[0].model,
+            &AliasCacheEntry {
+                model,
+                resolved_at: 0,
+            },
+        )
+        .unwrap();
+    let recovery = AliasRecovery {
+        store: store.clone(),
+        config: cfg.clone(),
+        max: 1_000_000,
+        refreshed: Default::default(),
+    };
+    recovery
+        .recover(
+            OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap(),
+            MODEL.into(),
+        )
+        .await;
+    assert!(fake.captured_bodies().await.is_empty());
+    assert!(
+        persistence
+            .cached_alias(&cfg.openrouter_base_url, &cfg.agents[0].model)
+            .unwrap()
+            .is_some()
+    );
+}

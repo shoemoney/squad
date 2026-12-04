@@ -16,6 +16,10 @@ SPEC.loader.exec_module(AUDIT)
 
 
 class AuditTests(unittest.TestCase):
+    def test_protocol_numeric_snapshot_is_the_generated_agents_snapshot(self):
+        self.assertEqual((AUDIT.ROOT / "crates/squad-protocol/src/catalog-models.json").read_bytes(),
+                         (AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_bytes())
+
     def test_long_context_price_overrides_are_valid_and_checked(self):
         model={"pricing":{"prompt":"1","completion":"2","overrides":[{"min_prompt_tokens":272000,"prompt":"3"}]}}
         self.assertTrue(AUDIT.valid_prices(model))
@@ -83,6 +87,7 @@ class AuditTests(unittest.TestCase):
             # A fresh, valid provider price can repair the corrupted snapshot.
             AUDIT.audit(raw, True)
             self.assertEqual(json.loads(snapshot.read_text())["data"], [live])
+            self.assertEqual(snapshot.read_bytes(), (AUDIT.ROOT / "crates/squad-protocol/src/catalog-models.json").read_bytes())
             self.assertEqual(AUDIT.audit(raw), [])
 
     def test_packaged_retirements_cover_hidden_hints_and_give_reasons(self):

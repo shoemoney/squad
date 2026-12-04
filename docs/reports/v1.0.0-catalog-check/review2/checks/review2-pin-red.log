@@ -1,0 +1,48 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+warning: unused variable: `models`
+  --> crates/squad-protocol/src/roster.rs:38:26
+   |
+38 | fn picker_candidates_for(models: &serde_json::Value) -> Vec<PickerCandidate> {
+   |                          ^^^^^^ help: if this is intentional, prefix it with an underscore: `_models`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling squad-store v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-store)
+   Compiling squad-agents v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-agents)
+   Compiling squad-core v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-core)
+warning: `squad-protocol` (lib) generated 1 warning (run `cargo fix --lib -p squad-protocol` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.89s
+     Running tests/retirement_receipts.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-core/b5752d7dfc24fee4/out/retirement_receipts-b5752d7dfc24fee4)
+
+running 1 test
+test a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves ... FAILED
+
+failures:
+
+---- a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves stdout ----
+
+thread 'a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves' (10962661) panicked at crates/squad-core/tests/retirement_receipts.rs:485:5:
+assertion `left == right` failed: automatic repair sent an unapproved identity request
+  left: 6
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p squad-core --test retirement_receipts`

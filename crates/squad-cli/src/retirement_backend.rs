@@ -188,9 +188,16 @@ impl RetirementBackend for Backend {
             if !max_usd.is_finite() || max_usd < 0. || max_usd > Self::proof_limit(config) {
                 return Err("Proof maximum exceeds the displayed personal limit.".into());
             }
-            let receipt = squad_core::prove_retired(config, model, max_usd)
-                .await
-                .map_err(|e| e.message)?;
+            let receipt = squad_core::prove_retired(
+                config,
+                model,
+                squad_core::retirement::RetiredProofStart {
+                    caller_ceiling_usd: max_usd,
+                    approval: None::<()>,
+                },
+            )
+            .await
+            .map_err(|e| e.message)?;
             Ok(KeepProof {
                 model: model.into(),
                 receipt,

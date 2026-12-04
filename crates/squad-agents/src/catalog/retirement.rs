@@ -10,11 +10,9 @@ pub fn reason(id: &str) -> Option<String> {
 /// Maintained suggestions backed by existing catalog qualification.
 /// A similarly named free successor is not evidence of qualification.
 pub fn replacement(id: &str) -> Option<&'static str> {
-    match id {
-        // Existing free preset entrant with all four strict contracts recorded.
-        "openrouter/free" => Some("nvidia/nemotron-3.5-super-vl:free"),
-        _ => None,
-    }
+    squad_protocol::roster::REPLACEMENTS
+        .iter()
+        .find_map(|(retired, target)| (*retired == id).then_some(*target))
 }
 
 pub fn message(id: &str, reason: &str, listed: bool) -> String {

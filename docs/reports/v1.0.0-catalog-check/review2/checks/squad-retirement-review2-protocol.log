@@ -1,0 +1,1417 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-protocol v0.9.0-beta.1 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-catalog-refr-9b73843b2132bac1/crates/squad-protocol)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.02s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/e88b624261c1e72b/out/squad_protocol-e88b624261c1e72b)
+
+running 84 tests
+test config::hostile_literal_tests::enormous_money_and_wrong_types_are_rejected ... ok
+test capabilities::review_pricing_tests::review_per_request_fee_is_not_free ... ok
+test capabilities::price_ceiling_tests::decimal_and_scientific_catalogue_rates_have_exact_wire_units ... ok
+test config::review_regressions::integer_signs_and_negative_zero_are_rejected ... ok
+test config::review_regressions::parser_accepts_literal_apostrophes_bom_and_export_tab ... ok
+test config::review_regressions::provenance_survives_invalid_configuration_and_numeric_boundary_is_observed ... ok
+test config::review_regressions::shared_nick_errors_are_independent_of_configuration ... ok
+test human::finding_description_tests::repeated_titles_are_not_descriptions_but_distinct_evidence_is_preserved ... ok
+test human::finding_markdown_tests::only_duplicate_finding_sentences_are_removed_and_code_records_are_unchanged ... ok
+test human::finding_markdown_tests::oversized_single_line_findings_keep_their_bytes_without_unbounded_sentence_scans ... ok
+test human::tests::humanizes_wire_tokens ... ok
+test human::tests::labels_values ... ok
+test config::property_config::property_literal_environment_round_trip ... ok
+test parser::controls_tests::acceptance_shape_identifiers_cells_and_staleness ... ok
+test parser::controls_tests::canonical_boundary_defaults_updates_and_reference_summaries ... ok
+test parser::controls_tests::canonical_survey_batch_uses_latest_eligible_question_without_merging ... ok
+test config::property_config::property_config_scalars ... ok
+test parser::controls_tests::continuation_checks_attachments_and_authoritative_wait ... ok
+test parser::controls_tests::acceptance_binds_complete_target_and_retains_literal_reason ... ok
+test parser::controls_tests::continuation_keeps_replaces_and_quotes_without_expansion ... ok
+test parser::controls_tests::snapshot_controls_reject_invalid_ast_shapes_and_changed_active_state ... ok
+test parser::controls_tests::standalone_judge_and_quoted_messages_keep_metadata_in_the_request ... ok
+test parser::lexer_tests::boundaries_and_protected_text ... ok
+test parser::lexer_tests::contiguous_exclusions_and_assignment_positions ... ok
+test parser::new_modes_tests::invalid_export_scope_suggests_without_dumping_grammar ... ok
+test parser::lexer_tests::unicode_spans_and_removal_whitespace ... ok
+test parser::new_modes_tests::override_resets_after_fixture ... ok
+test parser::new_modes_tests::prd_review_enforces_both_note_caps_and_allows_continue ... ok
+test parser::new_modes_tests::tune_excludes_named_executor_and_preserves_quoted_prompt_identity ... ok
+test parser::parser_tests::crosscheck_separator_cases ... ok
+test parser::parser_tests::debate_repair_fits_one_two_and_three_selected_members ... ok
+test parser::parser_tests::decision_table_boundaries ... ok
+test parser::new_modes_tests::new_mode_examples_and_refusals ... ok
+test parser::parser_tests::every_spec_example ... ok
+test parser::parser_tests::precedence_table ... ok
+test parser::parser_tests::same_category_errors_are_leftmost ... ok
+test parser::parser_tests::shared_consumer_api_and_pick_requests ... ok
+test parser::parser_tests::slash_argument_table ... ok
+test parser::parser_tests::slash_spans_point_at_the_argument ... ok
+test parser::review_tests::a_second_all_is_always_a_combination_error ... ok
+test parser::review_tests::census_conflict_competes_with_assignment_errors_leftmost ... ok
+test parser::controls_tests::continuation_and_acceptance_round_trip_literal_text ... ok
+test parser::review_tests::complete_exact_validation_table_and_execution_helpers ... ok
+test parser::review_tests::escapes_follow_the_single_backslash_grammar ... ok
+test parser::review_tests::exclusions_fail_before_later_recipient_errors_at_the_all_span ... ok
+test parser::review_tests::grill_selector_and_count_errors_have_the_participant_code ... ok
+test parser::review_tests::judge_overrides_only_recipient_combination_errors ... ok
+test parser::review_tests::pending_pick_counts_as_an_active_contest ... ok
+test parser::review_tests::metadata_round_trips_camel_case_and_help_examples_parse ... ok
+test parser::review_tests::question_first_grill_minimum_and_missing_survey_selector_codes ... ok
+test parser::review_tests::pick_eligible_order_is_supplied_and_ineligible_span_is_the_mention ... ok
+test parser::review_tests::question_first_grill_uses_the_question_selection_error ... ok
+test parser::review_tests::reply_to_binds_by_author_not_attachment_position ... ok
+test parser::review_tests::removed_mentions_never_join_text_to_a_closing_fence ... ok
+test parser::review_tests::room_export_accepts_no_identifier ... ok
+test parser::review_tests::slash_attachment_errors_precede_unknown_recipients ... ok
+test parser::review_tests::stale_pick_uses_the_shared_diagnostic ... ok
+test parser::review_tests::unknown_second_verb_is_a_multiple_command_error ... ok
+test parser::review_tests::survey_batch_ids_are_revalidated_against_authoritative_records ... ok
+test parser::review_tests::whitespace_collapses_only_on_both_sides_of_removed_tokens ... ok
+test parser::round_trip_tests::all_round_trip_generator_branches ... ok
+test parser::round_trip_tests::bare_settings_round_trip_preserves_the_command ... ok
+test parser::parser_tests::limits_and_assignment_values ... ok
+test parser::round_trip_tests::structural_fragments_never_panic ... ok
+test parser::round_trip_tests::parse_format_parse_round_trip ... ok
+test parser::teaching::tests::help_covers_every_registered_command_and_enabled_mode ... ok
+test parser::teaching::tests::mistakes_suggest_live_vocabulary_and_short_export_recovery ... ok
+test parser::teaching::tests::settings_inventory_drives_discovery_defaults_and_boundaries ... ok
+test parser::validate_context_tests::authoritative_roster_and_quote_order ... ok
+test parser::validate_context_tests::direct_solutions_are_optional_but_explicit_selections_are_strict ... ok
+test parser::validate_context_tests::all_modes_against_each_active_kind_and_pending_pick ... ok
+test parser::validate_context_tests::explicit_solution_authorship_overrides_attachment_order ... ok
+test parser::validate_context_tests::engine_diagnostics_are_shared_not_parser_execution ... ok
+test parser::validate_context_tests::picks_revalidate_count_eligibility_and_identity ... ok
+test parser::validate_context_tests::quoted_text_is_never_executed_and_judge_contexts ... ok
+test parser::validate_context_tests::sources_and_stale_plan_summaries ... ok
+test parser::validate_context_tests::survey_reuse_is_one_batch_not_unrelated_latest_replies ... ok
+test roster::tests::fallback_labels_follow_changed_prices_in_either_default_list ... ok
+test validation::count_field_tests::counts_distinguish_absence_invalid_types_and_range_boundaries ... ok
+test validation::extraction_tests::extracts_prose_fences_and_quoted_braces_without_changing_fields ... ok
+test roster::tests::packaged_picker_labels_and_selectors_come_from_catalog_data ... ok
+test validation::extraction_tests::never_extracts_quoted_or_blockquoted_member_evidence ... ok
+test parser::round_trip_tests::arbitrary_input_never_panics_and_spans_are_valid ... ok
+test config::hostile_literal_tests::hostile_config_never_unwinds ... ok
+
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/bass_ackwards_prd.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/f3b8aa1c144ba9e6/out/bass_ackwards_prd-f3b8aa1c144ba9e6)
+
+running 7 tests
+test schemas_are_available_for_all_nine_work_kinds ... ok
+test empty_quote_is_an_accepted_comment_for_app_drop_without_repair ... ok
+test freeze_cannot_reword_or_omit_a_proposal ... ok
+test tree_node_cap_and_uninvented_keys_are_enforced ... ok
+test tree_rejects_unknown_parent_cycle_depth_five_and_unmapped_node ... ok
+test document_requires_sources_dod_and_forward_acyclic_dependencies ... ok
+test sparse_edit_schema_uses_provider_supported_disjoint_unions ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/blow_it_up.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/4459e5cd70cfb932/out/blow_it_up-4459e5cd70cfb932)
+
+running 5 tests
+test killed_or_absent_sources_cannot_be_reinstated_and_contested_requires_explanation ... ok
+test challenge_schema_has_no_private_diversity_field ... ok
+test parser_examples_enable_and_nick_source_use_whole_roster ... ok
+test challenge_verdict_dependencies_and_strict_nullable_fields ... ok
+test attacks_require_exactly_one_diversity_slot_and_unique_local_ids ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/census.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/edb8144484e92a43/out/census-edb8144484e92a43)
+
+running 5 tests
+test census_work_requires_frozen_step_context_and_attempt_budget ... ok
+test census_environment_seed_has_default_bounds_and_empty_override_validation ... ok
+test source_coverage_and_chao1 ... ok
+test model_cannot_supply_tallies_or_exceed_eight_finds ... ok
+test strict_hunts_and_citations ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/config.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/86d2464d28ff2ba0/out/config-86d2464d28ff2ba0)
+
+running 27 tests
+test credential_surrounding_whitespace_is_trimmed ... ok
+test credential_files_accept_crlf_and_trailing_spaces ... ok
+test deferred_error_strings ... ok
+test credential_and_syntax_errors_are_redacted ... ok
+test defaults ... ok
+test all_presentation_modes_and_boolean_semantics ... ok
+test effective_environment_records_sources_before_validation ... ok
+test duplicate_file_declarations_are_not_lost_by_map_merging ... ok
+test file_order_and_environment_overrides ... ok
+test hand_written_roster_supplies_its_own_judge_substitutes_by_default ... ok
+test invalid_credentials_are_rejected_and_redacted_before_header_creation ... ok
+test file_failures_and_line_numbers ... ok
+test literal_values_never_expand ... ok
+test file_selection_and_relative_paths ... ok
+test literal_single_line_crlf_and_empty_overrides ... ok
+test missing_and_empty_credentials ... ok
+test new_mode_round_seeds_have_independent_defaults_and_bounds ... ok
+test os_paths_use_only_injected_environment ... ok
+test numeric_boundaries ... ok
+test prd_human_review_defaults_off_and_accepts_only_zero_or_one ... ok
+test optional_values_and_explicit_provenance ... ok
+test shared_nick_serde_preserves_validation ... ok
+test shipped_example_is_verbatim ... ok
+test roster_sizes_and_duplicate_models ... ok
+test usd_settings_accept_only_plain_decimal_syntax ... ok
+test tips_default_validation_and_file_environment_precedence ... ok
+test exact_validation_diagnostics ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/contests.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/1c5243f68fdfd3a8/out/contests-1c5243f68fdfd3a8)
+
+running 12 tests
+test all_new_work_kinds_have_the_frozen_composition_and_attempt_policy ... ok
+test m9_work_classes_and_explicit_wire_names_are_registered ... ok
+test nine_mode_registries_roundtrip ... ok
+test parsed_inputs_map_to_atomic_requests ... ok
+test artifact_headers_require_explicit_nonempty_distinct_member_audiences ... ok
+test reader_and_bus_contracts_are_object_safe ... ok
+test request_serialization_preserves_variant_and_field_spelling ... ok
+test preflight_call_counts_expiry_and_daily_projection_are_exact ... ok
+test shared_parser_api_maps_modes_picks_and_all_export_scopes ... ok
+test anonymous_history_has_no_attribution_or_false_anonymity ... ok
+test every_debate_transition_uses_its_declared_discriminant_and_reference_fields ... ok
+test selection_state_and_generic_preflights_have_one_shared_shape ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/contract_regressions.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/c44edd5f472378bb/out/contract_regressions-c44edd5f472378bb)
+
+running 11 tests
+test anonymity_is_enforced_even_on_trusted_serde_paths ... ok
+test executor_results_do_not_require_router_envelope_metadata ... ok
+test errors_redact_dynamic_keys_and_identify_missing_discriminators ... ok
+test judge_only_estimate_is_explicit ... ok
+test required_nullable_is_declared_by_field_not_spelling ... ok
+test schema_errors_identify_selected_fields_without_private_content ... ok
+test generic_carriers_cannot_impersonate_typed_debate_contracts ... ok
+test selection_terminals_preserve_the_shared_selection_carrier ... ok
+test system_can_record_only_forfeits_and_unscored_rounds ... ok
+test stateful_debate_validation_rejects_foreign_participants_and_cases ... ok
+test cached_delta_validation ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/crosscheck.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/c232376dfc43b817/out/crosscheck-c232376dfc43b817)
+
+running 6 tests
+test all_six_work_kinds_use_the_canonical_wire_names_and_roles ... ok
+test instantiated_schema_constrains_this_work_ids_and_cardinality ... ok
+test six_member_preflight_is_16_or_17_calls ... ok
+test provider_cannot_accept_risk_or_supply_authoritative_fields ... ok
+test review_requires_exact_coverage_nullable_fields_and_real_citation ... ok
+test inventory_is_three_items_and_denies_identity_metadata ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/debugging.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/81c743a322bab5a0/out/debugging-81c743a322bab5a0)
+
+running 5 tests
+test enabled_parser_example ... ok
+test all_work_schemas_and_explicit_debug_transition ... ok
+test selection_refs_safety_split_and_patch_permission ... ok
+test bounded_arrays_and_unique_ids ... ok
+test required_nullable_exclusive_predictions_and_unknown_fields ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/decide.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/18fac9d2850f4f50/out/decide-18fac9d2850f4f50)
+
+running 4 tests
+test parser_switch_gates_decide_and_refuses_bad_option_counts ... ok
+test merges_preserve_every_source_once ... ok
+test shortlist_requires_readable_names_and_descriptions ... ok
+test criteria_weights_cells_and_strict_judge_shape ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/envelopes.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/869481ed50d416c7/out/envelopes-869481ed50d416c7)
+
+running 4 tests
+test nullable_is_required_and_omitted_optionals_stay_absent ... ok
+test actor_quotes_presence_and_finish_rules ... ok
+test scored_ties_and_unscored_rounds ... ok
+test every_m1_registry_fixture_round_trips_and_rejects_unknown_keys ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/evidence.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/4c2057d3a21bf57f/out/evidence-4c2057d3a21bf57f)
+
+running 4 tests
+test short_citation_contract_and_strict_evidence_minimum_stay_distinct ... ok
+test literal_citation_ellipses_keep_existing_exact_acceptance_without_invented_omissions ... ok
+test evidence_formatting_restores_contiguous_original_utf8_source ... ok
+test evidence_never_erases_words_negation_case_or_omissions ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/forecast.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/9aa877b4174c0146/out/forecast-9aa877b4174c0146)
+
+running 4 tests
+test calendar_dates_are_real_and_never_panic_on_unicode ... ok
+test parser_example_and_registration_are_enabled ... ok
+test labels_schema_and_judge_probability_are_enforced ... ok
+test strict_estimate_endpoints_factors_and_nullable ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/forge.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/8ea987ef4e101379/out/forge-8ea987ef4e101379)
+
+running 3 tests
+test parser_switch_and_typed_schema ... ok
+test fusion_length_provenance_and_judge_cannot_edit ... ok
+test strict_outputs_and_reference_validation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/foundations_audit.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/1d41f2b3600388ba/out/foundations_audit-1d41f2b3600388ba)
+
+running 1 test
+test census_seed_strict_syntax_diagnostics_and_precedence ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/grill.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/a6cbf1e9186a42d4/out/grill-a6cbf1e9186a42d4)
+
+running 9 tests
+test one_surrounding_code_fence_is_removed_and_nothing_looser ... ok
+test grill_work_requires_fresh_context_matching_prompt_and_no_judge ... ok
+test provider_question_contract_requires_exact_pass_and_new_bounded_questions ... ok
+test saved_rebuild_version_overflow_returns_a_validation_error ... ok
+test question_answer_coverage_and_word_limits ... ok
+test provider_answers_require_complete_indices_changes_and_limits ... ok
+test setup_bounds_and_floor ... ok
+test live_leader_answer_over_the_shared_turn_budget_is_rejected_at_400_and_fits_at_600 ... ok
+test unknown_fields_are_rejected_before_deserialization ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/identities.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/65a7068e1082360b/out/identities-65a7068e1082360b)
+
+running 3 tests
+test cursor_is_numeric_and_serializes_as_positive_decimal_string ... ok
+test full_error_code_wire_registry_is_exact ... ok
+test ids_keep_identity_without_conflating_types_or_attempts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/negative_nancy.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/ebf311bb5d24d2a4/out/negative_nancy-ebf311bb5d24d2a4)
+
+running 4 tests
+test fenced_plan_options_are_literal_and_external_options_still_work ... ok
+test output_schemas_include_nullable_reminder_and_duplicate_labels ... ok
+test plain_alias_uses_the_same_mode_and_options ... ok
+test grammar_defaults_bounds_and_markdown ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/negotiate.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/ed04941d75146d57/out/negotiate-ed04941d75146d57)
+
+running 6 tests
+test saved_rehearsals_reject_zero_or_excessive_rounds ... ok
+test parser_switch_schema_and_minimum_members ... ok
+test turn_for_wrong_table_or_role_is_invalid ... ok
+test counter_enums_required_nullable_and_word_budget ... ok
+test playbook_references_overlap_and_assumptions ... ok
+test strict_brief_count_and_projection_budgets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/no_panics.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/d8800081384d077d/out/no_panics-d8800081384d077d)
+
+running 841 tests
+test bass_ackwards_prd_bass_ackwards_prd_application::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_addition::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_applied::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_applied::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_case_material::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_addition::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_checks::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_case_material::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_comment::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_checks::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_decision::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_comment::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_decisions::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_decision::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_document::fixed_malformed ... ok
+test arbitrary_unicode_json_extraction_never_panics ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_entry::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_entry::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_item::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_decisions::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_list::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_item::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_group::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_done_list::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_group::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_grouping::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_line_item::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_grouping::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_milestone::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_application::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_must_haves::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_line_item::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_node::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_node::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_patch_application::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_must_haves::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_patch_decisions::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_patch_decisions::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_phase::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_patch_application::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_provenance::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_milestone::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_report::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_provenance::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_review::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_review::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_saved::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_report::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_phase::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_setup::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_state::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_saved::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_tree::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_setup::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_state::property_decoding ... ok
+test bass_ackwards_prd_bassackwardsprdstatus::property_decoding ... ok
+test bass_ackwards_prd_bassackwardsprdtransition::property_decoding ... ok
+test blow_it_up_additional_vector::fixed_malformed ... ok
+test bass_ackwards_prd_bassackwardsprdedit::property_decoding ... ok
+test blow_it_up_blow_it_up_attack::fixed_malformed ... ok
+test bass_ackwards_prd_bass_ackwards_prd_tree::property_decoding ... ok
+test blow_it_up_blow_it_up_case_material::fixed_malformed ... ok
+test blow_it_up_additional_vector::property_decoding ... ok
+test blow_it_up_blow_it_up_challenge::fixed_malformed ... ok
+test blow_it_up_blow_it_up_attack::property_decoding ... ok
+test blow_it_up_blow_it_up_case_material::property_decoding ... ok
+test blow_it_up_blow_it_up_pool::fixed_malformed ... ok
+test blow_it_up_blow_it_up_report::fixed_malformed ... ok
+test blow_it_up_blow_it_up_challenge::property_decoding ... ok
+test blow_it_up_blow_it_up_ruling::fixed_malformed ... ok
+test blow_it_up_blow_it_up_pool::property_decoding ... ok
+test blow_it_up_blow_it_up_setup::fixed_malformed ... ok
+test blow_it_up_blow_it_up_setup::property_decoding ... ok
+test blow_it_up_blow_it_up_state::fixed_malformed ... ok
+test blow_it_up_blow_it_up_state::property_decoding ... ok
+test blow_it_up_blow_it_up_tally::fixed_malformed ... ok
+test blow_it_up_blow_it_up_ruling::property_decoding ... ok
+test blow_it_up_blow_it_up_vector::fixed_malformed ... ok
+test blow_it_up_blow_it_up_tally::property_decoding ... ok
+test blow_it_up_blow_it_up_report::property_decoding ... ok
+test blow_it_up_blow_it_up_vector::property_decoding ... ok
+test blow_it_up_challenge_verdict::fixed_malformed ... ok
+test blow_it_up_blowitupstatus::property_decoding ... ok
+test blow_it_up_finding::fixed_malformed ... ok
+test blow_it_up_blowituptransition::property_decoding ... ok
+test blow_it_up_killed_note::fixed_malformed ... ok
+test blow_it_up_challenge_verdict::property_decoding ... ok
+test blow_it_up_killed_vector::fixed_malformed ... ok
+test blow_it_up_killed_note::property_decoding ... ok
+test blow_it_up_finding::property_decoding ... ok
+test blow_it_up_pooled_vector::fixed_malformed ... ok
+test blow_it_up_likelihood::property_decoding ... ok
+test blow_it_up_ranked_finding::fixed_malformed ... ok
+test blow_it_up_killed_vector::property_decoding ... ok
+test blow_it_up_pooled_vector::property_decoding ... ok
+test blow_it_up_rebuttalstatus::property_decoding ... ok
+test blow_it_up_skipped_member::fixed_malformed ... ok
+test blow_it_up_severity::property_decoding ... ok
+test blow_it_up_ranked_finding::property_decoding ... ok
+test blow_it_up_vector_provenance::fixed_malformed ... ok
+test blow_it_up_vector_tally::fixed_malformed ... ok
+test blow_it_up_skipped_member::property_decoding ... ok
+test blow_it_up_vector_provenance::property_decoding ... ok
+test blow_it_up_vector_tally::property_decoding ... ok
+test blow_it_up_vectorstatus::property_decoding ... ok
+test blow_it_up_verdict::property_decoding ... ok
+test capabilities_executiongrant::property_decoding ... ok
+test capabilities_executorbinding::property_decoding ... ok
+test capabilities_executorkey::property_decoding ... ok
+test bass_ackwards_prd_bass_ackwards_prd_document::property_decoding ... ok
+test capabilities_historyentry::property_decoding ... ok
+test capabilities_historymetadata::property_decoding ... ok
+test capabilities_historyrole::property_decoding ... ok
+test capabilities_historyprojection::property_decoding ... ok
+test capabilities_judgerepairdata::property_decoding ... ok
+test capabilities_barriercommit::property_decoding ... ok
+test capabilities_patchvalidation::property_decoding ... ok
+test capabilities_promptref::property_decoding ... ok
+test capabilities_readererror::property_decoding ... ok
+test census_census_addition::fixed_malformed ... ok
+test capabilities_true::property_decoding ... ok
+test census_census_case_material::fixed_malformed ... ok
+test census_census_citation::fixed_malformed ... ok
+test capabilities_workrecord::property_decoding ... ok
+test census_census_discovery::fixed_malformed ... ok
+test census_census_addition::property_decoding ... ok
+test census_census_final_addition::fixed_malformed ... ok
+test census_census_case_material::property_decoding ... ok
+test census_census_final_gap::fixed_malformed ... ok
+test census_census_citation::property_decoding ... ok
+test census_census_discovery::property_decoding ... ok
+test census_census_final_output::fixed_malformed ... ok
+test census_census_find::fixed_malformed ... ok
+test census_census_final_gap::property_decoding ... ok
+test census_census_final_addition::property_decoding ... ok
+test census_census_gap::fixed_malformed ... ok
+test census_census_gap_outcome::fixed_malformed ... ok
+test census_census_find::property_decoding ... ok
+test census_census_gap_rating::fixed_malformed ... ok
+test census_census_gap::property_decoding ... ok
+test census_census_hunt::fixed_malformed ... ok
+test census_census_gap_rating::property_decoding ... ok
+test census_census_hunt_output::fixed_malformed ... ok
+test census_census_final_output::property_decoding ... ok
+test census_census_gap_outcome::property_decoding ... ok
+test census_census_ledger::fixed_malformed ... ok
+test census_census_merge_output::fixed_malformed ... ok
+test census_census_hunt::property_decoding ... ok
+test census_census_missing::fixed_malformed ... ok
+test census_census_hunt_output::property_decoding ... ok
+test census_census_plan::fixed_malformed ... ok
+test census_census_missing::property_decoding ... ok
+test census_census_preflight::fixed_malformed ... ok
+test census_census_merge_output::property_decoding ... ok
+test census_census_rating::fixed_malformed ... ok
+test census_census_plan::property_decoding ... ok
+test census_census_rating_output::fixed_malformed ... ok
+test census_census_preflight::property_decoding ... ok
+test census_census_report::fixed_malformed ... ok
+test census_census_ledger::property_decoding ... ok
+test census_census_setup::fixed_malformed ... ok
+test census_census_rating::property_decoding ... ok
+test census_census_state::fixed_malformed ... ok
+test census_census_setup::property_decoding ... ok
+test census_census_rating_output::property_decoding ... ok
+test census_census_state::property_decoding ... ok
+test census_censusdisposition::property_decoding ... ok
+test census_censustransition::property_decoding ... ok
+test census_censusledgerstage::property_decoding ... ok
+test census_censusstatus::property_decoding ... ok
+test config_reasoningeffort::property_decoding ... ok
+test census_censusvote::property_decoding ... ok
+test census_census_report::property_decoding ... ok
+test contest_artifactaudience::property_decoding ... ok
+test contest_contestassignment::property_decoding ... ok
+test contest_contestanswer::property_decoding ... ok
+test contest_contestartifact::property_decoding ... ok
+test contest_contestcollecting::property_decoding ... ok
+test contest_contestkind::property_decoding ... ok
+test contest_contesthumananswered::property_decoding ... ok
+test contest_contesthumanrequested::property_decoding ... ok
+test contest_contestmove::property_decoding ... ok
+test contest_contestpicked::property_decoding ... ok
+test contest_contestpickrequested::property_decoding ... ok
+test contest_contestreport::property_decoding ... ok
+test contest_contestpreflight::property_decoding ... ok
+test contest_contestpreflightresult::property_decoding ... ok
+test contest_contestselectionstate::property_decoding ... ok
+test contest_contestselectionstatus::property_decoding ... ok
+test contest_contestsetup::property_decoding ... ok
+test contest_conteststate::property_decoding ... ok
+test contest_conteststep::property_decoding ... ok
+test contest_genericconteststate::property_decoding ... ok
+test contest_pendingpreflight::property_decoding ... ok
+test crosscheck_crosscheck_acceptance::fixed_malformed ... ok
+test contest_contesttransition::property_decoding ... ok
+test contest_contesttransitionsubmission::property_decoding ... ok
+test crosscheck_crosscheck_addition::fixed_malformed ... ok
+test crosscheck_crosscheck_audit::fixed_malformed ... ok
+test crosscheck_crosscheck_audit_finding::fixed_malformed ... ok
+test crosscheck_crosscheck_addition::property_decoding ... ok
+test crosscheck_crosscheck_acceptance::property_decoding ... ok
+test crosscheck_crosscheck_audit_response::fixed_malformed ... ok
+test crosscheck_crosscheck_audit_finding::property_decoding ... ok
+test crosscheck_crosscheck_cell::fixed_malformed ... ok
+test crosscheck_crosscheck_cell_review::fixed_malformed ... ok
+test crosscheck_crosscheck_audit::property_decoding ... ok
+test crosscheck_crosscheck_citation::fixed_malformed ... ok
+test crosscheck_crosscheck_citation::property_decoding ... ok
+test crosscheck_crosscheck_audit_response::property_decoding ... ok
+test crosscheck_crosscheck_goal::fixed_malformed ... ok
+test crosscheck_crosscheck_cell::property_decoding ... ok
+test crosscheck_crosscheck_cell_review::property_decoding ... ok
+test crosscheck_crosscheck_goal_record::fixed_malformed ... ok
+test crosscheck_crosscheck_grid::fixed_malformed ... ok
+test crosscheck_crosscheck_inventory::fixed_malformed ... ok
+test crosscheck_crosscheck_goal::property_decoding ... ok
+test crosscheck_crosscheck_goal_record::property_decoding ... ok
+test crosscheck_crosscheck_inventory_item::fixed_malformed ... ok
+test crosscheck_crosscheck_inventory_response::fixed_malformed ... ok
+test crosscheck_crosscheck_inventory::property_decoding ... ok
+test crosscheck_crosscheck_ledger_cell::fixed_malformed ... ok
+test crosscheck_crosscheck_inventory_item::property_decoding ... ok
+test crosscheck_crosscheck_missed_case::fixed_malformed ... ok
+test crosscheck_crosscheck_grid::property_decoding ... ok
+test crosscheck_crosscheck_inventory_response::property_decoding ... ok
+test crosscheck_crosscheck_normalization::fixed_malformed ... ok
+test crosscheck_crosscheck_normalized_item::fixed_malformed ... ok
+test crosscheck_crosscheck_missed_case::property_decoding ... ok
+test crosscheck_crosscheck_ledger_cell::property_decoding ... ok
+test crosscheck_crosscheck_preflight::fixed_malformed ... ok
+test crosscheck_crosscheck_report::fixed_malformed ... ok
+test crosscheck_crosscheck_normalized_item::property_decoding ... ok
+test crosscheck_crosscheck_residual_risk::fixed_malformed ... ok
+test crosscheck_crosscheck_normalization::property_decoding ... ok
+test crosscheck_crosscheck_review::fixed_malformed ... ok
+test crosscheck_crosscheck_preflight::property_decoding ... ok
+test crosscheck_crosscheck_review_response::fixed_malformed ... ok
+test crosscheck_crosscheck_residual_risk::property_decoding ... ok
+test crosscheck_crosscheck_ruling::fixed_malformed ... ok
+test crosscheck_crosscheck_review::property_decoding ... ok
+test crosscheck_crosscheck_ruling_record::fixed_malformed ... ok
+test crosscheck_crosscheck_review_response::property_decoding ... ok
+test crosscheck_crosscheck_ruling::property_decoding ... ok
+test crosscheck_crosscheck_setup::fixed_malformed ... ok
+test crosscheck_crosscheck_source_item::fixed_malformed ... ok
+test crosscheck_crosscheck_setup::property_decoding ... ok
+test crosscheck_crosscheck_state::fixed_malformed ... ok
+test crosscheck_crosscheck_ruling_record::property_decoding ... ok
+test crosscheck_crosscheck_source_item::property_decoding ... ok
+test crosscheck_crosscheck_visible_cell::fixed_malformed ... ok
+test crosscheck_crosscheck_report::property_decoding ... ok
+test crosscheck_crosscheckauditverdict::property_decoding ... ok
+test crosscheck_crosscheck_visible_cell::property_decoding ... ok
+test crosscheck_crosscheckadditiondecision::property_decoding ... ok
+test crosscheck_crosscheck_state::property_decoding ... ok
+test crosscheck_crosscheckdisposition::property_decoding ... ok
+test crosscheck_crosschecklens::property_decoding ... ok
+test damaged_object_containers_fail_without_mutating_a_scalar ... ok
+test crosscheck_crosscheckstatus::property_decoding ... ok
+test crosscheck_crosschecktransition::property_decoding ... ok
+test debate_adjudicationtopic::property_decoding ... ok
+test debate_confirmation::property_decoding ... ok
+test debate_criterionid::property_decoding ... ok
+test debate_criterionscore::property_decoding ... ok
+test debate_debateestimate::property_decoding ... ok
+test crosscheck_crosscheckcasematerial::property_decoding ... ok
+test debate_debateopening::property_decoding ... ok
+test debate_debateadjudicationbundle::property_decoding ... ok
+test debate_debatepreflight::property_decoding ... ok
+test debate_debatepreflightresult::property_decoding ... ok
+test debate_debatescoringevidence::property_decoding ... ok
+test debate_debateroundscore::property_decoding ... ok
+test debate_debatestatus::property_decoding ... ok
+test debate_debatesetup::property_decoding ... ok
+test debate_debatesolution::property_decoding ... ok
+test debate_debatestate::property_decoding ... ok
+test debate_debatetransition::property_decoding ... ok
+test debate_debateturnoutcome::property_decoding ... ok
+test debate_debateturn::property_decoding ... ok
+test debate_forfeitreason::property_decoding ... ok
+test debate_debateverdict::property_decoding ... ok
+test debate_frozendebaterubric::property_decoding ... ok
+test debate_judgeprovenance::property_decoding ... ok
+test debate_judgescore::property_decoding ... ok
+test debate_preflightstatus::property_decoding ... ok
+test debate_roundjudgeresponse::property_decoding ... ok
+test debate_judgeverdict::property_decoding ... ok
+test debate_rubriccriterion::property_decoding ... ok
+test debate_roundscore::property_decoding ... ok
+test debugging_debugging_differential::fixed_malformed ... ok
+test debugging_debugging_elimination::fixed_malformed ... ok
+test debate_weightedtotal::property_decoding ... ok
+test debugging_debugging_hypotheses::fixed_malformed ... ok
+test debate_verdict::property_decoding ... ok
+test debugging_debugging_hypothesis::fixed_malformed ... ok
+test debugging_debugging_hypothesis::property_decoding ... ok
+test debugging_debugging_ledger_entry::fixed_malformed ... ok
+test debugging_debugging_hypotheses::property_decoding ... ok
+test debugging_debugging_elimination::property_decoding ... ok
+test debugging_debugging_live_hypothesis::fixed_malformed ... ok
+test debugging_debugging_merged_hypothesis::fixed_malformed ... ok
+test debugging_debugging_ledger_entry::property_decoding ... ok
+test debugging_debugging_differential::property_decoding ... ok
+test debugging_debugging_merged_prediction::fixed_malformed ... ok
+test debugging_debugging_not_selected::fixed_malformed ... ok
+test debugging_debugging_live_hypothesis::property_decoding ... ok
+test debugging_debugging_outcome::fixed_malformed ... ok
+test debugging_debugging_merged_hypothesis::property_decoding ... ok
+test debugging_debugging_merged_prediction::property_decoding ... ok
+test debugging_debugging_prediction::fixed_malformed ... ok
+test debugging_debugging_not_selected::property_decoding ... ok
+test debugging_debugging_quote_check::fixed_malformed ... ok
+test debugging_debugging_outcome::property_decoding ... ok
+test debugging_debugging_prediction::property_decoding ... ok
+test debugging_debugging_report::fixed_malformed ... ok
+test debugging_debugging_result::fixed_malformed ... ok
+test debugging_debugging_quote_check::property_decoding ... ok
+test debugging_debugging_round::fixed_malformed ... ok
+test debugging_debugging_result::property_decoding ... ok
+test debugging_debugging_selection::fixed_malformed ... ok
+test debugging_debugging_setup::fixed_malformed ... ok
+test debugging_debugging_setup::property_decoding ... ok
+test debugging_debugging_state::fixed_malformed ... ok
+test debugging_debugging_state::property_decoding ... ok
+test debugging_debugging_summary::fixed_malformed ... ok
+test debugging_debugging_round::property_decoding ... ok
+test debugging_debugging_test::fixed_malformed ... ok
+test debugging_debugging_summary::property_decoding ... ok
+test debugging_debugging_report::property_decoding ... ok
+test debugging_debugging_test_proposal::fixed_malformed ... ok
+test debugging_debugging_selection::property_decoding ... ok
+test debugging_debugging_test::property_decoding ... ok
+test debugging_debugging_test_proposal::property_decoding ... ok
+test debugging_debuggingeffort::property_decoding ... ok
+test debugging_debugginghypothesisstatus::property_decoding ... ok
+test debugging_debuggingprior::property_decoding ... ok
+test debugging_debuggingcasematerial::property_decoding ... ok
+test debugging_debuggingstatus::property_decoding ... ok
+test decide_decide_canonical_criterion::fixed_malformed ... ok
+test debugging_debuggingsafety::property_decoding ... ok
+test decide_decide_case_material::fixed_malformed ... ok
+test decide_decide_cell::fixed_malformed ... ok
+test debugging_debuggingtransition::property_decoding ... ok
+test decide_decide_cell_ref::fixed_malformed ... ok
+test decide_decide_case_material::property_decoding ... ok
+test decide_decide_cell::property_decoding ... ok
+test decide_decide_canonical_criterion::property_decoding ... ok
+test decide_decide_criteria::fixed_malformed ... ok
+test decide_decide_cell_ref::property_decoding ... ok
+test decide_decide_dissent::fixed_malformed ... ok
+test decide_decide_criterion::fixed_malformed ... ok
+test decide_decide_criterion::property_decoding ... ok
+test decide_decide_explanation::fixed_malformed ... ok
+test decide_decide_criteria::property_decoding ... ok
+test decide_decide_flip::fixed_malformed ... ok
+test decide_decide_dissent::property_decoding ... ok
+test decide_decide_flip_condition::fixed_malformed ... ok
+test decide_decide_flip::property_decoding ... ok
+test decide_decide_freeze::fixed_malformed ... ok
+test decide_decide_flip_condition::property_decoding ... ok
+test decide_decide_leave_out::fixed_malformed ... ok
+test decide_decide_matrix::fixed_malformed ... ok
+test decide_decide_leave_out::property_decoding ... ok
+test decide_decide_explanation::property_decoding ... ok
+test decide_decide_median::fixed_malformed ... ok
+test decide_decide_merged_option::fixed_malformed ... ok
+test decide_decide_freeze::property_decoding ... ok
+test decide_decide_option::fixed_malformed ... ok
+test decide_decide_median::property_decoding ... ok
+test decide_decide_option_proposal::fixed_malformed ... ok
+test decide_decide_matrix::property_decoding ... ok
+test decide_decide_proposed_option::fixed_malformed ... ok
+test decide_decide_option::property_decoding ... ok
+test decide_decide_merged_option::property_decoding ... ok
+test decide_decide_report::fixed_malformed ... ok
+test decide_decide_proposed_option::property_decoding ... ok
+test decide_decide_rubric::fixed_malformed ... ok
+test decide_decide_option_proposal::property_decoding ... ok
+test decide_decide_scores::fixed_malformed ... ok
+test decide_decide_setup::fixed_malformed ... ok
+test decide_decide_scores::property_decoding ... ok
+test decide_decide_shortlist::fixed_malformed ... ok
+test decide_decide_setup::property_decoding ... ok
+test decide_decide_source::fixed_malformed ... ok
+test decide_decide_source::property_decoding ... ok
+test decide_decide_state::fixed_malformed ... ok
+test decide_decide_rubric::property_decoding ... ok
+test decide_decide_total::fixed_malformed ... ok
+test decide_decide_state::property_decoding ... ok
+test decide_decide_weighted_criterion::fixed_malformed ... ok
+test decide_decide_total::property_decoding ... ok
+test decide_decide_shortlist::property_decoding ... ok
+test decide_decide_weighted_criterion::property_decoding ... ok
+test decide_decidetransition::property_decoding ... ok
+test decide_decidestatus::property_decoding ... ok
+test envelopes_casefollowup::property_decoding ... ok
+test envelopes_budgetstateevent::property_decoding ... ok
+test decide_decide_report::property_decoding ... ok
+test envelopes_casematerial::property_decoding ... ok
+test envelopes_caseruling::property_decoding ... ok
+test envelopes_caseopened::property_decoding ... ok
+test envelopes_commitfields::property_decoding ... ok
+test envelopes_completedgeneration::property_decoding ... ok
+test envelopes_completion::property_decoding ... ok
+test envelopes_delta::property_decoding ... ok
+test envelopes_envelopebase::property_decoding ... ok
+test envelopes_errorpayload::property_decoding ... ok
+test envelopes_finishreason::property_decoding ... ok
+test envelopes_envelopepayload::property_decoding ... ok
+test envelopes_committedenvelope::property_decoding ... ok
+test envelopes_generationidentity::property_decoding ... ok
+test envelopes_presence::property_decoding ... ok
+test envelopes_messagesuperseded::property_decoding ... ok
+test envelopes_mainroom::property_decoding ... ok
+test envelopes_recoveryaction::property_decoding ... ok
+test envelopes_presencestatus::property_decoding ... ok
+test envelopes_recoverydecision::property_decoding ... ok
+test envelopes_resolvedquote::property_decoding ... ok
+test envelopes_recoveryoption::property_decoding ... ok
+test envelopes_retryaction::property_decoding ... ok
+test envelopes_retrykind::property_decoding ... ok
+test envelopes_roomcleared::property_decoding ... ok
+test envelopes_score::property_decoding ... ok
+test envelopes_scoreschanged::property_decoding ... ok
+test envelopes_producerenvelope::property_decoding ... ok
+test envelopes_systemnotice::property_decoding ... ok
+test envelopes_usageoutcome::property_decoding ... ok
+test envelopes_usage::property_decoding ... ok
+test envelopes_usagerecord::property_decoding ... ok
+test envelopes_usermessage::property_decoding ... ok
+test envelopes_variablechange::property_decoding ... ok
+test envelopes_usermessageinput::property_decoding ... ok
+test forecast_forecast_aggregate::fixed_malformed ... ok
+test envelopes_workstatus::property_decoding ... ok
+test errors_errorcode::property_decoding ... ok
+test forecast_forecast_base_rate::fixed_malformed ... ok
+test envelopes_workstateevent::property_decoding ... ok
+test forecast_forecast_bundle::fixed_malformed ... ok
+test forecast_forecast_aggregate::property_decoding ... ok
+test forecast_forecast_bundle_entry::fixed_malformed ... ok
+test forecast_forecast_case_material::fixed_malformed ... ok
+test forecast_forecast_base_rate::property_decoding ... ok
+test forecast_forecast_crux::fixed_malformed ... ok
+test forecast_forecast_bundle::property_decoding ... ok
+test forecast_forecast_cruxes::fixed_malformed ... ok
+test forecast_forecast_bundle_entry::property_decoding ... ok
+test forecast_forecast_case_material::property_decoding ... ok
+test forecast_forecast_estimate::fixed_malformed ... ok
+test forecast_forecast_crux::property_decoding ... ok
+test forecast_forecast_factor::fixed_malformed ... ok
+test forecast_forecast_frame::fixed_malformed ... ok
+test forecast_forecast_factor::property_decoding ... ok
+test forecast_forecast_member_result::fixed_malformed ... ok
+test forecast_forecast_estimate::property_decoding ... ok
+test forecast_forecast_report::fixed_malformed ... ok
+test forecast_forecast_frame::property_decoding ... ok
+test forecast_forecast_revision::fixed_malformed ... ok
+test forecast_forecast_cruxes::property_decoding ... ok
+test forecast_forecast_setup::fixed_malformed ... ok
+test forecast_forecast_member_result::property_decoding ... ok
+test forecast_forecast_signpost::fixed_malformed ... ok
+test forecast_forecast_revision::property_decoding ... ok
+test forecast_forecast_split::fixed_malformed ... ok
+test forecast_forecast_setup::property_decoding ... ok
+test forecast_forecast_state::fixed_malformed ... ok
+test forecast_forecast_signpost::property_decoding ... ok
+test forecast_forecast_split::property_decoding ... ok
+test forecast_forecast_report::property_decoding ... ok
+test forecast_forecast_state::property_decoding ... ok
+test forecast_forecastdirection::property_decoding ... ok
+test forecast_forecaststatus::property_decoding ... ok
+test forecast_forecasttransition::property_decoding ... ok
+test forge_forgecasematerial::property_decoding ... ok
+test forge_forgedraft::property_decoding ... ok
+test forge_forgeballot::property_decoding ... ok
+test forge_forgelabelmap::property_decoding ... ok
+test forge_forgehandledflaw::property_decoding ... ok
+test forge_forgenote::property_decoding ... ok
+test forge_forgereason::property_decoding ... ok
+test forge_forgeprovenance::property_decoding ... ok
+test forge_forgefusion::property_decoding ... ok
+test forge_forgescore::property_decoding ... ok
+test forge_forgeseam::property_decoding ... ok
+test forge_forgestate::property_decoding ... ok
+test forge_forgesetup::property_decoding ... ok
+test forge_forgestatus::property_decoding ... ok
+test forge_forgereport::property_decoding ... ok
+test grill_grill_answer::fixed_malformed ... ok
+test forge_forgetransition::property_decoding ... ok
+test grill_grill_answer_item::fixed_malformed ... ok
+test forge_forgetally::property_decoding ... ok
+test grill_grill_appendix_entry::fixed_malformed ... ok
+test grill_grill_answer::property_decoding ... ok
+test grill_grill_answer_item::property_decoding ... ok
+test forge_forgeverdict::property_decoding ... ok
+test grill_grill_complete::fixed_malformed ... ok
+test grill_grill_appendix_entry::property_decoding ... ok
+test grill_grill_pass::fixed_malformed ... ok
+test grill_grill_plan::fixed_malformed ... ok
+test grill_grill_preflight::fixed_malformed ... ok
+test grill_grill_pass::property_decoding ... ok
+test grill_grill_complete::property_decoding ... ok
+test grill_grill_question::fixed_malformed ... ok
+test grill_grill_plan::property_decoding ... ok
+test grill_grill_setup::fixed_malformed ... ok
+test grill_grill_state::fixed_malformed ... ok
+test grill_grill_preflight::property_decoding ... ok
+test grill_grill_setup::property_decoding ... ok
+test grill_grill_question::property_decoding ... ok
+test grill_grill_state::property_decoding ... ok
+test grill_grillpassreason::property_decoding ... ok
+test incomplete_saved_acceptance_records_return_a_parse_error ... ok
+test grill_grillstatus::property_decoding ... ok
+test negative_nancy_nancy_disposition::fixed_malformed ... ok
+test grill_grilltransition::property_decoding ... ok
+test negative_nancy_nancy_finished::fixed_malformed ... ok
+test negative_nancy_nancy_reason::fixed_malformed ... ok
+test identities_contextid::property_decoding ... ok
+test negative_nancy_nancy_disposition::property_decoding ... ok
+test negative_nancy_negative_nancy_attack::fixed_malformed ... ok
+test negative_nancy_negative_nancy_report::fixed_malformed ... ok
+test negative_nancy_nancy_reason::property_decoding ... ok
+test negative_nancy_negative_nancy_revision::fixed_malformed ... ok
+test negative_nancy_nancy_finished::property_decoding ... ok
+test negative_nancy_negative_nancy_setup::fixed_malformed ... ok
+test negative_nancy_negative_nancy_attack::property_decoding ... ok
+test negative_nancy_negative_nancy_revision::property_decoding ... ok
+test negative_nancy_negative_nancy_state::fixed_malformed ... ok
+test negative_nancy_negative_nancy_setup::property_decoding ... ok
+test negative_nancy_negative_nancy_report::property_decoding ... ok
+test negative_nancy_ranked_reason::fixed_malformed ... ok
+test negative_nancy_negativenancystatus::property_decoding ... ok
+test negative_nancy_reason_occurrence::fixed_malformed ... ok
+test negative_nancy_negativenancytransition::property_decoding ... ok
+test negative_nancy_negative_nancy_state::property_decoding ... ok
+test negotiate_negotiate_brief::fixed_malformed ... ok
+test negative_nancy_reasonstatus::property_decoding ... ok
+test negotiate_negotiate_case_material::fixed_malformed ... ok
+test negative_nancy_ranked_reason::property_decoding ... ok
+test negative_nancy_reason_occurrence::property_decoding ... ok
+test negotiate_negotiate_concession::fixed_malformed ... ok
+test negotiate_negotiate_counter::fixed_malformed ... ok
+test negotiate_negotiate_concession::property_decoding ... ok
+test negotiate_negotiate_case_material::property_decoding ... ok
+test negotiate_negotiate_counterpart_brief::fixed_malformed ... ok
+test negotiate_negotiate_interest::fixed_malformed ... ok
+test negotiate_negotiate_counter::property_decoding ... ok
+test negotiate_negotiate_map::fixed_malformed ... ok
+test negotiate_negotiate_interest::property_decoding ... ok
+test negotiate_negotiate_brief::property_decoding ... ok
+test negotiate_negotiate_move::fixed_malformed ... ok
+test negotiate_negotiate_objection::fixed_malformed ... ok
+test negotiate_negotiate_counterpart_brief::property_decoding ... ok
+test negotiate_negotiate_move::property_decoding ... ok
+test negotiate_negotiate_package::fixed_malformed ... ok
+test negotiate_negotiate_playbook::fixed_malformed ... ok
+test negotiate_negotiate_objection::property_decoding ... ok
+test negotiate_negotiate_map::property_decoding ... ok
+test negotiate_negotiate_playbook_zopa::fixed_malformed ... ok
+test negotiate_negotiate_report::fixed_malformed ... ok
+test negotiate_negotiate_package::property_decoding ... ok
+test negotiate_negotiate_playbook_zopa::property_decoding ... ok
+test negotiate_negotiate_reservation::fixed_malformed ... ok
+test negotiate_negotiate_setup::fixed_malformed ... ok
+test negotiate_negotiate_reservation::property_decoding ... ok
+test negotiate_negotiate_state::fixed_malformed ... ok
+test negotiate_negotiate_setup::property_decoding ... ok
+test negotiate_negotiate_table::fixed_malformed ... ok
+test negotiate_negotiate_state::property_decoding ... ok
+test negotiate_negotiate_table_note::fixed_malformed ... ok
+test negotiate_negotiate_report::property_decoding ... ok
+test negotiate_negotiate_table::property_decoding ... ok
+test negotiate_negotiate_turn::fixed_malformed ... ok
+test negotiate_negotiate_zopa::fixed_malformed ... ok
+test negotiate_negotiate_table_note::property_decoding ... ok
+test negotiate_negotiate_playbook::property_decoding ... ok
+test negotiate_negotiate_turn::property_decoding ... ok
+test negotiate_negotiatebasis::property_decoding ... ok
+test negotiate_negotiateoutcome::property_decoding ... ok
+test negotiate_negotiate_zopa::property_decoding ... ok
+test negotiate_negotiateoverlap::property_decoding ... ok
+test preflight_call_counts_saturate_at_integer_boundaries ... ok
+test probe_probe_brief::fixed_malformed ... ok
+test negotiate_negotiatestatus::property_decoding ... ok
+test negotiate_negotiateresponse::property_decoding ... ok
+test probe_probe_case_material::fixed_malformed ... ok
+test probe_probe_check::fixed_malformed ... ok
+test negotiate_negotiatetransition::property_decoding ... ok
+test probe_probe_discarded_check::fixed_malformed ... ok
+test probe_probe_brief::property_decoding ... ok
+test probe_probe_explanation::fixed_malformed ... ok
+test probe_probe_discarded_check::property_decoding ... ok
+test probe_probe_inseparable_group::fixed_malformed ... ok
+test probe_probe_check::property_decoding ... ok
+test probe_probe_inseparable_group::property_decoding ... ok
+test probe_probe_outcome::fixed_malformed ... ok
+test probe_probe_explanation::property_decoding ... ok
+test probe_probe_prediction::fixed_malformed ... ok
+test probe_probe_case_material::property_decoding ... ok
+test probe_probe_prediction_item::fixed_malformed ... ok
+test probe_probe_outcome::property_decoding ... ok
+test probe_probe_preflight::fixed_malformed ... ok
+test probe_probe_prediction::property_decoding ... ok
+test probe_probe_report::fixed_malformed ... ok
+test probe_probe_prediction_item::property_decoding ... ok
+test probe_probe_setup::fixed_malformed ... ok
+test probe_probe_state::fixed_malformed ... ok
+test probe_probe_preflight::property_decoding ... ok
+test probe_probe_tree::fixed_malformed ... ok
+test probe_probe_report::property_decoding ... ok
+test probe_probe_state::property_decoding ... ok
+test probe_probe_setup::property_decoding ... ok
+test probe_probe_tree::property_decoding ... ok
+test probe_probenode::property_decoding ... ok
+test rank_rank_batch::fixed_malformed ... ok
+test probe_probestatus::property_decoding ... ok
+test rank_rank_case_material::fixed_malformed ... ok
+test probe_probetransition::property_decoding ... ok
+test rank_rank_choice::fixed_malformed ... ok
+test rank_rank_batch::property_decoding ... ok
+test probe_probeinput::property_decoding ... ok
+test rank_rank_cycle::fixed_malformed ... ok
+test rank_rank_cycle_reading::fixed_malformed ... ok
+test rank_rank_case_material::property_decoding ... ok
+test rank_rank_deal::fixed_malformed ... ok
+test rank_rank_choice::property_decoding ... ok
+test rank_rank_explanation::fixed_malformed ... ok
+test rank_rank_cycle::property_decoding ... ok
+test rank_rank_gap::fixed_malformed ... ok
+test rank_rank_cycle_reading::property_decoding ... ok
+test rank_rank_deal::property_decoding ... ok
+test rank_rank_item::fixed_malformed ... ok
+test rank_rank_pair::fixed_malformed ... ok
+test rank_rank_gap::property_decoding ... ok
+test rank_rank_report::fixed_malformed ... ok
+test rank_rank_item::property_decoding ... ok
+test rank_rank_setup::fixed_malformed ... ok
+test rank_rank_pair::property_decoding ... ok
+test rank_rank_state::fixed_malformed ... ok
+test rank_rank_explanation::property_decoding ... ok
+test rank_rank_tally::fixed_malformed ... ok
+test rank_rank_state::property_decoding ... ok
+test rank_rank_top::fixed_malformed ... ok
+test rank_rank_setup::property_decoding ... ok
+test rank_rank_report::property_decoding ... ok
+test rank_rank_tally::property_decoding ... ok
+test rank_rank_top::property_decoding ... ok
+test readback_readback_assumption::fixed_malformed ... ok
+test rank_ranktransition::property_decoding ... ok
+test readback_readback_behaviour::fixed_malformed ... ok
+test rank_rankstatus::property_decoding ... ok
+test readback_readback_case_material::fixed_malformed ... ok
+test rank_rankwinner::property_decoding ... ok
+test readback_readback_change::fixed_malformed ... ok
+test readback_readback_assumption::property_decoding ... ok
+test readback_readback_choices::fixed_malformed ... ok
+test readback_readback_behaviour::property_decoding ... ok
+test readback_readback_case_material::property_decoding ... ok
+test readback_readback_convergence::fixed_malformed ... ok
+test readback_readback_edge_case::fixed_malformed ... ok
+test readback_readback_change::property_decoding ... ok
+test readback_readback_entry::fixed_malformed ... ok
+test readback_readback_convergence::property_decoding ... ok
+test readback_readback_interpretation::fixed_malformed ... ok
+test readback_readback_edge_case::property_decoding ... ok
+test readback_readback_choices::property_decoding ... ok
+test readback_readback_ledger::fixed_malformed ... ok
+test readback_readback_reading::fixed_malformed ... ok
+test readback_readback_reading::property_decoding ... ok
+test readback_readback_report::fixed_malformed ... ok
+test readback_readback_entry::property_decoding ... ok
+test readback_readback_rewrite::fixed_malformed ... ok
+test readback_readback_interpretation::property_decoding ... ok
+test readback_readback_round_report::fixed_malformed ... ok
+test readback_readback_rewrite::property_decoding ... ok
+test readback_readback_setup::fixed_malformed ... ok
+test readback_readback_setup::property_decoding ... ok
+test readback_readback_state::fixed_malformed ... ok
+test readback_readback_state::property_decoding ... ok
+test readback_readback_ledger::property_decoding ... ok
+test readback_readback_round_report::property_decoding ... ok
+test survey_counts_saturate_using_wide_arithmetic ... ok
+test readback_readback_report::property_decoding ... ok
+test readback_readbackstatus::property_decoding ... ok
+test readback_readbacktransition::property_decoding ... ok
+test survey_surveyband::property_decoding ... ok
+test survey_surveyanonymousclaim::property_decoding ... ok
+test survey_surveyballotitem::property_decoding ... ok
+test survey_surveyballot::property_decoding ... ok
+test survey_surveychoice::property_decoding ... ok
+test survey_surveyclaim::property_decoding ... ok
+test survey_surveyclaimmap::property_decoding ... ok
+test survey_surveyclaims::property_decoding ... ok
+test survey_surveycompleteness::property_decoding ... ok
+test survey_surveyextraction::property_decoding ... ok
+test survey_surveycasematerial::property_decoding ... ok
+test survey_surveypreflight::property_decoding ... ok
+test survey_surveyreportentry::property_decoding ... ok
+test survey_surveyreporttext::property_decoding ... ok
+test survey_surveyreport::property_decoding ... ok
+test survey_surveysetup::property_decoding ... ok
+test survey_surveyselection::property_decoding ... ok
+test survey_surveystatus::property_decoding ... ok
+test survey_surveyswitch::property_decoding ... ok
+test survey_surveystate::property_decoding ... ok
+test survey_surveytally::property_decoding ... ok
+test survey_surveytransition::property_decoding ... ok
+test survey_surveyvote::property_decoding ... ok
+test tournament_tournamentblindentry::property_decoding ... ok
+test tournament_tournamentcasematerial::property_decoding ... ok
+test tournament_tournamententry::property_decoding ... ok
+test tournament_tournamentchampion::property_decoding ... ok
+test tournament_tournamentballot::property_decoding ... ok
+test tournament_tournamentjudgeentry::property_decoding ... ok
+test tournament_tournamentjudgeresponse::property_decoding ... ok
+test tournament_tournamentjury::property_decoding ... ok
+test tournament_tournamentjudgment::property_decoding ... ok
+test tournament_tournamentpeerscore::property_decoding ... ok
+test tournament_tournamentplacement::property_decoding ... ok
+test tournament_tournamentpreflight::property_decoding ... ok
+test tournament_tournamentrank::property_decoding ... ok
+test tournament_tournamentresult::property_decoding ... ok
+test tournament_tournamentsetup::property_decoding ... ok
+test tournament_tournamentstate::property_decoding ... ok
+test tournament_tournamentranking::property_decoding ... ok
+test tournament_tournamentstatus::property_decoding ... ok
+test trace_trace_assigned_claim::fixed_malformed ... ok
+test trace_trace_brief::fixed_malformed ... ok
+test tournament_tournamenttransition::property_decoding ... ok
+test trace_trace_canonical_claim::fixed_malformed ... ok
+test trace_trace_assigned_claim::property_decoding ... ok
+test tournament_tournamentpeerround::property_decoding ... ok
+test trace_trace_case_material::fixed_malformed ... ok
+test trace_trace_claim_ref::fixed_malformed ... ok
+test trace_trace_canonical_claim::property_decoding ... ok
+test trace_trace_claims::fixed_malformed ... ok
+test trace_trace_case_material::property_decoding ... ok
+test trace_trace_brief::property_decoding ... ok
+test trace_trace_disputed::fixed_malformed ... ok
+test trace_trace_claim_ref::property_decoding ... ok
+test trace_trace_evidence::fixed_malformed ... ok
+test trace_trace_extracted_claim::fixed_malformed ... ok
+test trace_trace_evidence::property_decoding ... ok
+test trace_trace_disputed::property_decoding ... ok
+test trace_trace_extraction::fixed_malformed ... ok
+test trace_trace_ledger::fixed_malformed ... ok
+test trace_trace_extracted_claim::property_decoding ... ok
+test trace_trace_ledger_entry::fixed_malformed ... ok
+test trace_trace_claims::property_decoding ... ok
+test trace_trace_paragraph::fixed_malformed ... ok
+test trace_trace_ledger::property_decoding ... ok
+test trace_trace_quote::fixed_malformed ... ok
+test trace_trace_extraction::property_decoding ... ok
+test trace_trace_quote_check::fixed_malformed ... ok
+test trace_trace_ledger_entry::property_decoding ... ok
+test trace_trace_report::fixed_malformed ... ok
+test trace_trace_paragraph::property_decoding ... ok
+test trace_trace_quote::property_decoding ... ok
+test trace_trace_section::fixed_malformed ... ok
+test trace_trace_setup::fixed_malformed ... ok
+test trace_trace_quote_check::property_decoding ... ok
+test trace_trace_source::fixed_malformed ... ok
+test trace_trace_section::property_decoding ... ok
+test trace_trace_span::fixed_malformed ... ok
+test trace_trace_source::property_decoding ... ok
+test trace_trace_setup::property_decoding ... ok
+test trace_trace_state::fixed_malformed ... ok
+test trace_trace_verdict::fixed_malformed ... ok
+test trace_trace_state::property_decoding ... ok
+test trace_trace_span::property_decoding ... ok
+test trace_trace_verification::fixed_malformed ... ok
+test trace_trace_verdict::property_decoding ... ok
+test trace_traceclaimstatus::property_decoding ... ok
+test trace_trace_verification::property_decoding ... ok
+test trace_traceentailment::property_decoding ... ok
+test trace_tracescope::property_decoding ... ok
+test tune_tune_candidate::fixed_malformed ... ok
+test trace_tracestatus::property_decoding ... ok
+test tune_tune_case_proposal::fixed_malformed ... ok
+test trace_tracetransition::property_decoding ... ok
+test tune_tune_case_scores::fixed_malformed ... ok
+test tune_tune_candidate::property_decoding ... ok
+test tune_tune_change::fixed_malformed ... ok
+test tune_tune_case_scores::property_decoding ... ok
+test tune_tune_criterion_proposal::fixed_malformed ... ok
+test tune_tune_change::property_decoding ... ok
+test tune_tune_criterion_score::fixed_malformed ... ok
+test tune_tune_case_proposal::property_decoding ... ok
+test tune_tune_digest::fixed_malformed ... ok
+test tune_tune_criterion_proposal::property_decoding ... ok
+test tune_tune_digest_case::fixed_malformed ... ok
+test trace_trace_report::property_decoding ... ok
+test tune_tune_dropped_case::fixed_malformed ... ok
+test tune_tune_criterion_score::property_decoding ... ok
+test tune_tune_execution::fixed_malformed ... ok
+test tune_tune_dropped_case::property_decoding ... ok
+test tune_tune_digest::property_decoding ... ok
+test tune_tune_freeze::fixed_malformed ... ok
+test tune_tune_execution::property_decoding ... ok
+test tune_tune_digest_case::property_decoding ... ok
+test tune_tune_frozen_case::fixed_malformed ... ok
+test tune_tune_generation::fixed_malformed ... ok
+test tune_tune_holdout::fixed_malformed ... ok
+test tune_tune_generation::property_decoding ... ok
+test tune_tune_labelled_proposal::fixed_malformed ... ok
+test tune_tune_frozen_case::property_decoding ... ok
+test tune_tune_holdout::property_decoding ... ok
+test tune_tune_mutation::fixed_malformed ... ok
+test tune_tune_output_score::fixed_malformed ... ok
+test tune_tune_freeze::property_decoding ... ok
+test tune_tune_report::fixed_malformed ... ok
+test tune_tune_mutation::property_decoding ... ok
+test tune_tune_output_score::property_decoding ... ok
+test tune_tune_rubric_criterion::fixed_malformed ... ok
+test tune_tune_score_sheet::fixed_malformed ... ok
+test tune_tune_labelled_proposal::property_decoding ... ok
+test tune_tune_report::property_decoding ... ok
+test tune_tune_scoring_case::fixed_malformed ... ok
+test tune_tune_rubric_criterion::property_decoding ... ok
+test tune_tune_scoring_output::fixed_malformed ... ok
+test tune_tune_setup::fixed_malformed ... ok
+test tune_tune_scoring_case::property_decoding ... ok
+test tune_tune_scoring_output::property_decoding ... ok
+test tune_tune_score_sheet::property_decoding ... ok
+test tune_tune_state::fixed_malformed ... ok
+test tune_tune_suite::fixed_malformed ... ok
+test tune_tune_setup::property_decoding ... ok
+test tune_tune_test_case::fixed_malformed ... ok
+test tune_tune_state::property_decoding ... ok
+test tune_tunecasekind::property_decoding ... ok
+test tune_tune_test_case::property_decoding ... ok
+test tune_tunestatus::property_decoding ... ok
+test tune_work_names_reject_unrelated_saved_kinds ... ok
+test tune_tunetransition::property_decoding ... ok
+test tune_tunecasematerial::property_decoding ... ok
+test work_work::property_decoding ... ok
+test tune_tune_suite::property_decoding ... ok
+test work_workkind::property_decoding ... ok
+
+test result: ok. 841 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+
+     Running tests/probe.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/f67837ad7f1e14c6/out/probe-f67837ad7f1e14c6)
+
+running 5 tests
+test split_and_call_counts_are_authoritative ... ok
+test tree_requires_unchanged_matrix_reachable_nodes_and_reassessment ... ok
+test leaf_that_drops_an_unpredictable_explanation_is_rejected_by_name ... ok
+test prediction_requires_exact_coverage_and_explicit_inability ... ok
+test provider_outputs_reject_authority_and_attribution ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/property_artifacts.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/29b3b1011612b1c5/out/property_artifacts-29b3b1011612b1c5)
+
+running 12 tests
+test property_decide_artifacts ... ok
+test property_bass_ackwards_prd_artifacts ... ok
+test property_debugging_artifacts ... ok
+test property_blow_it_up_artifacts ... ok
+test property_forecast_artifacts ... ok
+test property_forge_artifacts ... ok
+test property_negotiate_artifacts ... ok
+test property_negative_nancy_artifacts ... ok
+test property_trace_artifacts ... ok
+test property_rank_artifacts ... ok
+test property_tune_artifacts ... ok
+test property_readback_artifacts ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/property_boundaries.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/4e803546568881c5/out/property_boundaries-4e803546568881c5)
+
+running 5 tests
+test property_public_command_parser_mutations ... ok
+test property_saved_reply_mutations ... ok
+test property_valid_json_meaning_is_preserved ... ok
+test property_json_repair_size_scaled_runtime ... ok
+test property_fixture_json_mutations ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/property_semantics.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/3c69fd298abac440/out/property_semantics-3c69fd298abac440)
+
+running 85 tests
+test property_bass_ackwards_prd_bassackwardsprdstate ... ok
+test property_blow_it_up_blowitupattack ... ok
+test property_blow_it_up_blowitupcasematerial ... ok
+test property_bass_ackwards_prd_bassackwardsprdtree ... ok
+test property_blow_it_up_blowitupchallenge ... ok
+test property_blow_it_up_blowitupstate ... ok
+test property_blow_it_up_blowitupsetup ... ok
+test property_census_censuspreflight ... ok
+test property_census_censushuntoutput ... ok
+test property_census_censussetup ... ok
+test property_census_censusstate ... ok
+test property_crosscheck_crosscheckacceptance ... ok
+test property_blow_it_up_blowitupruling ... ok
+test property_crosscheck_crosscheckinventoryresponse ... ok
+test property_crosscheck_crosscheckpreflight ... ok
+test property_crosscheck_crosschecksetup ... ok
+test property_crosscheck_crosscheckstate ... ok
+test property_cursor_full_range_round_trip ... ok
+test property_debate_debateestimate ... ok
+test property_debate_debatepreflight ... ok
+test property_crosscheck_crosscheckgrid ... ok
+test property_census_censusreport ... ok
+test property_debate_debatesetup ... ok
+test property_debate_debatestate ... ok
+test property_debugging_debugginghypotheses ... ok
+test property_debugging_debuggingsetup ... ok
+test property_debugging_debuggingstate ... ok
+test property_debugging_debuggingsummary ... ok
+test property_debugging_debuggingtestproposal ... ok
+test property_debugging_debuggingdifferential ... ok
+test property_decide_decidecriteria ... ok
+test property_debugging_debuggingselection ... ok
+test property_decide_decideoptionproposal ... ok
+test property_decide_decidescores ... ok
+test property_decide_decidestate ... ok
+test property_decide_decidefreeze ... ok
+test property_envelopes_producerenvelope ... ok
+test property_envelopes_committedenvelope ... ok
+test property_forecast_forecastestimate ... ok
+test property_envelopes_usagerecord ... ok
+test property_decide_decideshortlist ... ok
+test property_forecast_forecaststate ... ok
+test property_forecast_forecastframe ... ok
+test property_forecast_forecastsetup ... ok
+test property_forge_forgestate ... ok
+test property_grill_grillquestion ... ok
+test property_grill_grillsetup ... ok
+test property_grill_grillstate ... ok
+test property_negative_nancy_negativenancysetup ... ok
+test property_negative_nancy_negativenancyattack ... ok
+test property_negative_nancy_negativenancystate ... ok
+test property_negotiate_negotiatestate ... ok
+test property_probe_probecheck ... ok
+test property_negotiate_negotiatesetup ... ok
+test property_probe_probesetup ... ok
+test property_probe_probepreflight ... ok
+test property_probe_probestate ... ok
+test property_probe_probecasematerial ... ok
+test property_rank_rankstate ... ok
+test property_rank_ranksetup ... ok
+test property_readback_readbackrewrite ... ok
+test property_readback_readbacksetup ... ok
+test property_readback_readbackstate ... ok
+test property_readback_readbackinterpretation ... ok
+test property_round_score_parser ... ok
+test property_survey_surveycompleteness ... ok
+test property_survey_surveypreflight ... ok
+test property_survey_surveysetup ... ok
+test property_survey_surveystate ... ok
+test property_survey_surveyselection ... ok
+test property_tournament_tournamentstate ... ok
+test property_tournament_valid_ranking_round_trip ... ok
+test property_tournament_ranking_parser ... ok
+test property_readback_readbackledger ... ok
+test property_trace_tracebrief ... ok
+test property_trace_tracesetup ... ok
+test property_trace_tracestate ... ok
+test property_trace_traceverification ... ok
+test property_tune_tunesetup ... ok
+test property_tune_tunestate ... ok
+test property_usage_full_range_round_trip ... ok
+test property_trace_traceclaims ... ok
+test property_work_work ... ok
+test property_trace_traceextraction ... ok
+test property_bass_ackwards_prd_bassackwardsprddocument ... ok
+
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/rank.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/b7dbae5cf52b7477/out/rank-b7dbae5cf52b7477)
+
+running 3 tests
+test schema_is_strict_and_registered ... ok
+test batch_requires_exact_unique_pairs_and_bounded_reasons ... ok
+test explanation_cannot_reorder_or_omit_cycles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/readback.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/0a888a48c0b2b146/out/readback-0a888a48c0b2b146)
+
+running 3 tests
+test public_switch_and_choice_grammar ... ok
+test ledger_requires_real_different_sourced_readings_and_unique_ids ... ok
+test strict_member_rewrite_and_provenance_schemas ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/reasoning_budget.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/d099134350d98a9a/out/reasoning_budget-d099134350d98a9a)
+
+running 2 tests
+test judge_round_reserves_the_low_budget_whatever_the_judge_binding_says ... ok
+test new_mode_judge_constants_are_medium_and_4096_and_existing_judge_constants_unchanged ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/saved_followups.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/b60fdefe956825a7/out/saved_followups-b60fdefe956825a7)
+
+running 7 tests
+test detailed_typed_report_remains_available_when_it_has_no_markdown_body ... ok
+test attack_provenance_survives_patch_and_prd_ledgers ... ok
+test scripted_question_uses_only_explicit_task_fields ... ok
+test smallest_context_summary_retains_a_real_goal_and_plan_for_every_chain_stage ... ok
+test reports_include_fixed_surviving_and_accepted_rationales_without_other_history ... ok
+test references_bypass_no_typed_limit_and_project_only_the_requested_final_material ... ok
+test context_summary_bounds_all_material_and_preserves_valid_ledger_dispositions ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/survey.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/15f6dc8e7af3de59/out/survey-15f6dc8e7af3de59)
+
+running 5 tests
+test script_counts_include_optional_collection_and_shared_attempts ... ok
+test participation_flag_cannot_hide_missing_stages ... ok
+test extraction_rejects_foreign_origins_duplicate_text_and_overflow ... ok
+test ballot_coverage_and_change_evidence_are_strict ... ok
+test survey_state_and_anonymous_projection_reject_missing_nullable_and_private_fields ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tournament.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/abeececc98cd97e9/out/tournament-abeececc98cd97e9)
+
+running 3 tests
+test strict_rankings_are_permutations_with_integer_scores_and_one_line_critiques ... ok
+test long_entry_ceiling_is_tournament_only ... ok
+test tournament_work_requires_replay_and_judge_allowances ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/trace.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/b760639fda6dfe20/out/trace-b760639fda6dfe20)
+
+running 4 tests
+test source_aware_extraction_validation_rejects_unknown_source_but_not_missing_quote ... ok
+test schemas_and_state_contract_are_complete ... ok
+test parser_example_and_help_follow_the_activation_switch ... ok
+test typed_outputs_reject_missing_references_qualifiers_and_paragraph_citations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tune.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/05df2576dd58724b/out/tune-05df2576dd58724b)
+
+running 5 tests
+test enabled_parser_example_and_named_executor_counts ... ok
+test proposal_and_freeze_enforce_distinct_member_case_caps ... ok
+test generated_objects_are_strict_and_bounded ... ok
+test freeze_cannot_invent_sources_or_take_three_from_one_member ... ok
+test mutations_preserve_placeholder_count_and_are_distinct_from_parent ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/verdict.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/f77b2ebbd4bfacf1/out/verdict-f77b2ebbd4bfacf1)
+
+running 3 tests
+test round_schema_exact_members_integer_bounds_and_character_limits ... ok
+test provider_cannot_supply_authoritative_fields_or_omit_nullable ... ok
+test rubric_totals_winner_coverage_and_override_are_validated ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/work.rs (/Users/shoemoney/squad-retirement-review2-target/debug/build/squad-protocol/f67fff6a7cfca49e/out/work-f67fff6a7cfca49e)
+
+running 6 tests
+test capability_traits_remain_object_safe ... ok
+test ceilings_rounds_and_optional_replay_are_validated ... ok
+test round_judge_has_separate_visible_and_reasoning_budgets ... ok
+test fresh_followups_are_bound_to_the_member_request_and_contest ... ok
+test member_case_and_step_contexts_cannot_be_substituted ... ok
+test work_identity_and_sql_relationship_constraints_are_checked_before_commit ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests squad_protocol
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

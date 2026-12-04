@@ -527,35 +527,23 @@ impl<R: RoomApi> RoomApi for Arc<R> {
 }
 // Startup stays strict; a room being reopened must keep configuration failures in recovery.
 fn reopening_configuration_report(
-    config: &mut SquadConfig,
+    _config: &mut SquadConfig,
     failure: &squad_core::room::RoomError,
 ) -> Option<squad_core::ping::PingReport> {
     if failure.code != ErrorCode::CONFIG_INVALID {
         return None;
     }
-    let mut notice = failure.message.clone();
-    if let Some(binding) = failure.message.strip_prefix("Unknown OpenRouter model in ")
-        && let Some((variable, model)) = binding.strip_suffix('.').and_then(|v| v.split_once(": "))
+    let notice = if failure
+        .message
+        .contains("\n1. Pick a replacement (recommended)")
     {
-        config.agents.retain(|agent| {
-            variable != format!("SQUAD_MODEL_{}", agent.nick.as_str().to_uppercase())
-                || agent.model != model
-        });
-        config
-            .judge
-            .conflict_fallbacks
-            .retain(|nick| config.agents.iter().any(|agent| agent.nick == *nick));
-        if variable == "SQUAD_JUDGE_MODEL" && config.judge.model == model {
-            config.judge.model = config
-                .agents
-                .first()
-                .map(|a| a.model.clone())
-                .unwrap_or_default();
-        }
-        notice = format!(
-            "Dropped unavailable binding {variable}: {model}. Choose models, retry, or go back."
-        );
-    }
+        failure.message.clone()
+    } else {
+        format!(
+            "{}\n1. Pick a replacement (recommended): run `squad setup`.\n2. Retry after refreshing the catalog.\n3. Cancel; retain the saved bindings.",
+            failure.message
+        )
+    };
     Some(squad_core::ping::PingReport {
         models: vec![squad_core::ping::PingResult {
             readiness: None,
@@ -1008,7 +996,7 @@ impl crate::lifecycle::Runtime for Runtime {
 mod tests {
     use super::*;
     #[test]
-    fn reopening_drops_only_unknown_binding_and_keeps_recovery_available() {
+    fn reopening_preserves_unknown_bindings_and_labels_recovery_choices() {
         let root = tempfile::tempdir().unwrap();
         let options = squad_protocol::config::LoadOptions {
             env_file: Some("/dev/null".into()),
@@ -1031,13 +1019,21 @@ mod tests {
         let report = reopening_configuration_report(&mut config, &failure).unwrap();
         assert!(report.failed());
         assert!(!report.can_continue());
+        let notice = report.notice.unwrap();
+        for label in [
+            "1. Pick a replacement (recommended)",
+            "squad setup",
+            "2. Retry",
+            "3. Cancel",
+        ] {
+            assert!(notice.contains(label), "{notice}");
+        }
         assert!(
-            report
-                .notice
-                .unwrap()
-                .contains("Dropped unavailable binding")
+            config
+                .agents
+                .iter()
+                .any(|a| a.nick.as_str() == "stale" && a.model == "fixture/gone")
         );
-        assert!(!config.agents.iter().any(|a| a.nick.as_str() == "stale"));
         assert!(config.agents.iter().any(|a| a.nick.as_str() == "healthy"));
         assert_eq!(config.judge.model, "fixture/healthy");
         let judge = squad_core::room::RoomError::new(

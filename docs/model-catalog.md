@@ -247,3 +247,26 @@ saved SQLite roster is authoritative after a committed choice. A receipt is
 scoped to that session, account and exact model, expires with the seven-day proof
 lifetime and is invalidated by metadata changes. Shared member/judge selections
 use one proof. See the [durable decision and API report](reports/v1.0.0-catalog-check/durable-retirement/report.md).
+
+
+### Packaged selector policy
+
+`crates/squad-protocol/src/catalog-policy.json` is the authored source for built-in
+paid defaults, free discovery candidates, the separate free judge, picker notes,
+retirement replacement suggestions and model-specific search billing selectors.
+The protocol build generates the Rust selectors from it. Changing a selector does
+not grant qualification: the catalog tests still require retained role evidence.
+The unknown-alias provisional reservation is also recorded there; it is a ledger
+hold, **not** an enforceable provider price ceiling or permission to start a call.
+
+`audit-model-catalog.py --write` writes the existing agents numeric snapshot and a
+byte-identical packaged protocol copy, `src/catalog-models.json`. The agents
+fallback loader and protocol fallback price-class labels consume that protocol
+copy. Both copies must be regenerated together; the offline audit tests reject
+mismatches. Free labels derive from every advertised price, not from the suffix
+or from which default list contains the model.
+
+An arbitrary saved ID that disappeared after this release's retirement map now
+returns labelled replacement/retry/cancel guidance, including `squad setup`.
+Reopening recovery preserves the saved member and judge bindings until the person
+chooses a change; displaying the error never edits their roster.

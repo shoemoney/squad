@@ -1826,7 +1826,7 @@ fn judge_is_free(config: &SquadConfig) -> bool {
             (snapshot.judge.configured == config.judge.model || model.id == config.judge.model)
                 .then(|| model.is_free())
         })
-        .unwrap_or_else(|| config.judge.model.ends_with(":free"))
+        .unwrap_or_else(|| squad_protocol::roster::catalog_free(&config.judge.model))
 }
 
 fn judge_recovery_choices<'a>(
@@ -1881,7 +1881,7 @@ fn session_member_candidates(config: &SquadConfig) -> Vec<PickerCandidate> {
         .map(|(order, agent)| PickerCandidate {
             id: agent.model.clone(),
             nick: agent.nick.to_string(),
-            free: agent.model.ends_with(":free"),
+            free: squad_protocol::roster::catalog_free(&agent.model),
             note: Some("Current room member; kept unchanged".into()),
             order: order as u32,
             hidden: false,

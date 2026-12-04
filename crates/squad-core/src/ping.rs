@@ -748,16 +748,27 @@ pub async fn diagnose_with_progress(
         .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
     let client = crate::room::configured_client(config)?;
+    let mut effective = config.clone();
+    crate::retirement::restore_pins(&mut effective, &store, &client).await?;
     let snapshot = squad_agents::resolver::resolve_persisted_with_progress(
         &client,
-        config,
+        &effective,
         u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
         &mut persistence,
         progress,
     )
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
-    check_impl(&client, config, &snapshot, &store, progress, true).await
+    let approved =
+        crate::retirement::approved_models(&effective, &store, &snapshot.catalog.models)?;
+    let mut client = client;
+    for id in approved {
+        client = client
+            .with_retired_model_for_run(&id)
+            .await
+            .map_err(|error| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, error.to_string()))?;
+    }
+    check_impl(&client, &effective, &snapshot, &store, progress, true).await
 }
 
 /// Read metadata for a setup quote without identity, ping or readiness calls.

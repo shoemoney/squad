@@ -17,6 +17,7 @@ use wiremock::{
 };
 #[derive(Default, Clone)]
 pub struct Launcher {
+    pub client: Arc<Mutex<Option<OpenRouterClient>>>,
     pub store: Arc<Mutex<Option<Store>>>,
     pub wakes: Arc<Mutex<Vec<WorkId>>>,
     pub modes: Arc<Mutex<Vec<OpenMode>>>,
@@ -57,10 +58,11 @@ impl RuntimeLauncher for Launcher {
         _: &SquadConfig,
         store: Store,
         _: InProcessBus,
-        _: OpenRouterClient,
+        client: OpenRouterClient,
         _: ResolutionSnapshot,
         mode: OpenMode,
     ) -> Result<Box<dyn RoomRuntime>, RoomError> {
+        *self.client.lock().unwrap() = Some(client);
         *self.store.lock().unwrap() = Some(store);
         self.modes.lock().unwrap().push(mode);
         Ok(Box::new(Runtime(self.clone())))
@@ -395,9 +397,16 @@ pub async fn authorize_retirement(
         .expect(4)
         .mount(server)
         .await;
-    let receipt = squad_core::prove_retired(config, "openrouter/free", 0.)
-        .await
-        .unwrap();
+    let receipt = squad_core::prove_retired(
+        config,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            caller_ceiling_usd: 0.,
+            approval: None::<()>,
+        },
+    )
+    .await
+    .unwrap();
     squad_core::retirement::commit_roster(
         config,
         serde_json::json!({"fixture":true}),

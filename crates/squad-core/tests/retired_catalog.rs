@@ -75,9 +75,6 @@ async fn retired_route(ping: bool, resumed: bool) {
             {"id":"test/model","context_length":1000000,"pricing":{"prompt":"0.000001","completion":"0.000002"}}
         ]}))).mount(&server).await;
     Mock::given(method("POST"))
-        .and(wiremock::matchers::body_partial_json(
-            serde_json::json!({"stream":true}),
-        ))
         .respond_with(ResponseTemplate::new(500))
         .expect(0)
         .mount(&server)
@@ -99,6 +96,14 @@ async fn retired_route(ping: bool, resumed: bool) {
         Ok(_) => panic!("retired selection silently admitted"),
         Err(error) => error,
     };
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|request| request.method != "POST")
+    );
     assert_eq!(error.code, ErrorCode::MODEL_UNAVAILABLE);
     for expected in [
         "MODEL_RETIRED",
@@ -344,4 +349,54 @@ async fn verified_keep_allows_only_explicit_work_after_open() {
         }
     }).await.expect("explicitly kept work never reached a completed provider attempt");
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn arbitrary_removed_saved_member_and_judge_have_choices_without_requests() {
+    for (judge, ping) in [(false, false), (false, true), (true, false), (true, true)] {
+        let root = tempfile::tempdir().unwrap();
+        let server = MockServer::start().await;
+        Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{"id":"test/model","context_length":1000000,"pricing":{"prompt":"0","completion":"0"}}]}))).mount(&server).await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(500))
+            .expect(0)
+            .mount(&server)
+            .await;
+        let mut cfg = config(root.path());
+        cfg.ping.enabled = ping;
+        if judge {
+            cfg.judge.model = "fixture/arbitrary-gone".into();
+        } else {
+            cfg.agents[0].model = "fixture/arbitrary-gone".into();
+        }
+        for _ in 0..2 {
+            let error = RoomHandle::open_with_launcher(
+                cfg.clone(),
+                "main",
+                OpenMode::OneShot,
+                client(&server),
+                &Launcher::default(),
+            )
+            .await
+            .err()
+            .expect("removed model admitted");
+            for label in [
+                "fixture/arbitrary-gone",
+                "1. Pick a replacement (recommended)",
+                "squad setup",
+                "2. Retry",
+                "3. Cancel",
+            ] {
+                assert!(error.message.contains(label), "{}", error.message);
+            }
+        }
+        assert!(
+            server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .all(|r| r.method != "POST")
+        );
+    }
 }

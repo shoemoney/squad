@@ -405,17 +405,18 @@ impl RoomHandle {
         let store = open_configured_store(&config, &path)?;
         let mut persistence =
             crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
-        let client =
-            client
-                .without_retired_models_for_run()
-                .with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
-                    store: store.clone(),
-                    config: config.clone(),
-                    max: daily_max,
-                    refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
-                }));
+        let client = client.without_retired_models_for_run();
         let mut config = config;
         crate::retirement::restore_pins(&mut config, &store, &client).await?;
+        // Repair may only inspect the effective roster. Explicit Keep bindings
+        // are concrete here; an alias that moved cannot be rediscovered by repair.
+        let client =
+            client.with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
+                store: store.clone(),
+                config: config.clone(),
+                max: daily_max,
+                refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
+            }));
         // This gate precedes resolution (including alias probes), cached health
         // and --no-ping. Restored sessions pass through the same gate. Never
         // read terminal input here: startup owns it while this future runs.
