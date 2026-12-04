@@ -1,0 +1,56 @@
+.127.0.0.1 - - [04/Dec/2026 03:52:50] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 03:52:50] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+.FEEFF.........offline-saved-result: FAIL: Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export
+Running suite: cli
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+.....uninstall: FAIL: exit 0; retained config/data: []; unexpected: ['unexpected-file']
+.
+======================================================================
+ERROR: test_checker_manifest_exact_ids (test_verify_release.Contract.test_checker_manifest_exact_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 45, in test_checker_manifest_exact_ids
+    verify.validate_policy({'a':{'execution':'shipping','owner':'cli'}}, ['a','b'])
+    ^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_release' has no attribute 'validate_policy'
+
+======================================================================
+ERROR: test_checker_runner_one_never_waived (test_verify_release.Contract.test_checker_runner_one_never_waived)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 39, in test_checker_runner_one_never_waived
+    self.assertFalse(verify.runner_passes(1, 0))
+                     ^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_release' has no attribute 'runner_passes'
+
+======================================================================
+FAIL: test_checker_duplicates_and_unapproved_exemption (test_verify_release.Contract.test_checker_duplicates_and_unapproved_exemption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 20, in test_checker_duplicates_and_unapproved_exemption
+    with self.assertRaises(RuntimeError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_checker_runtime_selection_and_absent_shipping_counterpart (test_verify_release.Contract.test_checker_runtime_selection_and_absent_shipping_counterpart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 27, in test_checker_runtime_selection_and_absent_shipping_counterpart
+    with self.assertRaises(RuntimeError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_checker_unknown_dirty_shipping_identity (test_verify_release.Contract.test_checker_unknown_dirty_shipping_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 35, in test_checker_unknown_dirty_shipping_identity
+    with self.assertRaises(RuntimeError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.630s
+
+FAILED (failures=3, errors=2)

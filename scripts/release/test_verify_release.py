@@ -14,6 +14,44 @@ import verify_release as verify
 
 
 class Contract(unittest.TestCase):
+    def test_checker_duplicates_and_unapproved_exemption(self):
+        for raw, ids in [({'features':[{'id':'one','status':'FAIL'},{'id':'one','status':'PASS'}]}, ['one']),
+                         ({'features':{'one':{'status':'PASS'}}}, ['one','one'])]:
+            with self.assertRaises(RuntimeError):
+                verify.normalize(raw, ids)
+        self.assertEqual(verify.normalize({'features':{'one':{'status':'NOT_APPLICABLE'}}}, ['one'])['status'], 'FAIL')
+
+    def test_checker_runtime_selection_and_absent_shipping_counterpart(self):
+        shipping = {'features':{'tui-theme-dark':{'status':'NEEDS_DEV_BUILD','detail':'review-state channel absent'}}}
+        dev = {'features':{'tui-theme-dark':{'status':'PASS'}}}
+        with self.assertRaises(RuntimeError):
+            verify.merge_development(shipping, dev, ['tui-theme-dark'], Path('/dev'), 'hash', '1'*40)
+        policy = {'tui-theme-dark':dict(execution='development', owner='tui', hooks=['review-state'], reason='deep proof', shipping_counterpart='render')}
+        result = verify.merge_development(shipping, dev, ['tui-theme-dark'], Path('/dev'), 'hash', '1'*40, policy)
+        self.assertEqual(result['features']['tui-theme-dark']['status'], 'NOT_RUN')
+
+    def test_checker_unknown_dirty_shipping_identity(self):
+        for output in ('squad 1.0.0', 'squad 1.0.0 (commit unknown; built now)', 'squad 1.0.0 (commit '+'1'*40+'-dirty; built now)'):
+            with self.assertRaises(RuntimeError):
+                verify.development_identity(output, '1'*40, 'v1.0.0')
+
+    def test_checker_runner_one_never_waived(self):
+        self.assertFalse(verify.runner_passes(1, 0))
+        self.assertFalse(verify.runner_passes(0, 1))
+        self.assertTrue(verify.runner_passes(0, 0))
+
+    def test_platform_allowlist_requires_reason_and_executed_pass(self):
+        raw = {'features':{'a':{'status':'NOT_APPLICABLE','reason':'Linux-only signal'}, 'b':{'status':'PASS'}}}
+        allow = {'a':{'Darwin/arm64':'Linux-only signal'}}
+        self.assertEqual(verify.normalize(raw, ['a','b'], allow, 'Darwin/arm64')['status'], 'PASS')
+        self.assertEqual(verify.normalize(raw, ['a','b'], allow, 'Linux/x86_64')['status'], 'FAIL')
+        self.assertEqual(verify.normalize({'features':{'a':raw['features']['a']}}, ['a'], allow, 'Darwin/arm64')['status'], 'FAIL')
+        self.assertEqual(verify.normalize({'features':{'a':{'status':'PASS'},'extra':{'status':'PASS'}}}, ['a'])['status'], 'FAIL')
+
+    def test_checker_manifest_exact_ids(self):
+        with self.assertRaises(RuntimeError):
+            verify.validate_policy({'a':{'execution':'shipping','owner':'cli'}}, ['a','b'])
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')
@@ -37,6 +75,9 @@ class Contract(unittest.TestCase):
             def execute(*args, **kwargs):
                 (c.report / 'mcp-data-development.json').write_text(json.dumps(dict(binary=str(dev), binarySha256=c.devhash, features={'shipping-failure':dict(status='PASS'), 'needs':dict(status='PASS'), 'inapplicable':dict(status='NOT_APPLICABLE')})))
                 return 0
+            c.policies = {'mcp-data': {k:dict(owner='mcp-data', execution='development' if k != 'shipping-failure' else 'shipping', hooks=['review-state'], reason='internal proof', shipping_counterpart='visible') for k in raw['features']}}
+            c.policies['mcp-data']['visible'] = dict(owner='mcp-data', execution='shipping')
+            raw['features']['visible'] = dict(status='PASS')
             c.run = execute
             with patch.object(verify.sp, 'check_output', return_value='squad 1.0.0 (commit '+commit+'; built now)'):
                 result, rc = c.development_rows('mcp-data', raw, {}, c.report)
@@ -65,18 +106,20 @@ class Contract(unittest.TestCase):
                         journeys=[dict(journey='case', feature_ids=['row'], error='review-state missing')])
         observed = dict(features={'row': dict(status='PASS')},
                         journeys=[dict(journey='case', feature_ids=['row'], status='PASS')])
-        combined = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)
+        shipping['features']['visible'] = dict(status='PASS')
+        policy = {'row':dict(execution='development', shipping_counterpart='visible')}
+        combined = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40, policy)
         row = combined['features']['row']
         self.assertEqual(row['status'], 'PASS')
         self.assertNotIn('detail', row)
         self.assertIn('review-state missing', row['shipping_observation']['detail'])
         observed['features']['row']['status'] = 'FAIL'
         observed['journeys'][0]['error'] = '24 minute suite launch budget exhausted'
-        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)['features']['row']
+        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40, policy)['features']['row']
         self.assertEqual(row['status'], 'NOT_RUN')
         self.assertEqual(row['observed_status'], 'FAIL')
         observed['journeys'][0]['error'] = 'No such file: /sandbox/examples/mock_openrouter'
-        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)['features']['row']
+        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40, policy)['features']['row']
         self.assertEqual(row['status'], 'NOT_RUN')
 
     def test_arguments(self):

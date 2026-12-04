@@ -1,0 +1,6560 @@
+{
+  "cli": {
+    "cli.alias.squad.force-ping": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.alias.squad.skip-ping": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.bus_log": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.bus_log_bodies": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.cheap": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.free": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.max_usd": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.model_ids": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.prove.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.refresh": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.catalog.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.completions.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.completions.shell": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.completions.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.data_dir": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.doctor.env": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.doctor.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.doctor.online": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.doctor.setup_status": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.doctor.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.env_file": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.bass_ackwards_prd.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.bass_ackwards_prd.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.bass_ackwards_prd.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.blow_it_up.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.blow_it_up.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.blow_it_up.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.census.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.census.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.census.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.crosscheck.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.crosscheck.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.crosscheck.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debate.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debate.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debate.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debug.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debug.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.debug.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.decide.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.decide.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.decide.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forecast.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forecast.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forecast.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forge.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forge.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.forge.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.grill.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.grill.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.grill.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negative_nancy.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negative_nancy.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negative_nancy.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negotiate.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negotiate.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.negotiate.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.output": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.probe.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.probe.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.probe.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.rank.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.rank.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.rank.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.readback.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.readback.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.readback.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.room.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.room.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.survey.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.survey.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.survey.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tournament.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tournament.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tournament.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.trace.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.trace.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.trace.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tune.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tune.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.tune.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.export.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.force_ping": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.json": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.man.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.man.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.models.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.models.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.modes.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.modes.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.no_catalog_update": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.plain": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.quiet": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.resume": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.plan.file": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.plan.goal": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.plan.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.plan.output": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.plan.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.run.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.file": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.message": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.no_wait": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.quote": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.tournament_entry_tokens": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.verbose": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.send.yes": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.delete.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.delete.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.delete.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.delete.with_files": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.delete.yes": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.list.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.list.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.rename.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.rename.id": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.rename.name": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.rename.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.sessions.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.setup.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.setup.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.skip_ping": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.list.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.list.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.new.from": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.new.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.new.name": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.new.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.theme.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.arg.squad.version": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.catalog": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.catalog.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.catalog.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.catalog.help.prove": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.catalog.prove": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.completions": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.doctor": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.bass_ackwards_prd": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.blow_it_up": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.census": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.crosscheck": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.debate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.debug": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.decide": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.forecast": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.forge": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.grill": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.bass_ackwards_prd": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.blow_it_up": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.census": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.crosscheck": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.debate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.debug": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.decide": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.forecast": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.forge": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.grill": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.negative_nancy": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.negotiate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.probe": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.rank": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.readback": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.room": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.survey": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.tournament": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.trace": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.help.tune": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.negative_nancy": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.negotiate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.probe": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.rank": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.readback": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.room": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.survey": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.tournament": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.trace": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.export.tune": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.catalog": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.catalog.prove": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.completions": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.doctor": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.bass_ackwards_prd": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.blow_it_up": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.census": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.crosscheck": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.debate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.debug": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.decide": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.forecast": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.forge": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.grill": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.negative_nancy": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.negotiate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.probe": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.rank": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.readback": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.room": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.survey": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.tournament": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.trace": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.export.tune": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.man": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.models": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.modes": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.run": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.run.plan": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.send": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.sessions": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.sessions.delete": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.sessions.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.sessions.rename": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.setup": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.theme": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.theme.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.help.theme.new": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.man": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.models": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.modes": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.run": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.run.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.run.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.run.help.plan": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.run.plan": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.send": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.delete": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.help.delete": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.help.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.help.rename": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.sessions.rename": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.help.help": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.help.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.help.new": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.list": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.command.squad.theme.new": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.completions": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.census-passes": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.configuration": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.credential-presence": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.daily-accounting": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.data-directory": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.data-directory-mode": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.diagnostics": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.logging": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.model-identity": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.model-resolution": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.online-checks": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.openrouter-key-validity": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.openrouter-reachability": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.overall": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.prompt-pack": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.storage": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.store-integrity": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.terminal-capabilities": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.doctor.working-directory-environment-file": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.0": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.1": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.130": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.2": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.3": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.4": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.5": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.exit.6": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.failover": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.file.buslog": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.file.logs": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.file.theme": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.input.flag.author": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.input.flag.rounds": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.non-tty": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.output.jsonl": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.output.markdown": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.output.text": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.precedence": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.resume": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.sessions.delete-confirmation": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.sessions.delete-refusals": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.sessions.delete-retention": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.sessions.rename-validation": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.value.squad.completions.shell.bash": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.value.squad.completions.shell.elvish": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.value.squad.completions.shell.fish": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.value.squad.completions.shell.powershell": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.value.squad.completions.shell.zsh": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.APPDATA": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.CLICOLOR": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.CLICOLOR_FORCE": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.COLORTERM": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.FORCE_COLOR": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.HOME": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.LOCALAPPDATA": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.NO_COLOR": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.OPENROUTER_API_KEY": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.OPENROUTER_BASE_URL": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_ALIAS_CACHE_TTL_SECONDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_BUILD_COMMIT": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_BUILD_DATE": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_BUILD_TARGET": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_CATALOG": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_CENSUS_PASSES": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_DAILY_MAX_USD": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_DATA_DIR": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_DEBATE_CONFIRM_USD": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_DEBUG_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_FINAL_TURN_WORDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_GRILL_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_JUDGE_FALLBACKS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_JUDGE_MODEL": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_JUDGE_REASONING_EFFORT": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_LOG_LEVEL": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_MODEL_<NICK>": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_MODEL_PERPLEXITY": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_NEGOTIATE_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PERSONA_<NICK>": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PING": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PING_CACHE_TTL_SECONDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PING_TIMEOUT_SECONDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PLAIN": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PLAN_WORDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PRD_HUMAN_REVIEW": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_PROMPTS_DIR": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_READBACK_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_REASONING_EFFORT": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_REASONING_EFFORT_<NICK>": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_ROOM_WORDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_TEST_CATALOG_HINTS_URL": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_TEST_CATALOG_MODELS_URL": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_TUNE_GENERATIONS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_TURN_WORDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.SQUAD_USER_NAME": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.TERM": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.TOKIO_WORKER_THREADS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.XDG_CONFIG_HOME": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "env.XDG_DATA_HOME": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.bass_ackwards_prd": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.blow_it_up": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.census": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.crosscheck": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.debate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.debug": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.decide": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.forecast": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.forge": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.grill": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.negative_nancy": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.negotiate": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.probe": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.rank": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.readback": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.survey": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.tournament": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.trace": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "mode.tune": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.CENSUS_PASSES": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.DEBUG_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.GRILL_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.NEGOTIATE_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.PRD_HUMAN_REVIEW": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.READBACK_ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.ROUNDS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "setting.TUNE_GENERATIONS": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "verb.alias.why_it_fails": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "verb.reserved.reveal": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "verb.reserved.review": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "verb.reserved.summarize": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "verb.reserved.vote": {
+      "owner": "cli",
+      "execution": "shipping"
+    }
+  },
+  "tui": {
+    "tui-binding-actions-q-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-case-header-enter-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-commands-g-globals": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-commands-tab-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-alt-enter-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-backspace-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-ctrl-a-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-ctrl-j-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-ctrl-r-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-delete-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-esc-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-home-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-left-click-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-left-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-mouse-wheel-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-right-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-down-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-end-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-home-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-left-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-right-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-tab-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-shift-up-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-composer-up-down-editor": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-confirm-q-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-contest-report-enter-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-debug-q-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-alt-down-historynext": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-alt-up-historyprevious": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-c-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-e-lineend": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-f-search": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-g-guidance": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-k-killline": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-l-redraw": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-p-palette": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-u-clearline": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-w-deleteword": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-y-copy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-ctrl-z-suspend": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-down-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-end-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-enter-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-esc-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f1-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f12-debug": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f5-grid": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f6-focus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f7-detail": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f8-participants": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-f9-trace": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-n-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-pgdn-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-pgup-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-r-regenerate": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-shift-enter-searchprevious": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-space-select": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-t-retry": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-tab-complete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-u002f-filter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-u003f-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-up-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-x-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-global-y-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-guidedmenus-0-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-guidedmenus-u0024-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-guidedmenus-u0040-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-guidedmenus-w-menuchoice": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-e-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-f-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-j-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-k-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-s-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-modelpicker-u-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-participants-q-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-resultreader-d-resultdetails": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-resultreader-end-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-resultreader-g-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-resultreader-g-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-resultreader-home-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-scanconsent-a-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-scanconsent-f-select": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-settings-q-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-streaming-enter-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-transcript-q-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-wizardkey-alt-o-setup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-cancel-mid-run": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-canonical-transcript": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-free": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-prd-budget": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-resume-attack": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-resume-nancy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-resume-patch": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-resume-prd": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-resume-tournament": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-chain-small-context": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-command-controls": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-cost-cap-single-statement": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-editor-controls": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-failure-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-failure-network": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-failure-rate": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-guided-expert": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-account-credits": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-actions": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-admission-wait": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-bass-ackwards-prd": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-blow-it-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-case": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-catalog-wait": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-census": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-censusreport": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-commands": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-composer": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-contest-readiness": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-crosscheck": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-crosscheckreport": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-debate": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-debug": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-debug-panel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-decide": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-detail": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-error": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-exportpath": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-followup-approval": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-forecast": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-forge": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-grid": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-grill": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-break": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-build": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-material": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-menus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-offer": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-participants": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-guided-start": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-humanstep": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-key-check": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-key-reference-unique": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-missingkey": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-model-scan": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-models": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-negative-nancy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-negotiate": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-palette": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-participants": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-patch-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-pick": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-ping": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-probe": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-probereport": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-quit-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-rank": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-read-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-readback": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-reports": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-result-menu": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-retry": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-roomlocked": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-scan-approval": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-search": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-sessions": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-settings": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-setup-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-startup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-status-details": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-survey": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-surveyreport": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-theme-picker": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-toosmall": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-tournament": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-trace": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-traceclaim": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-transcript": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-tune": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-typeahead": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-verdict": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-actions-copy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-actions-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-actions-select": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-admissionwaiting-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-admissionwaiting-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-bassackwardsprd-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-bassackwardsprd-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-bassackwardsprd-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-bassackwardsprd-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-blowitup-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-blowitup-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-blowitup-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-blowitup-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-case-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-case-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-catalogwait-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-catalogwait-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-census-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-census-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-census-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-census-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-censusreport-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-censusreport-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-commands-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-commands-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-composer-clearline": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-composer-complete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-composer-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-composer-focus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-composer-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-confirm-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-confirm-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-confirm-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-creditslink-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-creditslink-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-creditslink-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-creditslink-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-creditslink-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheck-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheck-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheck-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheck-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheckreport-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-crosscheckreport-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debate-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debate-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debate-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debate-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debug-debug": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debugging-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debugging-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debugging-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-debugging-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-decide-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-decide-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-decide-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-decide-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-detail-detail": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-error-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-error-focus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-error-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-exportpath-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-exportpath-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-followupconfirm-y": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forecast-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forecast-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forecast-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forecast-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forge-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forge-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forge-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-forge-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-grid-grid": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-grill-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-grill-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-grill-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-grill-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-ctrl-g": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-tab": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-guidedmenus-u003f": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-humanstep-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-keycheck-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-keycheck-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-missingkey-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-missingkey-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelcheck-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelcheck-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelpicker-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelpicker-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelscan-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-modelscan-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negativenancy-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negativenancy-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negativenancy-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negativenancy-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negotiate-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negotiate-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negotiate-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-negotiate-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-participants-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-participants-participants": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-participants-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-patchrunning-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-patchrunning-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-patchrunning-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-patchrunning-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-pick-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probe-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probe-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probe-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probe-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probereport-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-probereport-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-quitconfirm-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-quitconfirm-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-quitconfirm-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-quitconfirm-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-quitconfirm-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-rank-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-rank-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-rank-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-rank-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readback-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readback-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readback-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readback-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-readinessgate-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-reports-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-reports-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-reports-search": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-g": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-home": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-pgdn": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-pgup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-resultdetails": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-resultreader-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-retry-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-retry-focus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-retry-retry": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-retry-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-roomlocked-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-scanconsent-a": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-scanconsent-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-scanconsent-f": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-scanconsent-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-scanconsent-u003f": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-search-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-search-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-search-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-search-search": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-search-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-sessions-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-sessions-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-settings-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-settings-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-startup-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-startup-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-pgdn": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-pgup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-statusdetails-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-survey-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-survey-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-survey-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-survey-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-surveyreport-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-surveyreport-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-themepicker-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-toosmall-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tournament-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tournament-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tournament-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tournament-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-trace-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-trace-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-trace-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-trace-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-traceclaim-trace": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-copy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-focus": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-regenerate": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-retry": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-select": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-transcript-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tune-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tune-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tune-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-tune-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-typeahead-complete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-typeahead-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-typeahead-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-typeahead-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-typeahead-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-verdict-detail": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-wizardkey-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-wizardkey-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-chaos-chain": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-cost-confirmation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-credential-repair": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-malformed": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-paid-scan": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-save-repair": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-setup-all-fail": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-setup-bad-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-setup-good-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-journey-setup-no-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-alias-why-it-fails": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-bass_ackwards_prd-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-blow_it_up-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-census-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-crosscheck-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debate-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-debug-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-decide-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forecast-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-forge-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-grill-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-judge-followup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-judge-quoted-question": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negative_nancy-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-roster-recovery": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-negotiate-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-roster-recovery": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-probe-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-rank-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-readback-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-survey-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tournament-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-trace-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-failure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-reader": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-result": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-mode-tune-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-no-color": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-action-menu": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-completion-open": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-debug-open": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-debug-palette-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-debug-quit-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-export-path": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-palette": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-participant-details": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-quit-confirmation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-reader-palette-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-recovery-menu-view": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-search-open": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-session-picker": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-stop-confirmation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-overlay-transient": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-case-enter-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-insert": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-local": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-report-enter-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-sessions": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-stream-enter-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-stream-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-theme": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-palette-topic": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-help-coverage-live-results-and-reader-roundtrip": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-help-coverage-live-topics-and-origin-roundtrip": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-signals-during-stream-leave-work-resumable": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-startup-ping-recovery-cases-at-both-sizes": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-reader-controls": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-accounting": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-cancelledreply": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-caprefusal": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-contestfailure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-contextrefusal": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-credentials": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-emptyroom": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-error": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-failed": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-invalid-model-startup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-invalidoutput": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-membercount": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-modelpicker": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-modelselection": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-nojudge": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-offlinemember": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-pingfailure": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-provider": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-ratelimit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-recipient": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-scanconsent": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-stopped": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-unknowncommand": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-validation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-recovery-wizardkey": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-ask": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-back": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-blowup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-chainfolder": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-changejudge": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-checkkey": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-editplan": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-errordetails": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-forge": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-freshchain": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-grill": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-leave": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-models": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-nancy": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-patch": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-prd": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-read": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-rematch": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-result-action-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-current-delete-refusal": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-delete-d": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-delete-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-pagedown": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-pageup": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-rename-r": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-browse-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-enter-conversation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-enter-files": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-enter-keep": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-ledger-preservation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-left": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-right": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-tab": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-delete-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-d": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-down": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-left": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-right": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-tab": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-delete-up": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-r": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-backspace": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-ctrl-u": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-delete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-home": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-left": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-paste": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-printable": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-key-rename-right": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-list": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-backspace": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-ctrl-u": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-delete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-empty-refusal": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-end": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-escape": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-home": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-left": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-paste": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-right": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-rename-text": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-state-browse": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-state-delete": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-state-rename": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-session-switch": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-setup-key-destination": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-size-guard": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-accept": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-answer": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-clear": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-continue": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-export": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-help": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-judge": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-models": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-ping": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-regen": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-save": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-sessions": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-set": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-stop": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-theme": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-slash-who": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-startup-early-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-startup-writer-marker-refusal": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-contest-running": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-cost-confirmation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-decision-admission": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-decision-ready": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-details-status": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-failure-ready": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-models-details": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-quit-confirmation": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-reader-ready": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-room-ready": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-session-picker-empty": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-consent": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-key": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-picker": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-scan": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-terminal-small": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-theme-picker": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-wizard-expert-offer": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-wizard-input": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-wizard-modes": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-wizard-participants": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-wizard-start": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-catppuccin-latte": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-catppuccin-mocha": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-dracula": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-everforest-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-github-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-github-light": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-gruvbox-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-gruvbox-light": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-kanagawa": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-light": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-mono": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-monokai": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-nord": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-one-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-rose-pine": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-solarized-dark": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-solarized-light": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-theme-tokyo-night": {
+      "owner": "tui",
+      "execution": "shipping"
+    }
+  },
+  "mcp-data": {
+    "data-budget-daily-max-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-budget-debate-confirm-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-config-storage": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-credential-reflection-error": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-credential-reflection-storage": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-credential-storage": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-e2e-prerequisites": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-event-replay": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-bass-ackwards-prd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-blow-it-up": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-census": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-crosscheck": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-debate": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-debug": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-decide": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-existing-permissions": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-forecast": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-forge": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-grill": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-negative-nancy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-negotiate": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-probe": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-rank": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-readback": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-room": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-room-roundtrip": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-survey": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-tournament": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-trace": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-export-tune": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-harness-negative-proofs": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-logs": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-logs-existing-permissions": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-01": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-02": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-03": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-04": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-05": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-06": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-07": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-08": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-09": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-10": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-11": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-12": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-13": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-14": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-15": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-16": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-17": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-18": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-19": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-20": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-21": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-22": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-23": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-24": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-24-nancy-branch": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-25": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-26": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-migration-27": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-catalog-load": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-catalog-removed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-default-roster": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-deprecated": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-failover-exhaustion": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-judge-fallback": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-proven": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-model-roster-edit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-admission": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-cancel-refund": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-failover-property": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-failure-refund": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-free-paid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-per-run-ceiling": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-price-display": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-reconcile": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-money-stateful-property": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-newer-schema-diagnostic": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-older-binary-newer-schema": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-option-export-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-option-export-output": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-option-export-scope": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-released-v080-upgrade": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-released-v080-version-step": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-bass-ackwards-prd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-blow-it-up": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-census": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-crosscheck": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-debate": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-debug": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-decide": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-forecast": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-forge": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-grill": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-negative-nancy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-negotiate": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-probe": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-rank": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-readback": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-room": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-survey": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-tournament": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-trace": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-save-tune": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-create": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-confirmation": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-confirmation-clean": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-confirmed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-database-refusal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-directory-refusal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-file-policy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-hardlink-refusal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-no-refund": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-delete-receipt-exclusive": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-deleted-selection": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-list": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-rename": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-rename-history": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-resume": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-session-writer-metadata": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "data-writer-version-marker": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-existing-binary-suite": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-alias-pin-refusal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-ask": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-attack-recovery": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-auth": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-bind-defaults": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-bind-policy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-blow-it-up": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-cancel-spend": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-ceiling": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-concurrent": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-contest-cancel": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-contest-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-contest-result": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-contest-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-contests-list": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-context-recovery": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-cumulative-daily": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-daily-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-fields": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-forge": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-free-paid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-grill": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-idle-session": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-negative-nancy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-oauth": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-path-rules": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-redaction": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-reflected-credential": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-retained-task-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-rich-report": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-roster": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-running-task-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-startup-no-probes": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-tournament": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-http-tournament-start": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-alias-entrants": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-askargs-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-askargs-participants": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-askargs-prompt": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-askargs-request-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-confirmargs-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-confirmargs-run-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-focus": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-max-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-members": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-path": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-rounds": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-modeargs-subject": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-runargs-run-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-entry-tokens": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-jury": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-participants": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-prompt": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-input-startargs-request-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-limits": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-material-directory-swap": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-allow-path": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-allow-remote": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-allow-self-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-http": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-oauth-audience": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-oauth-issuer": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-oauth-subject": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-public-url": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-option-mcp-token-file": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-action": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-answer": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-arguments": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-additions": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-attack-answers": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-challenge-answers": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-findings": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-killed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-participant-judge": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-participants": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-provenance": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-skipped": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-unchallenged": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-blowitupreport-unruled": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-call": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-calls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-cancelled": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-champion": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-champion-answer": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-code": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-command": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-completed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestactivity-usage": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestactivity-work": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestusage-calls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestusage-cost-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestusage-input-tokens": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestusage-output-tokens": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestusage-unknown-calls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestworkcounts-cancelled": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestworkcounts-completed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestworkcounts-failed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestworkcounts-queued": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-contestworkcounts-running": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-cost": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-costusd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-cross-examination": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-day": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-has-unreconciled-charges": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-limit-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-reserved-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-spent-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-dailyspend-unknown-calls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-description": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-droppedmembers": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-entries": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-error": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-errors": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-estimatedusd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-expiresat": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-failed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-blast-radius": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-challenge-rejection": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-exploit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-finding-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-likelihood": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-mitigation": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-rebuttal-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-residual": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-severity": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-source-vector-ids": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-finding-title": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-findings": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-fix": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-focus": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgehandledflaw-flaw": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgehandledflaw-handling": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgehandledflaw-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgenote-fatal-flaw": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgenote-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgenote-steal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeprovenance-element": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeprovenance-source-labels": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereason-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereason-reason": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-ballot-maps": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-body": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-handled-flaws": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-notes": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-provenance": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-reason": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-skipped": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-sources": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-tally": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-verdict": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgereport-winner": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgescore-author": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgescore-first-places": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgescore-flaw-voters": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgescore-score": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeseam-issue": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeseam-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgetally-best-original": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgetally-fusers": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgetally-max-words": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgetally-scores": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeverdict-ranking": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeverdict-reasons": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-forgeverdict-seam-issues": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-freemodelsnotice": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-grillappendixentry-answer": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-grillappendixentry-griller": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-grillappendixentry-plan-changes": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-grillappendixentry-question": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-grillappendixentry-question-index": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-jury": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-juryrule": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-key": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-killedvector-defeating-quotes": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-killedvector-judge-note": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-killedvector-tally": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-killedvector-vector": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-kind": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-markdown": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-max-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-member": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-members": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-message": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-context-length": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-free": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-nick": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-pricing": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-requested-slug": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-resolved-at": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-resolved-slug": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-model-roster-order": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-modelcalls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-modelchecks": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-models": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-name": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-nancydisposition-addressed": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-nancydisposition-reason-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-nancydisposition-why": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-nancyfinished-revised-plan": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-nancyfinished-surviving-reasons": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-finished": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-forfeits": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-labelled-replies": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-reasons": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-revision": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyreport-summary": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyrevision-dispositions": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-negativenancyrevision-plan": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-options": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-participants": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-path": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-phase": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingreport-models": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingreport-notice": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-cached-age-seconds": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-detail": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-free": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-latency-ms": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-model": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-nick": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-ok": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-price-known": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-readiness": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pingresult-response": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-placements": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-addition": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-blast-radius": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-exploit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-likelihood": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-severity": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-target-quote": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-title": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-pooledvector-vector-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-error-code": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-nick": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-observed-at": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-queue-depth": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-presence-work-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-queued": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-raised-by": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rank": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedfinding-addition": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedfinding-finder-count": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedfinding-finding": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedfinding-lone": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedfinding-score": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-already-raised": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-member-count": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-occurrences": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-reason-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-severity": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankedreason-title": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rankings": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reason": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reasonoccurrence-after-revision": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reasonoccurrence-evidence": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reasonoccurrence-member": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reasonoccurrence-round": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recovery": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoverydecision-details": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoverydecision-options": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-action": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-draft": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-entry-tokens": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-key": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-label": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-recoveryoption-selected": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-replay": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-replies": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reply": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-report": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-report-path": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reservationpolicy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-reservedusd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-revised-plan": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-room": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-round": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-rounds": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-runid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-running": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-runs": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-selected": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-skippedmember-member": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-skippedmember-step": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-steps": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-subject": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-summary": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-createdat": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-error": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-lastupdatedat": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-pollintervalms": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-result": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-resulttype": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-taskid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-task-ttlms": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-terminal-reason": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-tournamentplacement-nick": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-tournamentplacement-placement": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-trophies": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-unknowncalls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-unruled": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-usage": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectorprovenance-addition": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectorprovenance-attacker": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectorprovenance-local-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectorprovenance-vector-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectortally-accepted": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectortally-false-positive": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectortally-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectortally-vector-id": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-vectortally-weak": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-votingcalls": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-warnings": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-winnerplan": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-work": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-worst-case-usd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-output-worstcaseusd": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-path-rules": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-progress": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-alias-pin-refusal": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-ask": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-attack-recovery": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-blow-it-up": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-cancel-spend": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-ceiling": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-concurrent": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-contest-cancel": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-contest-confirm": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-contest-result": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-contest-status": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-contests-list": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-context-recovery": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-cumulative-daily": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-daily-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-fields": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-forge": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-free-paid": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-grill": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-negative-nancy": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-path-rules": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-redaction": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-reflected-credential": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-retained-task-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-rich-report": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-roster": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-running-task-limit": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-startup-no-probes": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-tournament": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-stdio-tournament-start": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    },
+    "mcp-tasks": {
+      "owner": "mcp-data",
+      "execution": "shipping"
+    }
+  }
+}
