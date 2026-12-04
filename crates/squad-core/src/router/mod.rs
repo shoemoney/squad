@@ -2210,5 +2210,3 @@ fn ordinary_message_context(
     Ok(())
 }
 
-#[cfg(test)]
-mod review6_prd_diagnostic;
