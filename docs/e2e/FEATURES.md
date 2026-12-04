@@ -306,10 +306,10 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `cli.exit.1` | Operation failure or human intervention required | [crates/squad-cli/src/send.rs:486](../../crates/squad-cli/src/send.rs#L486) | cli | `scripts/e2e/suite.py::mode_debug` |
 | `cli.exit.130` | Interrupted | [crates/squad-cli/src/send.rs:550](../../crates/squad-cli/src/send.rs#L550) | cli | `scripts/e2e/suite.py::interrupt` |
 | `cli.exit.2` | Usage error | [crates/squad-cli/src/args.rs:11](../../crates/squad-cli/src/args.rs#L11) | cli | `scripts/e2e/suite.py::invalid_arguments` |
-| `cli.exit.3` | Configuration or credentials | [crates/squad-cli/src/explain.rs:11](../../crates/squad-cli/src/explain.rs#L11) | cli | `scripts/e2e/suite.py::configuration` |
-| `cli.exit.4` | Storage or session failure | [crates/squad-cli/src/explain.rs:11](../../crates/squad-cli/src/explain.rs#L11) | cli | `scripts/e2e/suite.py::send_resume_export` |
-| `cli.exit.5` | Provider unavailable | [crates/squad-cli/src/explain.rs:11](../../crates/squad-cli/src/explain.rs#L11) | cli | `scripts/e2e/suite.py::provider_failure` |
-| `cli.exit.6` | Budget refusal | [crates/squad-cli/src/explain.rs:11](../../crates/squad-cli/src/explain.rs#L11) | cli | `scripts/e2e/suite.py::budgets` |
+| `cli.exit.3` | Configuration or credentials | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::configuration` |
+| `cli.exit.4` | Storage or session failure | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::send_resume_export` |
+| `cli.exit.5` | Provider unavailable | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::provider_failure` |
+| `cli.exit.6` | Budget refusal | [crates/squad-cli/src/explain.rs:12](../../crates/squad-cli/src/explain.rs#L12) | cli | `scripts/e2e/suite.py::budgets` |
 | `cli.failover` | Judge fallback after provider failure | [crates/squad-core/src/router/blow_it_up.rs:1](../../crates/squad-core/src/router/blow_it_up.rs#L1) | cli | `scripts/e2e/suite.py::failover` |
 | `cli.file.buslog` | Private JSONL bus diagnostics | [crates/squad-cli/src/buslog.rs:1](../../crates/squad-cli/src/buslog.rs#L1) | cli | `scripts/e2e/suite.py::send_resume_export` |
 | `cli.file.logs` | logs/squad.jsonl | [crates/squad-cli/src/logging.rs:155](../../crates/squad-cli/src/logging.rs#L155) | cli | `scripts/e2e/suite.py::doctor` |
