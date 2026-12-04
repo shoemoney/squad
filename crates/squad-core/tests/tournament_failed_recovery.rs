@@ -1699,6 +1699,13 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
                 rusqlite::params![start,cost,day,sent_at,provider,work_id.to_string(),attempt,estimated,ordinal],
             )?;
         }
+        // A settled native generation retains its newest physical source
+        // in the terminal marker so reconciliation can replay it safely.
+        tx.execute(
+            "UPDATE work SET scheduling_meta=json_set(scheduling_meta,?,'newer-start'),
+                             provider_may_have_started=1 WHERE work_id=?",
+            rusqlite::params![format!("$.nativeGenerations.\"{attempt}\".activeStart"),work_id.to_string()],
+        )?;
         tx.execute("UPDATE attempts SET day=?1,started_at=?2,ended_at=?2,
                      provider_request_id='newer-provider-id',outcome='completed',
                      reported_cost_micros=13,settled_cost_micros=20,estimated_cost_usd=0.000007,

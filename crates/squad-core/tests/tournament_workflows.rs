@@ -2280,13 +2280,20 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
             "the mapped paid model's later-stage receipt settled at its exact reported cost"
         );
     }
-    let (spent, reserved): (i64, i64) = db.query_row(
-        "SELECT spent_micros,reserved_micros FROM spend_daily WHERE reserved_micros+spent_micros>0", [],
-        |r| Ok((r.get(0)?,r.get(1)?)),
+    let (spent, reserved, rows): (i64, i64, String) = db.query_row(
+        "SELECT spent_micros,reserved_micros,
+           json_object(
+             'reservations',(SELECT json_group_array(json_array(plan_id IS NOT NULL,attempt,amount_micros,unresolved)) FROM reservations),
+             'physical',(SELECT json_group_array(json_array(w.kind,w.round,w.target,s.attempt_no,s.state,s.amount_micros,s.settled_cost_micros))
+                         FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id ORDER BY s.prepared_at),
+             'attempts',(SELECT json_group_array(json_array(w.kind,w.round,w.target,a.attempt,a.settled_cost_micros,a.unresolved))
+                         FROM attempts a JOIN work w USING(work_id)))
+         FROM spend_daily WHERE reserved_micros+spent_micros>0", [],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)),
     ).unwrap();
     assert!(
         spent + reserved <= ceiling,
-        "spent {spent} + reserved {reserved} exceeded approved {ceiling}"
+        "spent {spent} + reserved {reserved} exceeded approved {ceiling}; same-snapshot rows {rows}"
     );
     assert_eq!(
         db.query_row(
