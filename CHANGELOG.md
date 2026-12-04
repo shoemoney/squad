@@ -69,6 +69,8 @@ Changes since v0.9.0-beta.1.
 
 ### Sessions
 
+- **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.
+
 - **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.
 
 - **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.

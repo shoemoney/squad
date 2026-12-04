@@ -38,6 +38,8 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 ## 🗂️ Sessions
 
+- Keep idle quit and active stop controls visible when resuming a room with compact start choices.
+
 - Rename sessions or confirm deletion from the session picker and `squad sessions` commands.
 - Keep saved files by default and retain external exports and daily spending when deleting a session.
 - Reject copied session identities and preserve data when deletion cannot reserve its safe retirement receipt.
