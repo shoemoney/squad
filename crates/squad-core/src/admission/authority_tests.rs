@@ -738,3 +738,135 @@ async fn actual_session_delete_retires_retained_approval_and_precommitted_provid
     assert!(server.received_requests().await.unwrap().is_empty());
 }
 
+#[tokio::test]
+async fn native_paid_permit_sends_once_for_optional_routing_rate_and_inflight_rejections() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{DeadlineClass, StreamEvent};
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+    for (status, message, metadata) in [
+        (400, "Unsupported parameter: reasoning", json!({})),
+        (
+            404,
+            "No endpoints found that can handle the requested parameters.",
+            json!({}),
+        ),
+        (429, "Rate limit exceeded", json!({})),
+        (
+            402,
+            "In-flight spending budget exhausted",
+            json!({"limit_source":"openrouter_in_flight_budget"}),
+        ),
+    ] {
+        let server = wiremock::MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(
+                ResponseTemplate::new(status)
+                    .insert_header("retry-after", "0")
+                    .set_body_json(
+                        json!({"error":{"code":status,"message":message,"metadata":metadata}}),
+                    ),
+            )
+            .mount(&server)
+            .await;
+        let client =
+            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+        let mut db = database(true);
+        db.execute(
+            "UPDATE catalog SET supported_params_json='[\"reasoning\"]'",
+            [],
+        )
+        .unwrap();
+        let invocation = |db: &Connection| {
+            DispatchContract::build(
+                db,
+                DispatchSpec {
+                    job_id: "paid-rejection".into(),
+                    scope: "attempt:1".into(),
+                    request: ChatRequest {
+                        model: "vendor/model".into(),
+                        messages: vec![ChatMessage {
+                            role: "user".into(),
+                            name: None,
+                            content: "hello".into(),
+                        }],
+                        visible_ceiling: 16,
+                        published_output_limit: 4096,
+                        supports_reasoning: true,
+                        supports_structured_output: false,
+                        reasoning_effort: ReasoningEffort::Low,
+                        reasoning_explicit: false,
+                        response_format: None,
+                        policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+                    },
+                },
+            )
+            .unwrap()
+        };
+        let mut run = RunBudget::open(&mut db, "run", Some(10000)).unwrap();
+        let p = policy(10000);
+        let request = AdmissionRequest::Job(JobContract::build(vec![invocation(&db)]).unwrap());
+        let AdmissionDecision::NeedsApproval { review, .. } =
+            decide_admission(&mut db, &mut run, request, &p, None)
+        else {
+            panic!("new paid job must ask")
+        };
+        let token = review.accept(&db).unwrap();
+        let request = AdmissionRequest::Job(JobContract::build(vec![invocation(&db)]).unwrap());
+        let AdmissionDecision::Run(funding) =
+            decide_admission(&mut db, &mut run, request, &p, Some(token))
+        else {
+            panic!("accepted paid job must fund")
+        };
+        assert!(funding.quote().upper_bound_micros() > 0);
+        let request = AdmissionRequest::Invocation(invocation(&db));
+        let AdmissionDecision::Run(permit) = decide_admission(&mut db, &mut run, request, &p, None)
+        else {
+            panic!("funded invocation must start")
+        };
+        let before = squad_store::accounting::daily(&db, DAY).unwrap();
+        let events = permit
+            .start_provider(
+                &mut db,
+                &p,
+                &client,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .unwrap()
+            .collect::<Vec<_>>()
+            .await;
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
+            "status {status}"
+        );
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, StreamEvent::Usage { .. } | StreamEvent::Metadata { .. })),
+            "fixture has no receipt or generation id"
+        );
+        let after = squad_store::accounting::daily(&db, DAY).unwrap();
+        assert_eq!(
+            (after.reserved_micros, after.unknown_calls),
+            (before.reserved_micros, before.unknown_calls),
+            "no-receipt rejection must retain its hold"
+        );
+        let requests = server.received_requests().await.unwrap();
+        let first: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
+        assert!(
+            first.get("reasoning").is_some(),
+            "optional-parameter refusal must exercise a reasoning-bearing request"
+        );
+        assert_eq!(
+            requests.len(),
+            1,
+            "one native paid permit must send only one POST for status {status}"
+        );
+        assert_eq!(count(&db, "admission_starts"), 1);
+    }
+}
