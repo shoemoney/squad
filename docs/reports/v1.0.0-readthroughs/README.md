@@ -90,3 +90,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-never-guess.md | screens where a person had to guess | ebaefb6a2 |
 | fix-check-help-truth-3.md | in-app help, third read | 0b48db51b |
 | fix-check-small-lanes.md | free-model quality edits, PRD prerequisite check, flow follow-ups, speed fix | 12ed21110, 129626c87, 2a5036e56, 93d1083ce |
+| fix-check-catalog-2.md | model catalog and retired models, second read | b3e6e16af |
