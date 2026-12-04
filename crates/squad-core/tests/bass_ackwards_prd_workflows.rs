@@ -2,14 +2,14 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 #[path = "support/prd_all_quota.rs"]
 mod prd_all_quota;
 #[path = "support/prd_chain_limits.rs"]
 mod prd_chain_limits;
 #[path = "support/prd_rejection_disclosure.rs"]
 mod prd_rejection_disclosure;
-#[path = "support/ledger.rs"]
-mod ledger;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 #[path = "support/prd_unknown_result.rs"]
