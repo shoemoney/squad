@@ -8,6 +8,7 @@ use ratatui::{
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::router::guided_chain::Forecast;
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 #[derive(Clone, Copy)]
 enum Change {
@@ -204,7 +205,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -297,20 +298,22 @@ pub fn render(
     let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(reserve) => format!(
-            "Session remaining ${:.6} · full path at most ${reserve:.6}.",
-            review.forecast.remaining_usd
+            "Session remaining {} · full path at most {}.",
+            human_usd(review.forecast.remaining_usd, MoneyRounding::Down),
+            human_usd(reserve, MoneyRounding::Up)
         ),
         None => format!(
-            "Session remaining ${:.6}. This roster cannot quote the full path.",
-            review.forecast.remaining_usd
+            "Session remaining {}. This roster cannot quote the full path.",
+            human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
         lines.insert(
             0,
             Line::raw(format!(
-                "Tournament: Likely ${:.6}; at most ${:.6}",
-                plan.estimate.estimated_usd, plan.estimate.reserved_usd
+                "Tournament: Likely {}; at most {}",
+                human_usd(plan.estimate.estimated_usd, MoneyRounding::Nearest),
+                human_usd(plan.estimate.reserved_usd, MoneyRounding::Up)
             )),
         );
     }
@@ -322,8 +325,8 @@ pub fn render(
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
                 Some(bound) => format!(
-                    "Whole path worst case ${bound:.6} exceeds available session funds ${:.6}; quote stages separately.",
-                    review.forecast.remaining_usd
+                    "Whole path worst case {} exceeds available session funds {}; quote stages separately.",
+                    human_usd(bound, MoneyRounding::Up), human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
                 ),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
             },
@@ -347,7 +350,7 @@ pub fn render(
         ));
     }
     let labels = [
-        "1/f Free models · $0; keep the brief",
+        "1/f Free models · $0.00; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
         if review.forecast.affordable {
             "3/t Continue to the paid tournament"
@@ -381,8 +384,10 @@ pub fn render(
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
                 (Some(first), Some(all)) => format!(
-                    "{}: first-pass bound ${first:.6}; all attempts ${all:.6}",
-                    stage.stage
+                    "{}: first-pass bound {}; all attempts {}",
+                    stage.stage,
+                    human_usd(first, MoneyRounding::Up),
+                    human_usd(all, MoneyRounding::Up)
                 ),
                 _ => format!(
                     "{}: cannot quote with this roster; choose models",

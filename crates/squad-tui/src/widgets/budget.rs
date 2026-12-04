@@ -5,6 +5,7 @@ use crate::fx::{
 };
 use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 use squad_protocol::BudgetStateEvent;
+use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -76,10 +77,10 @@ impl DailySpendView {
         format!(
             "{}{} / {} · pending {} · remaining {}{}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual),
-            money(self.max),
-            money(self.pending),
-            money(self.remaining()),
+            money(self.actual, MoneyRounding::Nearest),
+            money(self.max, MoneyRounding::Up),
+            money(self.pending, MoneyRounding::Up),
+            money(self.remaining(), MoneyRounding::Down),
             if self.unknown_calls > 0 {
                 format!(" · {} unknown", self.unknown_calls)
             } else {
@@ -88,17 +89,14 @@ impl DailySpendView {
         )
     }
 }
-fn money(n: Option<u64>) -> String {
-    n.map_or("unavailable".into(), |n| {
-        if n > 0 && n < 10_000 {
-            format!("$0.{n:06}")
-        } else {
-            format!("${}.{:02}", n / 1_000_000, n % 1_000_000 / 10_000)
-        }
-    })
+fn money(n: Option<u64>, rounding: MoneyRounding) -> String {
+    n.map_or("unavailable".into(), |n| human_micros(n, rounding))
 }
-pub(crate) fn usd(amount: f64) -> String {
-    money(micros(amount))
+/// The session header receives authoritative ledger microdollars projected to
+/// f64. Recover that integral unit before applying display rounding; raw quotes
+/// and provider costs use human_money::usd directly and keep strict bounds.
+pub(crate) fn usd(amount: f64, rounding: MoneyRounding) -> String {
+    money(micros(amount), rounding)
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BudgetRects {
@@ -150,7 +148,7 @@ pub fn render_effect(
         let prefix = format!(
             "{}{} ",
             if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual)
+            money(view.actual, MoneyRounding::Nearest)
         );
         let left = (prefix.len() as u16).min(area.width);
         let bar_width = area.width.saturating_sub(left).saturating_sub(55).min(8);
@@ -189,14 +187,14 @@ pub fn render_effect(
         );
         let suffix = format!(
             " {}{} · pending {} · remaining {}{}",
-            money(view.max),
+            money(view.max, MoneyRounding::Up),
             if view.refusal.is_some() || view.heat() == Some(Heat::Max) {
                 " · DAILY_MAX_REACHED"
             } else {
                 ""
             },
-            money(view.pending),
-            money(view.remaining()),
+            money(view.pending, MoneyRounding::Up),
+            money(view.remaining(), MoneyRounding::Down),
             if view.unknown_calls > 0 {
                 format!(" · {} unknown", view.unknown_calls)
             } else {
@@ -216,9 +214,9 @@ pub fn render_effect(
         format!(
             "{}{} / {} +{} pending",
             if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual),
-            money(view.max),
-            money(view.pending)
+            money(view.actual, MoneyRounding::Nearest),
+            money(view.max, MoneyRounding::Up),
+            money(view.pending, MoneyRounding::Up)
         )
     } else {
         view.labels()
@@ -234,7 +232,7 @@ pub fn render_effect(
         && let Some(spend) = view.spend()
     {
         let prefix_width = if area.width < 40 {
-            format!("pending {}", money(view.pending))
+            format!("pending {}", money(view.pending, MoneyRounding::Up))
                 .len()
                 .min(usize::from(area.width)) as u16
         } else {
@@ -277,7 +275,7 @@ pub fn render_effect(
             (view.heat() == Some(Heat::Max)).then(|| {
                 format!(
                     "Session limit of {} reached. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD or go back.",
-                    money(view.max)
+                    money(view.max, MoneyRounding::Up)
                 )
             })
         });
@@ -285,7 +283,7 @@ pub fn render_effect(
             || {
                 format!(
                     "remaining {} · in-flight calls continue",
-                    money(view.remaining())
+                    money(view.remaining(), MoneyRounding::Down)
                 )
             },
             |s| {

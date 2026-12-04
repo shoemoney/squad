@@ -11,6 +11,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     id: "armed-stop",
     title: "Stop armed",
@@ -271,12 +272,12 @@ impl HelpState {
                 "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
             };
             help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.6}; upper bound: ${:.6}; session remaining: ${:.6}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
+                "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
                 topic.title,
                 participants.join(", "),
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd,
+                human_usd(estimate.estimated_usd, MoneyRounding::Nearest),
+                human_usd(estimate.reserved_usd, MoneyRounding::Up),
+                human_usd(estimate.remaining_usd, MoneyRounding::Down),
                 crate::widgets::preflight::SESSION_LIMIT_SCOPE,
                 choices,
             ));

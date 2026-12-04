@@ -5,6 +5,7 @@ use ratatui::{
     layout::Rect,
     style::{Color, Modifier, Style},
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heat {
@@ -43,9 +44,9 @@ impl Spend {
         format!(
             "{}{} / {} · pending {}{}{}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual),
-            money(self.max),
-            money(self.pending),
+            money(self.actual, MoneyRounding::Nearest),
+            money(self.max, MoneyRounding::Up),
+            money(self.pending, MoneyRounding::Up),
             if self.unknown_calls > 0 {
                 " · cost unknown: "
             } else {
@@ -59,8 +60,8 @@ impl Spend {
         )
     }
 }
-fn money(value: u64) -> String {
-    format!("${}.{:02}", value / 1_000_000, (value % 1_000_000) / 10_000)
+fn money(value: u64, rounding: MoneyRounding) -> String {
+    human_micros(value, rounding)
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Palette {
@@ -163,8 +164,8 @@ impl Meter {
             format!(
                 "{}{} / {}{}",
                 if spend.unknown_calls > 0 { "~" } else { "" },
-                money(spend.actual),
-                money(spend.max),
+                money(spend.actual, MoneyRounding::Nearest),
+                money(spend.max, MoneyRounding::Up),
                 if spend.unknown_calls > 0 {
                     " unknown"
                 } else {
@@ -179,7 +180,7 @@ impl Meter {
         let prefix = if rect.height == 1 {
             format!("{label} ")
         } else if compact {
-            format!("pending {}", money(spend.pending))
+            format!("pending {}", money(spend.pending, MoneyRounding::Up))
         } else {
             String::new()
         };

@@ -13,23 +13,20 @@ use ratatui::{
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::ping::{FREE_NOTICE, FailureKind, PingReport, PingResult};
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::roster::PickerCandidate;
 use std::cell::{Cell, RefCell};
 use unicode_width::UnicodeWidthStr;
 
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
-pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models costs $0. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
+pub const KEY_INTRO: &str = "Squad compares model answers, has models review them, and saves the result.\nYour first contest with free models costs $0.00. An OpenRouter key is required.\nWithout a key: read help and quit setup; no offline demo is included.\nCreating a key is free.";
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 pub const DEFAULT_ROSTER_SIZE: usize = squad_protocol::config::DEFAULT_MODELS.len();
 
 /// Keep a positive paid price from rounding down to an apparent zero charge.
 fn reply_price_hint(price: f64) -> String {
-    if price > 0.0 && price < 0.001 {
-        "under $0.001".into()
-    } else {
-        format!("about ${price:.3}")
-    }
+    format!("about {}", human_usd(price, MoneyRounding::Up))
 }
 
 /// The theme every first-run screen draws with, resolved like the room's: the environment
@@ -624,7 +621,7 @@ impl Picker {
             let action = [
                 "retry the scan",
                 "change the key",
-                "use free models ($0)",
+                "use free models ($0.00)",
                 "go back",
             ][self.selected.min(3)];
             lines.push(format!("Enter will {action} (preselected). r retries; k changes the key; f scans free models; b goes back. ↑/↓ choose. Nothing is saved."));
@@ -671,7 +668,9 @@ impl Picker {
         }
         if let Some((low, high)) = self.paid_price_range {
             lines.push(format!(
-                "Sample reply range ${low:.5}–${high:.5}; presets may overlap. Fees included."
+                "Sample reply range {}–{}; presets may overlap. Fees included.",
+                human_usd(low, MoneyRounding::Up),
+                human_usd(high, MoneyRounding::Up)
             ));
         }
         lines.extend(self.paid_reply_total());
@@ -1188,7 +1187,9 @@ impl Picker {
             ));
             if let Some((low, high)) = self.paid_price_range {
                 bottom.push(Line::raw(format!(
-                    "Sample reply range ${low:.5}–${high:.5}; presets may overlap. Fees included."
+                    "Sample reply range {}–{}; presets may overlap. Fees included.",
+                    human_usd(low, MoneyRounding::Up),
+                    human_usd(high, MoneyRounding::Up)
                 )));
             }
         }
@@ -1706,7 +1707,7 @@ impl Picker {
         let actions = [
             "[r] Retry scan (recommended)",
             "[k] Change key",
-            "[f] Use free models ($0)",
+            "[f] Use free models ($0.00)",
             "[b] Back",
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {

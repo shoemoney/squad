@@ -1306,7 +1306,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         if picker.nothing_works() && minimum_context.is_some() {
             picker.selected = if include_paid { 2 } else { 3 };
             picker.message = if include_paid {
-                "No checked replacement fits this step. Use free models ($0) is selected; the paid roster will be replaced only after confirmation.".into()
+                "No checked replacement fits this step. Use free models ($0.00) is selected; the paid roster will be replaced only after confirmation.".into()
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
@@ -1757,7 +1757,7 @@ fn judge_recovery_menu(
         let paid_to_free = !judge_is_free(current) && result.free;
         let mut description = if paid_to_free { "PAID → FREE judge replacement. All paid members stay unchanged. Free judges are limited. Review the PRD quote before approval.".to_owned() } else { "Save only this fresh judge; keep all room members and saved PRD trees. Review the PRD quote before provider work.".to_owned() };
         if !picker.proven.contains(&result.model) { description.push_str(" Full catalog proof is incomplete; role/readiness evidence only."); }
-        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({})", result.model, if result.free { "FREE $0" } else { "PAID" }), description, JudgeSelection::Model(index))
+        row(['a','b','c','d','e','f','g','i'][offset], format!("{} ({})", result.model, if result.free { "FREE $0.00" } else { "PAID" }), description, JudgeSelection::Model(index))
     }).collect::<Vec<_>>();
     if page > 0 {
         rows.push(row(
@@ -2135,7 +2135,7 @@ fn apply_context_repair(
         .position(|checked| *checked)
         .unwrap_or(0);
     picker.message = if paid && !same_class && count > 0 {
-        "Use the proven free roster ($0 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
+        "Use the proven free roster ($0.00 per model reply), replacing the paid roster. Enter saves this price change; Esc goes back.".into()
     } else {
         format!(
             "Proven replacements need at least {minimum} context tokens; Enter saves the selected roster in the same price class."
@@ -2332,7 +2332,7 @@ fn apply_member_recovery_selection(picker: &mut Picker, excluded: &[String], tas
             .unwrap_or_else(|| "previous roster".into());
         let prices = if paid == 0 {
             format!(
-                "{previous} → free roster: {free} fresh free models selected instead ($0 replies)"
+                "{previous} → free roster: {free} fresh free models selected instead ($0.00 replies)"
             )
         } else if free == 0 {
             format!(

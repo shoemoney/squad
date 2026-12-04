@@ -1,6 +1,7 @@
 use std::{ffi::OsString, fmt::Write};
 
 use squad_protocol::config::{ConfigError, EffectiveEnvironment, LoadOptions, SquadConfig};
+use squad_protocol::human_money::{Rounding, usd};
 
 #[derive(Debug, PartialEq)]
 pub enum Colour {
@@ -110,7 +111,7 @@ pub fn run(
                 "  rounds: {}; grill rounds: {}; daily max USD: {}; judge model: {}",
                 config.defaults.rounds,
                 config.defaults.grill_rounds,
-                config.budget.daily_max_usd,
+                usd(config.budget.daily_max_usd, Rounding::Up),
                 config.judge.model
             );
             text.push_str(&environment_lines(config, effective));

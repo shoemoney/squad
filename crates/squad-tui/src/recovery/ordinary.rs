@@ -1,4 +1,5 @@
 use crate::app::App;
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{
     EnvelopePayload, RecoveryAction, RecoveryDecision, RecoveryOption, UsageOutcome, WorkId,
 };
@@ -115,7 +116,10 @@ pub fn accounting(app: &App, work: WorkId) -> String {
         .and_then(|r| r.usage.as_ref())
         .and_then(|u| u.cost_usd)
         .filter(|n| n.is_finite() && *n >= 0.0)
-        .map_or_else(|| "unknown".into(), |n| format!("${n:.6}"));
+        .map_or_else(
+            || "unknown".into(),
+            |n| human_usd(n, MoneyRounding::Nearest),
+        );
     let events = &app.session.snapshot.events;
     let complete_prefix = events.first().is_some_and(|e| e.commit.seq.get() == 1)
         && events

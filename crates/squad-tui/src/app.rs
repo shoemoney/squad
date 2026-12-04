@@ -13,6 +13,7 @@ use crate::{
     },
 };
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 use std::time::Duration;
 
@@ -913,15 +914,15 @@ impl App {
                         capped.to_owned()
                     } else if estimate.reserved_usd == 0.0 {
                         format!(
-                            "Free with free models. Session remaining: ${:.6}.",
-                            estimate.remaining_usd
+                            "Free with free models. Session remaining: {}.",
+                            human_usd(estimate.remaining_usd, MoneyRounding::Down)
                         )
                     } else {
                         format!(
-                            "Likely ${:.6}; at most ${:.6}. Session remaining: ${:.6}.{}",
-                            estimate.estimated_usd,
-                            estimate.reserved_usd,
-                            estimate.remaining_usd,
+                            "Likely {}; at most {}. Session remaining: {}.{}",
+                            human_usd(estimate.estimated_usd, MoneyRounding::Nearest),
+                            human_usd(estimate.reserved_usd, MoneyRounding::Up),
+                            human_usd(estimate.remaining_usd, MoneyRounding::Down),
                             if estimate.reserved_usd > estimate.remaining_usd {
                                 " This exceeds available session funds; choose a smaller version at admission."
                             } else {
@@ -964,7 +965,10 @@ impl App {
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
-                        format!("at most ${:.6}", estimate.reserved_usd)
+                        format!(
+                            "at most {}",
+                            human_usd(estimate.reserved_usd, MoneyRounding::Up)
+                        )
                     });
                     menu.unavailable.remove(&0);
                     menu.selected = 0;
@@ -972,7 +976,7 @@ impl App {
                         menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
                             "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
                         } else if estimate.estimated_usd > self.confirmation_limit_usd {
-                            format!("Approval needs Y: above your ${} confirmation limit.", self.confirmation_limit_usd)
+                            format!("Approval needs Y: above your {} confirmation limit.", human_usd(self.confirmation_limit_usd, MoneyRounding::Up))
                         } else {
                             "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
                         });

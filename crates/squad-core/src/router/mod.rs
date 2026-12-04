@@ -35,6 +35,7 @@ pub mod tournaments;
 pub mod variables;
 pub mod verdict;
 use rusqlite::{OptionalExtension, params};
+use squad_protocol::human_money::{self, Rounding};
 pub(crate) mod expected_cost;
 pub(crate) mod questions;
 use squad_protocol::*;
@@ -612,7 +613,7 @@ impl Router {
             let outcome = self.store.commit(id, "me".into(), squad_store::commit::digest(&request)?, move |tx, group| {
                 if limit <= current { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Choose a higher daily limit, or go back")); }
                 let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
-                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now ${:.2}. Choose the step again to continue, or go back.", limit as f64 / 1e6)).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
+                group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new(format!("DAILY_LIMIT_OVERRIDE:{day}:{limit}")).map_err(|_|StoreError::Unavailable)?, text: Text::new(format!("Today's limit is now {}. Choose the step again to continue, or go back.", human_money::micros(limit, Rounding::Up))).map_err(|_|StoreError::Unavailable)?, work_id:None, debate_id:None, case_id:None, contest_id:None })))?;
                 group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::BudgetState(squad_store::accounting::budget(tx, &day, limit)?)))?;
                 Ok(group.accepted(id))
             })?;

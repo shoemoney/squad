@@ -5,6 +5,7 @@ use ratatui::{
     text::Line,
     widgets::{Paragraph, Widget, Wrap},
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 /// The spending ledger belongs to one session store, with a local-day reset.
 pub const SESSION_LIMIT_SCOPE: &str = "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.";
@@ -99,7 +100,10 @@ impl PreflightView {
         if !limit.is_finite() || limit <= 0.0 {
             "No confirmation limit set: choose Y Run explicitly, or Enter to go back.".into()
         } else if estimate.estimated_usd > limit {
-            format!("Y approval needed: above your ${limit} confirmation limit.")
+            format!(
+                "Y approval needed: above your {} confirmation limit.",
+                human_usd(limit, MoneyRounding::Up)
+            )
         } else {
             "Review this exact plan; approval cannot bypass the session limit.".into()
         }
@@ -356,8 +360,11 @@ impl PreflightView {
                 )
             } else {
                 format!(
-                    "{} calls · estimate ${:.6} · reserve ${:.6} · session remaining ${:.6}",
-                    e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
+                    "{} calls · estimate {} · reserve {} · session remaining {}",
+                    e.model_calls,
+                    human_usd(e.estimated_usd, MoneyRounding::Nearest),
+                    human_usd(e.reserved_usd, MoneyRounding::Up),
+                    human_usd(e.remaining_usd, MoneyRounding::Down)
                 )
             },
             "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),

@@ -1,5 +1,6 @@
 //! Approval belongs to an exact quote rendered at the current terminal size.
 use crate::app::App;
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{ContestId, Cursor, EnvelopePayload, EventId, PendingPreflight, PlanId};
 
 // View authority is scoped to an exact plan, including its owner and carrier.
@@ -317,8 +318,10 @@ pub(crate) fn render_followup(
     ];
     let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(format!(
-        "Likely ${:.6}; at most ${:.6}; session remaining ${:.6}.",
-        cost.estimated_usd, cost.reserved_usd, cost.remaining_usd
+        "Likely {}; at most {}; session remaining {}.",
+        human_usd(cost.estimated_usd, MoneyRounding::Nearest),
+        human_usd(cost.reserved_usd, MoneyRounding::Up),
+        human_usd(cost.remaining_usd, MoneyRounding::Down)
     ))];
     lines.extend(menu.title.iter().map(|s| Line::raw(s.clone())));
     for (index, option) in menu.options.iter().enumerate() {

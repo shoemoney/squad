@@ -30,4 +30,50 @@ Merged the integrator's18be8d6d0/be8d5e1a6 fixture adaptations, unchanged, in
 45b897cdc. Their runtime rerun and remaining formatter/golden/wording work are
 pending; this is a checkpoint, not a final head.
 
+## 2. Shared human money
+
+Protocol human_money owns display rounding: ordinary cents use two decimals;
+ceilings round up, available funds down, estimates/actuals nearest. Positive
+sub-cent amounts use two significant digits, bounded by exact ledger precision
+(one microdollar stays $0.000001;1000micros is $0.0010). Carry boundaries and
+fractional-microdollar/finite extremes stay visibly nonzero. Raw JSON/MCP/log
+number fields, admission math and saved authority are unchanged.
+
+The valid unchanged CLI stage_admission line890 failed before the fix. Five
+formatter unit tests cover every requested boundary, adjacent binary-float cent
+boundaries, and conservative display over10100 microdollar amounts. Eight new
+actual-frame tests (native/guided/followup/budget ×80x24/120x36) all fail before
+and pass after. They compare whole currency tokens, not six-digit prefixes,
+retain all raw values and reject undrawn approval. The followup case also checks
+the exact original Likely $0.34; at most $1.25 menu-title predicate. Store library
+tests pass14/14 after three owned old-six-decimal assertions become exact normal
+cent assertions with punctuation. Total focused checks:27passed.
+
+138f7ee28 widened ordinary followup figures from two decimals to six during the
+complete-price/session-disclosure work, overextending microdollar precision to
+normal prices.55157294d earlier widened native/guided figures.7f846b64a's F7
+refusal change widened only sub-cent values and did not cause ordinary prices.
+The new rule preserves small positive amounts without that over-broad policy.
+
+Protected stage_admission currently has four expected literal-helper failures:
+d_shaped_nancy_quote_continue_is_the_only_stage_approval,
+guided_paid_tournament_review_already_approves_its_exact_plan_once,
+every_stage_second_review_is_forward_only_with_correlated_prior_approval and
+every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices.
+Its helper still demands six decimals, while the actual frames correctly show
+$4.68/$10.38/$18.84 and Nancy likely$0.69/at most$6.19/remaining$18.84.
+These protected tests are unchanged; integration owns reconciliation.
+
+Per the user's final routing ruling, this item leaves the existing main policy
+comparison unchanged: within_limit currently compares the estimate, so Nancy's
+default$2 App threshold selects Run for likely$0.69 despite ceiling$6.19.
+The row truthfully says Enter starts paid work and discloses at most$6.19.
+The admission/Enter owners will change that policy through their shared helper.
+The other three approval frame cases use ceilings below$2; budget is informational.
+
+Logs: /tmp/paid-r8-money-red.log, /tmp/paid-r8-money-unit.log,
+/tmp/paid-r8-money-frames-red.log, /tmp/paid-r8-money-frames-green.log,
+/tmp/paid-r8-stage-green.log and /tmp/paid-r8-store-unit-green.log.
+Goldens and remaining truth copy are not yet refreshed; this is not final.
+
 unverified

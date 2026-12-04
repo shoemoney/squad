@@ -7,6 +7,7 @@ use ratatui::{
     text::Line,
     widgets::Widget,
 };
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{Actor, Model, Presence, PresenceStatus};
 
 /// Accounting updates replace the same attempt; contest replies need not emit
@@ -193,8 +194,9 @@ impl ParticipantView {
                         self.tokens
                             .map_or("not reported by the provider".into(), |n| n.to_string()),
                         self.cost_usd
-                            .map_or("not reported by the provider".into(), |n| format!(
-                                "${n:.6}"
+                            .map_or("not reported by the provider".into(), |n| human_usd(
+                                n,
+                                MoneyRounding::Nearest
                             ))
                     )
                 },
@@ -284,7 +286,8 @@ impl ParticipantView {
                 format!(
                     "{} tok · {}",
                     self.tokens.map_or("n/a".into(), |n| n.to_string()),
-                    self.cost_usd.map_or("n/a".into(), |n| format!("${n:.3}"))
+                    self.cost_usd
+                        .map_or("n/a".into(), |n| human_usd(n, MoneyRounding::Nearest))
                 )
             };
             rows.push(Line::styled(

@@ -2422,8 +2422,13 @@ impl App {
                 }
                 .into();
                 menu.options[0].compact_label = Some(menu.options[0].label.clone());
-                menu.title
-                    .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
+                menu.title.push(format!(
+                    "Remaining today: {}.",
+                    squad_protocol::human_money::usd(
+                        remaining.max(0.0),
+                        squad_protocol::human_money::Rounding::Down
+                    )
+                ));
             }
             self.now_what.menu.as_mut().unwrap().hint =
                 "Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit".into();

@@ -42,6 +42,7 @@ pub struct DailySpendView {
 }
 impl DailySpendView {
     pub fn label(&self) -> String {
+        use squad_protocol::human_money::Rounding as MoneyRounding;
         if self.spent_usd == 0.0
             && self.reserved_usd == 0.0
             && self.limit_usd == 0.0
@@ -52,11 +53,12 @@ impl DailySpendView {
         format!(
             "Today {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            crate::widgets::budget::usd(self.spent_usd),
-            crate::widgets::budget::usd(self.limit_usd),
-            crate::widgets::budget::usd(self.reserved_usd),
+            crate::widgets::budget::usd(self.spent_usd, MoneyRounding::Nearest),
+            crate::widgets::budget::usd(self.limit_usd, MoneyRounding::Up),
+            crate::widgets::budget::usd(self.reserved_usd, MoneyRounding::Up),
             crate::widgets::budget::usd(
-                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
+                (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.),
+                MoneyRounding::Down
             )
         )
     }

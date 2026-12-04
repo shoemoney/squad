@@ -518,8 +518,12 @@ async fn execute<R: RoomApi>(
                 } else {
                     writeln!(
                         output.stdout,
-                        "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-                        usage.len()
+                        "Usage: {} calls; known cost {}; unknown-cost calls: {unknown}",
+                        usage.len(),
+                        squad_protocol::human_money::usd(
+                            total,
+                            squad_protocol::human_money::Rounding::Nearest
+                        )
                     )
                     .map_err(io_error)?;
                 }
@@ -638,8 +642,9 @@ fn reservation_diagnostic(
             squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, amount)))
         }
         None => format!(
-            "{} (Spent ${spent:.6} today; this request's conservative reservation will not fit.)",
-            squad_store::accounting::daily_max_text(max_micros, None)
+            "{} (Spent {} today; this request's conservative reservation will not fit.)",
+            squad_store::accounting::daily_max_text(max_micros, None),
+            squad_protocol::human_money::usd(spent, squad_protocol::human_money::Rounding::Nearest)
         ),
     }
 }

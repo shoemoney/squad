@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use rusqlite::{Connection, OptionalExtension};
 use squad_core::room::RoomError;
 use squad_protocol::ErrorCode;
+use squad_protocol::human_money::{Rounding, micros};
 use squad_store::room_lock::RoomLock;
 
 #[derive(Debug, Clone)]
@@ -1545,12 +1546,11 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
                     .map(|row| squad_tui::session_picker::SessionEntry {
                         id: row.id,
                         label: format!(
-                            "{} · {} · {} · ${}.{:06}",
+                            "{} · {} · {} · {}",
                             row.name,
                             row.last_opened,
                             row.mode,
-                            row.cost_micros / 1_000_000,
-                            row.cost_micros % 1_000_000
+                            micros(row.cost_micros, Rounding::Nearest)
                         ),
                         unavailable: row.damaged,
                     })

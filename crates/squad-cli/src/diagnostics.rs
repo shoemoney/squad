@@ -1,20 +1,25 @@
 //! Read-only diagnostic projections; callers run these independently.
 use crate::export::open_readonly;
+use squad_protocol::human_money::{Rounding, micros, usd};
 use std::{fmt::Write, path::Path};
 
 pub fn accounting(data_dir: &Path, day: &str, limit: f64) -> Result<String, String> {
     if !data_dir.join("squad.db").exists() {
         return Ok(format!(
-            "Daily accounting: {day}; actual $0.00; reserved $0.00; effective max ${limit:.2}; unknown-cost calls: 0 (no ledger yet)\n"
+            "Daily accounting: {day}; actual {}; reserved {}; effective max {}; unknown-cost calls: 0 (no ledger yet)\n",
+            micros(0_i64, Rounding::Nearest),
+            micros(0_i64, Rounding::Up),
+            usd(limit, Rounding::Up)
         ));
     }
     let db = open_readonly(data_dir).map_err(|_| "Could not read daily accounting.".to_owned())?;
     let spend = squad_store::accounting::daily(&db, day)
         .map_err(|_| "Could not read daily accounting.".to_owned())?;
     Ok(format!(
-        "Daily accounting: {day}; actual ${:.2}; reserved ${:.2}; effective max ${limit:.2}; unknown-cost calls: {}{}\n",
-        spend.spent_micros as f64 / 1e6,
-        spend.reserved_micros as f64 / 1e6,
+        "Daily accounting: {day}; actual {}; reserved {}; effective max {}; unknown-cost calls: {}{}\n",
+        micros(spend.spent_micros, Rounding::Nearest),
+        micros(spend.reserved_micros, Rounding::Up),
+        usd(limit, Rounding::Up),
         spend.unknown_calls,
         if spend.unknown_calls > 0 {
             "; unreconciled charges (~)"
