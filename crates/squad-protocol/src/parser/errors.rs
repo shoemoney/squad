@@ -481,7 +481,11 @@ impl std::error::Error for ParseError {}
 pub fn daily_max(max: f64, span: Span) -> ParseError {
     let amount = crate::human_money::usd(max, crate::human_money::Rounding::Up);
     let max = amount.strip_prefix('$').unwrap_or(&amount);
-    Rule::DailyMax.error(span, &[("max", max)])
+    let mut error = Rule::DailyMax.error(span, &[("max", max)]);
+    // The rule owns its dollar prefix; bounded/unknown displays already own
+    // their complete notation and must not acquire a second currency marker.
+    error.message = error.message.replacen(&format!("${max}"), &amount, 1);
+    error
 }
 pub fn insufficient_answers(answered: usize, candidates: usize, span: Span) -> ParseError {
     Rule::InsufficientAnswers.error(

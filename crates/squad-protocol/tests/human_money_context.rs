@@ -146,6 +146,11 @@ fn fractional_micro_estimate_does_not_disable_affordability_display() {
 }
 #[test]
 fn every_public_money_helper_caps_decimal_places() {
+    for zero in [0.0, -0.0] {
+        for role in [Nearest, Up, Down] {
+            assert_eq!(human_money::usd(zero, role), "$0.00");
+        }
+    }
     for value in [
         f64::from_bits(1),
         1e-100,
