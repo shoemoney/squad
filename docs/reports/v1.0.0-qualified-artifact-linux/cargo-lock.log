@@ -1,0 +1,8 @@
+REQUEST 2026-12-04T16:45:40.011750063Z pid=87052 build -p squad-cli --example mock_openrouter --message-format=json 
+RELEASE 2026-12-04T16:46:27.149908561Z pid=87052 rc=0
+REQUEST 2026-12-04T16:47:27.153966218Z pid=194155 test -p squad-cli --test mcp --no-run --message-format=json 
+RELEASE 2026-12-04T16:47:30.742353626Z pid=194155 rc=0
+REQUEST 2026-12-04T16:48:30.746420952Z pid=200203 metadata --no-deps --format-version 1 
+RELEASE 2026-12-04T16:48:30.793030351Z pid=200203 rc=0
+REQUEST 2026-12-04T16:49:30.797995908Z pid=206745 test -p squad-cli --test pty --no-run --message-format=json 
+RELEASE 2026-12-04T16:49:35.019390907Z pid=206745 rc=0

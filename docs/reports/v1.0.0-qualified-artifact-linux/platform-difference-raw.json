@@ -1,0 +1,30 @@
+{
+  "id": "data-session-delete-receipt-exclusive",
+  "linux_raw": {
+    "status": "NEEDS_DEV_BUILD",
+    "detail": "needs a process open/openat interposition adapter for receipt collision proof",
+    "seconds": 0.0
+  },
+  "linux_normalized": {
+    "status": "NOT_RUN",
+    "detail": "runtime development request outside tagged owner policy",
+    "seconds": 0.0,
+    "execution": {
+      "role": "shipping",
+      "binary": "/var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0/home/.local/bin/squad",
+      "sha256": "be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9",
+      "source_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+      "shipping_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+      "development_commit": null
+    }
+  },
+  "owner_files": [
+    "scripts/e2e/delete_proofs.py:201",
+    "scripts/e2e/delete_proofs.py:202",
+    "scripts/e2e/delete_receipt_interpose.c",
+    "scripts/e2e/mcp_data.py:2726",
+    "scripts/release/row-policy.json:5173",
+    "scripts/release/verify_release.py:538",
+    "crates/squad-cli/src/sessions.rs:1199"
+  ]
+}

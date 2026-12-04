@@ -1,0 +1,38 @@
+{
+  "recorded_utc": "2026-12-04T17:07:05.922110+00:00",
+  "controller_uninstall": {
+    "retained_product_files": [],
+    "unexpected": [],
+    "working_directory_files": [
+      "offline-data/sessions.db",
+      "offline-data/writer-version.json",
+      "offline-data/sessions.lock",
+      "offline-data/writer-version.lock",
+      "offline-data/logs/squad.jsonl",
+      "offline-data/sessions/01a241f6-125b-7386-b4c5-1933d47960a1/squad.db",
+      "offline-data/sessions/01a241f6-125b-7386-b4c5-1933d47960a1/main.lock"
+    ]
+  },
+  "controller_uninstall_check": {
+    "status": "PASS",
+    "detail": "exit 0; retained config/data: []; unexpected: []"
+  },
+  "controller_sandbox": "/var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0",
+  "controller_sandbox_removed": true,
+  "retained_archive": "/var/tmp/squad-rehearsal-artifacts-0dd4b95f5-linux/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+  "owned_worktrees": {
+    "/var/tmp/squad-linux-rehearsal-source-0dd4b95f5": {
+      "tracked_source_clean": true,
+      "removed": true
+    },
+    "/var/tmp/squad-linux-rehearsal-controller-9ab21150": {
+      "tracked_source_clean": true,
+      "removed": true
+    }
+  },
+  "owned_target_directory": "/data/cache/targets/squad-qualified-linux-0dd4b95f5",
+  "owned_target_removed": true,
+  "owned_tool_directory": "/var/tmp/squad-linux-rehearsal-tools",
+  "owned_tools_removed": true,
+  "remaining_registered_owned_worktrees": []
+}

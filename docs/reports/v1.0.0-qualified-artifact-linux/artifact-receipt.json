@@ -1,0 +1,18 @@
+{
+  "source_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "controller_commit": "9ab21150e52a61cfc6c9921d65ea383618d58024",
+  "cargo_dist": "0.34.0",
+  "target": "x86_64-unknown-linux-gnu",
+  "archive": "/var/tmp/squad-rehearsal-artifacts-0dd4b95f5-linux/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+  "archive_sha256": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f",
+  "artifact": {
+    "sha256": "be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9",
+    "target": "x86_64-unknown-linux-gnu",
+    "version": "squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T16:16:20Z; target x86_64-unknown-linux-gnu)"
+  },
+  "native_host_glibc": "2.43",
+  "rehearsal_only": true,
+  "highest_referenced_glibc_symbol": "GLIBC_2.39",
+  "glibc_2_39_references_are_weak": true,
+  "highest_nonweak_referenced_glibc_symbol": "GLIBC_2.35"
+}

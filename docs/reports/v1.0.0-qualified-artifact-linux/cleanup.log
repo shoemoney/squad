@@ -1,0 +1,4 @@
+$ git -C /var/tmp/squad-linux-rehearsal-controller-9ab21150 worktree remove --force /var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0/source-cli
+$ git -C /var/tmp/squad-linux-rehearsal-controller-9ab21150 worktree remove --force /var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0/source-tui
+$ git -C /var/tmp/squad-linux-rehearsal-controller-9ab21150 worktree remove --force /var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0/source-mcp-data
+$ git -C /var/tmp/squad-linux-rehearsal-controller-9ab21150 worktree remove --force /var/tmp/squad-linux-rehearsal-controller-9ab21150/.release-sandboxes/squad-release-86ve7qb0/source-development

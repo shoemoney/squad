@@ -1,0 +1,193 @@
+{
+  "dist_version": "0.34.0",
+  "announcement_tag": "v0.9.0-beta.1",
+  "announcement_tag_is_implicit": false,
+  "announcement_is_prerelease": true,
+  "announcement_title": "0.9.0-beta.1 - 2026-12-03",
+  "announcement_changelog": "- Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.\n- Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.\n- Show human replies, typed results and coalesced usage by default in headless output; reserve event/diagnostic objects and cursors for explicit JSON or verbose output.\n\n- Avoid early-exit pipe races in installer and CI shell checks; audit the installer with ShellCheck on both platforms.\n\n- Preserve complete saved prose, resolve comparison and task references from stored evidence, label PRD structure checks, and disclose incomplete excerpts and generic residuals without inventing missing content.\n\n- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.\n\n- Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.\n\n- Replace the unavailable Flint free-judge default with Ernie, retain Super/Ultra/Nano fallbacks, and distinguish observed contest completion from full catalog proof.\n\n- Render saved code and diffs without synthetic Markdown fence labels, retaining highlighting and exact code copying.\n\n- Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.\n\n- Count each mode\u2019s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.\n- Keep help above discard and other modal choices; preserve their state while help owns input. Give live participant picks, Census plan pauses and human review steps explicit Enter defaults ahead of old saved-material details, accept guided fenced attack material, and shorten prose summaries at word boundaries.\n\n- Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.\n\n- Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.\n- Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.\n- Give Dark and Light explicit foreground/background pairs, audit semantic contrast across all 19 themes and retain textual selection under NO_COLOR.\n- Explain plain-mode limitations before setup with copyable 80-column headless examples and an offline `squad modes` command.\n\n- Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.\n\n- Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.\n- Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.\n- Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.\n\n### Documentation\n\n- Add the six-minute walkthrough, offline preparation/preflight scripts, persistent resume launchers and retained two-size capture evidence; use the reader\u2019s explicit Run details control.\n\n- Record round-eight UX findings and offline capture evidence, including remaining review limits.\n- Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.\n- Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.\n\n- Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.\n\n### Fixed\n\n- Include the known session in automatically saved guided Run details.\n\n- Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.\n- Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.\n\n- Route PRD rematches, resumed retries and model or budget repairs through the same checked summary and staged planner; retain canonical PRD material and choices across restarts.\n- Compare actual bounded PRD costs, offer free members with a free judge, and advance repeated refusals to another disclosed fallback instead of looping through model recovery.\n- Keep an excerpt of every requested Forge entry when recovering with summaries.\n\n- Repair refused small-context rosters with larger proven models, prefer the same price class, disclose a free fallback, preserve guided material across model selection, preselect confirmation on the repaired admission quote, and leave an editable brief when saved sources or replacement rosters are unavailable.\n\n- Treat printable setup-key characters as text, select useful empty-picker actions, route healthy work to stage help, and context-size saved follow-ups across stages.\n\n- Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.\n\n- Reject damaged replay positions and commit groups, overflowing ledger balances and mode counts, invalid saved mode artifacts, non-Unicode MCP report paths and out-of-range deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.\n- Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.\n- Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.\n- Preserve carriage-return paste sections and block credential-like help input with invisible separators.\n- Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.\n- Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.\n- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.\n- Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.\n- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.\n- Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.\n- Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.\n- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.\n- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.\n\n- Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.\n\n- Explain the standalone separator line in guided Negotiate input.\n\n- Preserve readable Census status sentences, keep estimator details behind expansion, and replace unsupported Nancy exit commands with idle Ctrl+C guidance.\n\n- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.\n- Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.\n- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.\n\n- Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for recognized missing work while preserving other report text for literal search.\n- Save Grill\u2019s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.\n- Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.\n\n- Preserve graphemes and visible ellipses in footer/path clipping, match Ratatui cell widths for contextual ligatures, bound narrow Markdown/editor rows, and sanitize direct styled wrapping and residual cells; add hostile-content and streaming-resize regression coverage.\n- Keep private key pastes out of setup help and reject credential-like help searches.\n- Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.\n- Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.\n- Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.\n- Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.\n- Redraw theme previews without competing with the input reader for cursor replies.\n- Preserve curated catalog entries and notes during automated additions; report vanished IDs separately, guard mass disappearance, and retain proposal branches with a compare link when Actions cannot create a PR.\n\n- Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.\n- Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.\n- Preserve dimming for eliminated debugging rows when rendering saved reports.\n\n### Changed\n\n- Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.\n\n- Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.\n- Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.\n- q quits root menus, returns from submenus and readers, and stays literal in text fields. Guided menus retain their selected row when returning from a mode.\n- Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.\n- Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.\n\n- Add specific draft-discard help and preserve its safe default and any underlying help reader.\n\n- Keep completed-result help focused on the current repair after model failover, without reviving earlier provider errors.\n\n- Open every guided mode input on its own syntax and prerequisites. Keep theme previews through help, separate status details from settings, and lead failed-result help with the actual repair.\n\n- Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible without reducing the model list, and keep help from choosing pending work or changing a browsed topic when checks finish.\n\n- Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.\n- Check the code-derived help inventory against reviewed contracts, attach cause-specific setup/MCP repairs, and give every unscoped refusal a visible safe default and exit.\n\n- Keep guided and result-menu selections across F1, and open setup help without changing the key, highlighted model or checked roster. Show the current refusal choices and preselected action in help.\n- Explain finding dispositions, verification, member presence, reply completion and failed review states from exhaustive protocol inventories. Retain dynamic terminal causes with repair and exit instructions.\n\n- Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.\n- Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.\n- Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80\u00d724 help frames plus widget-owner follow-ups.\n\n- Print a finding title once when its description repeats it, consistently in saved risks and transcript findings while retaining attribution and resolution.\n- Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.\n- Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.\n- Use readable secondary text, consistent selection bars and visible setup defaults.",
+  "announcement_github_body": "## Release Notes\n\n- Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.\n- Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.\n- Show human replies, typed results and coalesced usage by default in headless output; reserve event/diagnostic objects and cursors for explicit JSON or verbose output.\n\n- Avoid early-exit pipe races in installer and CI shell checks; audit the installer with ShellCheck on both platforms.\n\n- Preserve complete saved prose, resolve comparison and task references from stored evidence, label PRD structure checks, and disclose incomplete excerpts and generic residuals without inventing missing content.\n\n- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.\n\n- Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.\n\n- Replace the unavailable Flint free-judge default with Ernie, retain Super/Ultra/Nano fallbacks, and distinguish observed contest completion from full catalog proof.\n\n- Render saved code and diffs without synthetic Markdown fence labels, retaining highlighting and exact code copying.\n\n- Preserve literal links, paths, addresses and cited case numbers while formatting internal writer labels.\n\n- Count each mode\u2019s accepted output in saved and result-menu summaries, humanize coverage labels, use one-based case labels, and keep Tune diffs in valid fenced code blocks.\n- Keep help above discard and other modal choices; preserve their state while help owns input. Give live participant picks, Census plan pauses and human review steps explicit Enter defaults ahead of old saved-material details, accept guided fenced attack material, and shorten prose summaries at word boundaries.\n\n- Guard all 19 result writers with healthy and failed-member offline runs, keep saved Run details short, and round displayed scores with explicit units.\n\n- Make saved results title-first, name Probe possibilities and checks, replace opaque references with readable labels, move provenance to plain Markdown Run details, disclose failed replies, and convert wide tables to lists.\n- Clamp saved-document scrolling to the final page with position and end cues; add Home/End and g/G navigation, readable HTML sections, aligned responsive tables, hanging lists and a bounded prose measure.\n- Give Dark and Light explicit foreground/background pairs, audit semantic contrast across all 19 themes and retain textual selection under NO_COLOR.\n- Explain plain-mode limitations before setup with copyable 80-column headless examples and an offline `squad modes` command.\n\n- Reject malformed saved numeric limits, Tune setup bounds, unavailable forecast bindings and overflowing call-release counts; preserve Unicode boundaries in session identifiers.\n\n- Explain Tune failures without internal reason codes; preserve Trace audit fields, Readback recap-first transcripts, and title-first saved documents.\n- Use readable explanation/check labels in Probe and preserve selected meanings in the offline Readback fixture.\n- Clarify Debug, Trace, Probe, Crosscheck, Readback and Tune input/help; render report reasons as readable text and keep Readback titles before open-item recaps.\n\n### Documentation\n\n- Add the six-minute walkthrough, offline preparation/preflight scripts, persistent resume launchers and retained two-size capture evidence; use the reader\u2019s explicit Run details control.\n\n- Record round-eight UX findings and offline capture evidence, including remaining review limits.\n- Record the Rank, Survey, Census, Blow it up, Negative Nancy, and Grill offline journey matrix at two terminal sizes, with per-member failures, cancellation, clean resume, and shared UI handoffs.\n- Verify v0.8.0 Linux Homebrew, archive and installer paths in clean containers; fix manual destination/PATH setup and document observed prerequisite errors.\n\n- Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.\n\n### Fixed\n\n- Include the known session in automatically saved guided Run details.\n\n- Preserve native PRD goals, starting points and inline settings across refusal, checked retry and Edit; keep advertised free-roster recovery free through judge selection.\n- Preserve literal code, decimal values, inline identifiers and technical JSON in saved reports; bound public Probe labels and retain Markdown cell styles on narrow readers.\n\n- Route PRD rematches, resumed retries and model or budget repairs through the same checked summary and staged planner; retain canonical PRD material and choices across restarts.\n- Compare actual bounded PRD costs, offer free members with a free judge, and advance repeated refusals to another disclosed fallback instead of looping through model recovery.\n- Keep an excerpt of every requested Forge entry when recovering with summaries.\n\n- Repair refused small-context rosters with larger proven models, prefer the same price class, disclose a free fallback, preserve guided material across model selection, preselect confirmation on the repaired admission quote, and leave an editable brief when saved sources or replacement rosters are unavailable.\n\n- Treat printable setup-key characters as text, select useful empty-picker actions, route healthy work to stage help, and context-size saved follow-ups across stages.\n\n- Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.\n\n- Reject damaged replay positions and commit groups, overflowing ledger balances and mode counts, invalid saved mode artifacts, non-Unicode MCP report paths and out-of-range deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.\n- Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.\n- Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.\n- Preserve carriage-return paste sections and block credential-like help input with invisible separators.\n- Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.\n- Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.\n- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.\n- Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.\n- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.\n- Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.\n- Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.\n- Fold result and failure actions behind More actions, preview guided choices, disclose paid continuation on the selected row, and keep retry notices clear of replacement progress.\n- Validate MCP input/output contracts with official clients; retain structured refusals for strict SDKs, return concise summaries and public report locators, hide internal evidence IDs, opt into tasks per call, and stop direct contests on cancellation or transport loss before closing their room. Add an offline Rust matrix and opt-in Python/TypeScript/Inspector scripts with sourced client configuration examples.\n\n- Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.\n\n- Explain the standalone separator line in guided Negotiate input.\n\n- Preserve readable Census status sentences, keep estimator details behind expansion, and replace unsupported Nancy exit commands with idle Ctrl+C guidance.\n\n- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.\n- Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.\n- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.\n\n- Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for recognized missing work while preserving other report text for literal search.\n- Save Grill\u2019s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.\n- Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.\n\n- Preserve graphemes and visible ellipses in footer/path clipping, match Ratatui cell widths for contextual ligatures, bound narrow Markdown/editor rows, and sanitize direct styled wrapping and residual cells; add hostile-content and streaming-resize regression coverage.\n- Keep private key pastes out of setup help and reject credential-like help searches.\n- Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.\n- Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.\n- Bound finding deduplication on oversized prose and disclose rematches that switch to the current room roster.\n- Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.\n- Redraw theme previews without competing with the input reader for cursor replies.\n- Preserve curated catalog entries and notes during automated additions; report vanished IDs separately, guard mass disappearance, and retain proposal branches with a compare link when Actions cannot create a PR.\n\n- Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.\n- Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.\n- Preserve dimming for eliminated debugging rows when rendering saved reports.\n\n### Changed\n\n- Seed dated v0.8.0 model proofs from live provider checks; ship three proven free entrants and a separate proven judge, and keep free picker defaults and fallbacks within the proven set.\n\n- Ctrl+C cancels active work in place, retaining partial output and the recovery menu; idle quit confirms unsaved drafts only.\n- Esc backs out one step and never exits setup. The first setup screen offers explicit Quit setup choices with Continue setup selected.\n- q quits root menus, returns from submenus and readers, and stays literal in text fields. Guided menus retain their selected row when returning from a mode.\n- Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.\n- Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.\n\n- Add specific draft-discard help and preserve its safe default and any underlying help reader.\n\n- Keep completed-result help focused on the current repair after model failover, without reviving earlier provider errors.\n\n- Open every guided mode input on its own syntax and prerequisites. Keep theme previews through help, separate status details from settings, and lead failed-result help with the actual repair.\n\n- Explain live result options, follow-up approval costs and failed model-readiness checks. Keep all setup controls visible without reducing the model list, and keep help from choosing pending work or changing a browsed topic when checks finish.\n\n- Keep help open when key validation, catalog loading or model checks finish. Show the exact selected claim, eligible participants and startup recovery choices.\n- Check the code-derived help inventory against reviewed contracts, attach cause-specific setup/MCP repairs, and give every unscoped refusal a visible safe default and exit.\n\n- Keep guided and result-menu selections across F1, and open setup help without changing the key, highlighted model or checked roster. Show the current refusal choices and preselected action in help.\n- Explain finding dispositions, verification, member presence, reply completion and failed review states from exhaustive protocol inventories. Retain dynamic terminal causes with repair and exit instructions.\n\n- Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.\n- Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.\n- Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80\u00d724 help frames plus widget-owner follow-ups.\n\n- Print a finding title once when its description repeats it, consistently in saved risks and transcript findings while retaining attribution and resolution.\n- Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.\n- Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.\n- Use readable secondary text, consistent selection bars and visible setup defaults.\n\n## Download squad-cli 0.9.0-beta.1\n\n|  File  | Platform | Checksum |\n|--------|----------|----------|\n| [squad-cli-x86_64-unknown-linux-gnu.tar.xz](https://github.com/shoemoney/squad/releases/download/v0.9.0-beta.1/squad-cli-x86_64-unknown-linux-gnu.tar.xz) | x64 Linux | [checksum](https://github.com/shoemoney/squad/releases/download/v0.9.0-beta.1/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256) |\n\n",
+  "releases": [
+    {
+      "app_name": "squad-cli",
+      "app_version": "0.9.0-beta.1",
+      "env": {
+        "install_dir_env_var": "SQUAD_CLI_INSTALL_DIR",
+        "unmanaged_dir_env_var": "SQUAD_CLI_UNMANAGED_INSTALL",
+        "disable_update_env_var": "SQUAD_CLI_DISABLE_UPDATE",
+        "no_modify_path_env_var": "SQUAD_CLI_NO_MODIFY_PATH",
+        "print_quiet_env_var": "SQUAD_CLI_PRINT_QUIET",
+        "print_verbose_env_var": "SQUAD_CLI_PRINT_VERBOSE",
+        "download_url_env_var": "SQUAD_CLI_DOWNLOAD_URL",
+        "github_base_url_env_var": "SQUAD_CLI_INSTALLER_GITHUB_BASE_URL",
+        "ghe_base_url_env_var": "SQUAD_CLI_INSTALLER_GHE_BASE_URL",
+        "github_token_env_var": "SQUAD_CLI_GITHUB_TOKEN"
+      },
+      "display_name": "squad-cli",
+      "display": true,
+      "artifacts": [
+        "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+        "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+      ],
+      "hosting": {
+        "github": {
+          "artifact_base_url": "https://github.com",
+          "artifact_download_path": "/shoemoney/squad/releases/download/v0.9.0-beta.1",
+          "owner": "shoemoney",
+          "repo": "squad"
+        }
+      }
+    }
+  ],
+  "artifacts": {
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz": {
+      "name": "squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "kind": "executable-zip",
+      "target_triples": [
+        "x86_64-unknown-linux-gnu"
+      ],
+      "path": "/var/tmp/squad-linux-rehearsal-source-0dd4b95f5/target/distrib/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+      "assets": [
+        {
+          "name": "CHANGELOG.md",
+          "path": "CHANGELOG.md",
+          "kind": "changelog"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "license"
+        },
+        {
+          "name": "LICENSE",
+          "path": "LICENSE",
+          "kind": "unknown"
+        },
+        {
+          "name": "NOTICE",
+          "path": "NOTICE",
+          "kind": "unknown"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "readme"
+        },
+        {
+          "name": "README.md",
+          "path": "README.md",
+          "kind": "unknown"
+        },
+        {
+          "name": "_squad",
+          "path": "_squad",
+          "kind": "unknown"
+        },
+        {
+          "id": "squad-cli-x86_64-unknown-linux-gnu-exe-squad",
+          "name": "squad",
+          "path": "squad",
+          "kind": "executable"
+        },
+        {
+          "name": "squad.1",
+          "path": "squad.1",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.bash",
+          "path": "squad.bash",
+          "kind": "unknown"
+        },
+        {
+          "name": "squad.fish",
+          "path": "squad.fish",
+          "kind": "unknown"
+        }
+      ],
+      "checksum": "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256",
+      "checksums": {
+        "sha256": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f"
+      }
+    },
+    "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256": {
+      "name": "squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256",
+      "kind": "checksum",
+      "target_triples": [
+        "x86_64-unknown-linux-gnu"
+      ],
+      "path": "/var/tmp/squad-linux-rehearsal-source-0dd4b95f5/target/distrib/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+    }
+  },
+  "systems": {
+    "build:local:x86_64-unknown-linux-gnu": {
+      "id": "build:local:x86_64-unknown-linux-gnu",
+      "cargo_version_line": "cargo 1.99.1 (5f94df478 2026-08-27)",
+      "build_environment": {
+        "linux": {
+          "glibc_version": {
+            "major": 2,
+            "series": 43
+          }
+        }
+      }
+    }
+  },
+  "assets": {
+    "squad-cli-x86_64-unknown-linux-gnu-exe-squad": {
+      "id": "squad-cli-x86_64-unknown-linux-gnu-exe-squad",
+      "name": "squad",
+      "system": "build:local:x86_64-unknown-linux-gnu",
+      "target_triples": [
+        "x86_64-unknown-linux-gnu"
+      ],
+      "linkage": {
+        "system": [
+          {
+            "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+            "source": "libc6",
+            "package_manager": "apt"
+          },
+          {
+            "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+            "source": "libgcc-s1",
+            "package_manager": "apt"
+          },
+          {
+            "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+            "source": "libc6",
+            "package_manager": "apt"
+          }
+        ]
+      }
+    }
+  },
+  "publish_prereleases": false,
+  "force_latest": false,
+  "ci": {
+    "github": {
+      "artifacts_matrix": {
+        "include": [
+          {
+            "runner": "ubuntu-22.04",
+            "host": "x86_64-unknown-linux-gnu",
+            "install_dist": {
+              "shell": "sh",
+              "run": "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/axodotdev/cargo-dist/releases/download/v0.34.0/cargo-dist-installer.sh | sh"
+            },
+            "dist_args": "--artifacts=local --target=x86_64-unknown-linux-gnu",
+            "targets": [
+              "x86_64-unknown-linux-gnu"
+            ],
+            "cache_provider": "github"
+          }
+        ]
+      },
+      "pr_run_mode": "skip"
+    }
+  },
+  "linkage": [],
+  "upload_files": [
+    "/var/tmp/squad-linux-rehearsal-source-0dd4b95f5/target/distrib/squad-cli-x86_64-unknown-linux-gnu.tar.xz",
+    "/var/tmp/squad-linux-rehearsal-source-0dd4b95f5/target/distrib/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"
+  ]
+}

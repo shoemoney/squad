@@ -1,0 +1,30 @@
+{
+  "command": [
+    "env",
+    "-i",
+    "HOME=/home/shoemoney",
+    "PATH=/var/tmp/squad-linux-rehearsal-tools/lock-bin:/home/shoemoney/.cargo/bin:/usr/local/bin:/usr/bin:/bin",
+    "CARGO_TARGET_DIR=/data/cache/targets/squad-qualified-linux-0dd4b95f5",
+    "CARGO_BUILD_JOBS=3",
+    "nice",
+    "-n",
+    "10",
+    "/var/tmp/squad-linux-rehearsal-tools/venv/bin/python3",
+    "/var/tmp/squad-linux-rehearsal-controller-9ab21150/scripts/release/verify_release.py",
+    "v0.9.0-beta.1",
+    "--publication-candidate",
+    "--rehearsal-source",
+    "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+    "--artifacts-dir",
+    "/var/tmp/squad-rehearsal-artifacts-0dd4b95f5-linux",
+    "--method",
+    "installer",
+    "--report",
+    "/var/tmp/squad-linux-rehearsal-acceptance"
+  ],
+  "controller_sha256": "57c113bedecb6101b716d7bcb8630a4527db38070e68081fc306c453c4003b96",
+  "shell_wrapper_used": false,
+  "python_controller_used": true,
+  "live": false,
+  "external_cargo_gate": true
+}

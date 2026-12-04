@@ -1,0 +1,29 @@
+WARNING: REHEARSAL OVERRIDES ACTIVE: --rehearsal-source, controller-policy-scripts-overlay
+inventory-mcp-data: FAIL: tagged policy/inventory row set differs or duplicates exist; duplicate IDs: data-migration-01, data-migration-02, data-migration-03, data-migration-04, data-migration-05, data-migration-06, data-migration-07, data-migration-08, data-migration-09, data-migration-10, data-migration-11, data-migration-12, data-migration-13, data-migration-14, data-migration-15, data-migration-16, data-migration-17, data-migration-18, data-migration-19, data-older-binary-newer-schema, data-session-rename, data-session-delete, data-session-delete-directory-refusal, data-session-delete-database-refusal, data-session-delete-hardlink-refusal, data-session-delete-receipt-exclusive, data-session-delete-confirmation-clean
+sources: PASS: separate detached worktrees; source SHAs in summary.json
+127.0.0.1 - - [04/Dec/2026 10:29:18] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 10:29:18] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 HTTP/1.1" 200 -
+checksum: PASS: 708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f
+packaged-cli-inventory: PASS: 48eedcd2f7b2781fb4b79d392e337c964c60b96265a7dfa11c7e8fd64085214c
+127.0.0.1 - - [04/Dec/2026 10:29:19] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 10:29:19] "GET /squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 HTTP/1.1" 200 -
+install: PASS: installed bytes match independently verified release archive
+version: PASS: squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T16:16:20Z; target x86_64-unknown-linux-gnu)
+help: PASS: exit 0; see smoke log
+doctor: PASS: exit 1; missing-key diagnostic expected
+terminal-restoration: PASS: termios attributes equal before launch and after quit
+first-screen: PASS: 80x24 controlling PTY rendered Squad; Esc, q exited 0 (130 means setup cancelled)
+offline-saved-result: PASS: Complete tournament state and private offline-result.md; loopback provider only
+Running suite: cli
+cli-platform-contracts: PASS: Runnable shared Unix non-UTF8 environment guard; no platform waiver
+binary-integrity-cli: PASS: be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9
+Running suite: tui
+development-tui: FAIL: runtime development request outside tagged owner policy
+binary-integrity-tui: PASS: be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9
+Running suite: mcp-data
+migration-fixture: PASS: independently verified published v0.8.0; receipt and hashes retained
+development-mcp-data: FAIL: runtime development request outside tagged owner policy
+binary-integrity-mcp-data: PASS: be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Report: /var/tmp/squad-linux-rehearsal-acceptance/REPORT.md
+Overall: FAIL
