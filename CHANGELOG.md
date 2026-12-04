@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Explain model-list connection failures without exposing provider diagnostics.
+
 - **Fixed:** Explain how to choose distinct configured review members before work starts.
 
 - **Fixed:** Keep release inventory identifiers unique and reject duplicates before checking coverage.

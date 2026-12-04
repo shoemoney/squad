@@ -47,6 +47,18 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if let Some(value) = error.response.take() {
                 return CallToolResult::structured_error(*value);
             }
+            if error.code == squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE {
+                return CallToolResult::structured_error(json!({
+                    "code":error.code,
+                    "message":"Could not reach OpenRouter to load the model list.\n1. Recommended: run squad doctor --online to check the connection and model list.\n2. Run squad setup to review configuration.\n3. Disconnect; keep existing work.",
+                    "fix":"Run squad doctor --online; use squad setup to review configuration, or disconnect.",
+                    "options":[
+                        {"key":"1","label":"Recommended: check the connection and model list","selected":true,"action":"diagnose","command":"squad doctor --online"},
+                        {"key":"2","label":"Review configuration","selected":false,"action":"setup","command":"squad setup"},
+                        {"key":"3","label":"Disconnect","selected":false,"action":"disconnect"}
+                    ]
+                }));
+            }
             let recovery = error
                 .recovery
                 .clone()
@@ -192,7 +204,12 @@ impl SquadMcp {
                 direct_recovery_notice(&mut value);
                 CallToolResult::structured(value)
             }
-            Ok(Err(error)) if error.response.is_some() => result(Err(error)),
+            Ok(Err(error))
+                if error.response.is_some()
+                    || error.code == squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE =>
+            {
+                result(Err(error))
+            }
             Ok(Err(error)) => {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
@@ -731,6 +748,50 @@ mod context_recovery_tests {
 #[cfg(test)]
 mod boundary_tests {
     use super::*;
+    #[test]
+    fn catalog_failure_has_plain_choices_and_preserves_its_machine_code() {
+        for status in [403, 503] {
+            let secret = format!("sk-or-v1-{}", "f".repeat(64));
+            let error = BackendError {
+                response: None,
+                recovery: None,
+                code: squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE,
+                message: format!("MODEL_RESOLUTION_FAILED catalog: HTTP {status} Bearer {secret}"),
+            };
+            let answer =
+                Backend::new(Err("fixture".into()), false).redact_result(result(Err(error)));
+            assert_eq!(answer.is_error, Some(true));
+            let value = answer.structured_content.unwrap();
+            assert_eq!(value["code"], "MODEL_CATALOG_UNAVAILABLE");
+            let text = value["message"].as_str().unwrap();
+            assert!(
+                text.starts_with("Could not reach OpenRouter to load the model list."),
+                "{text}"
+            );
+            for phrase in [
+                "1. Recommended:",
+                "squad doctor --online",
+                "2.",
+                "squad setup",
+                "3.",
+                "Disconnect",
+            ] {
+                assert!(text.contains(phrase), "{text}");
+            }
+            assert!(!value.to_string().contains("MODEL_RESOLUTION_FAILED"));
+            assert!(!value.to_string().contains(&secret));
+            let choices = value["options"].as_array().unwrap();
+            assert_eq!(
+                choices
+                    .iter()
+                    .filter(|choice| choice["selected"] == true)
+                    .count(),
+                1
+            );
+            assert_eq!(choices.last().unwrap()["action"], "disconnect");
+        }
+    }
+
     #[tokio::test]
     async fn legacy_stored_text_is_scrubbed_at_response_boundary() {
         let root = tempfile::tempdir().unwrap();
