@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep confirmed, addition and unresolved Census counts and missing-review phases in the opening; verify free Census at zero and exhausted paid caps.
+
 - Count saved terminal costs once per attempt using reported charges and the ledger's micro-dollar rounding.
 
 - Publish expired Crosscheck assignments as terminal work events, end legacy headless runs at native completion, and identify malformed priority keys in repair feedback.

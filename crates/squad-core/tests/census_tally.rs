@@ -266,3 +266,27 @@ fn quiet_boundaries() {
     grown.estimate_high = None;
     assert!(!grown.quiet());
 }
+
+#[test]
+fn opening_keeps_unresolved_count_and_missing_review_phase() {
+    let mut r = pass_report(&[1], &[]);
+    r.gaps[0].disposition = CensusDisposition::Unresolved;
+    r.missing.push(CensusMissing {
+        member: "bonsai".parse().unwrap(),
+        step: Text::new("census.rate").unwrap(),
+    });
+    let r = report(
+        r.contest_id,
+        r.pass,
+        r.plan_version,
+        r.gaps,
+        r.additions,
+        r.missing,
+        &[],
+    );
+    r.validate().unwrap();
+    let opening = r.headline();
+    assert!(opening.contains("Confirmed ledger gaps: 0"));
+    assert!(opening.contains("unresolved ledger gaps: 1"));
+    assert!(opening.contains("Missing: @bonsai · gap review"));
+}
