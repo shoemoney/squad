@@ -1,0 +1,12 @@
+{
+  "source": "d5c7bcbad268c69c53b8a4fccf2bf80159dc4f31",
+  "observed_at": "2026-12-04T00:20:58.673297+00:00",
+  "execution_status": 143,
+  "complete_gate": false,
+  "completed_target_blocks": 92,
+  "passed_in_completed_blocks": 1157,
+  "failed_in_completed_blocks": 0,
+  "own_target_processes_remaining": 0,
+  "qualification": false,
+  "reason": "Execution wrapper terminated before gate completion; retain partial evidence and use detached durable supervision for the complete invocation."
+}

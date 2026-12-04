@@ -130,7 +130,7 @@
   "crates/squad-tui/src/widgets/help.rs": "72fcb21f444994c8d47cf5c2c55a30e5ce49b3f54ac489f62981e6ff53e075e0",
   "crates/squad-tui/src/widgets/human_step.rs": "92398d06045297fb9fecc8ccf567cfb51afe7c67b42503bafadd20c9b3ae1cd1",
   "crates/squad-tui/src/widgets/input.rs": "74f76b0e2a510cccde72a06a6622a1fd052bce578a262f430130ed030ae1e51c",
-  "crates/squad-tui/src/widgets/menu.rs": "aa9168dab308e67b80269e935b3deadf8fb7a1122ce537c8d9b33336cb3e4c08",
+  "crates/squad-tui/src/widgets/menu.rs": "5dbbe33a76c6b6182cb086c91e8d53c56aed1f713eefa5d75ad7c25d61551d73",
   "crates/squad-tui/src/widgets/mod.rs": "9b8ec8ae8d9bb6093b184584ef6289e081d1680dd3964fdf661eae6b11b74f47",
   "crates/squad-tui/src/widgets/negative_nancy.rs": "2012555800027ff38e4d9011c08d17e9bcd7afdae707ed722134f79908aa3b02",
   "crates/squad-tui/src/widgets/negotiate.rs": "420d3a157d3567b35e5973110d451ec79d9fe071db73d477d0bddbe965116a79",

@@ -40,8 +40,15 @@ def main():
     command = sys.argv[2:]
     # A descendant can retain stdout after the test exits. A regular file avoids
     # an unbounded pipe/EOF wait in both normal completion and failure cleanup.
-    with tempfile.TemporaryFile() as output:
-        child = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryDirectory(prefix="squad-pty-progress-") as progress_dir:
+        env = dict(os.environ)
+        if env.get("SQUAD_PTY_PROGRESS_WATCHDOG") == "1":
+            # Preserve the checkpoint interface for callers and guard regressions.
+            # Checkpoints never reset the original total completion deadline.
+            progress = os.path.join(progress_dir, "checkpoint")
+            open(progress, "wb").close()
+            env["SQUAD_PTY_PROGRESS_FILE"] = progress
+        child = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, start_new_session=True, env=env)
         deadline = time.monotonic() + timeout
         while child.poll() is None and time.monotonic() < deadline:
             time.sleep(min(0.02, max(0, deadline - time.monotonic())))

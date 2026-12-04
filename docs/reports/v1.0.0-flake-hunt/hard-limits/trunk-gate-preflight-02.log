@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/shoemoney/squad-targets/flakes-tools/trunk-gate.py", line 3, in <module>
+    root=Path.cwd();tools=Path.home()/'squad-targets/flakes-tools';folder=root/'docs/reports/v1.0.0-flake-hunt/hard-limits/trunk-gate';folder.mkdir(exist_ok=True);assert not (folder/'exit.txt').exists();source=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip();trunk=subprocess.check_output(['git','rev-parse','origin/release-1.0.0'],text=True).strip();subprocess.run(['git','merge-base','--is-ancestor',trunk,source],check=True);subprocess.run(['git','diff','--exit-code','--','crates','Cargo.toml','Cargo.lock'],check=True)
+                                                                                                                                                                                                                                                                                                                                                                                    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'merge-base', '--is-ancestor', 'fbb574f5f91cff68e6a4467a8c462c9611e15ae9', 'd5c7bcbad268c69c53b8a4fccf2bf80159dc4f31']' returned non-zero exit status 1.

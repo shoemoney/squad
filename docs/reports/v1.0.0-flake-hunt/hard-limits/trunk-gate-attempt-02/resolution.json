@@ -1,0 +1,14 @@
+{
+  "source": "60f4d2258558dfdf22d3d60dfd89cca3a2a14185",
+  "classification": "deterministic integration mismatches, not timing flakes",
+  "failures": {
+    "every_interactive_source_change_requires_an_inventory_review": "Regenerated inventory line references and source lock after reviewing menu Unicode wrapping change.",
+    "accepted_checkpoints_cannot_extend_the_supervised_process_deadline": "Restored private optional checkpoint file interface; checkpoint writes never renew the original hard total limit."
+  },
+  "focused_checks": [
+    "inventory --check",
+    "inventory --self-test",
+    "2-second supervisor checkpoint loop exits 124 in 2.051s",
+    "23 hard-limit audit checks"
+  ]
+}
