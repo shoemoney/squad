@@ -121,7 +121,8 @@ unchanged. The full workspace runtime suite is reserved for the integrator.
 | Pinned release control for those workflows | Both fail on `c1d41a628` too (80.043s / 99.149s), with byte-identical test sources. |
 | Full TUI on dev2 | 1,349 passed / 2 failed / 14 skipped; 289.041s. Same two workflow guards, 76.812s / 96.636s. |
 | Full CLI on dev2 | In progress. |
-| Doctests and ten repetitions of every guided PTY | Pending. |
+| Doctests, both changed crates | Command passed; neither crate defines doctest cases. |
+| Ten repetitions of every guided PTY | Pending. |
 
 The Census regression was observed before implementation, together with the
 unchanged strict registry failure. Recommendation coverage was also added red
@@ -147,7 +148,7 @@ Dev4's owned 32 GB target and baseline source were removed before moving the
 remaining validation to dev2. No protected branch was checked out or pushed.
 
 Code moved through Git to a fresh, immutable dev2 source export that excludes
-all `.env` paths without reading their contents. One dedicated remote target is
+actual dotenv paths without inspecting their contents. One dedicated remote target is
 used. Dev2 boost was recorded enabled before validation and disabled for the
 run; it remains off under the task’s processor-boost rule. Two dev2 builds were active within the
 fleet allowance, but parallel linking caused memory pressure. Only this lane's
@@ -168,3 +169,9 @@ The dev2 strict lifecycle registry and new waiting-state agreement regression
 both pass. Its only TUI failures are the two workflows already reproduced on
 pinned trunk. The compilation was paused before runtime tests while two other
 fleet builds occupied the host, then resumed when both finished.
+
+The CLI compile-time foundations audit includes the repository’s tracked
+`.env.example` template. Restored that required template from the exact exported
+commit without displaying or inspecting its contents; real dotenv files remain
+excluded. The initial compile attempt ran no tests and is not qualification.
+The exporter now retains only this explicitly required tracked example.

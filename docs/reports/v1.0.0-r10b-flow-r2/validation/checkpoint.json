@@ -8,9 +8,7 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
-    "dev2 validation of timing cases",
     "full squad-cli tests",
-    "doctests",
     "guided PTYs ten times each",
     "remote target cleanup"
   ],
@@ -99,12 +97,22 @@
     "build_jobs": 2,
     "nice": 10,
     "boost": 0,
-    "status": "Full TUI complete; CLI compiling; doctests queued",
+    "status": "Full CLI compiling; doctests passed",
     "interrupted_attempt": "16-job parallel linking caused memory pressure; only owned processes stopped before any tests; no result counted",
     "profile_environment": {
       "CARGO_PROFILE_DEV_DEBUG": 0,
       "CARGO_PROFILE_TEST_DEBUG": 0
     },
-    "second_interruption": "Two-job normal debug build remained I/O bound; stopped before tests, deleted owned target, restarted without debug information; debug assertions and optimizations unchanged"
+    "second_interruption": "Two-job normal debug build remained I/O bound; stopped before tests, deleted owned target, restarted without debug information; debug assertions and optimizations unchanged",
+    "template_correction": "CLI compile-time audit requires the tracked .env.example; restored from af3d68618 without inspecting or displaying contents; actual dotenv paths remain excluded"
+  },
+  "doctests": {
+    "status": "passed",
+    "exit_code": 0,
+    "crates": [
+      "squad-cli",
+      "squad-tui"
+    ],
+    "test_cases": 0
   }
 }
