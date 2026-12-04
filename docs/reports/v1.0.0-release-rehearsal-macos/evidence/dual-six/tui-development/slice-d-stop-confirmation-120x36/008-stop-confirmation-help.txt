@@ -1,0 +1,36 @@
+ SQUAD / Design a bounded offline queue
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Stop armed                                                                                       ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without ┃
+          ┃ cancelling the arm; the original deadline still applies. Close help to return to the room.       ┃
+          ┃ Provider calls have time and silence limits. F7 opens per-member call details; Esc closes help.  ┃
+          ┃ Stop confirmation is pending. Help preserves the original two-second deadline. Close help to     ┃
+          ┃ return; stopping keeps partial results in the room.                                              ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ Esc: Back one step; press twice to stop a contest                                                ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃
+          ┃ /stop: Stop active work from the composer                                                        ┃
+          ┃ Confirmed: The preview was approved. Follow progress; /stop stops active work.                   ┃
+          ┃ Cancelled: This work was cancelled. Recall or edit the original message to start again. A        ┃
+          ┃ cancelled reply cannot use retry.                                                                ┃
+          ┃ Expired: The preview expired before starting. Submit the draft again for a fresh preview.        ┃
+          ┃ Rejected: The plan was refused. Read the specific refusal and correct it before submitting       ┃
+          ┃ again.                                                                                           ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help confirm: Plan confirmation                                                                 ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Stop armed · / search · Tab index                                                        ┃
+          ┃ 1-21 of 21 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

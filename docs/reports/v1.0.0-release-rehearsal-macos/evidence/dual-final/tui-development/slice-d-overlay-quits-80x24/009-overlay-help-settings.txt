@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Settings (/set)                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Setting | Current | Range | Default | Purpose                                ┃
+┃ ROUNDS | 1 | 1-20 | 10 | Debate argument rounds                              ┃
+┃ GRILL_ROUNDS | 2 | 1-10 | 2 | Grill questioning rounds                       ┃
+┃ CENSUS_PASSES | 2 | 1-5 | 2 | Census refinement passes                       ┃
+┃ NEGOTIATE_ROUNDS | 3 | 1-6 | 3 | Negotiation rehearsal rounds                ┃
+┃ READBACK_ROUNDS | 2 | 1-4 | 2 | Spec clarification rounds                    ┃
+┃ DEBUG_ROUNDS | 3 | 1-6 | 3 | Debugging experiment rounds                     ┃
+┃ TUNE_GENERATIONS | 3 | 1-6 | 3 | Prompt evolution generations                ┃
+┃ PRD_HUMAN_REVIEW | 0 | 0-1 | 0 | Pause PRD for human review (1 enables)      ┃
+┃ Changes apply to the next contest.                                           ┃
+┃ Try: /set ROUNDS 2                                                           ┃
+┃ Current room values, valid ranges and scope. Use /set NAME VALUE to change   ┃
+┃ the next contest.                                                            ┃
+┃ Local keys                                                                   ┃
+┃ F1: Help                                                                     ┃
+┃ Ctrl+C: Exit                                                                 ┃
+┃ Topics: Settings (/set) · / search · Tab index                               ┃
+┃ 1-18 of 37 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

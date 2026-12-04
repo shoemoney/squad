@@ -1,0 +1,5489 @@
+[
+  {
+    "journey": "tournament-80x24",
+    "feature_ids": [
+      "tui-binding-global-enter-enter",
+      "tui-binding-global-esc-escape",
+      "tui-binding-global-f1-help",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-tournament",
+      "tui-hint-guidedmenus-enter",
+      "tui-hint-guidedmenus-f1",
+      "tui-hint-resultreader-esc",
+      "tui-hint-resultreader-f1",
+      "tui-mode-tournament-input",
+      "tui-mode-tournament-reader",
+      "tui-mode-tournament-result",
+      "tui-mode-tournament-resume",
+      "tui-mode-tournament-running",
+      "tui-mode-tournament-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save",
+      "tui-state-contest-running",
+      "tui-state-wizard-input",
+      "tui-state-wizard-modes",
+      "tui-state-wizard-participants",
+      "tui-state-wizard-start"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "tournament-120x36",
+    "feature_ids": [
+      "tui-binding-global-enter-enter",
+      "tui-binding-global-esc-escape",
+      "tui-binding-global-f1-help",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-tournament",
+      "tui-hint-guidedmenus-enter",
+      "tui-hint-guidedmenus-f1",
+      "tui-hint-resultreader-esc",
+      "tui-hint-resultreader-f1",
+      "tui-mode-tournament-input",
+      "tui-mode-tournament-reader",
+      "tui-mode-tournament-result",
+      "tui-mode-tournament-resume",
+      "tui-mode-tournament-running",
+      "tui-mode-tournament-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save",
+      "tui-state-contest-running",
+      "tui-state-wizard-input",
+      "tui-state-wizard-modes",
+      "tui-state-wizard-participants",
+      "tui-state-wizard-start"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "forge-120x36",
+    "feature_ids": [
+      "tui-help-forge",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-forge-input",
+      "tui-mode-forge-reader",
+      "tui-mode-forge-result",
+      "tui-mode-forge-resume",
+      "tui-mode-forge-running",
+      "tui-mode-forge-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "debate-80x24",
+    "feature_ids": [
+      "tui-help-debate",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-debate-input",
+      "tui-mode-debate-reader",
+      "tui-mode-debate-result",
+      "tui-mode-debate-resume",
+      "tui-mode-debate-running",
+      "tui-mode-debate-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "debate-120x36",
+    "feature_ids": [
+      "tui-help-debate",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-debate-input",
+      "tui-mode-debate-reader",
+      "tui-mode-debate-result",
+      "tui-mode-debate-resume",
+      "tui-mode-debate-running",
+      "tui-mode-debate-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "forge-80x24",
+    "feature_ids": [
+      "tui-help-forge",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-forge-input",
+      "tui-mode-forge-reader",
+      "tui-mode-forge-result",
+      "tui-mode-forge-resume",
+      "tui-mode-forge-running",
+      "tui-mode-forge-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "decide-120x36",
+    "feature_ids": [
+      "tui-help-decide",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-decide-input",
+      "tui-mode-decide-reader",
+      "tui-mode-decide-result",
+      "tui-mode-decide-resume",
+      "tui-mode-decide-running",
+      "tui-mode-decide-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "forecast-80x24",
+    "feature_ids": [
+      "tui-help-forecast",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-forecast-input",
+      "tui-mode-forecast-reader",
+      "tui-mode-forecast-result",
+      "tui-mode-forecast-resume",
+      "tui-mode-forecast-running",
+      "tui-mode-forecast-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "forecast-120x36",
+    "feature_ids": [
+      "tui-help-forecast",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-forecast-input",
+      "tui-mode-forecast-reader",
+      "tui-mode-forecast-result",
+      "tui-mode-forecast-resume",
+      "tui-mode-forecast-running",
+      "tui-mode-forecast-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "bass_ackwards_prd-80x24",
+    "feature_ids": [
+      "tui-help-bass-ackwards-prd",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-bass_ackwards_prd-input",
+      "tui-mode-bass_ackwards_prd-reader",
+      "tui-mode-bass_ackwards_prd-result",
+      "tui-mode-bass_ackwards_prd-resume",
+      "tui-mode-bass_ackwards_prd-running",
+      "tui-mode-bass_ackwards_prd-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "decide-80x24",
+    "feature_ids": [
+      "tui-help-decide",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-decide-input",
+      "tui-mode-decide-reader",
+      "tui-mode-decide-result",
+      "tui-mode-decide-resume",
+      "tui-mode-decide-running",
+      "tui-mode-decide-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "negotiate-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-negotiate",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-negotiate-input",
+      "tui-mode-negotiate-reader",
+      "tui-mode-negotiate-result",
+      "tui-mode-negotiate-resume",
+      "tui-mode-negotiate-running",
+      "tui-mode-negotiate-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "negotiate-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-negotiate",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-negotiate-input",
+      "tui-mode-negotiate-reader",
+      "tui-mode-negotiate-result",
+      "tui-mode-negotiate-resume",
+      "tui-mode-negotiate-running",
+      "tui-mode-negotiate-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "rank-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-rank",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-rank-input",
+      "tui-mode-rank-reader",
+      "tui-mode-rank-result",
+      "tui-mode-rank-resume",
+      "tui-mode-rank-running",
+      "tui-mode-rank-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "rank-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-rank",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-rank-input",
+      "tui-mode-rank-reader",
+      "tui-mode-rank-result",
+      "tui-mode-rank-resume",
+      "tui-mode-rank-running",
+      "tui-mode-rank-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "bass_ackwards_prd-120x36",
+    "feature_ids": [
+      "tui-help-bass-ackwards-prd",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-bass_ackwards_prd-input",
+      "tui-mode-bass_ackwards_prd-reader",
+      "tui-mode-bass_ackwards_prd-result",
+      "tui-mode-bass_ackwards_prd-resume",
+      "tui-mode-bass_ackwards_prd-running",
+      "tui-mode-bass_ackwards_prd-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "survey-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-survey",
+      "tui-mode-survey-input",
+      "tui-mode-survey-reader",
+      "tui-mode-survey-result",
+      "tui-mode-survey-resume",
+      "tui-mode-survey-running",
+      "tui-mode-survey-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "census-80x24",
+    "feature_ids": [
+      "tui-help-census",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-census-input",
+      "tui-mode-census-pause",
+      "tui-mode-census-reader",
+      "tui-mode-census-result",
+      "tui-mode-census-resume",
+      "tui-mode-census-running",
+      "tui-mode-census-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-continue",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "census-120x36",
+    "feature_ids": [
+      "tui-help-census",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-census-input",
+      "tui-mode-census-pause",
+      "tui-mode-census-reader",
+      "tui-mode-census-result",
+      "tui-mode-census-resume",
+      "tui-mode-census-running",
+      "tui-mode-census-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-continue",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "blow_it_up-80x24",
+    "feature_ids": [
+      "tui-help-blow-it-up",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-blow_it_up-input",
+      "tui-mode-blow_it_up-reader",
+      "tui-mode-blow_it_up-result",
+      "tui-mode-blow_it_up-resume",
+      "tui-mode-blow_it_up-running",
+      "tui-mode-blow_it_up-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "survey-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-survey",
+      "tui-mode-survey-input",
+      "tui-mode-survey-reader",
+      "tui-mode-survey-result",
+      "tui-mode-survey-resume",
+      "tui-mode-survey-running",
+      "tui-mode-survey-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "negative_nancy-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-negative-nancy",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-negative_nancy-input",
+      "tui-mode-negative_nancy-reader",
+      "tui-mode-negative_nancy-result",
+      "tui-mode-negative_nancy-resume",
+      "tui-mode-negative_nancy-running",
+      "tui-mode-negative_nancy-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "blow_it_up-120x36",
+    "feature_ids": [
+      "tui-help-blow-it-up",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-blow_it_up-input",
+      "tui-mode-blow_it_up-reader",
+      "tui-mode-blow_it_up-result",
+      "tui-mode-blow_it_up-resume",
+      "tui-mode-blow_it_up-running",
+      "tui-mode-blow_it_up-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "grill-80x24",
+    "feature_ids": [
+      "tui-help-grill",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-grill-input",
+      "tui-mode-grill-reader",
+      "tui-mode-grill-result",
+      "tui-mode-grill-resume",
+      "tui-mode-grill-running",
+      "tui-mode-grill-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "grill-120x36",
+    "feature_ids": [
+      "tui-help-grill",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-grill-input",
+      "tui-mode-grill-reader",
+      "tui-mode-grill-result",
+      "tui-mode-grill-resume",
+      "tui-mode-grill-running",
+      "tui-mode-grill-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "negative_nancy-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-negative-nancy",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-negative_nancy-input",
+      "tui-mode-negative_nancy-reader",
+      "tui-mode-negative_nancy-result",
+      "tui-mode-negative_nancy-resume",
+      "tui-mode-negative_nancy-running",
+      "tui-mode-negative_nancy-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "debug-120x36",
+    "feature_ids": [
+      "tui-help-debug",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-debug-input",
+      "tui-mode-debug-pause",
+      "tui-mode-debug-reader",
+      "tui-mode-debug-result",
+      "tui-mode-debug-resume",
+      "tui-mode-debug-running",
+      "tui-mode-debug-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-answer",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "trace-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-trace",
+      "tui-mode-trace-input",
+      "tui-mode-trace-reader",
+      "tui-mode-trace-result",
+      "tui-mode-trace-resume",
+      "tui-mode-trace-running",
+      "tui-mode-trace-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "trace-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-trace",
+      "tui-mode-trace-input",
+      "tui-mode-trace-reader",
+      "tui-mode-trace-result",
+      "tui-mode-trace-resume",
+      "tui-mode-trace-running",
+      "tui-mode-trace-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "probe-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-probe",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-probe-input",
+      "tui-mode-probe-reader",
+      "tui-mode-probe-result",
+      "tui-mode-probe-resume",
+      "tui-mode-probe-running",
+      "tui-mode-probe-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "debug-80x24",
+    "feature_ids": [
+      "tui-help-debug",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-debug-input",
+      "tui-mode-debug-pause",
+      "tui-mode-debug-reader",
+      "tui-mode-debug-result",
+      "tui-mode-debug-resume",
+      "tui-mode-debug-running",
+      "tui-mode-debug-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-answer",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "crosscheck-80x24",
+    "feature_ids": [
+      "tui-help-crosscheck",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-crosscheck-input",
+      "tui-mode-crosscheck-reader",
+      "tui-mode-crosscheck-result",
+      "tui-mode-crosscheck-resume",
+      "tui-mode-crosscheck-running",
+      "tui-mode-crosscheck-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-accept",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "crosscheck-120x36",
+    "feature_ids": [
+      "tui-help-crosscheck",
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-crosscheck-input",
+      "tui-mode-crosscheck-reader",
+      "tui-mode-crosscheck-result",
+      "tui-mode-crosscheck-resume",
+      "tui-mode-crosscheck-running",
+      "tui-mode-crosscheck-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-accept",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "readback-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-readback",
+      "tui-help-result-menu",
+      "tui-mode-readback-input",
+      "tui-mode-readback-pause",
+      "tui-mode-readback-reader",
+      "tui-mode-readback-result",
+      "tui-mode-readback-resume",
+      "tui-mode-readback-running",
+      "tui-mode-readback-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-continue",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "readback-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-readback",
+      "tui-help-result-menu",
+      "tui-mode-readback-input",
+      "tui-mode-readback-pause",
+      "tui-mode-readback-reader",
+      "tui-mode-readback-result",
+      "tui-mode-readback-resume",
+      "tui-mode-readback-running",
+      "tui-mode-readback-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-continue",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "probe-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-probe",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-mode-probe-input",
+      "tui-mode-probe-reader",
+      "tui-mode-probe-result",
+      "tui-mode-probe-resume",
+      "tui-mode-probe-running",
+      "tui-mode-probe-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "tune-120x36",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-tune",
+      "tui-mode-tune-input",
+      "tui-mode-tune-reader",
+      "tui-mode-tune-result",
+      "tui-mode-tune-resume",
+      "tui-mode-tune-running",
+      "tui-mode-tune-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "tune-80x24",
+    "feature_ids": [
+      "tui-help-guided-participants",
+      "tui-help-guided-start",
+      "tui-help-read-result",
+      "tui-help-result-menu",
+      "tui-help-tune",
+      "tui-mode-tune-input",
+      "tui-mode-tune-reader",
+      "tui-mode-tune-result",
+      "tui-mode-tune-resume",
+      "tui-mode-tune-running",
+      "tui-mode-tune-save",
+      "tui-overlay-export-path",
+      "tui-overlay-help",
+      "tui-slash-export",
+      "tui-slash-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "reader-controls-80x24",
+    "feature_ids": [
+      "tui-hint-resultreader-down",
+      "tui-hint-resultreader-end",
+      "tui-hint-resultreader-g",
+      "tui-hint-resultreader-home",
+      "tui-hint-resultreader-pgdn",
+      "tui-hint-resultreader-pgup",
+      "tui-hint-resultreader-resultdetails",
+      "tui-hint-resultreader-up",
+      "tui-reader-controls"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "reader-controls-120x36",
+    "feature_ids": [
+      "tui-hint-resultreader-down",
+      "tui-hint-resultreader-end",
+      "tui-hint-resultreader-g",
+      "tui-hint-resultreader-home",
+      "tui-hint-resultreader-pgdn",
+      "tui-hint-resultreader-pgup",
+      "tui-hint-resultreader-resultdetails",
+      "tui-hint-resultreader-up",
+      "tui-reader-controls"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-rate-80x24",
+    "feature_ids": [
+      "tui-failure-rate",
+      "tui-recovery-ratelimit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-rate-120x36",
+    "feature_ids": [
+      "tui-failure-rate",
+      "tui-recovery-ratelimit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-network-80x24",
+    "feature_ids": [
+      "tui-failure-network",
+      "tui-recovery-provider"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-network-120x36",
+    "feature_ids": [
+      "tui-failure-network",
+      "tui-recovery-provider"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-cancel-80x24",
+    "feature_ids": [
+      "tui-failure-cancel",
+      "tui-recovery-stopped"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "failure-cancel-120x36",
+    "feature_ids": [
+      "tui-failure-cancel",
+      "tui-recovery-stopped"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "navigation-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-ctrl-g-guidance",
+      "tui-binding-global-ctrl-p-palette",
+      "tui-guided-expert",
+      "tui-hint-guidedmenus-ctrl-g",
+      "tui-hint-themepicker-esc",
+      "tui-overlay-palette",
+      "tui-overlay-session-picker",
+      "tui-palette-theme",
+      "tui-session-list",
+      "tui-size-guard",
+      "tui-slash-sessions",
+      "tui-state-room-ready",
+      "tui-state-terminal-small"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "themes-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-down-down",
+      "tui-binding-global-up-up",
+      "tui-hint-themepicker-down",
+      "tui-hint-themepicker-enter",
+      "tui-hint-themepicker-f1",
+      "tui-hint-themepicker-up",
+      "tui-slash-theme",
+      "tui-state-theme-picker",
+      "tui-theme-catppuccin-latte",
+      "tui-theme-catppuccin-mocha",
+      "tui-theme-dark",
+      "tui-theme-dracula",
+      "tui-theme-everforest-dark",
+      "tui-theme-github-dark",
+      "tui-theme-github-light",
+      "tui-theme-gruvbox-dark",
+      "tui-theme-gruvbox-light",
+      "tui-theme-kanagawa",
+      "tui-theme-light",
+      "tui-theme-mono",
+      "tui-theme-monokai",
+      "tui-theme-nord",
+      "tui-theme-one-dark",
+      "tui-theme-rose-pine",
+      "tui-theme-solarized-dark",
+      "tui-theme-solarized-light",
+      "tui-theme-tokyo-night"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "judge-(80, 24)",
+    "feature_ids": [
+      "tui-slash-judge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "commands-(80, 24)",
+    "feature_ids": [
+      "tui-command-controls",
+      "tui-help-ping",
+      "tui-hint-modelcheck-help",
+      "tui-overlay-transient",
+      "tui-slash-clear",
+      "tui-slash-help",
+      "tui-slash-ping",
+      "tui-slash-regen",
+      "tui-slash-who",
+      "tui-state-details-status"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "editor-(80, 24)",
+    "feature_ids": [
+      "tui-binding-composer-alt-enter-editor",
+      "tui-binding-composer-backspace-editor",
+      "tui-binding-composer-ctrl-a-editor",
+      "tui-binding-composer-ctrl-j-editor",
+      "tui-binding-composer-delete-editor",
+      "tui-binding-composer-home-editor",
+      "tui-binding-composer-left-editor",
+      "tui-binding-composer-right-editor",
+      "tui-binding-composer-shift-end-editor",
+      "tui-binding-composer-shift-home-editor",
+      "tui-binding-composer-shift-left-editor",
+      "tui-binding-composer-shift-right-editor",
+      "tui-binding-composer-up-down-editor",
+      "tui-binding-global-alt-down-historynext",
+      "tui-binding-global-alt-up-historyprevious",
+      "tui-binding-global-ctrl-e-lineend",
+      "tui-binding-global-ctrl-k-killline",
+      "tui-binding-global-ctrl-u-clearline",
+      "tui-binding-global-ctrl-w-deleteword",
+      "tui-binding-global-ctrl-z-suspend",
+      "tui-binding-global-f6-focus",
+      "tui-editor-controls",
+      "tui-help-transcript",
+      "tui-hint-composer-clearline",
+      "tui-hint-composer-enter",
+      "tui-hint-composer-focus",
+      "tui-hint-composer-help",
+      "tui-hint-transcript-focus"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "no-color-(80, 24)",
+    "feature_ids": [
+      "tui-no-color"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-no-key-(80, 24)",
+    "feature_ids": [
+      "tui-journey-setup-no-key"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-bad-key-(80, 24)",
+    "feature_ids": [
+      "tui-journey-setup-bad-key",
+      "tui-recovery-wizardkey"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-good-key-(80, 24)",
+    "feature_ids": [
+      "tui-journey-setup-good-key",
+      "tui-state-setup-key"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-all-fail-(80, 24)",
+    "feature_ids": [
+      "tui-journey-setup-all-fail",
+      "tui-recovery-modelpicker"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "paid-scan-(80, 24)",
+    "feature_ids": [
+      "tui-journey-paid-scan",
+      "tui-recovery-scanconsent",
+      "tui-state-setup-consent",
+      "tui-state-setup-picker"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "malformed-(80, 24)",
+    "feature_ids": [
+      "tui-journey-malformed",
+      "tui-recovery-contestfailure",
+      "tui-recovery-failed",
+      "tui-recovery-invalidoutput"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "save-repair-(80, 24)",
+    "feature_ids": [
+      "tui-journey-save-repair"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "credential-repair-(80, 24)",
+    "feature_ids": [
+      "tui-journey-credential-repair",
+      "tui-recovery-credentials"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "cost-confirmation-(80, 24)",
+    "feature_ids": [
+      "tui-journey-cost-confirmation",
+      "tui-state-cost-confirmation"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "chaos-chain-(80, 24)",
+    "feature_ids": [
+      "tui-chain-free",
+      "tui-journey-chaos-chain"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "navigation-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-ctrl-g-guidance",
+      "tui-binding-global-ctrl-p-palette",
+      "tui-guided-expert",
+      "tui-hint-guidedmenus-ctrl-g",
+      "tui-hint-themepicker-esc",
+      "tui-overlay-palette",
+      "tui-overlay-session-picker",
+      "tui-palette-theme",
+      "tui-session-list",
+      "tui-size-guard",
+      "tui-slash-sessions",
+      "tui-state-room-ready",
+      "tui-state-terminal-small"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "themes-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-down-down",
+      "tui-binding-global-up-up",
+      "tui-hint-themepicker-down",
+      "tui-hint-themepicker-enter",
+      "tui-hint-themepicker-f1",
+      "tui-hint-themepicker-up",
+      "tui-slash-theme",
+      "tui-state-theme-picker",
+      "tui-theme-catppuccin-latte",
+      "tui-theme-catppuccin-mocha",
+      "tui-theme-dark",
+      "tui-theme-dracula",
+      "tui-theme-everforest-dark",
+      "tui-theme-github-dark",
+      "tui-theme-github-light",
+      "tui-theme-gruvbox-dark",
+      "tui-theme-gruvbox-light",
+      "tui-theme-kanagawa",
+      "tui-theme-light",
+      "tui-theme-mono",
+      "tui-theme-monokai",
+      "tui-theme-nord",
+      "tui-theme-one-dark",
+      "tui-theme-rose-pine",
+      "tui-theme-solarized-dark",
+      "tui-theme-solarized-light",
+      "tui-theme-tokyo-night"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "judge-(120, 36)",
+    "feature_ids": [
+      "tui-slash-judge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "commands-(120, 36)",
+    "feature_ids": [
+      "tui-command-controls",
+      "tui-help-ping",
+      "tui-hint-modelcheck-help",
+      "tui-overlay-transient",
+      "tui-slash-clear",
+      "tui-slash-help",
+      "tui-slash-ping",
+      "tui-slash-regen",
+      "tui-slash-who",
+      "tui-state-details-status"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "editor-(120, 36)",
+    "feature_ids": [
+      "tui-binding-composer-alt-enter-editor",
+      "tui-binding-composer-backspace-editor",
+      "tui-binding-composer-ctrl-a-editor",
+      "tui-binding-composer-ctrl-j-editor",
+      "tui-binding-composer-delete-editor",
+      "tui-binding-composer-home-editor",
+      "tui-binding-composer-left-editor",
+      "tui-binding-composer-right-editor",
+      "tui-binding-composer-shift-end-editor",
+      "tui-binding-composer-shift-home-editor",
+      "tui-binding-composer-shift-left-editor",
+      "tui-binding-composer-shift-right-editor",
+      "tui-binding-composer-up-down-editor",
+      "tui-binding-global-alt-down-historynext",
+      "tui-binding-global-alt-up-historyprevious",
+      "tui-binding-global-ctrl-e-lineend",
+      "tui-binding-global-ctrl-k-killline",
+      "tui-binding-global-ctrl-u-clearline",
+      "tui-binding-global-ctrl-w-deleteword",
+      "tui-binding-global-ctrl-z-suspend",
+      "tui-binding-global-f6-focus",
+      "tui-editor-controls",
+      "tui-help-transcript",
+      "tui-hint-composer-clearline",
+      "tui-hint-composer-enter",
+      "tui-hint-composer-focus",
+      "tui-hint-composer-help",
+      "tui-hint-transcript-focus"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "no-color-(120, 36)",
+    "feature_ids": [
+      "tui-no-color"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-no-key-(120, 36)",
+    "feature_ids": [
+      "tui-journey-setup-no-key"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-bad-key-(120, 36)",
+    "feature_ids": [
+      "tui-journey-setup-bad-key",
+      "tui-recovery-wizardkey"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-good-key-(120, 36)",
+    "feature_ids": [
+      "tui-journey-setup-good-key",
+      "tui-state-setup-key"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "setup-all-fail-(120, 36)",
+    "feature_ids": [
+      "tui-journey-setup-all-fail",
+      "tui-recovery-modelpicker"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "paid-scan-(120, 36)",
+    "feature_ids": [
+      "tui-journey-paid-scan",
+      "tui-recovery-scanconsent",
+      "tui-state-setup-consent",
+      "tui-state-setup-picker"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "malformed-(120, 36)",
+    "feature_ids": [
+      "tui-journey-malformed",
+      "tui-recovery-contestfailure",
+      "tui-recovery-failed",
+      "tui-recovery-invalidoutput"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "save-repair-(120, 36)",
+    "feature_ids": [
+      "tui-journey-save-repair"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "credential-repair-(120, 36)",
+    "feature_ids": [
+      "tui-journey-credential-repair",
+      "tui-recovery-credentials"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "cost-confirmation-(120, 36)",
+    "feature_ids": [
+      "tui-journey-cost-confirmation",
+      "tui-state-cost-confirmation"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "chaos-chain-(120, 36)",
+    "feature_ids": [
+      "tui-chain-free",
+      "tui-journey-chaos-chain"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+    "feature_ids": [
+      "tui-binding-global-ctrl-f-search",
+      "tui-binding-global-end-end",
+      "tui-binding-global-r-regenerate",
+      "tui-binding-global-space-select",
+      "tui-binding-global-y-confirm",
+      "tui-canonical-transcript",
+      "tui-hint-search-enter",
+      "tui-hint-search-escape",
+      "tui-hint-search-search",
+      "tui-hint-transcript-regenerate",
+      "tui-hint-transcript-select",
+      "tui-slash-set",
+      "tui-slash-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "pty:help_coverage_live_topics_and_origin_roundtrip",
+    "feature_ids": [
+      "tui-binding-global-u003f-help",
+      "tui-hint-bassackwardsprd-escape",
+      "tui-hint-bassackwardsprd-help",
+      "tui-hint-blowitup-escape",
+      "tui-hint-blowitup-help",
+      "tui-hint-census-escape",
+      "tui-hint-census-help",
+      "tui-hint-crosscheck-escape",
+      "tui-hint-crosscheck-help",
+      "tui-hint-debate-escape",
+      "tui-hint-debate-help",
+      "tui-hint-debugging-escape",
+      "tui-hint-debugging-help",
+      "tui-hint-decide-escape",
+      "tui-hint-decide-help",
+      "tui-hint-forecast-escape",
+      "tui-hint-forecast-help",
+      "tui-hint-forge-escape",
+      "tui-hint-forge-help",
+      "tui-hint-grill-escape",
+      "tui-hint-grill-help",
+      "tui-hint-negativenancy-escape",
+      "tui-hint-negativenancy-help",
+      "tui-hint-negotiate-escape",
+      "tui-hint-negotiate-help",
+      "tui-hint-probe-escape",
+      "tui-hint-probe-help",
+      "tui-hint-rank-escape",
+      "tui-hint-rank-help",
+      "tui-hint-readback-escape",
+      "tui-hint-readback-help",
+      "tui-hint-survey-escape",
+      "tui-hint-survey-help",
+      "tui-hint-tournament-escape",
+      "tui-hint-tournament-help",
+      "tui-hint-trace-escape",
+      "tui-hint-trace-help",
+      "tui-hint-tune-escape",
+      "tui-hint-tune-help",
+      "tui-pty-help-coverage-live-topics-and-origin-roundtrip"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "pty:keyboard_contract_interrupt_retains_completed_sibling_output",
+    "feature_ids": [
+      "tui-cancel-mid-run"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 2.03
+  },
+  {
+    "journey": "pty:guided_pty::keyboard_contract_root_exits_restore_terminal",
+    "feature_ids": [
+      "tui-binding-global-ctrl-c-quit",
+      "tui-hint-guidedmenus-ctrl-c",
+      "tui-hint-guidedmenus-q",
+      "tui-hint-guidedmenus-u003f",
+      "tui-hint-quitconfirm-confirm",
+      "tui-hint-quitconfirm-enter",
+      "tui-overlay-quit-confirmation",
+      "tui-state-quit-confirmation"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 3.733
+  },
+  {
+    "journey": "pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "feature_ids": [
+      "tui-chain-prd-budget",
+      "tui-chain-resume-nancy",
+      "tui-recovery-caprefusal"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 4.628
+  },
+  {
+    "journey": "pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+    "feature_ids": [
+      "tui-chain-resume-prd",
+      "tui-hint-guidedmenus-tab"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 3.896
+  },
+  {
+    "journey": "pty:help_coverage_live_setup_topics_and_origin_roundtrip",
+    "feature_ids": [
+      "tui-help-models",
+      "tui-help-scan-approval",
+      "tui-help-setup-key",
+      "tui-hint-modelpicker-help",
+      "tui-hint-modelpicker-quit",
+      "tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer",
+    "feature_ids": [
+      "tui-hint-guidedmenus-esc"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 1.212
+  },
+  {
+    "journey": "pty:keyboard_contract_setup_root_routes_and_terminal_restoration",
+    "feature_ids": [
+      "tui-hint-quitconfirm-help",
+      "tui-hint-wizardkey-help",
+      "tui-hint-wizardkey-quit",
+      "tui-state-setup-quit"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 0.912
+  },
+  {
+    "journey": "pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers",
+    "feature_ids": [
+      "tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 0.857
+  },
+  {
+    "journey": "pty:help_coverage_live_results_and_reader_roundtrip",
+    "feature_ids": [
+      "tui-pty-help-coverage-live-results-and-reader-roundtrip"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "pty:help_setup_key_and_picker_restore_exact_input_and_selection",
+    "feature_ids": [
+      "tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 1.239
+  },
+  {
+    "journey": "pty:signals_during_stream_leave_work_resumable",
+    "feature_ids": [
+      "tui-pty-signals-during-stream-leave-work-resumable"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 1.122
+  },
+  {
+    "journey": "pty:startup_ping_recovery_cases_at_both_sizes",
+    "feature_ids": [
+      "tui-pty-startup-ping-recovery-cases-at-both-sizes"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 3.096
+  },
+  {
+    "journey": "pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd",
+    "feature_ids": [
+      "tui-chain-small-context",
+      "tui-recovery-contextrefusal"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.752
+  },
+  {
+    "journey": "pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves",
+    "feature_ids": [
+      "tui-result-action-blowup",
+      "tui-result-action-nancy",
+      "tui-result-action-patch",
+      "tui-result-action-prd",
+      "tui-result-action-read",
+      "tui-state-decision-admission",
+      "tui-state-decision-ready",
+      "tui-state-reader-ready"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 2.192
+  },
+  {
+    "journey": "pty:wizard_free_path_and_room_picker_work_at_both_sizes",
+    "feature_ids": [
+      "tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 7.55
+  },
+  {
+    "journey": "pty:session_switch_then_models_keeps_destination_and_scan_ledger",
+    "feature_ids": [
+      "tui-session-switch",
+      "tui-slash-models"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 1.614
+  },
+  {
+    "journey": "pty:malformed_writer_marker_does_not_leave_an_empty_startup_session",
+    "feature_ids": [
+      "tui-startup-writer-marker-refusal"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 0.208
+  },
+  {
+    "journey": "pty:session_picker_rename_delete_at_both_terminal_sizes",
+    "feature_ids": [
+      "tui-session-delete",
+      "tui-session-key-d",
+      "tui-session-key-delete",
+      "tui-session-key-delete-down",
+      "tui-session-key-delete-enter",
+      "tui-session-key-delete-esc",
+      "tui-session-key-delete-left",
+      "tui-session-key-delete-right",
+      "tui-session-key-delete-tab",
+      "tui-session-key-delete-up",
+      "tui-session-key-r",
+      "tui-session-key-rename-backspace",
+      "tui-session-key-rename-ctrl-u",
+      "tui-session-key-rename-delete",
+      "tui-session-key-rename-end",
+      "tui-session-key-rename-enter",
+      "tui-session-key-rename-esc",
+      "tui-session-key-rename-f1",
+      "tui-session-key-rename-home",
+      "tui-session-key-rename-left",
+      "tui-session-key-rename-paste",
+      "tui-session-key-rename-printable",
+      "tui-session-key-rename-right",
+      "tui-session-rename"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 3.617
+  },
+  {
+    "journey": "slice-d:setup-key-destination-80x24",
+    "feature_ids": [
+      "tui-setup-key-destination"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:setup-key-destination-120x36",
+    "feature_ids": [
+      "tui-setup-key-destination"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:key-reference-unique-120x36",
+    "feature_ids": [
+      "tui-help-key-reference-unique"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:capped-cost-statement-80x24",
+    "feature_ids": [
+      "tui-cost-cap-single-statement"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:key-reference-unique-80x24",
+    "feature_ids": [
+      "tui-help-key-reference-unique"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:startup-early-input-80x24",
+    "feature_ids": [
+      "tui-startup-early-input"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:startup-early-input-120x36",
+    "feature_ids": [
+      "tui-startup-early-input"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failed-action-edit-80x24",
+    "feature_ids": [
+      "tui-result-action-editplan"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:capped-cost-statement-120x36",
+    "feature_ids": [
+      "tui-cost-cap-single-statement"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failed-action-judge-80x24",
+    "feature_ids": [
+      "tui-result-action-changejudge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failed-action-judge-120x36",
+    "feature_ids": [
+      "tui-result-action-changejudge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failed-action-edit-120x36",
+    "feature_ids": [
+      "tui-result-action-editplan"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-edit-120x36",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-cancel-80x24",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-edit-80x24",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:small-roster-probe-80x24",
+    "feature_ids": [
+      "tui-mode-probe-roster-recovery"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:small-roster-probe-120x36",
+    "feature_ids": [
+      "tui-mode-probe-roster-recovery"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:small-roster-negotiate-80x24",
+    "feature_ids": [
+      "tui-mode-negotiate-roster-recovery"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-cancel-120x36",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:stop-confirmation-80x24",
+    "feature_ids": [
+      "tui-overlay-stop-confirmation"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:stop-confirmation-120x36",
+    "feature_ids": [
+      "tui-overlay-stop-confirmation"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:small-roster-negotiate-120x36",
+    "feature_ids": [
+      "tui-mode-negotiate-roster-recovery"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:composer-mouse-120x36",
+    "feature_ids": [
+      "tui-binding-composer-left-click-editor"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-quits-80x24",
+    "feature_ids": [
+      "tui-hint-commands-ctrl-c",
+      "tui-hint-commands-f1",
+      "tui-hint-sessions-ctrl-c",
+      "tui-hint-sessions-f1",
+      "tui-hint-settings-ctrl-c",
+      "tui-hint-settings-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:composer-mouse-80x24",
+    "feature_ids": [
+      "tui-binding-composer-left-click-editor"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-reader-palette-80x24",
+    "feature_ids": [
+      "tui-overlay-reader-palette-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-reader-palette-120x36",
+    "feature_ids": [
+      "tui-overlay-reader-palette-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-quits-120x36",
+    "feature_ids": [
+      "tui-hint-commands-ctrl-c",
+      "tui-hint-commands-f1",
+      "tui-hint-sessions-ctrl-c",
+      "tui-hint-sessions-f1",
+      "tui-hint-settings-ctrl-c",
+      "tui-hint-settings-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-debug-palette-120x36",
+    "feature_ids": [
+      "tui-overlay-debug-palette-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-debug-quit-80x24",
+    "feature_ids": [
+      "tui-overlay-debug-quit-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-debug-palette-80x24",
+    "feature_ids": [
+      "tui-overlay-debug-palette-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:session-controls-80x24",
+    "feature_ids": [
+      "tui-session-browse-ctrl-c",
+      "tui-session-browse-current-delete-refusal",
+      "tui-session-browse-delete-d",
+      "tui-session-browse-delete-key",
+      "tui-session-browse-down",
+      "tui-session-browse-enter",
+      "tui-session-browse-escape",
+      "tui-session-browse-f1",
+      "tui-session-browse-pagedown",
+      "tui-session-browse-pageup",
+      "tui-session-browse-q",
+      "tui-session-browse-rename-r",
+      "tui-session-browse-up",
+      "tui-session-delete-ctrl-c",
+      "tui-session-delete-down",
+      "tui-session-delete-enter-conversation",
+      "tui-session-delete-enter-files",
+      "tui-session-delete-enter-keep",
+      "tui-session-delete-escape",
+      "tui-session-delete-f1",
+      "tui-session-delete-ledger-preservation",
+      "tui-session-delete-left",
+      "tui-session-delete-q",
+      "tui-session-delete-right",
+      "tui-session-delete-tab",
+      "tui-session-delete-up",
+      "tui-session-rename-backspace",
+      "tui-session-rename-ctrl-c",
+      "tui-session-rename-ctrl-u",
+      "tui-session-rename-delete",
+      "tui-session-rename-empty-refusal",
+      "tui-session-rename-end",
+      "tui-session-rename-enter",
+      "tui-session-rename-escape",
+      "tui-session-rename-f1",
+      "tui-session-rename-home",
+      "tui-session-rename-left",
+      "tui-session-rename-paste",
+      "tui-session-rename-right",
+      "tui-session-rename-text",
+      "tui-session-state-browse",
+      "tui-session-state-delete",
+      "tui-session-state-rename"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:session-controls-120x36",
+    "feature_ids": [
+      "tui-session-browse-ctrl-c",
+      "tui-session-browse-current-delete-refusal",
+      "tui-session-browse-delete-d",
+      "tui-session-browse-delete-key",
+      "tui-session-browse-down",
+      "tui-session-browse-enter",
+      "tui-session-browse-escape",
+      "tui-session-browse-f1",
+      "tui-session-browse-pagedown",
+      "tui-session-browse-pageup",
+      "tui-session-browse-q",
+      "tui-session-browse-rename-r",
+      "tui-session-browse-up",
+      "tui-session-delete-ctrl-c",
+      "tui-session-delete-down",
+      "tui-session-delete-enter-conversation",
+      "tui-session-delete-enter-files",
+      "tui-session-delete-enter-keep",
+      "tui-session-delete-escape",
+      "tui-session-delete-f1",
+      "tui-session-delete-ledger-preservation",
+      "tui-session-delete-left",
+      "tui-session-delete-q",
+      "tui-session-delete-right",
+      "tui-session-delete-tab",
+      "tui-session-delete-up",
+      "tui-session-rename-backspace",
+      "tui-session-rename-ctrl-c",
+      "tui-session-rename-ctrl-u",
+      "tui-session-rename-delete",
+      "tui-session-rename-empty-refusal",
+      "tui-session-rename-end",
+      "tui-session-rename-enter",
+      "tui-session-rename-escape",
+      "tui-session-rename-f1",
+      "tui-session-rename-home",
+      "tui-session-rename-left",
+      "tui-session-rename-paste",
+      "tui-session-rename-right",
+      "tui-session-rename-text",
+      "tui-session-state-browse",
+      "tui-session-state-delete",
+      "tui-session-state-rename"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlay-help-debug-quit-120x36",
+    "feature_ids": [
+      "tui-overlay-debug-quit-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:session-empty-picker-120x36",
+    "feature_ids": [
+      "tui-state-session-picker-empty"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:offline-member-80x24",
+    "feature_ids": [
+      "tui-recovery-invalid-model-startup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:session-empty-picker-80x24",
+    "feature_ids": [
+      "tui-state-session-picker-empty"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:case-provider-recovery-80x24",
+    "feature_ids": [
+      "tui-mode-judge-followup",
+      "tui-mode-judge-quoted-question",
+      "tui-recovery-offlinemember"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:case-provider-recovery-120x36",
+    "feature_ids": [
+      "tui-mode-judge-followup",
+      "tui-mode-judge-quoted-question",
+      "tui-recovery-offlinemember"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:offline-member-120x36",
+    "feature_ids": [
+      "tui-recovery-invalid-model-startup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:case-key-recovery-120x36",
+    "feature_ids": [
+      "tui-recovery-cancelledreply"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-stream-stop-80x24",
+    "feature_ids": [
+      "tui-palette-stream-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:case-key-recovery-80x24",
+    "feature_ids": [
+      "tui-recovery-cancelledreply"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-stream-enter-stop-80x24",
+    "feature_ids": [
+      "tui-palette-stream-enter-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-stream-enter-stop-120x36",
+    "feature_ids": [
+      "tui-palette-stream-enter-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:model-price-80x24",
+    "feature_ids": [
+      "tui-overlay-recovery-menu-view",
+      "tui-recovery-modelselection"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-stream-stop-120x36",
+    "feature_ids": [
+      "tui-palette-stream-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:no-judge-80x24",
+    "feature_ids": [
+      "tui-recovery-nojudge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:no-judge-120x36",
+    "feature_ids": [
+      "tui-recovery-nojudge"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:model-price-120x36",
+    "feature_ids": [
+      "tui-overlay-recovery-menu-view",
+      "tui-recovery-modelselection"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:accounting-120x36",
+    "feature_ids": [
+      "tui-recovery-accounting"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:reference-help-80x24",
+    "feature_ids": [
+      "tui-help-guided-material",
+      "tui-help-guided-menus",
+      "tui-help-missingkey",
+      "tui-help-retry",
+      "tui-help-roomlocked",
+      "tui-hint-missingkey-help",
+      "tui-hint-missingkey-quit",
+      "tui-hint-roomlocked-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:accounting-80x24",
+    "feature_ids": [
+      "tui-recovery-accounting"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:save-action-80x24",
+    "feature_ids": [
+      "tui-result-action-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:save-action-120x36",
+    "feature_ids": [
+      "tui-result-action-save"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:reference-help-120x36",
+    "feature_ids": [
+      "tui-help-guided-material",
+      "tui-help-guided-menus",
+      "tui-help-missingkey",
+      "tui-help-retry",
+      "tui-help-roomlocked",
+      "tui-hint-missingkey-help",
+      "tui-hint-missingkey-quit",
+      "tui-hint-roomlocked-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:error-actions-120x36",
+    "feature_ids": [
+      "tui-result-action-checkkey",
+      "tui-result-action-errordetails",
+      "tui-result-action-models"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:chain-corruption-80x24",
+    "feature_ids": [
+      "tui-result-action-chainfolder",
+      "tui-result-action-freshchain"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:error-actions-80x24",
+    "feature_ids": [
+      "tui-result-action-checkkey",
+      "tui-result-action-errordetails",
+      "tui-result-action-models"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:input-recovery-80x24",
+    "feature_ids": [
+      "tui-recovery-emptyroom",
+      "tui-recovery-membercount",
+      "tui-recovery-recipient",
+      "tui-recovery-unknowncommand",
+      "tui-recovery-validation",
+      "tui-state-failure-ready"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:input-recovery-120x36",
+    "feature_ids": [
+      "tui-recovery-emptyroom",
+      "tui-recovery-membercount",
+      "tui-recovery-recipient",
+      "tui-recovery-unknowncommand",
+      "tui-recovery-validation",
+      "tui-state-failure-ready"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:chain-corruption-120x36",
+    "feature_ids": [
+      "tui-result-action-chainfolder",
+      "tui-result-action-freshchain"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:alias-120x36",
+    "feature_ids": [
+      "tui-mode-alias-why-it-fails"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-debate-80x24",
+    "feature_ids": [
+      "tui-mode-debate-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:alias-80x24",
+    "feature_ids": [
+      "tui-mode-alias-why-it-fails"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-grill-80x24",
+    "feature_ids": [
+      "tui-mode-grill-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-grill-120x36",
+    "feature_ids": [
+      "tui-mode-grill-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-debate-120x36",
+    "feature_ids": [
+      "tui-mode-debate-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-120x36",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:pause-bass_ackwards_prd-80x24",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-pause"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-ask-120x36",
+    "feature_ids": [
+      "tui-result-action-ask"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-forge-80x24",
+    "feature_ids": [
+      "tui-result-action-back",
+      "tui-result-action-forge",
+      "tui-result-action-leave"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-ask-80x24",
+    "feature_ids": [
+      "tui-result-action-ask"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-grill-80x24",
+    "feature_ids": [
+      "tui-result-action-grill"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-grill-120x36",
+    "feature_ids": [
+      "tui-result-action-grill"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:result-forge-120x36",
+    "feature_ids": [
+      "tui-result-action-back",
+      "tui-result-action-forge",
+      "tui-result-action-leave"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:chain-resumes-120x36",
+    "feature_ids": [
+      "tui-chain-resume-attack",
+      "tui-chain-resume-patch",
+      "tui-chain-resume-tournament"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-actions-80x24",
+    "feature_ids": [
+      "tui-overlay-participant-details",
+      "tui-palette-insert",
+      "tui-palette-key",
+      "tui-palette-local",
+      "tui-palette-sessions",
+      "tui-palette-topic",
+      "tui-state-models-details"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:chain-resumes-80x24",
+    "feature_ids": [
+      "tui-chain-resume-attack",
+      "tui-chain-resume-patch",
+      "tui-chain-resume-tournament"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlays-80x24",
+    "feature_ids": [
+      "tui-overlay-completion-open",
+      "tui-overlay-debug-open",
+      "tui-overlay-search-open"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:overlays-120x36",
+    "feature_ids": [
+      "tui-overlay-completion-open",
+      "tui-overlay-debug-open",
+      "tui-overlay-search-open"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:palette-actions-120x36",
+    "feature_ids": [
+      "tui-overlay-participant-details",
+      "tui-palette-insert",
+      "tui-palette-key",
+      "tui-palette-local",
+      "tui-palette-sessions",
+      "tui-palette-topic",
+      "tui-state-models-details"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-tournament-120x36",
+    "feature_ids": [
+      "tui-mode-tournament-failure",
+      "tui-result-action-rematch"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-forge-80x24",
+    "feature_ids": [
+      "tui-mode-forge-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-tournament-80x24",
+    "feature_ids": [
+      "tui-mode-tournament-failure",
+      "tui-result-action-rematch"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-debate-80x24",
+    "feature_ids": [
+      "tui-mode-debate-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-forge-120x36",
+    "feature_ids": [
+      "tui-mode-forge-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-decide-80x24",
+    "feature_ids": [
+      "tui-mode-decide-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-decide-120x36",
+    "feature_ids": [
+      "tui-mode-decide-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-debate-120x36",
+    "feature_ids": [
+      "tui-mode-debate-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-forecast-120x36",
+    "feature_ids": [
+      "tui-mode-forecast-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-bass_ackwards_prd-80x24",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-forecast-80x24",
+    "feature_ids": [
+      "tui-mode-forecast-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-negotiate-80x24",
+    "feature_ids": [
+      "tui-mode-negotiate-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-negotiate-120x36",
+    "feature_ids": [
+      "tui-mode-negotiate-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-bass_ackwards_prd-120x36",
+    "feature_ids": [
+      "tui-mode-bass_ackwards_prd-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-rank-120x36",
+    "feature_ids": [
+      "tui-mode-rank-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-survey-80x24",
+    "feature_ids": [
+      "tui-mode-survey-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-rank-80x24",
+    "feature_ids": [
+      "tui-mode-rank-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-census-80x24",
+    "feature_ids": [
+      "tui-mode-census-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-census-120x36",
+    "feature_ids": [
+      "tui-mode-census-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-survey-120x36",
+    "feature_ids": [
+      "tui-mode-survey-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-blow_it_up-120x36",
+    "feature_ids": [
+      "tui-mode-blow_it_up-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-blow_it_up-80x24",
+    "feature_ids": [
+      "tui-mode-blow_it_up-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-negative_nancy-120x36",
+    "feature_ids": [
+      "tui-mode-negative_nancy-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-grill-80x24",
+    "feature_ids": [
+      "tui-mode-grill-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-negative_nancy-80x24",
+    "feature_ids": [
+      "tui-mode-negative_nancy-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-debug-80x24",
+    "feature_ids": [
+      "tui-mode-debug-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-debug-120x36",
+    "feature_ids": [
+      "tui-mode-debug-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-grill-120x36",
+    "feature_ids": [
+      "tui-mode-grill-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-trace-120x36",
+    "feature_ids": [
+      "tui-mode-trace-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-probe-80x24",
+    "feature_ids": [
+      "tui-mode-probe-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-trace-80x24",
+    "feature_ids": [
+      "tui-mode-trace-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-crosscheck-80x24",
+    "feature_ids": [
+      "tui-mode-crosscheck-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-crosscheck-120x36",
+    "feature_ids": [
+      "tui-mode-crosscheck-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-probe-120x36",
+    "feature_ids": [
+      "tui-mode-probe-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-readback-120x36",
+    "feature_ids": [
+      "tui-mode-readback-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-tune-80x24",
+    "feature_ids": [
+      "tui-mode-tune-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-readback-80x24",
+    "feature_ids": [
+      "tui-mode-readback-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-bass_ackwards_prd-(80, 24)",
+    "feature_ids": [
+      "tui-hint-bassackwardsprd-pagedown",
+      "tui-hint-bassackwardsprd-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-bass_ackwards_prd-(120, 36)",
+    "feature_ids": [
+      "tui-hint-bassackwardsprd-pagedown",
+      "tui-hint-bassackwardsprd-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-d:failure-tune-120x36",
+    "feature_ids": [
+      "tui-mode-tune-failure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-blow_it_up-(120, 36)",
+    "feature_ids": [
+      "tui-hint-blowitup-pagedown",
+      "tui-hint-blowitup-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-census-(80, 24)",
+    "feature_ids": [
+      "tui-hint-census-pagedown",
+      "tui-hint-census-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-blow_it_up-(80, 24)",
+    "feature_ids": [
+      "tui-hint-blowitup-pagedown",
+      "tui-hint-blowitup-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-crosscheck-(80, 24)",
+    "feature_ids": [
+      "tui-hint-crosscheck-pagedown",
+      "tui-hint-crosscheck-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-crosscheck-(120, 36)",
+    "feature_ids": [
+      "tui-hint-crosscheck-pagedown",
+      "tui-hint-crosscheck-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-census-(120, 36)",
+    "feature_ids": [
+      "tui-hint-census-pagedown",
+      "tui-hint-census-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-debate-(120, 36)",
+    "feature_ids": [
+      "tui-hint-debate-pagedown",
+      "tui-hint-debate-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-debug-(80, 24)",
+    "feature_ids": [
+      "tui-hint-debugging-pagedown",
+      "tui-hint-debugging-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-debate-(80, 24)",
+    "feature_ids": [
+      "tui-hint-debate-pagedown",
+      "tui-hint-debate-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-decide-(80, 24)",
+    "feature_ids": [
+      "tui-hint-decide-pagedown",
+      "tui-hint-decide-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-decide-(120, 36)",
+    "feature_ids": [
+      "tui-hint-decide-pagedown",
+      "tui-hint-decide-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-debug-(120, 36)",
+    "feature_ids": [
+      "tui-hint-debugging-pagedown",
+      "tui-hint-debugging-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-forecast-(120, 36)",
+    "feature_ids": [
+      "tui-hint-forecast-pagedown",
+      "tui-hint-forecast-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-forge-(80, 24)",
+    "feature_ids": [
+      "tui-hint-forge-pagedown",
+      "tui-hint-forge-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-forecast-(80, 24)",
+    "feature_ids": [
+      "tui-hint-forecast-pagedown",
+      "tui-hint-forecast-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-grill-(80, 24)",
+    "feature_ids": [
+      "tui-hint-grill-pagedown",
+      "tui-hint-grill-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-grill-(120, 36)",
+    "feature_ids": [
+      "tui-hint-grill-pagedown",
+      "tui-hint-grill-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:paging-forge-(120, 36)",
+    "feature_ids": [
+      "tui-hint-forge-pagedown",
+      "tui-hint-forge-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:controls-(120, 36)",
+    "feature_ids": [
+      "tui-hint-actions-copy",
+      "tui-hint-actions-enter",
+      "tui-hint-actions-select",
+      "tui-hint-composer-complete",
+      "tui-hint-debug-debug",
+      "tui-hint-exportpath-enter",
+      "tui-hint-exportpath-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:confirm-(80, 24)",
+    "feature_ids": [
+      "tui-hint-confirm-cancel",
+      "tui-hint-confirm-confirm",
+      "tui-hint-confirm-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:controls-(80, 24)",
+    "feature_ids": [
+      "tui-hint-actions-copy",
+      "tui-hint-actions-enter",
+      "tui-hint-actions-select",
+      "tui-hint-composer-complete",
+      "tui-hint-debug-debug",
+      "tui-hint-exportpath-enter",
+      "tui-hint-exportpath-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-Enter-(80, 24)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-down",
+      "tui-hint-followupconfirm-enter",
+      "tui-hint-followupconfirm-esc",
+      "tui-hint-followupconfirm-f1",
+      "tui-hint-followupconfirm-q",
+      "tui-hint-followupconfirm-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:confirm-(120, 36)",
+    "feature_ids": [
+      "tui-hint-confirm-cancel",
+      "tui-hint-confirm-confirm",
+      "tui-hint-confirm-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-y-(80, 24)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-y"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-Enter-(120, 36)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-down",
+      "tui-hint-followupconfirm-enter",
+      "tui-hint-followupconfirm-esc",
+      "tui-hint-followupconfirm-f1",
+      "tui-hint-followupconfirm-q",
+      "tui-hint-followupconfirm-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-C-c-(80, 24)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-y-(120, 36)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-y"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:error-(80, 24)",
+    "feature_ids": [
+      "tui-hint-error-escape",
+      "tui-hint-error-focus",
+      "tui-hint-error-help",
+      "tui-recovery-error"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:followup-C-c-(120, 36)",
+    "feature_ids": [
+      "tui-hint-followupconfirm-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:keycheck-(80, 24)",
+    "feature_ids": [
+      "tui-hint-keycheck-help",
+      "tui-hint-keycheck-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:error-(120, 36)",
+    "feature_ids": [
+      "tui-hint-error-escape",
+      "tui-hint-error-focus",
+      "tui-hint-error-help",
+      "tui-recovery-error"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:catalogwait-(80, 24)",
+    "feature_ids": [
+      "tui-hint-catalogwait-help",
+      "tui-hint-catalogwait-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:keycheck-(120, 36)",
+    "feature_ids": [
+      "tui-hint-keycheck-help",
+      "tui-hint-keycheck-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:modelscan-(80, 24)",
+    "feature_ids": [
+      "tui-hint-modelscan-help",
+      "tui-hint-modelscan-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:catalogwait-(120, 36)",
+    "feature_ids": [
+      "tui-hint-catalogwait-help",
+      "tui-hint-catalogwait-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-debate-(80, 24)",
+    "feature_ids": [
+      "tui-hint-case-help",
+      "tui-hint-case-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:modelscan-(120, 36)",
+    "feature_ids": [
+      "tui-hint-modelscan-help",
+      "tui-hint-modelscan-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-census-(80, 24)",
+    "feature_ids": [
+      "tui-hint-censusreport-help",
+      "tui-hint-censusreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-debate-(120, 36)",
+    "feature_ids": [
+      "tui-hint-case-help",
+      "tui-hint-case-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-crosscheck-(80, 24)",
+    "feature_ids": [
+      "tui-hint-crosscheckreport-help",
+      "tui-hint-crosscheckreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-census-(120, 36)",
+    "feature_ids": [
+      "tui-hint-censusreport-help",
+      "tui-hint-censusreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:detail-(80, 24)",
+    "feature_ids": [
+      "tui-hint-detail-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:report-crosscheck-(120, 36)",
+    "feature_ids": [
+      "tui-hint-crosscheckreport-help",
+      "tui-hint-crosscheckreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:grid-(80, 24)",
+    "feature_ids": [
+      "tui-hint-grid-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:detail-(120, 36)",
+    "feature_ids": [
+      "tui-hint-detail-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:human-(80, 24)",
+    "feature_ids": [
+      "tui-hint-humanstep-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:grid-(120, 36)",
+    "feature_ids": [
+      "tui-hint-grid-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:modelcheck-(80, 24)",
+    "feature_ids": [
+      "tui-hint-modelcheck-quit",
+      "tui-recovery-pingfailure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:human-(120, 36)",
+    "feature_ids": [
+      "tui-hint-humanstep-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:credits-(80, 24)",
+    "feature_ids": [
+      "tui-hint-creditslink-ctrl-c",
+      "tui-hint-creditslink-enter",
+      "tui-hint-creditslink-esc",
+      "tui-hint-creditslink-f1",
+      "tui-hint-creditslink-q"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:credits-(120, 36)",
+    "feature_ids": [
+      "tui-hint-creditslink-ctrl-c",
+      "tui-hint-creditslink-enter",
+      "tui-hint-creditslink-esc",
+      "tui-hint-creditslink-f1",
+      "tui-hint-creditslink-q"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:modelcheck-(120, 36)",
+    "feature_ids": [
+      "tui-hint-modelcheck-quit",
+      "tui-recovery-pingfailure"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:admission-(120, 36)",
+    "feature_ids": [
+      "tui-hint-admissionwaiting-help",
+      "tui-hint-admissionwaiting-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:typeahead-(80, 24)",
+    "feature_ids": [
+      "tui-hint-typeahead-complete",
+      "tui-hint-typeahead-down",
+      "tui-hint-typeahead-enter",
+      "tui-hint-typeahead-escape",
+      "tui-hint-typeahead-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-a:admission-(80, 24)",
+    "feature_ids": [
+      "tui-hint-admissionwaiting-help",
+      "tui-hint-admissionwaiting-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:quit-cancel-(80, 24)",
+    "feature_ids": [
+      "tui-hint-quitconfirm-cancel",
+      "tui-hint-quitconfirm-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:participants-(80, 24)",
+    "feature_ids": [
+      "tui-hint-participants-down",
+      "tui-hint-participants-participants",
+      "tui-hint-participants-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:scan-free-(80, 24)",
+    "feature_ids": [
+      "tui-hint-scanconsent-f"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:scan-paid-(80, 24)",
+    "feature_ids": [
+      "tui-hint-scanconsent-a",
+      "tui-hint-scanconsent-esc",
+      "tui-hint-scanconsent-q",
+      "tui-hint-scanconsent-u003f"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:readiness-(80, 24)",
+    "feature_ids": [
+      "tui-hint-readinessgate-down",
+      "tui-hint-readinessgate-enter",
+      "tui-hint-readinessgate-esc",
+      "tui-hint-readinessgate-f1",
+      "tui-hint-readinessgate-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:readiness-exit-(80, 24)",
+    "feature_ids": [
+      "tui-hint-readinessgate-ctrl-c",
+      "tui-hint-readinessgate-down",
+      "tui-hint-readinessgate-enter",
+      "tui-hint-readinessgate-esc",
+      "tui-hint-readinessgate-f1",
+      "tui-hint-readinessgate-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:search-(80, 24)",
+    "feature_ids": [
+      "tui-hint-search-down",
+      "tui-hint-search-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:retry-(80, 24)",
+    "feature_ids": [
+      "tui-hint-retry-down",
+      "tui-hint-retry-focus",
+      "tui-hint-retry-retry",
+      "tui-hint-retry-up",
+      "tui-hint-transcript-retry"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:copy-(80, 24)",
+    "feature_ids": [
+      "tui-hint-transcript-copy"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:pick-(80, 24)",
+    "feature_ids": [
+      "tui-hint-pick-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:details-(80, 24)",
+    "feature_ids": [
+      "tui-hint-statusdetails-down",
+      "tui-hint-statusdetails-esc",
+      "tui-hint-statusdetails-f1",
+      "tui-hint-statusdetails-pgdn",
+      "tui-hint-statusdetails-pgup",
+      "tui-hint-statusdetails-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:verdict-(80, 24)",
+    "feature_ids": [
+      "tui-hint-verdict-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:stop-(80, 24)",
+    "feature_ids": [
+      "tui-hint-transcript-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:patch-(80, 24)",
+    "feature_ids": [
+      "tui-hint-patchrunning-enter",
+      "tui-hint-patchrunning-esc",
+      "tui-hint-patchrunning-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:patch-interrupt-(80, 24)",
+    "feature_ids": [
+      "tui-hint-patchrunning-ctrl-c",
+      "tui-hint-patchrunning-enter",
+      "tui-hint-patchrunning-esc",
+      "tui-hint-patchrunning-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:startup-(80, 24)",
+    "feature_ids": [
+      "tui-hint-startup-help",
+      "tui-hint-startup-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-small-(80, 24)",
+    "feature_ids": [
+      "tui-hint-toosmall-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-reader-(80, 24)",
+    "feature_ids": [
+      "tui-hint-resultreader-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-theme-(80, 24)",
+    "feature_ids": [
+      "tui-hint-themepicker-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-negotiate-(80, 24)",
+    "feature_ids": [
+      "tui-hint-negotiate-pagedown",
+      "tui-hint-negotiate-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-probe-(80, 24)",
+    "feature_ids": [
+      "tui-hint-probe-pagedown",
+      "tui-hint-probe-pageup",
+      "tui-hint-probereport-help",
+      "tui-hint-probereport-pagedown",
+      "tui-hint-reports-pagedown",
+      "tui-hint-reports-pageup",
+      "tui-hint-reports-search"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-negative_nancy-(80, 24)",
+    "feature_ids": [
+      "tui-hint-negativenancy-pagedown",
+      "tui-hint-negativenancy-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-readback-(80, 24)",
+    "feature_ids": [
+      "tui-hint-readback-pagedown",
+      "tui-hint-readback-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-rank-(80, 24)",
+    "feature_ids": [
+      "tui-hint-rank-pagedown",
+      "tui-hint-rank-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-tournament-(80, 24)",
+    "feature_ids": [
+      "tui-hint-tournament-pagedown",
+      "tui-hint-tournament-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-survey-(80, 24)",
+    "feature_ids": [
+      "tui-hint-survey-pagedown",
+      "tui-hint-survey-pageup",
+      "tui-hint-surveyreport-help",
+      "tui-hint-surveyreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-tune-(80, 24)",
+    "feature_ids": [
+      "tui-hint-tune-pagedown",
+      "tui-hint-tune-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-trace-(80, 24)",
+    "feature_ids": [
+      "tui-hint-trace-pagedown",
+      "tui-hint-trace-pageup",
+      "tui-hint-traceclaim-trace"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:participants-(120, 36)",
+    "feature_ids": [
+      "tui-hint-participants-down",
+      "tui-hint-participants-participants",
+      "tui-hint-participants-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:quit-cancel-(120, 36)",
+    "feature_ids": [
+      "tui-hint-quitconfirm-cancel",
+      "tui-hint-quitconfirm-escape"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:typeahead-(120, 36)",
+    "feature_ids": [
+      "tui-hint-typeahead-complete",
+      "tui-hint-typeahead-down",
+      "tui-hint-typeahead-enter",
+      "tui-hint-typeahead-escape",
+      "tui-hint-typeahead-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:scan-free-(120, 36)",
+    "feature_ids": [
+      "tui-hint-scanconsent-f"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:scan-paid-(120, 36)",
+    "feature_ids": [
+      "tui-hint-scanconsent-a",
+      "tui-hint-scanconsent-esc",
+      "tui-hint-scanconsent-q",
+      "tui-hint-scanconsent-u003f"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:readiness-(120, 36)",
+    "feature_ids": [
+      "tui-hint-readinessgate-down",
+      "tui-hint-readinessgate-enter",
+      "tui-hint-readinessgate-esc",
+      "tui-hint-readinessgate-f1",
+      "tui-hint-readinessgate-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:readiness-exit-(120, 36)",
+    "feature_ids": [
+      "tui-hint-readinessgate-ctrl-c",
+      "tui-hint-readinessgate-down",
+      "tui-hint-readinessgate-enter",
+      "tui-hint-readinessgate-esc",
+      "tui-hint-readinessgate-f1",
+      "tui-hint-readinessgate-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:search-(120, 36)",
+    "feature_ids": [
+      "tui-hint-search-down",
+      "tui-hint-search-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:retry-(120, 36)",
+    "feature_ids": [
+      "tui-hint-retry-down",
+      "tui-hint-retry-focus",
+      "tui-hint-retry-retry",
+      "tui-hint-retry-up",
+      "tui-hint-transcript-retry"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:copy-(120, 36)",
+    "feature_ids": [
+      "tui-hint-transcript-copy"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:pick-(120, 36)",
+    "feature_ids": [
+      "tui-hint-pick-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:details-(120, 36)",
+    "feature_ids": [
+      "tui-hint-statusdetails-down",
+      "tui-hint-statusdetails-esc",
+      "tui-hint-statusdetails-f1",
+      "tui-hint-statusdetails-pgdn",
+      "tui-hint-statusdetails-pgup",
+      "tui-hint-statusdetails-up"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:verdict-(120, 36)",
+    "feature_ids": [
+      "tui-hint-verdict-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:stop-(120, 36)",
+    "feature_ids": [
+      "tui-hint-transcript-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:patch-(120, 36)",
+    "feature_ids": [
+      "tui-hint-patchrunning-enter",
+      "tui-hint-patchrunning-esc",
+      "tui-hint-patchrunning-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:patch-interrupt-(120, 36)",
+    "feature_ids": [
+      "tui-hint-patchrunning-ctrl-c",
+      "tui-hint-patchrunning-enter",
+      "tui-hint-patchrunning-esc",
+      "tui-hint-patchrunning-f1"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:startup-(120, 36)",
+    "feature_ids": [
+      "tui-hint-startup-help",
+      "tui-hint-startup-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-small-(120, 36)",
+    "feature_ids": [
+      "tui-hint-toosmall-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-reader-(120, 36)",
+    "feature_ids": [
+      "tui-hint-resultreader-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:exit-theme-(120, 36)",
+    "feature_ids": [
+      "tui-hint-themepicker-ctrl-c"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-negotiate-(120, 36)",
+    "feature_ids": [
+      "tui-hint-negotiate-pagedown",
+      "tui-hint-negotiate-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-probe-(120, 36)",
+    "feature_ids": [
+      "tui-hint-probe-pagedown",
+      "tui-hint-probe-pageup",
+      "tui-hint-probereport-help",
+      "tui-hint-probereport-pagedown",
+      "tui-hint-reports-pagedown",
+      "tui-hint-reports-pageup",
+      "tui-hint-reports-search"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-negative_nancy-(120, 36)",
+    "feature_ids": [
+      "tui-hint-negativenancy-pagedown",
+      "tui-hint-negativenancy-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-readback-(120, 36)",
+    "feature_ids": [
+      "tui-hint-readback-pagedown",
+      "tui-hint-readback-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-survey-(120, 36)",
+    "feature_ids": [
+      "tui-hint-survey-pagedown",
+      "tui-hint-survey-pageup",
+      "tui-hint-surveyreport-help",
+      "tui-hint-surveyreport-pagedown"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-rank-(120, 36)",
+    "feature_ids": [
+      "tui-hint-rank-pagedown",
+      "tui-hint-rank-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-trace-(120, 36)",
+    "feature_ids": [
+      "tui-hint-trace-pagedown",
+      "tui-hint-trace-pageup",
+      "tui-hint-traceclaim-trace"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-tune-(120, 36)",
+    "feature_ids": [
+      "tui-hint-tune-pagedown",
+      "tui-hint-tune-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-b:paging-tournament-(120, 36)",
+    "feature_ids": [
+      "tui-hint-tournament-pagedown",
+      "tui-hint-tournament-pageup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-(80, 24)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:room-help-(80, 24)",
+    "feature_ids": [
+      "tui-binding-debug-q-escape",
+      "tui-binding-global-f12-debug",
+      "tui-binding-global-f8-participants",
+      "tui-binding-participants-q-escape",
+      "tui-binding-settings-q-escape",
+      "tui-help-composer",
+      "tui-help-debug-panel",
+      "tui-help-palette",
+      "tui-help-participants",
+      "tui-help-quit-confirm",
+      "tui-help-search",
+      "tui-help-sessions",
+      "tui-help-settings",
+      "tui-help-status-details",
+      "tui-help-theme-picker",
+      "tui-help-typeahead"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:composer-(80, 24)",
+    "feature_ids": [
+      "tui-binding-composer-ctrl-r-editor",
+      "tui-binding-composer-esc-editor",
+      "tui-binding-composer-shift-down-editor",
+      "tui-binding-composer-shift-tab-editor",
+      "tui-binding-composer-shift-up-editor",
+      "tui-binding-global-tab-complete"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:help-controls-(80, 24)",
+    "feature_ids": [
+      "tui-binding-commands-g-globals",
+      "tui-binding-commands-tab-editor",
+      "tui-binding-global-u002f-filter",
+      "tui-help-commands"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:confirm-n-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-n-cancel",
+      "tui-help-confirm"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:reader-(80, 24)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-w-menuchoice",
+      "tui-binding-resultreader-d-resultdetails",
+      "tui-binding-resultreader-end-end",
+      "tui-binding-resultreader-g-end",
+      "tui-binding-resultreader-g-up",
+      "tui-binding-resultreader-home-up",
+      "tui-help-followup-approval"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:export-(80, 24)",
+    "feature_ids": [
+      "tui-help-exportpath"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:small-(80, 24)",
+    "feature_ids": [
+      "tui-help-toosmall"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:confirm-q-(80, 24)",
+    "feature_ids": [
+      "tui-binding-confirm-q-cancel"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-scan-free-(80, 24)",
+    "feature_ids": [
+      "tui-binding-scanconsent-f-select",
+      "tui-help-model-scan",
+      "tui-state-setup-scan"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-picker-(80, 24)",
+    "feature_ids": [
+      "tui-binding-modelpicker-e-setup",
+      "tui-binding-modelpicker-f-setup",
+      "tui-binding-modelpicker-j-setup",
+      "tui-binding-modelpicker-k-setup",
+      "tui-binding-scanconsent-a-confirm"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-key-check-(80, 24)",
+    "feature_ids": [
+      "tui-help-key-check"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:transcript-quit-(80, 24)",
+    "feature_ids": [
+      "tui-binding-transcript-q-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:error-(80, 24)",
+    "feature_ids": [
+      "tui-help-error"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:actions-(80, 24)",
+    "feature_ids": [
+      "tui-binding-actions-q-escape",
+      "tui-binding-global-ctrl-y-copy",
+      "tui-help-actions",
+      "tui-overlay-action-menu"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-crosscheck-(80, 24)",
+    "feature_ids": [
+      "tui-help-crosscheckreport",
+      "tui-help-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-survey-(80, 24)",
+    "feature_ids": [
+      "tui-help-detail",
+      "tui-help-surveyreport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:details-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-f7-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-census-(80, 24)",
+    "feature_ids": [
+      "tui-help-censusreport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-tournament-(80, 24)",
+    "feature_ids": [
+      "tui-binding-contest-report-enter-help",
+      "tui-help-reports",
+      "tui-palette-report-enter-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-probe-(80, 24)",
+    "feature_ids": [
+      "tui-help-probereport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:verdict-(80, 24)",
+    "feature_ids": [
+      "tui-help-verdict"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:human-step-(80, 24)",
+    "feature_ids": [
+      "tui-help-humanstep"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-trace-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-f9-trace",
+      "tui-help-traceclaim"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:grid-collapse-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-f5-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:case-card-(80, 24)",
+    "feature_ids": [
+      "tui-binding-case-header-enter-help",
+      "tui-help-case",
+      "tui-palette-case-enter-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:pick-(80, 24)",
+    "feature_ids": [
+      "tui-help-pick"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:patch-running-(80, 24)",
+    "feature_ids": [
+      "tui-help-patch-running"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:transcript-controls-(80, 24)",
+    "feature_ids": [
+      "tui-binding-composer-mouse-wheel-editor",
+      "tui-binding-global-pgdn-pagedown",
+      "tui-binding-global-pgup-pageup",
+      "tui-binding-global-shift-enter-searchprevious"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:readiness-(80, 24)",
+    "feature_ids": [
+      "tui-help-contest-readiness"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:stop-reply-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-x-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:retry-reply-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-t-retry"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:redraw-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-ctrl-l-redraw"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:stop-reply-enter-(80, 24)",
+    "feature_ids": [
+      "tui-binding-global-x-stop",
+      "tui-binding-streaming-enter-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-member-(80, 24)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-binding-guidedmenus-u0040-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:open-key-page-(80, 24)",
+    "feature_ids": [
+      "tui-binding-wizardkey-alt-o-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:startup-credits-(80, 24)",
+    "feature_ids": [
+      "tui-help-account-credits",
+      "tui-help-startup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:catalog-wait-(80, 24)",
+    "feature_ids": [
+      "tui-help-catalog-wait"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:use-ready-(80, 24)",
+    "feature_ids": [
+      "tui-binding-modelpicker-u-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:include-shaky-(80, 24)",
+    "feature_ids": [
+      "tui-binding-modelpicker-s-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:admission-wait-(80, 24)",
+    "feature_ids": [
+      "tui-help-admission-wait"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:room-help-(120, 36)",
+    "feature_ids": [
+      "tui-binding-debug-q-escape",
+      "tui-binding-global-f12-debug",
+      "tui-binding-global-f8-participants",
+      "tui-binding-participants-q-escape",
+      "tui-binding-settings-q-escape",
+      "tui-help-composer",
+      "tui-help-debug-panel",
+      "tui-help-palette",
+      "tui-help-participants",
+      "tui-help-quit-confirm",
+      "tui-help-search",
+      "tui-help-sessions",
+      "tui-help-settings",
+      "tui-help-status-details",
+      "tui-help-theme-picker",
+      "tui-help-typeahead"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-offer-(80, 24)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build",
+      "tui-help-guided-offer",
+      "tui-state-wizard-expert-offer"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:help-controls-(120, 36)",
+    "feature_ids": [
+      "tui-binding-commands-g-globals",
+      "tui-binding-commands-tab-editor",
+      "tui-binding-global-u002f-filter",
+      "tui-help-commands"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-(120, 36)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:reader-(120, 36)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-w-menuchoice",
+      "tui-binding-resultreader-d-resultdetails",
+      "tui-binding-resultreader-end-end",
+      "tui-binding-resultreader-g-end",
+      "tui-binding-resultreader-g-up",
+      "tui-binding-resultreader-home-up",
+      "tui-help-followup-approval"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:composer-(120, 36)",
+    "feature_ids": [
+      "tui-binding-composer-ctrl-r-editor",
+      "tui-binding-composer-esc-editor",
+      "tui-binding-composer-shift-down-editor",
+      "tui-binding-composer-shift-tab-editor",
+      "tui-binding-composer-shift-up-editor",
+      "tui-binding-global-tab-complete"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:confirm-q-(120, 36)",
+    "feature_ids": [
+      "tui-binding-confirm-q-cancel"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:confirm-n-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-n-cancel",
+      "tui-help-confirm"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:small-(120, 36)",
+    "feature_ids": [
+      "tui-help-toosmall"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:export-(120, 36)",
+    "feature_ids": [
+      "tui-help-exportpath"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-scan-free-(120, 36)",
+    "feature_ids": [
+      "tui-binding-scanconsent-f-select",
+      "tui-help-model-scan",
+      "tui-state-setup-scan"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-key-check-(120, 36)",
+    "feature_ids": [
+      "tui-help-key-check"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:setup-picker-(120, 36)",
+    "feature_ids": [
+      "tui-binding-modelpicker-e-setup",
+      "tui-binding-modelpicker-f-setup",
+      "tui-binding-modelpicker-j-setup",
+      "tui-binding-modelpicker-k-setup",
+      "tui-binding-scanconsent-a-confirm"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:transcript-quit-(120, 36)",
+    "feature_ids": [
+      "tui-binding-transcript-q-quit"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:actions-(120, 36)",
+    "feature_ids": [
+      "tui-binding-actions-q-escape",
+      "tui-binding-global-ctrl-y-copy",
+      "tui-help-actions",
+      "tui-overlay-action-menu"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:details-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-f7-detail"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:error-(120, 36)",
+    "feature_ids": [
+      "tui-help-error"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-survey-(120, 36)",
+    "feature_ids": [
+      "tui-help-detail",
+      "tui-help-surveyreport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-crosscheck-(120, 36)",
+    "feature_ids": [
+      "tui-help-crosscheckreport",
+      "tui-help-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-census-(120, 36)",
+    "feature_ids": [
+      "tui-help-censusreport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-probe-(120, 36)",
+    "feature_ids": [
+      "tui-help-probereport"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-tournament-(120, 36)",
+    "feature_ids": [
+      "tui-binding-contest-report-enter-help",
+      "tui-help-reports",
+      "tui-palette-report-enter-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:verdict-(120, 36)",
+    "feature_ids": [
+      "tui-help-verdict"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:report-trace-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-f9-trace",
+      "tui-help-traceclaim"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:human-step-(120, 36)",
+    "feature_ids": [
+      "tui-help-humanstep"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:case-card-(120, 36)",
+    "feature_ids": [
+      "tui-binding-case-header-enter-help",
+      "tui-help-case",
+      "tui-palette-case-enter-help"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:grid-collapse-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-f5-grid"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:pick-(120, 36)",
+    "feature_ids": [
+      "tui-help-pick"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:patch-running-(120, 36)",
+    "feature_ids": [
+      "tui-help-patch-running"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:readiness-(120, 36)",
+    "feature_ids": [
+      "tui-help-contest-readiness"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:transcript-controls-(120, 36)",
+    "feature_ids": [
+      "tui-binding-composer-mouse-wheel-editor",
+      "tui-binding-global-pgdn-pagedown",
+      "tui-binding-global-pgup-pageup",
+      "tui-binding-global-shift-enter-searchprevious"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:stop-reply-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-x-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:retry-reply-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-t-retry"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:redraw-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-ctrl-l-redraw"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:stop-reply-enter-(120, 36)",
+    "feature_ids": [
+      "tui-binding-global-x-stop",
+      "tui-binding-streaming-enter-stop"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-member-(120, 36)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-binding-guidedmenus-u0040-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:open-key-page-(120, 36)",
+    "feature_ids": [
+      "tui-binding-wizardkey-alt-o-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:startup-credits-(120, 36)",
+    "feature_ids": [
+      "tui-help-account-credits",
+      "tui-help-startup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:catalog-wait-(120, 36)",
+    "feature_ids": [
+      "tui-help-catalog-wait"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:use-ready-(120, 36)",
+    "feature_ids": [
+      "tui-binding-modelpicker-u-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:include-shaky-(120, 36)",
+    "feature_ids": [
+      "tui-binding-modelpicker-s-setup"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:admission-wait-(120, 36)",
+    "feature_ids": [
+      "tui-help-admission-wait"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  },
+  {
+    "journey": "slice-c:guided-offer-(120, 36)",
+    "feature_ids": [
+      "tui-binding-guidedmenus-0-setup",
+      "tui-binding-guidedmenus-u0024-setup",
+      "tui-help-guided-break",
+      "tui-help-guided-build",
+      "tui-help-guided-offer",
+      "tui-state-wizard-expert-offer"
+    ],
+    "status": "NEEDS_DEV_BUILD",
+    "error": "needs dev build: this journey asserts the review-state channel, absent from the installed artifact",
+    "defect": null,
+    "seconds": 0
+  }
+]

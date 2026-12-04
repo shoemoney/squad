@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+Members · member0 · member1 · member2 · member3 · perplexity
+ me · complete
+   Design a bounded offline queue
+
+ TOURNAMENT
+   Stopped
+   The contest ended before all work finished.
+   Run it again: Enter for Retry in the result menu · m: change models · q:
+   back to room.
+   /save · /export tournament · F7 details
+
+
+
+
+
+
+
+tournament · Stopped · No champion selected
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

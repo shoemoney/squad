@@ -1,0 +1,36 @@
+ SQUAD / New room
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Cost                                                                                             ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Idle: This member is ready. Address it by name or choose it for a task.                          ┃
+          ┃ FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost    ┃
+          ┃ previews show likely and maximum cost. The daily budget is per session, not your whole           ┃
+          ┃ OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each ┃
+          ┃ member. Missing usage or cost is named, not counted as zero; these session subtotals are not     ┃
+          ┃ per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost;      ┃
+          ┃ pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent  ┃
+          ┃ and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete            ┃
+          ┃ accounting. A completed answer may retain a reservation until its cost is known.                 ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F8: Models                                                                                       ┃
+          ┃ Up: Previous                                                                                     ┃
+          ┃ Down: Next                                                                                       ┃
+          ┃ /help: Open contextual help                                                                      ┃
+          ┃ If this went wrong                                                                               ┃
+          ┃ F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; ┃
+          ┃ Esc / q / F8 close.                                                                              ┃
+          ┃ Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150    ┃
+          ┃ per local day in each session. Other tools using your OpenRouter key are not counted here.       ┃
+          ┃ Idle: This member is ready. Address it by name or choose it for a task.                          ┃
+          ┃ Thinking: This member is preparing a reply. Wait or stop the active work if it is no longer      ┃
+          ┃ needed.                                                                                          ┃
+          ┃ Streaming: This member is sending its reply. Read incoming text or stop active work.             ┃
+          ┃ Error: This participant reported a problem. Read its diagnostic before choosing another model or ┃
+          ┃ retrying a failed ordinary reply.                                                                ┃
+          ┃ Offline: This member is unavailable. Use /models or /ping to check it, or choose another member. ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ Topics: Cost · / search · Tab index                                                              ┃
+          ┃ 1-30 of 31 · PgDn more                                                                           ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

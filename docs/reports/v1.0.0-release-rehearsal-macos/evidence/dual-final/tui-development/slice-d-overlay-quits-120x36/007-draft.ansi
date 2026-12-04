@@ -1,0 +1,36 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+[3mready               [0m[38;2;145;149;157m[48;2;0;0;0m │ Ask everyone: @all <question>                                            │
+member1 · 1          │ Ask one: @member0 …                                                      │
+[3mready               [0m[38;2;145;149;157m[48;2;0;0;0m │ Run a contest: type $ to see 19 modes                                    │
+member2 · 2          │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+[3mready               [0m[38;2;145;149;157m[48;2;0;0;0m ╰──────────────────────────────────────────────────────────────────────────╯
+member3 · 3
+[3mready               [0m[38;2;145;149;157m[48;2;0;0;0m
+perplexity · sonar-…
+[3mready               [0m[38;2;145;149;157m[48;2;0;0;0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  [1m[38;2;0;0;0m[48;2;255;255;255m/set  [3mROUNDS <1-20> | GRILL_ROUNDS <1-10> | CENSUS_PASSES <1-5> | NEGOTIATE_ROUNDS <1-6> | READBACK_ROUNDS <1-4> | DE…
+[0m[38;2;145;149;157m[48;2;0;0;0mNext: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> /set
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

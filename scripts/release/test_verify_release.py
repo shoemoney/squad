@@ -14,6 +14,71 @@ import verify_release as verify
 
 
 class Contract(unittest.TestCase):
+    def test_development_commit_must_equal_candidate(self):
+        commit = '1' * 40
+        verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')
+        for output in ('squad 1.0.0 (commit ' + '2' * 40 + '; built now)', 'squad 1.0.0'):
+            with self.assertRaisesRegex(RuntimeError, 'differs from candidate'):
+                verify.development_identity(output, commit, 'v1.0.0')
+
+    def test_development_rows_cannot_override_shipping_failures_or_missing_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            c = verify.Verification.__new__(verify.Verification)
+            c.report = Path(directory)
+            c.bin = c.report / 'shipping'; c.bin.write_bytes(b'shipping')
+            dev = c.report / 'development'; dev.write_bytes(b'development')
+            c.devhash = verify.digest(dev)
+            c.development = lambda: dev
+            c.env = {}
+            commit = '1' * 40
+            c.args = verify.arguments(['v1.0.0'])
+            c.data = dict(binary_sha256=verify.digest(c.bin), release_tag_commit=commit)
+            raw = dict(features={'shipping-failure':dict(status='FAIL'), 'needs':dict(status='NEEDS_DEV_BUILD'), 'missing':dict(status='NEEDS_DEV_BUILD'), 'inapplicable':dict(status='NEEDS_DEV_BUILD')})
+            def execute(*args, **kwargs):
+                (c.report / 'mcp-data-development.json').write_text(json.dumps(dict(binary=str(dev), binarySha256=c.devhash, features={'shipping-failure':dict(status='PASS'), 'needs':dict(status='PASS'), 'inapplicable':dict(status='NOT_APPLICABLE')})))
+                return 0
+            c.run = execute
+            with patch.object(verify.sp, 'check_output', return_value='squad 1.0.0 (commit '+commit+'; built now)'):
+                result, rc = c.development_rows('mcp-data', raw, {}, c.report)
+            self.assertEqual(result['features']['shipping-failure']['status'], 'FAIL')
+            self.assertEqual(result['features']['needs']['status'], 'PASS')
+            self.assertEqual(result['features']['needs']['execution']['role'], 'development')
+            self.assertEqual(result['features']['missing']['status'], 'NOT_RUN')
+            self.assertEqual(result['features']['inapplicable']['status'], 'NOT_RUN')
+
+    def test_dirty_development_source_is_rejected_before_cargo(self):
+        c = verify.Verification.__new__(verify.Verification)
+        c.development_tree = Path('/candidate-source')
+        c.netenv = {}
+        calls = []
+        def refuse(command, *args, **kwargs):
+            calls.append(command)
+            return 1
+        c.run = refuse
+        with self.assertRaisesRegex(RuntimeError, 'sources differ'):
+            c.development()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0], ['git', 'diff', '--exit-code', 'HEAD', '--'])
+
+    def test_development_details_and_unlaunched_rows_are_not_shipping_observations(self):
+        shipping = dict(features={'row': dict(status='NEEDS_DEV_BUILD')},
+                        journeys=[dict(journey='case', feature_ids=['row'], error='review-state missing')])
+        observed = dict(features={'row': dict(status='PASS')},
+                        journeys=[dict(journey='case', feature_ids=['row'], status='PASS')])
+        combined = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)
+        row = combined['features']['row']
+        self.assertEqual(row['status'], 'PASS')
+        self.assertNotIn('detail', row)
+        self.assertIn('review-state missing', row['shipping_observation']['detail'])
+        observed['features']['row']['status'] = 'FAIL'
+        observed['journeys'][0]['error'] = '24 minute suite launch budget exhausted'
+        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)['features']['row']
+        self.assertEqual(row['status'], 'NOT_RUN')
+        self.assertEqual(row['observed_status'], 'FAIL')
+        observed['journeys'][0]['error'] = 'No such file: /sandbox/examples/mock_openrouter'
+        row = verify.merge_development(shipping, observed, ['row'], Path('/dev-squad'), 'hash', '1' * 40)['features']['row']
+        self.assertEqual(row['status'], 'NOT_RUN')
+
     def test_arguments(self):
         args = verify.arguments(['v1.0.0', '--method', 'archive', '--keep', '--report', 'proof'])
         self.assertEqual((args.tag, args.method, args.keep, args.live), ('v1.0.0', 'archive', True, False))
@@ -102,7 +167,7 @@ class Contract(unittest.TestCase):
 
     def test_dev_limitations_are_explicit(self):
         row = verify.normalize({'features': {'hook': {'status': 'NEEDS_DEV_BUILD', 'detail': 'review-state channel absent from installed artifact'}}}, ['hook'])
-        self.assertEqual(row['status'], 'needs dev build')
+        self.assertEqual(row['status'], 'FAIL')
         self.assertEqual(row['needs_dev_build_row_ids'], ['hook'])
         self.assertEqual(row['counts'], {'NEEDS_DEV_BUILD': 1})
         self.assertEqual(row['skipped'], 0)

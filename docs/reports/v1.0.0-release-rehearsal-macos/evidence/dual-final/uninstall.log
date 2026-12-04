@@ -1,0 +1,6 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/install.sh --uninstall
+Removed /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/home/.local/bin/squad (squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:35:36Z; target aarch64-apple-darwin)).
+Your key, config and sessions were not touched:
+  config: ~/.config/squad (Linux) or ~/Library/Application Support/squad (macOS)
+  data:   ~/.local/share/squad (Linux) or ~/Library/Application Support/squad (macOS)
+If you added a PATH line to a shell rc file, you can delete it.

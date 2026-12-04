@@ -1,0 +1,38 @@
+$ /Users/shoemoney/squad-build/release-verifier-mac/venv/bin/python3 /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/scripts/e2e/prepare-mcp-data.py
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-protocol v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-protocol)
+   Compiling squad-cli v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-cli)
+   Compiling squad-test-support v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-test-support)
+   Compiling squad-store v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-store)
+   Compiling squad-agents v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-agents)
+   Compiling squad-core v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-core)
+   Compiling squad-tui v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-tui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 10s
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v1.0.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-hgf1i5ec/source-development/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.29s
+/Users/shoemoney/squad-build/release-verifier-mac/debug/examples/mock_openrouter
+/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-mcp-companion
+/Users/shoemoney/squad-build/release-verifier-mac/debug/squad-e2e-tools.json

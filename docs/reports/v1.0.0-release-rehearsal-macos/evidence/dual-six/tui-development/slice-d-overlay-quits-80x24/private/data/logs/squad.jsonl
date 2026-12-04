@@ -1,0 +1,2 @@
+{"fields":{"message":"CLI initialized"},"level":"INFO","name":"event crates/squad-cli/src/main.rs:903","spans":[],"target":"squad","timestamp_ms":1796372955087}
+{"fields":{"eligible":0,"epoch":1,"interrupted":0,"message":"Room recovery committed"},"level":"INFO","name":"event crates/squad-core/src/router/recovery.rs:53","spans":[],"target":"squad_core::router::recovery","timestamp_ms":1796372955276}

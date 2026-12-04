@@ -1,0 +1,24 @@
+ SQUAD / Design a bounded offline queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.44 · remaining $198.55 · 5 unknown
+Members · member0 · member1 · member2 · member3 · perplexity
+ perplexity
+ @member0
+ @member1
+ @member2
+ @member3
+ @perplexity
+ ▾ ROUND 1 · 5 REMAIN
+ @member0 · waiting
+
+ @member1 · waiting
+
+ @member2 · waiting
+
+ @member3 · waiting
+
+ @perplexity · waiting
+
+  member1: this attempt 0:00 / 10 min · ▶ Wait · /stop cancels
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

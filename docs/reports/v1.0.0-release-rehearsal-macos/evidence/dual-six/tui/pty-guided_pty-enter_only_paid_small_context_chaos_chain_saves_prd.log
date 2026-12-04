@@ -1,0 +1,6 @@
+
+running 1 test
+test guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 14.95s
+

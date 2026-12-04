@@ -126,7 +126,7 @@ def normalize(raw, inventory):
         row['status'] = status
         rows[identifier] = row
     counts = dict(collections.Counter(r['status'] for r in rows.values()))
-    failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NEEDS_DEV_BUILD', 'NOT_APPLICABLE')]
+    failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NOT_APPLICABLE')]
     missing_support = []
     for identifier, row in rows.items():
         if row['status'] == 'NEEDS_DEV_BUILD':
@@ -140,6 +140,40 @@ def normalize(raw, inventory):
     return dict(status=status, counts=counts, skipped=skipped, failing_row_ids=failures,
                 missing_test_support_row_ids=missing_support,
                 needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)
+
+
+def development_identity(output, commit, tag):
+    embedded = re.search(r'commit ([a-f0-9]{40})', output)
+    if not exact_version(output.strip(), tag) or not embedded or embedded[1] != commit:
+        raise RuntimeError('development binary source/version differs from candidate')
+
+
+def binary_rows(rows, role, path, sha, commit):
+    for row in rows.values():
+        row['execution'] = dict(role=role, binary=str(path), sha256=sha, source_commit=commit)
+
+
+def merge_development(shipping, observed, selected, binary, sha256, commit):
+    source = shipping.get('features', {})
+    source = {r['id']: r for r in source} if isinstance(source, list) else source
+    features = normalize(shipping, source)['rows']
+    proofs = normalize(observed, selected)['rows']
+    for identifier in selected:
+        proof = dict(proofs[identifier])
+        if proof.get('status') == 'FAIL' and not proof.get('detail'):
+            journeys = {j['journey']: j for j in observed.get('journeys', [])}
+            failed = [n + ': failed without a message' for n in proof.get('journeys', []) if journeys.get(n, {}).get('status') == 'FAIL']
+            if failed:
+                proof['detail'] = '; '.join(failed)
+        if proof.get('status') in ('NEEDS_DEV_BUILD', 'NOT_APPLICABLE') or '24 minute suite launch budget exhausted' in str(proof.get('detail', '')) or ('examples/mock_openrouter' in str(proof.get('detail', '')) and 'No such file' in str(proof.get('detail', ''))):
+            proof['observed_status'] = proof.get('status')
+            proof.update(status='NOT_RUN', reason='required development observation did not execute')
+        binary_rows({identifier: proof}, 'development', binary, sha256, commit)
+        proof['shipping_observation'] = features[identifier]
+        features[identifier] = proof
+    return dict(shipping, features=features, journeys=[],
+                shipping_journeys=shipping.get('journeys', []),
+                development_journeys=observed.get('journeys', []))
 
 
 def inventory(path, name):
@@ -280,6 +314,89 @@ class Verification:
             self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
                                            detail='Suite not yet run')
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
+
+    def prepare_tools(self):
+        tree = self.work / 'source-development'
+        commit = self.data['release_tag_commit']
+        if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, commit],
+                    'development-build.log', self.netenv, umask=0o022):
+            raise RuntimeError('cannot prepare exact development source')
+        self.trees.append(tree)
+        target = Path(os.environ.get('CARGO_TARGET_DIR', str(self.work / 'build'))).resolve()
+        buildenv = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='3')
+        if self.run([sys.executable, tree / 'scripts/e2e/prepare-mcp-data.py'],
+                    'helper-build.log', buildenv, cwd=tree, timeout=1800):
+            raise RuntimeError('helper build failed')
+        if self.run(['cargo', 'test', '-p', 'squad-cli', '--test', 'pty', '--no-run', '--message-format=json'],
+                    'pty-build.jsonl', buildenv, cwd=tree, timeout=1800):
+            raise RuntimeError('PTY helper build failed')
+        records = [json.loads(line) for line in (self.report / 'pty-build.jsonl').read_text().splitlines() if line.startswith('{')]
+        kits = [r['executable'] for r in records if r.get('reason') == 'compiler-artifact' and r.get('target', {}).get('name') == 'pty' and r.get('executable')]
+        if len(kits) != 1:
+            raise RuntimeError('compiler did not select exactly one PTY helper')
+        self.prepared_tools = dict(FIXTURE=str(target / 'debug/examples/mock_openrouter'),
+                                   TOOLS_MANIFEST=str(target / 'debug/squad-e2e-tools.json'),
+                                   MCP_TESTS=str(target / 'debug/squad-mcp-companion'), PTY_HARNESS=kits[0])
+        self.development_tree, self.buildenv, self.target = tree, buildenv, target
+
+    def development(self):
+        if hasattr(self, 'devbin'):
+            return self.devbin
+        if self.run(['git', 'diff', '--exit-code', 'HEAD', '--'], 'development-source.log', self.netenv, cwd=self.development_tree):
+            raise RuntimeError('development sources differ from candidate commit')
+        if self.run(['cargo', 'build', '--locked', '-p', 'squad-cli', '--features', 'review-state,e2e-hooks', '--message-format=json'],
+                    'development-build.jsonl', self.buildenv, cwd=self.development_tree, timeout=1800):
+            raise RuntimeError('development build failed')
+        if self.run(['git', 'diff', '--exit-code', 'HEAD', '--'], 'development-source.log', self.netenv, cwd=self.development_tree, append=True):
+            raise RuntimeError('development sources changed while building')
+        records = [json.loads(line) for line in (self.report / 'development-build.jsonl').read_text().splitlines() if line.startswith('{')]
+        paths = [r['executable'] for r in records if r.get('reason') == 'compiler-artifact' and r.get('target', {}).get('name') == 'squad' and r.get('executable')]
+        if len(paths) != 1:
+            raise RuntimeError('compiler did not select one development binary')
+        self.devbin = self.work / 'development-squad'
+        shutil.copy2(paths[0], self.devbin)
+        version = sp.check_output([str(self.devbin), '--version'], env=self.env, cwd=self.cwd, stderr=sp.STDOUT, text=True).strip()
+        development_identity(version, self.data['release_tag_commit'], self.args.tag)
+        examples = self.devbin.parent / 'examples'
+        examples.mkdir(exist_ok=True)
+        shutil.copy2(self.work / 'fixture/mock_openrouter', examples / 'mock_openrouter')
+        if digest(examples / 'mock_openrouter') != self.data['fixture_sha256']:
+            raise RuntimeError('development companion fixture differs from pinned tooling')
+        self.devhash = digest(self.devbin)
+        self.data['development_binary'] = dict(binary=str(self.devbin), sha256=self.devhash,
+            source_commit=self.data['release_tag_commit'], version=version, features=['review-state', 'e2e-hooks'])
+        return self.devbin
+
+    def development_rows(self, name, raw, env, tree):
+        features = raw.get('features', {})
+        features = {r['id']: r for r in features} if isinstance(features, list) else features
+        selected = [k for k, r in features.items() if r.get('status') == 'NEEDS_DEV_BUILD']
+        binary_rows(features, 'shipping', self.bin, self.data['binary_sha256'], self.data['release_tag_commit'])
+        if not selected:
+            return raw, None
+        binary = self.development()
+        if digest(binary) != self.devhash:
+            raise RuntimeError('development binary changed before suite')
+        development_identity(sp.check_output([str(binary), '--version'], env=self.env, text=True), self.data['release_tag_commit'], self.args.tag)
+        destination = self.report / (name + '-development.json')
+        devenv = dict(env, SQUAD_BIN=str(binary), SQUAD_E2E_EXPECT_BINARY_SHA256=self.devhash,
+                      SQUAD_E2E_RESULTS=str(destination), SQUAD_E2E_RESULT=str(destination))
+        if name == 'tui':
+            out = self.report / 'tui-development'
+            command = ['/bin/bash', tree / 'scripts/e2e/run-tui.sh', '--output', out, '--workers', '6', '--source-commit', self.data['release_tag_commit']]
+            destination = out / 'results.json'
+        elif name == 'mcp-data':
+            devenv['SQUAD_E2E_FILTER'] = '^(?:' + '|'.join(map(re.escape, selected)) + ')$'
+            command = ['/bin/bash', tree / 'scripts/e2e/run-mcp-data.sh']
+        else:
+            raise RuntimeError('no development execution adapter for ' + name)
+        rc = self.run(command, 'suite-' + name + '-development.log', devenv, cwd=tree, timeout=2100)
+        observed = json.loads(destination.read_text()) if destination.is_file() else {}
+        check_candidate(observed, binary, self.devhash)
+        if digest(binary) != self.devhash:
+            raise RuntimeError('development binary changed during suite')
+        development_identity(sp.check_output([str(binary), '--version'], env=self.env, text=True), self.data['release_tag_commit'], self.args.tag)
+        return merge_development(raw, observed, selected, binary, self.devhash, self.data['release_tag_commit']), rc
 
     def install(self):
         osname, arch = platform.system(), platform.machine()
@@ -474,6 +591,11 @@ class Verification:
         python = toolbin / 'python3'
         python.write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
         python.chmod(0o700)
+        tmux = shutil.which('tmux')
+        if tmux:
+            wrapper = toolbin / 'tmux'
+            wrapper.write_text('#!/bin/sh\nexec ' + shlex.quote(tmux) + ' \"$@\"\n')
+            wrapper.chmod(0o700)
         env = dict(self.env, PATH=str(toolbin) + ':' + FACTORY, SQUAD_BIN=str(self.bin),
                    SQUAD_E2E_EXPECT_BINARY_SHA256=self.data['binary_sha256'],
                    PYTHONDONTWRITEBYTECODE='1')
@@ -481,7 +603,7 @@ class Verification:
             env.update(SQUAD_SOURCE_COMMIT=self.data['release_tag_commit'],
                        SQUAD_E2E_EXPECT_BINARY_SOURCE_COMMIT=self.data['release_tag_commit'],
                        SQUAD_E2E_EXPECT_BINARY_VERSION=self.args.tag[1:])
-        supplied = os.environ.get('SQUAD_VERIFY_FIXTURE')
+        supplied = os.environ.get('SQUAD_VERIFY_FIXTURE') or getattr(self, 'prepared_tools', {}).get('FIXTURE')
         if supplied:
             fixture = self.work / 'fixture/mock_openrouter'
             fixture.parent.mkdir()
@@ -495,7 +617,7 @@ class Verification:
         for setting, destination in (('TOOLS_MANIFEST', 'SQUAD_E2E_TOOLS_MANIFEST'),
                                      ('MCP_TESTS', 'SQUAD_E2E_MCP_TESTS'),
                                      ('PTY_HARNESS', 'SQUAD_E2E_PTY_HARNESS')):
-            source = os.environ.get('SQUAD_VERIFY_' + setting)
+            source = os.environ.get('SQUAD_VERIFY_' + setting) or getattr(self, 'prepared_tools', {}).get(setting)
             if source:
                 copied = self.work / ('supplied-' + setting.lower())
                 shutil.copy2(Path(source).resolve(strict=True), copied)
@@ -535,11 +657,24 @@ class Verification:
                     check_candidate(raw, self.bin, self.data['binary_sha256'])
                 if name == 'cli' and isinstance(raw.get('features'), list):
                     raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
+                needed = any(r.get('status') == 'NEEDS_DEV_BUILD' for r in (raw.get('features', {}).values() if isinstance(raw.get('features'), dict) else raw.get('features', [])))
+                try:
+                    raw, devrc = self.development_rows(name, raw, suiteenv, tree)
+                except Exception as error:
+                    devrc = 1
+                    items = raw.get('features', {})
+                    items = items.values() if isinstance(items, dict) else items
+                    for item in items:
+                        if item.get('status') == 'NEEDS_DEV_BUILD':
+                            item.update(status='NOT_RUN', detail=str(error))
+                    self.check('development-' + name, 'FAIL', error)
+                (self.report / (name + '-combined.json')).write_text(json.dumps(raw, indent=2) + '\n')
                 row = normalize(raw, old['rows'])
+                row['development_exit_code'] = devrc
                 row.update(exit_code=rc, source_ref=old['source_ref'], source_sha=old['source_sha'],
                            candidate_sha256=self.data['binary_sha256'] if raw else None,
                            detail='See suite-' + name + '.log and raw JSON; absent rows are NOT_RUN')
-                if rc and row['status'] in ('PASS', 'needs dev build'):
+                if (devrc or (rc and not (needed and rc == 1))) and row['status'] in ('PASS', 'needs dev build'):
                     row['status'] = 'FAIL'
                     row['detail'] = 'Runner exited nonzero despite passing feature rows'
                 if not dest.is_file():
@@ -664,6 +799,7 @@ class Verification:
             self.prepare_sources()
             self.install()
             self.smoke()
+            self.prepare_tools()
             self.suites()
             if self.args.live:
                 self.live()
@@ -689,12 +825,16 @@ class Verification:
                 except OSError:
                     pass
             self.data['sandbox_retained'] = self.args.keep
+        for suite in self.data['suites'].values():
+            for row in suite['rows'].values():
+                execution = row.setdefault('execution', dict(role='not-run', binary=None, sha256=None, source_commit=None))
+                execution['shipping_commit'] = self.data.get('release_tag_commit')
+                execution['development_commit'] = self.data.get('development_binary', {}).get('source_commit')
         checks = self.data['checks']
         suites = self.data['suites']
-        passed = (all(c['status'] in ('PASS', 'needs dev build') for c in checks.values()) and
-                  len(suites) == 3 and all(s['status'] in ('PASS', 'needs dev build') for s in suites.values()))
-        limited = any(r['status'] == 'needs dev build' for r in [*checks.values(), *suites.values()])
-        self.data['verdict'] = 'PASS_WITH_DEV_LIMITATIONS' if passed and limited else 'PASS' if passed else 'FAIL'
+        passed = (all(c['status'] == 'PASS' for c in checks.values()) and
+                  len(suites) == 3 and all(s['status'] == 'PASS' for s in suites.values()))
+        self.data['verdict'] = 'PASS' if passed else 'FAIL'
         write_report(self.report, self.data)
         print(f"Report: {self.report / 'REPORT.md'}\nOverall: {self.data['verdict']}", flush=True)
         return 0 if passed else 1
@@ -721,16 +861,18 @@ def container_run(args, report):
     bootstrap = (
         'set -eu; '
         'if command -v apt-get >/dev/null; then '
-        'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
-        'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
+        'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux build-essential pkg-config; '
+        'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils gcc gcc-c++ make pkgconf-pkg-config; fi; '
         'git clone https://github.com/shoemoney/squad /repo; ' +
         ('git -C /repo fetch origin ' + shlex.quote(args.source_ref) + '; ' if args.source_ref else '') +
         ''.join('git -C /repo fetch origin ' + shlex.quote(ref) + '; ' for ref in args.suite_refs.values()) +
         'mkdir -p /repo/scripts/release; cp -R /input/. /repo/scripts/release/; cd /repo; '
         'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
+        'curl -qfsSL https://sh.rustup.rs -o /tools/rustup-init.sh; '
+        'RUSTUP_HOME=/tools/rustup CARGO_HOME=/tools/cargo sh /tools/rustup-init.sh -y --profile minimal --default-toolchain 1.99.1 --no-modify-path; '
         'useradd -m verifier; install -d -o verifier -g verifier /proof; '
         'chown -R verifier:verifier /repo /tools; '
-        'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
+        'set +e; runuser -u verifier -- env RUSTUP_HOME=/tools/rustup CARGO_HOME=/tools/cargo PATH=/tools/bin:/tools/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin '
         + ' '.join(shlex.quote(value) for value in exports) + ' '
         '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
         'cp -R /proof/. /report/; '

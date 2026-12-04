@@ -1,0 +1,43 @@
+[
+  {
+    "owner": "cli",
+    "binary": "shipping",
+    "counts": {
+      "FAIL": 97,
+      "PASS": 288,
+      "NOT_APPLICABLE": 2
+    }
+  },
+  {
+    "owner": "mcp-data",
+    "binary": "development",
+    "counts": {
+      "PASS": 2
+    }
+  },
+  {
+    "owner": "mcp-data",
+    "binary": "shipping",
+    "counts": {
+      "PASS": 477,
+      "NOT_APPLICABLE": 2,
+      "XFAIL": 1,
+      "FAIL": 1
+    }
+  },
+  {
+    "owner": "tui",
+    "binary": "development",
+    "counts": {
+      "PASS": 701,
+      "FAIL": 6
+    }
+  },
+  {
+    "owner": "tui",
+    "binary": "shipping",
+    "counts": {
+      "PASS": 61
+    }
+  }
+]

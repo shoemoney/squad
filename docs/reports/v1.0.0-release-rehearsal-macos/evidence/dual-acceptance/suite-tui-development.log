@@ -1,0 +1,1189 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/source-tui/scripts/e2e/run-tui.sh --output /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-acceptance/tui-development --workers 2 --source-commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267
+TUI inventory: 768 rows; 0 gaps
+FAIL tournament-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL tournament-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL forge-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL forge-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL debate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL debate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL decide-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL decide-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL forecast-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL forecast-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL bass_ackwards_prd-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL bass_ackwards_prd-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL negotiate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL negotiate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL rank-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL rank-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL survey-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL survey-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL census-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL census-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL blow_it_up-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL blow_it_up-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL negative_nancy-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL negative_nancy-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL grill-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL grill-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL debug-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL debug-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL trace-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL trace-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL probe-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL probe-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL crosscheck-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL crosscheck-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL readback-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL readback-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL tune-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL tune-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL reader-controls-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL reader-controls-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-rate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-rate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-network-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-network-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-cancel-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL failure-cancel-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL navigation-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL themes-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL judge-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL commands-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL editor-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL no-color-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-no-key-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-bad-key-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-good-key-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-all-fail-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL paid-scan-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL malformed-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL save-repair-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL credential-repair-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL cost-confirmation-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL chaos-chain-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL navigation-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL themes-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL judge-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL commands-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL editor-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL no-color-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-no-key-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-bad-key-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-good-key-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL setup-all-fail-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL paid-scan-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL malformed-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL save-repair-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL credential-repair-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL cost-confirmation-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL chaos-chain-(120, 36) [Errno 2] No such file or directory: 'tmux'
+PASS pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery 
+PASS pty:guided_pty::keyboard_contract_root_exits_restore_terminal 
+PASS pty:keyboard_contract_interrupt_retains_completed_sibling_output 
+PASS pty:help_coverage_live_topics_and_origin_roundtrip 
+PASS pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop 
+PASS pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume 
+PASS pty:help_coverage_live_setup_topics_and_origin_roundtrip 
+PASS pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer 
+PASS pty:keyboard_contract_setup_root_routes_and_terminal_restoration 
+PASS pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers 
+PASS pty:help_coverage_live_results_and_reader_roundtrip 
+PASS pty:help_setup_key_and_picker_restore_exact_input_and_selection 
+PASS pty:signals_during_stream_leave_work_resumable 
+PASS pty:startup_ping_recovery_cases_at_both_sizes 
+PASS pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd 
+PASS pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves 
+PASS pty:wizard_free_path_and_room_picker_work_at_both_sizes 
+PASS pty:session_switch_then_models_keeps_destination_and_scan_ledger 
+PASS pty:malformed_writer_marker_does_not_leave_an_empty_startup_session 
+PASS pty:session_picker_rename_delete_at_both_terminal_sizes 
+FAIL slice-d:setup-key-destination-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:setup-key-destination-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:key-reference-unique-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:key-reference-unique-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:capped-cost-statement-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:capped-cost-statement-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:startup-early-input-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:startup-early-input-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failed-action-edit-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failed-action-edit-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failed-action-judge-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failed-action-judge-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-edit-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-edit-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-cancel-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-cancel-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:small-roster-probe-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:small-roster-probe-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:small-roster-negotiate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:small-roster-negotiate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:stop-confirmation-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:stop-confirmation-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:composer-mouse-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:composer-mouse-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-quits-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-quits-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-reader-palette-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-reader-palette-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-debug-palette-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-debug-palette-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-debug-quit-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlay-help-debug-quit-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:session-controls-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:session-controls-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:session-empty-picker-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:session-empty-picker-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:offline-member-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:offline-member-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:case-provider-recovery-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:case-provider-recovery-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:case-key-recovery-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:case-key-recovery-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-stream-stop-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-stream-stop-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-stream-enter-stop-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-stream-enter-stop-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:model-price-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:model-price-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:no-judge-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:no-judge-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:accounting-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:accounting-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:reference-help-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:reference-help-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:save-action-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:save-action-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:error-actions-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:error-actions-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:chain-corruption-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:chain-corruption-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:input-recovery-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:input-recovery-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:alias-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:alias-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-debate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-debate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-grill-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-grill-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:pause-bass_ackwards_prd-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-ask-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-ask-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-forge-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-forge-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-grill-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:result-grill-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:chain-resumes-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:chain-resumes-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-actions-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:palette-actions-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlays-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:overlays-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-tournament-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-tournament-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-forge-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-forge-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-debate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-debate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-decide-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-decide-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-forecast-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-forecast-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-bass_ackwards_prd-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-bass_ackwards_prd-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-negotiate-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-negotiate-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-rank-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-rank-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-survey-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-survey-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-census-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-census-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-blow_it_up-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-blow_it_up-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-negative_nancy-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-negative_nancy-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-grill-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-grill-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-debug-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-debug-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-trace-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-trace-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-probe-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-probe-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-crosscheck-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-crosscheck-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-readback-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-readback-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-tune-80x24 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-d:failure-tune-120x36 [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-bass_ackwards_prd-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-bass_ackwards_prd-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-blow_it_up-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-blow_it_up-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-census-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-census-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-crosscheck-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-crosscheck-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-debate-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-debate-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-debug-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-debug-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-decide-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-decide-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-forecast-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-forecast-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-forge-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-forge-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-grill-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:paging-grill-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:controls-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:controls-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:confirm-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:confirm-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-Enter-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-Enter-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-y-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-y-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-C-c-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:followup-C-c-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:error-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:error-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:keycheck-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:keycheck-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:catalogwait-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:catalogwait-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:modelscan-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:modelscan-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-debate-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-debate-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-census-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-census-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-crosscheck-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:report-crosscheck-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:detail-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:detail-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:grid-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:grid-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:human-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:human-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:modelcheck-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:modelcheck-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:credits-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:credits-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:admission-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-a:admission-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:typeahead-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:participants-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:scan-paid-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:quit-cancel-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:search-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:scan-free-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:readiness-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:readiness-exit-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:pick-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:retry-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:stop-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:copy-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:details-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:verdict-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:patch-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:startup-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:patch-interrupt-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-theme-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-reader-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-small-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-negative_nancy-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-negotiate-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-probe-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-rank-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-survey-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-readback-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-tournament-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-trace-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-tune-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:typeahead-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:participants-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:quit-cancel-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:scan-paid-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:scan-free-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:search-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:readiness-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:readiness-exit-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:pick-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:retry-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:copy-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:stop-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:details-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:verdict-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:startup-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:patch-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:patch-interrupt-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-theme-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-small-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:exit-reader-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-negative_nancy-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-negotiate-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-probe-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-rank-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-readback-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-survey-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-tournament-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-trace-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-b:paging-tune-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:room-help-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:help-controls-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:composer-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:reader-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:confirm-n-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:export-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:confirm-q-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-key-check-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:small-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-scan-free-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-picker-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:transcript-quit-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:actions-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:details-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-crosscheck-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-survey-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-probe-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-census-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-tournament-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-trace-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:verdict-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:human-step-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:case-card-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:grid-collapse-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:patch-running-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:pick-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:error-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:readiness-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:transcript-controls-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:retry-reply-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:stop-reply-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:stop-reply-enter-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:redraw-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-member-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:open-key-page-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:startup-credits-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:catalog-wait-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:use-ready-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:include-shaky-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-offer-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:admission-wait-(80, 24) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:room-help-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:help-controls-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:composer-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:reader-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:confirm-n-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:confirm-q-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:export-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:small-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-key-check-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-scan-free-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:setup-picker-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:transcript-quit-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:actions-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:details-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-crosscheck-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-survey-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-probe-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-census-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-tournament-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:report-trace-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:verdict-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:human-step-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:case-card-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:grid-collapse-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:patch-running-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:pick-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:error-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:readiness-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:transcript-controls-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:retry-reply-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:stop-reply-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:stop-reply-enter-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:open-key-page-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:redraw-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:catalog-wait-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-member-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:startup-credits-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:include-shaky-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:use-ready-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:guided-offer-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FAIL slice-c:admission-wait-(120, 36) [Errno 2] No such file or directory: 'tmux'
+FEATURE ID | STATUS
+tui-binding-actions-q-escape | FAIL
+tui-binding-case-header-enter-help | FAIL
+tui-binding-commands-g-globals | FAIL
+tui-binding-commands-tab-editor | FAIL
+tui-binding-composer-alt-enter-editor | FAIL
+tui-binding-composer-backspace-editor | FAIL
+tui-binding-composer-ctrl-a-editor | FAIL
+tui-binding-composer-ctrl-j-editor | FAIL
+tui-binding-composer-ctrl-r-editor | FAIL
+tui-binding-composer-delete-editor | FAIL
+tui-binding-composer-esc-editor | FAIL
+tui-binding-composer-home-editor | FAIL
+tui-binding-composer-left-click-editor | FAIL
+tui-binding-composer-left-editor | FAIL
+tui-binding-composer-mouse-wheel-editor | FAIL
+tui-binding-composer-right-editor | FAIL
+tui-binding-composer-shift-down-editor | FAIL
+tui-binding-composer-shift-end-editor | FAIL
+tui-binding-composer-shift-home-editor | FAIL
+tui-binding-composer-shift-left-editor | FAIL
+tui-binding-composer-shift-right-editor | FAIL
+tui-binding-composer-shift-tab-editor | FAIL
+tui-binding-composer-shift-up-editor | FAIL
+tui-binding-composer-up-down-editor | FAIL
+tui-binding-confirm-q-cancel | FAIL
+tui-binding-contest-report-enter-help | FAIL
+tui-binding-debug-q-escape | FAIL
+tui-binding-global-alt-down-historynext | FAIL
+tui-binding-global-alt-up-historyprevious | FAIL
+tui-binding-global-ctrl-c-quit | PASS
+tui-binding-global-ctrl-e-lineend | FAIL
+tui-binding-global-ctrl-f-search | PASS
+tui-binding-global-ctrl-g-guidance | FAIL
+tui-binding-global-ctrl-k-killline | FAIL
+tui-binding-global-ctrl-l-redraw | FAIL
+tui-binding-global-ctrl-p-palette | FAIL
+tui-binding-global-ctrl-u-clearline | FAIL
+tui-binding-global-ctrl-w-deleteword | FAIL
+tui-binding-global-ctrl-y-copy | FAIL
+tui-binding-global-ctrl-z-suspend | FAIL
+tui-binding-global-down-down | FAIL
+tui-binding-global-end-end | PASS
+tui-binding-global-enter-enter | FAIL
+tui-binding-global-esc-escape | FAIL
+tui-binding-global-f1-help | FAIL
+tui-binding-global-f12-debug | FAIL
+tui-binding-global-f5-grid | FAIL
+tui-binding-global-f6-focus | FAIL
+tui-binding-global-f7-detail | FAIL
+tui-binding-global-f8-participants | FAIL
+tui-binding-global-f9-trace | FAIL
+tui-binding-global-n-cancel | FAIL
+tui-binding-global-pgdn-pagedown | FAIL
+tui-binding-global-pgup-pageup | FAIL
+tui-binding-global-r-regenerate | PASS
+tui-binding-global-shift-enter-searchprevious | FAIL
+tui-binding-global-space-select | PASS
+tui-binding-global-t-retry | FAIL
+tui-binding-global-tab-complete | FAIL
+tui-binding-global-u002f-filter | FAIL
+tui-binding-global-u003f-help | PASS
+tui-binding-global-up-up | FAIL
+tui-binding-global-x-stop | FAIL
+tui-binding-global-y-confirm | PASS
+tui-binding-guidedmenus-0-setup | FAIL
+tui-binding-guidedmenus-u0024-setup | FAIL
+tui-binding-guidedmenus-u0040-setup | FAIL
+tui-binding-guidedmenus-w-menuchoice | FAIL
+tui-binding-modelpicker-e-setup | FAIL
+tui-binding-modelpicker-f-setup | FAIL
+tui-binding-modelpicker-j-setup | FAIL
+tui-binding-modelpicker-k-setup | FAIL
+tui-binding-modelpicker-s-setup | FAIL
+tui-binding-modelpicker-u-setup | FAIL
+tui-binding-participants-q-escape | FAIL
+tui-binding-resultreader-d-resultdetails | FAIL
+tui-binding-resultreader-end-end | FAIL
+tui-binding-resultreader-g-end | FAIL
+tui-binding-resultreader-g-up | FAIL
+tui-binding-resultreader-home-up | FAIL
+tui-binding-scanconsent-a-confirm | FAIL
+tui-binding-scanconsent-f-select | FAIL
+tui-binding-settings-q-escape | FAIL
+tui-binding-streaming-enter-stop | FAIL
+tui-binding-transcript-q-quit | FAIL
+tui-binding-wizardkey-alt-o-setup | FAIL
+tui-cancel-mid-run | PASS
+tui-canonical-transcript | PASS
+tui-chain-free | FAIL
+tui-chain-prd-budget | PASS
+tui-chain-resume-attack | FAIL
+tui-chain-resume-nancy | PASS
+tui-chain-resume-patch | FAIL
+tui-chain-resume-prd | PASS
+tui-chain-resume-tournament | FAIL
+tui-chain-small-context | PASS
+tui-command-controls | FAIL
+tui-cost-cap-single-statement | FAIL
+tui-editor-controls | FAIL
+tui-failure-cancel | FAIL
+tui-failure-network | FAIL
+tui-failure-rate | FAIL
+tui-guided-expert | FAIL
+tui-help-account-credits | FAIL
+tui-help-actions | FAIL
+tui-help-admission-wait | FAIL
+tui-help-bass-ackwards-prd | FAIL
+tui-help-blow-it-up | FAIL
+tui-help-case | FAIL
+tui-help-catalog-wait | FAIL
+tui-help-census | FAIL
+tui-help-censusreport | FAIL
+tui-help-commands | FAIL
+tui-help-composer | FAIL
+tui-help-confirm | FAIL
+tui-help-contest-readiness | FAIL
+tui-help-crosscheck | FAIL
+tui-help-crosscheckreport | FAIL
+tui-help-debate | FAIL
+tui-help-debug | FAIL
+tui-help-debug-panel | FAIL
+tui-help-decide | FAIL
+tui-help-detail | FAIL
+tui-help-error | FAIL
+tui-help-exportpath | FAIL
+tui-help-followup-approval | FAIL
+tui-help-forecast | FAIL
+tui-help-forge | FAIL
+tui-help-grid | FAIL
+tui-help-grill | FAIL
+tui-help-guided-break | FAIL
+tui-help-guided-build | FAIL
+tui-help-guided-material | FAIL
+tui-help-guided-menus | FAIL
+tui-help-guided-offer | FAIL
+tui-help-guided-participants | FAIL
+tui-help-guided-start | FAIL
+tui-help-humanstep | FAIL
+tui-help-key-check | FAIL
+tui-help-key-reference-unique | FAIL
+tui-help-missingkey | FAIL
+tui-help-model-scan | FAIL
+tui-help-models | PASS
+tui-help-negative-nancy | FAIL
+tui-help-negotiate | FAIL
+tui-help-palette | FAIL
+tui-help-participants | FAIL
+tui-help-patch-running | FAIL
+tui-help-pick | FAIL
+tui-help-ping | FAIL
+tui-help-probe | FAIL
+tui-help-probereport | FAIL
+tui-help-quit-confirm | FAIL
+tui-help-rank | FAIL
+tui-help-read-result | FAIL
+tui-help-readback | FAIL
+tui-help-reports | FAIL
+tui-help-result-menu | FAIL
+tui-help-retry | FAIL
+tui-help-roomlocked | FAIL
+tui-help-scan-approval | PASS
+tui-help-search | FAIL
+tui-help-sessions | FAIL
+tui-help-settings | FAIL
+tui-help-setup-key | PASS
+tui-help-startup | FAIL
+tui-help-status-details | FAIL
+tui-help-survey | FAIL
+tui-help-surveyreport | FAIL
+tui-help-theme-picker | FAIL
+tui-help-toosmall | FAIL
+tui-help-tournament | FAIL
+tui-help-trace | FAIL
+tui-help-traceclaim | FAIL
+tui-help-transcript | FAIL
+tui-help-tune | FAIL
+tui-help-typeahead | FAIL
+tui-help-verdict | FAIL
+tui-hint-actions-copy | FAIL
+tui-hint-actions-enter | FAIL
+tui-hint-actions-select | FAIL
+tui-hint-admissionwaiting-help | FAIL
+tui-hint-admissionwaiting-quit | FAIL
+tui-hint-bassackwardsprd-escape | PASS
+tui-hint-bassackwardsprd-help | PASS
+tui-hint-bassackwardsprd-pagedown | FAIL
+tui-hint-bassackwardsprd-pageup | FAIL
+tui-hint-blowitup-escape | PASS
+tui-hint-blowitup-help | PASS
+tui-hint-blowitup-pagedown | FAIL
+tui-hint-blowitup-pageup | FAIL
+tui-hint-case-help | FAIL
+tui-hint-case-pagedown | FAIL
+tui-hint-catalogwait-help | FAIL
+tui-hint-catalogwait-quit | FAIL
+tui-hint-census-escape | PASS
+tui-hint-census-help | PASS
+tui-hint-census-pagedown | FAIL
+tui-hint-census-pageup | FAIL
+tui-hint-censusreport-help | FAIL
+tui-hint-censusreport-pagedown | FAIL
+tui-hint-commands-ctrl-c | FAIL
+tui-hint-commands-f1 | FAIL
+tui-hint-composer-clearline | FAIL
+tui-hint-composer-complete | FAIL
+tui-hint-composer-enter | FAIL
+tui-hint-composer-focus | FAIL
+tui-hint-composer-help | FAIL
+tui-hint-confirm-cancel | FAIL
+tui-hint-confirm-confirm | FAIL
+tui-hint-confirm-escape | FAIL
+tui-hint-creditslink-ctrl-c | FAIL
+tui-hint-creditslink-enter | FAIL
+tui-hint-creditslink-esc | FAIL
+tui-hint-creditslink-f1 | FAIL
+tui-hint-creditslink-q | FAIL
+tui-hint-crosscheck-escape | PASS
+tui-hint-crosscheck-help | PASS
+tui-hint-crosscheck-pagedown | FAIL
+tui-hint-crosscheck-pageup | FAIL
+tui-hint-crosscheckreport-help | FAIL
+tui-hint-crosscheckreport-pagedown | FAIL
+tui-hint-debate-escape | PASS
+tui-hint-debate-help | PASS
+tui-hint-debate-pagedown | FAIL
+tui-hint-debate-pageup | FAIL
+tui-hint-debug-debug | FAIL
+tui-hint-debugging-escape | PASS
+tui-hint-debugging-help | PASS
+tui-hint-debugging-pagedown | FAIL
+tui-hint-debugging-pageup | FAIL
+tui-hint-decide-escape | PASS
+tui-hint-decide-help | PASS
+tui-hint-decide-pagedown | FAIL
+tui-hint-decide-pageup | FAIL
+tui-hint-detail-detail | FAIL
+tui-hint-error-escape | FAIL
+tui-hint-error-focus | FAIL
+tui-hint-error-help | FAIL
+tui-hint-exportpath-enter | FAIL
+tui-hint-exportpath-escape | FAIL
+tui-hint-followupconfirm-ctrl-c | FAIL
+tui-hint-followupconfirm-down | FAIL
+tui-hint-followupconfirm-enter | FAIL
+tui-hint-followupconfirm-esc | FAIL
+tui-hint-followupconfirm-f1 | FAIL
+tui-hint-followupconfirm-q | FAIL
+tui-hint-followupconfirm-up | FAIL
+tui-hint-followupconfirm-y | FAIL
+tui-hint-forecast-escape | PASS
+tui-hint-forecast-help | PASS
+tui-hint-forecast-pagedown | FAIL
+tui-hint-forecast-pageup | FAIL
+tui-hint-forge-escape | PASS
+tui-hint-forge-help | PASS
+tui-hint-forge-pagedown | FAIL
+tui-hint-forge-pageup | FAIL
+tui-hint-grid-grid | FAIL
+tui-hint-grill-escape | PASS
+tui-hint-grill-help | PASS
+tui-hint-grill-pagedown | FAIL
+tui-hint-grill-pageup | FAIL
+tui-hint-guidedmenus-ctrl-c | PASS
+tui-hint-guidedmenus-ctrl-g | FAIL
+tui-hint-guidedmenus-enter | FAIL
+tui-hint-guidedmenus-esc | PASS
+tui-hint-guidedmenus-f1 | FAIL
+tui-hint-guidedmenus-q | PASS
+tui-hint-guidedmenus-tab | PASS
+tui-hint-guidedmenus-u003f | PASS
+tui-hint-humanstep-help | FAIL
+tui-hint-keycheck-help | FAIL
+tui-hint-keycheck-quit | FAIL
+tui-hint-missingkey-help | FAIL
+tui-hint-missingkey-quit | FAIL
+tui-hint-modelcheck-help | FAIL
+tui-hint-modelcheck-quit | FAIL
+tui-hint-modelpicker-help | PASS
+tui-hint-modelpicker-quit | PASS
+tui-hint-modelscan-help | FAIL
+tui-hint-modelscan-quit | FAIL
+tui-hint-negativenancy-escape | PASS
+tui-hint-negativenancy-help | PASS
+tui-hint-negativenancy-pagedown | FAIL
+tui-hint-negativenancy-pageup | FAIL
+tui-hint-negotiate-escape | PASS
+tui-hint-negotiate-help | PASS
+tui-hint-negotiate-pagedown | FAIL
+tui-hint-negotiate-pageup | FAIL
+tui-hint-participants-down | FAIL
+tui-hint-participants-participants | FAIL
+tui-hint-participants-up | FAIL
+tui-hint-patchrunning-ctrl-c | FAIL
+tui-hint-patchrunning-enter | FAIL
+tui-hint-patchrunning-esc | FAIL
+tui-hint-patchrunning-f1 | FAIL
+tui-hint-pick-help | FAIL
+tui-hint-probe-escape | PASS
+tui-hint-probe-help | PASS
+tui-hint-probe-pagedown | FAIL
+tui-hint-probe-pageup | FAIL
+tui-hint-probereport-help | FAIL
+tui-hint-probereport-pagedown | FAIL
+tui-hint-quitconfirm-cancel | FAIL
+tui-hint-quitconfirm-confirm | PASS
+tui-hint-quitconfirm-enter | PASS
+tui-hint-quitconfirm-escape | FAIL
+tui-hint-quitconfirm-help | PASS
+tui-hint-rank-escape | PASS
+tui-hint-rank-help | PASS
+tui-hint-rank-pagedown | FAIL
+tui-hint-rank-pageup | FAIL
+tui-hint-readback-escape | PASS
+tui-hint-readback-help | PASS
+tui-hint-readback-pagedown | FAIL
+tui-hint-readback-pageup | FAIL
+tui-hint-readinessgate-ctrl-c | FAIL
+tui-hint-readinessgate-down | FAIL
+tui-hint-readinessgate-enter | FAIL
+tui-hint-readinessgate-esc | FAIL
+tui-hint-readinessgate-f1 | FAIL
+tui-hint-readinessgate-up | FAIL
+tui-hint-reports-pagedown | FAIL
+tui-hint-reports-pageup | FAIL
+tui-hint-reports-search | FAIL
+tui-hint-resultreader-ctrl-c | FAIL
+tui-hint-resultreader-down | FAIL
+tui-hint-resultreader-end | FAIL
+tui-hint-resultreader-esc | FAIL
+tui-hint-resultreader-f1 | FAIL
+tui-hint-resultreader-g | FAIL
+tui-hint-resultreader-home | FAIL
+tui-hint-resultreader-pgdn | FAIL
+tui-hint-resultreader-pgup | FAIL
+tui-hint-resultreader-resultdetails | FAIL
+tui-hint-resultreader-up | FAIL
+tui-hint-retry-down | FAIL
+tui-hint-retry-focus | FAIL
+tui-hint-retry-retry | FAIL
+tui-hint-retry-up | FAIL
+tui-hint-roomlocked-quit | FAIL
+tui-hint-scanconsent-a | FAIL
+tui-hint-scanconsent-esc | FAIL
+tui-hint-scanconsent-f | FAIL
+tui-hint-scanconsent-q | FAIL
+tui-hint-scanconsent-u003f | FAIL
+tui-hint-search-down | FAIL
+tui-hint-search-enter | PASS
+tui-hint-search-escape | PASS
+tui-hint-search-search | PASS
+tui-hint-search-up | FAIL
+tui-hint-sessions-ctrl-c | FAIL
+tui-hint-sessions-f1 | FAIL
+tui-hint-settings-ctrl-c | FAIL
+tui-hint-settings-f1 | FAIL
+tui-hint-startup-help | FAIL
+tui-hint-startup-quit | FAIL
+tui-hint-statusdetails-down | FAIL
+tui-hint-statusdetails-esc | FAIL
+tui-hint-statusdetails-f1 | FAIL
+tui-hint-statusdetails-pgdn | FAIL
+tui-hint-statusdetails-pgup | FAIL
+tui-hint-statusdetails-up | FAIL
+tui-hint-survey-escape | PASS
+tui-hint-survey-help | PASS
+tui-hint-survey-pagedown | FAIL
+tui-hint-survey-pageup | FAIL
+tui-hint-surveyreport-help | FAIL
+tui-hint-surveyreport-pagedown | FAIL
+tui-hint-themepicker-ctrl-c | FAIL
+tui-hint-themepicker-down | FAIL
+tui-hint-themepicker-enter | FAIL
+tui-hint-themepicker-esc | FAIL
+tui-hint-themepicker-f1 | FAIL
+tui-hint-themepicker-up | FAIL
+tui-hint-toosmall-quit | FAIL
+tui-hint-tournament-escape | PASS
+tui-hint-tournament-help | PASS
+tui-hint-tournament-pagedown | FAIL
+tui-hint-tournament-pageup | FAIL
+tui-hint-trace-escape | PASS
+tui-hint-trace-help | PASS
+tui-hint-trace-pagedown | FAIL
+tui-hint-trace-pageup | FAIL
+tui-hint-traceclaim-trace | FAIL
+tui-hint-transcript-copy | FAIL
+tui-hint-transcript-focus | FAIL
+tui-hint-transcript-regenerate | PASS
+tui-hint-transcript-retry | FAIL
+tui-hint-transcript-select | PASS
+tui-hint-transcript-stop | FAIL
+tui-hint-tune-escape | PASS
+tui-hint-tune-help | PASS
+tui-hint-tune-pagedown | FAIL
+tui-hint-tune-pageup | FAIL
+tui-hint-typeahead-complete | FAIL
+tui-hint-typeahead-down | FAIL
+tui-hint-typeahead-enter | FAIL
+tui-hint-typeahead-escape | FAIL
+tui-hint-typeahead-up | FAIL
+tui-hint-verdict-detail | FAIL
+tui-hint-wizardkey-help | PASS
+tui-hint-wizardkey-quit | PASS
+tui-journey-chaos-chain | FAIL
+tui-journey-cost-confirmation | FAIL
+tui-journey-credential-repair | FAIL
+tui-journey-malformed | FAIL
+tui-journey-paid-scan | FAIL
+tui-journey-save-repair | FAIL
+tui-journey-setup-all-fail | FAIL
+tui-journey-setup-bad-key | FAIL
+tui-journey-setup-good-key | FAIL
+tui-journey-setup-no-key | FAIL
+tui-mode-alias-why-it-fails | FAIL
+tui-mode-bass_ackwards_prd-failure | FAIL
+tui-mode-bass_ackwards_prd-input | FAIL
+tui-mode-bass_ackwards_prd-pause | FAIL
+tui-mode-bass_ackwards_prd-reader | FAIL
+tui-mode-bass_ackwards_prd-result | FAIL
+tui-mode-bass_ackwards_prd-resume | FAIL
+tui-mode-bass_ackwards_prd-running | FAIL
+tui-mode-bass_ackwards_prd-save | FAIL
+tui-mode-blow_it_up-failure | FAIL
+tui-mode-blow_it_up-input | FAIL
+tui-mode-blow_it_up-reader | FAIL
+tui-mode-blow_it_up-result | FAIL
+tui-mode-blow_it_up-resume | FAIL
+tui-mode-blow_it_up-running | FAIL
+tui-mode-blow_it_up-save | FAIL
+tui-mode-census-failure | FAIL
+tui-mode-census-input | FAIL
+tui-mode-census-pause | FAIL
+tui-mode-census-reader | FAIL
+tui-mode-census-result | FAIL
+tui-mode-census-resume | FAIL
+tui-mode-census-running | FAIL
+tui-mode-census-save | FAIL
+tui-mode-crosscheck-failure | FAIL
+tui-mode-crosscheck-input | FAIL
+tui-mode-crosscheck-reader | FAIL
+tui-mode-crosscheck-result | FAIL
+tui-mode-crosscheck-resume | FAIL
+tui-mode-crosscheck-running | FAIL
+tui-mode-crosscheck-save | FAIL
+tui-mode-debate-failure | FAIL
+tui-mode-debate-input | FAIL
+tui-mode-debate-pause | FAIL
+tui-mode-debate-reader | FAIL
+tui-mode-debate-result | FAIL
+tui-mode-debate-resume | FAIL
+tui-mode-debate-running | FAIL
+tui-mode-debate-save | FAIL
+tui-mode-debug-failure | FAIL
+tui-mode-debug-input | FAIL
+tui-mode-debug-pause | FAIL
+tui-mode-debug-reader | FAIL
+tui-mode-debug-result | FAIL
+tui-mode-debug-resume | FAIL
+tui-mode-debug-running | FAIL
+tui-mode-debug-save | FAIL
+tui-mode-decide-failure | FAIL
+tui-mode-decide-input | FAIL
+tui-mode-decide-reader | FAIL
+tui-mode-decide-result | FAIL
+tui-mode-decide-resume | FAIL
+tui-mode-decide-running | FAIL
+tui-mode-decide-save | FAIL
+tui-mode-forecast-failure | FAIL
+tui-mode-forecast-input | FAIL
+tui-mode-forecast-reader | FAIL
+tui-mode-forecast-result | FAIL
+tui-mode-forecast-resume | FAIL
+tui-mode-forecast-running | FAIL
+tui-mode-forecast-save | FAIL
+tui-mode-forge-failure | FAIL
+tui-mode-forge-input | FAIL
+tui-mode-forge-reader | FAIL
+tui-mode-forge-result | FAIL
+tui-mode-forge-resume | FAIL
+tui-mode-forge-running | FAIL
+tui-mode-forge-save | FAIL
+tui-mode-grill-failure | FAIL
+tui-mode-grill-input | FAIL
+tui-mode-grill-pause | FAIL
+tui-mode-grill-reader | FAIL
+tui-mode-grill-result | FAIL
+tui-mode-grill-resume | FAIL
+tui-mode-grill-running | FAIL
+tui-mode-grill-save | FAIL
+tui-mode-judge-followup | FAIL
+tui-mode-judge-quoted-question | FAIL
+tui-mode-negative_nancy-failure | FAIL
+tui-mode-negative_nancy-input | FAIL
+tui-mode-negative_nancy-reader | FAIL
+tui-mode-negative_nancy-result | FAIL
+tui-mode-negative_nancy-resume | FAIL
+tui-mode-negative_nancy-running | FAIL
+tui-mode-negative_nancy-save | FAIL
+tui-mode-negotiate-failure | FAIL
+tui-mode-negotiate-input | FAIL
+tui-mode-negotiate-reader | FAIL
+tui-mode-negotiate-result | FAIL
+tui-mode-negotiate-resume | FAIL
+tui-mode-negotiate-roster-recovery | FAIL
+tui-mode-negotiate-running | FAIL
+tui-mode-negotiate-save | FAIL
+tui-mode-probe-failure | FAIL
+tui-mode-probe-input | FAIL
+tui-mode-probe-reader | FAIL
+tui-mode-probe-result | FAIL
+tui-mode-probe-resume | FAIL
+tui-mode-probe-roster-recovery | FAIL
+tui-mode-probe-running | FAIL
+tui-mode-probe-save | FAIL
+tui-mode-rank-failure | FAIL
+tui-mode-rank-input | FAIL
+tui-mode-rank-reader | FAIL
+tui-mode-rank-result | FAIL
+tui-mode-rank-resume | FAIL
+tui-mode-rank-running | FAIL
+tui-mode-rank-save | FAIL
+tui-mode-readback-failure | FAIL
+tui-mode-readback-input | FAIL
+tui-mode-readback-pause | FAIL
+tui-mode-readback-reader | FAIL
+tui-mode-readback-result | FAIL
+tui-mode-readback-resume | FAIL
+tui-mode-readback-running | FAIL
+tui-mode-readback-save | FAIL
+tui-mode-survey-failure | FAIL
+tui-mode-survey-input | FAIL
+tui-mode-survey-reader | FAIL
+tui-mode-survey-result | FAIL
+tui-mode-survey-resume | FAIL
+tui-mode-survey-running | FAIL
+tui-mode-survey-save | FAIL
+tui-mode-tournament-failure | FAIL
+tui-mode-tournament-input | FAIL
+tui-mode-tournament-reader | FAIL
+tui-mode-tournament-result | FAIL
+tui-mode-tournament-resume | FAIL
+tui-mode-tournament-running | FAIL
+tui-mode-tournament-save | FAIL
+tui-mode-trace-failure | FAIL
+tui-mode-trace-input | FAIL
+tui-mode-trace-reader | FAIL
+tui-mode-trace-result | FAIL
+tui-mode-trace-resume | FAIL
+tui-mode-trace-running | FAIL
+tui-mode-trace-save | FAIL
+tui-mode-tune-failure | FAIL
+tui-mode-tune-input | FAIL
+tui-mode-tune-reader | FAIL
+tui-mode-tune-result | FAIL
+tui-mode-tune-resume | FAIL
+tui-mode-tune-running | FAIL
+tui-mode-tune-save | FAIL
+tui-no-color | FAIL
+tui-overlay-action-menu | FAIL
+tui-overlay-completion-open | FAIL
+tui-overlay-debug-open | FAIL
+tui-overlay-debug-palette-help | FAIL
+tui-overlay-debug-quit-help | FAIL
+tui-overlay-export-path | FAIL
+tui-overlay-help | FAIL
+tui-overlay-palette | FAIL
+tui-overlay-participant-details | FAIL
+tui-overlay-quit-confirmation | PASS
+tui-overlay-reader-palette-help | FAIL
+tui-overlay-recovery-menu-view | FAIL
+tui-overlay-search-open | FAIL
+tui-overlay-session-picker | FAIL
+tui-overlay-stop-confirmation | FAIL
+tui-overlay-transient | FAIL
+tui-palette-case-enter-help | FAIL
+tui-palette-insert | FAIL
+tui-palette-key | FAIL
+tui-palette-local | FAIL
+tui-palette-report-enter-help | FAIL
+tui-palette-sessions | FAIL
+tui-palette-stream-enter-stop | FAIL
+tui-palette-stream-stop | FAIL
+tui-palette-theme | FAIL
+tui-palette-topic | FAIL
+tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | PASS
+tui-pty-help-coverage-live-results-and-reader-roundtrip | PASS
+tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | PASS
+tui-pty-help-coverage-live-topics-and-origin-roundtrip | PASS
+tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | PASS
+tui-pty-signals-during-stream-leave-work-resumable | PASS
+tui-pty-startup-ping-recovery-cases-at-both-sizes | PASS
+tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | PASS
+tui-reader-controls | FAIL
+tui-recovery-accounting | FAIL
+tui-recovery-cancelledreply | FAIL
+tui-recovery-caprefusal | PASS
+tui-recovery-contestfailure | FAIL
+tui-recovery-contextrefusal | PASS
+tui-recovery-credentials | FAIL
+tui-recovery-emptyroom | FAIL
+tui-recovery-error | FAIL
+tui-recovery-failed | FAIL
+tui-recovery-invalid-model-startup | FAIL
+tui-recovery-invalidoutput | FAIL
+tui-recovery-membercount | FAIL
+tui-recovery-modelpicker | FAIL
+tui-recovery-modelselection | FAIL
+tui-recovery-nojudge | FAIL
+tui-recovery-offlinemember | FAIL
+tui-recovery-pingfailure | FAIL
+tui-recovery-provider | FAIL
+tui-recovery-ratelimit | FAIL
+tui-recovery-recipient | FAIL
+tui-recovery-scanconsent | FAIL
+tui-recovery-stopped | FAIL
+tui-recovery-unknowncommand | FAIL
+tui-recovery-validation | FAIL
+tui-recovery-wizardkey | FAIL
+tui-result-action-ask | FAIL
+tui-result-action-back | FAIL
+tui-result-action-blowup | PASS
+tui-result-action-chainfolder | FAIL
+tui-result-action-changejudge | FAIL
+tui-result-action-checkkey | FAIL
+tui-result-action-editplan | FAIL
+tui-result-action-errordetails | FAIL
+tui-result-action-forge | FAIL
+tui-result-action-freshchain | FAIL
+tui-result-action-grill | FAIL
+tui-result-action-leave | FAIL
+tui-result-action-models | FAIL
+tui-result-action-nancy | PASS
+tui-result-action-patch | PASS
+tui-result-action-prd | PASS
+tui-result-action-read | PASS
+tui-result-action-rematch | FAIL
+tui-result-action-save | FAIL
+tui-session-browse-ctrl-c | FAIL
+tui-session-browse-current-delete-refusal | FAIL
+tui-session-browse-delete-d | FAIL
+tui-session-browse-delete-key | FAIL
+tui-session-browse-down | FAIL
+tui-session-browse-enter | FAIL
+tui-session-browse-escape | FAIL
+tui-session-browse-f1 | FAIL
+tui-session-browse-pagedown | FAIL
+tui-session-browse-pageup | FAIL
+tui-session-browse-q | FAIL
+tui-session-browse-rename-r | FAIL
+tui-session-browse-up | FAIL
+tui-session-delete | PASS
+tui-session-delete-ctrl-c | FAIL
+tui-session-delete-down | FAIL
+tui-session-delete-enter-conversation | FAIL
+tui-session-delete-enter-files | FAIL
+tui-session-delete-enter-keep | FAIL
+tui-session-delete-escape | FAIL
+tui-session-delete-f1 | FAIL
+tui-session-delete-ledger-preservation | FAIL
+tui-session-delete-left | FAIL
+tui-session-delete-q | FAIL
+tui-session-delete-right | FAIL
+tui-session-delete-tab | FAIL
+tui-session-delete-up | FAIL
+tui-session-key-d | PASS
+tui-session-key-delete | PASS
+tui-session-key-delete-down | PASS
+tui-session-key-delete-enter | PASS
+tui-session-key-delete-esc | PASS
+tui-session-key-delete-left | PASS
+tui-session-key-delete-right | PASS
+tui-session-key-delete-tab | PASS
+tui-session-key-delete-up | PASS
+tui-session-key-r | PASS
+tui-session-key-rename-backspace | PASS
+tui-session-key-rename-ctrl-u | PASS
+tui-session-key-rename-delete | PASS
+tui-session-key-rename-end | PASS
+tui-session-key-rename-enter | PASS
+tui-session-key-rename-esc | PASS
+tui-session-key-rename-f1 | PASS
+tui-session-key-rename-home | PASS
+tui-session-key-rename-left | PASS
+tui-session-key-rename-paste | PASS
+tui-session-key-rename-printable | PASS
+tui-session-key-rename-right | PASS
+tui-session-list | FAIL
+tui-session-rename | PASS
+tui-session-rename-backspace | FAIL
+tui-session-rename-ctrl-c | FAIL
+tui-session-rename-ctrl-u | FAIL
+tui-session-rename-delete | FAIL
+tui-session-rename-empty-refusal | FAIL
+tui-session-rename-end | FAIL
+tui-session-rename-enter | FAIL
+tui-session-rename-escape | FAIL
+tui-session-rename-f1 | FAIL
+tui-session-rename-home | FAIL
+tui-session-rename-left | FAIL
+tui-session-rename-paste | FAIL
+tui-session-rename-right | FAIL
+tui-session-rename-text | FAIL
+tui-session-state-browse | FAIL
+tui-session-state-delete | FAIL
+tui-session-state-rename | FAIL
+tui-session-switch | PASS
+tui-setup-key-destination | FAIL
+tui-size-guard | FAIL
+tui-slash-accept | FAIL
+tui-slash-answer | FAIL
+tui-slash-clear | FAIL
+tui-slash-continue | FAIL
+tui-slash-export | FAIL
+tui-slash-help | FAIL
+tui-slash-judge | FAIL
+tui-slash-models | PASS
+tui-slash-ping | FAIL
+tui-slash-regen | FAIL
+tui-slash-save | FAIL
+tui-slash-sessions | FAIL
+tui-slash-set | PASS
+tui-slash-stop | PASS
+tui-slash-theme | FAIL
+tui-slash-who | FAIL
+tui-startup-early-input | FAIL
+tui-startup-writer-marker-refusal | PASS
+tui-state-contest-running | FAIL
+tui-state-cost-confirmation | FAIL
+tui-state-decision-admission | PASS
+tui-state-decision-ready | PASS
+tui-state-details-status | FAIL
+tui-state-failure-ready | FAIL
+tui-state-models-details | FAIL
+tui-state-quit-confirmation | PASS
+tui-state-reader-ready | PASS
+tui-state-room-ready | FAIL
+tui-state-session-picker-empty | FAIL
+tui-state-setup-consent | FAIL
+tui-state-setup-key | FAIL
+tui-state-setup-picker | FAIL
+tui-state-setup-quit | PASS
+tui-state-setup-scan | FAIL
+tui-state-terminal-small | FAIL
+tui-state-theme-picker | FAIL
+tui-state-wizard-expert-offer | FAIL
+tui-state-wizard-input | FAIL
+tui-state-wizard-modes | FAIL
+tui-state-wizard-participants | FAIL
+tui-state-wizard-start | FAIL
+tui-theme-catppuccin-latte | FAIL
+tui-theme-catppuccin-mocha | FAIL
+tui-theme-dark | FAIL
+tui-theme-dracula | FAIL
+tui-theme-everforest-dark | FAIL
+tui-theme-github-dark | FAIL
+tui-theme-github-light | FAIL
+tui-theme-gruvbox-dark | FAIL
+tui-theme-gruvbox-light | FAIL
+tui-theme-kanagawa | FAIL
+tui-theme-light | FAIL
+tui-theme-mono | FAIL
+tui-theme-monokai | FAIL
+tui-theme-nord | FAIL
+tui-theme-one-dark | FAIL
+tui-theme-rose-pine | FAIL
+tui-theme-solarized-dark | FAIL
+tui-theme-solarized-light | FAIL
+tui-theme-tokyo-night | FAIL
+TOTALS: {"features": {"FAIL": 647, "PASS": 121}, "journeys": {"FAIL": 396, "PASS": 20}}
+JSON: /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-acceptance/tui-development/results.json

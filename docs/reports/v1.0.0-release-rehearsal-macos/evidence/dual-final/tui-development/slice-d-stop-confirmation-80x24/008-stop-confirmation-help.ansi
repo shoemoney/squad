@@ -1,0 +1,24 @@
+[38;2;145;149;157m[48;2;0;0;0m SQUAD / Design a bounded offline queue
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mTournament mode[0m[38;2;255;255;255m[48;2;0;0;0m                                                              [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mWhat can I do here?[0m[38;2;255;255;255m[48;2;0;0;0m                                                          [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Now running: Tournament mode · Answering                                     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Models are writing answers. Read replies as they arrive or use /stop.        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m A reply usually takes seconds to a few minutes; elapsed time and provider    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m retry deadlines appear in the room. Enter waits; F6 reads earlier replies;   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /stop stops work.                                                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F7 details                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m /help tournament: mode reference                                             [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m See also: /help participants · budget and pending reserves                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Provider calls have time and silence limits. F7 opens per-member call        [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m details; Esc closes help.                                                    [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Elimination rounds choose a winner. Choose it to create competing plans and  [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m pick a winner; choose Rank for items you already have. Read the winning plan [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m and choose a follow-up.                                                      [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [1m[38;2;255;210;63mLocal keys[0m[38;2;255;255;255m[48;2;0;0;0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m Esc: Back one step; press twice to stop a contest                            [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157mTopics: Tournament mode · / search · Tab index                              [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┃[0m[38;2;255;255;255m[48;2;0;0;0m [38;2;145;149;157m1-18 of 56 · PgDn more                                                      [38;2;255;255;255m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search [38;2;255;210;63m━━━━┛
+[0m[38;2;145;149;157m[48;2;0;0;0mHELP · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

@@ -1,0 +1,7 @@
+{
+  "rejected": true,
+  "actualVersion": "squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:44:23Z; target aarch64-apple-darwin)",
+  "developmentSha256": "414acc90efb543638a38ca0be10dd519d69b6b3da7db8e707a7909a00731bdbc",
+  "seededCandidateCommit": "0000000000000000000000000000000000000000",
+  "error": "development binary source/version differs from candidate"
+}

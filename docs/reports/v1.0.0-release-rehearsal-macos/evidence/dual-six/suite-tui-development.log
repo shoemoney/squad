@@ -1,0 +1,1189 @@
+$ /bin/bash /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/source-tui/scripts/e2e/run-tui.sh --output /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development --workers 6 --source-commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267
+TUI inventory: 768 rows; 0 gaps
+PASS debate-120x36 
+PASS forge-120x36 
+PASS debate-80x24 
+PASS tournament-80x24 
+PASS forge-80x24 
+PASS tournament-120x36 
+PASS decide-80x24 
+PASS decide-120x36 
+PASS forecast-120x36 
+PASS forecast-80x24 
+PASS bass_ackwards_prd-80x24 
+PASS bass_ackwards_prd-120x36 
+PASS rank-80x24 
+PASS rank-120x36 
+PASS negotiate-80x24 
+PASS negotiate-120x36 
+PASS survey-80x24 
+PASS survey-120x36 
+PASS blow_it_up-80x24 
+PASS blow_it_up-120x36 
+PASS negative_nancy-80x24 
+PASS negative_nancy-120x36 
+PASS census-120x36 
+PASS census-80x24 
+PASS grill-80x24 
+PASS grill-120x36 
+PASS debug-80x24 
+PASS debug-120x36 
+PASS trace-120x36 
+PASS trace-80x24 
+PASS probe-80x24 
+PASS probe-120x36 
+PASS crosscheck-80x24 
+PASS readback-80x24 
+PASS crosscheck-120x36 
+PASS readback-120x36 
+PASS tune-80x24 
+PASS tune-120x36 
+PASS reader-controls-80x24 
+PASS reader-controls-120x36 
+PASS failure-rate-80x24 
+PASS failure-rate-120x36 
+PASS failure-network-80x24 
+PASS failure-network-120x36 
+PASS failure-cancel-80x24 
+PASS failure-cancel-120x36 
+PASS navigation-(80, 24) 
+PASS themes-(80, 24) 
+PASS judge-(80, 24) 
+PASS commands-(80, 24) 
+PASS editor-(80, 24) 
+PASS no-color-(80, 24) 
+PASS setup-no-key-(80, 24) 
+PASS setup-bad-key-(80, 24) 
+PASS setup-good-key-(80, 24) 
+PASS setup-all-fail-(80, 24) 
+PASS paid-scan-(80, 24) 
+PASS malformed-(80, 24) 
+PASS save-repair-(80, 24) 
+PASS credential-repair-(80, 24) 
+PASS cost-confirmation-(80, 24) 
+PASS chaos-chain-(80, 24) 
+PASS navigation-(120, 36) 
+PASS themes-(120, 36) 
+PASS judge-(120, 36) 
+PASS commands-(120, 36) 
+PASS editor-(120, 36) 
+PASS no-color-(120, 36) 
+PASS setup-no-key-(120, 36) 
+PASS setup-bad-key-(120, 36) 
+PASS setup-good-key-(120, 36) 
+PASS setup-all-fail-(120, 36) 
+PASS paid-scan-(120, 36) 
+PASS malformed-(120, 36) 
+PASS save-repair-(120, 36) 
+PASS credential-repair-(120, 36) 
+PASS cost-confirmation-(120, 36) 
+PASS chaos-chain-(120, 36) 
+PASS pty:keyboard_contract_interrupt_retains_completed_sibling_output 
+PASS pty:canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery 
+PASS pty:guided_pty::keyboard_contract_root_exits_restore_terminal 
+PASS pty:help_coverage_live_setup_topics_and_origin_roundtrip 
+PASS pty:guided_pty::guided_pty_back_escape_expert_and_saved_offer 
+PASS pty:keyboard_contract_setup_root_routes_and_terminal_restoration 
+PASS pty:help_coverage_live_topics_and_origin_roundtrip 
+PASS pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers 
+PASS pty:help_setup_key_and_picker_restore_exact_input_and_selection 
+PASS pty:signals_during_stream_leave_work_resumable 
+PASS pty:guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume 
+PASS pty:help_coverage_live_results_and_reader_roundtrip 
+PASS pty:guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop 
+PASS pty:startup_ping_recovery_cases_at_both_sizes 
+PASS pty:malformed_writer_marker_does_not_leave_an_empty_startup_session 
+PASS pty:session_picker_rename_delete_at_both_terminal_sizes 
+PASS pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves 
+PASS pty:session_switch_then_models_keeps_destination_and_scan_ledger 
+PASS pty:wizard_free_path_and_room_picker_work_at_both_sizes 
+PASS pty:guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd 
+PASS slice-d:setup-key-destination-80x24 
+PASS slice-d:setup-key-destination-120x36 
+PASS slice-d:capped-cost-statement-80x24 
+PASS slice-d:capped-cost-statement-120x36 
+PASS slice-d:startup-early-input-80x24 
+PASS slice-d:startup-early-input-120x36 
+PASS slice-d:failed-action-judge-80x24 
+PASS slice-d:key-reference-unique-120x36 
+PASS slice-d:failed-action-judge-120x36 
+PASS slice-d:key-reference-unique-80x24 
+PASS slice-d:pause-bass_ackwards_prd-edit-80x24 
+PASS slice-d:pause-bass_ackwards_prd-cancel-80x24 
+PASS slice-d:pause-bass_ackwards_prd-edit-120x36 
+PASS slice-d:pause-bass_ackwards_prd-cancel-120x36 
+PASS slice-d:failed-action-edit-80x24 
+PASS slice-d:failed-action-edit-120x36 
+PASS slice-d:small-roster-probe-80x24 
+PASS slice-d:small-roster-probe-120x36 
+PASS slice-d:composer-mouse-80x24 
+PASS slice-d:small-roster-negotiate-80x24 
+PASS slice-d:stop-confirmation-80x24 
+FAIL slice-d:overlay-quits-80x24 
+PASS slice-d:composer-mouse-120x36 
+PASS slice-d:small-roster-negotiate-120x36 
+PASS slice-d:stop-confirmation-120x36 
+PASS slice-d:overlay-help-reader-palette-80x24 
+PASS slice-d:overlay-help-reader-palette-120x36 
+PASS slice-d:overlay-help-debug-palette-80x24 
+PASS slice-d:overlay-help-debug-palette-120x36 
+PASS slice-d:overlay-help-debug-quit-80x24 
+PASS slice-d:overlay-quits-120x36 
+PASS slice-d:overlay-help-debug-quit-120x36 
+PASS slice-d:offline-member-80x24 
+PASS slice-d:offline-member-120x36 
+PASS slice-d:session-empty-picker-80x24 
+PASS slice-d:session-empty-picker-120x36 
+PASS slice-d:session-controls-80x24 
+PASS slice-d:case-provider-recovery-80x24 
+PASS slice-d:palette-stream-stop-80x24 
+PASS slice-d:palette-stream-stop-120x36 
+PASS slice-d:session-controls-120x36 
+PASS slice-d:case-provider-recovery-120x36 
+PASS slice-d:palette-stream-enter-stop-80x24 
+PASS slice-d:palette-stream-enter-stop-120x36 
+PASS slice-d:case-key-recovery-80x24 
+PASS slice-d:model-price-80x24 
+PASS slice-d:model-price-120x36 
+PASS slice-d:no-judge-80x24 
+PASS slice-d:accounting-80x24 
+PASS slice-d:accounting-120x36 
+PASS slice-d:no-judge-120x36 
+PASS slice-d:save-action-80x24 
+PASS slice-d:case-key-recovery-120x36 
+PASS slice-d:save-action-120x36 
+PASS slice-d:reference-help-80x24 
+PASS slice-d:chain-corruption-80x24 
+PASS slice-d:reference-help-120x36 
+PASS slice-d:error-actions-80x24 
+PASS slice-d:error-actions-120x36 
+PASS slice-d:chain-corruption-120x36 
+PASS slice-d:alias-80x24 
+PASS slice-d:alias-120x36 
+PASS slice-d:pause-debate-80x24 
+PASS slice-d:pause-grill-80x24 
+PASS slice-d:pause-debate-120x36 
+FAIL slice-d:result-ask-80x24 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+FAIL slice-d:result-ask-120x36 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+FAIL slice-d:result-forge-80x24 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+PASS slice-d:pause-grill-120x36 
+FAIL slice-d:result-grill-80x24 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+FAIL slice-d:result-forge-120x36 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+FAIL slice-d:result-grill-120x36 [Errno 2] No such file or directory: '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/examples/mock_openrouter'
+PASS slice-d:input-recovery-80x24 
+PASS slice-d:pause-bass_ackwards_prd-80x24 
+PASS slice-d:pause-bass_ackwards_prd-120x36 
+PASS slice-d:input-recovery-120x36 
+PASS slice-d:chain-resumes-80x24 
+PASS slice-d:chain-resumes-120x36 
+PASS slice-d:palette-actions-80x24 
+PASS slice-d:overlays-80x24 
+PASS slice-d:overlays-120x36 
+PASS slice-d:palette-actions-120x36 
+PASS slice-d:failure-forge-80x24 
+PASS slice-d:failure-forge-120x36 
+PASS slice-d:failure-debate-80x24 
+PASS slice-d:failure-debate-120x36 
+PASS slice-d:failure-decide-80x24 
+PASS slice-d:failure-decide-120x36 
+PASS slice-d:failure-forecast-80x24 
+PASS slice-d:failure-forecast-120x36 
+PASS slice-d:failure-bass_ackwards_prd-80x24 
+PASS slice-d:failure-negotiate-80x24 
+PASS slice-d:failure-bass_ackwards_prd-120x36 
+PASS slice-d:failure-tournament-80x24 
+PASS slice-d:failure-negotiate-120x36 
+PASS slice-d:failure-tournament-120x36 
+PASS slice-d:failure-rank-80x24 
+PASS slice-d:failure-survey-80x24 
+PASS slice-d:failure-rank-120x36 
+PASS slice-d:failure-survey-120x36 
+PASS slice-d:failure-census-80x24 
+PASS slice-d:failure-blow_it_up-80x24 
+PASS slice-d:failure-census-120x36 
+PASS slice-d:failure-blow_it_up-120x36 
+PASS slice-d:failure-grill-80x24 
+PASS slice-d:failure-grill-120x36 
+PASS slice-d:failure-debug-80x24 
+PASS slice-d:failure-debug-120x36 
+PASS slice-d:failure-trace-80x24 
+PASS slice-d:failure-probe-80x24 
+PASS slice-d:failure-trace-120x36 
+PASS slice-d:failure-negative_nancy-80x24 
+PASS slice-d:failure-probe-120x36 
+PASS slice-d:failure-negative_nancy-120x36 
+PASS slice-d:failure-readback-80x24 
+PASS slice-d:failure-tune-80x24 
+PASS slice-d:failure-crosscheck-80x24 
+PASS slice-d:failure-readback-120x36 
+PASS slice-a:paging-bass_ackwards_prd-(80, 24) 
+PASS slice-d:failure-tune-120x36 
+PASS slice-a:paging-blow_it_up-(80, 24) 
+PASS slice-a:paging-census-(80, 24) 
+PASS slice-d:failure-crosscheck-120x36 
+PASS slice-a:paging-blow_it_up-(120, 36) 
+PASS slice-a:paging-bass_ackwards_prd-(120, 36) 
+PASS slice-a:paging-census-(120, 36) 
+PASS slice-a:paging-crosscheck-(80, 24) 
+PASS slice-a:paging-debate-(80, 24) 
+PASS slice-a:paging-crosscheck-(120, 36) 
+PASS slice-a:paging-debate-(120, 36) 
+PASS slice-a:paging-debug-(80, 24) 
+PASS slice-a:paging-debug-(120, 36) 
+PASS slice-a:paging-decide-(80, 24) 
+PASS slice-a:paging-decide-(120, 36) 
+PASS slice-a:paging-forecast-(80, 24) 
+PASS slice-a:paging-forge-(80, 24) 
+PASS slice-a:paging-forecast-(120, 36) 
+PASS slice-a:paging-grill-(80, 24) 
+PASS slice-a:paging-forge-(120, 36) 
+PASS slice-a:paging-grill-(120, 36) 
+PASS slice-a:confirm-(80, 24) 
+PASS slice-a:confirm-(120, 36) 
+PASS slice-a:followup-Enter-(80, 24) 
+PASS slice-a:controls-(80, 24) 
+PASS slice-a:followup-Enter-(120, 36) 
+PASS slice-a:controls-(120, 36) 
+PASS slice-a:followup-y-(80, 24) 
+PASS slice-a:error-(80, 24) 
+PASS slice-a:keycheck-(80, 24) 
+PASS slice-a:error-(120, 36) 
+PASS slice-a:followup-C-c-(80, 24) 
+PASS slice-a:keycheck-(120, 36) 
+PASS slice-a:followup-y-(120, 36) 
+PASS slice-a:catalogwait-(80, 24) 
+PASS slice-a:followup-C-c-(120, 36) 
+PASS slice-a:catalogwait-(120, 36) 
+PASS slice-a:modelscan-(80, 24) 
+PASS slice-a:modelscan-(120, 36) 
+PASS slice-a:report-census-(80, 24) 
+PASS slice-a:report-census-(120, 36) 
+PASS slice-a:report-debate-(80, 24) 
+PASS slice-a:report-debate-(120, 36) 
+PASS slice-a:report-crosscheck-(80, 24) 
+PASS slice-a:detail-(80, 24) 
+PASS slice-a:report-crosscheck-(120, 36) 
+PASS slice-a:modelcheck-(80, 24) 
+PASS slice-a:detail-(120, 36) 
+PASS slice-a:human-(80, 24) 
+PASS slice-a:grid-(80, 24) 
+PASS slice-a:human-(120, 36) 
+PASS slice-a:grid-(120, 36) 
+PASS slice-a:modelcheck-(120, 36) 
+PASS slice-a:admission-(80, 24) 
+PASS slice-a:admission-(120, 36) 
+PASS slice-b:participants-(80, 24) 
+PASS slice-a:credits-(80, 24) 
+PASS slice-b:quit-cancel-(80, 24) 
+PASS slice-b:typeahead-(80, 24) 
+PASS slice-b:scan-paid-(80, 24) 
+PASS slice-a:credits-(120, 36) 
+PASS slice-b:scan-free-(80, 24) 
+PASS slice-b:search-(80, 24) 
+PASS slice-b:pick-(80, 24) 
+PASS slice-b:readiness-exit-(80, 24) 
+PASS slice-b:copy-(80, 24) 
+PASS slice-b:readiness-(80, 24) 
+PASS slice-b:stop-(80, 24) 
+PASS slice-b:retry-(80, 24) 
+PASS slice-b:startup-(80, 24) 
+PASS slice-b:exit-theme-(80, 24) 
+PASS slice-b:exit-small-(80, 24) 
+PASS slice-b:details-(80, 24) 
+PASS slice-b:verdict-(80, 24) 
+PASS slice-b:patch-(80, 24) 
+PASS slice-b:exit-reader-(80, 24) 
+PASS slice-b:patch-interrupt-(80, 24) 
+PASS slice-b:paging-negative_nancy-(80, 24) 
+PASS slice-b:paging-negotiate-(80, 24) 
+PASS slice-b:paging-rank-(80, 24) 
+PASS slice-b:paging-readback-(80, 24) 
+PASS slice-b:paging-tournament-(80, 24) 
+PASS slice-b:paging-probe-(80, 24) 
+PASS slice-b:paging-survey-(80, 24) 
+PASS slice-b:paging-tune-(80, 24) 
+PASS slice-b:participants-(120, 36) 
+PASS slice-b:paging-trace-(80, 24) 
+PASS slice-b:typeahead-(120, 36) 
+PASS slice-b:quit-cancel-(120, 36) 
+PASS slice-b:scan-paid-(120, 36) 
+PASS slice-b:scan-free-(120, 36) 
+PASS slice-b:search-(120, 36) 
+PASS slice-b:readiness-(120, 36) 
+PASS slice-b:pick-(120, 36) 
+PASS slice-b:copy-(120, 36) 
+PASS slice-b:readiness-exit-(120, 36) 
+PASS slice-b:stop-(120, 36) 
+PASS slice-b:startup-(120, 36) 
+PASS slice-b:retry-(120, 36) 
+PASS slice-b:exit-theme-(120, 36) 
+PASS slice-b:exit-small-(120, 36) 
+PASS slice-b:verdict-(120, 36) 
+PASS slice-b:details-(120, 36) 
+PASS slice-b:exit-reader-(120, 36) 
+PASS slice-b:patch-interrupt-(120, 36) 
+PASS slice-b:patch-(120, 36) 
+PASS slice-b:paging-negative_nancy-(120, 36) 
+PASS slice-b:paging-negotiate-(120, 36) 
+PASS slice-b:paging-rank-(120, 36) 
+PASS slice-b:paging-readback-(120, 36) 
+PASS slice-b:paging-tournament-(120, 36) 
+PASS slice-b:paging-probe-(120, 36) 
+PASS slice-b:paging-survey-(120, 36) 
+PASS slice-b:paging-tune-(120, 36) 
+PASS slice-b:paging-trace-(120, 36) 
+PASS slice-c:guided-(80, 24) 
+PASS slice-c:help-controls-(80, 24) 
+PASS slice-c:export-(80, 24) 
+PASS slice-c:confirm-q-(80, 24) 
+PASS slice-c:confirm-n-(80, 24) 
+PASS slice-c:composer-(80, 24) 
+PASS slice-c:small-(80, 24) 
+PASS slice-c:setup-key-check-(80, 24) 
+PASS slice-c:room-help-(80, 24) 
+PASS slice-c:setup-scan-free-(80, 24) 
+PASS slice-c:setup-picker-(80, 24) 
+PASS slice-c:transcript-quit-(80, 24) 
+PASS slice-c:details-(80, 24) 
+PASS slice-c:error-(80, 24) 
+PASS slice-c:reader-(80, 24) 
+PASS slice-c:actions-(80, 24) 
+PASS slice-c:report-probe-(80, 24) 
+PASS slice-c:report-crosscheck-(80, 24) 
+PASS slice-c:report-survey-(80, 24) 
+PASS slice-c:report-trace-(80, 24) 
+PASS slice-c:report-census-(80, 24) 
+PASS slice-c:report-tournament-(80, 24) 
+PASS slice-c:human-step-(80, 24) 
+PASS slice-c:verdict-(80, 24) 
+PASS slice-c:grid-collapse-(80, 24) 
+PASS slice-c:pick-(80, 24) 
+PASS slice-c:case-card-(80, 24) 
+PASS slice-c:patch-running-(80, 24) 
+PASS slice-c:readiness-(80, 24) 
+PASS slice-c:open-key-page-(80, 24) 
+PASS slice-c:retry-reply-(80, 24) 
+PASS slice-c:stop-reply-(80, 24) 
+PASS slice-c:redraw-(80, 24) 
+PASS slice-c:stop-reply-enter-(80, 24) 
+PASS slice-c:guided-member-(80, 24) 
+PASS slice-c:catalog-wait-(80, 24) 
+PASS slice-c:include-shaky-(80, 24) 
+PASS slice-c:transcript-controls-(80, 24) 
+PASS slice-c:use-ready-(80, 24) 
+PASS slice-c:startup-credits-(80, 24) 
+PASS slice-c:admission-wait-(80, 24) 
+PASS slice-c:guided-(120, 36) 
+PASS slice-c:help-controls-(120, 36) 
+PASS slice-c:composer-(120, 36) 
+PASS slice-c:confirm-q-(120, 36) 
+PASS slice-c:confirm-n-(120, 36) 
+PASS slice-c:export-(120, 36) 
+PASS slice-c:guided-offer-(80, 24) 
+PASS slice-c:small-(120, 36) 
+PASS slice-c:setup-key-check-(120, 36) 
+PASS slice-c:room-help-(120, 36) 
+PASS slice-c:setup-scan-free-(120, 36) 
+PASS slice-c:setup-picker-(120, 36) 
+PASS slice-c:transcript-quit-(120, 36) 
+PASS slice-c:actions-(120, 36) 
+PASS slice-c:error-(120, 36) 
+PASS slice-c:reader-(120, 36) 
+PASS slice-c:details-(120, 36) 
+PASS slice-c:report-probe-(120, 36) 
+PASS slice-c:report-trace-(120, 36) 
+PASS slice-c:report-survey-(120, 36) 
+PASS slice-c:report-crosscheck-(120, 36) 
+PASS slice-c:report-census-(120, 36) 
+PASS slice-c:report-tournament-(120, 36) 
+PASS slice-c:verdict-(120, 36) 
+PASS slice-c:human-step-(120, 36) 
+PASS slice-c:grid-collapse-(120, 36) 
+PASS slice-c:pick-(120, 36) 
+PASS slice-c:case-card-(120, 36) 
+PASS slice-c:patch-running-(120, 36) 
+PASS slice-c:readiness-(120, 36) 
+PASS slice-c:open-key-page-(120, 36) 
+PASS slice-c:stop-reply-(120, 36) 
+PASS slice-c:redraw-(120, 36) 
+PASS slice-c:retry-reply-(120, 36) 
+PASS slice-c:stop-reply-enter-(120, 36) 
+PASS slice-c:guided-member-(120, 36) 
+PASS slice-c:catalog-wait-(120, 36) 
+PASS slice-c:transcript-controls-(120, 36) 
+PASS slice-c:include-shaky-(120, 36) 
+PASS slice-c:startup-credits-(120, 36) 
+PASS slice-c:use-ready-(120, 36) 
+PASS slice-c:admission-wait-(120, 36) 
+PASS slice-c:guided-offer-(120, 36) 
+FEATURE ID | STATUS
+tui-binding-actions-q-escape | PASS
+tui-binding-case-header-enter-help | PASS
+tui-binding-commands-g-globals | PASS
+tui-binding-commands-tab-editor | PASS
+tui-binding-composer-alt-enter-editor | PASS
+tui-binding-composer-backspace-editor | PASS
+tui-binding-composer-ctrl-a-editor | PASS
+tui-binding-composer-ctrl-j-editor | PASS
+tui-binding-composer-ctrl-r-editor | PASS
+tui-binding-composer-delete-editor | PASS
+tui-binding-composer-esc-editor | PASS
+tui-binding-composer-home-editor | PASS
+tui-binding-composer-left-click-editor | PASS
+tui-binding-composer-left-editor | PASS
+tui-binding-composer-mouse-wheel-editor | PASS
+tui-binding-composer-right-editor | PASS
+tui-binding-composer-shift-down-editor | PASS
+tui-binding-composer-shift-end-editor | PASS
+tui-binding-composer-shift-home-editor | PASS
+tui-binding-composer-shift-left-editor | PASS
+tui-binding-composer-shift-right-editor | PASS
+tui-binding-composer-shift-tab-editor | PASS
+tui-binding-composer-shift-up-editor | PASS
+tui-binding-composer-up-down-editor | PASS
+tui-binding-confirm-q-cancel | PASS
+tui-binding-contest-report-enter-help | PASS
+tui-binding-debug-q-escape | PASS
+tui-binding-global-alt-down-historynext | PASS
+tui-binding-global-alt-up-historyprevious | PASS
+tui-binding-global-ctrl-c-quit | PASS
+tui-binding-global-ctrl-e-lineend | PASS
+tui-binding-global-ctrl-f-search | PASS
+tui-binding-global-ctrl-g-guidance | PASS
+tui-binding-global-ctrl-k-killline | PASS
+tui-binding-global-ctrl-l-redraw | PASS
+tui-binding-global-ctrl-p-palette | PASS
+tui-binding-global-ctrl-u-clearline | PASS
+tui-binding-global-ctrl-w-deleteword | PASS
+tui-binding-global-ctrl-y-copy | PASS
+tui-binding-global-ctrl-z-suspend | PASS
+tui-binding-global-down-down | PASS
+tui-binding-global-end-end | PASS
+tui-binding-global-enter-enter | PASS
+tui-binding-global-esc-escape | PASS
+tui-binding-global-f1-help | PASS
+tui-binding-global-f12-debug | PASS
+tui-binding-global-f5-grid | PASS
+tui-binding-global-f6-focus | PASS
+tui-binding-global-f7-detail | PASS
+tui-binding-global-f8-participants | PASS
+tui-binding-global-f9-trace | PASS
+tui-binding-global-n-cancel | PASS
+tui-binding-global-pgdn-pagedown | PASS
+tui-binding-global-pgup-pageup | PASS
+tui-binding-global-r-regenerate | PASS
+tui-binding-global-shift-enter-searchprevious | PASS
+tui-binding-global-space-select | PASS
+tui-binding-global-t-retry | PASS
+tui-binding-global-tab-complete | PASS
+tui-binding-global-u002f-filter | PASS
+tui-binding-global-u003f-help | PASS
+tui-binding-global-up-up | PASS
+tui-binding-global-x-stop | PASS
+tui-binding-global-y-confirm | PASS
+tui-binding-guidedmenus-0-setup | PASS
+tui-binding-guidedmenus-u0024-setup | PASS
+tui-binding-guidedmenus-u0040-setup | PASS
+tui-binding-guidedmenus-w-menuchoice | PASS
+tui-binding-modelpicker-e-setup | PASS
+tui-binding-modelpicker-f-setup | PASS
+tui-binding-modelpicker-j-setup | PASS
+tui-binding-modelpicker-k-setup | PASS
+tui-binding-modelpicker-s-setup | PASS
+tui-binding-modelpicker-u-setup | PASS
+tui-binding-participants-q-escape | PASS
+tui-binding-resultreader-d-resultdetails | PASS
+tui-binding-resultreader-end-end | PASS
+tui-binding-resultreader-g-end | PASS
+tui-binding-resultreader-g-up | PASS
+tui-binding-resultreader-home-up | PASS
+tui-binding-scanconsent-a-confirm | PASS
+tui-binding-scanconsent-f-select | PASS
+tui-binding-settings-q-escape | PASS
+tui-binding-streaming-enter-stop | PASS
+tui-binding-transcript-q-quit | PASS
+tui-binding-wizardkey-alt-o-setup | PASS
+tui-cancel-mid-run | PASS
+tui-canonical-transcript | PASS
+tui-chain-free | PASS
+tui-chain-prd-budget | PASS
+tui-chain-resume-attack | PASS
+tui-chain-resume-nancy | PASS
+tui-chain-resume-patch | PASS
+tui-chain-resume-prd | PASS
+tui-chain-resume-tournament | PASS
+tui-chain-small-context | PASS
+tui-command-controls | PASS
+tui-cost-cap-single-statement | PASS
+tui-editor-controls | PASS
+tui-failure-cancel | PASS
+tui-failure-network | PASS
+tui-failure-rate | PASS
+tui-guided-expert | PASS
+tui-help-account-credits | PASS
+tui-help-actions | PASS
+tui-help-admission-wait | PASS
+tui-help-bass-ackwards-prd | PASS
+tui-help-blow-it-up | PASS
+tui-help-case | PASS
+tui-help-catalog-wait | PASS
+tui-help-census | PASS
+tui-help-censusreport | PASS
+tui-help-commands | PASS
+tui-help-composer | PASS
+tui-help-confirm | PASS
+tui-help-contest-readiness | PASS
+tui-help-crosscheck | PASS
+tui-help-crosscheckreport | PASS
+tui-help-debate | PASS
+tui-help-debug | PASS
+tui-help-debug-panel | PASS
+tui-help-decide | PASS
+tui-help-detail | PASS
+tui-help-error | PASS
+tui-help-exportpath | PASS
+tui-help-followup-approval | PASS
+tui-help-forecast | PASS
+tui-help-forge | PASS
+tui-help-grid | PASS
+tui-help-grill | PASS
+tui-help-guided-break | PASS
+tui-help-guided-build | PASS
+tui-help-guided-material | PASS
+tui-help-guided-menus | PASS
+tui-help-guided-offer | PASS
+tui-help-guided-participants | PASS
+tui-help-guided-start | PASS
+tui-help-humanstep | PASS
+tui-help-key-check | PASS
+tui-help-key-reference-unique | PASS
+tui-help-missingkey | PASS
+tui-help-model-scan | PASS
+tui-help-models | PASS
+tui-help-negative-nancy | PASS
+tui-help-negotiate | PASS
+tui-help-palette | PASS
+tui-help-participants | PASS
+tui-help-patch-running | PASS
+tui-help-pick | PASS
+tui-help-ping | PASS
+tui-help-probe | PASS
+tui-help-probereport | PASS
+tui-help-quit-confirm | PASS
+tui-help-rank | PASS
+tui-help-read-result | PASS
+tui-help-readback | PASS
+tui-help-reports | PASS
+tui-help-result-menu | PASS
+tui-help-retry | PASS
+tui-help-roomlocked | PASS
+tui-help-scan-approval | PASS
+tui-help-search | PASS
+tui-help-sessions | PASS
+tui-help-settings | PASS
+tui-help-setup-key | PASS
+tui-help-startup | PASS
+tui-help-status-details | PASS
+tui-help-survey | PASS
+tui-help-surveyreport | PASS
+tui-help-theme-picker | PASS
+tui-help-toosmall | PASS
+tui-help-tournament | PASS
+tui-help-trace | PASS
+tui-help-traceclaim | PASS
+tui-help-transcript | PASS
+tui-help-tune | PASS
+tui-help-typeahead | PASS
+tui-help-verdict | PASS
+tui-hint-actions-copy | PASS
+tui-hint-actions-enter | PASS
+tui-hint-actions-select | PASS
+tui-hint-admissionwaiting-help | PASS
+tui-hint-admissionwaiting-quit | PASS
+tui-hint-bassackwardsprd-escape | PASS
+tui-hint-bassackwardsprd-help | PASS
+tui-hint-bassackwardsprd-pagedown | PASS
+tui-hint-bassackwardsprd-pageup | PASS
+tui-hint-blowitup-escape | PASS
+tui-hint-blowitup-help | PASS
+tui-hint-blowitup-pagedown | PASS
+tui-hint-blowitup-pageup | PASS
+tui-hint-case-help | PASS
+tui-hint-case-pagedown | PASS
+tui-hint-catalogwait-help | PASS
+tui-hint-catalogwait-quit | PASS
+tui-hint-census-escape | PASS
+tui-hint-census-help | PASS
+tui-hint-census-pagedown | PASS
+tui-hint-census-pageup | PASS
+tui-hint-censusreport-help | PASS
+tui-hint-censusreport-pagedown | PASS
+tui-hint-commands-ctrl-c | FAIL
+tui-hint-commands-f1 | FAIL
+tui-hint-composer-clearline | PASS
+tui-hint-composer-complete | PASS
+tui-hint-composer-enter | PASS
+tui-hint-composer-focus | PASS
+tui-hint-composer-help | PASS
+tui-hint-confirm-cancel | PASS
+tui-hint-confirm-confirm | PASS
+tui-hint-confirm-escape | PASS
+tui-hint-creditslink-ctrl-c | PASS
+tui-hint-creditslink-enter | PASS
+tui-hint-creditslink-esc | PASS
+tui-hint-creditslink-f1 | PASS
+tui-hint-creditslink-q | PASS
+tui-hint-crosscheck-escape | PASS
+tui-hint-crosscheck-help | PASS
+tui-hint-crosscheck-pagedown | PASS
+tui-hint-crosscheck-pageup | PASS
+tui-hint-crosscheckreport-help | PASS
+tui-hint-crosscheckreport-pagedown | PASS
+tui-hint-debate-escape | PASS
+tui-hint-debate-help | PASS
+tui-hint-debate-pagedown | PASS
+tui-hint-debate-pageup | PASS
+tui-hint-debug-debug | PASS
+tui-hint-debugging-escape | PASS
+tui-hint-debugging-help | PASS
+tui-hint-debugging-pagedown | PASS
+tui-hint-debugging-pageup | PASS
+tui-hint-decide-escape | PASS
+tui-hint-decide-help | PASS
+tui-hint-decide-pagedown | PASS
+tui-hint-decide-pageup | PASS
+tui-hint-detail-detail | PASS
+tui-hint-error-escape | PASS
+tui-hint-error-focus | PASS
+tui-hint-error-help | PASS
+tui-hint-exportpath-enter | PASS
+tui-hint-exportpath-escape | PASS
+tui-hint-followupconfirm-ctrl-c | PASS
+tui-hint-followupconfirm-down | PASS
+tui-hint-followupconfirm-enter | PASS
+tui-hint-followupconfirm-esc | PASS
+tui-hint-followupconfirm-f1 | PASS
+tui-hint-followupconfirm-q | PASS
+tui-hint-followupconfirm-up | PASS
+tui-hint-followupconfirm-y | PASS
+tui-hint-forecast-escape | PASS
+tui-hint-forecast-help | PASS
+tui-hint-forecast-pagedown | PASS
+tui-hint-forecast-pageup | PASS
+tui-hint-forge-escape | PASS
+tui-hint-forge-help | PASS
+tui-hint-forge-pagedown | PASS
+tui-hint-forge-pageup | PASS
+tui-hint-grid-grid | PASS
+tui-hint-grill-escape | PASS
+tui-hint-grill-help | PASS
+tui-hint-grill-pagedown | PASS
+tui-hint-grill-pageup | PASS
+tui-hint-guidedmenus-ctrl-c | PASS
+tui-hint-guidedmenus-ctrl-g | PASS
+tui-hint-guidedmenus-enter | PASS
+tui-hint-guidedmenus-esc | PASS
+tui-hint-guidedmenus-f1 | PASS
+tui-hint-guidedmenus-q | PASS
+tui-hint-guidedmenus-tab | PASS
+tui-hint-guidedmenus-u003f | PASS
+tui-hint-humanstep-help | PASS
+tui-hint-keycheck-help | PASS
+tui-hint-keycheck-quit | PASS
+tui-hint-missingkey-help | PASS
+tui-hint-missingkey-quit | PASS
+tui-hint-modelcheck-help | PASS
+tui-hint-modelcheck-quit | PASS
+tui-hint-modelpicker-help | PASS
+tui-hint-modelpicker-quit | PASS
+tui-hint-modelscan-help | PASS
+tui-hint-modelscan-quit | PASS
+tui-hint-negativenancy-escape | PASS
+tui-hint-negativenancy-help | PASS
+tui-hint-negativenancy-pagedown | PASS
+tui-hint-negativenancy-pageup | PASS
+tui-hint-negotiate-escape | PASS
+tui-hint-negotiate-help | PASS
+tui-hint-negotiate-pagedown | PASS
+tui-hint-negotiate-pageup | PASS
+tui-hint-participants-down | PASS
+tui-hint-participants-participants | PASS
+tui-hint-participants-up | PASS
+tui-hint-patchrunning-ctrl-c | PASS
+tui-hint-patchrunning-enter | PASS
+tui-hint-patchrunning-esc | PASS
+tui-hint-patchrunning-f1 | PASS
+tui-hint-pick-help | PASS
+tui-hint-probe-escape | PASS
+tui-hint-probe-help | PASS
+tui-hint-probe-pagedown | PASS
+tui-hint-probe-pageup | PASS
+tui-hint-probereport-help | PASS
+tui-hint-probereport-pagedown | PASS
+tui-hint-quitconfirm-cancel | PASS
+tui-hint-quitconfirm-confirm | PASS
+tui-hint-quitconfirm-enter | PASS
+tui-hint-quitconfirm-escape | PASS
+tui-hint-quitconfirm-help | PASS
+tui-hint-rank-escape | PASS
+tui-hint-rank-help | PASS
+tui-hint-rank-pagedown | PASS
+tui-hint-rank-pageup | PASS
+tui-hint-readback-escape | PASS
+tui-hint-readback-help | PASS
+tui-hint-readback-pagedown | PASS
+tui-hint-readback-pageup | PASS
+tui-hint-readinessgate-ctrl-c | PASS
+tui-hint-readinessgate-down | PASS
+tui-hint-readinessgate-enter | PASS
+tui-hint-readinessgate-esc | PASS
+tui-hint-readinessgate-f1 | PASS
+tui-hint-readinessgate-up | PASS
+tui-hint-reports-pagedown | PASS
+tui-hint-reports-pageup | PASS
+tui-hint-reports-search | PASS
+tui-hint-resultreader-ctrl-c | PASS
+tui-hint-resultreader-down | PASS
+tui-hint-resultreader-end | PASS
+tui-hint-resultreader-esc | PASS
+tui-hint-resultreader-f1 | PASS
+tui-hint-resultreader-g | PASS
+tui-hint-resultreader-home | PASS
+tui-hint-resultreader-pgdn | PASS
+tui-hint-resultreader-pgup | PASS
+tui-hint-resultreader-resultdetails | PASS
+tui-hint-resultreader-up | PASS
+tui-hint-retry-down | PASS
+tui-hint-retry-focus | PASS
+tui-hint-retry-retry | PASS
+tui-hint-retry-up | PASS
+tui-hint-roomlocked-quit | PASS
+tui-hint-scanconsent-a | PASS
+tui-hint-scanconsent-esc | PASS
+tui-hint-scanconsent-f | PASS
+tui-hint-scanconsent-q | PASS
+tui-hint-scanconsent-u003f | PASS
+tui-hint-search-down | PASS
+tui-hint-search-enter | PASS
+tui-hint-search-escape | PASS
+tui-hint-search-search | PASS
+tui-hint-search-up | PASS
+tui-hint-sessions-ctrl-c | FAIL
+tui-hint-sessions-f1 | FAIL
+tui-hint-settings-ctrl-c | FAIL
+tui-hint-settings-f1 | FAIL
+tui-hint-startup-help | PASS
+tui-hint-startup-quit | PASS
+tui-hint-statusdetails-down | PASS
+tui-hint-statusdetails-esc | PASS
+tui-hint-statusdetails-f1 | PASS
+tui-hint-statusdetails-pgdn | PASS
+tui-hint-statusdetails-pgup | PASS
+tui-hint-statusdetails-up | PASS
+tui-hint-survey-escape | PASS
+tui-hint-survey-help | PASS
+tui-hint-survey-pagedown | PASS
+tui-hint-survey-pageup | PASS
+tui-hint-surveyreport-help | PASS
+tui-hint-surveyreport-pagedown | PASS
+tui-hint-themepicker-ctrl-c | PASS
+tui-hint-themepicker-down | PASS
+tui-hint-themepicker-enter | PASS
+tui-hint-themepicker-esc | PASS
+tui-hint-themepicker-f1 | PASS
+tui-hint-themepicker-up | PASS
+tui-hint-toosmall-quit | PASS
+tui-hint-tournament-escape | PASS
+tui-hint-tournament-help | PASS
+tui-hint-tournament-pagedown | PASS
+tui-hint-tournament-pageup | PASS
+tui-hint-trace-escape | PASS
+tui-hint-trace-help | PASS
+tui-hint-trace-pagedown | PASS
+tui-hint-trace-pageup | PASS
+tui-hint-traceclaim-trace | PASS
+tui-hint-transcript-copy | PASS
+tui-hint-transcript-focus | PASS
+tui-hint-transcript-regenerate | PASS
+tui-hint-transcript-retry | PASS
+tui-hint-transcript-select | PASS
+tui-hint-transcript-stop | PASS
+tui-hint-tune-escape | PASS
+tui-hint-tune-help | PASS
+tui-hint-tune-pagedown | PASS
+tui-hint-tune-pageup | PASS
+tui-hint-typeahead-complete | PASS
+tui-hint-typeahead-down | PASS
+tui-hint-typeahead-enter | PASS
+tui-hint-typeahead-escape | PASS
+tui-hint-typeahead-up | PASS
+tui-hint-verdict-detail | PASS
+tui-hint-wizardkey-help | PASS
+tui-hint-wizardkey-quit | PASS
+tui-journey-chaos-chain | PASS
+tui-journey-cost-confirmation | PASS
+tui-journey-credential-repair | PASS
+tui-journey-malformed | PASS
+tui-journey-paid-scan | PASS
+tui-journey-save-repair | PASS
+tui-journey-setup-all-fail | PASS
+tui-journey-setup-bad-key | PASS
+tui-journey-setup-good-key | PASS
+tui-journey-setup-no-key | PASS
+tui-mode-alias-why-it-fails | PASS
+tui-mode-bass_ackwards_prd-failure | PASS
+tui-mode-bass_ackwards_prd-input | PASS
+tui-mode-bass_ackwards_prd-pause | PASS
+tui-mode-bass_ackwards_prd-reader | PASS
+tui-mode-bass_ackwards_prd-result | PASS
+tui-mode-bass_ackwards_prd-resume | PASS
+tui-mode-bass_ackwards_prd-running | PASS
+tui-mode-bass_ackwards_prd-save | PASS
+tui-mode-blow_it_up-failure | PASS
+tui-mode-blow_it_up-input | PASS
+tui-mode-blow_it_up-reader | PASS
+tui-mode-blow_it_up-result | PASS
+tui-mode-blow_it_up-resume | PASS
+tui-mode-blow_it_up-running | PASS
+tui-mode-blow_it_up-save | PASS
+tui-mode-census-failure | PASS
+tui-mode-census-input | PASS
+tui-mode-census-pause | PASS
+tui-mode-census-reader | PASS
+tui-mode-census-result | PASS
+tui-mode-census-resume | PASS
+tui-mode-census-running | PASS
+tui-mode-census-save | PASS
+tui-mode-crosscheck-failure | PASS
+tui-mode-crosscheck-input | PASS
+tui-mode-crosscheck-reader | PASS
+tui-mode-crosscheck-result | PASS
+tui-mode-crosscheck-resume | PASS
+tui-mode-crosscheck-running | PASS
+tui-mode-crosscheck-save | PASS
+tui-mode-debate-failure | PASS
+tui-mode-debate-input | PASS
+tui-mode-debate-pause | PASS
+tui-mode-debate-reader | PASS
+tui-mode-debate-result | PASS
+tui-mode-debate-resume | PASS
+tui-mode-debate-running | PASS
+tui-mode-debate-save | PASS
+tui-mode-debug-failure | PASS
+tui-mode-debug-input | PASS
+tui-mode-debug-pause | PASS
+tui-mode-debug-reader | PASS
+tui-mode-debug-result | PASS
+tui-mode-debug-resume | PASS
+tui-mode-debug-running | PASS
+tui-mode-debug-save | PASS
+tui-mode-decide-failure | PASS
+tui-mode-decide-input | PASS
+tui-mode-decide-reader | PASS
+tui-mode-decide-result | PASS
+tui-mode-decide-resume | PASS
+tui-mode-decide-running | PASS
+tui-mode-decide-save | PASS
+tui-mode-forecast-failure | PASS
+tui-mode-forecast-input | PASS
+tui-mode-forecast-reader | PASS
+tui-mode-forecast-result | PASS
+tui-mode-forecast-resume | PASS
+tui-mode-forecast-running | PASS
+tui-mode-forecast-save | PASS
+tui-mode-forge-failure | PASS
+tui-mode-forge-input | PASS
+tui-mode-forge-reader | PASS
+tui-mode-forge-result | PASS
+tui-mode-forge-resume | PASS
+tui-mode-forge-running | PASS
+tui-mode-forge-save | PASS
+tui-mode-grill-failure | PASS
+tui-mode-grill-input | PASS
+tui-mode-grill-pause | PASS
+tui-mode-grill-reader | PASS
+tui-mode-grill-result | PASS
+tui-mode-grill-resume | PASS
+tui-mode-grill-running | PASS
+tui-mode-grill-save | PASS
+tui-mode-judge-followup | PASS
+tui-mode-judge-quoted-question | PASS
+tui-mode-negative_nancy-failure | PASS
+tui-mode-negative_nancy-input | PASS
+tui-mode-negative_nancy-reader | PASS
+tui-mode-negative_nancy-result | PASS
+tui-mode-negative_nancy-resume | PASS
+tui-mode-negative_nancy-running | PASS
+tui-mode-negative_nancy-save | PASS
+tui-mode-negotiate-failure | PASS
+tui-mode-negotiate-input | PASS
+tui-mode-negotiate-reader | PASS
+tui-mode-negotiate-result | PASS
+tui-mode-negotiate-resume | PASS
+tui-mode-negotiate-roster-recovery | PASS
+tui-mode-negotiate-running | PASS
+tui-mode-negotiate-save | PASS
+tui-mode-probe-failure | PASS
+tui-mode-probe-input | PASS
+tui-mode-probe-reader | PASS
+tui-mode-probe-result | PASS
+tui-mode-probe-resume | PASS
+tui-mode-probe-roster-recovery | PASS
+tui-mode-probe-running | PASS
+tui-mode-probe-save | PASS
+tui-mode-rank-failure | PASS
+tui-mode-rank-input | PASS
+tui-mode-rank-reader | PASS
+tui-mode-rank-result | PASS
+tui-mode-rank-resume | PASS
+tui-mode-rank-running | PASS
+tui-mode-rank-save | PASS
+tui-mode-readback-failure | PASS
+tui-mode-readback-input | PASS
+tui-mode-readback-pause | PASS
+tui-mode-readback-reader | PASS
+tui-mode-readback-result | PASS
+tui-mode-readback-resume | PASS
+tui-mode-readback-running | PASS
+tui-mode-readback-save | PASS
+tui-mode-survey-failure | PASS
+tui-mode-survey-input | PASS
+tui-mode-survey-reader | PASS
+tui-mode-survey-result | PASS
+tui-mode-survey-resume | PASS
+tui-mode-survey-running | PASS
+tui-mode-survey-save | PASS
+tui-mode-tournament-failure | PASS
+tui-mode-tournament-input | PASS
+tui-mode-tournament-reader | PASS
+tui-mode-tournament-result | PASS
+tui-mode-tournament-resume | PASS
+tui-mode-tournament-running | PASS
+tui-mode-tournament-save | PASS
+tui-mode-trace-failure | PASS
+tui-mode-trace-input | PASS
+tui-mode-trace-reader | PASS
+tui-mode-trace-result | PASS
+tui-mode-trace-resume | PASS
+tui-mode-trace-running | PASS
+tui-mode-trace-save | PASS
+tui-mode-tune-failure | PASS
+tui-mode-tune-input | PASS
+tui-mode-tune-reader | PASS
+tui-mode-tune-result | PASS
+tui-mode-tune-resume | PASS
+tui-mode-tune-running | PASS
+tui-mode-tune-save | PASS
+tui-no-color | PASS
+tui-overlay-action-menu | PASS
+tui-overlay-completion-open | PASS
+tui-overlay-debug-open | PASS
+tui-overlay-debug-palette-help | PASS
+tui-overlay-debug-quit-help | PASS
+tui-overlay-export-path | PASS
+tui-overlay-help | PASS
+tui-overlay-palette | PASS
+tui-overlay-participant-details | PASS
+tui-overlay-quit-confirmation | PASS
+tui-overlay-reader-palette-help | PASS
+tui-overlay-recovery-menu-view | PASS
+tui-overlay-search-open | PASS
+tui-overlay-session-picker | PASS
+tui-overlay-stop-confirmation | PASS
+tui-overlay-transient | PASS
+tui-palette-case-enter-help | PASS
+tui-palette-insert | PASS
+tui-palette-key | PASS
+tui-palette-local | PASS
+tui-palette-report-enter-help | PASS
+tui-palette-sessions | PASS
+tui-palette-stream-enter-stop | PASS
+tui-palette-stream-stop | PASS
+tui-palette-theme | PASS
+tui-palette-topic | PASS
+tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | PASS
+tui-pty-help-coverage-live-results-and-reader-roundtrip | PASS
+tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | PASS
+tui-pty-help-coverage-live-topics-and-origin-roundtrip | PASS
+tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | PASS
+tui-pty-signals-during-stream-leave-work-resumable | PASS
+tui-pty-startup-ping-recovery-cases-at-both-sizes | PASS
+tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | PASS
+tui-reader-controls | PASS
+tui-recovery-accounting | PASS
+tui-recovery-cancelledreply | PASS
+tui-recovery-caprefusal | PASS
+tui-recovery-contestfailure | PASS
+tui-recovery-contextrefusal | PASS
+tui-recovery-credentials | PASS
+tui-recovery-emptyroom | PASS
+tui-recovery-error | PASS
+tui-recovery-failed | PASS
+tui-recovery-invalid-model-startup | PASS
+tui-recovery-invalidoutput | PASS
+tui-recovery-membercount | PASS
+tui-recovery-modelpicker | PASS
+tui-recovery-modelselection | PASS
+tui-recovery-nojudge | PASS
+tui-recovery-offlinemember | PASS
+tui-recovery-pingfailure | PASS
+tui-recovery-provider | PASS
+tui-recovery-ratelimit | PASS
+tui-recovery-recipient | PASS
+tui-recovery-scanconsent | PASS
+tui-recovery-stopped | PASS
+tui-recovery-unknowncommand | PASS
+tui-recovery-validation | PASS
+tui-recovery-wizardkey | PASS
+tui-result-action-ask | FAIL
+tui-result-action-back | FAIL
+tui-result-action-blowup | PASS
+tui-result-action-chainfolder | PASS
+tui-result-action-changejudge | PASS
+tui-result-action-checkkey | PASS
+tui-result-action-editplan | PASS
+tui-result-action-errordetails | PASS
+tui-result-action-forge | FAIL
+tui-result-action-freshchain | PASS
+tui-result-action-grill | FAIL
+tui-result-action-leave | FAIL
+tui-result-action-models | PASS
+tui-result-action-nancy | PASS
+tui-result-action-patch | PASS
+tui-result-action-prd | PASS
+tui-result-action-read | PASS
+tui-result-action-rematch | PASS
+tui-result-action-save | PASS
+tui-session-browse-ctrl-c | PASS
+tui-session-browse-current-delete-refusal | PASS
+tui-session-browse-delete-d | PASS
+tui-session-browse-delete-key | PASS
+tui-session-browse-down | PASS
+tui-session-browse-enter | PASS
+tui-session-browse-escape | PASS
+tui-session-browse-f1 | PASS
+tui-session-browse-pagedown | PASS
+tui-session-browse-pageup | PASS
+tui-session-browse-q | PASS
+tui-session-browse-rename-r | PASS
+tui-session-browse-up | PASS
+tui-session-delete | PASS
+tui-session-delete-ctrl-c | PASS
+tui-session-delete-down | PASS
+tui-session-delete-enter-conversation | PASS
+tui-session-delete-enter-files | PASS
+tui-session-delete-enter-keep | PASS
+tui-session-delete-escape | PASS
+tui-session-delete-f1 | PASS
+tui-session-delete-ledger-preservation | PASS
+tui-session-delete-left | PASS
+tui-session-delete-q | PASS
+tui-session-delete-right | PASS
+tui-session-delete-tab | PASS
+tui-session-delete-up | PASS
+tui-session-key-d | PASS
+tui-session-key-delete | PASS
+tui-session-key-delete-down | PASS
+tui-session-key-delete-enter | PASS
+tui-session-key-delete-esc | PASS
+tui-session-key-delete-left | PASS
+tui-session-key-delete-right | PASS
+tui-session-key-delete-tab | PASS
+tui-session-key-delete-up | PASS
+tui-session-key-r | PASS
+tui-session-key-rename-backspace | PASS
+tui-session-key-rename-ctrl-u | PASS
+tui-session-key-rename-delete | PASS
+tui-session-key-rename-end | PASS
+tui-session-key-rename-enter | PASS
+tui-session-key-rename-esc | PASS
+tui-session-key-rename-f1 | PASS
+tui-session-key-rename-home | PASS
+tui-session-key-rename-left | PASS
+tui-session-key-rename-paste | PASS
+tui-session-key-rename-printable | PASS
+tui-session-key-rename-right | PASS
+tui-session-list | PASS
+tui-session-rename | PASS
+tui-session-rename-backspace | PASS
+tui-session-rename-ctrl-c | PASS
+tui-session-rename-ctrl-u | PASS
+tui-session-rename-delete | PASS
+tui-session-rename-empty-refusal | PASS
+tui-session-rename-end | PASS
+tui-session-rename-enter | PASS
+tui-session-rename-escape | PASS
+tui-session-rename-f1 | PASS
+tui-session-rename-home | PASS
+tui-session-rename-left | PASS
+tui-session-rename-paste | PASS
+tui-session-rename-right | PASS
+tui-session-rename-text | PASS
+tui-session-state-browse | PASS
+tui-session-state-delete | PASS
+tui-session-state-rename | PASS
+tui-session-switch | PASS
+tui-setup-key-destination | PASS
+tui-size-guard | PASS
+tui-slash-accept | PASS
+tui-slash-answer | PASS
+tui-slash-clear | PASS
+tui-slash-continue | PASS
+tui-slash-export | PASS
+tui-slash-help | PASS
+tui-slash-judge | PASS
+tui-slash-models | PASS
+tui-slash-ping | PASS
+tui-slash-regen | PASS
+tui-slash-save | PASS
+tui-slash-sessions | PASS
+tui-slash-set | PASS
+tui-slash-stop | PASS
+tui-slash-theme | PASS
+tui-slash-who | PASS
+tui-startup-early-input | PASS
+tui-startup-writer-marker-refusal | PASS
+tui-state-contest-running | PASS
+tui-state-cost-confirmation | PASS
+tui-state-decision-admission | PASS
+tui-state-decision-ready | PASS
+tui-state-details-status | PASS
+tui-state-failure-ready | PASS
+tui-state-models-details | PASS
+tui-state-quit-confirmation | PASS
+tui-state-reader-ready | PASS
+tui-state-room-ready | PASS
+tui-state-session-picker-empty | PASS
+tui-state-setup-consent | PASS
+tui-state-setup-key | PASS
+tui-state-setup-picker | PASS
+tui-state-setup-quit | PASS
+tui-state-setup-scan | PASS
+tui-state-terminal-small | PASS
+tui-state-theme-picker | PASS
+tui-state-wizard-expert-offer | PASS
+tui-state-wizard-input | PASS
+tui-state-wizard-modes | PASS
+tui-state-wizard-participants | PASS
+tui-state-wizard-start | PASS
+tui-theme-catppuccin-latte | PASS
+tui-theme-catppuccin-mocha | PASS
+tui-theme-dark | PASS
+tui-theme-dracula | PASS
+tui-theme-everforest-dark | PASS
+tui-theme-github-dark | PASS
+tui-theme-github-light | PASS
+tui-theme-gruvbox-dark | PASS
+tui-theme-gruvbox-light | PASS
+tui-theme-kanagawa | PASS
+tui-theme-light | PASS
+tui-theme-mono | PASS
+tui-theme-monokai | PASS
+tui-theme-nord | PASS
+tui-theme-one-dark | PASS
+tui-theme-rose-pine | PASS
+tui-theme-solarized-dark | PASS
+tui-theme-solarized-light | PASS
+tui-theme-tokyo-night | PASS
+TOTALS: {"features": {"FAIL": 11, "PASS": 757}, "journeys": {"FAIL": 7, "PASS": 409}}
+JSON: /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/results.json

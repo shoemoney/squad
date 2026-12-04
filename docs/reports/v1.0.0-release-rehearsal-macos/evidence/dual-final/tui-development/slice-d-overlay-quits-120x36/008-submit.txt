@@ -1,0 +1,36 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+                     ┏ Esc / q close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃   Setting | Current | Range | Default | Purpose                                                 ┃
+                     ┃   ROUNDS | 1 | 1-20 | 10 | Debate argument rounds                                               ┃
+                     ┃   GRILL_ROUNDS | 2 | 1-10 | 2 | Grill questioning rounds                                        ┃
+                     ┃   CENSUS_PASSES | 2 | 1-5 | 2 | Census refinement passes                                        ┃
+                     ┃   NEGOTIATE_ROUNDS | 3 | 1-6 | 3 | Negotiation rehearsal rounds                                 ┃
+                     ┃   READBACK_ROUNDS | 2 | 1-4 | 2 | Spec clarification rounds                                     ┃
+                     ┃   DEBUG_ROUNDS | 3 | 1-6 | 3 | Debugging experiment rounds                                      ┃
+                     ┃   TUNE_GENERATIONS | 3 | 1-6 | 3 | Prompt evolution generations                                 ┃
+                     ┃   PRD_HUMAN_REVIEW | 0 | 0-1 | 0 | Pause PRD for human review (1 enables)                       ┃
+                     ┃   Changes apply to the next contest.                                                            ┃
+                     ┃   Try: /set ROUNDS 2                                                                            ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┃                                                                                                 ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+Next: Write @all and a question, then press Enter. · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

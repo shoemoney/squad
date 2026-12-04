@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "session": "01a2402b-c704-7283-b87a-7e940442a0ec",
+  "result": {
+    "chain": {
+      "references": {
+        "question": "01a2402b-f844-70cd-bc99-65b2b7e6fedb",
+        "plan": "01a2402b-fb10-73d4-b726-d7dabd5bfe17",
+        "final_entries": [
+          "01a2402b-f968-752e-87c5-504a5d135463",
+          "01a2402b-fb10-73d4-b726-d7dabd5bfe17",
+          "01a2402b-fa57-7182-962c-de0cd4894649",
+          "01a2402b-fb12-7088-a105-bda8cbead654",
+          "01a2402b-f84f-7392-a197-e8c708382b71"
+        ],
+        "findings": []
+      },
+      "id": "01a2402b-fc17-745b-a701-ac218eb9fe68",
+      "question": "Design a bounded offline queue",
+      "files": [
+        {
+          "markdown": "# Tournament: Design a bounded offline queue\n\nmember1 won the tournament after 4 elimination rounds (4 accepted\nrankings, including replays). Champion's final answer:\nSOURCE_fixture/member1\n\n## Full result\n\n**Champion:** member1 · trophies 1\n\n### Final placements\n\n1. member1\n\n2. member3\n\n3. member2\n\n4. member0\n\n5. perplexity\n\n### Champion's final answer\n\nSOURCE_fixture/member1\n\n## Supporting evidence\n\n## Accepted ranking · round 1 · replay 0\n\n1. member0 · 8/10 · Strong proposal; add measurable validation.\n\n2. member2 · 8/10 · Strong proposal; add measurable validation.\n\n3. member3 · 8/10 · Strong proposal; add measurable validation.\n\n4. member1 · 8/10 · Strong proposal; add measurable validation.\n\n5. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 2 · replay 0\n\n1. member2 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member1 · 8/10 · Strong proposal; add measurable validation.\n\n4. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 3 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 4 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** $0.0016\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-f60e-7204-903e-77177308e7e2`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-f60e-7204-903e-77177308e7e2`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+          "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-1.md",
+          "label": "plan"
+        }
+      ],
+      "plan": "SOURCE_fixture/member1",
+      "plan_label": "plan",
+      "findings": []
+    },
+    "repeat": null,
+    "id": "01a2402b-f60e-7204-903e-77177308e7e2",
+    "kind": "tournament",
+    "question": "Design a bounded offline queue",
+    "rematch_prompt": "Design a bounded offline queue",
+    "rematch_command": "@all $tournament Design a bounded offline queue",
+    "plan": "SOURCE_fixture/member1",
+    "action": null,
+    "champion": "member1",
+    "members": [
+      "member0",
+      "member1",
+      "member2",
+      "member3",
+      "perplexity"
+    ],
+    "saved": {
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-1.md",
+      "markdown": "# Tournament: Design a bounded offline queue\n\nmember1 won the tournament after 4 elimination rounds (4 accepted\nrankings, including replays). Champion's final answer:\nSOURCE_fixture/member1\n\n## Full result\n\n**Champion:** member1 · trophies 1\n\n### Final placements\n\n1. member1\n\n2. member3\n\n3. member2\n\n4. member0\n\n5. perplexity\n\n### Champion's final answer\n\nSOURCE_fixture/member1\n\n## Supporting evidence\n\n## Accepted ranking · round 1 · replay 0\n\n1. member0 · 8/10 · Strong proposal; add measurable validation.\n\n2. member2 · 8/10 · Strong proposal; add measurable validation.\n\n3. member3 · 8/10 · Strong proposal; add measurable validation.\n\n4. member1 · 8/10 · Strong proposal; add measurable validation.\n\n5. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 2 · replay 0\n\n1. member2 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member1 · 8/10 · Strong proposal; add measurable validation.\n\n4. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 3 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 4 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** $0.0016\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-f60e-7204-903e-77177308e7e2`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-f60e-7204-903e-77177308e7e2`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+      "acknowledgement": "Saved Tournament result (85 lines) → design-a-bounded-off-1.md"
+    },
+    "root": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-1.md",
+    "findings": null,
+    "status": "Complete",
+    "error": null,
+    "can_save": true
+  },
+  "lineage": null,
+  "pending_reply": null,
+  "pending_request": null,
+  "prd_recovery": {
+    "source": null,
+    "rebind_participants": false,
+    "refusals": {},
+    "current": null,
+    "recovering": false
+  },
+  "failure_progress": {
+    "requests": {
+      "554fbf70ffd2d4d2191fdd28b021aba7db30c3dc9b0481a3ac361a60a60e52e0": {
+        "attempts": [
+          "01a2402b-d1fa-7356-afc0-2b0cbf9c8354"
+        ],
+        "chosen": []
+      }
+    },
+    "observed": {
+      "01a2402b-d1fa-7356-afc0-2b0cbf9c8354": "554fbf70ffd2d4d2191fdd28b021aba7db30c3dc9b0481a3ac361a60a60e52e0"
+    }
+  },
+  "retry_save": null,
+  "seen": [
+    [
+      "01a2402b-d1fa-7356-afc0-2b0cbf9c8354",
+      3
+    ],
+    [
+      "01a2402b-f60e-7204-903e-77177308e7e2",
+      14
+    ]
+  ],
+  "saved": {
+    "01a2402b-d1fa-7356-afc0-2b0cbf9c8354": {
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-partial-1.md",
+      "markdown": "# Tournament: Design a bounded offline queue\n\nThis tournament stopped before it produced a final result. Everything it\nhad produced by then is listed below; nothing here is a verdict.\n\n> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result.\n\n## What exists so far\n\n#### me\n\nDesign a bounded offline queue\n\n#### Tournament\n\nDesign a bounded offline queue\n\nEntrants: member0, member1, member2, member3, perplexity · judge fixture/judge · 4 rounds\n\n#### Tournament stopped · round 1 · replay 0\n\nstopped\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** not recorded\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-d1fa-7356-afc0-2b0cbf9c8354`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-d1fa-7356-afc0-2b0cbf9c8354`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+      "acknowledgement": "Saved partial Tournament result (44 lines) → design-a-bounded-off-partial-1.md"
+    },
+    "01a2402b-f60e-7204-903e-77177308e7e2": {
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-1.md",
+      "markdown": "# Tournament: Design a bounded offline queue\n\nmember1 won the tournament after 4 elimination rounds (4 accepted\nrankings, including replays). Champion's final answer:\nSOURCE_fixture/member1\n\n## Full result\n\n**Champion:** member1 · trophies 1\n\n### Final placements\n\n1. member1\n\n2. member3\n\n3. member2\n\n4. member0\n\n5. perplexity\n\n### Champion's final answer\n\nSOURCE_fixture/member1\n\n## Supporting evidence\n\n## Accepted ranking · round 1 · replay 0\n\n1. member0 · 8/10 · Strong proposal; add measurable validation.\n\n2. member2 · 8/10 · Strong proposal; add measurable validation.\n\n3. member3 · 8/10 · Strong proposal; add measurable validation.\n\n4. member1 · 8/10 · Strong proposal; add measurable validation.\n\n5. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 2 · replay 0\n\n1. member2 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member1 · 8/10 · Strong proposal; add measurable validation.\n\n4. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 3 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 4 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** $0.0016\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-f60e-7204-903e-77177308e7e2`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-f60e-7204-903e-77177308e7e2`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+      "acknowledgement": "Saved Tournament result (85 lines) → design-a-bounded-off-1.md"
+    }
+  },
+  "chains": {
+    "01a2402b-ebc7-7339-a620-2a542adbea84": {
+      "references": {
+        "question": "01a2402b-d40f-724d-b402-069ab6d0b760",
+        "plan": null,
+        "final_entries": [],
+        "findings": []
+      },
+      "id": "01a2402b-ebc7-7339-a620-2a542adbea84",
+      "question": "Design a bounded offline queue",
+      "files": [
+        {
+          "markdown": "# Tournament: Design a bounded offline queue\n\nThis tournament stopped before it produced a final result. Everything it\nhad produced by then is listed below; nothing here is a verdict.\n\n> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result.\n\n## What exists so far\n\n#### me\n\nDesign a bounded offline queue\n\n#### Tournament\n\nDesign a bounded offline queue\n\nEntrants: member0, member1, member2, member3, perplexity · judge fixture/judge · 4 rounds\n\n#### Tournament stopped · round 1 · replay 0\n\nstopped\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** not recorded\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-d1fa-7356-afc0-2b0cbf9c8354`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-d1fa-7356-afc0-2b0cbf9c8354`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+          "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-partial-1.md",
+          "label": "plan"
+        }
+      ],
+      "plan": "# Tournament: Design a bounded offline queue\n\nThis tournament stopped before it produced a final result. Everything it\nhad produced by then is listed below; nothing here is a verdict.\n\n> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result.\n\n## What exists so far\n\n#### me\n\nDesign a bounded offline queue\n\n#### Tournament\n\nDesign a bounded offline queue\n\nEntrants: member0, member1, member2, member3, perplexity · judge fixture/judge · 4 rounds\n\n#### Tournament stopped · round 1 · replay 0\n\nstopped\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** not recorded\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-d1fa-7356-afc0-2b0cbf9c8354`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-d1fa-7356-afc0-2b0cbf9c8354`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+      "plan_label": "plan",
+      "findings": []
+    },
+    "01a2402b-fc17-745b-a701-ac218eb9fe68": {
+      "references": {
+        "question": "01a2402b-f844-70cd-bc99-65b2b7e6fedb",
+        "plan": "01a2402b-fb10-73d4-b726-d7dabd5bfe17",
+        "final_entries": [
+          "01a2402b-f968-752e-87c5-504a5d135463",
+          "01a2402b-fb10-73d4-b726-d7dabd5bfe17",
+          "01a2402b-fa57-7182-962c-de0cd4894649",
+          "01a2402b-fb12-7088-a105-bda8cbead654",
+          "01a2402b-f84f-7392-a197-e8c708382b71"
+        ],
+        "findings": []
+      },
+      "id": "01a2402b-fc17-745b-a701-ac218eb9fe68",
+      "question": "Design a bounded offline queue",
+      "files": [
+        {
+          "markdown": "# Tournament: Design a bounded offline queue\n\nmember1 won the tournament after 4 elimination rounds (4 accepted\nrankings, including replays). Champion's final answer:\nSOURCE_fixture/member1\n\n## Full result\n\n**Champion:** member1 · trophies 1\n\n### Final placements\n\n1. member1\n\n2. member3\n\n3. member2\n\n4. member0\n\n5. perplexity\n\n### Champion's final answer\n\nSOURCE_fixture/member1\n\n## Supporting evidence\n\n## Accepted ranking · round 1 · replay 0\n\n1. member0 · 8/10 · Strong proposal; add measurable validation.\n\n2. member2 · 8/10 · Strong proposal; add measurable validation.\n\n3. member3 · 8/10 · Strong proposal; add measurable validation.\n\n4. member1 · 8/10 · Strong proposal; add measurable validation.\n\n5. perplexity · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 2 · replay 0\n\n1. member2 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member1 · 8/10 · Strong proposal; add measurable validation.\n\n4. member0 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 3 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation.\n\n3. member2 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Accepted ranking · round 4 · replay 0\n\n1. member1 · 8/10 · Strong proposal; add measurable validation.\n\n2. member3 · 8/10 · Strong proposal; add measurable validation. · ELIMINATED\n\n## Run details\n\n### How this was produced\n\n- **Members:** member0, member1, member2, member3, perplexity\n- **Planned elimination rounds:** 4; replays do not add an elimination round.\n- **Cost:** $0.0016\n- **Date:** 2026-12-04\n- **Session:** 01a2402b-c704-7283-b87a-7e940442a0ec\n\n- **Contest ID:** `01a2402b-f60e-7204-903e-77177308e7e2`\n- **Complete transcript and evidence:** in the original room, run `/export tournament 01a2402b-f60e-7204-903e-77177308e7e2`.\n\n\n\n### Verbatim source\n\n\n````markdown\n@all $tournament Design a bounded offline queue\n````\n",
+          "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/dual-six/tui-development/slice-d-stop-confirmation-80x24/private/results/design-a-bounded-off-1.md",
+          "label": "plan"
+        }
+      ],
+      "plan": "SOURCE_fixture/member1",
+      "plan_label": "plan",
+      "findings": []
+    }
+  }
+}

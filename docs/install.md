@@ -164,3 +164,39 @@ Before upgrading, close Squad and copy its data directory. Databases migrate for
 `python3 scripts/test-stock-machine.py` tests native user-entry paths with a fresh
 HOME and stock system PATH. `--seed-missing-tool` must fail. The closed-PATH
 installer contracts run through `scripts/test-setup.sh` without modifying the host.
+
+## macOS downloads and Gatekeeper
+
+The 1.0.0 candidate is ad-hoc signed, with no Developer ID or notarization claim.
+No signing identity was used for the rehearsal.
+
+1. **Recommended: terminal installer.** Use the installer command above. The
+   measured clean-Mac install printed `Checksum verified.` and the installed
+   build identity, then ran without a Gatekeeper dialog. It downloads through curl;
+   this is a different route from opening a browser-quarantined archive.
+2. **Homebrew.** Use `brew install shoemoney/tap/squad` after the stable formula is
+   published. The local candidate tap installed and ran successfully without an
+   observed Gatekeeper prompt; that does not attest the future public formula.
+3. **Browser archive.** Download and verify its SHA-256 before extraction. In the
+   controlled rehearsal, a Safari-style quarantine attribute on the archive was
+   propagated by Archive Utility to the executable. Both direct execution in a
+   clean HOME and Finder-style `open` failed to complete within their timeouts.
+   The remote session could not capture a display (`could not create image from
+   display`), so the precise on-screen message and buttons on this Mac remain
+   **unverified**. Do not interpret this as a successful browser install.
+
+For a blocked browser download, the choices are:
+
+- **Recommended: use the terminal installer or Homebrew route above.** This avoids
+  relying on an unverified browser-dialog walkthrough.
+- **Allow this verified download explicitly.** Apple's documented warning is
+  “Apple cannot check” the app “for malicious software”; its documented choices
+  include **Done** and **Move to Trash**. Choose **Done** to keep the file, then
+  open **System Settings → Privacy & Security → Open Anyway** for that app and
+  confirm the subsequent prompt. These labels are from [Apple's instructions](https://support.apple.com/en-us/102445),
+  not a captured dialog from this rehearsal. If your Mac shows different wording,
+  follow [Apple's current per-app override instructions](https://support.apple.com/en-ie/guide/mac-help/mh40617/27/mac/27).
+
+The [quarantine receipt](reports/v1.0.0-release-rehearsal-macos/evidence/quarantine-rehearsal.json)
+records the exact attribute, inherited executable attribute, signature and launch
+result. Gatekeeper checks are not disabled globally by any of these instructions.
