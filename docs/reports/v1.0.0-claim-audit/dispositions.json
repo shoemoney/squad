@@ -51424,6 +51424,12 @@
       "classification": "claim",
       "verdict": "true on trunk",
       "source": "scripts/e2e/tui_slice_d.py:374\u2013396; crates/squad-tui/src/wizard.rs:1533\u20131590"
+    },
+    {
+      "id": "d579ef2ef2e6b40d",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "Cargo.toml:3,23\u201328; crates/squad-agents/tests/isolation.rs:4"
     }
   ]
 }

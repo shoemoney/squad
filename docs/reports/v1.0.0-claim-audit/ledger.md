@@ -6,11 +6,11 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 |:--|--:|
 | true on trunk | 3404 |
 | true only on a named unmerged branch | 51 |
-| false-fixed | 39 |
+| false-fixed | 40 |
 | cannot tell | 822 |
-| false — pending source review | 252 |
+| false — pending source review | 251 |
 
-Queue: 9,873 of 11,340 candidates disposed; 1,467 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 9,874 of 11,340 candidates disposed; 1,466 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -2468,7 +2468,7 @@ Queue: 9,873 of 11,340 candidates disposed; 1,467 remain. Structural disposition
 | `SQUAD_ROUNDS` seeds `ROUNDS` when the room has no stored value. Its default is 10, minimum 1, maximum 20. Runtime assignments update the stored room variable, which takes precedence over the startup seed. Each admitted debate captures its round count. | docs/prd/01-product-overview.md:74 | 0dd4b95f5:crates/squad-protocol/src/constants.rs:16 | true on trunk |  |
 | `SQUAD_GRILL_ROUNDS` seeds the separate stored room variable `GRILL_ROUNDS`, with default 2, minimum 1, maximum 10. Each admitted grill captures its round count. **Command grammar and parser** owns assignments and reads of both variables. | docs/prd/01-product-overview.md:76 | 0dd4b95f5:crates/squad-protocol/src/constants.rs:25 | true on trunk |  |
 | Optional `SQUAD_CENSUS_PASSES` seeds the separate stored room variable `CENSUS_PASSES`, with default 2, minimum 1, maximum 5. It is not included in `.env.example`. **Command grammar and parser** owns its assignments and reads. | docs/prd/01-product-overview.md:78 | 0dd4b95f5:crates/squad-protocol/src/config.rs:350 | true on trunk |  |
-| The Rust workspace separates these responsibilities into `crates/squad-protocol`, `crates/squad-store`, `crates/squad-agents`, `crates/squad-core`, `crates/squad-tui`, and `crates/squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and contains the bus, router, orchestrator, prompt renderer, export, banner text and embedded fonts, and `RoomHandle`. Compile-fail isolation tests live in `squad-agents`. Default prompt templates live in `prompts/`. One shipped binary, `squad`, contains the complete product. | docs/prd/01-product-overview.md:90 | Cargo.toml:3,23–28; crates/squad-agents/tests/isolation.rs:4 | false — pending source review | Imported reader verdict. |
+| The Rust workspace separates these responsibilities into `crates/squad-protocol`, `crates/squad-store`, `crates/squad-agents`, `crates/squad-core`, `crates/squad-tui`, and `crates/squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and contains the bus, router, orchestrator, prompt renderer, export, banner text and embedded fonts, and `RoomHandle`. Compile-fail isolation tests live in `squad-agents`. Default prompt templates live in `prompts/`. One shipped binary, `squad`, contains the complete product. | docs/prd/01-product-overview.md:90 | Cargo.toml:3,23–28; crates/squad-agents/tests/isolation.rs:4 | false-fixed | Added the seventh workspace crate. The compile-fail coverage and previously corrected prompt directory remain accurate. |
 | Squad has one persistent room, `main`. `/clear` wipes its conversation state, member contexts, contests, judging cases, and scoreboard through the authoritative router operation. It is not a local display reset. It does not reset daily spending. | docs/prd/01-product-overview.md:92 | 0dd4b95f5:crates/squad-protocol/src/constants.rs:4; crates/squad-cli/src/sessions.rs:1087 | false-fixed | Scoped room to each saved session. |
 | squad export | docs/prd/01-product-overview.md:94 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |
 | squad models | docs/prd/01-product-overview.md:96 | 0dd4b95f5:crates/squad-cli/src/args.rs:238 | true on trunk | Literal command/flag surface only; this row does not prove example output or surrounding prose. |

@@ -2707,11 +2707,11 @@
       "document_revision": "93a71f277",
       "queue_id": "d579ef2ef2e6b40d",
       "source": "Cargo.toml:3,23\u201328; crates/squad-agents/tests/isolation.rs:4",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The workspace has seven crates, including squad-test-support. Agent isolation has compile-fail coverage.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-8-verdicts.md:228",
-      "note": "Imported reader verdict."
+      "note": "Added the seventh workspace crate. The compile-fail coverage and previously corrected prompt directory remain accurate."
     },
     {
       "claim": "Debate, grill, census, crosscheck, tournament, survey, and probe are scripts over one contest engine. Only one contest may be active per room, including answer collection and a pending pick. Participant queues drain before contest execution; ordinary messages accepted while participants are held enter their private histories only after the hold is released. **Contests** owns the detailed admission, hold, stop, and recovery contracts.",
