@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a committed validation source tree without reading any .env path."""
+"""Export a committed validation source tree without inspecting dotenv contents; retain the required tracked example."""
 import pathlib
 import subprocess
 import sys
@@ -12,7 +12,7 @@ assert not dest.exists(), f"Refusing to reuse {dest}"
 paths = subprocess.check_output(
     ["git", "-C", repo, "ls-tree", "-rz", "--name-only", commit]
 ).decode().rstrip("\0").split("\0")
-allowed = {p for p in paths if not any(c.startswith(".env") for c in pathlib.PurePosixPath(p).parts)}
+allowed = {p for p in paths if p == ".env.example" or not any(c.startswith(".env") for c in pathlib.PurePosixPath(p).parts)}
 prefixes = []
 
 def select(prefix, members):
@@ -43,5 +43,5 @@ with tempfile.TemporaryDirectory(prefix="squad-source-export-") as temp:
     dest.mkdir(parents=True)
     with tarfile.open(archive) as data:
         data.extractall(dest, filter="data")
-assert not any(p.name.startswith(".env") for p in dest.rglob("*"))
+assert not any(p.name.startswith(".env") and p != dest / ".env.example" for p in dest.rglob("*"))
 print(f"Exported {len(allowed)} committed paths to {dest}")
