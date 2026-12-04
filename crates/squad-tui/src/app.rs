@@ -949,11 +949,11 @@ impl App {
                     if let Some(alternates) = patch_alternates {
                         menu.title.push(format!("Maximum covers {alternates} alternate author{} with the existing bounded repair allowance.",if alternates==1 {""} else {"s"}));
                     }
-                    if let Some(capped) = capped {
-                        if let Some(index) = menu.title.iter().position(|line| line == capped) {
-                            menu.title
-                                .splice(index..=index, capped.lines().map(str::to_owned));
-                        }
+                    if let Some(capped) = capped
+                        && let Some(index) = menu.title.iter().position(|line| line == capped)
+                    {
+                        menu.title
+                            .splice(index..=index, capped.lines().map(str::to_owned));
                     }
                     if capped.is_none()
                         && let Some(disclosure) = disclosure
