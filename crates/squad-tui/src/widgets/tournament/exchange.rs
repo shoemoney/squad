@@ -1,0 +1,336 @@
+//! Tournament transcript cards come from committed events, in event order.
+use super::super::transcript::TranscriptMessage;
+use ratatui::{style::Stylize, text::Line};
+use squad_core::export::tournament_votes as display;
+use squad_protocol::*;
+use std::collections::BTreeMap;
+
+type RoundKey = (ContestId, u32, u8);
+
+fn submission(entry: &TournamentEntry) -> (&str, bool) {
+    match &entry.outcome {
+        DebateTurnOutcome::Completed { content, .. } => (content, true),
+        DebateTurnOutcome::Forfeit { text, .. } => (text.as_str(), false),
+    }
+}
+
+fn score(round: &TournamentRanking, row: &TournamentRank) -> String {
+    if row.forfeited {
+        return "forfeit".into();
+    }
+    round
+        .peer
+        .as_ref()
+        .and_then(|peer| display::score(peer, &row.nick))
+        .or_else(|| row.score.map(|score| format!("{score}/10")))
+        .unwrap_or_else(|| "score unavailable".into())
+}
+
+fn rank(
+    round: &TournamentRanking,
+    row: &TournamentRank,
+    previous: Option<&TournamentRanking>,
+) -> String {
+    let movement = previous.map_or_else(String::new, |prior| {
+        prior
+            .ranking
+            .iter()
+            .find(|old| old.nick == row.nick)
+            .map_or_else(
+                || " · new".into(),
+                |old| match old.rank.cmp(&row.rank) {
+                    std::cmp::Ordering::Greater => format!(" · ↑{}", old.rank - row.rank),
+                    std::cmp::Ordering::Less => format!(" · ↓{}", row.rank - old.rank),
+                    std::cmp::Ordering::Equal => " · same".into(),
+                },
+            )
+    });
+    format!(
+        "#{} @{nick} · {}{movement}",
+        row.rank,
+        score(round, row),
+        nick = row.nick
+    )
+}
+
+fn card(event: &CommittedEnvelope, heading: String, body: &str) -> TranscriptMessage {
+    let mut message = TranscriptMessage::new(MessageId::from_event(event.base.id), "", "");
+    message.before_body.push(Line::raw(heading).bold());
+    if !body.is_empty() {
+        message
+            .before_body
+            .extend(body.split('\n').map(|line| Line::raw(line.to_owned())));
+    }
+    message
+}
+
+pub(crate) fn cards(events: &[CommittedEnvelope], compact: bool) -> Vec<TranscriptMessage> {
+    let mut setups = BTreeMap::new();
+    let mut rankings = BTreeMap::new();
+    for event in events {
+        match &event.content {
+            EnvelopePayload::TournamentSetup(setup) => {
+                setups.insert(setup.contest_id, setup);
+            }
+            EnvelopePayload::TournamentRanking(round) => {
+                rankings.insert((round.contest_id, round.round, round.replay), round);
+            }
+            _ => {}
+        }
+    }
+    let previous = |key: RoundKey| {
+        rankings
+            .range((key.0, key.1.saturating_sub(1), 0)..(key.0, key.1, 0))
+            .next_back()
+            .map(|(_, round)| *round)
+    };
+    let mut prior_entries = BTreeMap::new();
+    let mut received = BTreeMap::<RoundKey, (usize, usize)>::new();
+    let mut ballots = BTreeMap::<(ContestId, u32), usize>::new();
+    let mut cards = Vec::new();
+    for event in events {
+        let message = match &event.content {
+            EnvelopePayload::TournamentState(state) => {
+                let Some(setup) = setups.get(&state.contest_id) else {
+                    continue;
+                };
+                let key = (state.contest_id, state.round, state.replay);
+                let remaining = state.survivors.len();
+                match state.state {
+                    TournamentStatus::Answering => {
+                        received.insert(key, (0, remaining));
+                        let scoring = if setup.jury == TournamentJury::Peers {
+                            tournament_peer_jury(&setup.judge_model, None)
+                        } else {
+                            format!("Judge: {}", setup.judge_model)
+                        };
+                        card(
+                            event,
+                            format!(
+                                "Tournament · Round {} of {} · {remaining} left · {scoring}{}",
+                                state.round,
+                                setup.total_rounds,
+                                if state.replay > 0 { " · replay" } else { "" }
+                            ),
+                            "",
+                        )
+                    }
+                    TournamentStatus::Judging => card(
+                        event,
+                        if setup.jury == TournamentJury::Peers {
+                            format!("Now: voting · 0 of {} ballots in", setup.entrants.len())
+                        } else {
+                            "Now: judge scoring · 0 of 1 in".into()
+                        },
+                        "",
+                    ),
+                    TournamentStatus::Stopped | TournamentStatus::Failed => card(
+                        event,
+                        format!("Tournament · {}", human::label(&state.state)),
+                        state.terminal_reason.as_deref().unwrap_or_default(),
+                    ),
+                    _ => continue,
+                }
+            }
+            EnvelopePayload::TournamentEntry(entry) => {
+                let key = (entry.contest_id, entry.round, entry.replay);
+                let count = received.entry(key).or_default();
+                count.0 += 1;
+                let (body, complete) = submission(entry);
+                let entry_key = (entry.contest_id, entry.entrant.clone());
+                let change = match prior_entries.get(&entry_key).copied() {
+                    Some((round, prior)) if round + 1 == entry.round && complete => {
+                        if prior == body {
+                            " · unchanged"
+                        } else {
+                            " · revised"
+                        }
+                    }
+                    _ => "",
+                };
+                if complete {
+                    prior_entries.insert(entry_key, (entry.round, body));
+                }
+                let heading = rankings
+                    .get(&key)
+                    .and_then(|round| {
+                        round
+                            .ranking
+                            .iter()
+                            .find(|row| row.nick == entry.entrant)
+                            .map(|row| rank(round, row, previous(key)))
+                    })
+                    .unwrap_or_else(|| format!("@{}", entry.entrant));
+                if compact {
+                    continue;
+                }
+                let mut message = card(
+                    event,
+                    format!(
+                        "{heading}{change}{}",
+                        if complete { "" } else { " · forfeit" }
+                    ),
+                    body,
+                );
+                message.after_body.push(Line::raw(format!(
+                    "Now: {} · {} of {} in",
+                    if entry.round == 1 {
+                        "writing entries"
+                    } else {
+                        "revising"
+                    },
+                    count.0,
+                    count.1
+                )));
+                message
+            }
+            EnvelopePayload::ContestReport(report) if setups.contains_key(&report.contest_id) => {
+                let (Some(round), Some(ballot)) = (
+                    report.data["round"]
+                        .as_u64()
+                        .and_then(|n| u32::try_from(n).ok()),
+                    report
+                        .data
+                        .get("peerBallot")
+                        .and_then(|v| serde_json::from_value::<TournamentBallot>(v.clone()).ok()),
+                ) else {
+                    continue;
+                };
+                let received = ballots.entry((report.contest_id, round)).or_default();
+                *received += 1;
+                if compact {
+                    continue;
+                }
+                let mut message = card(
+                    event,
+                    format!("Feedback from @{} · Round {round}", ballot.voter),
+                    "",
+                );
+                if let Some(response) = ballot.response {
+                    for row in response.ranking {
+                        if let Some((_, entrant)) =
+                            ballot.labels.iter().find(|(label, _)| label == &row.label)
+                        {
+                            message
+                                .before_body
+                                .push(Line::raw(format!("  @{entrant} · {}/10", row.score)));
+                            message
+                                .before_body
+                                .push(Line::raw(format!("    {}", row.critique)));
+                        }
+                    }
+                } else {
+                    message.before_body.push(Line::raw(format!(
+                        "  Ballot unavailable · {}",
+                        ballot.failure.as_deref().unwrap_or("no ballot")
+                    )));
+                }
+                let expected = setups[&report.contest_id].entrants.len();
+                message.after_body.push(Line::raw(if *received == expected {
+                    format!("Now: tallying the round · {received} of {expected} ballots resolved")
+                } else {
+                    format!("Now: voting · {received} of {expected} ballots resolved")
+                }));
+                message
+            }
+            EnvelopePayload::TournamentRanking(round) => {
+                let key = (round.contest_id, round.round, round.replay);
+                let scoring = round.peer.as_ref().map_or_else(
+                    || "Judge's ranking".into(),
+                    |peer| {
+                        tournament_peer_jury(
+                            setups
+                                .get(&round.contest_id)
+                                .map_or("", |s| s.judge_model.as_str()),
+                            Some(&peer.rule),
+                        )
+                    },
+                );
+                let mut message = card(
+                    event,
+                    format!("Round {} results · {scoring}", round.round),
+                    "",
+                );
+                for row in &round.ranking {
+                    message
+                        .before_body
+                        .push(Line::raw(rank(round, row, previous(key))));
+                    if !compact {
+                        let note = if round.peer.is_some() {
+                            display::judge_critique(row)
+                        } else {
+                            row.critique.as_deref()
+                        };
+                        if let Some(note) = note {
+                            message.before_body.push(Line::raw(format!("  {note}")));
+                        }
+                    }
+                }
+                if let Some(cut) = round.ranking.last() {
+                    let reason = round.peer.as_ref().map_or_else(
+                        || {
+                            if cut.forfeited {
+                                "forfeit".into()
+                            } else {
+                                "last in the judge’s ranking".into()
+                            }
+                        },
+                        display::elimination,
+                    );
+                    message
+                        .before_body
+                        .push(Line::raw(format!("✂ Cut @{} · {reason}", cut.nick)).bold());
+                }
+                message
+            }
+            EnvelopePayload::TournamentChampion(champion) => {
+                let final_round = rankings
+                    .iter()
+                    .rev()
+                    .find(|(key, _)| key.0 == champion.contest_id);
+                let Some((_, final_round)) = final_round else {
+                    continue;
+                };
+                let Some(winner) = final_round
+                    .ranking
+                    .iter()
+                    .find(|row| row.nick == champion.champion)
+                else {
+                    continue;
+                };
+                let path = (1..=final_round.round)
+                    .filter_map(|number| {
+                        let (_, round) = rankings
+                            .range(
+                                (champion.contest_id, number, 0)
+                                    ..=(champion.contest_id, number, u8::MAX),
+                            )
+                            .next_back()?;
+                        let placement = round
+                            .ranking
+                            .iter()
+                            .find(|row| row.nick == champion.champion)?;
+                        Some(format!("R{number} #{}", placement.rank))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" → ");
+                let answer = prior_entries
+                    .get(&(champion.contest_id, champion.champion.clone()))
+                    .filter(|(round, _)| *round == final_round.round)
+                    .map_or("", |(_, text)| *text);
+                card(
+                    event,
+                    format!(
+                        "Champion @{} · {} · {path}",
+                        champion.champion,
+                        score(final_round, winner)
+                    ),
+                    if compact { "" } else { answer },
+                )
+            }
+            _ => continue,
+        };
+        cards.push(message);
+    }
+    cards
+}

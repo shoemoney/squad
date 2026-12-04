@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 Changes since v0.9.0-beta.1.
 
 - Tournament defaults to participants judging, with an honorary judge only if needed. Add `@judge` or set MCP `jury: "judge"` for single-judge scoring. Tournament supports two or more entrants.
+- The live Tournament transcript shows each full submission and its feedback, with revision markers, rank movement, round progress, and a champion card. F7 toggles the compact scoreboard.
 
 ### Compatibility and scripting
 

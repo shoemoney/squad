@@ -25,7 +25,7 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
     let result = room
         .submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge",
+            "@member0 @member1 @member2 $tournament Design a bridge @judge",
         ))
         .await;
     assert!(
@@ -211,7 +211,7 @@ impl Fixture {
         calls
     }
 }
-const COMMAND: &str = "@member0 @member1 @member2 $tournament Design a bridge";
+const COMMAND: &str = "@member0 @member1 @member2 $tournament Design a bridge @judge";
 #[tokio::test]
 async fn tournament_repairs_twice_then_accepts_without_replay() {
     let f = Fixture::new().await;
@@ -405,7 +405,7 @@ async fn tournament_fable_competes_without_judge_substitution_and_oneshot_drives
     let result = room
         .submit(request(
             &f.config,
-            "@fable @member1 @member2 $tournament Design a bridge",
+            "@fable @member1 @member2 $tournament Design a bridge @judge",
         ))
         .await;
     assert!(
@@ -503,8 +503,11 @@ async fn tournament_confirm_cancel_and_busy_entrant_queue_are_durable() {
 async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result() {
     let f = Fixture::new().await;
     let room = f.open(OpenMode::Interactive).await;
-    room.submit(request(&f.config, "@all $tournament Design a bridge"))
-        .await;
+    room.submit(request(
+        &f.config,
+        "@all $tournament Design a bridge @judge",
+    ))
+    .await;
     f.wait(|| f.terminal("COMPLETE")).await;
     assert_eq!(f.count("tournament.entry"), 20);
     assert_eq!(f.count("tournament.ranking"), 5);
@@ -728,7 +731,7 @@ async fn tournament_drains_earlier_work_holds_later_input_and_excludes_nonentran
         .await;
     room.submit(request(
         &f.config,
-        "@all -member3 -member4 -member5 $tournament Design a bridge",
+        "@all -member3 -member4 -member5 $tournament Design a bridge @judge",
     ))
     .await;
     assert!(f.terminal("WAITING_FOR_ENTRANTS"));
@@ -1010,6 +1013,61 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .export(ExportScope::Tournament, Some(rounds[0].contest_id))
         .await
         .unwrap();
+    // Follow the durable event order, including the eliminated entries and
+    // failed ballots. Every complete fixture entry and critique is exported.
+    let mut events = room.page_events(None, 500).await.unwrap();
+    events.sort_by_key(|event| event.commit.seq);
+    let mut rest = exported.as_str();
+    let mut submissions = 0;
+    let mut critiques = 0;
+    let mut failures = 0;
+    for event in events {
+        match event.content {
+            EnvelopePayload::TournamentEntry(entry) => {
+                let DebateTurnOutcome::Completed { content, .. } = entry.outcome else {
+                    panic!("fixture entry forfeited");
+                };
+                let name = entry.entrant.as_str().strip_prefix("member").unwrap();
+                assert_eq!(
+                    content,
+                    format!("ANSWER_{name}: I am MEMBER0 from fixture/member0. PERSONA_0")
+                );
+                let section = format!(
+                    "Round {} · replay {} · {} · attempt {}",
+                    entry.round, entry.replay, entry.entrant, entry.generation.attempt
+                );
+                rest = rest.split_once(&section).unwrap().1;
+                rest = rest.split_once(&format!("> {content}")).unwrap().1;
+                submissions += 1;
+            }
+            EnvelopePayload::ContestReport(report) if report.data.get("peerBallot").is_some() => {
+                let ballot: TournamentBallot =
+                    serde_json::from_value(report.data["peerBallot"].clone()).unwrap();
+                let heading = format!(
+                    "Peer ballot · round {} · {} · ",
+                    report.data["round"], ballot.voter
+                );
+                rest = rest.split_once(&heading).unwrap().1;
+                if let Some(response) = ballot.response {
+                    for note in response.ranking {
+                        assert_eq!(note.critique, "Supported proposal");
+                        rest = rest
+                            .split_once(&format!("| {} |", note.critique))
+                            .unwrap()
+                            .1;
+                        critiques += 1;
+                    }
+                } else {
+                    assert!(rest.starts_with(ballot.failure.as_deref().unwrap()));
+                    failures += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(submissions, 9);
+    assert!(critiques > 0);
+    assert_eq!(failures, 2);
     let saved =
         squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
     let summary = saved
@@ -1487,7 +1545,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
     assert!(matches!(
         room.submit(request(
             &f.config,
-            "@member0 @member1 @member2 $tournament Design a bridge"
+            "@member0 @member1 @member2 $tournament Design a bridge @judge"
         ))
         .await,
         RequestResult::Accepted { .. }

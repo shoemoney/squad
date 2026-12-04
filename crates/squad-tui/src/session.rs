@@ -3895,6 +3895,28 @@ impl Session {
             .and_then(|(_, w)| self.work_contest_id(w))
             && let Some(mut view) = self.tournaments.get(&id).cloned()
         {
+            if view.state == "ANSWERING"
+                && let Some(round) = view.rounds.last()
+            {
+                let phase = if round.number == 1 {
+                    "Writing entries"
+                } else {
+                    "Revising"
+                };
+                let count = round
+                    .entries
+                    .iter()
+                    .filter(|entry| {
+                        !matches!(entry.status.as_str(), "waiting" | "running" | "streaming")
+                    })
+                    .count();
+                return Some(format!(
+                    "{phase} · {count} of {} in · {}:{:02}{limit} · /stop cancels",
+                    round.remaining,
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
             crate::widgets::tournament::progress::prepare(&mut view, self, false);
             if let Some(progress) = view
                 .rounds

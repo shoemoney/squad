@@ -173,6 +173,10 @@ The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
 | 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
+Tournament shows full submissions, revisions, and feedback as they arrive. Scroll
+back through the exchange, use F7 to toggle the compact scoreboard, or run
+`/export tournament` for the full saved transcript.
+
 </details>
 
 Use `squad modes` for the offline inventory. [Input formats and detailed mode pages](docs/modes/README.md). Negative Nancy also accepts `$why_it_fails`.

@@ -636,11 +636,10 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.cases {
-                if source
-                    .opened
-                    .contest_id
-                    .is_some_and(|owner| widgets::tournament::progress::is_peer(session, owner))
-                {
+                if matches!(
+                    source.opened.material,
+                    squad_protocol::CaseMaterial::Tournament { .. }
+                ) {
                     continue;
                 }
                 let mut view = source.clone();
@@ -700,44 +699,29 @@ impl Composed {
                 model.presentation.report_revision = revision;
                 models.push(model);
             }
-            for (id, source) in &session.tournaments {
-                if session
-                    .contests
-                    .get(id)
-                    .and_then(|c| c.outcome())
-                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
-                {
-                    continue;
-                }
-                let mut view = source.clone();
-                widgets::tournament::progress::prepare(&mut view, session, expanded);
-                if expanded {
-                    view.rounds
-                        .iter_mut()
-                        .for_each(|round| round.expanded = true);
-                }
-                let view = &view;
-                let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 4096));
-                let geometry =
-                    widgets::tournament::render(view, scratch.area, &mut scratch, palette);
-                let height = (0..scratch.area.height)
-                    .rfind(|y| (0..body_width).any(|x| scratch[(x, *y)].symbol() != " "))
-                    .map_or(0, |y| usize::from(y) + 1);
-                let mut model = TranscriptMessage::new(identity(id), "TOURNAMENT", "");
-                model.widget_rows = rows(&scratch, height);
-                model.presentation.revision = revision;
-                model.presentation.expanded = view.expanded;
-                model.presentation.rankings_expanded =
-                    view.rounds.iter().all(|round| round.expanded);
-                self.graphics.insert(
-                    model.id,
-                    Graphics {
-                        tournament: Some(geometry),
-                        ..Default::default()
-                    },
-                );
-                models.push(model);
+            if expanded {
+                let hidden = session
+                    .snapshot
+                    .events
+                    .iter()
+                    .filter_map(|event| match &event.content {
+                        EnvelopePayload::TournamentEntry(_) => {
+                            Some(MessageId::from_event(event.base.id))
+                        }
+                        EnvelopePayload::ContestReport(report)
+                            if report.data.get("peerBallot").is_some() =>
+                        {
+                            Some(MessageId::from_event(event.base.id))
+                        }
+                        _ => None,
+                    })
+                    .collect::<std::collections::BTreeSet<_>>();
+                self.transcript.retain(|id| !hidden.contains(&id));
             }
+            models.extend(widgets::tournament::exchange::cards(
+                &session.snapshot.events,
+                expanded,
+            ));
             for (id, source) in &session.grills {
                 if session
                     .contests
@@ -1037,6 +1021,14 @@ impl Composed {
                 if contest.outcome() == Some(widgets::contest_status::RunOutcome::Running) {
                     continue;
                 }
+                if matches!(state, ContestState::Tournament(_))
+                    && session
+                        .tournaments
+                        .get(id)
+                        .is_some_and(|view| !view.prompt.is_empty())
+                {
+                    continue;
+                }
                 let cache_key = TerminalKey {
                     version: widgets::contest_status::identity(state).1,
                     artifacts: contest.artifacts.len(),
@@ -1193,81 +1185,6 @@ impl Composed {
                                 lines.push(format!(
                                     "Round {} · @{}\n{}",
                                     round.round, turn.nick, turn.text
-                                ));
-                            }
-                        }
-                    }
-                }
-                if let Some(view) = session.tournaments.get(id) {
-                    if view.judge_model == "peers" {
-                        let mut view = view.clone();
-                        widgets::tournament::progress::prepare(&mut view, session, expanded);
-                        if !expanded {
-                            let verdict = view
-                                .peer_verdict()
-                                .unwrap_or_else(|| "Peer tournament".into());
-                            let missing = view.missing_votes();
-                            lines.push(if missing.is_empty() {
-                                verdict
-                            } else {
-                                format!("{verdict} · {missing}")
-                            });
-                            if view.champion.is_some() {
-                                lines.push(format!(
-                                    "Champion's final answer: {}",
-                                    crate::markdown::plain_summary(
-                                        view.champion_answer().unwrap_or("Did not answer")
-                                    )
-                                ));
-                            }
-                        }
-                        if expanded {
-                            let mut scratch =
-                                Buffer::empty(Rect::new(0, 0, body_width.max(1), 8192));
-                            widgets::tournament::render(&view, scratch.area, &mut scratch, palette);
-                            let height = (0..scratch.area.height)
-                                .rfind(|y| {
-                                    (0..scratch.area.width)
-                                        .any(|x| scratch[(x, *y)].symbol() != " ")
-                                })
-                                .map_or(0, |y| usize::from(y) + 1);
-                            styled_report = rows(&scratch, height);
-                        }
-                    } else {
-                        if let Some(champion) = &view.champion {
-                            lines.push(format!("Champion: @{champion}"));
-                            lines.push(format!(
-                                "Champion's final answer: {}",
-                                crate::markdown::plain_summary(
-                                    view.champion_answer().unwrap_or("Did not answer")
-                                )
-                            ));
-                        }
-                        if !view.placements.is_empty() {
-                            lines.push("Final placements".into());
-                            lines.extend(
-                                view.placements
-                                    .iter()
-                                    .enumerate()
-                                    .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
-                            );
-                        }
-                        if let Some(rule) = &view.jury_rule {
-                            lines.push(format!("Last accepted round · peers · {rule}"));
-                        }
-                        for round in view.rounds.iter().filter(|_| expanded) {
-                            for entry in &round.entries {
-                                if !entry.text.is_empty() {
-                                    lines.push(format!("@{}: {}", entry.nick, entry.text));
-                                }
-                            }
-                            for rank in &round.ranking {
-                                lines.push(format!(
-                                    "@{} · {} · {}",
-                                    rank.nick,
-                                    widgets::tournament::votes::score(rank)
-                                        .unwrap_or_else(|| rank.score.to_string()),
-                                    rank.critique
                                 ));
                             }
                         }

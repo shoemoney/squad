@@ -3,12 +3,6 @@ use super::TournamentView;
 use crate::session::Session;
 use squad_protocol::*;
 
-pub(crate) fn is_peer(session: &Session, id: ContestId) -> bool {
-    session
-        .tournaments
-        .get(&id)
-        .is_some_and(|v| v.judge_model == "peers")
-}
 pub(crate) fn prepare(view: &mut TournamentView, session: &Session, expanded: bool) {
     view.provider_details_expanded = expanded;
     let mut diagnostics = std::collections::BTreeMap::new();
