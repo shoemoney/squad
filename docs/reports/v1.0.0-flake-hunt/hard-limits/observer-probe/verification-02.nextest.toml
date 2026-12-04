@@ -1,0 +1,33 @@
+[profile.default]
+# Report every failure while keeping local runs deterministic (no retries).
+fail-fast = false
+retries = 0
+
+[profile.ci]
+test-threads = 1
+fail-fast = false
+retries = 0
+# The largest scaled completion guard is 900s. Leave diagnostic/cleanup room.
+slow-timeout = { period = "60s", terminate-after = 20 }
+
+# These real-time integration contracts share runner CPU/memory bandwidth and
+# the physical filesystem sync queue: growing-history TUI scenarios retain 45s
+# TOTAL settle caps; exhaustive Tournament fallback/replay waits retain 15s.
+# The ten-round MCP Grill call retains its 10s total RPC limit and shares
+# executor CPU/SQLite commit throughput with those growing-history fixtures.
+# Their complete results/evidence assertions remain. Reserve all nextest slots
+# so competing tests cannot consume those budgets; external stress/services stay.
+[test-groups.wall-clock-completion]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = """
+(binary_id(=squad-cli::mcp) & test(=modes_grill_preserves_native_ten_round_limit))
+| (binary_id(=squad-core::tournament_workflows) & test(=peer_below_quorum_is_labelled_as_judge_fallback))
+| (binary_id(=squad-core::tournament_workflows) & test(=peer_tied_judge_unavailable_uses_roster_and_records_rule))
+| (binary_id(=squad-core::tournament_workflows) & test(=tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence))
+| (binary_id(=squad-tui::now_what_workflows) & test(=offline_each_menu_option_chains_saves_and_uses_fresh_provider_context))
+| (binary_id(=squad-tui::now_what_workflows) & test(=realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts))
+"""
+test-group = "wall-clock-completion"
+threads-required = "num-test-threads"

@@ -1,0 +1,31 @@
+{
+  "previous_qualified_code": "81441d6ddee489f1236de09f4bf809367b5457bd",
+  "original_caps_seconds": {
+    "mcp_grill": 10,
+    "ui_settle": 45
+  },
+  "before_complete_loaded_run": {
+    "passed": 4587,
+    "failed": 3
+  },
+  "focused_loaded_probe": {
+    "passed": 18,
+    "failed": 0,
+    "duration_s": 128.8
+  },
+  "whole_case_seconds": {
+    "mcp_grill": {
+      "before_failure": 10.067,
+      "serial_after": 3.987
+    },
+    "all_menu": {
+      "before_failure": 203.837,
+      "incremental_after": 24.716
+    },
+    "large_tournament": {
+      "before_failure": 176.546,
+      "incremental_after": 32.058
+    }
+  },
+  "scope": "Focused probe patch retained. Final code also recovers a lag seen while draining queued feed items via full snapshot; full gate and three complete loaded confirmations remain required."
+}

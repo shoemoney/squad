@@ -1,0 +1,23 @@
+────────────
+ Nextest run ID 3eff3393-baf3-45d0-908a-02cd5ccbc0a8 with nextest profile: ci
+    Starting 18 tests across 2 binaries (39 tests and 423 binaries skipped)
+        PASS [   3.987s] ( 1/18) squad-cli::mcp modes_grill_preserves_native_ten_round_limit
+        PASS [   0.042s] ( 2/18) squad-tui::now_what_workflows offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.051s] ( 3/18) squad-tui::now_what_workflows offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.054s] ( 4/18) squad-tui::now_what_workflows offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   1.889s] ( 5/18) squad-tui::now_what_workflows dead_end_event_loop_automatically_opens_the_saved_contest_menu
+        PASS [   1.958s] ( 6/18) squad-tui::now_what_workflows cancelled_rematch_keeps_original_final_entries_for_forge
+        PASS [   2.157s] ( 7/18) squad-tui::now_what_workflows failed_offline_contest_has_recovery_menu_and_no_impossible_save_option
+        PASS [   2.772s] ( 8/18) squad-tui::now_what_workflows failed_nancy_retry_recovers_the_committed_admission_without_pending_ui_state
+        PASS [   3.509s] ( 9/18) squad-tui::now_what_workflows offline_debate_rematch_collects_fresh_answers_from_the_same_models
+        PASS [  12.166s] (10/18) squad-tui::now_what_workflows full_and_short_plan_chains_write_prd_from_saved_context_after_resume
+        PASS [  15.025s] (11/18) squad-tui::now_what_workflows every_patch_member_rate_limited_returns_to_failure_menu
+        PASS [  24.716s] (12/18) squad-tui::now_what_workflows offline_each_menu_option_chains_saves_and_uses_fresh_provider_context
+        PASS [  12.090s] (13/18) squad-tui::now_what_workflows rate_limited_champion_fails_over_and_guided_chain_saves_prd
+        PASS [  32.058s] (14/18) squad-tui::now_what_workflows realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts
+        PASS [   2.041s] (15/18) squad-tui::now_what_workflows saved_budget_refusal_offers_a_computed_roster_raise_and_back
+        PASS [   9.311s] (16/18) squad-tui::now_what_workflows standalone_native_prd_can_be_revised_and_admitted_intent_survives_resume
+        PASS [  11.975s] (17/18) squad-tui::now_what_workflows unavailable_free_tournament_judge_is_replaced_in_the_same_round_slot
+        PASS [  40.774s] (18/18) squad-tui::now_what_workflows standalone_scripted_results_can_rematch_and_write_prd_from_canonical_setup
+────────────
+     Summary [ 128.673s] 18 tests run: 18 passed, 39 skipped

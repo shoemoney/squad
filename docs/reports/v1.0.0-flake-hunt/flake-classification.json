@@ -42,7 +42,7 @@
     },
     "large_snapshot": {
       "cause": "The fixture repeatedly restored large event histories while workflows streamed, causing unnecessary snapshot replay work and real CPU/memory contention inside the original 45-second total settle cap.",
-      "fix": "Keep subscription-before-inspection and snapshot coalescing, restore the original 45-second total settle cap, and isolate fixture storage. Both the all-menu-options and five-large-plan cases require exclusive nextest CPU scheduling under full-suite load; explicitly serialized, not claimed fixed.",
+      "fix": "Test observer subscribes before its initial snapshot, consumes live committed/presence/delta events through the UI reducer, and checks a final authoritative snapshot. Eliminates repeated growing-history replay; full original readiness guards and 45s TOTAL cap remain. Both heavy scenarios retain named serial isolation.",
       "product_bug": false
     },
     "provider_chunks": {
@@ -287,7 +287,8 @@
         "discovery-04",
         "discovery-05",
         "discovery-07",
-        "discovery-08"
+        "discovery-08",
+        "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
       ],
       "passed_runs": [
         "discovery-02",
@@ -314,9 +315,10 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/observer-probe/verification-02"
       ],
-      "disposition": "fixture_storage_isolated"
+      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
     },
     "squad-cli::mcp$modes_other_fronts_use_existing_engines": {
       "cause": "mcp_completion",
@@ -3616,7 +3618,8 @@
       "failed_runs": [
         "discovery-01",
         "discovery-03",
-        "discovery-06"
+        "discovery-06",
+        "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
       ],
       "passed_runs": [
         "chain-diagnostic-02",
@@ -3643,9 +3646,10 @@
         "verification-02",
         "verification-03",
         "verification-04",
-        "verification-05"
+        "verification-05",
+        "hard-limits/observer-probe/verification-02"
       ],
-      "disposition": "serialized_real_time_cpu_bound"
+      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
     },
     "squad-tui::save$stopped_contest_save_keeps_subject_and_labels_partial": {
       "cause": "save_path",
@@ -3729,10 +3733,13 @@
     "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
       "cause": "large_snapshot",
       "failed_runs": [
-        "hard-limits/unisolated/verification-05"
+        "hard-limits/unisolated/verification-05",
+        "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
       ],
-      "passed_runs": [],
-      "disposition": "serialized_real_time_cpu_bound"
+      "passed_runs": [
+        "hard-limits/observer-probe/verification-02"
+      ],
+      "disposition": "Original hard limits retained; serial isolation; UI cases additionally use incremental observation."
     },
     "squad-core::tournament_workflows$six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_result": {
       "cause": "cargo_fixture_capacity",

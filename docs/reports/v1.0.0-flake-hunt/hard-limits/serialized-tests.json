@@ -1,22 +1,26 @@
 {
   "squad-tui::now_what_workflows$realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts": {
-    "reason": "Real-time 45-second total settle caps over five 5000-word plans and seven follow-up paths; repeated full snapshot replay competes for runner CPU/memory bandwidth. Reserve all test slots; external CPU/disk stress remains.",
+    "reason": "Real-time 45-second total settle caps over five 5000-word plans and seven follow-up paths; repeated full snapshot replay competes for runner CPU/memory bandwidth. Reserve all test slots; external CPU/disk stress remains. Incremental event reduction now removes repeated full-history replay; final authoritative snapshot and every original readiness check stay inside 45s. Keep the named reservation for the real-time large-history contract.",
     "failed_runs": [
-      "hard-limits/storage-isolation/concurrent-probe/verification-05"
+      "hard-limits/storage-isolation/concurrent-probe/verification-05",
+      "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
     ],
     "passed_runs": [
-      "hard-limits/storage-isolation/single-large-probe/verification-05"
+      "hard-limits/storage-isolation/single-large-probe/verification-05",
+      "hard-limits/observer-probe/verification-02"
     ]
   },
   "squad-tui::now_what_workflows$offline_each_menu_option_chains_saves_and_uses_fresh_provider_context": {
-    "reason": "Growing saved-history replay across every menu follow-up shares CPU and memory bandwidth with other heavy tests; preserve original 45s TOTAL settle caps and reserve all nextest slots.",
+    "reason": "Growing saved-history replay across every menu follow-up shares CPU and memory bandwidth with other heavy tests; preserve original 45s TOTAL settle caps and reserve all nextest slots. Incremental event reduction now removes repeated full-history replay; final authoritative snapshot and every original readiness check stay inside 45s. Keep the named reservation for the real-time large-history contract.",
     "failed_runs": [
       "hard-limits/unisolated/verification-05",
-      "hard-limits/final-attempt-01/verification-02"
+      "hard-limits/final-attempt-01/verification-02",
+      "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
     ],
     "passed_runs": [
       "hard-limits/final-attempt-01/verification-01",
-      "hard-limits/storage-isolation/concurrent-probe/verification-05"
+      "hard-limits/storage-isolation/concurrent-probe/verification-05",
+      "hard-limits/observer-probe/verification-02"
     ]
   },
   "squad-core::tournament_workflows$peer_below_quorum_is_labelled_as_judge_fallback": {
@@ -69,6 +73,15 @@
     "passed_runs": [
       "hard-limits/mac-targets/after-exclusive-original/tournament_workflows",
       "hard-limits/mac-targets/after-isolated-storage/tournament_workflows"
+    ]
+  },
+  "squad-cli::mcp$modes_grill_preserves_native_ten_round_limit": {
+    "reason": "The unchanged 10-second TOTAL RPC cap covers a full ten-round Grill workflow. Unique tmpfs fixture and immediate loopback responses already isolate resources; concurrent workflow CPU/SQLite commit throughput raised whole-case time from 2.44\u20138.50s to a 10.067s timeout. Reserve all nextest slots; external stress remains. This is serial isolation, not a product race fix.",
+    "failed_runs": [
+      "hard-limits/trunk-confirmations-attempt-01/confirmation-01"
+    ],
+    "passed_runs": [
+      "hard-limits/observer-probe/verification-02"
     ]
   }
 }

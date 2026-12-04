@@ -1,0 +1,2 @@
+START verification-02 threads=16 TZ=Pacific/Honolulu stress=True slow=False midnight=False
+END verification-02 exit=0 seconds=128.8

@@ -1,0 +1,117 @@
+diff --git a/.config/nextest.toml b/.config/nextest.toml
+index 4f3111b14..73c0651a4 100644
+--- a/.config/nextest.toml
++++ b/.config/nextest.toml
+@@ -13,6 +13,8 @@ slow-timeout = { period = "60s", terminate-after = 20 }
+ # These real-time integration contracts share runner CPU/memory bandwidth and
+ # the physical filesystem sync queue: growing-history TUI scenarios retain 45s
+ # TOTAL settle caps; exhaustive Tournament fallback/replay waits retain 15s.
++# The ten-round MCP Grill call retains its 10s total RPC limit and shares
++# executor CPU/SQLite commit throughput with those growing-history fixtures.
+ # Their complete results/evidence assertions remain. Reserve all nextest slots
+ # so competing tests cannot consume those budgets; external stress/services stay.
+ [test-groups.wall-clock-completion]
+@@ -20,7 +22,8 @@ max-threads = 1
+ 
+ [[profile.default.overrides]]
+ filter = """
+-(binary_id(=squad-core::tournament_workflows) & test(=peer_below_quorum_is_labelled_as_judge_fallback))
++(binary_id(=squad-cli::mcp) & test(=modes_grill_preserves_native_ten_round_limit))
++| (binary_id(=squad-core::tournament_workflows) & test(=peer_below_quorum_is_labelled_as_judge_fallback))
+ | (binary_id(=squad-core::tournament_workflows) & test(=peer_tied_judge_unavailable_uses_roster_and_records_rule))
+ | (binary_id(=squad-core::tournament_workflows) & test(=tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence))
+ | (binary_id(=squad-tui::now_what_workflows) & test(=offline_each_menu_option_chains_saves_and_uses_fresh_provider_context))
+diff --git a/crates/squad-tui/tests/now_what_workflows.rs b/crates/squad-tui/tests/now_what_workflows.rs
+index be72cfdee..0f32fa133 100644
+--- a/crates/squad-tui/tests/now_what_workflows.rs
++++ b/crates/squad-tui/tests/now_what_workflows.rs
+@@ -4,7 +4,12 @@ use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+ use squad_agents::openrouter::OpenRouterClient;
+ use squad_core::room::RoomHandle;
+ use squad_protocol::*;
+-use squad_tui::{app::App, fx::TerminalCaps, now_what::Action, session::RoomPort};
++use squad_tui::{
++    app::App,
++    fx::{FeedOrigin, FxQueue, TerminalCaps},
++    now_what::Action,
++    session::RoomPort,
++};
+ use std::{collections::BTreeMap, time::Duration};
+ fn key(app: &mut App, c: char) {
+     app.handle(
+@@ -85,12 +90,14 @@ async fn send(app: &mut App, room: &RoomHandle, text: &str) {
+ }
+ async fn settle(app: &mut App, room: &RoomHandle) {
+     squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
+-    // Subscribe before inspecting state so the terminal check cannot miss a
+-    // committed change. Large saved plans make repeated full snapshot copies
+-    // expensive; delta chunks do not require a snapshot refresh.
++    // Subscribe before the initial snapshot, then use the same incremental
++    // reducer as the live UI. Replaying the entire growing saved history after
++    // every commit made this observer compete with the workflow it measured.
+     let mut feed = room.subscribe();
++    let mut queue = FxQueue::new();
++    refresh(app, room).await;
++    let mut authoritative = true;
+     loop {
+-        refresh(app, room).await;
+         if let Some(pick) = app.session.pick.as_ref() {
+             let request = Request::ContestPick {
+                 request_id: EventId::new(),
+@@ -103,6 +110,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
+                     .cloned()
+                     .collect(),
+             };
++            authoritative = false;
+             let result = room.submit(request).await;
+             assert!(
+                 matches!(result, RequestResult::Accepted { .. }),
+@@ -110,6 +118,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
+             );
+         }
+         if let Some(pending) = app.session.snapshot.context.pending_human.as_ref() {
++            authoritative = false;
+             let result = room
+                 .submit(Request::HumanAnswer {
+                     request_id: EventId::new(),
+@@ -155,20 +164,30 @@ async fn settle(app: &mut App, room: &RoomHandle) {
+                 .iter()
+                 .all(|p| p.queue_depth == 0)
+         {
+-            return;
++            if authoritative {
++                return;
++            }
++            // The final decision still checks an authoritative full snapshot
++            // inside the original total limit, including every readiness guard.
++            refresh(app, room).await;
++            authoritative = true;
++            continue;
+         }
+-        loop {
+-            match feed.recv().await {
+-                Ok(FeedItem::Committed(_) | FeedItem::Presence(_))
+-                | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break,
+-                Ok(_) => {}
+-                Err(error) => panic!("menu follow-up feed closed: {error}"),
++        match feed.recv().await {
++            Ok(item) => { app.session.reduce(item, FeedOrigin::Live, Duration::ZERO, &mut queue); }
++            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
++                refresh(app, room).await;
++                authoritative = true;
++                continue;
+             }
++            Err(error) => panic!("menu follow-up feed closed: {error}"),
++        }
++        while let Ok(item) = feed.try_recv() {
++            app.session.reduce(item, FeedOrigin::Live, Duration::ZERO, &mut queue);
+         }
+-        // Coalesce queued changes before copying the next snapshot.
+-        while feed.try_recv().is_ok() {}
++        authoritative = false;
+     }
+-    }).await.expect("menu follow-up exceeded its total completion limit");
++    }).await.unwrap_or_else(|error| panic!("menu follow-up exceeded its total completion limit: {error}; lifecycle={:?}; pick={}; pending_human={}; replies={}; events={}",app.session.latest_lifecycle(),app.session.pick.is_some(),app.session.snapshot.context.pending_human.is_some(),app.replies_in_progress(),app.session.snapshot.events.len()));
+ }
+ 
+ async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
