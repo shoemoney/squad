@@ -1,0 +1,1056 @@
+{
+  "source_revision": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "page": "README.md",
+  "claims": [
+    {
+      "claim": "squad --version",
+      "doc": "README.md:34",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad --version",
+      "doc": "README.md:60",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:61",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad --version",
+      "doc": "README.md:65",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:65",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:69",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup --env-file /absolute/private/squad.conf",
+      "doc": "README.md:71",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad -r",
+      "doc": "README.md:73",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad -r <session-id>",
+      "doc": "README.md:89",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "README.md:90",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:96",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad modes",
+      "doc": "README.md:233",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad -r",
+      "doc": "README.md:337",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "README.md:337",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "README.md:355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad theme new NAME",
+      "doc": "README.md:355",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad run plan",
+      "doc": "README.md:445",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1024",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad send",
+      "doc": "README.md:445",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad send",
+      "doc": "README.md:447",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "README.md:481",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:334",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad --version",
+      "doc": "README.md:509",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "README.md:509",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad modes",
+      "doc": "README.md:509",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:514",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad modes",
+      "doc": "README.md:515",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad run",
+      "doc": "README.md:516",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1024",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. Command family requires subcommand/arguments."
+    },
+    {
+      "claim": "squad send",
+      "doc": "README.md:517",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad mcp",
+      "doc": "README.md:518",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:334",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad export",
+      "doc": "README.md:519",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:398",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. Command family requires subcommand/arguments."
+    },
+    {
+      "claim": "squad catalog",
+      "doc": "README.md:520",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:985",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad models",
+      "doc": "README.md:521",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:304",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad sessions",
+      "doc": "README.md:522",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:1058",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad completions bash",
+      "doc": "README.md:523",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:243",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad man",
+      "doc": "README.md:524",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:250",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad doctor",
+      "doc": "README.md:525",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad theme list",
+      "doc": "README.md:526",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad theme new NAME",
+      "doc": "README.md:526",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:966",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad help",
+      "doc": "README.md:527",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:238",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad send '@all What should this release include?' --yes --json",
+      "doc": "README.md:541",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad <command> --help",
+      "doc": "README.md:545",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad --version",
+      "doc": "README.md:553",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:14",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:559",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad modes",
+      "doc": "README.md:565",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:254",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad send",
+      "doc": "README.md:565",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:365",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "squad setup",
+      "doc": "README.md:576",
+      "source": "0dd4b95f5:crates/squad-cli/src/args.rs:273",
+      "verdict": "true on trunk",
+      "note": "Literal command/flag surface checked; example arguments are placeholders. "
+    },
+    {
+      "claim": "| \ud83e\udd4a Debate \u00b7 `$debate` | Two members argue; an optional judge scores and rules. |",
+      "doc": "README.md:272",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:11",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83c\udfc6 Tournament \u00b7 `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |",
+      "doc": "README.md:273",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:9",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udcca Survey \u00b7 `$survey` | Collect independent perspectives and group the answers. |",
+      "doc": "README.md:274",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:26",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83c\udfc5 Rank \u00b7 `$rank` | Order supplied items through pair comparisons and audit cycles. |",
+      "doc": "README.md:275",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:25",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83e\uddca Grill \u00b7 `$grill` | Cross-examine a lead plan, then rebuild it. |",
+      "doc": "README.md:281",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:37",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udccb Census \u00b7 `$census` | Find omissions in a plan, with a pause for your revision. |",
+      "doc": "README.md:282",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:27",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \u2705 Crosscheck \u00b7 `$crosscheck` | Check a plan against a goal and challenge the findings. |",
+      "doc": "README.md:283",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:44",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udca3 Blow it up \u00b7 `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |",
+      "doc": "README.md:284",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:29",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udc81 Negative Nancy \u00b7 `$negative_nancy` | List reasons a plan fails, revise it, then attack again. Also accepts `$why_it_fails`. |",
+      "doc": "README.md:285",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:33",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udc81 Negative Nancy \u00b7 `$negative_nancy` | List reasons a plan fails, revise it, then attack again. Also accepts `$why_it_fails`. |",
+      "doc": "README.md:285",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:33",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udd28 Forge \u00b7 `$forge` | Draft alternatives, critique them and test a fusion. |",
+      "doc": "README.md:291",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:10",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udd2c Probe \u00b7 `$probe` | Compare explanations and propose checks that distinguish them. |",
+      "doc": "README.md:292",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:43",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \u2696\ufe0f Decide \u00b7 `$decide` | Score options against a rubric and inspect sensitivity. |",
+      "doc": "README.md:293",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:13",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udd2e Forecast \u00b7 `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |",
+      "doc": "README.md:294",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:17",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83e\udd1d Negotiate \u00b7 `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |",
+      "doc": "README.md:295",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:24",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83c\udf51 Bass Ackwards PRD \u00b7 `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |",
+      "doc": "README.md:296",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:21",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udcd6 Readback \u00b7 `$readback` | Surface conflicting readings of a spec and ask you to resolve them. |",
+      "doc": "README.md:302",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:45",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udc1b Debug \u00b7 `$debug` | Narrow a failure using tests you run and results you supply. |",
+      "doc": "README.md:303",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:38",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udd0d Trace \u00b7 `$trace` | Audit claims against a source packet you supply. |",
+      "doc": "README.md:304",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:40",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83c\udf9b\ufe0f Tune \u00b7 `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |",
+      "doc": "README.md:305",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:46",
+      "verdict": "true on trunk",
+      "note": "Mode registration and intended action; editorial grouping is not a runtime category."
+    },
+    {
+      "claim": "| \ud83d\udda5\ufe0f A terminal | At least 80 columns by 24 rows |",
+      "doc": "README.md:54",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Layout minimum"
+    },
+    {
+      "claim": "| \ud83d\udcbb A machine | macOS arm64, or Linux x64 with glibc 2.35+ |",
+      "doc": "README.md:52",
+      "source": "0dd4b95f5:install.sh:14",
+      "verdict": "true on trunk",
+      "note": "Installer minimum"
+    },
+    {
+      "claim": "| [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac and Windows; Linux ARM64 and musl/Alpine are planned for 2.0, not promised. See the [roadmap](ROADMAP.md) |",
+      "doc": "README.md:551",
+      "source": "0dd4b95f5:install.sh:14",
+      "verdict": "true on trunk",
+      "note": "Installer minimum"
+    },
+    {
+      "claim": "| \ud83e\udd80 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |",
+      "doc": "README.md:79",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; not build evidence"
+    },
+    {
+      "claim": "| [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac and Windows; Linux ARM64 and musl/Alpine are planned for 2.0, not promised. See the [roadmap](ROADMAP.md) |",
+      "doc": "README.md:551",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; not build evidence"
+    },
+    {
+      "claim": "The repository contains a Homebrew formula template; check the tap\u2019s current formula and `squad --version` for the version actually installed. No awk is required, and missing commands are diagnosed before anything downloads. Source needs Git, Rust 1.99.1 and a C compiler and linker (Xcode Command Line Tools on macOS). [Copy-paste instructions and install transcripts](docs/install.md)",
+      "doc": "README.md:553",
+      "source": "0dd4b95f5:rust-toolchain.toml:2",
+      "verdict": "true on trunk",
+      "note": "Toolchain pin; not build evidence"
+    },
+    {
+      "claim": "prefix of at least eight characters. `squad sessions` lists the saved IDs.",
+      "doc": "README.md:90",
+      "source": "0dd4b95f5:crates/squad-cli/src/sessions.rs:536",
+      "verdict": "true on trunk",
+      "note": "Unique session selector minimum"
+    },
+    {
+      "claim": "The saved document leads with the answer. Supporting evidence and Run details stay one keypress away: press `d` for technical details. [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files)",
+      "doc": "README.md:328",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:46",
+      "verdict": "true on trunk",
+      "note": "Reader context"
+    },
+    {
+      "claim": "| F1 | Context help |",
+      "doc": "README.md:534",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178",
+      "verdict": "true on trunk",
+      "note": "Context-aware help binding"
+    },
+    {
+      "claim": "| Ctrl+P | Command palette |",
+      "doc": "README.md:535",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:158",
+      "verdict": "true on trunk",
+      "note": "Palette binding"
+    },
+    {
+      "claim": "| Ctrl+G | Toggle expert and guided presentation |",
+      "doc": "README.md:536",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:151",
+      "verdict": "true on trunk",
+      "note": "Guided/expert binding"
+    },
+    {
+      "claim": "| Ctrl+C while idle | Exit |",
+      "doc": "README.md:538",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:23",
+      "verdict": "true on trunk",
+      "note": "Idle exit, preserving quota-paused work"
+    },
+    {
+      "claim": "| Esc | Return to the previous choice |",
+      "doc": "README.md:539",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:11",
+      "verdict": "true on trunk",
+      "note": "Context-dependent return/dismiss"
+    },
+    {
+      "claim": "**Controls:** open `/theme`, use Up and Down to preview, Enter to keep and save, Esc to restore your previous theme. [All themes, credits and custom themes](THEMES.md)",
+      "doc": "README.md:357",
+      "source": "0dd4b95f5:crates/squad-tui/src/theme/picker.rs:66",
+      "verdict": "true on trunk",
+      "note": "Theme preview; persistence failure can keep session-only preference"
+    },
+    {
+      "claim": "| `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |",
+      "doc": "README.md:440",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:165",
+      "verdict": "true on trunk",
+      "note": "2 USD threshold"
+    },
+    {
+      "claim": "| `SQUAD_DAILY_MAX_USD` | `150` | Per-session data-folder, local-calendar-day limit; each attempt must fit its reservation before dispatch |",
+      "doc": "README.md:441",
+      "source": "0dd4b95f5:crates/squad-protocol/src/constants.rs:162",
+      "verdict": "true on trunk",
+      "note": "150 USD default"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session\u2019s remaining daily balance cannot fund them.",
+      "doc": "README.md:443",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:43",
+      "verdict": "true on trunk",
+      "note": "Connection-local daily ledger; session path sessions.rs"
+    },
+    {
+      "claim": "<sub>In words: a quote shows a likely and a maximum price; inside your remaining limit, Enter runs the step; above it, the step is offered as a run capped at your limit, or you go back; estimates must fit before dispatch. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session\u2019s remaining daily balance cannot fund them.</sub>",
+      "doc": "README.md:381",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:710",
+      "verdict": "true on trunk",
+      "note": "Only actual delta counted; next admission checks total"
+    },
+    {
+      "claim": "The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. Enter runs work inside your limit and never approves work above it: this applies to admission estimates and reservations, not the final provider bill. A final charge can exceed its estimate; further paid attempts are refused when the session\u2019s remaining daily balance cannot fund them.",
+      "doc": "README.md:443",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:710",
+      "verdict": "true on trunk",
+      "note": "Only actual delta counted; next admission checks total"
+    },
+    {
+      "claim": "Only five modes have their own MCP tool: Negative Nancy, Blow it up, Tournament, Grill and Forge. All 19 modes are reachable through `squad send`.",
+      "doc": "README.md:447",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:203",
+      "verdict": "true on trunk",
+      "note": "Five direct tools; remaining tools support lifecycle/roster/legacy"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate, synthetic offline fixture: a small script initializes the server, lists 13 tools and calls the roster tool. [Open the GIF file](docs/media/v1.0.0/tool-server.gif)</sub>",
+      "doc": "README.md:501",
+      "source": "0dd4b95f5:crates/squad-cli/src/mcp/mod.rs:363",
+      "verdict": "true on trunk",
+      "note": "13 tool registrations counted in source"
+    },
+    {
+      "claim": "Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)",
+      "doc": "README.md:476",
+      "source": "0dd4b95f5:crates/squad-core/src/router/failover.rs:176",
+      "verdict": "true on trunk",
+      "note": "Same admitted price class"
+    },
+    {
+      "claim": "Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)",
+      "doc": "README.md:476",
+      "source": "0dd4b95f5:crates/squad-core/src/router/failover.rs:39",
+      "verdict": "true on trunk",
+      "note": "Tune executor exception at same function"
+    },
+    {
+      "claim": "| \u23ce **Guided Enter approves fitting estimates** | Enter takes the highlighted checked action. Ordinary expert confirmation preselects Back; Y approves. Approval never raises the daily admission cap |",
+      "doc": "README.md:386",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:36",
+      "verdict": "true on trunk",
+      "note": "Literal y approval; separate checked guided path"
+    },
+    {
+      "claim": "$0.29 \u2014 \u2705 **Proof:** a [historical live run from question to saved PRD for **$0.29**](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) (Cheap class, 1.0 candidate, 2026-12-03). The adjacent recording is a **demonstration fixture with synthetic answers and prices**; final-build footage is still to come. Squad is a Rust terminal app; this installs the latest **published stable release**:",
+      "doc": "README.md:20",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:90",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.293141 \u2014 **\ud83e\ude99 Cheap, full chain: $0.293141** ([historical live receipt, round three, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), Enter only). Includes $0.064445 of paid setup.",
+      "doc": "README.md:409",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:90",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.064445 \u2014 **\ud83e\ude99 Cheap, full chain: $0.293141** ([historical live receipt, round three, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), Enter only). Includes $0.064445 of paid setup.",
+      "doc": "README.md:409",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:94",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.064445 \u2014 | Setup (paid scan) | `\u2588\u2588\u2588\u2588` | $0.064445 |",
+      "doc": "README.md:413",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:94",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.022682 \u2014 | Tournament | `\u2588\u2588` | $0.022682 |",
+      "doc": "README.md:414",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:99",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.018665 \u2014 | Blow it up | `\u2588` | $0.018665 |",
+      "doc": "README.md:415",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:100",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.003427 \u2014 | Patch | `\u2588` | $0.003427 |",
+      "doc": "README.md:416",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:101",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.085815 \u2014 | Negative Nancy | `\u2588\u2588\u2588\u2588\u2588\u2588` | $0.085815 |",
+      "doc": "README.md:417",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:102",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.098107 \u2014 | PRD | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588` | $0.098107 |",
+      "doc": "README.md:418",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:103",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.859450 \u2014 **\ud83d\udcb0 Mid, full chain: $0.859450** ([historical live receipt, round five-b, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md)). Includes $0.064547 of paid setup.",
+      "doc": "README.md:420",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:291",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.064547 \u2014 **\ud83d\udcb0 Mid, full chain: $0.859450** ([historical live receipt, round five-b, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md)). Includes $0.064547 of paid setup.",
+      "doc": "README.md:420",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:272",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.064547 \u2014 | Setup (paid scan) | `\u2588\u2588\u2588\u2588` | $0.064547 |",
+      "doc": "README.md:424",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:272",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.087156 \u2014 | Tournament | `\u2588\u2588\u2588\u2588\u2588\u2588` | $0.087156 |",
+      "doc": "README.md:425",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:273",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.061356 \u2014 | Blow it up | `\u2588\u2588\u2588\u2588` | $0.061356 |",
+      "doc": "README.md:426",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:274",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.009166 \u2014 | Patch | `\u2588` | $0.009166 |",
+      "doc": "README.md:427",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:275",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.292955 \u2014 | Negative Nancy | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` | $0.292955 |",
+      "doc": "README.md:428",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:276",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "$0.344270 \u2014 | PRD | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` | $0.344270 |",
+      "doc": "README.md:429",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:277",
+      "verdict": "true on trunk",
+      "note": "Historical receipt at named build/report; not a current tariff or new run"
+    },
+    {
+      "claim": "![20+ built-in model rows](https://img.shields.io/badge/built--in_model_rows-20%2B-blue)",
+      "doc": "README.md:8",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/builtin-models.json:1; 0dd4b95f5:catalog.json:1",
+      "verdict": "true on trunk",
+      "note": "Data-only recount: 20 endpoint rows (9 zero/11 paid), 34 hints/24 unhidden; floor not live usability"
+    },
+    {
+      "claim": "**\ud83e\udd4a Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, 20+ built-in model rows ([how counted](#model-count)), and [4,000+ automated tests measured at `2380d62ae0`](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (a historical floor, not a current-release passing count).",
+      "doc": "README.md:32",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/builtin-models.json:1; 0dd4b95f5:catalog.json:1",
+      "verdict": "true on trunk",
+      "note": "Data-only recount: 20 endpoint rows (9 zero/11 paid), 34 hints/24 unhidden; floor not live usability"
+    },
+    {
+      "claim": "4,000+ automated tests measured at 2380d62ae0",
+      "doc": "README.md:32",
+      "source": "0dd4b95f5:docs/reports/v1.0.0-first-run-and-attack-recovery/validation/full-gate-summary.txt:1",
+      "verdict": "true on trunk",
+      "note": "Historical build; receipt states 4050 passed, no current passing gate asserted"
+    },
+    {
+      "claim": "\ud83d\udcbe **Upgrading from the beta or an unreleased build?** The unreleased 1.0 plan upgrades saved-data versions 26 or 27 to 28 after saving a recovery copy beside each session database. <!-- pending: schema-28 --> Read the [numbered upgrade and recovery-copy rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.",
+      "doc": "README.md:46",
+      "source": "origin/fix/v1.0.0-one-admission:crates/squad-store/src/schema.rs:5",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visible unreleased plan; recovery created before incompatible writes"
+    },
+    {
+      "claim": "> \ud83c\udd95 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->",
+      "doc": "README.md:365",
+      "source": "Coordinator-approved trunk-bound next batch; fix/v1.0.0-tui-blind-c-r2:crates/squad-tui/src/guided_chain_review.rs:157; recovery.rs:264",
+      "verdict": "true only on a named unmerged branch",
+      "note": "Visible next-batch qualifier; owner direction supplies unchanged-class/no-approval rule"
+    },
+    {
+      "claim": "- The built-in snapshot has 20+ endpoint rows; live availability and hidden-model filtering change the selectable roster. See the count below.",
+      "doc": "README.md:626",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/builtin-models.json:1; 0dd4b95f5:catalog.json:1",
+      "verdict": "true on trunk",
+      "note": "Data-only recount: 20 endpoint rows (9 zero/11 paid), 34 hints/24 unhidden; floor not live usability"
+    },
+    {
+      "claim": "At release trunk `ac4aadc60`, the built-in snapshot has **20 endpoint rows: 9 zero-priced and 11 paid**. The separate hints file has **34 rows, 24 unhidden**; one built-in endpoint is hidden by those hints. These are source counts, not a promise of 20 selectable models. Runtime discovery merges provider data and filters unavailable or hidden models.",
+      "doc": "README.md:634",
+      "source": "0dd4b95f5:crates/squad-agents/src/catalog/builtin-models.json:1; 0dd4b95f5:catalog.json:1",
+      "verdict": "true on trunk",
+      "note": "Data-only recount: 20 endpoint rows (9 zero/11 paid), 34 hints/24 unhidden; floor not live usability"
+    },
+    {
+      "claim": "The headline journey. Enter moves forward at every step.",
+      "doc": "README.md:126",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
+      "verdict": "false-fixed",
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+    },
+    {
+      "claim": "3. You press Enter to run it.",
+      "doc": "README.md:206",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
+      "verdict": "false-fixed",
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+    },
+    {
+      "claim": "When a model fails, refuses or returns nothing usable, another member takes over the role automatically",
+      "doc": "README.md:455",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
+      "verdict": "false-fixed",
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f Close-up of the 1.0 candidate on the synthetic offline fixture: real behavior, synthetic answers and prices. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>",
+      "doc": "README.md:26",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "| **\ud83e\udded Explore** | [\ud83e\udd4a All 19 modes](#-modes) \u00b7 [\ud83d\udcd6 Read the result](#-read-the-result) \u00b7 [\ud83e\uddf0 Around the room](#-around-the-room) \u00b7 [\ud83d\udd0c Tool server](#-tool-server-for-coding-agents) |",
+      "doc": "README.md:41",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "19 canonical modes plus alias; editorial partition 4+5+6+4 sums to 19"
+    },
+    {
+      "claim": "bash install.sh --version v0.9.0-beta.1 --dir \"$HOME/.local/bin/squad-beta\"",
+      "doc": "README.md:83",
+      "source": "0dd4b95f5:install.sh:58",
+      "verdict": "true on trunk",
+      "note": "Explicit beta tag; publication availability conditional"
+    },
+    {
+      "claim": "| \ud83c\udf9a\ufe0f **Paid presets** | Choose models yourself | **Cheap**, **Mid** (default) and **Premium** presets, prices shown |",
+      "doc": "README.md:98",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:807",
+      "verdict": "true on trunk",
+      "note": "Initial paid preset"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate on the synthetic offline fixture (placeholder key, no provider calls). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/setup.gif)</sub>",
+      "doc": "README.md:122",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate on the synthetic offline fixture, from Build a plan through the price review to the saved PRD. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/chain.gif)</sub>",
+      "doc": "README.md:157",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "![Terminal recording of the start menu: Build a plan, Break something and Just chat, then the guided mode choices. Synthetic offline fixture.](docs/media/v1.0.0/start-menu.gif)",
+      "doc": "README.md:162",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate on the synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/start-menu.gif)</sub>",
+      "doc": "README.md:164",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f The full tournament on the synthetic offline fixture; narrow screens get the close-up. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>",
+      "doc": "README.md:190",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "| \ud83c\udfc6 Compete | 4 | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` |",
+      "doc": "README.md:259",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "Editorial count of the listed registered modes, not runtime grouping"
+    },
+    {
+      "claim": "| \ud83d\udca3 Challenge a plan | 5 | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` |",
+      "doc": "README.md:260",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "Editorial count of the listed registered modes, not runtime grouping"
+    },
+    {
+      "claim": "| \ud83d\udd28 Build and explore | 6 | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` |",
+      "doc": "README.md:261",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "Editorial count of the listed registered modes, not runtime grouping"
+    },
+    {
+      "claim": "| \ud83d\udd0d Check evidence and specs | 4 | `\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588` |",
+      "doc": "README.md:262",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "Editorial count of the listed registered modes, not runtime grouping"
+    },
+    {
+      "claim": "| **All groups** | **19** | |",
+      "doc": "README.md:263",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "19 canonical modes plus alias; editorial partition 4+5+6+4 sums to 19"
+    },
+    {
+      "claim": "<summary>\ud83e\udd4a All 19 modes, grouped</summary>",
+      "doc": "README.md:266",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "19 canonical modes plus alias; editorial partition 4+5+6+4 sums to 19"
+    },
+    {
+      "claim": "![Terminal recording of the saved-result reader showing a Readback result: sections, a convergence table and scrolling. Synthetic offline fixture.](docs/media/v1.0.0/result-reader.gif)",
+      "doc": "README.md:324",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate on the synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/result-reader.gif)</sub>",
+      "doc": "README.md:326",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "![Terminal recording of the session picker and reopening an earlier tournament room. Synthetic offline fixture.](docs/media/v1.0.0/sessions.gif)",
+      "doc": "README.md:335",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<summary>\ud83c\udd98 Help: F1 on any screen</summary>",
+      "doc": "README.md:342",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:178",
+      "verdict": "true on trunk",
+      "note": "Context help"
+    },
+    {
+      "claim": "![Terminal recording of context help and the global key reference. Synthetic offline fixture.](docs/media/v1.0.0/help.gif)",
+      "doc": "README.md:344",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate, synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/help.gif)</sub>",
+      "doc": "README.md:346",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "![Terminal recording of live theme previews in the same room. Synthetic offline fixture.](docs/media/v1.0.0/themes.gif)",
+      "doc": "README.md:353",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "| \ud83c\udf9a\ufe0f **Enter never changes your class** | The price class you picked stays until you change it |",
+      "doc": "README.md:387",
+      "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:203",
+      "verdict": "true on trunk",
+      "note": "Current selected class retained; later repair approval constraints pending"
+    },
+    {
+      "claim": "| \ud83d\udcb0 **Mid** (default) | Three proven models around the middle of the price range |",
+      "doc": "README.md:393",
+      "source": "0dd4b95f5:crates/squad-tui/src/wizard.rs:807",
+      "verdict": "true on trunk",
+      "note": "Initial paid preset"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so admission estimates are bounded and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/price-prompt.gif)</sub>",
+      "doc": "README.md:403",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "A reservation is headroom, not a charge. A run can start and later stop at the daily limit, and unknown receipts can hold reserved funds until reconciled. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. [Pricing, free setup and limits](docs/pricing-and-limits.md)",
+      "doc": "README.md:449",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:133",
+      "verdict": "true on trunk",
+      "note": "Allowance distinct from actual receipt; known no-ID exception in pricing page"
+    },
+    {
+      "claim": "<sub>\ud83c\udf9e\ufe0f 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the room shows it, while the saved patch reader does not yet name who took over (a 1.0 qualification fix). Narrow screens get a close-up crop. [Open the full recording](docs/media/v1.0.0/member-failover.gif)</sub>",
+      "doc": "README.md:474",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "![Terminal recording of a scripted client starting the tool server, listing 13 tools and reading the roster. Synthetic offline fixture.](docs/media/v1.0.0/tool-server.gif)",
+      "doc": "README.md:499",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "![Terminal recording of the command line: version, doctor diagnostics and the available modes. Synthetic offline fixture.](docs/media/v1.0.0/command-line.gif)",
+      "doc": "README.md:507",
+      "source": "docs/media/v1.0.0/index.md:3",
+      "verdict": "true on trunk",
+      "note": "Historical demonstration fixture provenance, not current live qualification"
+    },
+    {
+      "claim": "| Ctrl+C while working | Cancel current work, then follow the recovery choices |",
+      "doc": "README.md:537",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/bindings.rs:35",
+      "verdict": "true on trunk",
+      "note": "Working cancellation with quota-pause exceptions"
+    },
+    {
+      "claim": "| `DAILY_MAX_REACHED` | Reduce the work or use cheaper models; inspect spend and reservations before raising the daily cap |",
+      "doc": "README.md:560",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:167",
+      "verdict": "true on trunk",
+      "note": "Recovery suggestions, not bypass permission"
+    },
+    {
+      "claim": "| `COST_UNKNOWN` | Refresh and check catalog pricing; Squad refuses an unpriceable attempt |",
+      "doc": "README.md:561",
+      "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:457",
+      "verdict": "true on trunk",
+      "note": "Paid pricing refusal"
+    },
+    {
+      "claim": "| `Terminal too small` | Resize to at least **80\u00d724** |",
+      "doc": "README.md:564",
+      "source": "0dd4b95f5:crates/squad-tui/src/layout.rs:4",
+      "verdict": "true on trunk",
+      "note": "Minimum terminal geometry"
+    },
+    {
+      "claim": "| \u2705 **Shipped** | Guided chain, 19 modes, fail-over, tool server | Published as `v0.9.0-beta.1` |",
+      "doc": "README.md:596",
+      "source": "0dd4b95f5:crates/squad-tui/src/typeahead.rs:8",
+      "verdict": "true on trunk",
+      "note": "19 canonical modes plus alias; editorial partition 4+5+6+4 sums to 19"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ The daily limit applies to one saved session and resets each local calendar day;
 
 ## 🧰 Ready to begin
 
+> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
+
 - 📦 Install Squad and check `squad --version`. These instructions describe the 1.0 branch; earlier published releases can differ.
 - 🖥️ Use an interactive terminal at least **80 columns × 24 rows**.
 - 🔑 Create an [OpenRouter key](https://openrouter.ai/keys), even for free models. Free availability and provider quotas can stop a run.

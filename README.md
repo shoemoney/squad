@@ -123,7 +123,7 @@ flowchart TD
 
 ## 🧭 The guided chain
 
-The headline journey. Enter moves forward at every step.
+The headline journey. Follow each screen’s printed action; ordinary expert confirmation can select Back.
 
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 14, "padding": 4}}}%%
@@ -195,7 +195,7 @@ flowchart TD
 | 💣 **Challenge** | The champion is attacked, patched and attacked again before you rely on it |
 | 💾 **Save** | Sessions live in local SQLite; results and PRDs save as files |
 | 💸 **Spend safely** | A price is shown before paid work; a per-session daily limit applies; catalog-priced free models can still report unexpected provider charges |
-| 🛟 **Recover** | When a member fails, another takes the role over |
+| 🛟 **Recover** | Eligible failures can offer another member for the same role |
 | 🔌 **Plug in** | The same room is available to coding agents as a tool server |
 
 <details>
@@ -203,7 +203,7 @@ flowchart TD
 
 1. You type a question and choose participants.
 2. Squad shows a likely and a maximum price for paid work.
-3. You press Enter to run it.
+3. You use the printed approval action: guided review may offer Enter; ordinary expert confirmation requires Y.
 4. The room commits the work to SQLite.
 5. Members get independent assignments through OpenRouter.
 6. Entries and critiques come back and are persisted.
@@ -223,7 +223,7 @@ flowchart TD
 | You copy the answer into the next prompt | Guided follow-ups carry saved material into the next step |
 | You assemble the document yourself | Write the PRD works backward from the result and saves a file |
 | You track each call's cost elsewhere | A price shows before paid work, with a daily ledger scoped to each session |
-| One model fails and the chat is over | Another member takes the role over and the room shows it |
+| One model fails and the chat is over | An eligible replacement can take over; the room explains when recovery is unavailable |
 | Provider account requirements | A key is required; OpenRouter determines free-model eligibility and quotas |
 
 > ⚠️ Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks the sources you supply; it does not research the web.
@@ -362,6 +362,8 @@ The saved document leads with the answer. Supporting evidence and Run details st
 
 ### 🔒 The price rules
 
+> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
+
 🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** Not true of v0.8.0 or the beta (see [Coming in 1.0](#-coming-in-10)). Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
 
 ```mermaid
@@ -404,7 +406,7 @@ The sets can overlap; their prices are shown before you pick.
 
 Bars share one scale, so Cheap and Mid compare directly; the exact dollars are beside each.
 
-**🪙 Cheap, full chain: $0.293141** (live acceptance round three, Enter only). Includes $0.064445 of paid setup.
+**🪙 Cheap, full chain: $0.293141** ([historical live receipt, round three, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), Enter only). Includes $0.064445 of paid setup.
 
 | Step | Cost, one shared scale | Dollars |
 |:--|:--|--:|
@@ -415,7 +417,7 @@ Bars share one scale, so Cheap and Mid compare directly; the exact dollars are b
 | Negative Nancy | `██████` | $0.085815 |
 | PRD | `███████` | $0.098107 |
 
-**💰 Mid, full chain: $0.859450** (round five-b). Includes $0.064547 of paid setup.
+**💰 Mid, full chain: $0.859450** ([historical live receipt, round five-b, source `225c05835`](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md)). Includes $0.064547 of paid setup.
 
 | Step | Cost, one shared scale | Dollars |
 |:--|:--|--:|
@@ -450,7 +452,7 @@ A reservation is headroom, not a charge. A run can start and later stop at the d
 
 ## 🛟 Member fail-over
 
-When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the room shows the take-over as it happens. Naming the member who took over inside the saved document is a fix in 1.0 qualification; the recording below was made before it.
+For supported failures, an eligible member can take over the role automatically, and the room shows the take-over as it happens. Some roles and quota failures cannot use ordinary substitution. Naming the member who took over inside the saved document is a fix in 1.0 qualification; the recording below was made before it.
 
 ```mermaid
 flowchart TD

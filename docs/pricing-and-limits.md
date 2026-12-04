@@ -43,6 +43,8 @@ flowchart TD
 
 ## ⌨️ What Enter approves
 
+> 🆕 **Coming with the next batch:** approval requires a fresh press of the printed key. Enter with any modifier does nothing on a spending review. On a repair screen, Enter goes forward only while the price class is unchanged and no approval is attached. These are pending batch rules, not a claim about the checked release trunk. <!-- pending: next-batch-approval -->
+
 - ▶️ **Guided review and follow-ups:** Enter chooses the highlighted action after the quote is ready. A paid run says **Run this step · Enter starts paid work**.
 - 🛑 **Ordinary expert cost confirmation:** Enter/Esc/`n` cancels; `y` approves. Checked guided review can preselect Run, so Enter approves the displayed plan. Above the confirmation threshold, the ordinary footer says **Enter: Back to edit the request**. This approval threshold is separate from the daily admission cap; neither Enter nor Y bypasses that cap.
 - 🧱 **Daily cap:** the run action does not raise it; a limit change requires its labelled choice. A likely-affordable run may use a hard cap equal to the remaining budget and stop with a partial result. Every attempt must fit before dispatch.
