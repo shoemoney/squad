@@ -1,0 +1,85 @@
+{
+  "source": "setup.mp4",
+  "source_sha256": "9a0865dbccc01170afec4bf531649c0fdfa02387753e0902e4d17916319eb34e",
+  "source_seconds": 18.36,
+  "build": {
+    "source_commit": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+    "binary_version": "squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-12-04T00:12:35Z; target x86_64-unknown-linux-gnu)",
+    "binary_sha256": "fdb166bc84e48e403ada99507226f08a82e416d501277d7a11d3a1010ba8a070",
+    "fixture_path": "/data/cache/targets/rc09/debug/examples/mock_openrouter",
+    "fixture_sha256": "1a4b571b8bd059dff89c07b0738a8274d22f7b88b03d1010cbda598780bdaa42",
+    "fixture": "synthetic offline fixture",
+    "live_provider_calls": false
+  },
+  "segments": [
+    {
+      "at": 0,
+      "rect": [
+        75,
+        245,
+        648,
+        132
+      ],
+      "focus": "Key entry and masked placeholder"
+    },
+    {
+      "at": 5.5,
+      "rect": [
+        75,
+        158,
+        648,
+        38
+      ],
+      "focus": "Free scan and its key"
+    },
+    {
+      "at": 7,
+      "rect": [
+        75,
+        766,
+        430,
+        36
+      ],
+      "focus": "Enter/f Check free models"
+    },
+    {
+      "at": 9,
+      "rect": [
+        75,
+        132,
+        648,
+        94
+      ],
+      "focus": "Selected free roster"
+    },
+    {
+      "at": 11,
+      "rect": [
+        275,
+        795,
+        320,
+        40
+      ],
+      "focus": "Enter Save and open"
+    },
+    {
+      "at": 13,
+      "rect": [
+        75,
+        245,
+        648,
+        290
+      ],
+      "focus": "Opened room and selected Build a plan"
+    }
+  ],
+  "output": [
+    648,
+    396
+  ],
+  "phone_width": 324,
+  "native_font_px": 26,
+  "minimum_phone_font_px": 13,
+  "additional_time_cuts": false,
+  "playback_speed": 1
+}

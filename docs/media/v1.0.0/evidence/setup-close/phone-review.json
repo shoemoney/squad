@@ -1,0 +1,25 @@
+{
+  "display_width": 324,
+  "result": "readable",
+  "words_read": [
+    "[Enter] Check this key",
+    "Free scan: $0.00",
+    "Enter/f Check free models",
+    "super / ultra / nano FREE proven",
+    "Enter Save and open"
+  ],
+  "frames": {
+    "phone-critical-1.png": "a06d2cbf7f628081b367868ce810a2c40f5bdecf9edba8518669254f9589f5d0",
+    "phone-critical-2.png": "776350f9096713226fbe8944755b97caf7a7dbdceef99175142ab8ba0ed7661e",
+    "phone-critical-3.png": "6acb1f38b734d25c341a18517cd7a6986e9599f6cf930692255c8ed337c28a74",
+    "phone-critical-4.png": "91522d14236e746efc03237000da000bbd45cd410e2e1770dbde1a1613a8ceef",
+    "phone-critical-5.png": "3c2b15c8dd2f634856f6d8c51a639b8b5995f9ea08896acebc2901616804559a",
+    "phone-frame-1.png": "1d247a5f89c99a908fa3a833a6c21a6e44868187f3890d91df97555b5708cebb",
+    "phone-frame-2.png": "8e1e4e8e5ec6939d7a00b1cd92f27dea0e37d866e9fbc3fb91dce65c14a16c02",
+    "phone-frame-3.png": "eaf4f5beb51c0625586240fcb5764ac3092d7e51ce60645e9f4bbd0384a3bd90",
+    "phone-frame-4.png": "a02b0e134b89e907943156b19f5e9c6e245bc161745f3ccfaa4cb24e9ed70afe",
+    "phone-frame-5.png": "e0f53f3e9f0602ff419e30eae0051ea4b2c54fd76539ee87cae48db57f38fba6",
+    "phone-frame-6.png": "fa391470983440a08a924dbd99763c9fe4d68b7741da419b7cba62111be377ac"
+  },
+  "limits": "Full paragraphs, off-crop filenames, price explanations and roster columns need the wide version."
+}
