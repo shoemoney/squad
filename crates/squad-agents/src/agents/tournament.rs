@@ -52,25 +52,9 @@ pub async fn previous_entry(
         .map(|entry| entry.content.clone()))
 }
 
-#[cfg(test)]
-mod deadline_tests {
-    use super::*;
-    #[test]
-    fn entry_budget_scales_with_visible_allowance_and_keeps_the_floor() {
-        for (tokens, millis) in [
-            (1, 300_000),
-            (2048, 300_000),
-            (4096, 300_000),
-            (6144, 450_000),
-            (8192, 600_000),
-        ] {
-            assert_eq!(generation_timeout_ms(tokens), millis);
-        }
-    }
-}
-
-/// Admit the one reminder after a completed contest answer. Tournament entries and
-/// Nancy attacks share the same attempt identity, reservation and router gate.
+/// Admit one bounded structural repair of a completed contest output. Callers
+/// must supply an encoded-size/schema failure, never infer it from reply wording.
+/// Tournament entries and Nancy attacks share the same reservation and router gate.
 pub async fn remind_completed_answer(
     context: &AgentContext,
     grant: &ExecutionGrant,
@@ -86,4 +70,21 @@ pub async fn remind_completed_answer(
         return Err(ReaderError::Forbidden);
     }
     crate::worker::start_attempt_sized(context, grant, 2, input_tokens).await
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+    #[test]
+    fn entry_budget_scales_with_visible_allowance_and_keeps_the_floor() {
+        for (tokens, millis) in [
+            (1, 300_000),
+            (2048, 300_000),
+            (4096, 300_000),
+            (6144, 450_000),
+            (8192, 600_000),
+        ] {
+            assert_eq!(generation_timeout_ms(tokens), millis);
+        }
+    }
 }
