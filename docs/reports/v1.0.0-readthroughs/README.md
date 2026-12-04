@@ -131,3 +131,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-tournament-peers-default.md | Tournament: participants judging by default (Kimi read) | a739bdad5 |
 | fix-check-one-admission-6.md | shared admission: run ceiling, three outcomes, recovery rows | dc55f0280..635fde2d5 |
 | fix-check-tournament-live-view.md | Tournament full live exchange view: change first | 5dc65b80c |
+| fix-check-one-admission-7.md | shared admission seventh pass: change first, 18 of 29 closed fully | 635fde2d5..c14edcea1 |
