@@ -65,6 +65,60 @@ fn filter_value(mut value: serde_json::Value, backend: &Backend) -> serde_json::
     }
 }
 
+// Inspect only the retained prefix. Returning early from a visitor leaves the
+// truncated remainder unparsed; the small already-decoded ID is still usable.
+pub(super) fn oversized_bytes(prefix: &[u8]) -> Vec<u8> {
+    use serde::Deserializer;
+    use serde::de::{MapAccess, Visitor};
+    struct Header {
+        id: Option<serde_json::Value>,
+        tool: bool,
+    }
+    struct Inspect<'a>(&'a mut Header);
+    impl<'de> Visitor<'de> for Inspect<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("RPC header")
+        }
+        fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
+            while let Some(key) = map.next_key::<String>()? {
+                match key.as_str() {
+                    "id" => self.0.id = Some(map.next_value()?),
+                    "result" => {
+                        self.0.tool = true;
+                        return Ok(());
+                    }
+                    "method" => return Ok(()),
+                    _ => {
+                        map.next_value::<serde::de::IgnoredAny>()?;
+                    }
+                }
+            }
+            Ok(())
+        }
+    }
+    let mut header = Header {
+        id: None,
+        tool: false,
+    };
+    let _ = serde_json::Deserializer::from_slice(prefix).deserialize_map(Inspect(&mut header));
+    let Some(id) = header.id else {
+        return Vec::new();
+    };
+    let id = if id.to_string().len() <= 512 {
+        id
+    } else {
+        serde_json::Value::Null
+    };
+    let diagnostic = serde_json::json!({"code":"WIRE_MESSAGE_TOO_LARGE","message":"WIRE_MESSAGE_TOO_LARGE: outbound frame exceeded the buffering limit; use shorter arguments or read retained chunks. Do not repeat generation to recover results."});
+    let value = if header.tool {
+        serde_json::json!({"jsonrpc":"2.0","id":id,"result":{"isError":true,"content":[{"type":"text","text":diagnostic.to_string()}],"structuredContent":diagnostic}})
+    } else {
+        serde_json::json!({"jsonrpc":"2.0","id":id,"error":{"code":-32600,"message":diagnostic["message"]}})
+    };
+    serde_json::to_vec(&value).expect("constant response serializes")
+}
+
 pub(super) fn json_bytes(bytes: &[u8], backend: &Backend) -> Vec<u8> {
     match serde_json::from_slice(bytes) {
         Ok(value) => {

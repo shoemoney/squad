@@ -35,7 +35,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(5);
 /// Only blocking direct contests use the lifetime of their POST response.
 /// Durable run tools and negotiated tasks retain their explicit lifetimes.
 #[derive(Clone)]
-pub(crate) struct AuthenticatedOwner {
+pub(super) struct AuthenticatedOwner {
     pub owner: String,
     pub tasks: Arc<super::tasks::Tasks>,
 }
@@ -100,26 +100,70 @@ async fn outbound(
     parts.headers.remove(header::CONTENT_LENGTH);
     let stream = async_stream::stream! {
         let mut input = body.into_data_stream();
-        let mut pending = Vec::new();
+        let mut frame = FrameBuffer::default();
         while let Some(chunk) = input.next().await {
             match chunk {
                 Err(error) => { yield Err::<axum::body::Bytes, axum::Error>(error); return; }
-                Ok(chunk) => pending.extend_from_slice(&chunk),
-            }
-            if sse {
-                while let Some(end) = pending.windows(2).position(|w| w == b"\n\n").map(|n| n+2)
-                    .or_else(|| pending.windows(4).position(|w| w == b"\r\n\r\n").map(|n|n+4)) {
-                    let event: Vec<_> = pending.drain(..end).collect();
-                    yield Ok(axum::body::Bytes::from(super::wire::sse_bytes(&event,&backend)));
+                Ok(chunk) => {
+                    for byte in chunk {
+                        let complete = frame.push(byte, sse);
+                        if complete {
+                            yield Ok(axum::body::Bytes::from(frame.finish(sse, &backend)));
+                        }
+                    }
                 }
             }
         }
-        if !pending.is_empty() {
-            let bytes = if sse { super::wire::sse_bytes(&pending,&backend) } else { super::wire::json_bytes(&pending,&backend) };
-            yield Ok(axum::body::Bytes::from(bytes));
+        if !frame.pending.is_empty() || frame.overflow {
+            yield Ok(axum::body::Bytes::from(frame.finish(sse, &backend)));
         }
     };
     Response::from_parts(parts, axum::body::Body::from_stream(stream))
+}
+
+#[derive(Default)]
+struct FrameBuffer {
+    pending: Vec<u8>,
+    tail: [u8; 4],
+    overflow: bool,
+}
+impl FrameBuffer {
+    fn push(&mut self, byte: u8, sse: bool) -> bool {
+        self.tail.rotate_left(1);
+        self.tail[3] = byte;
+        if self.pending.len() < super::wire::MAX_WIRE_BYTES {
+            self.pending.push(byte);
+        } else {
+            self.overflow = true;
+        }
+        sse && (self.tail[2..] == *b"\n\n" || self.tail == *b"\r\n\r\n")
+    }
+    fn finish(&mut self, sse: bool, backend: &super::backend::Backend) -> Vec<u8> {
+        let bytes = if self.overflow {
+            let prefix = if sse {
+                self.pending
+                    .split(|b| *b == b'\n')
+                    .find_map(|line| line.strip_prefix(b"data:").map(|line| line.trim_ascii_start()))
+                    .unwrap_or(&[])
+            } else {
+                &self.pending
+            };
+            let bytes = super::wire::json_bytes(&super::wire::oversized_bytes(prefix), backend);
+            if sse && !bytes.is_empty() {
+                [b"data: ".as_slice(), &bytes, b"\n\n"].concat()
+            } else {
+                bytes
+            }
+        } else if sse {
+            super::wire::sse_bytes(&self.pending, backend)
+        } else {
+            super::wire::json_bytes(&self.pending, backend)
+        };
+        self.pending.clear();
+        self.tail = [0; 4];
+        self.overflow = false;
+        bytes
+    }
 }
 
 pub struct HttpOptions {
@@ -623,6 +667,38 @@ mod tests {
         assert_eq!(foreign["code"], "RESULT_EXPIRED");
         a_task.abort();
         b_task.abort();
+    }
+
+    #[test]
+    fn outbound_frame_buffer_never_grows_past_the_wire_budget() {
+        let backend = super::super::backend::Backend::new(Err("fixture".into()), false);
+        let mut frame = FrameBuffer::default();
+        let prefix =
+            br#"data: {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":""#;
+        for byte in prefix
+            .iter()
+            .copied()
+            .chain(std::iter::repeat_n(b'x', 1024 * 1024))
+            .chain(b"\n\n".iter().copied())
+        {
+            if frame.push(byte, true) {
+                assert!(frame.pending.len() <= super::super::wire::MAX_WIRE_BYTES);
+                let output = frame.finish(true, &backend);
+                let text = std::str::from_utf8(&output)
+                    .unwrap()
+                    .trim()
+                    .strip_prefix("data: ")
+                    .unwrap();
+                let value: serde_json::Value = serde_json::from_str(text).unwrap();
+                assert_eq!(value["id"], 7);
+                assert_eq!(value["result"]["isError"], true);
+                assert_eq!(
+                    value["result"]["structuredContent"]["code"],
+                    "WIRE_MESSAGE_TOO_LARGE"
+                );
+            }
+        }
+        assert!(frame.pending.is_empty());
     }
 
     #[test]

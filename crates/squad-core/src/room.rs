@@ -806,6 +806,128 @@ impl RoomHandle {
             Ok(None)
         })?)
     }
+    /// Read-only MCP construction guard; SQL counts stored bytes before decoding history.
+    pub async fn mcp_history_fits(&self, max_bytes: usize) -> Result<bool, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(move |db| {
+            let bytes: i64 = db.query_row("SELECT (SELECT COALESCE(SUM(length(CAST(payload AS BLOB))+length(CAST(recipients AS BLOB))+1024),0) FROM events)+(SELECT COALESCE(SUM(length(request_json)+length(participants_json)+1024),0) FROM room_questions)", [], |r| r.get(0))?;
+            Ok(bytes <= max_bytes as i64)
+        })?)
+    }
+
+    /// Read-only MCP page: check encoded row sizes in SQL before loading payloads.
+    pub async fn mcp_history_page(
+        &self,
+        seq: i64,
+        max_bytes: usize,
+    ) -> Result<(Vec<CommittedEnvelope>, Option<i64>), RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(move |db| {
+            let tx = db.transaction()?;
+            let mut query = tx.prepare("SELECT seq,length(CAST(payload AS BLOB))+length(CAST(recipients AS BLOB))+1024 FROM events WHERE seq>=? ORDER BY seq LIMIT 65")?;
+            let rows = query.query_map([seq], |r| Ok((r.get::<_,i64>(0)?,r.get::<_,i64>(1)? as usize)))?;
+            let mut bytes = 0;
+            let mut events = Vec::new();
+            let mut next = None;
+            for row in rows {
+                let (seq, size) = row?;
+                if events.len() >= 64 || bytes + size > max_bytes {
+                    if events.is_empty() {
+                        return Err(StoreError::Domain(ErrorCode::UNAVAILABLE, "Stored event exceeds the MCP construction budget; recover it with an operator filesystem export, without repeating generation"));
+                    }
+                    next = Some(seq);
+                    break;
+                }
+                bytes += size;
+                events.push(squad_store::events::at(&tx, seq)?);
+            }
+            Ok((events, next))
+        })?)
+    }
+
+    /// MCP export from bounded pages, never the unbounded ordinary export source.
+    pub async fn mcp_export_bounded(
+        &self,
+        scope: ExportScope,
+        id: Option<ContestId>,
+        max_bytes: usize,
+    ) -> Result<String, RoomError> {
+        let mut events = Vec::new();
+        let mut seq = 0;
+        let mut used = 0;
+        loop {
+            let (page, next) = self
+                .mcp_history_page(seq, max_bytes.saturating_sub(used))
+                .await?;
+            for event in &page {
+                used += serde_json::to_vec(event)
+                    .map_err(|_| RoomError::new(ErrorCode::UNAVAILABLE, "Cannot encode history"))?
+                    .len()
+                    + 1024;
+            }
+            if used > max_bytes {
+                return Err(RoomError::new(
+                    ErrorCode::UNAVAILABLE,
+                    "Report exceeds the MCP construction budget; use squad_contests_list history_seq=0 to recover durable events",
+                ));
+            }
+            events.extend(page);
+            match next {
+                Some(next) => seq = next,
+                None => break,
+            }
+        }
+        let _guard = self.gate.read().await;
+        let snapshot = self.store()?.call(move |db| {
+            let mut tournament_labels = BTreeMap::new();
+            for event in &events {
+                if let EnvelopePayload::TournamentRanking(ranking) = &event.content {
+                    let labels = squad_store::tournaments::labels(
+                        db,
+                        ranking.contest_id,
+                        ranking.round,
+                        ranking.replay,
+                    )?;
+                    if !labels.is_empty() {
+                        tournament_labels.insert(ranking.case_id, labels);
+                    }
+                }
+            }
+            Ok(crate::export::ExportSnapshot {
+                events,
+                tournament_labels,
+                ..Default::default()
+            })
+        })?;
+        struct Source(crate::export::ExportSnapshot);
+        impl crate::export::ExportSource for Source {
+            fn snapshot(
+                &self,
+            ) -> Result<crate::export::ExportSnapshot, crate::export::ExportError> {
+                Ok(self.0.clone())
+            }
+        }
+        crate::export::export(&Source(snapshot), scope, id).map_err(export_error)
+    }
+
+    /// Bound ordinary-question projection in the same transaction as its read.
+    pub async fn mcp_questions_bounded(
+        &self,
+        id: Option<EventId>,
+        max_bytes: usize,
+    ) -> Result<Vec<serde_json::Value>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(move |db| {
+            let tx = db.transaction()?;
+            let bytes: i64 = tx.query_row("SELECT (SELECT COALESCE(SUM(length(CAST(payload AS BLOB))+1024),0) FROM events)+(SELECT COALESCE(SUM(length(request_json)+length(participants_json)+1024),0) FROM room_questions)", [], |r| r.get(0))?;
+            if bytes > max_bytes as i64 { return Err(StoreError::Domain(ErrorCode::UNAVAILABLE,"History exceeds the MCP construction budget; read squad_contests_list history_seq=0 and follow next_call")); }
+            match id {
+                Some(id) => Ok(crate::router::questions::get(&tx, id)?.into_iter().collect()),
+                None => crate::router::questions::list(&tx),
+            }
+        })?)
+    }
+
     pub async fn page_events(
         &self,
         before: Option<Cursor>,

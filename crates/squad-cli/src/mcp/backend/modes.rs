@@ -743,7 +743,7 @@ impl Backend {
             "squad_forge" => ExportScope::Forge,
             _ => ExportScope::Grill,
         };
-        let markdown = RoomApi::export(room, scope, Some(contest))
+        let markdown = room.mcp_export_bounded(scope, Some(contest), MAX_HISTORY_BYTES)
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
         let mut output = mode_result(&final_state.events, contest, tool)?;

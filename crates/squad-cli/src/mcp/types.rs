@@ -156,6 +156,14 @@ mod property_tests {
     }
 }
 
+/// Optional streaming fallback for histories too large to project in memory.
+#[derive(Clone, Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListArgs {
+    /// Start or continue raw committed-history delivery. Omit for ordinary run summaries.
+    pub history_seq: Option<i64>,
+}
+
 /// Fetch an immutable snapshot returned by RESPONSE_TRUNCATED, without generation.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

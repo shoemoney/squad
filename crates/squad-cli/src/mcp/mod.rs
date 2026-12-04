@@ -399,9 +399,9 @@ impl SquadMcp {
     )]
     async fn squad_contests_list(
         &self,
-        Parameters(_args): Parameters<types::EmptyArgs>,
+        Parameters(args): Parameters<types::ListArgs>,
     ) -> CallToolResult {
-        self.result(self.backend.list_runs().await).await
+        self.result(self.backend.list_runs_page(args).await).await
     }
 }
 

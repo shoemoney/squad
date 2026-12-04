@@ -171,7 +171,8 @@ fn check_tools(list: &Value) {
             "squad_tournament_start" => "startargs",
             "squad_contest_confirm" => "confirmargs",
             "squad_contest_cancel" | "squad_contest_status" | "squad_contest_result" => "runargs",
-            "squad_roster" | "squad_contests_list" => "emptyargs",
+            "squad_roster" => "emptyargs",
+            "squad_contests_list" => "listargs",
             _ => "modeargs",
         };
         for key in tool["inputSchema"]["properties"]
@@ -3465,3 +3466,72 @@ async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
     session.finish().await;
 }
 
+#[tokio::test]
+async fn history_construction_pages_before_projecting_large_stored_text() {
+    async fn call(stdio: &mut Option<StdioMcp>, web: &Option<ConformanceHttp>, name: &str, args: Value) -> Value {
+        if let Some(client) = stdio { client.tool_response(name, args).await["structuredContent"].clone() } else { web.as_ref().unwrap().tool_response(name, args).await["structuredContent"].clone() }
+    }
+    for http in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let mut stdio = if http { None } else { Some(StdioMcp::start(&mut offline_squad(root.path(), &provider)).await) };
+        let mut web = if http { Some(ConformanceHttp::start(root.path(), &provider, "100").await) } else { None };
+        call(&mut stdio, &web, "squad_roster", json!({})).await;
+        let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+        let seed_id = squad_protocol::EventId::new().to_string();
+        let recipients = serde_json::to_string(&vec![squad_protocol::Recipient::Me]).unwrap();
+        let sender = serde_json::to_value(squad_protocol::Actor::System).unwrap();
+        let now = chrono::Utc::now().to_rfc3339();
+        db.execute("INSERT INTO events (seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (1,?1,'main',1,1,'system.notice',?1,NULL,?2,?3,?4,?5,?5,1,0,1)", rusqlite::params![seed_id,sender.as_str().unwrap(),recipients,json!({"code":"FIXTURE","text":"fixture"}).to_string(),now]).unwrap();
+        // Duplicate fixture events into valid singleton commit groups, then pad
+        // their encoded payloads. The SQL size guard must run before decoding.
+        let columns: Vec<String> = db.prepare("PRAGMA table_info(events)").unwrap().query_map([], |r| r.get(1)).unwrap().collect::<Result<_,_>>().unwrap();
+        let expressions: Vec<_> = columns.iter().map(|column| match column.as_str() {
+            "seq" | "commit_start_seq" => "?1".to_owned(),
+            "id" => "?2".to_owned(), "commit_index" => "0".to_owned(), "commit_size" => "1".to_owned(),
+            _ => column.clone(),
+        }).collect();
+        let insert = format!("INSERT INTO events ({}) SELECT {} FROM events ORDER BY seq LIMIT 1", columns.join(","), expressions.join(","));
+        let max: i64 = db.query_row("SELECT MAX(seq) FROM events", [], |r| r.get(0)).unwrap();
+        for seq in max+1..=max+80 { db.execute(&insert, rusqlite::params![seq, squad_protocol::EventId::new().to_string()]).unwrap(); }
+        db.execute("UPDATE room_meta SET next_event_seq=?", [max+81]).unwrap();
+        db.execute("UPDATE events SET payload=json_set(payload,'$.padding',?)", ["z".repeat(100_000)]).unwrap();
+        let expected: usize = db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_,i64>(0)).unwrap() as usize;
+        let marker = call(&mut stdio, &web, "squad_contests_list", json!({})).await;
+        assert_eq!(marker["code"], "HISTORY_PAGED", "{marker}");
+        assert_eq!(marker["next_call"]["arguments"]["history_seq"], 0);
+        let mut args = marker["next_call"]["arguments"].clone();
+        let mut count = 0;
+        let mut pages = 0;
+        loop {
+            let mut page = call(&mut stdio, &web, "squad_contests_list", args).await;
+            if page["code"] == "RESPONSE_TRUNCATED" {
+                let mut chunk_args = page["next_call"]["arguments"].clone();
+                let mut joined = String::new();
+                loop {
+                    let chunk = call(&mut stdio, &web, "squad_result_read", chunk_args).await;
+                    joined.push_str(chunk["data"].as_str().unwrap());
+                    if chunk["done"] == true { break; }
+                    chunk_args = chunk["next_call"]["arguments"].clone();
+                }
+                let full: Value = serde_json::from_str(&joined).unwrap();
+                page = full["structuredContent"].clone();
+            }
+            let events = page["events"].as_array().unwrap_or_else(|| panic!("{page}"));
+            assert!(events.len() <= 64);
+            count += events.len(); pages += 1;
+            if page["done"] == true { break; }
+            args = page["next_call"]["arguments"].clone();
+        }
+        assert_eq!(count, expected);
+        assert!(pages >= 2);
+        db.execute("UPDATE events SET payload=json_set(payload,'$.padding',?) WHERE seq=1", ["z".repeat(5*1024*1024)]).unwrap();
+        let refused = call(&mut stdio, &web, "squad_contests_list", json!({"history_seq":0})).await;
+        assert_eq!(refused["code"], "UNAVAILABLE", "{refused}");
+        assert!(refused["message"].as_str().unwrap().contains("construction budget"));
+        assert!(provider.chat_bodies().is_empty());
+        if let Some(client) = stdio { client.finish().await; }
+        if let Some(client) = &mut web { client.child.kill().await.unwrap(); }
+    }
+}

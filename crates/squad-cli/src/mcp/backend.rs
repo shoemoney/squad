@@ -332,7 +332,33 @@ impl Backend {
     }
 
     pub async fn list_runs(&self) -> Result<Value, BackendError> {
+        self.list_runs_page(super::types::ListArgs::default()).await
+    }
+
+    pub async fn list_runs_page(
+        &self,
+        args: super::types::ListArgs,
+    ) -> Result<Value, BackendError> {
         let slot = self.room().await?;
+        if let Some(seq) = args.history_seq {
+            if seq < 0 {
+                return Err(BackendError::new(
+                    ErrorCode::INVALID_COMMAND,
+                    "History cursor must be nonnegative.",
+                ));
+            }
+            let (events, next) = slot
+                .handle()
+                .mcp_history_page(seq, MAX_HISTORY_BYTES)
+                .await
+                .map_err(|e| BackendError::new(e.code, e.message))?;
+            return Ok(
+                json!({"events":events,"done":next.is_none(),"next_call":next.map(|seq| json!({"name":"squad_contests_list","arguments":{"history_seq":seq}}))}),
+            );
+        }
+        if !history_fits(slot.handle()).await? {
+            return Ok(history_delivery());
+        }
         let state = read_snapshot(slot.handle()).await?;
         let mut runs: Vec<_> = project_runs(&state.events).into_values().collect();
         runs.sort_unstable_by_key(|run| std::cmp::Reverse(run.started_at));
@@ -342,7 +368,7 @@ impl Backend {
         }
         summaries.extend(
             slot.handle()
-                .questions()
+                .mcp_questions_bounded(None, MAX_HISTORY_BYTES)
                 .await
                 .map_err(|e| BackendError::new(e.code, "Could not read questions."))?,
         );
@@ -546,6 +572,9 @@ impl Backend {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
         let room = slot.handle();
+        if !history_fits(room).await? {
+            return Ok(history_delivery());
+        }
         if let Some(summary) = question(room, id).await? {
             if summary["status"] == "running" || summary["status"] == "pending_confirmation" {
                 return Err(BackendError::new(
@@ -554,6 +583,9 @@ impl Backend {
                 ));
             }
             return Ok(summary);
+        }
+        if !history_fits(room).await? {
+            return Ok(history_delivery());
         }
         let state = read_snapshot(room).await?;
         let runs = project_runs(&state.events);
@@ -584,7 +616,8 @@ impl Backend {
                 None
             })
         });
-        let markdown = RoomApi::export(room, ExportScope::Tournament, Some(contest_id))
+        let markdown = room
+            .mcp_export_bounded(ExportScope::Tournament, Some(contest_id), MAX_HISTORY_BYTES)
             .await
             .map_err(|error| BackendError::new(error.code, "Could not export the tournament."))?;
         let mut result = summarize(room, run).await?;
@@ -792,15 +825,56 @@ async fn expire_and_read_state(room: &RoomHandle) -> Result<State, BackendError>
     read_snapshot(room).await
 }
 
+const MAX_HISTORY_BYTES: usize = 4 * 1024 * 1024;
+async fn history_fits(room: &RoomHandle) -> Result<bool, BackendError> {
+    room.mcp_history_fits(MAX_HISTORY_BYTES)
+        .await
+        .map_err(|e| BackendError::new(e.code, "Could not measure history."))
+}
+fn history_delivery() -> Value {
+    json!({"code":"HISTORY_PAGED","truncated":true,"runs":[],
+        "message":"History exceeds the in-memory projection budget. Read bounded pages of committed events with next_call. A page may itself use squad_result_read chunk delivery. No generation started.",
+        "next_call":{"name":"squad_contests_list","arguments":{"history_seq":0}}})
+}
 async fn read_snapshot(room: &RoomHandle) -> Result<State, BackendError> {
-    let state = RoomApi::state(room).await;
-    if state.read_failed {
+    if !history_fits(room).await? {
         return Err(BackendError::new(
             ErrorCode::UNAVAILABLE,
-            "Could not read tournament history.",
+            "History exceeds the projection budget. Read squad_contests_list history_seq=0 and follow next_call to recover every committed event without generation.",
         ));
     }
-    Ok(state)
+    let state = room
+        .try_state()
+        .await
+        .map_err(|e| BackendError::new(e.code, "Could not read room state."))?;
+    let mut events = Vec::new();
+    let mut seq = 0;
+    loop {
+        let (page, next) = room
+            .mcp_history_page(seq, MAX_HISTORY_BYTES)
+            .await
+            .map_err(|e| BackendError::new(e.code, e.message))?;
+        events.extend(page);
+        let bytes: usize = events
+            .iter()
+            .map(|e| serde_json::to_vec(e).expect("event serializes").len())
+            .sum();
+        if bytes > MAX_HISTORY_BYTES {
+            return Err(BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "History grew beyond the projection budget. Read squad_contests_list history_seq=0 and follow next_call.",
+            ));
+        }
+        match next {
+            Some(next) => seq = next,
+            None => break,
+        }
+    }
+    Ok(State {
+        room: state,
+        events,
+        read_failed: false,
+    })
 }
 
 fn check_submission(result: RequestResult) -> Result<(), BackendError> {
@@ -997,8 +1071,9 @@ fn project_runs(events: &[CommittedEnvelope]) -> BTreeMap<ContestId, Run<'_>> {
 }
 
 async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
-    room.question(id)
+    room.mcp_questions_bounded(Some(id), MAX_HISTORY_BYTES)
         .await
+        .map(|mut values| values.pop())
         .map_err(|e| BackendError::new(e.code, "Could not read question."))
 }
 

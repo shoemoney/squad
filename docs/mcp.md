@@ -229,7 +229,7 @@ WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-res
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
 | `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
-| `squad_contests_list` | `{}` | Retained question/tournament history; questions include reply bodies. Oversized history uses chunk retrieval. |
+| `squad_contests_list` | `history_seq` optional nonnegative integer | List runs, or read bounded committed-event pages after a construction-limit marker; follow `next_call` until `done`. |
 | `squad_result_read` | `result_id` required string; `offset` optional integer, default 0 | Read up to 4096 UTF-8 bytes from an oversized answer snapshot; no generation. |
 
 1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
@@ -447,6 +447,10 @@ caller before that happens. `report_path` points to a saved Markdown report unde
 `squad-mcp-reports` in the server working directory. An operator with separate
 filesystem access can recover that report; an MCP-only client has no report-read
 tool and needs its own saved copy. The report is not the full structured answer.
+
+History construction is bounded before projection. Above 4 MiB of encoded durable history, `squad_contests_list` and legacy result reads return `HISTORY_PAGED` with `truncated=true` and a `next_call` to `squad_contests_list(history_seq=0)`. Follow `next_call` to read bounded `events` pages (at most 64 events and 4 MiB encoded source bytes); `done=true` ends the history. Pages may themselves use the ordinary snapshot/chunk mechanism. Every page is scrubbed before its chunk representations are built. `history_seq` is an optional nonnegative integer and defaults to ordinary summaries when omitted. A single stored event exceeding the construction budget returns `UNAVAILABLE` with operator filesystem-export guidance. Reading never starts generation. These are pages of immutable committed events; new events may appear during traversal.
+
+Snapshots are streamed to temporary files, with a 16 MiB individual and total retained byte budget and a 64-snapshot count limit. Oldest snapshots are evicted to make room; an answer exceeding the individual budget is refused with recovery guidance. HTTP frame buffers retain at most 128 KiB before returning a bounded error or suppressing an oversized notification.
 
 Task IDs and oversized-answer snapshot IDs are temporary delivery handles, not
 durable review IDs. Ordinary question/tournament run IDs remain fetchable with

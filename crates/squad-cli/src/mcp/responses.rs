@@ -13,6 +13,8 @@ pub(super) const MAX_RESPONSE_BYTES: usize = 120 * 1024;
 const CHUNK_BYTES: usize = 4096;
 const RETENTION: Duration = Duration::from_secs(300);
 const MAX_SNAPSHOTS: usize = 64;
+const MAX_SNAPSHOT_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_TOTAL_BYTES: u64 = 16 * 1024 * 1024;
 
 struct Snapshot {
     file: File,
@@ -31,6 +33,23 @@ fn error(code: &str, message: &str) -> CallToolResult {
 fn next_call(id: &str, offset: u64) -> Value {
     json!({"name":"squad_result_read","arguments":{"result_id":id,"offset":offset}})
 }
+struct LimitedWriter<'a> {
+    file: &'a mut File,
+    bytes: u64,
+}
+impl Write for LimitedWriter<'_> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        if self.bytes.saturating_add(bytes.len() as u64) > MAX_SNAPSHOT_BYTES {
+            return Err(std::io::Error::other("snapshot byte budget exceeded"));
+        }
+        let written = self.file.write(bytes)?;
+        self.bytes += written as u64;
+        Ok(written)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.flush()
+    }
+}
 impl Responses {
     fn sweep(entries: &mut BTreeMap<String, Snapshot>) {
         entries.retain(|_, entry| entry.created.elapsed() < RETENTION);
@@ -40,10 +59,6 @@ impl Responses {
         self.bound_owned("", result)
     }
     pub fn bound_owned(&self, owner: &str, result: CallToolResult) -> CallToolResult {
-        let bytes = serde_json::to_vec(&result).expect("tool result serializes");
-        if bytes.len() <= MAX_RESPONSE_BYTES {
-            return result;
-        }
         let mut file = match tempfile::tempfile() {
             Ok(file) => file,
             Err(_) => {
@@ -53,20 +68,31 @@ impl Responses {
                 );
             }
         };
-        if file.write_all(&bytes).is_err() {
+        // Stream encoding into a bounded file instead of allocating another full
+        // JSON mirror. No snapshot can consume more than the global byte budget.
+        let mut writer = LimitedWriter {
+            file: &mut file,
+            bytes: 0,
+        };
+        if serde_json::to_writer(&mut writer, &result).is_err() {
             return error(
                 "UNAVAILABLE",
-                "Cannot retain oversized answer; no oversized payload was sent.",
+                "Answer exceeds the 16 MiB retention budget. Use squad_contests_list history_seq=0 and follow next_call for raw durable history, or recover the saved direct report; do not repeat generation.",
             );
         }
+        let total = writer.bytes;
+        if total <= MAX_RESPONSE_BYTES as u64 {
+            return result;
+        }
         let id = uuid::Uuid::new_v4().to_string();
-        let total = bytes.len() as u64;
         let mut entries = self
             .entries
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         Self::sweep(&mut entries);
-        while entries.len() >= MAX_SNAPSHOTS {
+        while entries.len() >= MAX_SNAPSHOTS
+            || entries.values().map(|v| v.bytes).sum::<u64>() + total > MAX_TOTAL_BYTES
+        {
             let oldest = entries
                 .iter()
                 .min_by_key(|(_, v)| v.created)
@@ -175,6 +201,23 @@ mod tests {
             "RESULT_EXPIRED"
         );
         assert_eq!(Responses::default().read(id, 0).is_error, Some(true));
+    }
+    #[test]
+    fn total_snapshot_storage_is_bounded_by_bytes() {
+        let cache = Responses::default();
+        for _ in 0..5 {
+            cache.bound(CallToolResult::structured(
+                json!({"text":"x".repeat(2 * 1024 * 1024)}),
+            ));
+        }
+        let total: u64 = cache
+            .entries
+            .lock()
+            .unwrap()
+            .values()
+            .map(|v| v.bytes)
+            .sum();
+        assert!(total <= 16 * 1024 * 1024, "snapshot bytes: {total}");
     }
     #[test]
     fn snapshots_expire_without_running_work() {
