@@ -95,9 +95,17 @@ pub fn is_allowance_refusal(error: &ErrorPayload) -> bool {
         || value
             .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|text| text.contains("free-models-per-day"))
-        || error.text.as_str().contains("free-models-per-day")
-        || error.text.as_str().contains("openrouter_free_tier_daily")
+            .is_some_and(|text| text.to_ascii_lowercase().contains("free-models-per-day"))
+        || error
+            .text
+            .as_str()
+            .to_ascii_lowercase()
+            .contains("free-models-per-day")
+        || error
+            .text
+            .as_str()
+            .to_ascii_lowercase()
+            .contains("openrouter_free_tier_daily")
 }
 
 fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
@@ -137,6 +145,21 @@ pub fn now() -> DateTime {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn daily_allowance_identity_does_not_require_reset_control() {
+        for raw in [
+            json!({"error":{"message":"FREE-MODELS-PER-DAY exhausted"}}),
+            json!({"error":{"message":"Generic refusal","metadata":{"limit_source":"OPENROUTER_FREE_TIER_DAILY"}}}),
+        ] {
+            let mut failure: ErrorPayload = serde_json::from_value(json!({"code":"RATE_LIMITED",
+                "text":"Provider refused request","retryable":false,"providerStatus":429,"providerMessage":raw.to_string()})).unwrap();
+            assert!(is_allowance_refusal(&failure));
+            assert_eq!(reset_at(&failure, 1_800_000_000_000), None);
+            failure.provider_status = Some(400);
+            assert!(!is_allowance_refusal(&failure));
+        }
+    }
 
     #[test]
     fn daily_reset_filters_each_candidate_before_choosing_later() {
