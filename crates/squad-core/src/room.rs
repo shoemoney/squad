@@ -400,6 +400,31 @@ impl RoomHandle {
                 max: daily_max,
                 refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
             }));
+        // This gate precedes resolution (including alias probes), cached health
+        // and --no-ping. Restored sessions pass through the same gate. Never
+        // read terminal input here: startup owns it while this future runs.
+        let retired = config
+            .agents
+            .iter()
+            .map(|member| member.model.as_str())
+            .chain(std::iter::once(config.judge.model.as_str()))
+            .find_map(|id| {
+                squad_agents::catalog::retirement::reason(id).map(|reason| (id, reason))
+            });
+        if let Some((id, reason)) = retired {
+            let inventory = client
+                .fetch_catalog()
+                .await
+                .ok()
+                .and_then(|value| resolver::normalize_catalog(value).ok());
+            let listed = inventory
+                .as_ref()
+                .is_some_and(|models| models.contains_key(id));
+            return Err(RoomError::new(
+                ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(id, &reason, listed),
+            ));
+        }
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,
