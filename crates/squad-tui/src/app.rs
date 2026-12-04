@@ -1008,7 +1008,7 @@ impl App {
                         menu.selected = 1;
                         menu.options[1].label = "Back to the result".into();
                         menu.options[1].compact_label = Some("Back to the result".into());
-                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].label = "Run this step".into();
                         menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     }
                     menu.hint = if over_limit {

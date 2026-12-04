@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
+
 - **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
 
 - **Fixed:** Round model-picker workload sample prices to nearest and keep their stated token assumptions visible.

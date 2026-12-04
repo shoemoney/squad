@@ -86,11 +86,14 @@ fn footer_contract(size: (u16, u16)) {
                     assert!(visible.contains("Enter Use selected"), "{visible}");
                     assert!(
                         visible
-                            .contains("3/t Keep chosen models · run stage by stage (recommended)"),
+                            .contains("3/t Keep chosen models · Run stage by stage (recommended)"),
                         "{visible}"
                     );
                 } else {
-                    assert!(visible.contains("1/2/3 Choose explicitly"), "{visible}");
+                    assert!(
+                        visible.contains("1/2 Choose models") && visible.contains("3/t Run"),
+                        "{visible}"
+                    );
                     assert!(visible.contains("Enter Back"), "{visible}");
                     assert!(!visible.contains("↑/↓ Highlight"), "{visible}");
                     assert!(
@@ -144,4 +147,99 @@ fn guided_footer_80x24() {
 #[test]
 fn guided_footer_120x36() {
     footer_contract((120, 36));
+}
+
+fn guided_modified_key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
+    app.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+}
+fn drawn_guided(size: (u16, u16)) -> (App, PlanId) {
+    let mut app = app();
+    app.viewport_size = size.into();
+    app.confirmation_limit_usd = 0.1;
+    let plan = paid_plan();
+    let PendingPreflight::Contest(frozen) = &plan else {
+        unreachable!()
+    };
+    let id = frozen.plan_id;
+    app.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: plan,
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+        .unwrap();
+    let screen = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(usize::from(size.0))
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        screen.contains("> 4/q Cancel"),
+        "above-limit choice must start safe: {screen}"
+    );
+    assert!(
+        screen.contains("3/t") && screen.contains("Enter Back"),
+        "{screen}"
+    );
+    assert!(
+        !screen.contains("Window too small"),
+        "fixture must really display its full quote: {screen}"
+    );
+    (app, id)
+}
+fn guided_modifier_contract(size: (u16, u16)) {
+    for (code, modifiers) in [
+        (KeyCode::Char('t'), KeyModifiers::CONTROL),
+        (KeyCode::Char('t'), KeyModifiers::ALT),
+        (KeyCode::Char('3'), KeyModifiers::CONTROL),
+        (KeyCode::Char('3'), KeyModifiers::ALT),
+        (KeyCode::Enter, KeyModifiers::CONTROL),
+    ] {
+        let (mut app, id) = drawn_guided(size);
+        guided_modified_key(&mut app, code, modifiers);
+        assert!(
+            app.pending.is_none(),
+            "{code:?}/{modifiers:?} dispatched paid decision: {:?}",
+            app.pending
+        );
+        assert!(
+            app.guided_chain_review.is_some(),
+            "modified key dismissed the pending quote"
+        );
+        assert!(
+            matches!(app.cost_review(), Some(PendingPreflight::Contest(plan)) if plan.plan_id == id)
+        );
+    }
+    for code in [KeyCode::Char('t'), KeyCode::Char('3')] {
+        let (mut app, id) = drawn_guided(size);
+        guided_modified_key(&mut app, code, KeyModifiers::NONE);
+        let request = app
+            .pending
+            .take()
+            .expect("plain advertised choice approves displayed quote");
+        assert!(matches!(request, Request::ContestConfirm {plan_id, ..} if plan_id == id));
+        guided_modified_key(&mut app, code, KeyModifiers::NONE);
+        assert!(
+            app.pending.is_none(),
+            "a second key before acknowledgement duplicated approval"
+        );
+    }
+    let (mut app, id) = drawn_guided(size);
+    guided_modified_key(&mut app, KeyCode::Enter, KeyModifiers::NONE);
+    assert!(matches!(app.pending, Some(Request::ContestCancel {plan_id, ..}) if plan_id == id));
+    assert!(app.guided_chain_review.is_none());
+}
+#[test]
+fn guided_modifier_contract_80x24() {
+    guided_modifier_contract((80, 24));
+}
+#[test]
+fn guided_modifier_contract_120x36() {
+    guided_modifier_contract((120, 36));
 }

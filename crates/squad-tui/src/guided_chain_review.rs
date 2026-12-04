@@ -152,6 +152,10 @@ impl App {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
         }
+        // Explicit paid choices never inherit Ctrl/Alt or other modifiers.
+        if !key.modifiers.is_empty() {
+            return true;
+        }
         let review = self.guided_chain_review.as_mut().expect("checked review");
         if review.changing.is_some() {
             return true;
@@ -282,7 +286,7 @@ pub fn render(
         if review.enter_runs {
             ("↑/↓", "Highlight")
         } else {
-            ("1/2/3", "Choose explicitly")
+            ("1/2", "Choose models")
         },
         (
             "Enter",
@@ -292,6 +296,7 @@ pub fn render(
                 "Back"
             },
         ),
+        ("3/t", "Run"),
         ("Esc/q", "Cancel"),
         ("F1", "Help"),
     ];
@@ -388,9 +393,9 @@ pub fn render(
         "1/f Free models · $0.00; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
         if review.forecast.affordable {
-            "3/t Continue to the paid tournament"
+            "3/t Run the paid tournament"
         } else {
-            "3/t Keep chosen models · run stage by stage"
+            "3/t Keep chosen models · Run stage by stage"
         },
         "4/q Cancel · keep the brief",
     ];

@@ -89,7 +89,7 @@ fn quota_help_filters_and_closes_without_changing_the_paused_decision() {
     );
     let restored = frame(&mut a);
     for action in [
-        "[c] Approve",
+        "[c] Run",
         "$0.0010",
         "Spending cap refused",
         "[Esc] Stay",
@@ -111,7 +111,7 @@ fn quota_help_never_submits_and_paid_review_still_needs_a_quote() {
     let visible = frame(&mut a);
     assert!(visible.contains("> Enter: wait and resume") && visible.contains("(exit now)"));
     assert!(visible.contains("[q] Quit"));
-    assert!(!visible.contains("[c] Approve"));
+    assert!(!visible.contains("[c] Run"));
     key(&mut a, KeyCode::Char('c'));
     assert!(a.pending.is_none());
     key(&mut a, KeyCode::Char('?'));

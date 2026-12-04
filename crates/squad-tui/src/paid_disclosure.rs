@@ -306,12 +306,12 @@ pub(crate) fn render_followup(
         .options
         .iter()
         .find(|o| Some(o.action) == app.now_what.confirmation)
-        .map(|o| o.key.to_string())
-        .unwrap_or_else(|| "y".into());
+        .map(|o| if o.key == 'y' { 'Y' } else { o.key }.to_string())
+        .unwrap_or_else(|| "Y".into());
     let footer = [
         ("↑/↓", "Choose"),
         ("Enter", if allowed { "Use selected" } else { "Back" }),
-        (approve.as_str(), "Approve"),
+        (approve.as_str(), "Run"),
         ("Esc/q", "Back"),
         ("F1", "Help"),
     ];
@@ -340,7 +340,11 @@ pub(crate) fn render_followup(
             format!(
                 "{} [{}] {}{}{}",
                 if index == menu.selected { ">" } else { " " },
-                option.key,
+                if option.key == 'y' && Some(option.action) == app.now_what.confirmation {
+                    'Y'
+                } else {
+                    option.key
+                },
                 option.label,
                 option
                     .price
