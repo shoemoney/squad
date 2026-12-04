@@ -91,3 +91,31 @@ fn merge_preserves_minorities_quotes_and_prior_disagreement() {
         assert!(validate_output(&WorkKind::DebuggingMerge, &data, &invalid).is_err());
     }
 }
+
+fn paid_document(raw: &str, kind: squad_protocol::ContestKind) -> String {
+    squad_core::export::result::render(
+        raw,
+        kind,
+        &squad_core::export::result::ResultMeta {
+            label: squad_protocol::human::label(&kind),
+            topic: "Paid evidence regression".into(),
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn debugging_keeps_all_outcomes_of_the_unselected_supporting_test() {
+    let report: squad_protocol::debugging::DebuggingReport = serde_json::from_value(serde_json::json!({
+        "brief":"A stale result", "limits":"Read only", "differential":[],"tables":{},"provenance":{},
+        "rounds":[{"round":1,"proposals":{"Proposal 1":{"tests":[{"localId":"t2","test":"Compare the direct database and app","procedure":"Read both views","effort":"minutes","safety":"read_only","outcomes":["Database old, app old","Database old, app new","Database new, app new","Database new, app lookup error"],"predictions":[]}],"newHypothesis":null}},"selection":null,"result":null,"elimination":null}],
+        "quotes":[],"skipped":[],"rawAnswers":[],"reason":"rounds_complete","patchAllowed":false,"narrative":null
+    })).unwrap();
+    let saved = paid_document(
+        &squad_core::export::debugging::report_text(&report, true),
+        squad_protocol::ContestKind::Debugging,
+    );
+    for outcome in &report.rounds[0].proposals["Proposal 1"].tests[0].outcomes {
+        assert!(saved.contains(outcome), "missing {outcome}");
+    }
+}

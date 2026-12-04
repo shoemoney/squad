@@ -113,6 +113,10 @@ pub fn report_text(r: &DebuggingReport, details: bool) -> String {
                         t.test,
                         t.procedure
                     );
+                    out.push_str("\nPossible outcomes:\n");
+                    for (index, outcome) in t.outcomes.iter().enumerate() {
+                        let _ = writeln!(out, "- Outcome {}: {}", index + 1, outcome);
+                    }
                     for prediction in &t.predictions {
                         let _ = writeln!(
                             out,
