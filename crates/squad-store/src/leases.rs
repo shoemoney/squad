@@ -206,6 +206,7 @@ pub fn claim(
     work.attempt = attempt;
     work.history_through = HistoryPosition::new(pos).map_err(invalid)?;
     Ok(Some(ExecutionGrant {
+        price_ceiling: None,
         binding,
         work,
         owner: key.clone(),

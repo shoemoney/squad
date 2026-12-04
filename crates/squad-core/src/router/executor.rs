@@ -479,10 +479,16 @@ pub(crate) fn start_with_budget(
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
         let (_, binding) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
-        let mut grant = ExecutionGrant { binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
+        let mut grant = ExecutionGrant { price_ceiling: None, binding, work, owner, fence, epoch: epoch as u64, lease_until: record.lease_until.ok_or(StoreError::Unavailable)?, deadline: record.deadline };
         let day = day.unwrap_or_else(|| chrono::Local::now().format("%Y-%m-%d").to_string());
         match squad_store::accounting::start_budgeted(tx, &mut grant, group.accepted_at, &day, input_tokens, max) {
-            Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
+            Ok(()) => {
+                let pricing: String = tx.query_row("SELECT pricing_json FROM catalog WHERE slug=?", [grant.binding.model.as_str()], |row| row.get(0))?;
+                let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
+                let price = |key: &str| pricing[key].as_f64().or_else(|| pricing[key].as_str()?.parse::<f64>().ok()).filter(|n| n.is_finite() && *n >= 0.0).ok_or(StoreError::Unavailable);
+                grant.price_ceiling = Some(serde_json::json!({"prompt":price("prompt")? * 1_000_000.0,"completion":price("completion")? * 1_000_000.0,"request":0}));
+                Ok(RequestResult::Internal(InternalResult::Started(grant)))
+            },
             Err(refusal) if refusal.domain_code().is_some() => {
                 let code = refusal.domain_code().expect("matched domain refusal");
                 let text = refusal.to_string();

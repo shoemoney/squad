@@ -156,6 +156,9 @@ pub struct ExecutorBinding {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ExecutionGrant {
+    /// Per-million token ceilings frozen in the same transaction as the hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_ceiling: Option<serde_json::Value>,
     pub binding: ExecutorBinding,
     pub work: Work,
     pub owner: ExecutorKey,

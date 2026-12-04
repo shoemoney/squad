@@ -27,7 +27,7 @@ impl Harness {
     fn new(count: usize) -> Arc<Self> {
         Arc::new(Self { jobs: Mutex::new((0..count).map(|_| {
             let work = serde_json::from_value(serde_json::json!({"workId":WorkId::new(),"messageId":MessageId::new(),"inReplyToMessageId":MessageId::new(),"kind":"reply","target":"alice","contextId":"alice","triggerEventId":EventId::new(),"historyThrough":"1","attempt":1})).unwrap();
-            Job { grant: ExecutionGrant { binding: ExecutorBinding { model: Text::new("fixture/model").unwrap(), effort: ReasoningEffort::Low }, work, owner: ExecutorKey::Member(MemberNick::new("alice").unwrap()), fence: 1, epoch: 1, lease_until: chrono::Utc::now() + chrono::Duration::seconds(60), deadline: None }, runnable: true, completed: false }
+            Job { grant: ExecutionGrant { price_ceiling: None, binding: ExecutorBinding { model: Text::new("fixture/model").unwrap(), effort: ReasoningEffort::Low }, work, owner: ExecutorKey::Member(MemberNick::new("alice").unwrap()), fence: 1, epoch: 1, lease_until: chrono::Utc::now() + chrono::Duration::seconds(60), deadline: None }, runnable: true, completed: false }
         }).collect()), requests: Mutex::new(vec![]), executions: Mutex::new(vec![]), release: tokio::sync::Semaphore::new(0), cancelled: Mutex::new(std::collections::BTreeSet::new()), pause_thinking: std::sync::atomic::AtomicBool::new(false), thinking_entered: tokio::sync::Notify::new(), thinking_release: tokio::sync::Semaphore::new(0), work_reads: std::sync::atomic::AtomicUsize::new(0) })
     }
     fn context(self: &Arc<Self>) -> (AgentContext, tokio::sync::mpsc::Sender<Wakeup>) {

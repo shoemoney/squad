@@ -353,7 +353,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let (work,binding) = squad_store::work::template(tx,work_id.parse().unwrap())?.unwrap();
         let original_history = squad_store::history::read(tx,&work.context_id,work.history_through)?;
         assert!(original_history.iter().any(|entry|entry.content.contains("F1") && entry.content.contains("Bound queue admission")));
-        let grant = ExecutionGrant { work:work.clone(),binding,owner:ExecutorKey::Member(roster[0].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
+        let grant = ExecutionGrant { price_ceiling: None, work:work.clone(),binding,owner:ExecutorKey::Member(roster[0].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None };
         squad_store::accounting::start_priced(tx,&grant,chrono::Utc::now(),"2026-12-03",Some(4096),1_000_000)?;
         let settle_zero = |grant:&ExecutionGrant| squad_store::accounting::reconcile(tx,&UsageRecord {
             provider_metadata:Default::default(),work_id:grant.work.work_id,attempt:grant.work.attempt,target:grant.work.target.clone(),context_id:grant.work.context_id.clone(),provider_request_id:None,model:grant.binding.model.clone(),started_at:chrono::Utc::now(),ended_at:Some(chrono::Utc::now()),outcome:UsageOutcome::Failed,usage:Some(Usage {input_tokens:0,output_tokens:0,cost_usd:Some(0.)}),estimated_cost_usd:Some(0.),debate_id:grant.work.debate_id,case_id:grant.work.case_id,contest_id:grant.work.contest_id,response_model:None,day:"2026-12-03".into(),
@@ -387,7 +387,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         assert_eq!(history.len(),original_history.len());
         for (old,new) in original_history.iter().zip(&history) { assert_eq!(old.content,new.content); }
         tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[1].clone()))?,replacement.work_id.to_string()])?;
-        let replacement_grant = ExecutionGrant {work:replacement.clone(),binding:binding.clone(),owner:ExecutorKey::Member(roster[1].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
+        let replacement_grant = ExecutionGrant { price_ceiling: None,work:replacement.clone(),binding:binding.clone(),owner:ExecutorKey::Member(roster[1].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
         // Dispatch's unknown-size first check must use the same retained bound.
         squad_store::accounting::start_priced(tx,&replacement_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&replacement_grant)?;
@@ -397,7 +397,7 @@ fn first_paid_patch_failover_uses_actual_frozen_input_and_never_recycles_or_chan
         let (third,third_binding)=squad_store::work::template(tx,third.parse().unwrap())?.unwrap();
         assert_eq!(third_binding.model.as_str(),"fixture/carol");
         tx.execute("UPDATE work SET status='running',attempt=1,history_through=COALESCE(history_through,(SELECT MAX(pos) FROM history WHERE context_id=work.context_id)),lease_owner=?,lease_until='2099-01-01T00:00:00Z' WHERE work_id=?",params![serde_json::to_string(&ExecutorKey::Member(roster[3].clone()))?,third.work_id.to_string()])?;
-        let third_grant = ExecutionGrant {work:third.clone(),binding:third_binding,owner:ExecutorKey::Member(roster[3].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
+        let third_grant = ExecutionGrant { price_ceiling: None,work:third.clone(),binding:third_binding,owner:ExecutorKey::Member(roster[3].clone()),fence:0,epoch:1,lease_until:chrono::Utc::now(),deadline:None};
         squad_store::accounting::start_priced(tx,&third_grant,chrono::Utc::now(),"2026-12-03",None,1_000_000)?;
         settle_zero(&third_grant)?;
         failure.work_id=Some(third.work_id);
