@@ -126,3 +126,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-f6-8.md | deleting the only session: rejected input inert, controls match help (lighter Kimi read) | 316a8f055..354aa9e57 |
 | fix-check-words-11.md | terminal money words: one repair policy function and its table | d4a22c4e6..dea82c253 |
 | fix-check-core-unit-5.md | core unit: held-only paid quotes, seven rewritten tests | 2dd15b7d7..50e0f335d |
+| 85 | Linux release checks, second pass (bdd0e3fc1) | change first | [report](fix-check-linux-release-checks-2.md) |
+| 88 | Docs claim check, shards 2-8 against release-1.0.0 (1,175 true, 252 false, 829 cannot tell) | verdict files | [claim-shards/](claim-shards/) |
