@@ -11,6 +11,7 @@ pub(crate) struct ResolutionPersistence {
     store: Store,
     max: i64,
     probes: BTreeMap<String, WorkId>,
+    probe_prices: BTreeMap<String, serde_json::Value>,
 }
 impl ResolutionPersistence {
     pub fn new(store: Store, max: i64) -> squad_store::Result<Self> {
@@ -20,6 +21,7 @@ impl ResolutionPersistence {
             store,
             max,
             probes: BTreeMap::new(),
+            probe_prices: BTreeMap::new(),
         })
     }
 }
@@ -171,6 +173,21 @@ impl ResolutionStore for ResolutionPersistence {
             Ok(group.accepted(id))
         }).map(|_|())
     }
+    fn before_priced_probe(
+        &mut self,
+        nick: &str,
+        configured: &str,
+        attempt: u32,
+        max_tokens: u32,
+        pricing: &serde_json::Value,
+    ) -> squad_store::Result<Option<serde_json::Value>> {
+        let Some(ceiling) = provider_price_ceiling(pricing) else {
+            return Ok(None);
+        };
+        self.probe_prices.insert(nick.into(), pricing.clone());
+        self.before_probe(nick, configured, attempt, max_tokens)?;
+        Ok(Some(ceiling))
+    }
     fn before_probe(
         &mut self,
         nick: &str,
@@ -185,16 +202,21 @@ impl ResolutionStore for ResolutionPersistence {
         let nick = nick.to_owned();
         let model = configured.to_owned();
         let max = self.max;
+        let held_pricing = self.probe_prices.get(&nick).cloned();
         self.store.call(move |db|{
             let tx=db.transaction()?;let day=chrono::Local::now().format("%Y-%m-%d").to_string();
             let pricing: Option<(String,String)> = tx.query_row("SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",[&model],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+            let pricing = match held_pricing {
+                Some(price) => Some((price.to_string(), pricing.map(|(_,supported)| supported).unwrap_or_else(|| "[]".into()))),
+                None => pricing,
+            };
             let amount = match pricing {
                 Some((raw,supported)) => {
                     let price=serde_json::from_str(&raw)?;
                     let supported=serde_json::from_str::<Vec<String>>(&supported)?;
                     squad_store::accounting::CatalogPrices::for_model(&model,&price,&supported)?.cost(if nick.starts_with("contest-") { u64::from(squad_agents::readiness::INPUT_TOKENS) } else { 32 },u64::from(max_tokens))
                 }
-                None => 0.01, // A conservative provisional hold while an alias identity is unknown.
+                None => 0.01, // Legacy explicit ledger callers; production probes require priced admission.
             };
             let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;
             let reservation = format!("startup:{id}:{attempt}");

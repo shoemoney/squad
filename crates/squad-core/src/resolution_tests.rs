@@ -11,6 +11,15 @@ use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
 use wiremock::ResponseTemplate;
 
+fn catalog() -> serde_json::Value {
+    let mut data = fake::catalog();
+    for id in ["~fixture/member-latest", "~fixture/judge-latest"] {
+        let mut alias = data["data"][0].clone();
+        alias["id"] = serde_json::json!(id);
+        data["data"].as_array_mut().unwrap().push(alias);
+    }
+    data
+}
 fn config(dir: &std::path::Path, provider: &str) -> SquadConfig {
     SquadConfig::load_with_env(
         &config::LoadOptions {
@@ -420,7 +429,12 @@ fn orphan_scan_child() {
     let mut ledger = ResolutionPersistence::new(store, 10_000).unwrap();
     ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
     let endpoint = std::env::var("SQUAD_TEST_ORPHAN_ENDPOINT").unwrap();
-    let client = OpenRouterClient::new(&endpoint, "synthetic").unwrap();
+    let client = OpenRouterClient::new(&endpoint, "synthetic")
+        .unwrap()
+        .with_price_limits(BTreeMap::from([(
+            "paid/model".into(),
+            serde_json::json!({"prompt":1,"completion":1,"request":0}),
+        )]));
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let _ =
         runtime.block_on(client.ping("paid/model", 16, None, std::time::Duration::from_secs(60)));
@@ -441,7 +455,12 @@ async fn refused_connection_is_proven_unsent_and_releases_hold() {
     } else {
         socket.local_addr().unwrap()
     };
-    let client = OpenRouterClient::new(&format!("http://{address}/api/v1/"), "fixture").unwrap();
+    let client = OpenRouterClient::new(&format!("http://{address}/api/v1/"), "fixture")
+        .unwrap()
+        .with_price_limits(BTreeMap::from([(
+            "paid/model".into(),
+            serde_json::json!({"prompt":1,"completion":1,"request":0}),
+        )]));
     let response = client
         .ping("paid/model", 16, None, std::time::Duration::from_secs(1))
         .await;
