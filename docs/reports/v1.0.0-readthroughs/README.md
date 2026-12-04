@@ -12,3 +12,14 @@ finding is a reading of the source and needs a failing test before it is called 
 | `catalog-check.md` | `fix/v1.0.0-catalog-refresh` (d7fd59235) against the provider's live public list |
 | `release-docs-check.md` | Changelog "Unreleased" and the 1.0 notes draft against the code |
 | `free-pass-mitigations.md` | The 35 open rows of the free-model defect ledger: what the product can catch or label |
+
+Second wave, same day:
+
+| File | Scope |
+|---|---|
+| `spend-limit-map.md` | Every path that can send a paid request, traced to its admission check |
+| `small-terminals.md` | Layout and resize behaviour outside the two tested terminal sizes |
+| `store-robustness.md` | Crash, full disk, two copies, deletion, upgrade and paths in the store |
+| `saved-docs-and-flow.md` | `fix/v1.0.0-saved-documents` and `fix/v1.0.0-integration-r10b-reconcile` |
+| `install-paths.md` | Installer and uninstaller, situation by situation |
+| `flake-hunt-audit.md` | `test/v1.0.0-flake-hunt`: summary and handoff list (the per-test table is kept by the coordinator) |
