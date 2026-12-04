@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Reject invalid caller limits before opening a room or contacting the model provider.
+
 - **Fixed:** Reserve completed answers for their retention period and distinguish expired handles from unknown ones.
 
 - **Fixed:** Keep every downloaded answer part identical to its retained bytes.

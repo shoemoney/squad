@@ -388,14 +388,14 @@ impl Backend {
         &self,
         args: super::types::ListArgs,
     ) -> Result<Value, BackendError> {
+        if args.history_seq.is_some_and(|seq| seq < 0) {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "History cursor must be nonnegative.",
+            ));
+        }
         let slot = self.room().await?;
         if let Some(seq) = args.history_seq {
-            if seq < 0 {
-                return Err(BackendError::new(
-                    ErrorCode::INVALID_COMMAND,
-                    "History cursor must be nonnegative.",
-                ));
-            }
             let (events, next) = slot
                 .handle()
                 .mcp_history_page(seq, MAX_HISTORY_BYTES)
@@ -476,6 +476,15 @@ impl Backend {
     }
 
     pub async fn start_tournament(&self, args: StartArgs) -> Result<Value, BackendError> {
+        if args
+            .entry_tokens
+            .is_some_and(|limit| !(256..=8192).contains(&limit))
+        {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "entry_tokens must be between 256 and 8192. No work started.",
+            ));
+        }
         self.check_confirmation(args.confirm)?;
         let raw = tournament_command(&args)?;
         let id = match args.request_id.as_deref() {
@@ -1208,6 +1217,30 @@ mod command_tests {
             }
         }
         assert_eq!(joined, expected);
+    }
+
+    #[tokio::test]
+    async fn caller_limits_refuse_before_opening_the_room() {
+        let backend = Backend::new(Err("must not open".into()), false);
+        for entry_tokens in [1, 8193] {
+            let args =
+                serde_json::from_value(json!({"prompt":"fixture","entry_tokens":entry_tokens}))
+                    .unwrap();
+            assert_eq!(
+                backend.start_tournament(args).await.unwrap_err().code,
+                ErrorCode::INVALID_COMMAND
+            );
+        }
+        assert_eq!(
+            backend
+                .list_runs_page(super::super::types::ListArgs {
+                    history_seq: Some(-1)
+                })
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::INVALID_COMMAND
+        );
     }
 
     #[test]

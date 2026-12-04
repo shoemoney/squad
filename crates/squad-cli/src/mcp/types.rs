@@ -45,6 +45,7 @@ pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value>
 #[serde(deny_unknown_fields)]
 pub struct StartArgs {
     /// Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.
+    #[schemars(range(min = 256, max = 8192))]
     pub entry_tokens: Option<u32>,
     /// Jury: judge (default) or peers (all original entrants vote every round).
     pub jury: Option<String>,
@@ -161,6 +162,7 @@ mod property_tests {
 #[serde(deny_unknown_fields)]
 pub struct ListArgs {
     /// Start or continue raw committed-history delivery. Omit for ordinary run summaries.
+    #[schemars(range(min = 0))]
     pub history_seq: Option<i64>,
 }
 

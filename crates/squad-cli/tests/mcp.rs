@@ -3736,3 +3736,35 @@ async fn final_wire_sdk_errors_and_rpc_ids_are_scrubbed_and_bounded_on_both_tran
     );
     assert!(defects.is_empty(), "{}", defects.join(", "));
 }
+
+#[tokio::test]
+async fn legacy_limits_refuse_before_any_provider_request() {
+    for (tool, args) in [
+        (
+            "squad_tournament_start",
+            json!({"prompt":"fixture","entry_tokens":1}),
+        ),
+        (
+            "squad_tournament_start",
+            json!({"prompt":"fixture","entry_tokens":8193}),
+        ),
+        ("squad_contests_list", json!({"history_seq":-1})),
+    ] {
+        let provider = FakeOpenRouter::start().await;
+        let root = tempfile::tempdir().unwrap();
+        let mut client = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+        let response = client.tool_response(tool, args).await;
+        assert_eq!(response["isError"], true);
+        assert_eq!(response["structuredContent"]["code"], "INVALID_COMMAND");
+        assert!(
+            provider
+                .server
+                .received_requests()
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        client.finish().await;
+    }
+}
+
