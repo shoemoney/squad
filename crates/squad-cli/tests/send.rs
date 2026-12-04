@@ -1047,7 +1047,13 @@ fn second_interrupt_exits_even_if_durable_stop_is_stalled() {
                 break;
             }
         }
-        assert_eq!(unsafe { libc::kill(child.id() as i32, libc::SIGINT) }, 0);
+        assert!(
+            Command::new("kill")
+                .args(["-INT", &child.id().to_string()])
+                .status()
+                .unwrap()
+                .success()
+        );
     }
     let deadline = Instant::now() + Duration::from_secs(5);
     let status = loop {

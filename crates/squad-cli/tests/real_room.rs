@@ -447,10 +447,15 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
 async fn interrupted_send_cancels_work_durably_before_reopening() {
     let root = tempfile::tempdir().unwrap();
     let config = config(root.path());
-    let (room, server) = open(config.clone(), OpenMode::OneShot).await;
+    let server = FakeOpenRouter::start().await;
+    server.catalog(fake_openrouter::catalog()).await;
     server
         .completions(vec![fake_openrouter::delayed(Duration::from_secs(30))])
         .await;
+    let client = OpenRouterClient::new(&server.base_url(), "fake-room-key").unwrap();
+    let room = RoomHandle::open_with_client(config.clone(), "main", OpenMode::OneShot, client)
+        .await
+        .unwrap();
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
     let signal = async {
         while server.captured_bodies().await.is_empty() {
@@ -486,7 +491,10 @@ async fn interrupted_send_cancels_work_durably_before_reopening() {
         .unwrap();
     assert_eq!(summary["stopped"], true);
     assert_eq!(summary["chargesFinal"], false);
-    assert!(summary["unknownCostCalls"].as_u64().unwrap() >= 1);
+    assert!(
+        summary["unknownCostCalls"].as_u64().unwrap() >= 1,
+        "{summary}: {text}"
+    );
     let (reopened, later_server) = open(config, OpenMode::Interactive).await;
     let events = RoomApi::page_events(&reopened, None, 500).await.unwrap();
     assert!(events.iter().any(

@@ -22,7 +22,10 @@ pub async fn stop_and_report<R: RoomApi>(
     let mut charges = BTreeMap::new();
     for event in crate::send::recent_events(room, start).await? {
         match event.content {
-            EnvelopePayload::WorkState(work) if work.status == WorkStatus::Running => {
+            // A leased attempt may reach the provider before a running event or
+            // usage record is committed. Stop's terminal work event retains its
+            // positive attempt ordinal; treat its absent receipt as unknown.
+            EnvelopePayload::WorkState(work) if work.attempt > 0 => {
                 charges.entry((work.work_id, work.attempt)).or_insert(None);
             }
             EnvelopePayload::UsageRecord(record) => {
