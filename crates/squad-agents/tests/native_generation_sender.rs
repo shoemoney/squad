@@ -171,11 +171,9 @@ async fn unconfirmed_deadline_keeps_timeout_code_and_blocks_retry() {
     let fixture = Fixture::new("alice", "retain the possible cost");
     let (context, _) = fixture.context();
     let grant = fixture.grant.lock().unwrap().clone();
-    let error = TransportError::UnconfirmedTimeout {
+    let error = TransportError::NativeFailure {
+        disposition: squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown,
         cause: Box::new(TransportError::Deadline),
-        message:
-            "The model ran out of time. Its result is unknown and the possible charge is held."
-                .into(),
     };
     assert!(!error.retryable());
     squad_agents::agents::failed_detail(

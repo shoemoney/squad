@@ -490,7 +490,27 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
-    if !transport_started {
+    let native_result_unknown = if let TransportError::NativeFailure {
+        disposition: crate::openrouter::NativeFailureDisposition::OutcomeUnknown,
+        cause,
+    } = &error
+    {
+        account.record.provider_metadata.extend([
+            ("resultUnknown".into(), serde_json::json!(true)),
+            (
+                "resultUnknownCause".into(),
+                serde_json::json!(error.to_string()),
+            ),
+            (
+                "resultUnknownCode".into(),
+                serde_json::json!(unknown_cause_code(cause)),
+            ),
+        ]);
+        true
+    } else {
+        false
+    };
+    if !transport_started && !native_result_unknown {
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
             output_tokens: 0,
@@ -555,6 +575,16 @@ pub async fn failed_with(
 ) -> Result<(), ReaderError> {
     failed_detail(context, grant, code, transport, None).await
 }
+fn unknown_cause_code(cause: &TransportError) -> ErrorCode {
+    match cause {
+        TransportError::FirstTokenTimeout { .. }
+        | TransportError::IdleTimeout
+        | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+        TransportError::Network | TransportError::Disconnected => ErrorCode::PROVIDER_NETWORK_ERROR,
+        TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
+        _ => ErrorCode::PROVIDER_ERROR,
+    }
+}
 pub async fn failed_detail(
     context: &AgentContext,
     grant: &ExecutionGrant,
@@ -562,12 +592,21 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
+    let unknown = match transport {
+        Some(
+            error @ TransportError::NativeFailure {
+                disposition: crate::openrouter::NativeFailureDisposition::OutcomeUnknown,
+                cause,
+            },
+        ) => Some((error.to_string(), unknown_cause_code(cause))),
+        _ => None,
+    };
     let admission_refusal = match transport {
         Some(TransportError::AdmissionRefused {
             message,
             receipt_id,
         }) => Some((message, receipt_id)),
-        Some(TransportError::UnconfirmedTimeout { message, .. }) => Some((message, &None)),
+        _ if unknown.is_some() => unknown.as_ref().map(|(message, _)| (message, &None)),
         _ => None,
     };
     let contest_overrun = match transport {
@@ -576,8 +615,8 @@ pub async fn failed_detail(
     };
     let code = if contest_overrun.is_some() {
         ErrorCode::COST_EXCEEDED_APPROVAL
-    } else if matches!(transport, Some(TransportError::UnconfirmedTimeout { .. })) {
-        ErrorCode::PROVIDER_TIMEOUT
+    } else if let Some((_, code)) = &unknown {
+        *code
     } else if admission_refusal.is_some() {
         ErrorCode::COST_UNKNOWN
     } else if transport.and_then(TransportError::failure_kind)

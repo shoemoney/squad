@@ -514,6 +514,13 @@ pub enum EmptyResponseKind {
     ProviderError,
 }
 
+/// Terminal classification issued by the native sender after saving the outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeFailureDisposition {
+    OutcomeUnknown,
+    DefiniteFailure,
+}
+
 /// Carries sanitized provider messages without attaching request URLs or headers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransportError {
@@ -522,11 +529,10 @@ pub enum TransportError {
         message: String,
         receipt_id: Option<String>,
     },
-    /// A timeout after a possible send. The original timeout stays typed,
-    /// but automatically sending another request would risk a duplicate.
-    UnconfirmedTimeout {
+    /// A native provider failure with the original transport cause retained.
+    NativeFailure {
+        disposition: NativeFailureDisposition,
         cause: Box<TransportError>,
-        message: String,
     },
     /// A receipt exhausted the contest's approved allowance.
     ContestApprovalExceeded {
@@ -574,11 +580,18 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Self::AccountingFailed { message }
-        | Self::ContestApprovalExceeded { message }
-        | Self::UnconfirmedTimeout { message, .. } = self
+        if let Self::AccountingFailed { message } | Self::ContestApprovalExceeded { message } = self
         {
             return f.write_str(message);
+        }
+        if let Self::NativeFailure { disposition, cause } = self {
+            return match disposition {
+                NativeFailureDisposition::OutcomeUnknown => write!(
+                    f,
+                    "{cause}. The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work."
+                ),
+                NativeFailureDisposition::DefiniteFailure => fmt::Display::fmt(cause, f),
+            };
         }
         if let Self::AdmissionRefused {
             message,

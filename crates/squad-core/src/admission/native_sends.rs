@@ -756,19 +756,9 @@ impl AdmissionOwner {
                         let start = start_id.clone();
                         move |db| squad_store::accounting::native_failure_unconfirmed(db, &start)
                     }).unwrap_or(true) {
-                        let recovery = "The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work.";
-                        error = if matches!(error, TransportError::Deadline
-                            | TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout)
-                        {
-                            TransportError::UnconfirmedTimeout {
-                                message: format!("{error}. {recovery}"),
-                                cause: Box::new(error),
-                            }
-                        } else {
-                            TransportError::AdmissionRefused {
-                                message: recovery.into(),
-                                receipt_id: None,
-                            }
+                        error = TransportError::NativeFailure {
+                            disposition: squad_agents::openrouter::NativeFailureDisposition::OutcomeUnknown,
+                            cause: Box::new(error),
                         };
                     }
                     state.record_failure(!matches!(error,TransportError::Cancelled));
