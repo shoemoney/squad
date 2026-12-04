@@ -144,6 +144,10 @@ impl SquadMcp {
                     );
                     value["modelChecks"] = json!(checks);
                 }
+                match self.backend.quota_reset().await {
+                    Ok(reset) => backend::annotate_quota(&mut value, reset),
+                    Err(error) => return self.backend.redact_result(result(Err(error))),
+                }
                 Ok(value)
             }
             error => error,
@@ -164,6 +168,7 @@ impl SquadMcp {
             .spawn(async move { backend.mode(name, args, ctx).await })
             .await
         {
+            Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => CallToolResult::structured_error(value),
             Ok(Ok(value)) => CallToolResult::structured(value),
             Ok(Err(error)) => {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {

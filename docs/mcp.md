@@ -385,3 +385,19 @@ finishing. Direct review tools instead require their complete bound to fit
 Private OAuth issuers may supply a PEM CA certificate bundle through `SSL_CERT_FILE`. This adds the explicit root to the discovery/JWKS client while preserving HTTPS verification and existing roots; it does not modify the machine trust store.
 
 MCP does not run generation probes at startup, even with `SQUAD_PING=on`. It does not publish probe-derived non-null presence error codes. Missing configured models are request refusals before room seats are constructed.
+
+### Daily free-request allowance
+
+When retained legacy work is queued behind the daily free-request limit, replies include
+`freeQuota` with `code: "FREE_QUOTA_EXHAUSTED"`, `reset_at` (UTC RFC 3339),
+`paid_continuation: false`, `fix`, `options`, and `next_call` (the status call for
+that run). Status becomes `blocked_by_free_quota` when no work is running;
+partially running work keeps `running` and still exposes the barrier. Wait until
+`reset_at` and use `next_call`, or cancel with `squad_contest_cancel`.
+
+Direct reviews refuse admission with this structured tool error if already blocked.
+If the barrier appears during a review, completed work stays saved and unstarted
+work for that review is cancelled before the error returns. Retry after reset with
+fresh spending authorization; it starts a new review. No MCP tool authorizes paid
+quota continuation. Core requires an operator to review and approve a separate
+saved-contest quote; neither `max_usd` nor `--allow-self-confirm` bypasses that rule.

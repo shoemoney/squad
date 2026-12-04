@@ -782,6 +782,11 @@ impl RoomHandle {
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
     }
+    /// Persisted daily free-request barrier; this never dispatches work.
+    pub async fn free_quota_reset(&self) -> Result<Option<DateTime>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(|db| squad_store::free_quota::active(db, chrono::Utc::now()))?)
+    }
     pub async fn page_events(
         &self,
         before: Option<Cursor>,

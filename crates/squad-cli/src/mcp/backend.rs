@@ -222,6 +222,14 @@ impl Backend {
         Ok(slot)
     }
 
+    pub async fn quota_reset(&self) -> Result<Option<DateTime>, BackendError> {
+        let slot = self.room.lock().await;
+        match &*slot {
+            RoomSlot::Open(room) => room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset.")),
+            _ => Ok(None),
+        }
+    }
+
     pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
         let slot = self.room.lock().await;
         match &*slot {
@@ -1013,5 +1021,49 @@ mod command_tests {
             room_command(&args.prompt, None, false).unwrap(),
             "@all Compare \\@peers and \\$tournament literally"
         );
+    }
+}
+
+pub(super) fn annotate_quota(value: &mut Value, reset: Option<DateTime>) {
+    let Some(reset) = reset else { return; };
+    if let Some(runs) = value.get_mut("runs").and_then(Value::as_array_mut) {
+        for run in runs { annotate_quota(run, Some(reset)); }
+    }
+    if value["status"] == "running" && value["work"]["queued"].as_u64().unwrap_or(0) > 0 {
+        if value["work"]["running"].as_u64().unwrap_or(0) == 0 {
+            value["status"] = json!("blocked_by_free_quota");
+        }
+        let mut quota = quota_response(reset);
+        quota["next_call"] = json!({"name":"squad_contest_status", "arguments":{"run_id":value["runId"]}});
+        value["freeQuota"] = quota;
+    }
+}
+
+pub(super) fn quota_response(reset: DateTime) -> Value {
+    json!({"code":"FREE_QUOTA_EXHAUSTED", "message":"Daily free-request allowance exhausted.",
+        "reset_at":reset, "paid_continuation":false,
+        "fix":"Wait until reset_at, then poll the retained run. MCP cannot approve paid continuation; only a separately reviewed operator quote can authorize it.",
+        "options":[{"action":"wait_until", "at":reset}, {"action":"cancel", "tool":"squad_contest_cancel"}]})
+}
+
+#[cfg(test)]
+mod quota_tests {
+    use super::*;
+    #[test]
+    fn quota_wait_is_actionable_without_authorizing_paid_work() {
+        let reset = chrono::DateTime::from_timestamp(2000000000, 0).unwrap();
+        let mut value = json!({"runs":[
+            {"runId":"retained", "status":"running", "work":{"queued":2,"running":0}},
+            {"runId":"done", "status":"complete", "work":{"queued":0,"running":0}}
+        ]});
+        annotate_quota(&mut value, Some(reset));
+        let blocked = &value["runs"][0];
+        assert_eq!(blocked["status"], "blocked_by_free_quota");
+        assert_eq!(blocked["freeQuota"]["code"], "FREE_QUOTA_EXHAUSTED");
+        assert_eq!(blocked["freeQuota"]["reset_at"], json!(reset));
+        assert_eq!(blocked["freeQuota"]["paid_continuation"], false);
+        assert_eq!(blocked["freeQuota"]["next_call"]["name"], "squad_contest_status");
+        assert_eq!(value["runs"][1]["status"], "complete");
+        assert!(value["runs"][1].get("freeQuota").is_none());
     }
 }

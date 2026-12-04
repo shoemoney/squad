@@ -476,6 +476,12 @@ impl Backend {
                 "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
             ));
         }
+        let uses_free = members.iter().any(is_free) || state.room.models.iter().any(|m| m.nick == Actor::Judge && m.free());
+        if uses_free && let Some(reset) = room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))? {
+            let mut answer = quota_response(reset);
+            answer["fix"] = json!("Wait until reset_at, then retry this review. No calls started; MCP does not authorize paid continuation.");
+            return Ok(answer);
+        }
         let ctx_parse = RoomHandle::parse_context(&state);
         // Literal material is prefixed so Nancy never interprets subject text as a path.
         let target = format!("Review material:\n{text}");
@@ -691,6 +697,15 @@ impl Backend {
                 });
             if terminal {
                 break snapshot;
+            }
+            if uses_free && let Some(reset) = room.free_quota_reset().await.map_err(|e| BackendError::new(e.code, "Could not read free quota reset."))? {
+                // Stop only this review's unstarted work before returning a terminal tool error.
+                mode_submission(room.submit(Request::ContestStop { request_id: EventId::new(), contest_id: contest }).await)?;
+                cleanup.armed = false;
+                let mut answer = quota_response(reset);
+                answer["runId"] = json!(contest);
+                answer["fix"] = json!("Completed work is saved; unstarted work was cancelled. Wait until reset_at, then submit a fresh review with fresh spending authorization. MCP does not approve paid continuation.");
+                return Ok(answer);
             }
             tokio::select! { biased; ()=ctx.ct.cancelled()=>{}, ()=tokio::time::sleep(std::time::Duration::from_millis(50))=>{} }
         };

@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** Tell automated callers when free requests run out, when they reset, and how to wait or cancel without starting paid work.
+
 - **Fixed:** Keep your key hidden when terminal formatting spans answer chunks.
 
 - **Fixed:** Keep your key out of successful answers after structured text and terminal formatting are processed.

@@ -3023,3 +3023,40 @@ fn e2e_artifact_identity() {
         json!({"role":"companion", "version":env!("CARGO_PKG_VERSION"), "sourceCommit":env!("SQUAD_BUILD_COMMIT")})
     );
 }
+
+#[tokio::test]
+async fn stdio_quota_barrier_exposes_reset_and_never_substitutes_paid_work() {
+    let provider = FakeOpenRouter::start().await;
+    provider.catalog(json!({"data":([MODEL,JUDGE].map(|id| json!({
+        "id":id,"context_length":2000000,"top_provider":{"max_completion_tokens":100000},
+        "pricing":{"prompt":"0","completion":"0"}
+    })))})).await;
+    let reset = (chrono::Utc::now() + chrono::Duration::hours(2)).timestamp_millis();
+    Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+        .respond_with(ResponseTemplate::new(429).set_body_json(json!({"error":{
+            "code":429,"message":"Rate limit exceeded: free-models-per-day.",
+            "metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Reset":reset.to_string()}}
+        }}))).mount(&provider.server).await;
+    let root = tempfile::tempdir().unwrap();
+    let mut command = configured_squad(root.path(), &provider);
+    let mut client = StdioMcp::start(&mut command).await;
+    let start = client.tool("squad_ask", json!({"prompt":"Explain rollback", "participants":["a"]})).await;
+    let blocked = tokio::time::timeout(Duration::from_secs(15), async {
+        loop {
+            let status = client.tool("squad_contest_status", run_args(&start)).await;
+            if status["status"] == "blocked_by_free_quota" { break status; }
+            sleep(Duration::from_millis(20)).await;
+        }
+    }).await.unwrap();
+    assert_eq!(blocked["freeQuota"]["code"], "FREE_QUOTA_EXHAUSTED");
+    assert_eq!(blocked["freeQuota"]["paid_continuation"], false);
+    assert_eq!(chrono::DateTime::parse_from_rfc3339(blocked["freeQuota"]["reset_at"].as_str().unwrap()).unwrap().timestamp_millis(), reset);
+    let refusal = client.tool_error("squad_grill", json!({"subject":"plan", "members":["a","b"]})).await;
+    assert_eq!(refusal["code"], "FREE_QUOTA_EXHAUSTED");
+    let before = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    sleep(Duration::from_millis(100)).await;
+    let after = provider.server.received_requests().await.unwrap().iter().filter(|r| r.url.path().ends_with("/chat/completions")).count();
+    assert_eq!(before, after);
+    client.tool("squad_contest_cancel", run_args(&start)).await;
+    client.finish().await;
+}
