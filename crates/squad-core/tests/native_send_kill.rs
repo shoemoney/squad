@@ -1505,6 +1505,45 @@ fn process_death_between_gate_commit_and_deadline_cleanup_keeps_possible_charge(
 }
 
 #[test]
+fn deadline_proof_cleanup_is_atomic_across_each_writer_cut() {
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("deadline-cleanup.sqlite");
+    let output = launch(&path, "deadline_gate", None);
+    assert!(output.status.success(), "{output:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = select_transaction("abandon", &trace);
+    let cuts = (1..=trace[target].len())
+        .map(|index| format!("write:{index}"))
+        .chain(["before_commit".into(), "after_commit".into()]);
+    for cut in cuts {
+        let isolated = tempfile::tempdir().unwrap();
+        let path = isolated.path().join("deadline-cleanup.sqlite");
+        let output = launch(&path, "deadline_gate", Some((target, &cut)));
+        assert_eq!(output.status.code(), Some(73), "{cut}: {output:?}");
+        let committed = cut == "after_commit";
+        for _ in 0..2 {
+            let mut db = Connection::open(&path).unwrap();
+            restore_admission(&mut db).unwrap();
+            assert_hold_invariant(&db);
+            let (state, bound, reserved, unknown): (String, i64, i64, i64) = db
+                .query_row(
+                    "SELECT state,amount_micros,(SELECT SUM(reserved_micros) FROM spend_daily),
+                     (SELECT SUM(unknown_calls) FROM spend_daily) FROM admission_starts",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )
+                .unwrap();
+            assert_eq!(state, if committed { "abandoned" } else { "unknown" });
+            assert_eq!(unknown, i64::from(!committed));
+            if !committed {
+                assert!(reserved >= bound);
+            }
+        }
+    }
+}
+
+#[test]
 fn review_save_and_accept_are_distinct_atomic_writer_transactions() {
     for (operation, needle) in [
         ("review_save", "INSERT INTO admission_approvals"),
