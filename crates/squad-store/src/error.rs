@@ -82,7 +82,7 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
             "disk is full.\nFree space and retry (recommended): free space on the data drive, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
         }
         Some(E::ReadOnly) => {
-            "storage is read-only.\nFree space and retry (recommended): check free space and make the data directory writable, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
+            "storage is read-only.\nFree space and retry (recommended): check free space. Make the data directory writable, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
         }
         Some(E::PermissionDenied | E::AuthorizationForStatementDenied) => {
             "permission denied. Restore your write permission on the data directory, then retry."
