@@ -153,6 +153,55 @@ async fn prd_chain_request_ceiling_denies_next_post_and_explicitly_resumes_saved
     let checkpoint = assert_stopped(&h, old);
     assert_eq!(checkpoint["accepted"].as_array().unwrap().len(), 1);
     let retained = source(&h, &f, old);
+    let counts_before = h
+        .store
+        .call(|db| {
+            Ok((
+                db.query_row("SELECT COUNT(*) FROM contests", [], |r| r.get::<_, i64>(0))?,
+                db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+            ))
+        })
+        .unwrap();
+    let refused = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: retained.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    let RequestResult::Rejected { error, .. } = refused else {
+        panic!("retry requires a renewed resource block: {refused:?}")
+    };
+    assert_eq!(error.code, ErrorCode::WORK_CANCELLED);
+    assert!(
+        error
+            .recovery
+            .as_ref()
+            .unwrap()
+            .details
+            .get("chainBudget")
+            .is_some()
+    );
+    let counts_after = h
+        .store
+        .call(|db| {
+            Ok((
+                db.query_row("SELECT COUNT(*) FROM contests", [], |r| r.get::<_, i64>(0))?,
+                db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?,
+            ))
+        })
+        .unwrap();
+    assert_eq!(
+        counts_after, counts_before,
+        "unrenewed retry cannot allocate a new contest or work"
+    );
+    assert_eq!(f.fake.captured_bodies().await.len(), calls);
     renew(&h);
     tick(&h);
     assert_eq!(
@@ -283,6 +332,220 @@ async fn prd_chain_expiry_keeps_local_partial_and_finalizer_checkpoint_without_p
             let markdown = std::fs::read_to_string(path).unwrap();
             assert!(markdown.to_lowercase().contains("incomplete prd"));
             assert!(markdown.contains("Final must-have additions were not decided or applied"));
+            Ok(())
+        })
+        .unwrap();
+    f.assert_ledger();
+}
+
+fn pending_human(h: &Harness, contest: ContestId) -> Value {
+    h.store
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT pending_json FROM contest_human_steps WHERE contest_id=? AND closed=0",
+                [contest.to_string()],
+                |r| r.get(0),
+            )?;
+            Ok(serde_json::from_str(&raw)?)
+        })
+        .unwrap()
+}
+fn normalize_human_identity(mut pending: Value) -> Value {
+    let object = pending.as_object_mut().unwrap();
+    for key in ["contestId", "stepId", "stateVersion"] {
+        assert!(object.remove(key).is_some());
+    }
+    pending
+}
+
+#[prd_async_test]
+async fn prd_chain_deadline_stops_human_wait_and_restores_it_without_recomputing() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    make_free(&h);
+    h.send("/set PRD_HUMAN_REVIEW 1");
+    h.send("@all $bass_ackwards_prd bounded chain human wait status page");
+    tick(&h);
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::AwaitingHuman);
+    h.send("/answer Keep the saved operations deployment note");
+    let old = h.state().contest_id;
+    let saved_pending = pending_human(&h, old);
+    assert!(
+        saved_pending["answers"]
+            .to_string()
+            .contains("Keep the saved operations deployment note")
+    );
+    let calls = f.fake.captured_bodies().await.len();
+    let requests = budget(&h)["requests"].clone();
+    change_budget(&h, |b| {
+        b["deadline"] = json!(chrono::Utc::now() - chrono::Duration::seconds(1))
+    });
+    tick(&h);
+    h.pump().await;
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        calls,
+        "human wait timeout saves locally without POST"
+    );
+    let checkpoint = assert_stopped(&h, old);
+    assert_eq!(checkpoint["stage"], json!("AWAITING_HUMAN"));
+    let retained = source(&h, &f, old);
+    renew(&h);
+    tick(&h);
+    assert_eq!(f.fake.captured_bodies().await.len(), calls);
+    retry(&h, retained);
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::AwaitingHuman);
+    assert_ne!(h.state().contest_id, old);
+    let restored_pending = pending_human(&h, h.state().contest_id);
+    assert!(
+        restored_pending["answers"]
+            .to_string()
+            .contains("Keep the saved operations deployment note")
+    );
+    assert_eq!(
+        normalize_human_identity(restored_pending),
+        normalize_human_identity(saved_pending),
+        "prompt, items, choices, outcome labels and submitted answers survive exactly"
+    );
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        calls,
+        "renewing a human wait cannot recompute completed generation"
+    );
+    assert_eq!(budget(&h)["requests"], requests);
+    h.send("/continue");
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        calls + 1,
+        "continuing the restored form executes only Apply"
+    );
+    assert!(
+        f.fake
+            .captured_bodies()
+            .await
+            .last()
+            .unwrap()
+            .to_string()
+            .contains("Keep the saved operations deployment note")
+    );
+    let current = h.state().contest_id;
+    h.store
+        .call(move |db| {
+            let mut q = db.prepare("SELECT kind FROM work WHERE contest_id=? ORDER BY rowid")?;
+            let kinds = q
+                .query_map([current.to_string()], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            assert_eq!(
+                kinds,
+                vec!["bass_ackwards_prd.apply"],
+                "saved human notes cannot repeat prior generation"
+            );
+            Ok(())
+        })
+        .unwrap();
+    f.assert_ledger();
+}
+
+#[prd_async_test]
+async fn prd_chain_paid_human_resume_requires_separate_positive_apply_quote() {
+    // Synthetic priced catalog and loopback replies only; no external spend.
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.send("/set PRD_HUMAN_REVIEW 1");
+    h.send("@all $bass_ackwards_prd bounded chain paid human quote status page");
+    tick(&h);
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::AwaitingHuman);
+    h.send("/answer Keep the quoted operations note");
+    let old = h.state().contest_id;
+    let calls = f.fake.captured_bodies().await.len();
+    change_budget(&h, |b| {
+        b["deadline"] = json!(chrono::Utc::now() - chrono::Duration::seconds(1))
+    });
+    tick(&h);
+    h.pump().await;
+    let checkpoint = assert_stopped(&h, old);
+    assert_eq!(checkpoint["stage"], json!("AWAITING_HUMAN"));
+    renew(&h);
+    retry(&h, source(&h, &f, old));
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Preflight);
+    let current = h.state().contest_id;
+    h.store.call(move |db| {
+        let raw:String=db.query_row("SELECT payload FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[current.to_string()],|r|r.get(0))?;
+        let setup:Value=serde_json::from_str(&raw)?;
+        assert_eq!(setup["estimate"]["modelCalls"],json!(1),"only the saved human Apply remainder is quoted");
+        assert!(setup["estimate"]["estimatedUsd"].as_f64().unwrap()>0.);
+        assert!(setup["estimate"]["reservedUsd"].as_f64().unwrap()>0.);
+        assert_eq!(setup["confirmationRequired"],json!(true),"resource renewal never approves a paid Apply quote");
+        Ok(())
+    }).unwrap();
+    tick(&h);
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Preflight);
+    assert_eq!(
+        f.fake.captured_bodies().await.len(),
+        calls,
+        "renewal plus direct retry cannot dispatch priced work without its separate approval"
+    );
+    f.assert_ledger();
+}
+
+#[prd_async_test]
+async fn prd_chain_deadline_cancels_unapproved_preflight_without_work_or_charge() {
+    let mut f = Fixture::new().await;
+    f.config.agents.truncate(3);
+    f.config.budget.debate_confirm_usd = 0.;
+    let h = Harness::new(&f);
+    // Use actual unconfirmed public admission; Harness::send deliberately
+    // preconfirms native fixture requests and would skip this decision point.
+    let result = {
+        let mut router = h.router.lock().unwrap();
+        let context = router.parse_context().unwrap();
+        let metadata = Default::default();
+        let parsed = parse(
+            "@all $bass_ackwards_prd bounded chain preflight deadline status page",
+            &metadata,
+            &context,
+        )
+        .unwrap();
+        let request =
+            Request::from_parsed_with_context(EventId::new(), parsed, &metadata, &context, false)
+                .unwrap();
+        router.process(request, None).unwrap().result
+    };
+    assert!(
+        matches!(result, RequestResult::PendingConfirmation { .. }),
+        "{result:?}"
+    );
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Preflight);
+    tick(&h);
+    change_budget(&h, |b| {
+        b["deadline"] = json!(chrono::Utc::now() - chrono::Duration::seconds(1))
+    });
+    tick(&h);
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::Stopped);
+    assert_eq!(budget(&h)["stopped"], json!(true));
+    assert!(f.fake.captured_bodies().await.is_empty());
+    h.store
+        .call(|db| {
+            let work: i64 = db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get(0))?;
+            let attempts: i64 = db.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))?;
+            let held: i64 = db.query_row(
+                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get(0),
+            )?;
+            let spent: i64 = db.query_row(
+                "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
+                [],
+                |r| r.get(0),
+            )?;
+            assert_eq!((work, attempts, held, spent), (0, 0, 0, 0));
             Ok(())
         })
         .unwrap();

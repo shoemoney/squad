@@ -81,8 +81,16 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
             {
                 return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;
             }
-            let output = match stream_attempt(context, &grant, &self.client, request, cancel, false)
-                .await
+            let output = match stream_attempt_observed(
+                context,
+                &grant,
+                &self.client,
+                request,
+                cancel,
+                false,
+                self.evidence.as_deref(),
+            )
+            .await
             {
                 Ok(output) => output,
                 Err(ExecutionError::Reader(e)) => return Err(e),

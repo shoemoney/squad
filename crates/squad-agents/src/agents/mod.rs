@@ -87,6 +87,34 @@ pub async fn provider_status(
     )
 }
 
+async fn chain_gate(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    reserve: bool,
+) -> (bool, Option<DateTime>) {
+    match context
+        .submit
+        .submit(ExecutorRequest::ChainRequest {
+            request_id: EventId::new(),
+            work_id: grant.work.work_id,
+            attempt: grant.work.attempt,
+            fence: grant.fence,
+            epoch: grant.epoch,
+            reserve,
+        })
+        .await
+    {
+        RequestResult::Internal(InternalResult::Text { text }) => (
+            true,
+            serde_json::from_str::<serde_json::Value>(&text)
+                .ok()
+                .and_then(|v| v["chainDeadline"].as_str().and_then(|s| s.parse().ok())),
+        ),
+        RequestResult::Accepted { .. } => (true, None), // non-chain and legacy test ingress
+        _ => (false, None),
+    }
+}
+
 pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
     GenerationIdentity {
         message_id: grant.work.message_id,
@@ -178,9 +206,31 @@ pub async fn stream_attempt(
     context: &AgentContext,
     grant: &ExecutionGrant,
     client: &OpenRouterClient,
+    request: ChatRequest,
+    cancel: CancellationToken,
+    forward_deltas: bool,
+) -> Result<StreamOutput, ExecutionError> {
+    stream_attempt_observed(
+        context,
+        grant,
+        client,
+        request,
+        cancel,
+        forward_deltas,
+        None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) async fn stream_attempt_observed(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    client: &OpenRouterClient,
     mut request: ChatRequest,
     cancel: CancellationToken,
     forward_deltas: bool,
+    evidence: Option<&crate::prd_rejections::Evidence>,
 ) -> Result<StreamOutput, ExecutionError> {
     request.policy = ExecutionPolicy::SingleAttempt(match grant.work.kind {
         WorkKind::TuneCases => DeadlineClass::DebateTurn,
@@ -382,10 +432,18 @@ pub async fn stream_attempt(
     let mut retry_after = None;
     // Transport emits this marker only after validation and model cooldown.
     let mut transport_started = false;
+    let mut chain_deadline: Option<DateTime> = None;
+    let mut chain_stopped = false;
     let mut error = TransportError::Disconnected;
     loop {
         let event = tokio::select! {
             biased;
+            _ = tokio::time::sleep_until(tokio::time::Instant::now() +
+                chain_deadline.map(|d|(d-chrono::Utc::now()).to_std().unwrap_or_default()).unwrap_or(std::time::Duration::from_secs(86_400))), if chain_deadline.is_some() => {
+                let (allowed,deadline)=chain_gate(context,grant,false).await;
+                if !allowed {chain_stopped=true;error=TransportError::Cancelled;break;}
+                chain_deadline=deadline;continue;
+            }
             event = stream.next() => { let Some(event) = event else { break; }; event },
             _ = progress_tick.tick() => {
                 let silent = last_activity.elapsed().as_secs();
@@ -426,6 +484,14 @@ pub async fn stream_attempt(
                 break;
             }
             StreamEvent::AttemptStarted { .. } => {
+                // The transport is suspended before `call`; denial sends no POST.
+                let (allowed, deadline) = chain_gate(context, grant, true).await;
+                if !allowed {
+                    chain_stopped = true;
+                    error = TransportError::Cancelled;
+                    break;
+                }
+                chain_deadline = deadline;
                 transport_started = true;
                 retry_after = None;
             }
@@ -584,6 +650,18 @@ pub async fn stream_attempt(
             _ => {}
         }
     }
+    // Preserve a visible but incomplete reply even when transport cannot
+    // produce a StreamOutput. It never enters room events or exports.
+    if !content.is_empty()
+        && let Some(evidence) = evidence.filter(|evidence| evidence.enabled())
+    {
+        evidence.remember_partial(&content);
+        let _ = evidence.reject(
+            "transport",
+            &[format!("The reply ended before completion: {error}")],
+            &content,
+        );
+    }
     if !transport_started {
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
@@ -606,6 +684,11 @@ pub async fn stream_attempt(
         if account.record != previous {
             account.submit(context.submit.as_ref()).await?;
         }
+    }
+    // The router already cancelled and fenced this attempt with its visible
+    // budget cause. Do not publish a second Failed against the retired lease.
+    if chain_stopped || matches!(error, TransportError::Cancelled) {
+        return Err(ReaderError::StaleWork.into());
     }
     Err(if let Some(delay) = retry_after {
         ExecutionError::RetryAfter(error, delay)

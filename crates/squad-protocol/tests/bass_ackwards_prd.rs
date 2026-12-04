@@ -140,6 +140,11 @@ fn recovery_artifact_requires_current_seat_history_without_relaxing_model_output
     let mut quota_only = recovery.clone();
     quota_only["seats"][0]["failedModels"] = json!([]);
     validate_artifact("bass_ackwards_prd.recovery", &quota_only).unwrap();
+    let human_wait = json!({"stage":"AWAITING_HUMAN","seats":[],"missing":"Saved human review still needs a decision."});
+    validate_artifact("bass_ackwards_prd.recovery", &human_wait).unwrap();
+    let mut malformed_human = human_wait.clone();
+    malformed_human["seats"] = recovery["seats"].clone();
+    assert!(validate_artifact("bass_ackwards_prd.recovery", &malformed_human).is_err());
     let mut terminal = recovery.clone();
     terminal["stage"] = json!("COMPLETE");
     for broken in [

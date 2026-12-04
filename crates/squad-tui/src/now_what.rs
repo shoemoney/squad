@@ -101,6 +101,7 @@ pub(crate) struct QuotedStage {
 
 #[derive(Default)]
 pub struct NowWhat {
+    pub chain_limits: crate::chain_limit_recovery::State,
     pub failure_progress: crate::stage_failure_progress::FailureProgress,
     pub prd_recovery: crate::followup_recovery::PrdRecoveryState,
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
@@ -1781,6 +1782,13 @@ impl App {
             menu = recovery;
             menu.folded_primary = Some(menu.selected);
         }
+        if !saving && let Some(recovery) = self.chain_limit_menu() {
+            self.now_what.confirmation = None;
+            self.now_what.quote_pending = false;
+            self.now_what.quoted_cost = None;
+            self.now_what.quoted_stage = None;
+            menu = recovery;
+        }
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1987,6 +1995,9 @@ impl App {
             self.recover_plan_chain(action);
             return;
         }
+        if self.choose_chain_limit(action) {
+            return;
+        }
         if let Err(error) = self.remember_failure_choice(action) {
             self.notice = Some(error);
             self.dirty = true;
@@ -2148,6 +2159,13 @@ impl App {
         if action == Action::CheckKey {
             self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: cancel work / quit if idle".into());
             self.dirty = true;
+            return;
+        }
+        if self.retained_prd_human_review() && action == Action::Rematch {
+            if let Err(error) = self.restore_prd_human_review() {
+                self.notice = Some(error);
+                self.dirty = true;
+            }
             return;
         }
         let mut paid_finalization_choice = false;

@@ -14,6 +14,46 @@ pub(super) struct Checkpoint {
     pub seats: Vec<Seat>,
     pub accepted: Vec<(Work, Value, EventId)>,
 }
+pub(super) fn saved_binding(
+    db: &Connection,
+    contest: ContestId,
+    stage: BassAckwardsPrdStatus,
+    target: &Target,
+) -> Result<Option<ExecutorBinding>> {
+    let Some(kind) = super::kind(stage) else {
+        return Ok(None);
+    };
+    let mut query=db.prepare("SELECT work_id FROM work WHERE contest_id=? AND kind=? AND target=? ORDER BY rowid DESC LIMIT 1")?;
+    let id = query
+        .query_map(
+            rusqlite::params![
+                contest.to_string(),
+                super::super::bounds::kind_key(&kind),
+                target.to_string()
+            ],
+            |row| row.get::<_, String>(0),
+        )?
+        .next()
+        .transpose()?;
+    id.map(|id| {
+        squad_store::work::template(db, id.parse().map_err(|_| invalid())?)
+            .map(|work| work.map(|(_, binding)| binding))
+    })
+    .transpose()
+    .map(Option::flatten)
+}
+
+pub(super) fn finalization_checkpoint(db: &Connection, contest: ContestId) -> Result<Checkpoint> {
+    let raw:String=db.query_row("SELECT work_id FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' ORDER BY rowid DESC LIMIT 1",[contest.to_string()],|row|row.get(0))?;
+    let work: WorkId = raw.parse().map_err(|_| invalid())?;
+    let state = store::state(db, contest)?;
+    let seats = failed_seats(db, &state, &[work])?;
+    Ok(Checkpoint {
+        stage: BassAckwardsPrdStatus::Finalizing,
+        seats,
+        accepted: Vec::new(),
+    })
+}
 
 pub fn retained_stage_for_source(
     db: &Connection,
@@ -95,13 +135,12 @@ fn failed_seats(
             .transpose()?
             .unwrap_or_default();
         let record = squad_store::work::record(tx, *wid)?.ok_or_else(invalid)?;
-        // An account-wide allowance refusal pauses work; it is not evidence
-        // against this model. Keep genuine failures from earlier bindings.
-        if !record
-            .error
-            .as_ref()
-            .is_some_and(squad_protocol::free_quota::is_allowance_refusal)
-        {
+        // Allowance refusals and chain cancellation are not evidence against
+        // this model. Keep genuine failures from earlier bindings.
+        if !record.error.as_ref().is_some_and(|error| {
+            error.code == ErrorCode::WORK_CANCELLED
+                || squad_protocol::free_quota::is_allowance_refusal(error)
+        }) {
             failed_models.insert(binding.model.to_string());
         }
         seats.push(Seat {
@@ -182,6 +221,9 @@ pub(super) fn checkpoint(
         BassAckwardsPrdStatus::Applying => {
             "Human notes were not applied; the last validated document is preserved."
         }
+        BassAckwardsPrdStatus::AwaitingHuman => {
+            "Human review and confirmation are unfinished; the exact question and saved notes are preserved."
+        }
         _ => "The saved PRD step has not been completed.",
     };
     let checkpoint = Checkpoint {
@@ -227,6 +269,7 @@ pub(super) fn copy(db: &Connection, source: ContestId, destination: ContestId) -
                 | "report"
                 | "checks"
                 | "judge_failed"
+                | "chain_limit_reason"
                 | "unfinished_stage"
                 | "stage_recovery"
                 | "stage_recovered_by"
@@ -269,10 +312,27 @@ pub(super) fn recovered(
             break;
         }
         store::put(tx, previous, "stage_recovered_by", &state.contest_id)?;
-        g.push(tx,super::super::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
-            code:Text::new("PRD_STAGE_RECOVERED").expect("notice"),text:Text::diagnostic("A retained retry completed this PRD step. Continue with the current result or inspect the saved earlier checkpoint."),
-            work_id:None,debate_id:None,case_id:None,contest_id:Some(previous),
-        })))?;
+        let message = if stage == BassAckwardsPrdStatus::AwaitingHuman {
+            "The saved human review and notes are restored. Answer the review or continue to finish."
+        } else {
+            "A retained retry completed this PRD step. Continue with the current result or inspect the saved earlier checkpoint."
+        };
+        g.push(
+            tx,
+            super::super::envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::SystemNotice(SystemNotice {
+                    code: Text::new("PRD_STAGE_RECOVERED").expect("notice"),
+                    text: Text::diagnostic(message),
+                    work_id: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: Some(previous),
+                }),
+            ),
+        )?;
         source = store::optional(tx, previous, "retained_stage_source")?;
     }
     Ok(())

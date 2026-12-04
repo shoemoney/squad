@@ -95,6 +95,11 @@ Changes since v0.9.0-beta.1.
 
 ### PRD quality
 
+- **Fixed:** Retain every rejected PRD merge and finalizer reply, including incomplete streams, in bounded private session evidence with the full rejecting rule and a plain-language explanation.
+- **Fixed:** Reuse the exact checkpointed finalization input after a PRD retry, including its original rendered prompt.
+- **Fixed:** State how to reopen an unfinished PRD and expose complete failure causes in its saved partial document.
+- **Added:** Bound each guided chain to 100 provider requests and 60 minutes per explicitly approved block; preserve saved work and offer labelled renewal, inspection and stop choices without changing price class.
+
 - **Fixed:** Keep the same physical judge eligible when a retained PRD merge resumes after account allowance exhaustion.
 
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.

@@ -83,6 +83,105 @@ impl App {
         stopped && !self.session.snapshot.events.iter().any(|event| matches!(&event.content, EnvelopePayload::ContestArtifact(artifact) if artifact.contest_id == result.id && artifact.artifact_kind.as_str() == "bass_ackwards_prd.finalize"))
     }
 
+    /// A human checkpoint has no failed provider seat: reopening it is local.
+    pub fn retained_prd_human_review(&self) -> bool {
+        if self.retained_prd_stage_notice().is_none() {
+            return false;
+        }
+        let Some(result) = &self.now_what.result else {
+            return false;
+        };
+        self.session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| {
+                let EnvelopePayload::ContestArtifact(artifact) = &event.content else {
+                    return None;
+                };
+                (artifact.contest_id == result.id
+                    && artifact.artifact_kind.as_str() == "bass_ackwards_prd.recovery")
+                    .then(|| {
+                        artifact
+                            .body
+                            .as_ref()
+                            .and_then(|body| body["stage"].as_str())
+                    })
+            })
+            .flatten()
+            == Some("AWAITING_HUMAN")
+    }
+
+    pub(crate) fn is_local_prd_human_restore(&self, request: &Request) -> bool {
+        if !self.retained_prd_human_review() {
+            return false;
+        }
+        let Request::FollowupStart { source, .. } = request else {
+            return false;
+        };
+        let Some(result) = &self.now_what.result else {
+            return false;
+        };
+        let original = result
+            .repeat
+            .clone()
+            .filter(|source| source.mode == FollowupMode::Prd)
+            .or_else(|| {
+                crate::followup_sources::prd_setup_source(
+                    &self.session.snapshot.events,
+                    result.id,
+                    false,
+                )
+            });
+        original.as_ref() == Some(source)
+    }
+
+    pub fn restore_prd_human_review(&mut self) -> Result<(), String> {
+        let result = self
+            .now_what
+            .result
+            .as_ref()
+            .ok_or("Saved human review is unavailable")?
+            .clone();
+        // Use the frozen request, never a picker overlay or the current roster.
+        let source = result
+            .repeat
+            .clone()
+            .filter(|source| source.mode == FollowupMode::Prd)
+            .or_else(|| {
+                crate::followup_sources::prd_setup_source(
+                    &self.session.snapshot.events,
+                    result.id,
+                    false,
+                )
+            })
+            .ok_or(
+                "The saved review source is unavailable. Keep saved work and return to the room.",
+            )?;
+        let request = Request::FollowupStart {
+            request_id: EventId::new(),
+            source: source.clone(),
+        };
+        self.now_what.prd_recovery.source = Some(source);
+        self.now_what.prd_recovery.rebind_participants = false;
+        self.now_what.prd_recovery.finalization_paid_quote = false;
+        self.now_what.lineage = Some((result, Action::Rematch));
+        self.now_what.pending_request = Some(request.clone());
+        if let Err(error) = self.persist_plan_chains() {
+            self.now_what.lineage = None;
+            self.now_what.pending_request = None;
+            return Err(error);
+        }
+        self.now_what.confirmation = None;
+        self.now_what.quoted_stage = None;
+        self.now_what.quoted_cost = None;
+        self.now_what.quote_pending = false;
+        self.now_what.menu = None;
+        self.queue(request);
+        Ok(())
+    }
+
     pub fn finalization_recovery_menu(&self) -> Option<Menu<Action>> {
         if !self.failed_prd_finalization() {
             return None;
@@ -93,6 +192,18 @@ impl App {
         // A failed final-document save still belongs to the existing save retry.
         if !saved && retained_stage.is_none() {
             return None;
+        }
+        if self.retained_prd_human_review() {
+            let mut menu = Menu::new(vec![
+                "Human review is saved; no model request is needed to restore it.".into(),
+                "Original models and price policy stay fixed. Paid remaining work requires its quote and approval before review resumes.".into(),
+            ], vec![
+                OptionRow { key:'r', label:"Restore saved human review (recommended)".into(), compact_label:None, description:"Reopen the saved question and notes. Paid remaining work opens its approval first; no model runs or price class changes automatically.".into(), price:Some("$0".into()), action:Action::Rematch },
+                OptionRow { key:'v', label:"Inspect saved work".into(), compact_label:None, description:"Read the saved PRD before deciding. Esc returns to these choices.".into(), price:Some("$0".into()), action:Action::Read },
+                OptionRow { key:'q', label:"Keep saved work and stop".into(), compact_label:None, description:"Return to the room; the human checkpoint stays saved.".into(), price:Some("$0".into()), action:Action::Leave },
+            ], 2);
+            menu.hint = "Enter/r restore review · v inspect · q/Esc keep work and stop".into();
+            return Some(menu);
         }
         let current_free = self
             .session

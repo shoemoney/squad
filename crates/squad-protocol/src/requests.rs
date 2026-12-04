@@ -14,6 +14,11 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    /// Explicit resource-only consent; never authorizes a price-class change.
+    ExtendChainBudget {
+        request_id: EventId,
+        question: EventId,
+    },
     FreeQuotaPaid {
         request_id: EventId,
         /// One-use opaque identity of the exact contest/material/mapping/amount reviewed.
@@ -222,6 +227,15 @@ pub enum FeedItem {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum ExecutorRequest {
+    /// Invoked at each transport AttemptStarted yield, before its HTTP POST.
+    ChainRequest {
+        request_id: EventId,
+        work_id: WorkId,
+        attempt: u32,
+        fence: u64,
+        epoch: u64,
+        reserve: bool,
+    },
     /// Fenced, plain provider progress or enforced-limit notice for this attempt.
     ProviderStatus {
         work_id: WorkId,

@@ -4411,3 +4411,84 @@ fn retained_prd_free_choices_use_current_seat_history_instead_of_other_phases() 
     assert_eq!(menu.options[menu.selected].action, Action::Leave);
     assert!(menu.unavailable.contains_key(&0));
 }
+
+#[test]
+fn retained_human_review_restores_original_policy_even_when_every_model_is_exhausted() {
+    for (free, empty_roster) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut app = stopped_finalization_app(free);
+        let result = app.now_what.result.as_mut().unwrap();
+        let id = result.id;
+        let source = result.repeat.as_mut().unwrap();
+        source.prd_free_roster = free;
+        let original = source.clone();
+        // A previously considered picker alternative must not replace the frozen source.
+        let mut overlay = original.clone();
+        overlay.prd_free_roster = !free;
+        app.now_what.prd_recovery.source = Some(overlay);
+        app.now_what.prd_recovery.rebind_participants = true;
+        app.session.snapshot.events.push(saved_followups::committed(
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "PRD_STAGE_STOPPED".parse().unwrap(),
+                text: "Human review is unfinished; notes and question are saved"
+                    .parse()
+                    .unwrap(),
+                work_id: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(id),
+            }),
+        ));
+        let all_models: Vec<_> = app
+            .session
+            .snapshot
+            .models
+            .iter()
+            .map(|model| model.resolved_slug.to_string())
+            .collect();
+        app.session.snapshot.events.push(saved_followups::committed(
+            EnvelopePayload::ContestArtifact(ContestArtifact {
+                kind: Some(ContestKind::BassAckwardsPrd), round: None, actor: None, audience: None,
+                contest_id: id, step_id: StepId::new(), work_id: None,
+                artifact_kind: "bass_ackwards_prd.recovery".parse().unwrap(),
+                source_refs: vec![], data: serde_json::json!({}),
+                body: Some(serde_json::json!({"stage":"AWAITING_HUMAN","seats":[],"failedModels":all_models})),
+            }),
+        ));
+        if empty_roster {
+            app.session.snapshot.models.clear();
+        } else {
+            for model in &app.session.snapshot.models {
+                app.readiness_admission.checks.insert(
+                    model.resolved_slug.to_string(),
+                    squad_core::ping::readiness::Check {
+                        status: squad_core::ping::readiness::Readiness::NotReady,
+                        reason: "All provider seat probes failed".into(),
+                        catalog_version: "fixture".into(),
+                        checked_at: 1,
+                    },
+                );
+            }
+        }
+        let bindings = app.session.snapshot.models.clone();
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.selected, 0);
+        assert_eq!(
+            menu.options[0].label,
+            "Restore saved human review (recommended)"
+        );
+        assert!(!menu.unavailable.contains_key(&0));
+        assert_eq!(menu.options[menu.exit].action, Action::Leave);
+        assert!(menu.title.join(" ").contains("quote and approval"));
+        app.now_what_event(&key(KeyCode::Enter));
+        let Some(Request::FollowupStart { source, .. }) = app.pending else {
+            panic!("restore must request the exact saved checkpoint without approving any quote");
+        };
+        assert_eq!(source, original);
+        assert_eq!(app.session.snapshot.models, bindings);
+        assert!(app.readiness_admission.pending.is_none());
+        assert!(!app.picker_requested);
+        assert!(app.now_what.quoted_stage.is_none());
+        assert!(!app.now_what.prd_recovery.finalization_paid_quote);
+    }
+}

@@ -99,6 +99,7 @@ impl App {
         });
     }
     pub(crate) fn finish_guided_chain_change(&mut self, result: &RequestResult) {
+        self.finish_chain_limit_extension(result);
         let Some((pending, change)) = self
             .guided_chain_review
             .as_ref()

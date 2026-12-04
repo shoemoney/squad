@@ -5,6 +5,7 @@ pub mod bounds;
 mod budget_recovery;
 pub mod cases;
 pub mod census;
+pub mod chain_limits;
 pub mod clear;
 pub mod contests;
 pub(crate) mod crosscheck;
@@ -21,6 +22,7 @@ pub mod grill;
 pub mod guided_chain;
 mod owned_waits;
 pub mod picks;
+mod prd_partial_recovery;
 mod prd_recovery;
 pub mod preflight;
 pub mod probe;
@@ -360,7 +362,13 @@ impl Router {
                 Err(e) if e.domain_code().is_some() => original,
                 Err(e) => return Err(e),
             };
-            *error = if error.code == ErrorCode::DAILY_MAX_REACHED {
+            *error = if error
+                .recovery
+                .as_ref()
+                .is_some_and(|recovery| recovery.details.get("chainBudget").is_some())
+            {
+                error.clone()
+            } else if error.code == ErrorCode::DAILY_MAX_REACHED {
                 self.followup_budget_recovery(original_id, source, error.clone())?
             } else {
                 self.followup_input_recovery(source, error.clone())?
@@ -590,6 +598,13 @@ impl Router {
             }
             return Err(authorization::forbidden());
         }
+        if let Request::ExtendChainBudget {
+            request_id,
+            question,
+        } = &request
+        {
+            return chain_limits::extend(&self.store, *request_id, *question);
+        }
         if matches!(request, Request::Internal(_)) {
             return Err(authorization::forbidden());
         }
@@ -777,6 +792,7 @@ impl Router {
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
+                    if let Some(error)=chain_limits::followup_refusal(tx,group,id,&source)? { return Ok(RequestResult::Rejected{request_id:id,error}); }
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
                     let resolved=followups::resolve(tx,request_id,source.clone(),&roster,&bindings)?;
                     if approval.is_some() {
@@ -967,6 +983,23 @@ impl Router {
     fn executor(&mut self, request: ExecutorRequest, owner: ExecutorKey) -> Result<CommitOutcome> {
         let max = self.daily_max;
         match request {
+            ExecutorRequest::ChainRequest {
+                request_id,
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                reserve,
+            } => chain_limits::authorize(
+                &self.store,
+                request_id,
+                owner,
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                reserve,
+            ),
             ExecutorRequest::Claim { work_id } => {
                 let result = self.store.call(move |db| {
                     let tx =
@@ -1539,6 +1572,7 @@ pub fn request_id(request: &Request) -> EventId {
             .expect("same UUID version"),
         Request::FreeQuotaPaid { request_id, .. }
         | Request::RaiseDailyLimit { request_id, .. }
+        | Request::ExtendChainBudget { request_id, .. }
         | Request::FollowupQuote { request_id, .. }
         | Request::FollowupStart { request_id, .. }
         | Request::FollowupApprove { request_id, .. }
@@ -1562,7 +1596,8 @@ pub fn request_id(request: &Request) -> EventId {
         | Request::CensusContinue { request_id, .. }
         | Request::CrosscheckAccept { request_id, .. } => *request_id,
         Request::Internal(InternalRequest::Executor(
-            ExecutorRequest::Claim { work_id }
+            ExecutorRequest::ChainRequest { work_id, .. }
+            | ExecutorRequest::Claim { work_id }
             | ExecutorRequest::StartAttempt { work_id, .. }
             | ExecutorRequest::RenewLease { work_id, .. }
             | ExecutorRequest::Result { work_id, .. },

@@ -81,6 +81,12 @@ impl App {
         self.readiness_admission.checks = squad_core::ping::cached_readiness(config);
     }
     pub(crate) fn readiness_intercept(&mut self, request: &Request) -> bool {
+        // This exact checkpoint restores a local question, not a provider seat.
+        // The core still reviews paid remaining work before accepting it.
+        if self.is_local_prd_human_restore(request) {
+            return false;
+        }
+
         if self.readiness_admission.bypass_once {
             self.readiness_admission.bypass_once = false;
             return false;

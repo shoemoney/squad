@@ -96,6 +96,19 @@ impl Evidence {
         });
     }
 
+    /// A disconnected or timed-out stream has no trustworthy finish reason.
+    pub fn remember_partial(&self, body: &str) {
+        self.remember(body, FinishReason::Stop);
+        if let Some(reply) = self
+            .reply
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_mut()
+        {
+            reply.finish = None;
+        }
+    }
+
     /// The returned summary can be placed in session errors. It contains rules
     /// and a local pointer, never the reply body. Archive failures stay explicit.
     pub fn reject(&self, layer: &str, rules: &[String], fallback_body: &str) -> Value {
@@ -172,7 +185,9 @@ pub fn recovery(summary: Value) -> RecoveryDecision {
 
 /// Short human explanation alongside the exact machine rule in local evidence.
 pub fn explanation(rule: &str) -> &'static str {
-    if rule.contains("complete JSON") || rule.contains("JSON object") {
+    if rule.contains("reply ended before completion") {
+        "The provider stream ended before the complete reply arrived"
+    } else if rule.contains("complete JSON") || rule.contains("JSON object") {
         "The reply did not contain one complete structured specification"
     } else if rule.contains("decision") {
         "The reply did not clearly accept or reject every proposed change"
@@ -341,6 +356,27 @@ mod tests {
             9
         );
     }
+    #[test]
+    fn incomplete_transport_reply_keeps_bytes_without_inventing_finish_reason() {
+        let root = tempfile::tempdir().unwrap();
+        let evidence = sink(root.path(), 2, WorkKind::BassAckwardsPrdFinalize);
+        evidence.remember_partial("{\"decisions\":[");
+        let summary = evidence.reject(
+            "transport",
+            &["The reply ended before completion: disconnected".into()],
+            "",
+        );
+        let saved = archived(&summary);
+        assert_eq!(saved["body"], "{\"decisions\":[");
+        assert_eq!(saved["finishReason"], Value::Null);
+        assert_eq!(saved["layer"], "transport");
+        assert_eq!(
+            summary["explanation"],
+            "The provider stream ended before the complete reply arrived"
+        );
+        assert!(!summary.to_string().contains("decisions"));
+    }
+
     #[test]
     fn private_evidence_bounds_utf8_redacts_and_preserves_full_rule() {
         use std::os::unix::fs::PermissionsExt;

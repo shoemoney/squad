@@ -675,6 +675,11 @@ pub fn validate_artifact(kind: &str, body: &serde_json::Value) -> ValidationResu
         }
         "recovery" => {
             let v = decode::<BassAckwardsPrdRecovery>(body)?;
+            let seats_match_stage = if v.stage == BassAckwardsPrdStatus::AwaitingHuman {
+                v.seats.is_empty()
+            } else {
+                !v.seats.is_empty()
+            };
             ensure(
                 matches!(
                     v.stage,
@@ -683,9 +688,12 @@ pub fn validate_artifact(kind: &str, body: &serde_json::Value) -> ValidationResu
                         | BassAckwardsPrdStatus::BuildingTrees
                         | BassAckwardsPrdStatus::Merging
                         | BassAckwardsPrdStatus::Revising
+                        | BassAckwardsPrdStatus::Reviewing
+                        | BassAckwardsPrdStatus::MustHaves
                         | BassAckwardsPrdStatus::Finalizing
                         | BassAckwardsPrdStatus::Applying
-                ) && !v.seats.is_empty()
+                        | BassAckwardsPrdStatus::AwaitingHuman
+                ) && seats_match_stage
                     && !v.missing.trim().is_empty()
                     // A quota-only pause has no genuinely failed models.
                     && v.seats.iter().all(|seat| valid_ids(&seat.failed_models)),

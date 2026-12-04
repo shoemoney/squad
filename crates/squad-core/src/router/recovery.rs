@@ -178,7 +178,8 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
         if self.mode == OpenMode::OneShot && owner.is_some() {
             let allowed = match &request {
                 Request::Internal(InternalRequest::Executor(executor)) => match executor {
-                    ExecutorRequest::Claim { work_id }
+                    ExecutorRequest::ChainRequest { work_id, .. }
+                    | ExecutorRequest::Claim { work_id }
                     | ExecutorRequest::StartAttempt { work_id, .. }
                     | ExecutorRequest::RenewLease { work_id, .. }
                     | ExecutorRequest::CreditRateLimitWait { work_id, .. }

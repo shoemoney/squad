@@ -2,6 +2,10 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/prd_all_quota.rs"]
+mod prd_all_quota;
+#[path = "support/prd_chain_limits.rs"]
+mod prd_chain_limits;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
 use fake_openrouter::*;
@@ -580,6 +584,12 @@ impl Harness {
         panic!("script did not settle");
     }
     async fn execute_work(&self, wid: WorkId) {
+        self.execute_work_result(wid).await.unwrap();
+    }
+    async fn execute_work_result(
+        &self,
+        wid: WorkId,
+    ) -> Result<(), squad_agents::agents::ExecutionError> {
         let (w, _) = self
             .store
             .call(move |db| Ok(squad_store::work::template(db, wid)?.unwrap()))
@@ -635,7 +645,6 @@ impl Harness {
             tokio_util::sync::CancellationToken::new(),
         )
         .await
-        .unwrap();
     }
     fn advance_once(&self) {
         let state = self.state();
@@ -2337,7 +2346,19 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     use std::sync::atomic::{AtomicBool, Ordering};
     let fail = Arc::new(AtomicBool::new(true));
     let mut f = Fixture::with_answers(BoundedFinalizationAnswers(fail.clone())).await;
+    let session_id = "01900000-0000-7000-8000-000000000023";
+    let session_root = f._dir.path().join("saved user's root");
+    f.config.data_dir = session_root.join("sessions").join(session_id);
     let h = Harness::new(&f);
+    h.store
+        .call(move |db| {
+            db.execute_batch(
+                "CREATE TABLE session_meta(id TEXT PRIMARY KEY,created INTEGER,opened INTEGER)",
+            )?;
+            db.execute("INSERT INTO session_meta VALUES (?,1,1)", [session_id])?;
+            Ok(())
+        })
+        .unwrap();
     h.store.call(|db| {
         db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug!='fixture/member0'", [])?;
         for i in 0..6 {
@@ -2349,6 +2370,37 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     h.pump().await;
     let old = h.state();
     assert_eq!(old.state, BassAckwardsPrdStatus::Failed);
+    let partial: bass_ackwards_prd::BassAckwardsPrdReport = h
+        .store
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, old.contest_id, "report"))
+        .unwrap();
+    let command = format!(
+        "squad --data-dir '{}' --resume '{session_id}'",
+        session_root.to_string_lossy().replace('\'', "'\"'\"'")
+    );
+    assert!(
+        partial.markdown.contains(&command),
+        "saved partial must reopen its exact session, not a fresh room: {}",
+        partial.markdown
+    );
+    assert!(
+        partial
+            .markdown
+            .contains(&format!("Room ID: `main`. PRD ID: `{}`", old.contest_id))
+    );
+    assert!(
+        partial
+            .markdown
+            .contains(&format!("Session ID: `{session_id}`"))
+    );
+    assert!(
+        partial
+            .markdown
+            .contains("Final must-have additions were not decided or applied")
+    );
+    assert!(partial.markdown.contains("### Failure details"));
+    assert!(partial.markdown.contains("missing decision"));
+    assert!(partial.markdown.contains("rejections/prd"));
     let attempts: Vec<String> = h.store.call(move |db| {
         let mut q = db.prepare("SELECT a.model FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.contest_id=? AND w.kind='bass_ackwards_prd.finalize' ORDER BY a.started_at")?;
         Ok(q.query_map([old.contest_id.to_string()], |r| r.get(0))?.collect::<rusqlite::Result<Vec<String>>>()?)
@@ -2358,6 +2410,69 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
         4,
         "one repair for each of two physical models, not the whole roster"
     );
+    let final_work_ids: Vec<String> = h
+        .store
+        .call(move |db| {
+            let mut query = db.prepare(
+                "SELECT work_id FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize'",
+            )?;
+            Ok(query
+                .query_map([old.contest_id.to_string()], |row| row.get(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+        .unwrap();
+    let archives = std::fs::read_dir(f.config.data_dir.join("rejections/prd"))
+        .unwrap()
+        .map(|entry| {
+            serde_json::from_slice::<Value>(&std::fs::read(entry.unwrap().path()).unwrap()).unwrap()
+        })
+        .filter(|entry| final_work_ids.iter().any(|id| entry["workId"] == *id))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        archives.len(),
+        4,
+        "every rejected reply, including each last repair, remains private evidence"
+    );
+    for id in &final_work_ids {
+        let mut saved_attempts = archives
+            .iter()
+            .filter(|entry| entry["workId"] == *id)
+            .map(|entry| entry["attempt"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        saved_attempts.sort();
+        assert_eq!(saved_attempts, vec![1, 2]);
+    }
+    for archive in &archives {
+        assert_eq!(archive["body"], json!("{\"decisions\":[],\"edits\":[]}"));
+        assert!(
+            archive["rules"]
+                .as_str()
+                .unwrap()
+                .contains("missing decision")
+        );
+        assert_eq!(archive["bodyTruncated"], json!(false));
+        assert_eq!(archive["rulesTruncated"], json!(false));
+    }
+    h.store
+        .call(move |db| {
+            for id in final_work_ids {
+                let raw: String =
+                    db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |row| {
+                        row.get(0)
+                    })?;
+                let error: ErrorPayload = serde_json::from_str(&raw)?;
+                let evidence = &error.recovery.unwrap().details["prdRejectionEvidence"];
+                assert!(std::path::Path::new(evidence["path"].as_str().unwrap()).is_file());
+                assert!(
+                    evidence["rules"]
+                        .as_str()
+                        .unwrap()
+                        .contains("missing decision")
+                );
+            }
+            Ok(())
+        })
+        .unwrap();
     assert!(
         !attempts.iter().any(|model| model == "fixture/member0"),
         "automatic free recovery cannot select the paid member"
@@ -2371,7 +2486,7 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     );
     let (notices, replacement_before_queue): (i64, i64) = h.store.call(move |db| {
         Ok((
-            db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.text') LIKE '%PRD finalization:%failed: missing decision%'", [old.contest_id.to_string()], |r|r.get(0))?,
+            db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STEP_RETRY' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.text') LIKE '%PRD finalization:%failed: The reply did not clearly accept or reject every proposed change%'", [old.contest_id.to_string()], |r|r.get(0))?,
             db.query_row("SELECT count(*) FROM events retry WHERE retry.kind='system.notice' AND json_extract(retry.payload,'$.code')='PRD_STEP_RETRY' AND json_extract(retry.payload,'$.contestId')=? AND json_extract(retry.payload,'$.text') LIKE '%Replacement attempt 1%' AND EXISTS(SELECT 1 FROM events queued WHERE queued.seq>retry.seq AND queued.kind='work.state' AND json_extract(queued.payload,'$.workId')=json_extract(retry.payload,'$.workId') AND json_extract(queued.payload,'$.status')='queued')", [old.contest_id.to_string()], |r|r.get(0))?,
         ))
     }).unwrap();
@@ -2416,6 +2531,33 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     };
     fail.store(false, Ordering::SeqCst);
     let before = f.fake.captured_bodies().await.len();
+    let (frozen_material, frozen_prompt): (Value, Option<PromptRef>) = h.store.call(move |db| {
+        let id:String=db.query_row("SELECT work_id FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' ORDER BY rowid DESC LIMIT 1",[old.contest_id.to_string()],|row|row.get(0))?;
+        let work:WorkId=id.parse().unwrap();
+        Ok((squad_store::bass_ackwards_prd::get(db,old.contest_id,&format!("work:{work}"))?,squad_store::work::template(db,work)?.unwrap().0.prompt_ref))
+    }).unwrap();
+    let overrides = f._dir.path().join("changed-prompt-pack");
+    std::fs::create_dir_all(&overrides).unwrap();
+    std::fs::write(
+        overrides.join("bass_ackwards_prd.finalize.md"),
+        format!(
+            "CHANGED TEMPLATE MUST NOT REPLACE THE SAVED FINALIZER\n{}",
+            include_str!("../prompts/bass_ackwards_prd.finalize.md")
+        ),
+    )
+    .unwrap();
+    f.config.prompts.directory = Some(overrides);
+    f.config.prompts.limits.room_words += 99;
+    f.config.prompts.limits.plan_words += 101;
+    h.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET context_length=2000000 WHERE slug='fixture/member2'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
     // An explicitly selected paid judge gets a read-only quote for this one
     // retained stage; changing the price class cannot dispatch work by itself.
     drop(h);
@@ -2520,6 +2662,19 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     );
     assert_eq!(retained_document, document);
     assert_eq!(retained_additions, additions);
+    h.store.call(move |db| {
+        let id:String=db.query_row("SELECT work_id FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize'",[current.contest_id.to_string()],|row|row.get(0))?;
+        let (work,binding)=squad_store::work::template(db,id.parse().unwrap())?.unwrap();
+        let material:Value=squad_store::bass_ackwards_prd::get(db,current.contest_id,&format!("work:{id}"))?;
+        for field in ["system","user","data","words","visible"] {
+            assert_eq!(material[field],frozen_material[field],"saved finalizer {field} must survive template and room-setting changes byte for byte");
+        }
+        assert_eq!(work.prompt_ref,frozen_prompt,"the original prompt provenance stays frozen");
+        assert_eq!(work.max_output_tokens,Some(frozen_material["visible"].as_u64().unwrap() as u32));
+        assert_eq!(material["model"]["id"],json!(binding.model));
+        assert_eq!(material["contextLength"],json!(2000000));
+        Ok(())
+    }).unwrap();
     assert_eq!(f.fake.captured_bodies().await.len(), before + 1);
     let remaining = h
         .store
@@ -3654,4 +3809,69 @@ async fn mixed_prd_quota_resumes_same_seat_while_real_failure_alone_replaces_and
         );
         f.assert_ledger();
     }
+}
+
+#[derive(Clone)]
+struct TruncatedFinalizationStream;
+impl Respond for TruncatedFinalizationStream {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let data = extract_data(body["messages"][1]["content"].as_str().unwrap());
+        if data.get("additions").is_some() {
+            return raw_sse(event(
+                json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":"{\"decisions\":["},"finish_reason":null}]}),
+            ));
+        }
+        Answers.respond(request)
+    }
+}
+
+#[tokio::test]
+async fn finalization_transport_eof_keeps_exact_partial_reply_private() {
+    let f = Fixture::with_answers(TruncatedFinalizationStream).await;
+    let h = Harness::new(&f);
+    h.send("@all $bass_ackwards_prd status page with alerts");
+    h.pump_until(Some(BassAckwardsPrdStatus::Finalizing)).await;
+    h.advance_once();
+    let wid = *h.assigned_work().values().next().unwrap();
+    h.execute_work(wid).await;
+    let files = std::fs::read_dir(f.config.data_dir.join("rejections/prd"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect::<Vec<_>>();
+    let archives = files
+        .iter()
+        .filter_map(|path| {
+            let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            (value["workId"] == wid.to_string()).then_some(value)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(archives.len(), 1);
+    let evidence = &archives[0];
+    assert_eq!(evidence["body"], "{\"decisions\":[");
+    assert!(evidence["finishReason"].is_null());
+    assert_eq!(evidence["layer"], "transport");
+    assert!(
+        evidence["rules"]
+            .as_str()
+            .unwrap()
+            .contains("before completion")
+    );
+    h.store
+        .call(move |db| {
+            let failures: i64 = db.query_row("SELECT count(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.error') IS NOT NULL", [wid.to_string()], |row| row.get(0))?;
+            assert!(failures > 0, "the real transport failure reaches event error reporting");
+            let mut query =
+                db.prepare("SELECT payload FROM events WHERE kind IN ('work.state','error')")?;
+            for row in query.query_map([], |r| r.get::<_, String>(0))? {
+                let value: Value = serde_json::from_str(&row?)?;
+                let error = value.get("error").unwrap_or(&value);
+                assert!(
+                    !serde_json::to_string(error)?.contains("{\\\"decisions\\\":["),
+                    "raw transport output stays in the private archive"
+                );
+            }
+            Ok(())
+        })
+        .unwrap();
 }

@@ -486,12 +486,13 @@ pub fn prepare(
             setup.participants = prior.participants.clone();
             setup.rotation = prior.rotation.clone();
             let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
-            let name =
-                composition(&kind(checkpoint.stage).ok_or_else(invalid)?).ok_or_else(invalid)?;
-            setup.prompt_refs.insert(
-                name.into(),
-                prior.prompt_refs.get(name).ok_or_else(invalid)?.clone(),
-            );
+            if let Some(work_kind) = kind(checkpoint.stage) {
+                let name = composition(&work_kind).ok_or_else(invalid)?;
+                setup.prompt_refs.insert(
+                    name.into(),
+                    prior.prompt_refs.get(name).ok_or_else(invalid)?.clone(),
+                );
+            }
             for participant in &prior.participants {
                 if !setup.models.contains_key(participant.as_str()) {
                     setup.models.insert(
@@ -510,6 +511,13 @@ pub fn prepare(
             setup.plan_words = prior.plan_words;
             setup.room_words = prior.room_words;
         }
+        if retained_finalization.is_some() {
+            let name = "bass_ackwards_prd.finalize";
+            setup.prompt_refs.insert(
+                name.into(),
+                prior.prompt_refs.get(name).ok_or_else(invalid)?.clone(),
+            );
+        }
         for token in prior.redaction_tokens {
             if !setup.redaction_tokens.contains(&token) {
                 setup.redaction_tokens.push(token);
@@ -517,15 +525,29 @@ pub fn prepare(
         }
         if retained_stage.is_some() {
             let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
+            let resource_stop =
+                store::optional::<String>(tx, previous, "chain_limit_reason")?.is_some();
             for seat in &checkpoint.seats {
-                let chosen = setup
-                    .models
-                    .get("judge")
+                let original = if resource_stop {
+                    seat_recovery::saved_binding(tx, previous, checkpoint.stage, &seat.target)?
+                } else {
+                    None
+                };
+                let chosen = original
                     .filter(|binding| {
                         !seat.failed_models.contains(binding.model.as_str())
                             && eligible_binding(binding)
                     })
-                    .cloned();
+                    .or_else(|| {
+                        setup
+                            .models
+                            .get("judge")
+                            .filter(|binding| {
+                                !seat.failed_models.contains(binding.model.as_str())
+                                    && eligible_binding(binding)
+                            })
+                            .cloned()
+                    });
                 let mut candidates: Vec<_> = setup
                     .models
                     .values()
@@ -595,32 +617,37 @@ pub fn prepare(
     if let Some(previous) = retained {
         if retained_stage.is_some() {
             let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
-            let current_kind = kind(checkpoint.stage).ok_or_else(invalid)?;
-            let first = admission_steps
-                .iter()
-                .position(|step| step.kind == current_kind)
-                .ok_or_else(invalid)?;
-            admission_steps.drain(..first);
-            admission_steps.retain(|step| {
-                step.kind != current_kind
-                    || checkpoint
-                        .seats
-                        .iter()
-                        .any(|seat| seat.target.to_string() == step.target)
-            });
-            for step in &mut admission_steps {
-                if step.kind == current_kind {
-                    let seat = checkpoint
-                        .seats
-                        .iter()
-                        .find(|seat| seat.target.to_string() == step.target)
-                        .ok_or_else(invalid)?;
-                    // Both saved templates are already fully rendered, including data.
-                    step.data = 0;
-                    step.visible = seat.material["visible"].as_u64().ok_or_else(invalid)? as u32;
-                    step.template = seat.material["system"].as_str().ok_or_else(invalid)?.len()
-                        as u64
-                        + seat.material["user"].as_str().ok_or_else(invalid)?.len() as u64;
+            if checkpoint.stage == BassAckwardsPrdStatus::AwaitingHuman {
+                admission_steps.retain(|step| step.kind == WorkKind::BassAckwardsPrdApply);
+            } else {
+                let current_kind = kind(checkpoint.stage).ok_or_else(invalid)?;
+                let first = admission_steps
+                    .iter()
+                    .position(|step| step.kind == current_kind)
+                    .ok_or_else(invalid)?;
+                admission_steps.drain(..first);
+                admission_steps.retain(|step| {
+                    step.kind != current_kind
+                        || checkpoint
+                            .seats
+                            .iter()
+                            .any(|seat| seat.target.to_string() == step.target)
+                });
+                for step in &mut admission_steps {
+                    if step.kind == current_kind {
+                        let seat = checkpoint
+                            .seats
+                            .iter()
+                            .find(|seat| seat.target.to_string() == step.target)
+                            .ok_or_else(invalid)?;
+                        // Both saved templates are already fully rendered, including data.
+                        step.data = 0;
+                        step.visible =
+                            seat.material["visible"].as_u64().ok_or_else(invalid)? as u32;
+                        step.template = seat.material["system"].as_str().ok_or_else(invalid)?.len()
+                            as u64
+                            + seat.material["user"].as_str().ok_or_else(invalid)?.len() as u64;
+                    }
                 }
             }
         } else if retained_finalization.is_some() {
@@ -630,12 +657,15 @@ pub fn prepare(
                     WorkKind::BassAckwardsPrdFinalize | WorkKind::BassAckwardsPrdApply
                 )
             });
-            let mut state = store::state(tx, previous)?;
-            state.state = BassAckwardsPrdStatus::Finalizing;
-            let actual = projection(tx, &state, &setup, &Target::Judge)?;
+            let checkpoint = seat_recovery::finalization_checkpoint(tx, previous)?;
+            let material = &checkpoint.seats.first().ok_or_else(invalid)?.material;
             for step in &mut admission_steps {
                 if step.kind == WorkKind::BassAckwardsPrdFinalize {
-                    step.data = serde_json::to_vec(&actual)?.len() as u64;
+                    step.data = 0; // retained system/user already contain every input byte
+                    step.template = material["system"].as_str().ok_or_else(invalid)?.len() as u64
+                        + material["user"].as_str().ok_or_else(invalid)?.len() as u64;
+                    step.visible = u32::try_from(material["visible"].as_u64().ok_or_else(invalid)?)
+                        .map_err(|_| invalid())?;
                 }
             }
         } else if assemble_only {
@@ -808,7 +838,12 @@ pub fn prepare(
             model_calls: calls,
         },
         participants: setup.participants.clone(),
-        confirmation_required: priced.remaining_budget_cap_micros.is_some()
+        confirmation_required: (retained_stage
+            .map(|previous| store::get::<seat_recovery::Checkpoint>(tx, previous, "stage_recovery"))
+            .transpose()?
+            .is_some_and(|checkpoint| checkpoint.stage == BassAckwardsPrdStatus::AwaitingHuman)
+            && priced.reserved_micros > 0)
+            || priced.remaining_budget_cap_micros.is_some()
             || priced.estimated_usd > a.confirmation_threshold,
         warning: priced.cap_warning(),
         settings,
@@ -1170,7 +1205,12 @@ fn allocate(
     let prompts: Value = store::get(tx, s.contest_id, "prompts")?;
     let mut jobs = vec![];
     for target in targets {
-        let data = projection(tx, s, setup, &target)?;
+        let frozen = seat_recovery::original_seat(tx, s.contest_id, s.state, &target)?;
+        let data = if let Some(seat) = &frozen {
+            seat.material["data"].clone()
+        } else {
+            projection(tx, s, setup, &target)?
+        };
         let case = j.then(CaseId::new);
         let context = case
             .map(|c| ContextId(format!("judge:{c}")))
@@ -1180,25 +1220,35 @@ fn allocate(
             .get(&target.to_string())
             .ok_or_else(invalid)?
             .clone();
-        let visible = visible_tokens(setup, &kind);
-        let words = match kind {
-            WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdMustHave => 300,
-            WorkKind::BassAckwardsPrdTree => setup.plan_words,
-            WorkKind::BassAckwardsPrdMerge
-            | WorkKind::BassAckwardsPrdRevise
-            | WorkKind::BassAckwardsPrdFinalize
-            | WorkKind::BassAckwardsPrdApply => {
-                setup.prd_words
-                    + if matches!(
-                        kind,
-                        WorkKind::BassAckwardsPrdRevise | WorkKind::BassAckwardsPrdFinalize
-                    ) {
-                        25 * data["sourceIds"].as_array().map_or(0, |a| a.len() as u32)
-                    } else {
-                        0
-                    }
+        let visible = if let Some(seat) = &frozen {
+            u32::try_from(seat.material["visible"].as_u64().ok_or_else(invalid)?)
+                .map_err(|_| invalid())?
+        } else {
+            visible_tokens(setup, &kind)
+        };
+        let words = if let Some(seat) = &frozen {
+            u32::try_from(seat.material["words"].as_u64().ok_or_else(invalid)?)
+                .map_err(|_| invalid())?
+        } else {
+            match kind {
+                WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdMustHave => 300,
+                WorkKind::BassAckwardsPrdTree => setup.plan_words,
+                WorkKind::BassAckwardsPrdMerge
+                | WorkKind::BassAckwardsPrdRevise
+                | WorkKind::BassAckwardsPrdFinalize
+                | WorkKind::BassAckwardsPrdApply => {
+                    setup.prd_words
+                        + if matches!(
+                            kind,
+                            WorkKind::BassAckwardsPrdRevise | WorkKind::BassAckwardsPrdFinalize
+                        ) {
+                            25 * data["sourceIds"].as_array().map_or(0, |a| a.len() as u32)
+                        } else {
+                            0
+                        }
+                }
+                _ => setup.room_words,
             }
-            _ => setup.room_words,
         };
         let work = Work {
             work_id: WorkId::new(),
@@ -1219,38 +1269,37 @@ fn allocate(
             contest_id: Some(s.contest_id),
             step_id: Some(step),
         };
-        let values = BTreeMap::from([
-            ("mode_data_json".into(), data.to_string()),
-            (
-                "mode_schema_json".into(),
-                output_schema(&kind).expect("schema").to_string(),
-            ),
-        ]);
-        let rendered = |field: &str| {
-            let mut source = prompts[name][field]
-                .as_str()
-                .ok_or_else(invalid)?
-                .to_owned();
-            if kind == WorkKind::BassAckwardsPrdReview && field == "user" {
-                source = crate::prompts::inputs_bass_ackwards_prd::select_lens(
-                    &source,
-                    data["lens"].as_str().ok_or_else(invalid)?,
-                )?;
+        let mut material = if let Some(seat) = frozen {
+            seat.material
+        } else {
+            let values = BTreeMap::from([
+                ("mode_data_json".into(), data.to_string()),
+                (
+                    "mode_schema_json".into(),
+                    output_schema(&kind).expect("schema").to_string(),
+                ),
+            ]);
+            let rendered = |field: &str| {
+                let mut source = prompts[name][field]
+                    .as_str()
+                    .ok_or_else(invalid)?
+                    .to_owned();
+                if kind == WorkKind::BassAckwardsPrdReview && field == "user" {
+                    source = crate::prompts::inputs_bass_ackwards_prd::select_lens(
+                        &source,
+                        data["lens"].as_str().ok_or_else(invalid)?,
+                    )?;
+                }
+                crate::prompts::inputs_census::render_source(&source, &values)
+            };
+            let mut user = rendered("user")?;
+            if kind == WorkKind::BassAckwardsPrdMerge {
+                user.push_str(&format!("\nFrozen execution limits override generic maxima: at most {words} prose words and {visible} visible tokens. Use two compact milestones and few concise source-backed line items; group related source nodes. Every milestone requires provenance (sourceLabels and note), and overviewProvenance is required. Keep every field short; return a complete object within these limits."));
             }
-            crate::prompts::inputs_census::render_source(&source, &values)
+            json!({"data":data,"system":rendered("system")?,"user":user,"words":words,"visible":visible})
         };
-        let mut user = rendered("user")?;
-        if kind == WorkKind::BassAckwardsPrdMerge {
-            user.push_str(&format!("\nFrozen execution limits override generic maxima: at most {words} prose words and {visible} visible tokens. Use two compact milestones and few concise source-backed line items; group related source nodes. Every milestone requires provenance (sourceLabels and note), and overviewProvenance is required. Keep every field short; return a complete object within these limits."));
-        }
-        let mut material = json!({"data":data,"system":rendered("system")?,"user":user,"words":words,"visible":visible,"contextLength":binding_context(tx,&binding.model)?,"model":binding_model(tx,&binding.model)?});
-        let mut work = work;
-        if let Some(seat) = seat_recovery::original_seat(tx, s.contest_id, s.state, &target)? {
-            material = seat.material;
-            material["contextLength"] = binding_context(tx, &binding.model)?.into();
-            material["model"] = binding_model(tx, &binding.model)?;
-            work.max_output_tokens = Some(material["visible"].as_u64().ok_or_else(invalid)? as u32);
-        }
+        material["contextLength"] = binding_context(tx, &binding.model)?.into();
+        material["model"] = binding_model(tx, &binding.model)?;
         jobs.push((work, binding, material));
     }
     let spec = ContestStep {
@@ -1386,6 +1435,17 @@ pub(super) fn publish_retry_notice(
     };
     let cause = if failure.text.as_str().contains("answer was cut off") {
         failure.text.as_str()
+    } else if let Some(explanation) = failure
+        .recovery
+        .as_ref()
+        .and_then(|recovery| {
+            recovery
+                .details
+                .pointer("/prdRejectionEvidence/explanation")
+        })
+        .and_then(Value::as_str)
+    {
+        explanation
     } else {
         repair
             .as_ref()
@@ -1501,6 +1561,22 @@ pub fn drive_move(
             store::optional::<bool>(tx, s.contest_id, "resume_finalization")?.unwrap_or(false);
         let resuming_stage =
             store::optional::<BassAckwardsPrdStatus>(tx, s.contest_id, "resume_stage")?;
+        if resuming_stage == Some(AwaitingHuman) {
+            let mut pending: parser::PendingHuman = store::get(tx, s.contest_id, "human_recovery")?;
+            s.step_id = None;
+            empty_step(tx, g, id, &mut s, 9)?;
+            let version = s.state_version;
+            s.state_version = s.state_version.saturating_add(1);
+            save(tx, g, id, &s, Some(version))?;
+            pending.contest_id = s.contest_id;
+            pending.step_id = s.step_id.ok_or_else(invalid)?;
+            pending.state_version = s.state_version.saturating_add(1);
+            super::human::request(tx, g, id, &pending)?;
+            s = store::state(tx, s.contest_id)?;
+            seat_recovery::recovered(tx, g, id, &s)?;
+            tx.execute("DELETE FROM bass_ackwards_prd_records WHERE contest_id=? AND record_key='resume_stage'", [s.contest_id.to_string()])?;
+            return Ok(g.accepted(id));
+        }
         if resuming_stage.is_none()
             && !resuming_merge
             && !resuming_finalization
@@ -2014,6 +2090,127 @@ pub fn human_answered(
     s.state_version = s.state_version.saturating_add(1);
     save(tx, g, id, &s, Some(version))
 }
+/// Stop automatic provider work while retaining the exact interrupted phase.
+/// Local document checking/saving remains permitted and makes no model request.
+pub fn chain_limit_stop(
+    tx: &Transaction<'_>,
+    g: &mut CommitGroup,
+    id: EventId,
+    contest: ContestId,
+    reason: &str,
+) -> Result<()> {
+    use BassAckwardsPrdStatus::*;
+    let mut state = store::state(tx, contest)?;
+    if state.state.is_terminal()
+        || matches!(state.state, Checking | Saving)
+        || store::optional::<String>(tx, contest, "chain_limit_reason")?.is_some()
+    {
+        return Ok(());
+    }
+    // A completed human form leaves a local barrier before notes are applied.
+    // Capture that pending phase rather than losing its retry checkpoint.
+    if state.state == WaitingForParticipants
+        && let Some(notes) = store::optional::<Vec<Value>>(tx, contest, "notes")?
+    {
+        if notes.is_empty() {
+            advance(tx, g, id, &mut state, Checking, None)?;
+            drive_move(tx, g, id, state)?;
+            return Ok(());
+        }
+        advance(tx, g, id, &mut state, Applying, None)?;
+    }
+    store::put(tx, contest, "chain_limit_reason", &reason)?;
+    let interrupted = state.state;
+    if interrupted == AwaitingHuman {
+        let raw: String = tx.query_row(
+            "SELECT pending_json FROM contest_human_steps WHERE contest_id=? AND closed=0",
+            [contest.to_string()],
+            |row| row.get(0),
+        )?;
+        let pending: parser::PendingHuman = serde_json::from_str(&raw)?;
+        store::put(tx, contest, "human_recovery", &pending)?;
+        tx.execute(
+            "UPDATE contest_human_steps SET closed=1 WHERE contest_id=?",
+            [contest.to_string()],
+        )?;
+        seat_recovery::checkpoint(tx, g, id, &state, &[], &[])?;
+    }
+    if kind(interrupted).is_some() && state.step_id.is_none() {
+        allocate(tx, g, id, &state, &store::setup(tx, contest)?)?;
+        state = store::state(tx, contest)?;
+    }
+    let mut pending = Vec::new();
+    let mut accepted = Vec::new();
+    if let Some(step) = state.step_id {
+        let mut query =
+            tx.prepare("SELECT work_id FROM contest_assignments WHERE step_id=? ORDER BY rowid")?;
+        let ids = query
+            .query_map([step.to_string()], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for raw in ids {
+            let wid: WorkId = raw.parse().map_err(|_| invalid())?;
+            let record = squad_store::work::record(tx, wid)?.ok_or_else(invalid)?;
+            let (work, _) = squad_store::work::template(tx, wid)?.ok_or_else(invalid)?;
+            if record.status == WorkStatus::Completed {
+                let seq: i64 = tx.query_row(
+                    "SELECT completed_event_seq FROM work WHERE work_id=?",
+                    [raw],
+                    |row| row.get(0),
+                )?;
+                let event = squad_store::events::at(tx, seq)?;
+                let EnvelopePayload::ContestArtifact(artifact) = event.content else {
+                    return Err(invalid());
+                };
+                accepted.push((work, artifact.body.ok_or_else(invalid)?, event.base.id));
+            } else {
+                pending.push(wid);
+                if matches!(record.status, WorkStatus::Queued | WorkStatus::Running) {
+                    squad_store::accounting::release_unstarted_work(tx, wid)?;
+                    let mut failure = super::error(ErrorCode::WORK_CANCELLED, reason);
+                    failure.work_id = Some(wid);
+                    failure.contest_id = Some(contest);
+                    failure.case_id = work.case_id;
+                    failure.debate_id = work.debate_id;
+                    tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1,error_json=? WHERE work_id=?",params![serde_json::to_string(&failure)?,wid.to_string()])?;
+                    g.push(
+                        tx,
+                        super::envelope(
+                            id,
+                            Actor::System,
+                            vec![Recipient::Me],
+                            EnvelopePayload::WorkState(WorkStateEvent {
+                                work_id: wid,
+                                trigger_event_id: work.trigger_event_id,
+                                target: work.target,
+                                context_id: work.context_id,
+                                attempt: record.attempt,
+                                status: WorkStatus::Cancelled,
+                                error: Some(failure),
+                                debate_id: work.debate_id,
+                                case_id: work.case_id,
+                                contest_id: Some(contest),
+                            }),
+                        ),
+                    )?;
+                }
+            }
+        }
+    }
+    if !pending.is_empty() && kind(interrupted).is_some() {
+        seat_recovery::checkpoint(tx, g, id, &state, &pending, &accepted)?;
+    }
+    if store::optional::<Value>(tx, contest, "document")?.is_some() {
+        store::put(tx, contest, "unfinished_stage", &interrupted)?;
+        store::put(tx, contest, "judge_failed", &true)?;
+        advance(tx, g, id, &mut state, Checking, None)?;
+        drive_move(tx, g, id, state)?; // local report only; the engine saves its file
+    } else if pending.is_empty() {
+        advance(tx, g, id, &mut state, Stopped, Some("chain_limit_reached"))?;
+    } else {
+        advance(tx, g, id, &mut state, Failed, Some("chain_limit_reached"))?;
+    }
+    Ok(())
+}
 pub fn stop(
     tx: &Transaction<'_>,
     g: &mut CommitGroup,
@@ -2112,6 +2309,9 @@ fn full_document(
             Some(BassAckwardsPrdStatus::Applying) => {
                 "Human notes were not applied. The last validated version is preserved below."
             }
+            Some(BassAckwardsPrdStatus::AwaitingHuman) => {
+                "Human review is unfinished; the saved question and notes have not been confirmed or applied. Reopen the saved review to finish."
+            }
             _ => {
                 "A judge step did not complete. Review revisions, final must-have decisions and human-note application may be missing."
             }
@@ -2124,6 +2324,16 @@ fn full_document(
         } else {
             out.insert_str(0, &notice);
         }
+        let directions = super::prd_partial_recovery::instructions(tx, setup)?;
+        if let Some(start) = out.find(&notice) {
+            // Keep the missing-work heading first, followed by actionable recovery.
+            out.insert_str(start + notice.len(), &directions);
+        } else {
+            out.push_str(&directions);
+        }
+        out.push_str(&super::prd_partial_recovery::failure_details(
+            tx, setup, stage,
+        )?);
     }
     let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
     let dependencies = script::dependency_findings(d);
@@ -2489,6 +2699,12 @@ fn copy_retained_finalization(
     setup: &BassAckwardsPrdSetup,
 ) -> Result<()> {
     copy_retained_merge(db, source, destination, setup)?;
+    store::put(
+        db,
+        destination,
+        "retained_stage_checkpoint",
+        &seat_recovery::finalization_checkpoint(db, source)?,
+    )?;
     for key in [
         "document",
         "version",
