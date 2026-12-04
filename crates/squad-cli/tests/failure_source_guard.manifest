@@ -35,7 +35,7 @@ squad-agents/src/resolver.rs|c5e822c0d827919d|1
 squad-agents/src/wire_schema.rs|479f3c32b6b18ffd|1
 squad-agents/src/worker.rs|ebdd1f7a60e4c13c|1
 squad-cli/src/adapter.rs|f433cc283da52748|1
-squad-cli/src/args.rs|323a5144d524dbc3|1
+squad-cli/src/args.rs|7b1a274f487f1002|1
 squad-cli/src/async_runtime.rs|5c3a789475b7d6f9|1
 squad-cli/src/buslog.rs|8291671f2e344bb0|1
 squad-cli/src/catalog.rs|53148d6628724559|1

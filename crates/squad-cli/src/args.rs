@@ -551,6 +551,7 @@ impl ArgumentFailure {
             MissingRequiredArgument | MissingSubcommand | TooFewValues => {
                 "A required command-line value or option is missing."
             }
+            TooManyValues => "A command-line option received more values than it accepts.",
             ArgumentConflict => "These command-line options cannot be combined.",
             _ => "The command could not be used with these arguments.",
         };
