@@ -230,3 +230,7 @@ The complete configuration target passed2/2 on19eeafd413602c8855311de4751a9edb68
 The literal adaptation881f1ddbc left `known` unused because human text no longer interpolates its six-decimal value. The original exact persisted tuple `(1, Some(123), 0)` (or unknown/None) is retained, and a second assertion now compares that raw persisted cost with `known` converted independently to microdollars. Human `$0.00012` must never replace raw123microdollars. No lint suppression or weakened accounting check.
 
 The noninteractive Census preflight now requires the full exact human line `census preflight: 28 model calls; estimate $0.85; reserved $2.67; remaining $150.00`, replacing the old rounded-down reserved-prefix expectation. This follows9499088a3's upward ceiling display. Exit2, confirmation-required guidance, no Accepted and zero provider calls remain unchanged; machine preflight and raw reservation assertions elsewhere are untouched. Focused/lint execution is pending the rehearsal helper turn.
+
+## Tiny paid price token adaptation, cause9499088a3
+
+The paid picker test now requires literal `about $0.000010 per reply` and `Ticked replies: about $0.000010;`, independently retains the raw `reply_prices["paid"] ==0.00001` value and checks every complete currency token has a nonzero digit. This rejects zero-valued tokens of any precision without incorrectly rejecting a nonzero amount merely because it starts `$0.000`. The original paid-model selection and frame remain; no formatter call or product edit. Runtime pending.
