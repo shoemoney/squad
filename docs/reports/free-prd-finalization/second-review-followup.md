@@ -1,0 +1,43 @@
+# Second PRD independent-review follow-up
+
+Input: table A and full inventory in `fix-check-small-lanes-2.md` at `771b4e346`; starting head `c5bffd3db3da`. Offline only. No key read, live request, paid work or change to timeout failover or CLI files.
+
+## Ruling and behavior
+
+Prose is not proof of structural correctness. All inferred dependencies, vocabulary coverage and editorial/history/completion findings become “Check this” notes, preserved with the PRD and exported; they never turn an accepted output into a failure or request a repair. Declared references/cycles and the protocol's typed document/decision/edit contract remain enforced. A note is an unverified heuristic, not an asserted missing requirement.
+
+The red regression reproduced a valid negated positional dependency being rejected in the runtime wrapper. Captured variants also cover optional telemetry, synonym vocabulary, and “Requires K3; K4 is optional”. The mixed clause produces a note naming K3. Existing semantic-repair tests are changed to require original-prose retention, notes and zero repair requests; unrelated structure, ledger, cost and export assertions remain.
+
+## Restored cancellation checks
+
+`preflight_cancel.rs` is restored byte-for-byte from `origin/main` / release `0dd4b95f5daa` (SHA-256 `95f50794b08f96899bfb2e664d16a073951de2c5b8847a6cc93fc7cc1c1bd155`). This restores both caret/selection assertions and the complete every-guided-mode test. Two tests failed before the fix: caret 70 versus 68, and canonical roster replacing the original participant entry. The product restores the submitted InputState snapshot, including selection, and preserves the guided selection editor. The removed repeated-feed empty-participant regression is restored too. The latest instruction “If one fails, fix the product” is applied narrowly to the necessary App snapshot hooks; other App logic remains intact.
+
+## Deadlines and owner boundaries
+
+Nancy's additional transport-level 180-second clamp is reverted. The saved grant is converted without an extra deadline, including preserving None; footer copy uses the original transport policy. Regression tests cover a saved 600-second deadline, a saved 60-second deadline and no saved deadline. Existing initial router-granted deadline assertions remain; the reminder assertion now checks the exact trunk token-derived duration, rather than the added 180-second clamp. The copy assertion compares the actual existing policy footer rather than the removed clamp.
+
+The queued-quota watchdog behavior is inherited from quota-core commit `b980e60f139b`, not a Nancy cap. It fixes the required pause/resume defect: an unstarted queued sibling must not forfeit while the account allowance is blocked. It clears only queued blocked work's allocation clock; after reset it receives the existing execution duration at actual start. `quota_wait_preserves_unstarted_crosscheck_and_resumes_with_fresh_deadline` proves queued/runnable status during the pause, no eligible lease while blocked, same work becoming eligible after reset, and a fresh 180-second deadline at provider start. This is retained as the quota-resume fix, not claimed to be unchanged against trunk. No new provider duration is introduced by it.
+
+Rows 1 and 6 remain routed to their owners: automatic timeout replacement and headless pre-start ceiling disclosure. The Nancy-specific reminder and fallback deadline hunks in executor.rs are also restored to trunk, preserving token-derived reminder duration and COALESCE behavior. Timeout failover lines and router/failover.rs remain untouched; squad-cli remains untouched. The exact CLI hook remains `send.rs:220` before submit. The declared 100-request/60-minute chain limit remains the explicitly requested resource ceiling.
+
+## Checks
+
+Red/green results and full three-crate suite totals follow after execution. Every Cargo command uses the shared flock, 16 jobs and nice 10. No workspace suite or live provider request.
+
+The full agents run exposed an old worker-test representation assertion: an unstarted cancellation now records explicit zero usage/cost (existing accounting behavior), while the test expected no usage. The test retains no-executor/no-provider-ID/exactly-one-cancelled-account assertions and now asserts the complete zero Usage object. This is a stronger zero-charge assertion, not removal of cancellation or billing coverage. No accounting product code changes for this expectation.
+
+The first core unit run found three paid-quote fixture failures: each returned “Paid continuation is unavailable for this roster”. Fetching quota-core showed its owner already fixed the shared test fixture in `eba5d5c4a`: include `quota_received_ms` beside `quota_reset_ms`. This exact one-line test-data correction is adopted, preserving all three quote/reservation/replay assertions and this branch's extra PRD tests. No timeout failover production changes or whole quota branch merge is included.
+
+Focused checks so far: the eight exact trunk cancellation tests pass; the saved-deadline unit passes; all 56 PRD workflows pass, including the actual finalizer protocol counterexamples and structural damage test. All six captured advisory replays retain original model prose and ledger/receipt/export assertions, with exactly one Merge and one Finalizing POST, zero format-repair POSTs and zero mode repair records. The shared-render note now preserves literal canonical keys and referring fields; a guard asserts the exact mixed-clause diagnostic survives rendering. An extra queued render-red was cancelled before running and is not counted as red evidence.
+
+The first full core/TUI compile overlapped the final canonical-key display edit. Its new render guard correctly caught a binary still displaying K3 as “Task 1” (direct invocation of the compiled failing unit is retained at `/tmp/prd-review2-render-current.log`). The checked-in renderer already emits raw canonical diagnostics; no further product change was made. A fresh final core library run is required to clear this stale compilation result. The earlier three paid-quote tests and editorial expectation now pass in the broad run.
+
+The full suite exposed a nonterminating old stress-test assumption in `context_fit::every_round_replay_with_maximum_entries_stays_within_bounds_and_shares`: its feed-progress loop recognizes only COMPLETE/FAILED, while the new declared ceiling correctly STOPPED its maximum-replay Tournament at 100 authorizations. Read-only SQLite inspection showed active=0, STOPPED, 26 completed reply work items, 3 completed/23 failed/1 cancelled judge work items and 108 attempt records (attempt rows are not provider POSTs). The visible limit notice states exactly “100 / 100 provider requests authorized” and the labelled renewal/inspect/keep choices. The database is retained privately at the path in `review2-context-fit-observation.json`; no model body is copied into this report. Only that stalled test process was terminated so cargo --no-fail-fast could continue. Its original 28-entry/four-replay assertions were preserved, not relaxed or bypassed by increasing the default budget. This target remains unverified and needs an explicit resource-aware stress harness.
+
+## Quota-triage handoff
+
+Stopped all owned running/queued checks at the coordinator's explicit request, then removed the owned build target. Source compiles; no mid-edit change is left. Production/test source is pushed through `04bc1f535`; cancellation8, PRD workflows56 and saved-deadline1 focused checks pass. Full verification is incomplete. The first agents run had one stale usage expectation, corrected to exact zero; its final repeat never started. The broad core/TUI command was stopped during `followup_recovery_property`; TUI had not run. Fresh core-library verification and final fmt/clippy were queued and are cancelled, not passes.
+
+`review2-handoff.json` records every observed red test by target. Other red groups include price-ceiling refusal, reservation/budget expectations, increased retry counts and debate workflows. The small-judge PRD property expects a 64K judge to submit, but the checked summary/staged requests need75,790/75,966; recovery correctly disables both and selects the model scan. No property assertion or production sizing guard was changed. The canonical-key render guard still needs a fresh compile after the in-flight snapshot failure.
+
+Next: rebuild under the shared lock, run fresh squad-core --lib first, then the full three-crate suites and final fmt/clippy. Inspect the 64K property premise and resource-aware stress harness with their original assertions intact; route unowned accounting/timeout-failover/CLI work. No new provider request or key access.

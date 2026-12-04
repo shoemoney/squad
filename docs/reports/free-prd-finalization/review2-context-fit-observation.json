@@ -1,0 +1,37 @@
+{
+  "test": "every_round_replay_with_maximum_entries_stays_within_bounds_and_shares",
+  "reason": "The stress test waits only for COMPLETE or FAILED; the 100-request ceiling has stopped the contest, so heartbeat events keep its feed-progress loop alive.",
+  "private_session_backup": "/home/shoemoney/.cache/squad-free-prd-finalization-evidence/review2-context-fit/squad.db",
+  "contests": [
+    [
+      "tournament",
+      0,
+      "STOPPED"
+    ]
+  ],
+  "attempt_rows": 108,
+  "notice": "Plan chain: 100 / 100 provider requests authorized; 0 / 60 minutes elapsed. Defaults: 100 provider requests and 60 minutes per approved block. Saved work is kept. [r] Approve 100 more requests for 60 minutes with the chosen price class; [v] inspect saved work; [q/Esc] keep saved work and stop (recommended). Paid work still requires its separate quote and approval.",
+  "work": [
+    [
+      "judge.tournament",
+      "cancelled",
+      1
+    ],
+    [
+      "judge.tournament",
+      "completed",
+      3
+    ],
+    [
+      "judge.tournament",
+      "failed",
+      23
+    ],
+    [
+      "reply",
+      "completed",
+      26
+    ]
+  ],
+  "action": "Terminate only the already-stopped stress test binary so cargo --no-fail-fast can continue; preserve its assertions and private database."
+}
