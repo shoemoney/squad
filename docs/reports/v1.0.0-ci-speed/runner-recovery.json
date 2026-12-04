@@ -98,8 +98,32 @@
     "run_id": 47188611985,
     "lost_linux_job_id": 144547496026,
     "failed_job_rerun_attempt": "HTTP403: This workflow is already running",
-    "next": "retry failed jobs after current healthy jobs complete",
-    "separate_macos_failure": "preflight/xz: missing prerequisite was accepted"
+    "next": "No more obsolete-run reruns. Wait remaining priority CI and all four runners idle.",
+    "separate_macos_failure": "preflight/xz: missing prerequisite was accepted",
+    "rerun_requested_at": "2026-12-03T20:45:55Z",
+    "run_attempt": 2,
+    "status": "completed",
+    "conclusion": "cancelled",
+    "rerun_requests_by_recovery_lane": 1,
+    "cancellation": "Coordinator explicitly authorized cancelling only this obsolete attempt; parent submitted cancellation after main dbf9e380c merged PR8 installer correction. No additional rerun.",
+    "replacement_run_id": 47199661123,
+    "replacement_head": "dbf9e380c1e7ac2eb6e3bb06dfb3ee1ec7ffc82a",
+    "attempt1_macos_rust": "Nextest failed; attempt1 completed failure at 20:45:45 UTC.",
+    "replacement_observed_result": {
+      "run_id": 47199661123,
+      "status": "completed",
+      "conclusion": "cancelled",
+      "run_attempt": 1,
+      "cancelled_by_this_lane": false
+    },
+    "latest_successor": {
+      "run_id": 47204273486,
+      "head": "f87199d2139f98fbac1eb714faa3940de77b7be3",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 2,
+      "rerun_by_this_lane": false
+    }
   },
   "recurrence_fix": "Recreate recorded docker0 and reattach existing vethdf0176b without stopping active release job. Container HTTPS200 and GitHub runner online confirmed. Auxiliary Docker owner notified through coordinator to isolate network namespace; persistent owner-side fix pending.",
   "health_guard": {
@@ -107,5 +131,12 @@
     "interval_seconds": 30,
     "scope": "read-only bridge/gateway/MTU/carrier checks; no repair or job restart",
     "verification": "healthy status0; private netns missing-bridge status1; ShellCheck0.12.0; systemd unit validation"
+  },
+  "cleanup_gate_abort": {
+    "utc": "2026-12-04T00:54:17Z",
+    "initial_state": "Both Linux online/idle; no active assignments observed.",
+    "final_recheck": "New release CI assignments arrived; final idle check rejected cleanup before TERM.",
+    "auxiliary_daemon_touched": false,
+    "bridge_health": "passing"
   }
 }
