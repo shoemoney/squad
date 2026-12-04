@@ -1,0 +1,339 @@
+{
+  "$schema": "./catalog.schema.json",
+  "schema_version": 1,
+  "models": {
+    "baidu/ernie-5.5-flash-preview:free": {
+      "note": "general chat and reasoning",
+      "order": 10,
+      "recommended_judge": true,
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      }
+    },
+    "nvidia/nemotron-3.5-super-vl:free": {
+      "note": "reads images and video",
+      "order": 0,
+      "recommended_judge": false,
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      }
+    },
+    "nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "note": "large open model",
+      "order": 1,
+      "recommended_judge": false,
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      }
+    },
+    "nvidia/nemotron-3.5-lightning:free": {
+      "note": "open model for chat",
+      "order": 13,
+      "recommended_judge": false,
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      }
+    },
+    "google/gemma-4-31b-it:free": {
+      "note": "Google open model for chat",
+      "order": 14,
+      "recommended_judge": false,
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      }
+    },
+    "particle-ai/particle-1:free": {
+      "note": "general chat; lightly tested",
+      "order": 15,
+      "recommended_judge": false
+    },
+    "recursive/flint-v1.0:free": {
+      "note": "built for coding",
+      "order": 3,
+      "recommended_judge": false,
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      }
+    },
+    "google/lyria-3-pro-preview": {
+      "hidden": true,
+      "recommended_judge": false
+    },
+    "google/lyria-3-clip-preview": {
+      "hidden": true,
+      "recommended_judge": false
+    },
+    "liquid/lfm-3-1.7b:free": {
+      "hidden": true,
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "openrouter/free": {
+      "hidden": true,
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+      "note": "small open model",
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "order": 2,
+      "recommended_judge": false
+    },
+    "google/gemma-4-26b-a4b-it:free": {
+      "note": "open model for chat",
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "anthropic/claude-opus-latest": {
+      "note": "general reasoning",
+      "recommended_judge": false
+    },
+    "anthropic/claude-fable-latest": {
+      "note": "built for coding",
+      "recommended_judge": false
+    },
+    "openai/gpt-sol-latest": {
+      "note": "general chat and reasoning",
+      "recommended_judge": false
+    },
+    "google/gemini-4-neon": {
+      "note": "reads images and text",
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "x-ai/grok-latest": {
+      "note": "general chat and reasoning",
+      "recommended_judge": false
+    },
+    "meta/muse-wonder": {
+      "note": "open model, creative writing",
+      "recommended_judge": false
+    },
+    "perplexity/sonar-pro-search": {
+      "note": "searches the web",
+      "recommended_judge": false
+    },
+    "scaledown/toolcall:free": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false,
+      "hidden": true,
+      "note": "Requires tool-only requests; rejects the text calls used by contests."
+    },
+    "mistralai/mistral-nemo": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "upstage/solar-mini-4-5": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "inclusionai/ling-3.0-flash": {
+      "proven": {
+        "attack": false,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "z-ai/glm-5.3-flash:batch": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "mistralai/ministral-8b-2512:batch": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "meta-llama/llama-3.1-8b-instruct": {
+      "proven": {
+        "attack": false,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "mistralai/ministral-3b-2512": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "rekaai/reka-edge": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "openai/gpt-oss-20b:batch": {
+      "proven": {
+        "attack": false,
+        "ballot": false,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "anthropic/claude-haiku-5.5": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "openai/gpt-6.1-sol": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "x-ai/grok-4.3": {
+      "proven": {
+        "attack": false,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": false,
+        "ruling": false,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    },
+    "deepseek/deepseek-v4.1-flash": {
+      "proven": {
+        "attack": true,
+        "ballot": true,
+        "checked": "2026-12-02",
+        "revise": true,
+        "ruling": true,
+        "squad_version": "0.8.0"
+      },
+      "recommended_judge": false
+    }
+  },
+  "proof_version": 1
+}
