@@ -1,0 +1,4765 @@
+{
+  "totals": {
+    "passed": 4590,
+    "failed": 0,
+    "ignored": 17,
+    "measured": 0,
+    "filtered": 0
+  },
+  "target_blocks": 432,
+  "counting": "Last result summary per Cargo Running/Doc-tests block; nested child summaries excluded.",
+  "blocks": [
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_agents-5ab877650f8cc415)",
+      "result": {
+        "status": "ok",
+        "passed": 44,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_attribution.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_attribution-fe2a8c9d8b89e64d)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_bass_ackwards_prd.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_bass_ackwards_prd-b338ce5ed5357e64)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_blow_it_up.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_blow_it_up-71bc1843f4d9ecb4)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_census.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_census-bc4ad7a96b6f8c29)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_context.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_context-c321fbeb938a1fed)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_debugging.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_debugging-8315b9f2a8925eef)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_decide.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_decide-4a5b367e7df9d831)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_forecast.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_forecast-81cc06651831040f)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_forge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_forge-599e5c6eb387b87a)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_integration-5a210ae1ae708d69)",
+      "result": {
+        "status": "ok",
+        "passed": 37,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_judge-61807e1654572c10)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_negotiate.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_negotiate-f17420517a7bbd90)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_openrouter.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_openrouter-e1942a953a62a416)",
+      "result": {
+        "status": "ok",
+        "passed": 37,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_rank.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_rank-cbc5d91532f8b232)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_readback.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_readback-77db795dbcb329a2)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_registry.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_registry-9388f76480bbef8c)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_resolver.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_resolver-f7b7c72fcd6c0254)",
+      "result": {
+        "status": "ok",
+        "passed": 18,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_survey.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_survey-0b92af2a3be3be77)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_trace.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_trace-018d5fd0062f9f46)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_tune.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_tune-33f8ad500068f2b5)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_wire_schema.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_wire_schema-f75f5b15e6015385)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_worker-b49625a16da59b63)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/attempt_tracing_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/attempt_tracing_audit-ad161aff304e0acb)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/catalog.rs (/home/shoemoney/squad-targets/flakes/debug/deps/catalog-5e4659201b0dcd7c)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/isolation.rs (/home/shoemoney/squad-targets/flakes/debug/deps/isolation-1a20fbb0f708f45a)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/openrouter_contract.rs (/home/shoemoney/squad-targets/flakes/debug/deps/openrouter_contract-2d6b20e82655f5aa)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_cli-46d1f2b4ac6800db)",
+      "result": {
+        "status": "ok",
+        "passed": 109,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/main.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad-a654ea6da5a7b363)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/accessibility_scripting.rs (/home/shoemoney/squad-targets/flakes/debug/deps/accessibility_scripting-3fc0572fb44efa51)",
+      "result": {
+        "status": "ok",
+        "passed": 60,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/alias_cache_offline.rs (/home/shoemoney/squad-targets/flakes/debug/deps/alias_cache_offline-472c4133bbd9d312)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/attack_chain.rs (/home/shoemoney/squad-targets/flakes/debug/deps/attack_chain-16e0c8af409be133)",
+      "result": {
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/catalog.rs (/home/shoemoney/squad-targets/flakes/debug/deps/catalog-4f83678aa23f951d)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/cli_errors.rs (/home/shoemoney/squad-targets/flakes/debug/deps/cli_errors-c00cf1798faecf41)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/cli_surface.rs (/home/shoemoney/squad-targets/flakes/debug/deps/cli_surface-da673d9403f9c435)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/commands.rs (/home/shoemoney/squad-targets/flakes/debug/deps/commands-76421fda08c146c4)",
+      "result": {
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/configuration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/configuration-c4d7c2435b447019)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/doctor.rs (/home/shoemoney/squad-targets/flakes/debug/deps/doctor-ad6e4d388adfafa2)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/export-36c57b4b44a03907)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/foundations_audit-d029dcaa8f2d745e)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/free_judge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/free_judge-de9c6ac5e234be90)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/lifecycle-f7b0d37b03b2f427)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m3_diagnostics_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m3_diagnostics_audit-e8329d1c01623e3b)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m3_output_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m3_output_audit-8651ca805d7c344d)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_credential_safety.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_credential_safety-f4237b8e8804c41f)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_observability.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_observability-c1c0549f06849ba7)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_output_safety.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_output_safety-a2fc4af5982aa515)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_performance.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_performance-14c4e9affee3e188)",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_setup.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_setup-8299415f27d5a59c)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/mcp.rs (/home/shoemoney/squad-targets/flakes/debug/deps/mcp-af20475f07c8dfb8)",
+      "result": {
+        "status": "ok",
+        "passed": 40,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/mcp_shutdown.rs (/home/shoemoney/squad-targets/flakes/debug/deps/mcp_shutdown-6b7ab15fbf527c79)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/models.rs (/home/shoemoney/squad-targets/flakes/debug/deps/models-68ff85b0cff1cd14)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/offline_fixture.rs (/home/shoemoney/squad-targets/flakes/debug/deps/offline_fixture-cb825adef5c3a9c1)",
+      "result": {
+        "status": "ok",
+        "passed": 66,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/offline_launcher.rs (/home/shoemoney/squad-targets/flakes/debug/deps/offline_launcher-557b7834adf5d103)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/onboarding.rs (/home/shoemoney/squad-targets/flakes/debug/deps/onboarding-f2e05b0129d4cf8e)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/onramp.rs (/home/shoemoney/squad-targets/flakes/debug/deps/onramp-dbd311b25ee59581)",
+      "result": {
+        "status": "ok",
+        "passed": 48,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/output.rs (/home/shoemoney/squad-targets/flakes/debug/deps/output-fd522d0d4da2e52d)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_arguments.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_arguments-87946a234c0123e0)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/pty.rs (/home/shoemoney/squad-targets/flakes/debug/deps/pty-1b81964bb2679034)",
+      "result": {
+        "status": "ok",
+        "passed": 58,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/real_room.rs (/home/shoemoney/squad-targets/flakes/debug/deps/real_room-f8dbddafa6509563)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/release.rs (/home/shoemoney/squad-targets/flakes/debug/deps/release-c549839ded9f9014)",
+      "result": {
+        "status": "ok",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/save_artifacts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/save_artifacts-e48d9aaceb2372fb)",
+      "result": {
+        "status": "ok",
+        "passed": 26,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/send.rs (/home/shoemoney/squad-targets/flakes/debug/deps/send-5a62f44a57439ee0)",
+      "result": {
+        "status": "ok",
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/send_commands.rs (/home/shoemoney/squad-targets/flakes/debug/deps/send_commands-d7c786b0235c7c5f)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/send_no_wait.rs (/home/shoemoney/squad-targets/flakes/debug/deps/send_no_wait-19c04dab34cefc79)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/session_lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/session_lifecycle-0db3c8997dadb61b)",
+      "result": {
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/sessions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/sessions-4420a3c9c98214a3)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/streaming_memory_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/streaming_memory_audit-e5a5a177851aa5b8)",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/themes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/themes-f72e63a296a8984f)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_cli.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_cli-fd679856e858a897)",
+      "result": {
+        "status": "ok",
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_recovery-df125cdb891601a1)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_setup.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_setup-2f9f395dc9420905)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r5_install.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r5_install-bf6c6b68611b65a4)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_core-91a7f50ed815dde3)",
+      "result": {
+        "status": "ok",
+        "passed": 108,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agent_retry_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agent_retry_audit-f7dc5f800bb72459)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_accounting.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_accounting-d9a34ff24ae70214)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_integration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_integration-54f5ac753adf7e0a)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_judge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_judge-06ca12ce2d1c92ed)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/agents_worker.rs (/home/shoemoney/squad-targets/flakes/debug/deps/agents_worker-efc26de112baac04)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/banner.rs (/home/shoemoney/squad-targets/flakes/debug/deps/banner-0998944da80871fa)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd_export-471dc0b1b5322f26)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd_tallies-f88dd185620807e5)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd_workflows-acd5fe7bf8e9a7e7)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up_export-c1dad7b0ab236548)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up_tallies-296d9890483677f9)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up_workflows-29a743355a719508)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census_export-37e0560629a6d8db)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census_tally.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census_tally-fc3a91e2aaae0a24)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census_workflows-f75a7cc8f9dacb0a)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/committed_progress.rs (/home/shoemoney/squad-targets/flakes/debug/deps/committed_progress-5281c6990965ea4c)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_engine.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_engine-725fe544c81ba722)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_reservations.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_reservations-6618dda6e210d9e5)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_storage.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_storage-524c1f932bfd71d0)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_watchdog.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_watchdog-6dd3784627c6e190)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/context_fit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/context_fit-26fa5eae396a744d)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crosscheck_policy.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crosscheck_policy-f46517d13baa98ce)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crosscheck_room.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crosscheck_room-b458caa0e637fb5e)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging_export-d99d4a84a361fd3e)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging_tallies-dc261df8b827a039)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging_workflows-8403d18aa29412c2)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide_export-4982362c43fbb803)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide_tallies-1b6d527f55e06aa6)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide_workflows-3b32a0a6138a18a1)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/dispatch_reservations.rs (/home/shoemoney/squad-targets/flakes/debug/deps/dispatch_reservations-4c3f97dee358ce95)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/e2e_room.rs (/home/shoemoney/squad-targets/flakes/debug/deps/e2e_room-a6fb8229cbddb19b)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/executor_call.rs (/home/shoemoney/squad-targets/flakes/debug/deps/executor_call-fc2c9f59b27bcdbe)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/export-839f702ab8629f25)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/export_file.rs (/home/shoemoney/squad-targets/flakes/debug/deps/export_file-b8fcd84cd70aca4d)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/followup_recovery_property.rs (/home/shoemoney/squad-targets/flakes/debug/deps/followup_recovery_property-095e38dc9bf5ee56)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/font_licences_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/font_licences_audit-f39d9afbcf611de7)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast_export-707a21101471d941)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast_tallies-cca25d99a858691a)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast_workflows-2db92bca304d3353)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge_export-41f252e17f76f6f7)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge_tallies-d4c9838465513e30)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge_workflows-714a2db0015ccf5b)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill_isolation.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill_isolation-eedc7391a262998b)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill_saved_result.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill_saved_result-115bf9be339f6ec4)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill_script.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill_script-e94a1bbafae6d864)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill_workflows-7fdfad2769acaec2)",
+      "result": {
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/human_step.rs (/home/shoemoney/squad-targets/flakes/debug/deps/human_step-507516b2ba2df0b6)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/isolation.rs (/home/shoemoney/squad-targets/flakes/debug/deps/isolation-3a85c0ad856d06fa)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/judge_case_projection.rs (/home/shoemoney/squad-targets/flakes/debug/deps/judge_case_projection-ea245ba43b9ebcc0)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/lease_renewal.rs (/home/shoemoney/squad-targets/flakes/debug/deps/lease_renewal-4b80b543b2b68d97)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/limits_new_modes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/limits_new_modes-85c28bb3ca5deffb)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/live_mode_regressions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/live_mode_regressions-3f7e40a63577f25d)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m5_debate_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m5_debate_audit-95210b28986830b9)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m5_judge_fixtures_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m5_judge_fixtures_audit-6f24320f8047197c)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m5b_debate_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m5b_debate_audit-24a72109b13d5484)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m5b_replay_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m5b_replay_audit-fee889d8f867683a)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_debate_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_debate_recovery-3a667e252f90cb54)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_limits.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_limits-a39cca8a83ce53b8)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_operational.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_operational-6047b77d8a0e5bd2)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/mode_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/mode_recovery-1db98640f4522337)",
+      "result": {
+        "status": "ok",
+        "passed": 20,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negative_nancy_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negative_nancy_workflows-89fd89a99405b9cc)",
+      "result": {
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate_export-ef0a753bf53427a4)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate_tallies-01dc99b5d3775234)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate_workflows-c6bc3efb94237cff)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/new_mode_counts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/new_mode_counts-f6a0390af653d5da)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/no_panics.rs (/home/shoemoney/squad-targets/flakes/debug/deps/no_panics-c12416c69e35799e)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/orchestrator.rs (/home/shoemoney/squad-targets/flakes/debug/deps/orchestrator-923ba3074bc59ee1)",
+      "result": {
+        "status": "ok",
+        "passed": 47,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/pre_provider_release.rs (/home/shoemoney/squad-targets/flakes/debug/deps/pre_provider_release-57a5dd0cf42c3b44)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/privacy_injection.rs (/home/shoemoney/squad-targets/flakes/debug/deps/privacy_injection-eb458e3143278947)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/probe_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/probe_export-e41d86401a01b937)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/probe_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/probe_workflows-f2a68d54695d368d)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_pack_manifest.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_pack_manifest-8443ce7e3bc406c0)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_requests.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_requests-3463c2f19d80066f)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_requests_crosscheck.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_requests_crosscheck-0e0e60908e48dfb1)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_requests_grill.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_requests_grill-e2ca11923d69d7cb)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_requests_modes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_requests_modes-db6e5ef01f455716)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prompt_requests_probe.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prompt_requests_probe-3c89e4dae97020b9)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_exports.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_exports-58c6917c3f912c58)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/provenance_prompts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/provenance_prompts-5e768ee5e2bc8bb5)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/provider_rejections.rs (/home/shoemoney/squad-targets/flakes/debug/deps/provider_rejections-bbf15b0d29fd1447)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank_export-d7408a26dfbba265)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank_saved_result.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank_saved_result-84d56581cdfd6ed6)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank_tallies-ff4fb2c761a0d27d)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank_workflows-ea858b8ab9791e33)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback_export-3efa61427f90cbf3)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback_tallies-51826554ad10ead9)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback_workflows-75f7bf744cbe3280)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/recovered_prd_summary.rs (/home/shoemoney/squad-targets/flakes/debug/deps/recovered_prd_summary-9ee803a6b7ef79dc)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/recovery-acb23c101646b94a)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/replay.rs (/home/shoemoney/squad-targets/flakes/debug/deps/replay-babaa9ddb9ab0724)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/result_readability.rs (/home/shoemoney/squad-targets/flakes/debug/deps/result_readability-6aec7ab8e4b5a5d0)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_actions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_actions-fb01865b39c4af1d)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_clear.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_clear-b4e55ce75336e2c1)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_export-1eb8dbc6d5cbbfaf)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_feed.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_feed-008c8a4ba4e0336e)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_history.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_history-bd3ab78cc803a1cf)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_judge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_judge-2e18658e9db67ed0)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_lifecycle-99e0b9693047805f)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_m3_feed_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_m3_feed_audit-858405944466c5b9)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_requests.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_requests-f7fdeea5ab77f3fb)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_state.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_state-5b48ae316ec60803)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_support.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_support-9ca821d1999e7f41)",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/router_debates.rs (/home/shoemoney/squad-targets/flakes/debug/deps/router_debates-51da2348d23d3cc0)",
+      "result": {
+        "status": "ok",
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/router_fencing.rs (/home/shoemoney/squad-targets/flakes/debug/deps/router_fencing-dc9781de575da289)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/router_store.rs (/home/shoemoney/squad-targets/flakes/debug/deps/router_store-e02b502e79d8cc3a)",
+      "result": {
+        "status": "ok",
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/router_validation.rs (/home/shoemoney/squad-targets/flakes/debug/deps/router_validation-dc323fddc7ea4852)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/save_result.rs (/home/shoemoney/squad-targets/flakes/debug/deps/save_result-97d14e0bf1a97c88)",
+      "result": {
+        "status": "ok",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/summary_counts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/summary_counts-8377e23caf2441f7)",
+      "result": {
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey_saved_result.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey_saved_result-ecc59dae439b77cf)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey_tallies-34578f2668ac64f2)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey_workflows-8819a80c5bd0558b)",
+      "result": {
+        "status": "ok",
+        "passed": 16,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_deadlines.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_deadlines-a1ecf45ae77d8d47)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_export-65d30e9296927c88)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_jury.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_jury-b88038a66f83d6e3)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_scoped_stop.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_scoped_stop-c4911b5bce151fac)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_workflows-f6a3d8daa74bd971)",
+      "result": {
+        "status": "ok",
+        "passed": 31,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace_export-de5f06c4875cb6d4)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace_tallies-55b64cd500d998a8)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace_workflows-04173ea5f0a593a9)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune_export.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune_export-0f2474b33d62497f)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune_tallies.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune_tallies-9704c74ff9da581c)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune_workflows-801021229d4f7ae8)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_artifacts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_artifacts-31be148edab41676)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/verbatim.rs (/home/shoemoney/squad-targets/flakes/debug/deps/verbatim-26f45511ed8c5799)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_protocol-6a10ba0819140ac7)",
+      "result": {
+        "status": "ok",
+        "passed": 80,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd-3e4bc5056ab9da2f)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up-5f47ac58af82cb1d)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census-95cf6e64e2a76885)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/config.rs (/home/shoemoney/squad-targets/flakes/debug/deps/config-46dd2eba7a408e3e)",
+      "result": {
+        "status": "ok",
+        "passed": 27,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contests.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contests-6bfa3965213e0dd4)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contract_regressions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contract_regressions-8e8a05488b51351d)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crosscheck-01dea0e8cef6f41d)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging-9725f8a1a3daf0a0)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide-9a94bc6ddaa57b2e)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/envelopes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/envelopes-76417f7d942803e3)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast-f2853eaefb5949c9)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge-215c1e37bdfd3442)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/foundations_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/foundations_audit-e19a78a0e3831b03)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill-683078d11c415150)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/identities.rs (/home/shoemoney/squad-targets/flakes/debug/deps/identities-b92d1ce0dafb2405)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negative_nancy.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negative_nancy-be0538a6e3dcba56)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate-7d454a7fdc38ae20)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/no_panics.rs (/home/shoemoney/squad-targets/flakes/debug/deps/no_panics-d5fbdc5228efcf10)",
+      "result": {
+        "status": "ok",
+        "passed": 841,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/probe.rs (/home/shoemoney/squad-targets/flakes/debug/deps/probe-ae9a5f42a3407d29)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_artifacts.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_artifacts-08b473065d272652)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_boundaries.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_boundaries-18394b6a91a4e2b5)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_semantics.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_semantics-ec8bfa95e8b74bdc)",
+      "result": {
+        "status": "ok",
+        "passed": 85,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank-bf2f753498a28a6e)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback-4567af15471b6ac0)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/reasoning_budget.rs (/home/shoemoney/squad-targets/flakes/debug/deps/reasoning_budget-c0f3d4a02e85c480)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/saved_followups.rs (/home/shoemoney/squad-targets/flakes/debug/deps/saved_followups-f6401b0b81634b37)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey-98066cc248d13f32)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament-13516b0584df0b33)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace-262e0b8536a87578)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune-7b8a6a9eacea6d1f)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/verdict.rs (/home/shoemoney/squad-targets/flakes/debug/deps/verdict-cd05130804196d67)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/work.rs (/home/shoemoney/squad-targets/flakes/debug/deps/work-a4bbcf8cd06bdfd4)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_store-6e0dec52e3d933e9)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/alias_cache.rs (/home/shoemoney/squad-targets/flakes/debug/deps/alias_cache-0fabad5874e6c16f)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/attempt_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/attempt_recovery-8261c46a985812fc)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd-2916ffc75d6a9665)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up-9ee397de23efaadf)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census-3ea2031261d6acfa)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/clear.rs (/home/shoemoney/squad-targets/flakes/debug/deps/clear-5514df39d51378c2)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_boundaries.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_boundaries-bf649930c9c0bf2a)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crash_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crash_recovery-906983c4be0406d2)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crosscheck-9a639d5e4b97a74d)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/daily_spend.rs (/home/shoemoney/squad-targets/flakes/debug/deps/daily_spend-cec54bd46c239d97)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging-631c940260db1cc8)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide-260a6081e25fec66)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/event_pages.rs (/home/shoemoney/squad-targets/flakes/debug/deps/event_pages-e1b373357f3ada2e)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/followup_migration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/followup_migration-fc1d9c0eec119d92)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast-d21c2c9befedf24a)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge-b84fc5c90a50565d)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill-fef0ee585da7f1ed)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/guided_nancy_migration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/guided_nancy_migration-93fdc7d2c8789454)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_failures.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_failures-f4d5e58585c0d491)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/mode_migrations.rs (/home/shoemoney/squad-targets/flakes/debug/deps/mode_migrations-74755e1a87a9378c)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate-ca2223564cfb7d27)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/new_mode_visibility.rs (/home/shoemoney/squad-targets/flakes/debug/deps/new_mode_visibility-365a6ffca0d618c5)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/no_panics.rs (/home/shoemoney/squad-targets/flakes/debug/deps/no_panics-f26fbb623a93c3aa)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/permissions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/permissions-730b61e2dbc22247)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/probe.rs (/home/shoemoney/squad-targets/flakes/debug/deps/probe-efed052615809be0)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_events.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_events-05338d9e6c7885c1)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank-5efae29ba63201a0)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback-aaed7efccfaed0e5)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readers.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readers-166772cf31723f3c)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/schema.rs (/home/shoemoney/squad-targets/flakes/debug/deps/schema-bd838b13f1237f47)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/storage_lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/storage_lifecycle-b166caf1ba7b0d5c)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey-5b9684f7a3c3b1e5)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament_migration.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament_migration-54b6341669abe4bc)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace-93fcb4e1b4e147e9)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune-2583456eb9ea84c1)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r5_storage.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r5_storage-7b60ff000c45526d)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/wal_connection_lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/wal_connection_lifecycle-4d1219007d16cb78)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_test_support-84b2c8d1bc871750)",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/multiplier.rs (/home/shoemoney/squad-targets/flakes/debug/deps/multiplier-a14352656321cb71)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running unittests src/lib.rs (/home/shoemoney/squad-targets/flakes/debug/deps/squad_tui-98f71d46d702e58a)",
+      "result": {
+        "status": "ok",
+        "passed": 73,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/accessibility.rs (/home/shoemoney/squad-targets/flakes/debug/deps/accessibility-b99f1825054a6860)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/actions_retry_stop.rs (/home/shoemoney/squad-targets/flakes/debug/deps/actions_retry_stop-b834ca5940330d4b)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/actions_shell.rs (/home/shoemoney/squad-targets/flakes/debug/deps/actions_shell-d0dfc9d02be7acf2)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/app_shell.rs (/home/shoemoney/squad-targets/flakes/debug/deps/app_shell-22b9f37ff82d0168)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/banners.rs (/home/shoemoney/squad-targets/flakes/debug/deps/banners-70f99b5a465e66d4)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/bass_ackwards_prd_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/bass_ackwards_prd_view-6cb167c7849ce608)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/blow_it_up_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/blow_it_up_view-4eb8f46dff4286b1)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/budget.rs (/home/shoemoney/squad-targets/flakes/debug/deps/budget-a5cb0523fd4545b7)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/census.rs (/home/shoemoney/squad-targets/flakes/debug/deps/census-0639ffc28a36bb73)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/chain_b.rs (/home/shoemoney/squad-targets/flakes/debug/deps/chain_b-b894febdd1de73f7)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/chain_d.rs (/home/shoemoney/squad-targets/flakes/debug/deps/chain_d-d4535dc9602cfa7e)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/clipboard.rs (/home/shoemoney/squad-targets/flakes/debug/deps/clipboard-3dc79500f9e33228)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/composer_editor.rs (/home/shoemoney/squad-targets/flakes/debug/deps/composer_editor-737778ff7b5e6cbc)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/composer_grow.rs (/home/shoemoney/squad-targets/flakes/debug/deps/composer_grow-9ed90c731f8eac9f)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_actions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_actions-5bdb2be7f21a2957)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/contest_completion_runtime.rs (/home/shoemoney/squad-targets/flakes/debug/deps/contest_completion_runtime-62141b8be2855efc)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/context_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/context_recovery-9386d7e891777733)",
+      "result": {
+        "status": "ok",
+        "passed": 25,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/crosscheck.rs (/home/shoemoney/squad-targets/flakes/debug/deps/crosscheck-00aea928c6dbb620)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/dead_end.rs (/home/shoemoney/squad-targets/flakes/debug/deps/dead_end-061bb0656bd69f47)",
+      "result": {
+        "status": "ok",
+        "passed": 28,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/debugging_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/debugging_view-d466c9d06a766201)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/decide_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/decide_view-6af60bedb4f81d55)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/dirty_cards.rs (/home/shoemoney/squad-targets/flakes/debug/deps/dirty_cards-dc40a0cc301690f5)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/e2e_inventory.rs (/home/shoemoney/squad-targets/flakes/debug/deps/e2e_inventory-af80b41602e33a50)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/event_loop_shell.rs (/home/shoemoney/squad-targets/flakes/debug/deps/event_loop_shell-f51fbda6693b9c34)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 2,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/failed_work.rs (/home/shoemoney/squad-targets/flakes/debug/deps/failed_work-64b630c798de741b)",
+      "result": {
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forecast_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forecast_view-a043268cee13985f)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/forge_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/forge_view-35b9cbaf3be37775)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/frame_scheduling.rs (/home/shoemoney/squad-targets/flakes/debug/deps/frame_scheduling-4c35aa6ee73c3b4c)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/free_room_wording.rs (/home/shoemoney/squad-targets/flakes/debug/deps/free_room_wording-ae577e1b9b49edc8)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_banner.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_banner-c6c40ca133446a25)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_bubble.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_bubble-66fc93466299c1bb)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_caps.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_caps-8d3b0e7daa316cfe)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_census.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_census-1b97d86d4e962b00)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_chrome.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_chrome-6bfcb1ee190c4132)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_command.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_command-f08abbdef8a3cdf9)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_crosscheck.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_crosscheck-5fd63e651b6180b3)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_debate.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_debate-585efe8638fd6b6a)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_dispatch.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_dispatch-e43ad62733fa0707)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_filter.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_filter-e04a3b7dda81c0b8)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_governor.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_governor-73ab7913f9c19b46)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_grill.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_grill-66f676c0822bc7db)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_invariants.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_invariants-0738666d5497df24)",
+      "result": {
+        "status": "ok",
+        "passed": 30,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_meter.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_meter-5b752fa3ca95883b)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_palette.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_palette-30c317235d92fae2)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_particles.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_particles-5a5297fce8f86c00)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_pick.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_pick-d20fd3d47ad2c41f)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_probe.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_probe-babfbff644aefd5b)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_status.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_status-98c44e83973fd4c3)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_survey.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_survey-3004dbf3d79e2c6a)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_tournament.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_tournament-c2d0de1ea05b6bd5)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/fx_verdict.rs (/home/shoemoney/squad-targets/flakes/debug/deps/fx_verdict-077eae688d508517)",
+      "result": {
+        "status": "ok",
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/grill_runtime.rs (/home/shoemoney/squad-targets/flakes/debug/deps/grill_runtime-e3777032e7d182a7)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/guided_menus.rs (/home/shoemoney/squad-targets/flakes/debug/deps/guided_menus-12cb92ee014ebc0c)",
+      "result": {
+        "status": "ok",
+        "passed": 32,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/help_coverage.rs (/home/shoemoney/squad-targets/flakes/debug/deps/help_coverage-e50551639b91f444)",
+      "result": {
+        "status": "ok",
+        "passed": 91,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/input.rs (/home/shoemoney/squad-targets/flakes/debug/deps/input-4684faa070c56a03)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/layout.rs (/home/shoemoney/squad-targets/flakes/debug/deps/layout-07cdada40cb9842c)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/legacy_theme_snapshot.rs (/home/shoemoney/squad-targets/flakes/debug/deps/legacy_theme_snapshot-8b7186e6dbd55120)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4_expansion.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4_expansion-657def0fafa280c0)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4_incomplete.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4_incomplete-aecfd9d476fd1cee)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4_paging.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4_paging-d8e830d3dff213ef)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4_reply_keys.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4_reply_keys-67b42dbd98dcc36d)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4_search_copy.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4_search_copy-e26c2bf5d8b5aa0a)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4a_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4a_audit-96af130a219c1d78)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4a_conversation_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4a_conversation_audit-b3a3a18d97d7760a)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_conversation_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_conversation_audit-71185a96159d580e)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_debate_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_debate_audit-3b86c85fd6fdd3b2)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_export_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_export_audit-d3026f66527a1b25)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_fx_input_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_fx_input_audit-26e87e654c6dd69e)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_fx_integration_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_fx_integration_audit-f94b0ce50644e94b)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_pty_e2e_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_pty_e2e_audit-7786a1345fd5ff62)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_recovery_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_recovery_audit-2b3b7badc08a2962)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_session_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_session_audit-2f3a3a7b1a48a6de)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m4b_tournament_runtime_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m4b_tournament_runtime_audit-f50528cf399c6098)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_effects.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_effects-0d089f27ec50577d)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/m6_terminal_safety.rs (/home/shoemoney/squad-targets/flakes/debug/deps/m6_terminal_safety-e8acb9393fd45dc4)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/markdown.rs (/home/shoemoney/squad-targets/flakes/debug/deps/markdown-d9906811941315aa)",
+      "result": {
+        "status": "ok",
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/memory_audit.rs (/home/shoemoney/squad-targets/flakes/debug/deps/memory_audit-6b9179b862b88ca5)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/mode_summaries.rs (/home/shoemoney/squad-targets/flakes/debug/deps/mode_summaries-a7b7c93eeb3156de)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negative_nancy_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negative_nancy_view-dccda9f65826b493)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/negotiate_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/negotiate_view-34b0469350592d21)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/no_debug_leaks.rs (/home/shoemoney/squad-targets/flakes/debug/deps/no_debug_leaks-5421a72a567dc06c)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/now_what.rs (/home/shoemoney/squad-targets/flakes/debug/deps/now_what-47c1d8db17a7f44b)",
+      "result": {
+        "status": "ok",
+        "passed": 59,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/now_what_workflows.rs (/home/shoemoney/squad-targets/flakes/debug/deps/now_what_workflows-3b562ef81fde9cc9)",
+      "result": {
+        "status": "ok",
+        "passed": 17,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/palette.rs (/home/shoemoney/squad-targets/flakes/debug/deps/palette-4515d482bfe5b9b1)",
+      "result": {
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/palette_safety.rs (/home/shoemoney/squad-targets/flakes/debug/deps/palette_safety-753c739598ee6b12)",
+      "result": {
+        "status": "ok",
+        "passed": 15,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/participants.rs (/home/shoemoney/squad-targets/flakes/debug/deps/participants-4b0cd5a64ffc553f)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/peer_display.rs (/home/shoemoney/squad-targets/flakes/debug/deps/peer_display-7a812a4770292244)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/pick_live_roster.rs (/home/shoemoney/squad-targets/flakes/debug/deps/pick_live_roster-bd16bbcd6be967e0)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/plan_chains.rs (/home/shoemoney/squad-targets/flakes/debug/deps/plan_chains-01534b93dbc61b12)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/polish_d.rs (/home/shoemoney/squad-targets/flakes/debug/deps/polish_d-aed16e119c34f2ac)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/polish_e.rs (/home/shoemoney/squad-targets/flakes/debug/deps/polish_e-eff1cbcd76ff0832)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/polish_f.rs (/home/shoemoney/squad-targets/flakes/debug/deps/polish_f-5dc666a276f53413)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/polish_g.rs (/home/shoemoney/squad-targets/flakes/debug/deps/polish_g-b98212e5958a8fed)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/prd_stage_retirement.rs (/home/shoemoney/squad-targets/flakes/debug/deps/prd_stage_retirement-d9c782c4071071ee)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/preflight.rs (/home/shoemoney/squad-targets/flakes/debug/deps/preflight-e884d62178a1937a)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/preflight_cancel.rs (/home/shoemoney/squad-targets/flakes/debug/deps/preflight_cancel-3a28f350e291daff)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/probe.rs (/home/shoemoney/squad-targets/flakes/debug/deps/probe-7afd580bb706338f)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_markdown.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_markdown-c11e1f9083204f21)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/property_theme.rs (/home/shoemoney/squad-targets/flakes/debug/deps/property_theme-390d5d1a58adbfbd)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/proven_models.rs (/home/shoemoney/squad-targets/flakes/debug/deps/proven_models-b21c8d56dfd25501)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/rank_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/rank_view-2f3e7663cf95f48e)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/readback_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/readback_view-c3791715896afa37)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/render_budget.rs (/home/shoemoney/squad-targets/flakes/debug/deps/render_budget-b47b47db2ae88640)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/render_path.rs (/home/shoemoney/squad-targets/flakes/debug/deps/render_path-32b436a0bf3bcd1b)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/replacement_identity.rs (/home/shoemoney/squad-targets/flakes/debug/deps/replacement_identity-a337f5e3be0a1945)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/review_chain_recovery.rs (/home/shoemoney/squad-targets/flakes/debug/deps/review_chain_recovery-b69afe6cbc81792a)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_adapter.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_adapter-ac860dad74ec37f4)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/room_ux.rs (/home/shoemoney/squad-targets/flakes/debug/deps/room_ux-ec643caafd36a972)",
+      "result": {
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/round6_status.rs (/home/shoemoney/squad-targets/flakes/debug/deps/round6_status-afb8e2d3d9061d3b)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/save.rs (/home/shoemoney/squad-targets/flakes/debug/deps/save-777132bb7bb1ca90)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/screens.rs (/home/shoemoney/squad-targets/flakes/debug/deps/screens-a4b07a52f80abf46)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/search.rs (/home/shoemoney/squad-targets/flakes/debug/deps/search-7488f1b5b5ce97a5)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/selection.rs (/home/shoemoney/squad-targets/flakes/debug/deps/selection-0253f444481ff50f)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/session_lifecycle.rs (/home/shoemoney/squad-targets/flakes/debug/deps/session_lifecycle-077dfa2ac620c715)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/session_shell.rs (/home/shoemoney/squad-targets/flakes/debug/deps/session_shell-207bdee5a09628b8)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/shutdown_signal.rs (/home/shoemoney/squad-targets/flakes/debug/deps/shutdown_signal-3b35285f29fe5be4)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/snapshots.rs (/home/shoemoney/squad-targets/flakes/debug/deps/snapshots-e91bd575bd692309)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/startup_cleanup.rs (/home/shoemoney/squad-targets/flakes/debug/deps/startup_cleanup-af9dedc1c011ee94)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/survey.rs (/home/shoemoney/squad-targets/flakes/debug/deps/survey-40abfe8bc97ae049)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/terminal.rs (/home/shoemoney/squad-targets/flakes/debug/deps/terminal-7531596b7fc661f4)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/terminal_states.rs (/home/shoemoney/squad-targets/flakes/debug/deps/terminal_states-1177667c647d7a26)",
+      "result": {
+        "status": "ok",
+        "passed": 32,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/text_cell_columns.rs (/home/shoemoney/squad-targets/flakes/debug/deps/text_cell_columns-04cbd6b9ca93567c)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/text_menu_handoff.rs (/home/shoemoney/squad-targets/flakes/debug/deps/text_menu_handoff-f0b5ed1bb19f9688)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/text_safety.rs (/home/shoemoney/squad-targets/flakes/debug/deps/text_safety-ceb98ca2b076a663)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/text_surfaces.rs (/home/shoemoney/squad-targets/flakes/debug/deps/text_surfaces-467213ed833eae79)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/theme_contrast.rs (/home/shoemoney/squad-targets/flakes/debug/deps/theme_contrast-c7005c7ae45bf472)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/theme_detection.rs (/home/shoemoney/squad-targets/flakes/debug/deps/theme_detection-9014b317abce7720)",
+      "result": {
+        "status": "ok",
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/theme_render.rs (/home/shoemoney/squad-targets/flakes/debug/deps/theme_render-ad30a9a577bcc75d)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tournament.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tournament-0697a7fbff3b2653)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/trace_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/trace_view-af7df783be612ac3)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/transcript.rs (/home/shoemoney/squad-targets/flakes/debug/deps/transcript-3881952b5911c765)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/tune_view.rs (/home/shoemoney/squad-targets/flakes/debug/deps/tune_view-8477e663eb10cc8e)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/typeahead.rs (/home/shoemoney/squad-targets/flakes/debug/deps/typeahead-3973a0d5656dfca7)",
+      "result": {
+        "status": "ok",
+        "passed": 22,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ui_composed.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ui_composed-9d9c09c1e5a9fb63)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/untrusted_render_paths.rs (/home/shoemoney/squad-targets/flakes/debug/deps/untrusted_render_paths-cd41622da8ae96b8)",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_c_layout.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_c_layout-f76bf484f47e119d)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r10_flow.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r10_flow-5e7735c854983c24)",
+      "result": {
+        "status": "ok",
+        "passed": 9,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_help.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_help-fbd9a689ad9f7fc4)",
+      "result": {
+        "status": "ok",
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_interactions.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_interactions-70c6b5dc3ed2c8a4)",
+      "result": {
+        "status": "ok",
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_modes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_modes-1c3fe34171ce9e5d)",
+      "result": {
+        "status": "ok",
+        "passed": 36,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_outcomes.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_outcomes-9ee41e72164064a1)",
+      "result": {
+        "status": "ok",
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_speed.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_speed-d4d3b3f562472e95)",
+      "result": {
+        "status": "ok",
+        "passed": 3,
+        "failed": 0,
+        "ignored": 4,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r4_terminal.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r4_terminal-0030cc0a5e34c5da)",
+      "result": {
+        "status": "ok",
+        "passed": 37,
+        "failed": 0,
+        "ignored": 4,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r5_findings.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r5_findings-cdedaa466066b6d1)",
+      "result": {
+        "status": "ok",
+        "passed": 13,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/ux_r5_polish.rs (/home/shoemoney/squad-targets/flakes/debug/deps/ux_r5_polish-1f34ab49a54b1139)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/validation_shell.rs (/home/shoemoney/squad-targets/flakes/debug/deps/validation_shell-598b7c0fe2ccd16a)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_banner.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_banner-4be3e3827092008b)",
+      "result": {
+        "status": "ok",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_case.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_case-688da80b7dcc75e0)",
+      "result": {
+        "status": "ok",
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_debate.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_debate-ac74a9cbec43396e)",
+      "result": {
+        "status": "ok",
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_grill.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_grill-f393b05e246e3e06)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_pick.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_pick-93330e9baba21188)",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_tournament.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_tournament-3eb8c543bf457e4b)",
+      "result": {
+        "status": "ok",
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Running tests/widget_verdict.rs (/home/shoemoney/squad-targets/flakes/debug/deps/widget_verdict-16204159582cce93)",
+      "result": {
+        "status": "ok",
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_agents",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_cli",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_core",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_protocol",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_store",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_test_support",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    },
+    {
+      "target": "Doc-tests squad_tui",
+      "result": {
+        "status": "ok",
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      }
+    }
+  ]
+}

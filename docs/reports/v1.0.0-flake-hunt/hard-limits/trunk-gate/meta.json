@@ -1,0 +1,30 @@
+{
+  "source": "a466b12067a84f7edc93805353ef8dfea9de7b3e",
+  "trunk": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+  "cargo_target_dir": "/home/shoemoney/squad-targets/flakes",
+  "cargo_build_jobs": 8,
+  "required_loaded_suites": 3,
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "supervision": "transient user job with heartbeat; lock descriptor inherited by gate",
+  "shared_build_lock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "lock_wait_s": 5.316734313964844e-05,
+  "started_at": "2026-12-04T02:34:00.502479+00:00",
+  "duration_s": 2478.987384080887,
+  "exit_code": 0,
+  "rust_test_threads": 1,
+  "rust_test_threads_reason": "Matches existing CI; nextest loaded confirmations separately use 4/16 workers.",
+  "realtime_fixture_root": "/dev/shm/squad-flakes-realtime-63866e6baba8dcdc"
+}
