@@ -3,14 +3,14 @@ use super::*;
 use serde_json::json;
 use squad_store::{Store, commit::CommitGroup};
 
-fn binding() -> ExecutorBinding {
+pub(super) fn binding() -> ExecutorBinding {
     ExecutorBinding {
         model: Text::new("fixture/model:free").unwrap(),
         effort: ReasoningEffort::Low,
     }
 }
 
-fn source(tx: &rusqlite::Transaction<'_>, group: &mut CommitGroup) -> Result<(EventId, Cursor)> {
+pub(super) fn source(tx: &rusqlite::Transaction<'_>, group: &mut CommitGroup) -> Result<(EventId, Cursor)> {
     let id = EventId::new();
     let mut event = super::super::envelope(
         id,

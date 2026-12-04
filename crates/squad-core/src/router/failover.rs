@@ -558,3 +558,7 @@ mod coverage;
 #[cfg(test)]
 #[path = "failover_resume_tests.rs"]
 mod resume_coverage;
+
+#[cfg(test)]
+#[path = "quota_limits_tests.rs"]
+mod quota_limit_coverage;

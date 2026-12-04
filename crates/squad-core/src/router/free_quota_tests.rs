@@ -1,6 +1,6 @@
 use super::*;
 
-fn native_quote(grill: bool, rounds: u32, judge_only: bool) {
+fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool) {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(move |db| {
         let tx = db.transaction()?;
@@ -92,24 +92,46 @@ fn native_quote(grill: bool, rounds: u32, judge_only: bool) {
         for (slug, price) in [("fixture/model:free", "0"), ("fixture/model", "0.000001")] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![slug, serde_json::json!({"prompt":price,"completion":price}).to_string(), group.accepted_at.to_rfc3339()])?;
         }
+        if held {
+            let pool = format!("plan:{plan_id}");
+            let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+            squad_store::accounting::reserve(&tx, &pool, None, &day, 0, 100_000_000)?;
+            tx.execute("UPDATE reservations SET contest_id=?,plan_id=? WHERE reservation_id=?", params![contest.to_string(), plan_id.to_string(), pool])?;
+            tx.execute("UPDATE work SET runnable=0,scheduling_meta=json_set(scheduling_meta,'$.quotaAutomaticHold',json('true'),'$.quotaAutomaticReplacements',3) WHERE work_id=?", [work.work_id.to_string()])?;
+        }
         paid(&tx, &mut group, EventId::new(), None, 100_000_000)?;
         let (amount, unit): (i64, i64) = tx.query_row("SELECT json_extract(map_json,'$.amountMicros'),json_extract(map_json,'$.unitMicros') FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'", [], |r| Ok((r.get(0)?,r.get(1)?)))?;
         assert_eq!(unit, 20_000);
         assert_eq!(amount, unit * i64::try_from(calls).unwrap());
         assert!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.is_none());
+        if held {
+            assert!(!squad_store::work::record(&tx, work.work_id)?.unwrap().runnable, "a quote does not authorize dispatch");
+            let quote_id: String = tx.query_row("SELECT json_extract(map_json,'$.quoteId') FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'", [], |r|r.get(0))?;
+            let quote_id = quote_id.parse().unwrap();
+            assert!(paid(&tx, &mut group, EventId::new(), Some(quote_id), 1).is_err(), "current cap still bounds explicit approval");
+            assert!(!squad_store::work::record(&tx, work.work_id)?.unwrap().runnable);
+            paid(&tx, &mut group, EventId::new(), Some(quote_id), 100_000_000)?;
+            assert!(squad_store::work::record(&tx, work.work_id)?.unwrap().runnable, "accepted paid quote releases the held fresh row");
+            assert_eq!(squad_store::free_quota::paid_binding(&tx, Some(contest), "fixture/model:free")?.as_deref(), Some("fixture/model"));
+        }
         Ok(())
     }).unwrap();
 }
 
 #[test]
 fn native_debate_paid_quote_uses_full_attempt_bound() {
-    native_quote(false, 2, false);
+    native_quote(false, 2, false, false);
 }
 #[test]
 fn native_judge_only_paid_quote_uses_final_judge_bound() {
-    native_quote(false, 2, true);
+    native_quote(false, 2, true, false);
 }
 #[test]
 fn native_grill_paid_quote_uses_full_attempt_bound() {
-    native_quote(true, 2, false);
+    native_quote(true, 2, false, false);
+}
+
+#[test]
+fn quota_limits_paid_confirmation_releases_hold_only_after_quote_and_cap_check() {
+    native_quote(false, 2, false, true);
 }

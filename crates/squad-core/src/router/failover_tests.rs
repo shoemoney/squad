@@ -1312,3 +1312,56 @@ async fn quota_chained_free_resume_keeps_the_substituted_executor() {
 async fn quota_chained_paid_resume_keeps_the_substituted_executor() {
     quota_chained_substitution(true).await;
 }
+
+#[test]
+fn quota_missing_control_pauses_original_binding_with_stated_fallback() {
+    for shape in 0..4 {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let id = EventId::new();
+        store.commit(id,"quota-fixture".into(),id.to_string(),move |tx,group| {
+            let (_,work)=review_work(tx,group,WorkKind::ForgeRank)?;
+            review_candidate(tx,"alice",0,"fixture/failed")?;
+            review_candidate(tx,"bob",1,"fixture/alternate")?;
+            let mut failure=super::super::error(ErrorCode::RATE_LIMITED,"free-models-per-day allowance refused");
+            failure.work_id=Some(work.work_id);
+            failure.contest_id=work.contest_id;
+            failure.case_id=work.case_id;
+            failure.provider_status=Some(429);
+            failure.provider_message=match shape {
+                0=>Some(serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily"}}}).to_string()),
+                1=>Some(serde_json::json!({"error":{"message":"free-models-per-day exhausted"}}).to_string()),
+                2=>Some(serde_json::json!({"error":{"metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":"not a timestamp"}}}).to_string()),
+                _=>None,
+            };
+            assert!(try_next(tx,group,id,&work,&failure)?);
+            let next:String=tx.query_row("SELECT work_id FROM contest_assignments WHERE step_id=?",[work.step_id.unwrap().to_string()],|r|r.get(0))?;
+            let(next,binding)=squad_store::work::template(tx,next.parse().unwrap())?.unwrap();
+            assert_eq!(binding.model.as_str(),"fixture/failed","an allowance refusal cannot exhaust or replace the chosen model (shape {shape})");
+            let reset=squad_store::free_quota::active(tx,group.accepted_at)?.expect("missing reset must still install durable pause");
+            assert!(reset>group.accepted_at && reset<=group.accepted_at+chrono::Duration::hours(25));
+            assert!(squad_store::leases::claim(tx,next.work_id,&squad_store::work::owner(&next)?,group.accepted_at,None)?.is_none());
+            let text:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_EXHAUSTED' ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+            assert!(text.to_ascii_lowercase().contains("fallback"),"the user must know the provider supplied no usable reset");
+            assert!(text.contains("[Enter]")&&text.contains("[p]")&&text.contains("[q]"),"pause must state labelled wait, quote and quit choices");
+            Ok(group.accepted(id))
+        }).unwrap();
+    }
+}
+
+#[test]
+fn quota_header_only_control_without_remaining_preserves_known_reset() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    let id = EventId::new();
+    store.commit(id,"quota-fixture".into(),id.to_string(),move |tx,group| {
+        let(_,work)=review_work(tx,group,WorkKind::ForgeRank)?;
+        review_candidate(tx,"alice",0,"fixture/failed")?;
+        let mut failure=super::super::error(ErrorCode::RATE_LIMITED,"Daily free allowance exhausted");
+        failure.work_id=Some(work.work_id);failure.contest_id=work.contest_id;failure.case_id=work.case_id;
+        failure.provider_status=Some(429);
+        let reset=group.accepted_at+chrono::Duration::hours(12);
+        failure.provider_message=Some(serde_json::json!({"error":{"message":"free-models-per-day","metadata":{"headers":{"x-ratelimit-reset":reset.timestamp_millis()}}}}).to_string());
+        assert!(try_next(tx,group,id,&work,&failure)?);
+        assert_eq!(squad_store::free_quota::active(tx,group.accepted_at)?.unwrap().timestamp_millis(),reset.timestamp_millis());
+        Ok(group.accepted(id))
+    }).unwrap();
+}
