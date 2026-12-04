@@ -888,7 +888,8 @@ impl Router {
                         }
                     }
                     if let Some(kind)=new_mode_parsed_kind(&parsed) {
-                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed})?;
+                        // Paid fixed plans require confirmation of the saved quote by ID.
+                        let result=preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed:false})?;
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
