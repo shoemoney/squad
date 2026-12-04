@@ -137,7 +137,7 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
             .collect::<Vec<_>>();
         let free = rows
             .iter()
-            .position(|row| row.contains("Free scan: $0.00 (Enter/f Check free models)"))
+            .position(|row| row.contains("Enter/f Free scan: $0.00 (recommended)"))
             .unwrap();
         let paid = rows
             .iter()

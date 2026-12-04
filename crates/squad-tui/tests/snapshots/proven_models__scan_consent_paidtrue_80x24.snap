@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: screen
+---
+┌ Squad setup · 2 of 3 · Scan models before choosing ──────────────────────────┐
+│ Squad asks each model for a short reply, so you only choose ones that work.  │
+│                                                                              │
+│   Free scan: $0.00 (f Check free models) (no charge)                         │
+│                                                                              │
+│ > Enter/a  Include paid models (recommended) (billed)                        │
+│ At most $0.02                                                                │
+│ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         │
+│                                                                              │
+│ This saved room uses paid models. Enter includes them; f switches to         │
+│ free-only.                                                                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ f Check free models · Enter/a Include paid models · Esc Back to key · q Back │
+│ ? Help                                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘

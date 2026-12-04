@@ -6,7 +6,7 @@ Saved plan chain could not be loaded
 Cannot parse the plan-chain manifest. Choose a fresh chain, inspect the folder, 
 or leave.                                                                       
                                                                                 
-> 1. [f] Start a fresh chain from this result · free                            
+> 1. [f] Start a fresh chain from this result · free (recommended)              
   2. [o] Open the file's folder path · free                                     
   3. [q] Leave · free                                                           
                                                                                 

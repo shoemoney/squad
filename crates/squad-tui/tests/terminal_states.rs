@@ -165,7 +165,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "Run it again"
+            "New request (recommended)"
         }),
         "missing action: {text}"
     );
@@ -585,11 +585,14 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
         lines[2],
         "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
     );
-    assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
+    assert!(
+        !lines.join(" ").contains("MODEL UNAVAILABLE")
+            && !lines[2].contains("New request (recommended)")
+    );
     // Another reason on the same kind of card is unchanged.
     let other = state("debate", ContestId::new(), "FAILED", 2);
     let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
-    assert!(other[2].starts_with("Run it again"));
+    assert!(other[2].starts_with("> New request (recommended)"));
 }
 
 #[tokio::test]

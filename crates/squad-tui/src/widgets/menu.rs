@@ -102,8 +102,7 @@ impl<A: Clone> Menu<A> {
                 .get(&self.selected)
                 .map(|reason| format!("Unavailable: {reason}"))
                 .unwrap_or_else(|| o.description.clone());
-            wrapped_description(&description, width.saturating_sub(4).max(1))
-            .len()
+            wrapped_description(&description, width.saturating_sub(4).max(1)).len()
         });
         (title
             + self.visible_indices().len()
@@ -252,7 +251,11 @@ impl<A: Clone> Menu<A> {
         let available = width.saturating_sub(
             crate::text::display_width(&prefix) + crate::text::display_width(&icon),
         );
-        let recommendation = if self.recommended == Some(i) { " (recommended)" } else { "" };
+        let recommendation = if self.recommended == Some(i) {
+            " (recommended)"
+        } else {
+            ""
+        };
         let price = compact_text(&price, available.saturating_sub(recommendation.len()));
         let label = compact_text(
             &option.label,
@@ -293,7 +296,8 @@ impl<A: Clone> Menu<A> {
                     .map(|o| o.description.clone())
                     .unwrap_or_default()
             });
-        let description_lines = wrapped_description(&description, area.width.saturating_sub(4).max(1));
+        let description_lines =
+            wrapped_description(&description, area.width.saturating_sub(4).max(1));
         let detail_estimate = if description.is_empty() {
             0
         } else {
@@ -429,7 +433,10 @@ impl<A: Clone> Menu<A> {
                 );
             }
             if self.recommended == Some(i) {
-                label = format!("{} (recommended)", compact_text(&label, width.saturating_sub(14)));
+                label = format!(
+                    "{} (recommended)",
+                    compact_text(&label, width.saturating_sub(14))
+                );
             }
             if !self.icons.is_empty() {
                 lines.push(self.icon_row(i, o, width, theme));
@@ -569,7 +576,10 @@ impl<A: Clone> Menu<A> {
         if let Some(i) = self.recommended
             && let Some(option) = self.options.get(i)
         {
-            lines.push(Line::from(format!("[{}] {} (recommended)", option.key, option.label)));
+            lines.push(Line::from(format!(
+                "[{}] {} (recommended)",
+                option.key, option.label
+            )));
         }
         if let Some(reason) = self
             .unavailable
@@ -591,6 +601,21 @@ impl<A: Clone> Menu<A> {
     }
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         let mut clean = self.clone();
+        // Existing guided callers carry their explicit recommendation in copy.
+        // Normalize that legacy form so it never gains a second label.
+        if let Some(index) = clean
+            .options
+            .iter()
+            .position(|row| row.label.contains(" (recommended)"))
+        {
+            clean.recommended = Some(index);
+            for row in &mut clean.options {
+                row.label = row.label.replace(" (recommended)", "");
+                if let Some(label) = &mut row.compact_label {
+                    *label = label.replace(" (recommended)", "");
+                }
+            }
+        }
         clean
             .title
             .iter_mut()
@@ -747,18 +772,106 @@ fn wrapped_text(text: &str, width: usize) -> Vec<String> {
 mod layout_tests {
     use super::*;
     #[test]
+    fn explicit_and_legacy_recommendations_do_not_duplicate_and_lists_can_opt_out() {
+        for (width, height) in [(80, 24), (160, 50)] {
+            for icons in [false, true] {
+                let mut menu = Menu::new(
+                    vec!["Choose".into()],
+                    vec![
+                        OptionRow {
+                            key: 'a',
+                            label: "First".into(),
+                            compact_label: None,
+                            description: String::new(),
+                            price: None,
+                            action: 0,
+                        },
+                        OptionRow {
+                            key: 'q',
+                            label: "Leave (recommended)".into(),
+                            compact_label: None,
+                            description: String::new(),
+                            price: None,
+                            action: 1,
+                        },
+                    ],
+                    1,
+                );
+                if icons {
+                    menu.icons = vec![('a', "◆".into()), ('q', "◆".into())];
+                }
+                let area = Rect::new(0, 0, width, height);
+                let mut buffer = Buffer::empty(area);
+                menu.render(
+                    area,
+                    &mut buffer,
+                    &Theme::new(crate::fx::ColorTier::NoColor),
+                    false,
+                );
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|cell| cell.symbol())
+                    .collect::<String>();
+                assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+                assert!(screen.contains("Leave (recommended)"), "{screen}");
+                menu.options[1].label = "Leave".into();
+                menu.recommended = None;
+                menu.render(
+                    area,
+                    &mut buffer,
+                    &Theme::new(crate::fx::ColorTier::NoColor),
+                    false,
+                );
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|cell| cell.symbol())
+                    .collect::<String>();
+                assert!(!screen.contains("(recommended)"));
+            }
+        }
+    }
+    #[test]
     fn recommendation_stays_visible_when_cursor_moves() {
         for (width, height) in [(80, 24), (160, 50)] {
             for expert in [false, true] {
-                let mut menu = Menu::new(vec!["Choose".into()], vec![
-                    OptionRow { key: 'a', label: "Continue".into(), compact_label: None, description: String::new(), price: None, action: 0 },
-                    OptionRow { key: 'q', label: "Leave".into(), compact_label: None, description: String::new(), price: None, action: 1 },
-                ], 1);
+                let mut menu = Menu::new(
+                    vec!["Choose".into()],
+                    vec![
+                        OptionRow {
+                            key: 'a',
+                            label: "Continue".into(),
+                            compact_label: None,
+                            description: String::new(),
+                            price: None,
+                            action: 0,
+                        },
+                        OptionRow {
+                            key: 'q',
+                            label: "Leave".into(),
+                            compact_label: None,
+                            description: String::new(),
+                            price: None,
+                            action: 1,
+                        },
+                    ],
+                    1,
+                );
                 menu.key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
                 let area = Rect::new(0, 0, width, height);
                 let mut buffer = Buffer::empty(area);
-                menu.render(area, &mut buffer, &Theme::new(crate::fx::ColorTier::NoColor), expert);
-                let screen = buffer.content.iter().map(|c| c.symbol()).collect::<String>();
+                menu.render(
+                    area,
+                    &mut buffer,
+                    &Theme::new(crate::fx::ColorTier::NoColor),
+                    expert,
+                );
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
                 assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
                 assert!(screen.contains("Continue (recommended)"));
             }
@@ -845,7 +958,8 @@ mod layout_tests {
             .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
             .collect::<Vec<_>>();
         let selected = rows.iter().position(|r| r.contains("[a]")).unwrap();
-        assert!(rows[selected].ends_with('…'));
+        assert!(rows[selected].contains('…'));
+        assert!(rows[selected].contains("(recommended)"));
         assert!(
             b[(31, selected as u16)]
                 .modifier

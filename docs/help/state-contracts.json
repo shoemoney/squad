@@ -235,61 +235,61 @@
   },
   {
     "key": "mcp/backend/0b4206a83855da32",
-    "state": "mcp/backend/261",
+    "state": "mcp/backend/289",
     "cause": "Could not read questions.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1752ddecb48e317d",
-    "state": "mcp/backend/724",
+    "state": "mcp/backend/752",
     "cause": "Unexpected tournament receipt.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1e5420adc3302e22",
-    "state": "mcp/backend/581",
+    "state": "mcp/backend/609",
     "cause": "jury must be judge or peers",
     "sites": 1
   },
   {
     "key": "mcp/backend/2146db04c7b4fdf9",
-    "state": "mcp/backend/621",
+    "state": "mcp/backend/649",
     "cause": "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
     "sites": 1
   },
   {
     "key": "mcp/backend/28f2c08fac0009e1",
-    "state": "mcp/backend/670",
+    "state": "mcp/backend/698",
     "cause": "Invalid tournament request.",
     "sites": 1
   },
   {
     "key": "mcp/backend/2c7bd78cf27be4bf",
-    "state": "mcp/backend/531",
+    "state": "mcp/backend/559",
     "cause": "Could not shut down the room.",
     "sites": 1
   },
   {
     "key": "mcp/backend/3424ef9ebd5682a4",
-    "state": "mcp/backend/613",
+    "state": "mcp/backend/641",
     "cause": "Participant nicknames must be distinct.",
     "sites": 1
   },
   {
     "key": "mcp/backend/38c54b7b5e5b5c19",
-    "state": "mcp/backend/664",
+    "state": "mcp/backend/692",
     "cause": "Invalid tournament brief.",
     "sites": 1
   },
   {
     "key": "mcp/backend/4c74a998a0876d60",
-    "state": "mcp/backend/299",
+    "state": "mcp/backend/327",
     "cause": "Invalid ordinary question.",
     "sites": 2
   },
   {
     "key": "mcp/backend/5515c75aeaffacbb",
-    "state": "mcp/backend/916",
+    "state": "mcp/backend/944",
     "cause": "Could not read question.",
     "sites": 1
   },
@@ -301,61 +301,61 @@
   },
   {
     "key": "mcp/backend/5fae651c844f30b5",
-    "state": "mcp/backend/566",
+    "state": "mcp/backend/594",
     "cause": "Could not create run ID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/6acfc57fe68bcee2",
-    "state": "mcp/backend/607",
+    "state": "mcp/backend/635",
     "cause": "Invalid participant nickname.",
     "sites": 1
   },
   {
     "key": "mcp/backend/820b919267287553",
-    "state": "mcp/backend/533",
+    "state": "mcp/backend/561",
     "cause": "MCP shutdown timed out",
     "sites": 1
   },
   {
     "key": "mcp/backend/895e4015f11e0fa0",
-    "state": "mcp/backend/571",
+    "state": "mcp/backend/599",
     "cause": "run_id must be a Squad run ID.",
     "sites": 1
   },
   {
     "key": "mcp/backend/918ef43e62a1e546",
-    "state": "mcp/backend/771",
+    "state": "mcp/backend/799",
     "cause": "Could not read tournament activity.",
     "sites": 1
   },
   {
     "key": "mcp/backend/a63d6c652091e632",
-    "state": "mcp/backend/737",
+    "state": "mcp/backend/765",
     "cause": "Tournament cost estimate is unavailable.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aa02a243a39886f4",
-    "state": "mcp/backend/503",
+    "state": "mcp/backend/531",
     "cause": "Could not export the tournament.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aacd96afd4bbb0ca",
-    "state": "mcp/backend/712",
+    "state": "mcp/backend/740",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ad9a16649382ae0c",
-    "state": "mcp/backend/548",
+    "state": "mcp/backend/576",
     "cause": "request_id must be a UUID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/c643a10080ca79f3",
-    "state": "mcp/backend/465",
+    "state": "mcp/backend/493",
     "cause": "The question is still in progress.",
     "sites": 1
   },
@@ -367,31 +367,31 @@
   },
   {
     "key": "mcp/backend/e29c842b54cd394b",
-    "state": "mcp/backend/290",
+    "state": "mcp/backend/318",
     "cause": "An ordinary question is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e7bb9747cd756cff",
-    "state": "mcp/backend/476",
+    "state": "mcp/backend/504",
     "cause": "The tournament is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ee022848806e7e2b",
-    "state": "mcp/backend/595",
+    "state": "mcp/backend/623",
     "cause": "A brief is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/f07f321a4d46a25a",
-    "state": "mcp/backend/236",
+    "state": "mcp/backend/264",
     "cause": "Could not read the room roster.",
     "sites": 1
   },
   {
     "key": "mcp/backend/fbea316d8c3d33cb",
-    "state": "mcp/backend/288",
+    "state": "mcp/backend/316",
     "cause": "Invalid ordinary question or participant.",
     "sites": 1
   },
@@ -511,55 +511,55 @@
   },
   {
     "key": "mcp/mod/37073e67b3f0a968",
-    "state": "mcp/mod/533",
+    "state": "mcp/mod/565",
     "cause": "MCP protocol startup failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/820b919267287553",
-    "state": "mcp/mod/547",
+    "state": "mcp/mod/579",
     "cause": "MCP shutdown timed out",
     "sites": 1
   },
   {
     "key": "mcp/mod/9d92a3227acf27b0",
-    "state": "mcp/mod/188/json",
+    "state": "mcp/mod/209/json",
     "cause": "Contest worker stopped unexpectedly",
     "sites": 1
   },
   {
     "key": "mcp/mod/ab509deeed742901",
-    "state": "mcp/mod/496",
+    "state": "mcp/mod/528",
     "cause": "OAuth requires an audience",
     "sites": 1
   },
   {
     "key": "mcp/mod/ca34bc95abc7b376",
-    "state": "mcp/mod/538",
+    "state": "mcp/mod/570",
     "cause": "MCP service task failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/ddbe25410ca3c4ee",
-    "state": "mcp/mod/495",
+    "state": "mcp/mod/527",
     "cause": "HTTP requires bearer or OAuth authentication",
     "sites": 1
   },
   {
     "key": "mcp/mod/ec319df9903cfea3",
-    "state": "mcp/mod/487",
+    "state": "mcp/mod/519",
     "cause": "Invalid MCP listener URL",
     "sites": 1
   },
   {
     "key": "mcp/mod/f1c7401df391f948",
-    "state": "mcp/mod/499",
+    "state": "mcp/mod/531",
     "cause": "OAuth requires the allowed owner subject",
     "sites": 1
   },
   {
     "key": "mcp/mod/f7f3343e0d98b5d9",
-    "state": "mcp/mod/502",
+    "state": "mcp/mod/534",
     "cause": "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
     "sites": 1
   },
@@ -2941,13 +2941,13 @@
   },
   {
     "key": "setup/setup_destination/45adf09cfab35da7",
-    "state": "setup/setup_destination/289/Cannot draw setup choices.",
+    "state": "setup/setup_destination/255/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/setup_destination/668c1c0fa82f4509",
-    "state": "setup/setup_destination/292/Cannot read setup choices.",
+    "state": "setup/setup_destination/258/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
@@ -2965,19 +2965,19 @@
   },
   {
     "key": "setup/unavailable/b5b1e86d575f1c21",
-    "state": "setup/unavailable/105/Cannot read model availability",
+    "state": "setup/unavailable/53/Cannot read model availability",
     "cause": "Cannot read model availability choices.",
     "sites": 1
   },
   {
     "key": "setup/unavailable/d412c331368bbef7",
-    "state": "setup/unavailable/102/Cannot draw model availability",
+    "state": "setup/unavailable/50/Cannot draw model availability",
     "cause": "Cannot draw model availability choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1544/Cannot draw model picker.",
+    "state": "setup/wizard/1574/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
@@ -2989,7 +2989,7 @@
   },
   {
     "key": "setup/wizard/27b172c83e75a390",
-    "state": "setup/wizard/1690/Cannot draw judge recovery cho",
+    "state": "setup/wizard/1720/Cannot draw judge recovery cho",
     "cause": "Cannot draw judge recovery choices.",
     "sites": 1
   },
@@ -3001,15 +3001,15 @@
   },
   {
     "key": "setup/wizard/28b9a07a0bd854d2",
-    "state": "setup/wizard/185/Cannot replace configuration.",
+    "state": "setup/wizard/186/Cannot replace configuration.",
     "cause": "Cannot replace configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/1028/Cannot draw setup.",
+    "state": "setup/wizard/1058/Cannot draw setup.",
     "cause": "Cannot draw setup.",
-    "sites": 5
+    "sites": 4
   },
   {
     "key": "setup/wizard/31f561458352388a",
@@ -3031,19 +3031,19 @@
   },
   {
     "key": "setup/wizard/45adf09cfab35da7",
-    "state": "setup/wizard/262/Cannot draw setup choices.",
+    "state": "setup/wizard/263/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/1031/Cannot read setup input.",
+    "state": "setup/wizard/1061/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 3
   },
   {
     "key": "setup/wizard/4e3bc880e7c354fe",
-    "state": "setup/wizard/1470/Cannot draw exhausted member r",
+    "state": "setup/wizard/1500/Cannot draw exhausted member r",
     "cause": "Cannot draw exhausted member recovery.",
     "sites": 1
   },
@@ -3067,49 +3067,49 @@
   },
   {
     "key": "setup/wizard/64777a1c7cd97767",
-    "state": "setup/wizard/1390/Cannot draw judge selection.",
+    "state": "setup/wizard/1420/Cannot draw judge selection.",
     "cause": "Cannot draw judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/2689/Existing settings need repair.",
+    "state": "setup/wizard/2719/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/668c1c0fa82f4509",
-    "state": "setup/wizard/265/Cannot read setup choices.",
+    "state": "setup/wizard/266/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1547/Cannot read picker input.",
+    "state": "setup/wizard/1577/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/75e8f5bc6c2bcc8f",
-    "state": "setup/wizard/1473/Cannot read exhausted recovery",
+    "state": "setup/wizard/1503/Cannot read exhausted recovery",
     "cause": "Cannot read exhausted recovery input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/2660/Cannot read existing settings;",
+    "state": "setup/wizard/2690/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/932/Cannot draw catalog update.",
+    "state": "setup/wizard/962/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/1186/Cannot read scan input.",
+    "state": "setup/wizard/1216/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
@@ -3127,7 +3127,7 @@
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/1105/Invalid candidate nick.",
+    "state": "setup/wizard/1135/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
@@ -3145,13 +3145,13 @@
   },
   {
     "key": "setup/wizard/b9c9168be788d893",
-    "state": "setup/wizard/1393/Cannot read judge selection.",
+    "state": "setup/wizard/1423/Cannot read judge selection.",
     "cause": "Cannot read judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/622/Cannot start setup terminal.",
+    "state": "setup/wizard/672/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
@@ -3163,25 +3163,25 @@
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/626/Cannot start setup screen.",
+    "state": "setup/wizard/676/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d99ac21ba8d4b306",
-    "state": "setup/wizard/1691/Cannot read judge recovery cho",
+    "state": "setup/wizard/1721/Cannot read judge recovery cho",
     "cause": "Cannot read judge recovery choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/da4b947227f6fdd2",
-    "state": "setup/wizard/1372/Judge repair requires an activ",
+    "state": "setup/wizard/1402/Judge repair requires an activ",
     "cause": "Judge repair requires an active room.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/2687/Cannot prepare existing settin",
+    "state": "setup/wizard/2717/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
@@ -3193,7 +3193,7 @@
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/1175/Cannot draw setup scan.",
+    "state": "setup/wizard/1205/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
@@ -3205,7 +3205,7 @@
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/974/Cannot read catalog input.",
+    "state": "setup/wizard/1004/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 2
   },

@@ -123,7 +123,7 @@ fn menu(cause: Option<&quota::QuotaNotice>, session_only: bool) -> Menu<Decision
         2,
     );
     menu.selected = 0;
-    menu.hint="↑/↓ choose · Enter selected action · Esc/q quit · F1/? help".into();
+    menu.hint = "↑/↓ choose · Enter selected action · Esc/q quit · F1/? help".into();
     menu
 }
 
@@ -144,6 +144,15 @@ mod tests {
                 .collect::<String>();
             assert!(screen.contains("Esc/q quit"), "{screen}");
             assert!(screen.contains("F1/? help"), "{screen}");
+            if width == 80 {
+                let screen = buffer
+                    .content
+                    .chunks(80)
+                    .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                insta::assert_snapshot!("no_usable_models_80x24", screen);
+            }
         }
     }
 }

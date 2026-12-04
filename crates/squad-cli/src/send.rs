@@ -455,7 +455,9 @@ async fn execute<R: RoomApi>(
                     )
                 }) {
                     if let Some(error) = event_error {
-                        output.free_quota(request_id, error, reset).map_err(io_error)?;
+                        output
+                            .free_quota(request_id, error, reset)
+                            .map_err(io_error)?;
                     }
 
                     return Ok(7);

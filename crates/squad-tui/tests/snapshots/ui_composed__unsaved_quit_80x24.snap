@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/ui_composed.rs
+expression: output
+---
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+No members · /models to choose
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @all …                                                          │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+       ┌ Discard unsaved draft? ────────────────────────────────────────┐
+       │ Unsaved text will be lost.                                     │
+       │                                                                │
+       │ ▶ [Enter / Esc / n] Keep editing (recommended)                 │
+       │   [y] Discard and quit · F1 / ? Help                           │
+       │                                                                │
+       └────────────────────────────────────────────────────────────────┘
+
+
+
+
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ────────────────────────────────────────────────── line 2/2 ─
+> An unsaved draft
+  with another line
+DIALOG · Enter / Esc / n keep editing · y discard and quit · Ctrl+P commands

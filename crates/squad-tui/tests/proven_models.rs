@@ -299,7 +299,7 @@ fn captures_every_requested_screen_at_both_sizes() {
             let t = text(&buf);
             if ready < 3 {
                 for label in [
-                    "Use the ones that are ready (default)",
+                    "Use the ones that are ready (recommended)",
                     "Include shaky",
                     "Add a key",
                     "Esc/q  Back",
@@ -343,6 +343,9 @@ fn captures_every_requested_screen_at_both_sizes() {
             "confirmation must hide underlying controls"
         );
         capture("admission-confirmation", &buf);
+        if w == 80 && h == 24 {
+            insta::assert_snapshot!("refused_model_recovery_80x24", t);
+        }
     }
 }
 
@@ -461,6 +464,14 @@ fn picker_and_scan_decisions_name_one_recommendation() {
             let screen = text(&buffer);
             assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
             assert!(screen.contains("Back"), "{screen}");
+            if width == 80 {
+                insta::assert_snapshot!(
+                    format!(
+                        "model_picker_paid{paid}_ready{ready}_expert{expert}_empty{empty}_failed{failed}_80x24"
+                    ),
+                    screen
+                );
+            }
         }
         for paid in [false, true] {
             let area = Rect::new(0, 0, width, height);
@@ -475,6 +486,9 @@ fn picker_and_scan_decisions_name_one_recommendation() {
             let screen = text(&buffer);
             assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
             assert!(screen.contains("Back"));
+            if width == 80 {
+                insta::assert_snapshot!(format!("scan_consent_paid{paid}_80x24"), screen);
+            }
         }
     }
 }
@@ -498,5 +512,93 @@ fn working_key_check_names_only_live_controls() {
         assert!(screen.contains("Wait (recommended)"), "{screen}");
         assert!(!screen.contains("Enter Check key"));
         assert!(!screen.contains("Quit setup options"));
+    }
+}
+
+#[test]
+fn rejected_saved_and_new_key_full_frames() {
+    for (name, status, tone) in [
+        (
+            "rejected_key",
+            "Key rejected. Paste another key and retry.",
+            squad_tui::wizard::Tone::Problem,
+        ),
+        (
+            "saved_key_check",
+            "Checking saved key…",
+            squad_tui::wizard::Tone::Working,
+        ),
+        (
+            "new_key_check",
+            "Checking your key with OpenRouter…",
+            squad_tui::wizard::Tone::Working,
+        ),
+    ] {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::wizard::render_key_at_destination(
+            &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+            area,
+            &mut buffer,
+            12,
+            status,
+            tone,
+            None,
+        );
+        let screen = text(&buffer);
+        assert!(screen.contains("••••"));
+        insta::assert_snapshot!(format!("{name}_80x24"), screen);
+    }
+}
+
+#[test]
+fn model_scan_progress_full_frame() {
+    use squad_protocol::config::{LoadOptions, SquadConfig};
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        },
+        &std::collections::BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_MEMBERS".into(), "a,b,c".into()),
+        ]),
+    )
+    .unwrap();
+    let mut startup = squad_tui::startup::StartupScreen::for_setup(&config);
+    startup.update(squad_tui::startup::SeatProgress {
+        free: true,
+        nick: config.agents[0].nick.to_string(),
+        result: Ok("ready".into()),
+    });
+    startup.update(squad_tui::startup::SeatProgress {
+        free: true,
+        nick: config.agents[1].nick.to_string(),
+        result: Err("Timed out; retry scan".into()),
+    });
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buffer = Buffer::empty(area);
+    startup.render(area, &mut buffer, Duration::from_secs(3));
+    insta::assert_snapshot!("model_scan_progress_80x24", text(&buffer));
+}
+
+#[test]
+fn accepted_one_model_picker_has_a_recommended_save() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut picker = picker(false, 1);
+        picker.use_ready();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        picker.render(area, &mut buffer);
+        let screen = text(&buffer);
+        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+        assert!(screen.contains("Save and open (recommended)"), "{screen}");
+        if width == 80 {
+            insta::assert_snapshot!("one_model_picker_80x24", screen);
+        }
     }
 }

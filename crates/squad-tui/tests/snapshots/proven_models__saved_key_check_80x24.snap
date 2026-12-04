@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: screen
+---
+┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────┐
+│ Squad needs one OpenRouter key for free and paid models.                     │
+│ Creating a key is free.                                                      │
+│                                                                              │
+│ Get one here: https://openrouter.ai/keys                                     │
+│                                                                              │
+│ ╭ Key: paste it here ──────────────────────────────────────╮                 │
+│ │ ••••••••••••▏                                            │                 │
+│ ╰──────────────────────────────────────────────────────────╯                 │
+│ > Wait (recommended)                                                         │
+│ … Checking saved key…                                                        │
+│                                                                              │
+│ Session only: the key stays in memory and is not saved. Only nonsecret model │
+│ IDs are retained. Supply the key again after exit.                           │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Esc Back to key entry · Ctrl+C Cancel check · F1 Help                        │
+└──────────────────────────────────────────────────────────────────────────────┘

@@ -333,6 +333,49 @@ async fn catalog_until_quit<T>(
     }
 }
 
+fn render_catalog_wait(
+    theme: &squad_tui::theme::Theme,
+    area: ratatui::layout::Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+    operation: &str,
+) {
+    let body = squad_tui::wizard::frame(
+        theme,
+        area,
+        buffer,
+        operation,
+        &[
+            ("F1/?", "Help"),
+            ("Esc/q", "Back"),
+            ("Ctrl+C", "Cancel lookup"),
+        ],
+    );
+    Paragraph::new("> Wait (recommended)\nReading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, buffer);
+}
+
+#[cfg(test)]
+mod viewport_tests {
+    use super::*;
+    #[test]
+    fn catalog_lookup_full_frame() {
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        render_catalog_wait(
+            &setup_theme(None),
+            area,
+            &mut buffer,
+            "Getting the model list",
+        );
+        let screen = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        insta::assert_snapshot!("catalog_lookup_80x24", screen);
+    }
+}
+
 async fn catalog_with_help<T>(
     load: impl std::future::Future<Output = T>,
     guard: &mut squad_tui::terminal::TerminalGuard,
@@ -350,9 +393,15 @@ async fn catalog_with_help<T>(
         }
         let theme = setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Back"), ("Ctrl+C", "Cancel lookup")]);
-            Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
-            if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
+            render_catalog_wait(&theme, frame.area(), frame.buffer_mut(), operation);
+            if let Some(help) = &help {
+                squad_tui::widgets::help::render_themed(
+                    help,
+                    frame.area(),
+                    frame.buffer_mut(),
+                    &theme,
+                );
+            }
         })?;
         tokio::select! {
             result=&mut load, if completed.is_none() => {
@@ -4049,6 +4098,36 @@ mod patch_recovery_tests {
 
 #[cfg(test)]
 mod session_c_judge_tests {
+    #[test]
+    #[ignore = "Row 21: red regression; waiting for revised shared admission signature"]
+    fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, mut config) = room(root.path());
+        config.budget.debate_confirm_usd = 0.01;
+        std::fs::write(config.data_dir.join("session-roster.json"),serde_json::to_vec(&serde_json::json!({"members":[],"judge":config.judge.model,"judge_effort":config.judge.reasoning_effort,"paid":true})).unwrap()).unwrap();
+        let paid_default = session_scan_includes_paid(Some(&config), false);
+        assert!(paid_default, "fixture must reopen a paid room");
+        for (width, height) in [(80, 24), (160, 50)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::wizard::render_scan_consent_with_default(
+                &setup_theme(None),
+                area,
+                &mut buffer,
+                "Fresh scan: at most $0.50; confirmation threshold $0.01",
+                paid_default,
+            );
+            let screen = buffer
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect::<String>();
+            assert!(
+                screen.contains("> Enter/f Free scan: $0.00 (recommended)"),
+                "Enter must not approve the paid scan above threshold: {screen}"
+            );
+        }
+    }
     #[test]
     fn judge_paging_legend_describes_selected_action() {
         let root = tempfile::tempdir().unwrap();

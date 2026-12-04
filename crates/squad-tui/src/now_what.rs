@@ -1777,7 +1777,8 @@ impl App {
             let wait = menu.selected;
             menu.options[wait].label = "Wait".into();
             menu.options[wait].compact_label = Some("Wait".into());
-            menu.options[wait].description = "Saving result… Enter keeps waiting; Esc leaves while saving continues.".into();
+            menu.options[wait].description =
+                "Saving result… Enter keeps waiting; Esc leaves while saving continues.".into();
             menu.options[wait].price = None;
             menu.unavailable.remove(&wait);
         }

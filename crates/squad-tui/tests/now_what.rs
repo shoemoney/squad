@@ -4079,3 +4079,54 @@ fn pending_save_draws_recommended_wait_and_active_leave() {
         assert!(app.now_what.menu.is_some());
     }
 }
+
+fn full_frame(app: &mut App) -> String {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(app, f, std::time::Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(80)
+        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+#[test]
+fn calculating_quote_and_save_failure_full_frames() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(app.now_what.quote_pending);
+    insta::assert_snapshot!("followup_calculating_80x24", full_frame(&mut app));
+    app.pending = None;
+    app.now_what.quote_pending = false;
+    app.now_what.confirmation = None;
+    app.now_what.result.as_mut().unwrap().saved = None;
+    app.now_what.retry_save = Some((
+        id,
+        squad_tui::save::SaveJob {
+            request_id: EventId::new(),
+            source: squad_tui::save::SaveSource::Text("Use a bounded queue".into()),
+            mode: "message".into(),
+            kind: None,
+            prompt: "Design an offline marketplace".into(),
+            explicit: Some(PathBuf::from("/read-only/saved-plan.md")),
+            cwd: PathBuf::from("/read-only"),
+            meta: Default::default(),
+        },
+    ));
+    app.now_what.saving = true;
+    app.finish_now_what_save(
+        id,
+        Err("Permission denied: saved result directory is read-only".into()),
+    );
+    insta::assert_snapshot!("save_failure_recovery_80x24", full_frame(&mut app));
+}

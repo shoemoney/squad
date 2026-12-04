@@ -231,41 +231,7 @@ pub(super) async fn choose_after_failure(
     guard: &mut squad_tui::terminal::TerminalGuard,
     pending: &mut std::collections::VecDeque<Event>,
 ) -> Result<Option<(PathBuf, bool)>, String> {
-    let row = |key, label: &str, description: &str, action| OptionRow {
-        key,
-        label: label.into(),
-        description: description.into(),
-        compact_label: None,
-        price: None,
-        action,
-    };
-    let mut menu = Menu::new(
-        destination_title(&original, &reason),
-        vec![
-            row(
-                's',
-                "Continue for this session only",
-                "Keep the key in memory; save only nonsecret model IDs in this session. Supply the key again after exit.",
-                DestinationAction::Session,
-            ),
-            row(
-                'p',
-                "Choose a writable settings file",
-                "Type an explicit writable path. Nothing is saved until you choose to save.",
-                DestinationAction::File,
-            ),
-            row(
-                'q',
-                "Exit setup",
-                "Keep all existing files unchanged; no model scan starts.",
-                DestinationAction::Exit,
-            ),
-        ],
-        2,
-    );
-    menu.selected = 0;
-    menu.hint =
-        "↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/? help".into();
+    let mut menu = destination_menu(&original, &reason);
     let mut file = String::new();
     let mut editing = false;
     let mut problem = String::new();
@@ -591,5 +557,68 @@ mod atomic_parent_probe_tests {
     #[test]
     fn private_parent_probe_cleans_both_files_after_rename_failure() {
         exercise(true);
+    }
+}
+
+fn destination_menu(original: &Path, reason: &str) -> Menu<DestinationAction> {
+    let row = |key, label: &str, description: &str, action| OptionRow {
+        key,
+        label: label.into(),
+        description: description.into(),
+        compact_label: None,
+        price: None,
+        action,
+    };
+    let mut menu = Menu::new(
+        destination_title(original, reason),
+        vec![
+            row(
+                's',
+                "Continue for this session only",
+                "Keep the key in memory; save only nonsecret model IDs in this session. Supply the key again after exit.",
+                DestinationAction::Session,
+            ),
+            row(
+                'p',
+                "Choose a writable settings file",
+                "Type an explicit writable path. Nothing is saved until you choose to save.",
+                DestinationAction::File,
+            ),
+            row(
+                'q',
+                "Exit setup",
+                "Keep all existing files unchanged; no model scan starts.",
+                DestinationAction::Exit,
+            ),
+        ],
+        2,
+    );
+    menu.selected = 0;
+    menu.hint =
+        "↑/↓ choose · Enter select · s session only · p file path · Esc/q exit · F1/? help".into();
+    menu
+}
+
+#[cfg(test)]
+mod viewport_tests {
+    use super::*;
+    #[test]
+    fn unwritable_destination_full_frame() {
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        destination_menu(
+            Path::new("/read-only/settings"),
+            "Settings directory is read-only.",
+        )
+        .render(area, &mut buffer, &setup_theme(None), false);
+        let screen = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(screen.contains("session only"));
+        assert!(screen.contains("Esc/q exit"));
+        insta::assert_snapshot!("destination_repair_80x24", screen);
     }
 }

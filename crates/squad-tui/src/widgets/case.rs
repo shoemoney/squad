@@ -248,7 +248,10 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
     }
     if let Some(error) = &view.failure {
         c.line(&format!("Judging failed: {error}"), body);
-        c.line("> Retry (recommended): quote the source and ask @judge again", body);
+        c.line(
+            "> Retry (recommended): quote the source and ask @judge again",
+            body,
+        );
         c.line("Debate: /judge · New debate: $debate · Exit: Ctrl+C", body);
     }
     if view.original_verdict.is_some()
