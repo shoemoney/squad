@@ -591,7 +591,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         } else if *json {
             squad_cli::sessions::list_json(&root)
         } else {
-            squad_cli::sessions::list(&root)
+            squad_cli::sessions::list_management(&root)
         };
         let sessions = listed.map_err(|error| CliFailure {
             code: error.code,
@@ -605,6 +605,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 message: e.message,
             })?
         };
+        let sessions: Vec<_> = sessions
+            .into_iter()
+            .filter(|row| !recovery.iter().any(|pending| pending.id == row.id))
+            .collect();
         if *json {
             let mut value =
                 serde_json::json!({"schemaVersion":1,"type":"sessions","sessions":sessions});
