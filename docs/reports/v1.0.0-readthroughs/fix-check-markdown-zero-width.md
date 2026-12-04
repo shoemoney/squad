@@ -1,0 +1,22 @@
+The fix correctly replaces the `cells == row_indent` emptiness proxy with a real source-content flag, so zero-width and combining characters no longer cause following spaces to be dropped; I found no remaining rendering defect, no ordinary-text regression, negligible performance cost, real tests against both explicit expectations and an independent reference, no changed snapshots, and no authorship/tool credits.
+
+| item | verdict | file:line evidence | smallest test that would show the defect |
+|---|---|---|---|
+| Start-of-row zero-width/combining chars are preserved | Correct | `crates/squad-tui/src/markdown.rs:1133` (flag), `:1227` (skip now uses `!row_has_content`), `:1243` (set true on every push) | `hanging_indent_is_not_source_content_but_zero_width_graphemes_are` (`markdown.rs:1377`) |
+| Middle-of-row zero-width/combining chars are preserved | Correct | same as above; once `row_has_content` is true, delimiters are kept | `soft_wrap_keeps_spaces_after_zero_width_content` (`ux_r4_speed.rs:691`) |
+| End-of-row zero-width/combining chars are preserved | Correct | same as above; final `output.push(padded(row, padding))` at `:1249` emits the row | proptest regression seed `9002242d…` (`ux_r4_speed.proptest-regressions:8`) |
+| Row holding ONLY zero-width/combining chars is emitted | Correct | `row_has_content` becomes true on the first zero-width push (`:1243`) even though `size == 0` | `soft_wrap_feff_tab_seed_9002242d_preserves_thirteen_rows` (`ux_r4_speed.rs:679`) |
+| No regression for ordinary prose text | Correct | for `size > 0` pushes the old `cells == row_indent` and new `!row_has_content` are equivalent | `wrapping_buffers_equal_original_after_resize_theme_and_edit` (`ux_r4_speed.rs:537`) |
+| No regression for tabs and expanded tab spaces | Correct | tab still expands at `:1196` and spaces are still skipped only when `row_has_content` is false | `hanging_indent_is_not_source_content_but_zero_width_graphemes_are` |
+| No regression for list hanging indents | Correct | hanging indent is still added at `:1172` and `:1222`, but no longer treated as source content | same as above |
+| No regression for code blocks / non-prose wrapping | Correct | the delimiter-skip branch is guarded by `prose && soft_wrap` (`:1227`) | `wrapping_buffers_equal_original_after_resize_theme_and_edit` |
+| No regression for wide CJK characters | Correct | CJK graphemes have `size > 0`, so they set `row_has_content` like any other content | same as above |
+| No regression for emoji with modifiers | Correct | emoji graphemes have `size > 0`; `grapheme_width` (`text.rs:56`) is unchanged | same as above |
+| Performance cost on a 10,000-line document is negligible | Correct | only one extra `bool` state variable and a few assignments; no per-character allocation or extra per-char work (`:1133`, `:1169`, `:1189`, `:1219`, `:1243`) | ignored benchmark `wrapping_paired_samples` (`ux_r4_speed.rs:621`) |
+| New `markdown.rs` unit test is real and independent | Yes | asserts explicit hand-written expected rows (`markdown.rs:1382-1387`) | `hanging_indent_is_not_source_content_but_zero_width_graphemes_are` |
+| New integration tests compare against an independent reference | Yes | `assert_wrapped_text_matches_safe_reference` compares to `safe_wrap_lines` (`ux_r4_speed.rs:649-677`), a separate eager policy oracle | `soft_wrap_keeps_spaces_after_zero_width_content` |
+| Proptest regression seed was retained | Yes | `ux_r4_speed.proptest-regressions:8` adds seed `9002242d…` | `wrapping_matches_original_for_arbitrary_styled_unicode` |
+| Existing tests or snapshots changed | No | `git diff --stat` shows only additions in `markdown.rs`, `ux_r4_speed.rs`, and the proptest-regressions file; no `.snap` files modified | N/A |
+| Authorship or tool credit line present | No | diff comments are functional only (`markdown.rs:1131-1132`); no generated-by/tool credit strings | N/A |
+
+I read every line of the diff (the three changed files: `crates/squad-tui/src/markdown.rs`, `crates/squad-tui/tests/ux_r4_speed.rs`, and `crates/squad-tui/tests/ux_r4_speed.proptest-regressions`). I also read the surrounding wrapping code and the width/delimiter helpers in `crates/squad-tui/src/text.rs`. I did not read the rest of `markdown.rs` (roughly 1,280 lines outside the wrapping and test sections), the rest of `text.rs` (roughly 200 lines outside the width/delimiter functions), or the other crates. I did not run any build, test, or cargo command, and I did not read any `.env` file or API key.

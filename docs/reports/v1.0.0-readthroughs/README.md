@@ -100,3 +100,5 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-docs-2.md | README, changelog and upgrade notes, second read | 81152d37f |
 | fix-check-help-truth-4.md | in-app help, fourth read | 0b48db51b..5cd03e2cb |
 | fix-check-one-admission-3.md | shared admission function, second revision | ce3f072c6 |
+| fix-check-never-guess-3.md | terminal app "never guess" lane, third read (delta) | 51516d880..7cac09580 |
+| fix-check-markdown-zero-width.md | zero-width characters in wrapped Markdown rows | 84e200624 |
