@@ -250,7 +250,12 @@ fn check_tools(list: &Value) {
     assert_eq!(ask["inputSchema"]["additionalProperties"], false);
     assert_eq!(
         ask["inputSchema"]["properties"].as_object().unwrap().len(),
-        4
+        5
+    );
+    assert_eq!(ask["inputSchema"]["properties"]["max_usd"]["minimum"], 0);
+    assert_eq!(
+        ask["inputSchema"]["properties"]["max_usd"]["type"],
+        json!(["number", "null"])
     );
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
     for name in ["prompt", "participants", "request_id", "confirm"] {
