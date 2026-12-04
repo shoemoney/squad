@@ -47,7 +47,40 @@ pub fn account(
             )?;
             record.day = day;
             record.started_at = started.parse().map_err(|_| StoreError::Unavailable)?;
+            let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
+            let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
+            let limit = squad_store::accounting::effective_daily_max(tx, &record.day, max)?;
+            if record
+                .usage
+                .as_ref()
+                .and_then(|usage| usage.cost_usd)
+                .is_some()
+                && spent_after > spent_before
+                && spent_after > limit
+            {
+                group.push(
+                    tx,
+                    envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::diagnostic(billing::CORRECTION_NOTICE_CODE),
+                            text: Text::diagnostic(billing::correction_notice_text(
+                                record.work_id,
+                                &record.day,
+                                spent_after,
+                                limit,
+                            )),
+                            work_id: Some(record.work_id),
+                            debate_id: record.debate_id,
+                            case_id: record.case_id,
+                            contest_id: record.contest_id,
+                        }),
+                    ),
+                )?;
+            }
             let record = stored_usage(tx, record)?;
             group.push(
                 tx,

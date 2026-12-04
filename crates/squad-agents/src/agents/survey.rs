@@ -99,6 +99,17 @@ impl WorkExecutor for SurveyExecutor {
             request.response_format = Some(
                 json!({"type":"json_schema","json_schema":{"name":"survey","strict":true,"schema":serde_json::from_str::<Value>(values.get("mode_schema_json").ok_or(ReaderError::Forbidden)?).map_err(|_|ReaderError::Forbidden)?}}),
             );
+            if crate::context::enforce_request_budget(
+                &request,
+                crate::context::input_budget(
+                    self.context_length,
+                    u64::from(request.visible_ceiling) + 8192,
+                ),
+            )
+            .is_err()
+            {
+                return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;
+            }
             let output = match stream_attempt(context, &grant, &self.client, request, cancel, false)
                 .await
             {

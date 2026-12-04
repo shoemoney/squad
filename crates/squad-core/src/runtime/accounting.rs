@@ -67,18 +67,42 @@ pub(crate) fn finalize_lost_ids(
         return Ok(Vec::new());
     }
     let id = EventId::new();
-    let outcome = store.commit(id,"billing-finalizer".into(),id.to_string(),move |tx,group| {
-        for (work, reserved) in squad_store::accounting::finalize_lost_ids(tx,now)? {
-            group.push(tx,crate::router::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::SystemNotice(SystemNotice {
-                code:Text::diagnostic("BILLING_CONSERVATIVE_FINALIZATION"),
-                text:Text::diagnostic(format!("Billing estimate finalized: ${:.6} for work {work}. The provider request ID was lost and no receipt arrived within five minutes. The full reserved maximum now counts toward the original day's spend; this is an estimate, not a provider receipt. Any later receipt corrects it automatically. No action is required; you can continue within the remaining daily limit.",reserved as f64/1e6)),
-                work_id:Some(work),debate_id:None,case_id:None,contest_id:None,
-            })))?;
-        }
-        let budget=squad_store::accounting::budget(tx,&day,max)?;
-        group.push(tx,crate::router::envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::BudgetState(budget)))?;
-        Ok(group.accepted(id))
-    })?;
+    let outcome = store.commit(
+        id,
+        "billing-finalizer".into(),
+        id.to_string(),
+        move |tx, group| {
+            for (work, reserved) in squad_store::accounting::finalize_lost_ids(tx, now)? {
+                group.push(
+                    tx,
+                    crate::router::envelope(
+                        id,
+                        Actor::System,
+                        vec![Recipient::Me],
+                        EnvelopePayload::SystemNotice(SystemNotice {
+                            code: Text::diagnostic(billing::ESTIMATE_NOTICE_CODE),
+                            text: Text::diagnostic(billing::estimate_notice_text(work, reserved)),
+                            work_id: Some(work),
+                            debate_id: None,
+                            case_id: None,
+                            contest_id: None,
+                        }),
+                    ),
+                )?;
+            }
+            let budget = squad_store::accounting::budget(tx, &day, max)?;
+            group.push(
+                tx,
+                crate::router::envelope(
+                    id,
+                    Actor::System,
+                    vec![Recipient::Me],
+                    EnvelopePayload::BudgetState(budget),
+                ),
+            )?;
+            Ok(group.accepted(id))
+        },
+    )?;
     Ok(outcome.events)
 }
 

@@ -86,7 +86,7 @@ async fn prepare(
     let reservation = request.body().map_err(|_| ReaderError::NotRunnable)?["max_tokens"]
         .as_u64()
         .ok_or(ReaderError::NotRunnable)?;
-    if squad_agents::context::estimate(&request.messages)
+    if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
     {
         return Err(ReaderError::NotRunnable);

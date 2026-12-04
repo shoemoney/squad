@@ -4,7 +4,7 @@ use squad_protocol::*;
 use std::collections::BTreeMap;
 
 /// UTF-8 bytes deliberately overestimate tokens; overhead covers roles/names.
-pub const ESTIMATOR: &str = "utf8-bytes-plus-16";
+pub const ESTIMATOR: &str = "utf8-bytes-plus-16-and-wire-fields";
 pub fn estimate(messages: &[ChatMessage]) -> u64 {
     messages
         .iter()
@@ -15,6 +15,65 @@ pub fn estimate(messages: &[ChatMessage]) -> u64 {
         })
         .fold(0, u64::saturating_add)
 }
+/// Extra wire-schema allowance for previews that retain only the raw schema's
+/// byte count. Zero denotes a prompt without a response schema.
+///
+/// Sanitization only adds a `type` annotation to a typeless enum/const object:
+/// at most 17 bytes per object, whose distinct original enum/const key, colon and object braces take
+/// at least 9 bytes. Thus three times the raw bytes bounds the sanitized schema;
+/// dropping keywords and rewriting allOf/then to anyOf cannot increase it.
+/// Another 256 bytes cover the format wrapper, static schema name and framing.
+/// estimate_request verifies this wrapper allowance against actual emitted bytes.
+pub fn schema_wire_bound(schema_bytes: u64) -> u64 {
+    if schema_bytes == 0 {
+        0
+    } else {
+        schema_bytes.saturating_mul(3).saturating_add(256)
+    }
+}
+
+/// Complete request input upper estimate in UTF-8 byte units, not actual billed
+/// tokens. Count the prompt's embedded schema as message text once, then add any
+/// separately emitted format or tool fields from the actual sanitized body.
+/// Each extra field includes its compact JSON key/colon/quotes/object braces
+/// (20 bytes for response_format), rather than an assumed tokenization ratio.
+/// ChatRequest currently exposes no tools/tool_choice; absent fields add zero.
+/// Invalid request shapes or unbounded schema wrappers fail closed.
+pub fn estimate_request(request: &crate::openrouter::ChatRequest) -> u64 {
+    let Ok(body) = request.body() else {
+        return u64::MAX;
+    };
+    let mut bound = estimate(&request.messages);
+    for field in ["response_format", "tools", "tool_choice"] {
+        if let Some(value) = body.get(field) {
+            let wire = serde_json::json!({(field): value}).to_string().len() as u64;
+            if field == "response_format"
+                && let Some(schema) = request
+                    .response_format
+                    .as_ref()
+                    .and_then(|f| f.pointer("/json_schema/schema"))
+                && wire > schema_wire_bound(schema.to_string().len() as u64)
+            {
+                return u64::MAX;
+            }
+            bound = bound.saturating_add(wire);
+        }
+    }
+    bound
+}
+
+pub fn enforce_request_budget(
+    request: &crate::openrouter::ChatRequest,
+    allowed: u64,
+) -> Result<(), ContextError> {
+    let estimated = estimate_request(request);
+    if estimated > allowed {
+        Err(ContextError::TooLarge { estimated, allowed })
+    } else {
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ContextError {
     Reader(ReaderError),
