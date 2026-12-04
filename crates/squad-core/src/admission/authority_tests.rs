@@ -4,8 +4,14 @@ use squad_agents::openrouter::{ChatMessage, ChatRequest, ExecutionPolicy, OpenRo
 use squad_protocol::ReasoningEffort;
 #[path = "additional_authority_tests.rs"]
 mod additional;
+#[path = "admission_kill_tests.rs"]
+mod kill;
+#[path = "transport_failure_tests.rs"]
+mod transport_failures;
 
-const DAY: &str = "2026-12-04";
+fn day() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}
 
 fn decide_admission(
     db: &mut Connection,
@@ -14,7 +20,7 @@ fn decide_admission(
     policy: &AdmissionPolicy,
     approval: Option<ApprovalToken>,
 ) -> AdmissionDecision {
-    match decide_on_day(db, run, request, policy, approval, DAY) {
+    match decide_on_day(db, run, request, policy, approval, &day()) {
         Ok(v) => v,
         Err(e) => AdmissionDecision::Refuse(e),
     }
@@ -26,11 +32,59 @@ fn initialize(db: &mut Connection, paid: bool) {
 fn prices(paid: bool) -> String {
     json!({"prompt":if paid {"0.000001"} else {"0"},"completion":"0"}).to_string()
 }
-fn database(paid: bool) -> Connection {
-    let mut db = Connection::open_in_memory().unwrap();
-    initialize(&mut db, paid);
-    db
+struct TestDb {
+    db: Connection,
+    _temp: tempfile::TempDir,
 }
+impl std::ops::Deref for TestDb {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        &self.db
+    }
+}
+impl std::ops::DerefMut for TestDb {
+    fn deref_mut(&mut self) -> &mut Connection {
+        &mut self.db
+    }
+}
+fn database(paid: bool) -> TestDb {
+    let temp = tempfile::tempdir().unwrap();
+    let mut db = Connection::open(temp.path().join("squad.db")).unwrap();
+    initialize(&mut db, paid);
+    TestDb { db, _temp: temp }
+}
+fn owner(db: &Connection, p: &AdmissionPolicy) -> AdmissionOwner {
+    AdmissionOwner::new(
+        squad_store::Store::open(db.path().expect("file-backed admission fixture")).unwrap(),
+        AdmissionPolicy {
+            daily_limit_micros: p.daily_limit_micros,
+            confirmation_threshold_micros: p.confirmation_threshold_micros,
+            force_review: p.force_review,
+        },
+    )
+}
+async fn assert_refused_before_send(
+    result: Result<squad_agents::openrouter::EventStream, Refusal>,
+    expected: Refusal,
+) {
+    use futures::StreamExt;
+    match result {
+        Err(reason) => assert_eq!(reason, expected),
+        Ok(stream) => {
+            let events = stream.collect::<Vec<_>>().await;
+            assert!(events.iter().any(|event|matches!(event,squad_agents::openrouter::StreamEvent::AttemptFailed {error:squad_agents::openrouter::TransportError::AdmissionRefused {message,..},..} if message.contains(expected.message()) || (expected==Refusal::InvalidQuote && message.contains(Refusal::ApprovalRequired.message())))),"{events:?}");
+            assert!(
+                !events.iter().any(|event| matches!(
+                    event,
+                    squad_agents::openrouter::StreamEvent::Metadata { .. }
+                        | squad_agents::openrouter::StreamEvent::Usage { .. }
+                )),
+                "a local refusal cannot fabricate provider metadata or usage"
+            );
+        }
+    }
+}
+
 fn policy(limit: u64) -> AdmissionPolicy {
     AdmissionPolicy {
         daily_limit_micros: limit,
@@ -130,7 +184,7 @@ fn own_hold_transfers_once_without_crediting_a_foreign_job() {
     let p = policy(unit * 3);
     drop(funded(&mut db, &mut run, "job", &["one", "two"], &p));
     drop(funded(&mut db, &mut run, "foreign", &["one"], &p));
-    let reserved = squad_store::accounting::daily(&db, DAY)
+    let reserved = squad_store::accounting::daily(&db, &day())
         .unwrap()
         .reserved_micros;
     let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
@@ -139,7 +193,7 @@ fn own_hold_transfers_once_without_crediting_a_foreign_job() {
         AdmissionDecision::Run(_)
     ));
     assert_eq!(
-        squad_store::accounting::daily(&db, DAY)
+        squad_store::accounting::daily(&db, &day())
             .unwrap()
             .reserved_micros,
         reserved
@@ -252,22 +306,27 @@ fn day_rollover_moves_each_real_hold_without_debiting_run_twice() {
     let p = policy(unit * 2);
     drop(funded(&mut db, &mut run, "job", &["one", "two"], &p));
     let next = policy(unit * 2);
-    let next_day = "2026-12-05";
+    let next_day = chrono::Local::now()
+        .date_naive()
+        .succ_opt()
+        .unwrap()
+        .format("%Y-%m-%d")
+        .to_string();
     for (scope, old_remaining, new_reserved) in [("one", unit, unit), ("two", 0, unit * 2)] {
         let request = AdmissionRequest::Invocation(call(&db, "job", scope));
         assert!(matches!(
-            decide_on_day(&mut db, &mut run, request, &next, None, next_day).unwrap(),
+            decide_on_day(&mut db, &mut run, request, &next, None, &next_day).unwrap(),
             AdmissionDecision::Run(_)
         ));
         assert_eq!(run.remaining(&db).unwrap(), Some(0));
         assert_eq!(
-            squad_store::accounting::daily(&db, DAY)
+            squad_store::accounting::daily(&db, &day())
                 .unwrap()
                 .reserved_micros,
             old_remaining as i64
         );
         assert_eq!(
-            squad_store::accounting::daily(&db, next_day)
+            squad_store::accounting::daily(&db, &next_day)
                 .unwrap()
                 .reserved_micros,
             new_reserved as i64
@@ -306,7 +365,7 @@ fn dispatch_reprices_free_to_paid_and_returns_a_durable_fresh_review() {
     ));
     let amount = call(&db, "job", "one").quote().upper_bound_micros();
     assert_eq!(
-        squad_store::accounting::daily(&db, DAY)
+        squad_store::accounting::daily(&db, &day())
             .unwrap()
             .reserved_micros,
         amount as i64
@@ -391,7 +450,7 @@ fn accepting_changed_attempt_replaces_future_membership_and_preserves_consumed_b
     ));
     assert_eq!(run.remaining(&db).unwrap(), Some(unit));
     assert_eq!(
-        squad_store::accounting::daily(&db, DAY)
+        squad_store::accounting::daily(&db, &day())
             .unwrap()
             .reserved_micros,
         (unit * 2) as i64
@@ -424,8 +483,7 @@ async fn committed_invocation_dispatches_exact_frozen_rate_ceiling_once() {
     let funding = funded(&mut db, &mut run, "job", &["one"], &p);
     assert!(matches!(
         funding.start_provider(
-            &mut db,
-            &p,
+            &owner(&db, &p),
             &client,
             tokio_util::sync::CancellationToken::new()
         ),
@@ -438,8 +496,7 @@ async fn committed_invocation_dispatches_exact_frozen_rate_ceiling_once() {
     };
     let mut stream = permit
         .start_provider(
-            &mut db,
-            &p,
+            &owner(&db, &p),
             &client,
             tokio_util::sync::CancellationToken::new(),
         )
@@ -455,13 +512,15 @@ async fn committed_invocation_dispatches_exact_frozen_rate_ceiling_once() {
 }
 
 #[tokio::test]
-async fn provider_start_consumes_the_stored_start_once_and_stale_rates_send_nothing() {
+async fn provider_start_is_lazy_releases_dropped_work_and_stale_rates_send_nothing() {
     let server = wiremock::MockServer::start().await;
     let client =
         OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
     let mut db = database(true);
     let mut run = RunBudget::open(&mut db, "run", None).unwrap();
     let p = policy(1000);
+    let dispatch_owner = owner(&db, &p);
+    let unit = call(&db, "job", "one").quote().upper_bound_micros() as i64;
     drop(funded(&mut db, &mut run, "job", &["one", "two"], &p));
     let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
     let AdmissionDecision::Run(permit) = decide_admission(&mut db, &mut run, request, &p, None)
@@ -470,21 +529,79 @@ async fn provider_start_consumes_the_stored_start_once_and_stale_rates_send_noth
     };
     let stream = permit
         .start_provider(
-            &mut db,
-            &p,
+            &dispatch_owner,
             &client,
             tokio_util::sync::CancellationToken::new(),
         )
         .unwrap();
-    drop(stream);
-    let consumed: i64 = db
+    let first_id: String = db
         .query_row(
-            "SELECT consumed FROM admission_starts WHERE scope='one'",
+            "SELECT start_id FROM admission_starts WHERE scope='one'",
             [],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(consumed, 1);
+    let prepared: (String, i64) = db
+        .query_row(
+            "SELECT state,consumed FROM admission_starts WHERE scope='one'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(prepared, ("prepared".into(), 0));
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day())
+            .unwrap()
+            .reserved_micros,
+        unit * 2
+    );
+    drop(stream);
+    dispatch_owner.flush_cleanup().unwrap();
+    let abandoned: (String, i64) = db
+        .query_row(
+            "SELECT state,consumed FROM admission_starts WHERE start_id=?",
+            [&first_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(abandoned, ("abandoned".into(), 0));
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day())
+            .unwrap()
+            .reserved_micros,
+        unit
+    );
+    let request = AdmissionRequest::Invocation(call(&db, "job", "one"));
+    let AdmissionDecision::Run(retry) = decide_admission(&mut db, &mut run, request, &p, None)
+    else {
+        panic!("definitely unsent scope may obtain fresh authority")
+    };
+    let new_id: String = db
+        .query_row(
+            "SELECT start_id FROM admission_starts WHERE scope='one' AND state='prepared'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_ne!(new_id, first_id);
+    // The job still owns one unit for its other unused scope. Cash inside the
+    // same exact job is fungible; reuse it rather than stacking another hold.
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day())
+            .unwrap()
+            .reserved_micros,
+        unit
+    );
+    drop(
+        retry
+            .start_provider(
+                &dispatch_owner,
+                &client,
+                tokio_util::sync::CancellationToken::new(),
+            )
+            .unwrap(),
+    );
+    dispatch_owner.flush_cleanup().unwrap();
     let request = AdmissionRequest::Invocation(call(&db, "job", "two"));
     let AdmissionDecision::Run(permit) = decide_admission(&mut db, &mut run, request, &p, None)
     else {
@@ -495,23 +612,29 @@ async fn provider_start_consumes_the_stored_start_once_and_stale_rates_send_noth
         [json!({"prompt":"0.000002","completion":"0"}).to_string()],
     )
     .unwrap();
-    assert!(matches!(
+    assert_refused_before_send(
         permit.start_provider(
-            &mut db,
-            &p,
+            &dispatch_owner,
             &client,
-            tokio_util::sync::CancellationToken::new()
+            tokio_util::sync::CancellationToken::new(),
         ),
-        Err(Refusal::InvalidQuote)
-    ));
-    let consumed: i64 = db
+        Refusal::InvalidQuote,
+    )
+    .await;
+    let state: (String, i64) = db
         .query_row(
-            "SELECT consumed FROM admission_starts WHERE scope='two'",
+            "SELECT state,consumed FROM admission_starts WHERE scope='two'",
             [],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .unwrap();
-    assert_eq!(consumed, 0);
+    assert_eq!(state, ("abandoned".into(), 0));
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day())
+            .unwrap()
+            .reserved_micros,
+        0
+    );
     assert!(server.received_requests().await.unwrap().is_empty());
 }
 
@@ -579,7 +702,7 @@ fn concurrent_funding_connections_share_one_daily_ceiling() {
         1
     );
     assert_eq!(
-        squad_store::accounting::daily(&db, DAY)
+        squad_store::accounting::daily(&db, &day())
             .unwrap()
             .reserved_micros,
         unit as i64
@@ -644,8 +767,7 @@ async fn paid_sixteen_token_probe_does_not_cover_a_later_2048_token_probe() {
         };
         let mut stream = permit
             .start_provider(
-                &mut db,
-                &p,
+                &owner(&db, &p),
                 &client,
                 tokio_util::sync::CancellationToken::new(),
             )
@@ -712,6 +834,7 @@ async fn actual_session_delete_retires_retained_approval_and_precommitted_provid
     let token = review.accept(&db).unwrap();
     let receipt = token.receipt_id().to_string();
     let stale_request = AdmissionRequest::Job(job(&db, "pending", &["one"]));
+    let dispatch_owner = owner(&db, &p);
     squad_store::session_lifecycle::delete(&mut db).unwrap();
     let accepted_unused:i64=db.query_row("SELECT count(*) FROM admission_approvals WHERE approval_id=? AND accepted=1 AND consumed=0",[&receipt],|r|r.get(0)).unwrap();
     assert_eq!(
@@ -726,15 +849,15 @@ async fn actual_session_delete_retires_retained_approval_and_precommitted_provid
         decide_admission(&mut db, &mut run, stale_request, &p, Some(token)),
         AdmissionDecision::Refuse(Refusal::SessionRetired)
     ));
-    assert!(matches!(
+    assert_refused_before_send(
         permit.start_provider(
-            &mut db,
-            &p,
+            &dispatch_owner,
             &client,
-            tokio_util::sync::CancellationToken::new()
+            tokio_util::sync::CancellationToken::new(),
         ),
-        Err(Refusal::SessionRetired)
-    ));
+        Refusal::SessionRetired,
+    )
+    .await;
     assert!(server.received_requests().await.unwrap().is_empty());
 }
 
@@ -827,11 +950,10 @@ async fn native_paid_permit_sends_once_for_optional_routing_rate_and_inflight_re
         else {
             panic!("funded invocation must start")
         };
-        let before = squad_store::accounting::daily(&db, DAY).unwrap();
+        let before = squad_store::accounting::daily(&db, &day()).unwrap();
         let events = permit
             .start_provider(
-                &mut db,
-                &p,
+                &owner(&db, &p),
                 &client,
                 tokio_util::sync::CancellationToken::new(),
             )
@@ -850,11 +972,11 @@ async fn native_paid_permit_sends_once_for_optional_routing_rate_and_inflight_re
                 .any(|e| matches!(e, StreamEvent::Usage { .. } | StreamEvent::Metadata { .. })),
             "fixture has no receipt or generation id"
         );
-        let after = squad_store::accounting::daily(&db, DAY).unwrap();
+        let after = squad_store::accounting::daily(&db, &day()).unwrap();
         assert_eq!(
             (after.reserved_micros, after.unknown_calls),
-            (before.reserved_micros, before.unknown_calls),
-            "no-receipt rejection must retain its hold"
+            (before.reserved_micros, before.unknown_calls + 1),
+            "no-receipt rejection must retain its hold and record the unresolved sent call"
         );
         let requests = server.received_requests().await.unwrap();
         let first: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();

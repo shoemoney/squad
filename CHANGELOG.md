@@ -8,6 +8,11 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Pending paid calls can be safely abandoned or recovered after a crash; receipt settlement releases their holds once, including after session deletion.
+- **Fixed:** Lazy provider requests recheck the current day, limit, prices and session at the actual send; a late refusal releases unsent money and offers a fresh quote.
+- **Fixed:** Replacement work preserves immutable original price choices and quotes across approval and reopening.
+- **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish the exact public daily identifier from cousin names.
+
 - **Fixed:** Executor-owned provider attempts send once; parameter repair and rate-limit retries require fresh financial admission instead of reusing a paid permit.
 
 - **Fixed:** The shared admission boundary retains whole-run spending ceilings across stages and reopening, binds one-use approval to the current request and prices, and prevents copied permits from starting another call.

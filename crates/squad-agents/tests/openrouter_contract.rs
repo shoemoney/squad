@@ -436,7 +436,7 @@ async fn in_flight_budget_retries_only_after_server_delay() {
         tokio::task::yield_now().await;
     }
     let events = task.await.unwrap();
-    assert!(events.contains(&StreamEvent::Complete { attempt: 1 }));
+    assert!(events.contains(&StreamEvent::Complete { attempt: 2 }));
     assert_eq!(server.received_requests().await.unwrap().len(), 2);
     tokio::time::resume();
 }
@@ -609,4 +609,99 @@ async fn explicit_role_parameters_are_preserved_when_no_safe_retry_exists() {
             .get("reasoning")
             .is_some()
     );
+}
+
+#[tokio::test]
+async fn every_raw_optional_and_paced_post_has_its_own_recorded_attempt() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    for (label, status, message, metadata, reasoning) in [
+        (
+            "canonical parameter filter",
+            404,
+            "No endpoints support this parameter combination",
+            json!({"failed_routing_step":"Filter by Parameters"}),
+            true,
+        ),
+        (
+            "parameter combination",
+            404,
+            "No endpoints found that can handle the requested parameters.",
+            json!({}),
+            true,
+        ),
+        ("rate limit", 429, "Rate limit exceeded", json!({}), false),
+        (
+            "in-flight",
+            402,
+            "In-flight spending budget exhausted",
+            json!({"limit_source":"openrouter_in_flight_budget"}),
+            false,
+        ),
+    ] {
+        let server = MockServer::start().await;
+        let posts = Arc::new(AtomicUsize::new(0));
+        let recorded = Arc::new(AtomicUsize::new(0));
+        let observed_posts = posts.clone();
+        let observed_recorded = recorded.clone();
+        Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+            let number = observed_posts.fetch_add(1,Ordering::SeqCst)+1;
+            if number == 1 {
+                ResponseTemplate::new(status).insert_header("retry-after","0")
+                    .set_body_json(json!({"id":"gen-first-rejected","usage":{"cost":0.000003},"error":{"code":status,"message":message,"metadata":metadata}}))
+            } else {
+                assert_eq!(observed_recorded.load(Ordering::SeqCst),1,
+                    "a second actual POST cannot precede saving rejection1");
+                ResponseTemplate::new(200).set_body_raw(
+                    "data: {\"id\":\"gen-second\",\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000007}}\n\ndata: [DONE]\n\n",
+                    "text/event-stream")
+            }
+        }).mount(&server).await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
+        let mut req = request();
+        req.policy = ExecutionPolicy::OrdinaryReply;
+        req.supports_reasoning = reasoning;
+        req.published_output_limit = 16384;
+        let mut stream = client.stream(req, CancellationToken::new());
+        let mut events = Vec::new();
+        let mut persisted = tempfile::tempfile().unwrap();
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::AttemptFailed { attempt, error } = &event {
+                assert_eq!(*attempt, 1, "{label}");
+                assert_eq!(
+                    posts.load(Ordering::SeqCst),
+                    1,
+                    "failure must be yielded before the next POST"
+                );
+                let raw: Value =
+                    serde_json::from_str(error.provider_raw().expect("retain rejection evidence"))
+                        .unwrap();
+                assert_eq!(raw["id"], "gen-first-rejected");
+                assert_eq!(raw["usage"]["cost"], 0.000003);
+                serde_json::to_writer(&mut persisted,&json!({"attempt":attempt,"status":error.http_status(),"reason":error.to_string(),"receipt":raw})).unwrap();
+                persisted.sync_all().unwrap();
+                recorded.store(1, Ordering::SeqCst);
+            }
+            events.push(event);
+        }
+        let sequence: Vec<_> = events
+            .iter()
+            .filter_map(|event| match event {
+                StreamEvent::AttemptStarted { attempt } => Some(("start", *attempt)),
+                StreamEvent::AttemptFailed { attempt, .. } => Some(("failed", *attempt)),
+                StreamEvent::Complete { attempt } => Some(("complete", *attempt)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            sequence,
+            [("start", 1), ("failed", 1), ("start", 2), ("complete", 2)],
+            "{label}"
+        );
+        assert!(events.iter().any(|e|matches!(e,StreamEvent::Metadata {attempt:2,generation_id:Some(id),..} if id=="gen-second")));
+        assert!(events.iter().any(
+            |e| matches!(e,StreamEvent::Usage {attempt:2,usage} if usage.cost==Some(0.000007))
+        ));
+        assert_eq!(posts.load(Ordering::SeqCst), 2);
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
+    }
 }

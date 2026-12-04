@@ -40,29 +40,35 @@ async fn delayed_permit_rechecks_actual_today_before_sending_or_moving_yesterday
     .unwrap();
     let before_old = squad_store::accounting::daily(&db, &yesterday).unwrap();
     let before_today = squad_store::accounting::daily(&db, &today).unwrap();
-    assert!(matches!(
+    assert_refused_before_send(
         permit.start_provider(
-            &mut db,
-            &p,
+            &owner(&db, &p),
             &client,
-            tokio_util::sync::CancellationToken::new()
+            tokio_util::sync::CancellationToken::new(),
         ),
-        Err(Refusal::DailyLimitReached)
-    ));
+        Refusal::DailyLimitReached,
+    )
+    .await;
+    let after_old = squad_store::accounting::daily(&db, &yesterday).unwrap();
     assert_eq!(
-        squad_store::accounting::daily(&db, &yesterday).unwrap(),
-        before_old
+        (
+            after_old.spent_micros,
+            after_old.reserved_micros,
+            after_old.unknown_calls
+        ),
+        (before_old.spent_micros, 0, before_old.unknown_calls),
+        "the refused, definitely unsent prepared hold is released from yesterday"
     );
     assert_eq!(
         squad_store::accounting::daily(&db, &today).unwrap(),
         before_today
     );
-    let start: (String, i64) = db
-        .query_row("SELECT day,consumed FROM admission_starts", [], |r| {
-            Ok((r.get(0)?, r.get(1)?))
+    let start: (String, i64, String) = db
+        .query_row("SELECT day,consumed,state FROM admission_starts", [], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?))
         })
         .unwrap();
-    assert_eq!(start, (yesterday, 0));
+    assert_eq!(start, (yesterday, 0, "abandoned".into()));
     assert!(server.received_requests().await.unwrap().is_empty());
 }
 
@@ -124,7 +130,7 @@ fn invalid_or_consumed_approval_never_masks_caller_or_daily_refusal() {
             assert_eq!(count(&db, "admission_jobs"), 1);
             assert_eq!(count(&db, "admission_starts"), 0);
             assert_eq!(
-                squad_store::accounting::daily(&db, DAY)
+                squad_store::accounting::daily(&db, &day())
                     .unwrap()
                     .reserved_micros,
                 unit as i64
@@ -169,7 +175,7 @@ fn accepted_free_review_is_not_a_hold_or_paid_consent_after_catalog_reprices() {
         assert_eq!(count(&db, "admission_starts"), 0);
         assert_eq!(run.remaining(&db).unwrap(), cap);
         assert_eq!(
-            squad_store::accounting::daily(&db, DAY)
+            squad_store::accounting::daily(&db, &day())
                 .unwrap()
                 .reserved_micros,
             0

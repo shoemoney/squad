@@ -7,10 +7,15 @@
 use serde::{Deserialize, Serialize};
 mod authority;
 mod contract;
+mod identity;
+mod lifecycle;
+pub use identity::InheritedJob;
+mod capability_docs;
+pub use lifecycle::*;
 #[cfg(test)]
 mod policy_tests;
 pub use authority::*;
-pub use contract::{DispatchContract, DispatchSpec};
+pub use contract::{DispatchContract, DispatchSpec, NonstreamSpec};
 
 /// One millionth of a US dollar. Every input must fit the signed ledger range.
 pub type MicroUsd = u64;
@@ -170,11 +175,19 @@ pub enum Refusal {
     CallerCeilingExceeded,
     AcceptedQuoteExhausted,
     SessionRetired,
+    StaleWork,
+    ApprovalRequired,
 }
 impl Refusal {
     /// True human reason; callers attach their platform's labelled action list.
     pub fn message(self) -> &'static str {
         match self {
+            Self::ApprovalRequired => {
+                "A new explicit approval is required before sending. Review the exact quote (recommended), choose cheaper models, or cancel."
+            }
+            Self::StaleWork => {
+                "This work changed before sending. Refresh the work (recommended), review a new quote, or cancel."
+            }
             Self::SessionRetired => {
                 "This session was deleted and cannot start work. Open another session, create a session, or quit."
             }

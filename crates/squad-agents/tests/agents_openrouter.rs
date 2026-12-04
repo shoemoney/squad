@@ -107,6 +107,9 @@ fn request() -> ChatRequest {
 }
 fn rate_request(label: &str) -> ChatRequest {
     let mut req = request();
+    // Raw pacing fixtures own multiple sends; tournament/engine fixtures
+    // explicitly restore SingleAttempt for each separately admitted invocation.
+    req.policy = ExecutionPolicy::OrdinaryReply;
     req.model = format!("fixture/rate-{label}");
     req
 }
@@ -390,7 +393,7 @@ async fn retry_after_seconds_and_date_are_honored_without_real_sleep() {
         tokio::time::advance(Duration::from_millis(2)).await;
         spin_until(|| task.is_finished()).await;
         let events = task.await.unwrap();
-        assert!(complete(&events, 1));
+        assert!(complete(&events, 2));
         assert_eq!(fake.captured_bodies().await.len(), 2);
         tokio::time::resume();
     }
@@ -431,6 +434,27 @@ async fn headerless_rate_limits_grow_and_stop_after_three_retries() {
         |event| matches!(event, StreamEvent::AttemptFailed { error, .. } if error.rate_limited())
     ));
     assert_eq!(fake.captured_bodies().await.len(), 4);
+    let attempts: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            StreamEvent::AttemptStarted { attempt } => Some(("started", *attempt)),
+            StreamEvent::AttemptFailed { attempt, .. } => Some(("failed", *attempt)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        attempts,
+        [
+            ("started", 1),
+            ("failed", 1),
+            ("started", 2),
+            ("failed", 2),
+            ("started", 3),
+            ("failed", 3),
+            ("started", 4),
+            ("failed", 4),
+        ]
+    );
     tokio::time::resume();
 }
 
@@ -1010,7 +1034,7 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
     assert_eq!(fake.captured_bodies().await.len(), 2);
     tokio::time::advance(Duration::from_millis(12_001)).await;
     spin_until(|| a.is_finished() && b.is_finished()).await;
-    assert!(complete(&a.await.unwrap(), 1));
+    assert!(complete(&a.await.unwrap(), 2));
     assert!(complete(&b.await.unwrap(), 1));
     assert_eq!(fake.captured_bodies().await.len(), 4);
     assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);

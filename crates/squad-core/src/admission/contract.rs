@@ -1,8 +1,9 @@
 //! Price-owned identity of one completely rendered provider invocation.
-use super::{PriceClass, Quote, Refusal, upper_bound_from_usd};
+use super::identity::ReplacementProof;
+use super::{PriceClass, PriceClassChoice, Quote, Refusal, upper_bound_from_usd};
 use rusqlite::Connection;
 use serde_json::{Value, json};
-use squad_agents::openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy};
+use squad_agents::openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy, ProbeRequest};
 use squad_store::accounting::CatalogPrices;
 
 /// Mandatory identity and the request produced by the prompt renderer. There is
@@ -14,124 +15,283 @@ pub struct DispatchSpec {
     pub scope: String,
     pub request: ChatRequest,
 }
+/// Exact ping, contest or alias invocation with mandatory job/attempt identity.
+#[derive(Clone, Debug)]
+pub struct NonstreamSpec {
+    pub job_id: String,
+    pub scope: String,
+    pub request: ProbeRequest,
+}
+#[derive(Clone, Debug)]
+enum RequestWitness {
+    Streaming(ChatRequest),
+    Nonstream(ProbeRequest),
+}
+struct CurrentCatalog {
+    context: u64,
+    pricing: Value,
+    supported: Vec<String>,
+    max_output: Option<u32>,
+}
+impl CurrentCatalog {
+    fn read(db: &Connection, model: &str) -> Result<Self, Refusal> {
+        let (context,pricing,supported,max_output):(i64,String,String,Option<i64>)=db.query_row(
+            "SELECT context_length,pricing_json,supported_params_json,max_output FROM catalog WHERE slug=?",[model],
+            |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).map_err(|_|Refusal::InvalidQuote)?;
+        Ok(Self {
+            context: u64::try_from(context)
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or(Refusal::InvalidQuote)?,
+            pricing: serde_json::from_str(&pricing).map_err(|_| Refusal::InvalidQuote)?,
+            supported: serde_json::from_str(&supported).map_err(|_| Refusal::InvalidQuote)?,
+            max_output: max_output
+                .map(|n| {
+                    u32::try_from(n)
+                        .ok()
+                        .filter(|n| *n > 0)
+                        .ok_or(Refusal::InvalidQuote)
+                })
+                .transpose()?,
+        })
+    }
+    fn supports(&self, name: &str) -> bool {
+        self.supported.iter().any(|p| p == name)
+    }
+}
 
 /// An immutable request witness and its quote. Rebuild under the dispatch
 /// transaction before comparing accepted authority or reserving money.
 #[derive(Clone, Debug)]
 pub struct DispatchContract {
-    spec: DispatchSpec,
+    job_id: String,
+    scope: String,
+    witness: RequestWitness,
     body: Value,
     quote: Quote,
+    input_tokens: u64,
+    inheritance: Option<Box<ReplacementProof>>,
 }
 impl DispatchContract {
     pub fn build(db: &Connection, mut spec: DispatchSpec) -> Result<Self, Refusal> {
-        if spec.job_id.trim().is_empty()
-            || spec.scope.trim().is_empty()
-            || spec.request.messages.is_empty()
-        {
+        if spec.request.messages.is_empty() {
             return Err(Refusal::InvalidQuote);
         }
-        // This authority pays for precisely one invocation. Transport-owned
-        // ordinary retries would otherwise reuse it without a new admission.
+        // One financial start cannot authorize transport-owned ordinary retries.
         if matches!(spec.request.policy, ExecutionPolicy::OrdinaryReply) {
             spec.request.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary);
         }
-        let (context, pricing, supported, max_output): (i64, String, String, Option<i64>) = db
-            .query_row(
-                "SELECT context_length,pricing_json,supported_params_json,max_output FROM catalog WHERE slug=?",
-                [&spec.request.model],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .map_err(|_| Refusal::InvalidQuote)?;
-        let context = u64::try_from(context)
-            .ok()
-            .filter(|n| *n > 0)
-            .ok_or(Refusal::InvalidQuote)?;
-        let pricing: Value = serde_json::from_str(&pricing).map_err(|_| Refusal::InvalidQuote)?;
-        let supported: Vec<String> =
-            serde_json::from_str(&supported).map_err(|_| Refusal::InvalidQuote)?;
-        let max_output = max_output
-            .map(|n| {
-                u32::try_from(n)
-                    .ok()
-                    .filter(|n| *n > 0)
-                    .ok_or(Refusal::InvalidQuote)
-            })
-            .transpose()?;
-        let supports = |name| supported.iter().any(|p| p == name);
-        if spec.request.supports_reasoning != supports("reasoning")
+        let catalog = CurrentCatalog::read(db, &spec.request.model)?;
+        if spec.request.supports_reasoning != catalog.supports("reasoning")
             || spec.request.supports_structured_output
-                != (supports("response_format") && supports("structured_outputs"))
-            || u64::from(spec.request.published_output_limit) > context
-            || max_output.is_some_and(|n| spec.request.published_output_limit > n)
+                != (catalog.supports("response_format") && catalog.supports("structured_outputs"))
+            || u64::from(spec.request.published_output_limit) > catalog.context
+            || catalog
+                .max_output
+                .is_some_and(|n| spec.request.published_output_limit > n)
         {
             return Err(Refusal::InvalidQuote);
         }
-        let mut body = spec.request.body().map_err(|_| Refusal::InvalidQuote)?;
+        let body = spec.request.body().map_err(|_| Refusal::InvalidQuote)?;
         let input = squad_agents::context::estimate_request(&spec.request);
+        let policy = format!("{:?}", spec.request.policy);
+        Self::finish(
+            spec.job_id,
+            spec.scope,
+            RequestWitness::Streaming(spec.request),
+            body,
+            input,
+            catalog,
+            &policy,
+        )
+    }
+    /// Price the actual non-streaming wire request. Its max_tokens is the
+    /// complete output bound, with no streaming reasoning reservation or clamp.
+    pub fn build_nonstream(db: &Connection, spec: NonstreamSpec) -> Result<Self, Refusal> {
+        let catalog = CurrentCatalog::read(db, spec.request.model())?;
+        let body = spec.request.body().map_err(|_| Refusal::InvalidQuote)?;
+        if body.get("reasoning").is_some() && !catalog.supports("reasoning") {
+            return Err(Refusal::InvalidQuote);
+        }
+        // Count the serialized prompt as emitted, including role/JSON framing,
+        // plus the same per-message overhead used by streaming context bounds.
+        let input = body
+            .get("messages")
+            .filter(|v| v.is_array())
+            .ok_or(Refusal::InvalidQuote)?
+            .to_string()
+            .len() as u64
+            + 16;
+        Self::finish(
+            spec.job_id,
+            spec.scope,
+            RequestWitness::Nonstream(spec.request),
+            body,
+            input,
+            catalog,
+            "NonstreamSingleAttempt",
+        )
+    }
+    fn finish(
+        job_id: String,
+        scope: String,
+        witness: RequestWitness,
+        mut body: Value,
+        input: u64,
+        catalog: CurrentCatalog,
+        policy: &str,
+    ) -> Result<Self, Refusal> {
+        if job_id.trim().is_empty() || scope.trim().is_empty() {
+            return Err(Refusal::InvalidQuote);
+        }
+        let model = match &witness {
+            RequestWitness::Streaming(r) => r.model.as_str(),
+            RequestWitness::Nonstream(r) => r.model(),
+        };
         let output = body["max_tokens"]
             .as_u64()
             .filter(|n| *n > 0)
             .ok_or(Refusal::InvalidQuote)?;
-        let safety = 1024.max(context.div_ceil(20));
-        if input
-            .checked_add(output)
-            .and_then(|n| n.checked_add(safety))
-            .is_none_or(|n| n > context)
+        let safety = 1024.max(catalog.context.div_ceil(20));
+        if catalog.max_output.is_some_and(|n| output > u64::from(n))
+            || input
+                .checked_add(output)
+                .and_then(|n| n.checked_add(safety))
+                .is_none_or(|n| n > catalog.context)
         {
             return Err(Refusal::InvalidQuote);
         }
-        let amount = current_cost(&spec.request.model, &pricing, &supported, input, output)?;
-        let ceiling =
-            squad_protocol::provider_price_ceiling(&pricing).ok_or(Refusal::InvalidQuote)?;
-        body["provider"]["max_price"] = ceiling;
+        let amount = current_cost(model, &catalog.pricing, &catalog.supported, input, output)?;
+        body["provider"]["max_price"] = squad_protocol::provider_price_ceiling(&catalog.pricing)
+            .ok_or(Refusal::InvalidQuote)?;
         let price_class = if amount == 0 {
             PriceClass::Free
         } else {
             PriceClass::Paid
         };
-        let fingerprint = squad_store::commit::digest(&json!({
-            "contractVersion": 1,
-            "job": spec.job_id, "scope": spec.scope,
-            "request": body, "inputUpperBound": input, "outputUpperBound": output,
-            "executionPolicy": format!("{:?}", spec.request.policy),
-            "catalog": {"pricing": pricing, "supported": supported,
-                "contextLength": context, "maxOutput": max_output},
-            "upperBoundMicros": amount, "priceClass": price_class,
-        }))
-        .map_err(|_| Refusal::InvalidQuote)?;
+        let fingerprint=squad_store::commit::digest(&json!({
+            "contractVersion":1,"job":job_id,"scope":scope,"request":body,
+            "inputUpperBound":input,"outputUpperBound":output,"executionPolicy":policy,
+            "catalog":{"pricing":catalog.pricing,"supported":catalog.supported,"contextLength":catalog.context,"maxOutput":catalog.max_output},
+            "upperBoundMicros":amount,"priceClass":price_class,
+        })).map_err(|_|Refusal::InvalidQuote)?;
         let quote = Quote {
             fingerprint,
             upper_bound_micros: amount,
             price_class,
         };
-        Ok(Self { spec, body, quote })
+        Ok(Self {
+            job_id,
+            scope,
+            witness,
+            body,
+            quote,
+            input_tokens: input,
+            inheritance: None,
+        })
     }
-
+    pub(super) fn input_tokens(&self) -> u64 {
+        self.input_tokens
+    }
     pub fn job_id(&self) -> &str {
-        &self.spec.job_id
+        &self.job_id
+    }
+    pub(super) fn with_inheritance(mut self, proof: ReplacementProof) -> Self {
+        self.inheritance = Some(Box::new(proof));
+        self
+    }
+    pub(super) fn inherited_run_id(&self) -> Option<&str> {
+        self.inheritance.as_ref().map(|p| p.run_id())
+    }
+    pub(super) fn origin_work(&self) -> Option<&str> {
+        self.inheritance.as_ref().map(|p| p.origin_work())
+    }
+    pub(super) fn recorded_choice(&self) -> Option<PriceClassChoice> {
+        self.inheritance.as_ref().map(|p| p.recorded_choice())
+    }
+    pub(super) fn origin_fact(&self) -> Option<Value> {
+        self.inheritance.as_ref().map(|p| p.fact())
+    }
+    pub(super) fn validate_origin(&self, db: &Connection) -> Result<(), Refusal> {
+        if let Some(proof) = &self.inheritance {
+            proof.validate(db)?;
+        }
+        Ok(())
+    }
+    pub(super) fn authorizes_work(
+        &self,
+        grant: &squad_protocol::ExecutionGrant,
+        run_id: Option<&str>,
+    ) -> bool {
+        if self.model() != grant.binding.model.as_str()
+            || self.scope != format!("work:{}:attempt:{}", grant.work.work_id, grant.work.attempt)
+        {
+            return false;
+        }
+        match &self.inheritance {
+            Some(proof) => proof.origin_work() == self.job_id && proof.authorizes(grant, run_id),
+            None => self.job_id == grant.work.work_id.to_string(),
+        }
     }
     pub fn scope(&self) -> &str {
-        &self.spec.scope
+        &self.scope
     }
     pub(super) fn model(&self) -> &str {
-        &self.spec.request.model
+        match &self.witness {
+            RequestWitness::Streaming(r) => &r.model,
+            RequestWitness::Nonstream(r) => r.model(),
+        }
     }
     pub fn quote(&self) -> &Quote {
         &self.quote
     }
-    /// Sanitized request including the exact enforceable provider rate ceiling.
     pub fn request_body(&self) -> &Value {
         &self.body
+    }
+    pub fn is_streaming(&self) -> bool {
+        matches!(self.witness, RequestWitness::Streaming(_))
     }
     pub(super) fn price_ceiling(&self) -> &Value {
         &self.body["provider"]["max_price"]
     }
+    pub(super) fn into_stream_request(self) -> Result<ChatRequest, Refusal> {
+        match self.witness {
+            RequestWitness::Streaming(r) => Ok(r),
+            RequestWitness::Nonstream(_) => Err(Refusal::InvalidQuote),
+        }
+    }
+    pub(super) fn into_nonstream_request(self) -> Result<ProbeRequest, Refusal> {
+        match self.witness {
+            RequestWitness::Nonstream(r) => Ok(r),
+            RequestWitness::Streaming(_) => Err(Refusal::InvalidQuote),
+        }
+    }
+    #[cfg(test)]
     pub(super) fn into_request(self) -> ChatRequest {
-        self.spec.request
+        self.into_stream_request().expect("streaming test fixture")
     }
     pub fn rebuild(&self, db: &Connection) -> Result<Self, Refusal> {
-        Self::build(db, self.spec.clone())
+        self.validate_origin(db)?;
+        let mut rebuilt = match &self.witness {
+            RequestWitness::Streaming(request) => Self::build(
+                db,
+                DispatchSpec {
+                    job_id: self.job_id.clone(),
+                    scope: self.scope.clone(),
+                    request: request.clone(),
+                },
+            ),
+            RequestWitness::Nonstream(request) => Self::build_nonstream(
+                db,
+                NonstreamSpec {
+                    job_id: self.job_id.clone(),
+                    scope: self.scope.clone(),
+                    request: request.clone(),
+                },
+            ),
+        }?;
+        rebuilt.inheritance = self.inheritance.clone();
+        Ok(rebuilt)
     }
 }
 
@@ -316,5 +476,33 @@ mod tests {
         let contract = DispatchContract::build(&db, spec()).unwrap();
         db.execute("UPDATE catalog SET max_output=8", []).unwrap();
         assert!(contract.rebuild(&db).is_err());
+    }
+
+    #[test]
+    fn reasoning_probe_uses_actual_sixteen_token_output_without_streaming_clamp() {
+        let db = db(
+            json!({"prompt":"0.000001","completion":"0.000002","internal_reasoning":"0.000004"}),
+        );
+        db.execute(
+            "UPDATE catalog SET supported_params_json='[\"reasoning\"]',max_output=128",
+            [],
+        )
+        .unwrap();
+        let contract = DispatchContract::build_nonstream(
+            &db,
+            NonstreamSpec {
+                job_id: "ping".into(),
+                scope: "ping:16".into(),
+                request: ProbeRequest::ping("vendor/model", 16, Some("low")).unwrap(),
+            },
+        )
+        .unwrap();
+        assert_eq!(contract.request_body()["max_tokens"], 16);
+        assert_eq!(
+            contract.request_body()["reasoning"],
+            json!({"effort":"low"})
+        );
+        assert!(!contract.is_streaming());
+        assert!(contract.into_stream_request().is_err());
     }
 }
