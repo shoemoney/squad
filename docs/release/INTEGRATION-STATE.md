@@ -1,3 +1,33 @@
+# Integration checkpoint — resumed compact-menu footer repair
+
+Trunk27ff exact localgate4796/0/17 passed, but CI47270982342 failed Linux shard2
+in the canonical hangup/recovery PTY. BothMacshards andLinuxshard1 passed. The
+new recovered-idle wait entered inee86c2464 and is absent from flake8aaa27dc8;
+that lane's older acknowledgement/tmpfs fixes do not address this failure.
+
+The durable work settled and the TUI rendered AUDIT_RECOVERED complete. Source
+and deterministic rendering identify a control-visibility defect: resumed Start
+choices render inline but the footer was suppressed for every guided menu. The
+inline strip paints no replacement hints. The background-colour notice occupies
+a separate area above the input; it does not cover the footer. No lost completion
+event is established. The repair preserves the existing global state-aware
+footer for compact Start only; full menus keep their own controls. Existing
+canonical assertions/deadlines and all provider/recovery behavior are unchanged.
+
+New deterministic regression reproduces the missing idle exit on old rendering
+and passes after the fix at80x24,100x32,120x36, including the exact theme notice,
+idle quit/no-stop behavior and active cancel-first behavior. The test fixture
+uses a real work identity for active presence. Parent repeats canonical PTY,
+related guided/keyboard checks and exact full gate before pushing; actualhead
+Linux/MacCI must be green before main. No tag/mainpush/providercalls.
+
+The inherited queued GitHub-hosted Mac setup is not a failure receipt. Retain
+run47270982342 as first fasterCI measurement including its actual failure, not
+silently substitute the forthcoming run. No release1.0 version bump yet; all
+remaining lane/final acceptance requirements below remain pending.
+
+## Earlier checkpoint history
+
 # Integration state — 2026-12-04
 
 ## Latest authoritative checkpoint — corrected expanded batch 15

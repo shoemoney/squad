@@ -900,9 +900,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
+    // Full menus paint their own controls. The compact resumed Start strip
+    // paints choices only, so it still needs the room's idle quit/active stop row.
     let footer = if (app.theme_picker.is_some()
         || app.now_what.menu.is_some()
-        || app.guided.screen.is_some())
+        || (app.guided.screen.is_some() && compact_start_area.is_none()))
         && !app.quit_confirmation
     {
         String::new()
