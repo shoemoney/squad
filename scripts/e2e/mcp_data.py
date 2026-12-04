@@ -747,15 +747,19 @@ class TerminalProcess:
     def __init__(self, home, env, *args):
         self.home, self.env, self.args = home, env, args
         self.grid = [[" "] * 120 for _ in range(36)]
+        self.soft_wraps = [False] * 36
         self.row = self.col = 0
         self.autowrap, self.wrap_pending = True, False
         self.raw, self.pending = bytearray(), ""
         self.decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
-    def linefeed(self):
+    def linefeed(self, soft=False):
+        self.soft_wraps[self.row] = soft
         if self.row == 35:
             self.grid.pop(0)
             self.grid.append([" "] * 120)
+            self.soft_wraps.pop(0)
+            self.soft_wraps.append(False)
         else:
             self.row += 1
 
@@ -794,7 +798,9 @@ class TerminalProcess:
                     self.col = max(0, min(119, self.col + (first if command == "C" else -first if command == "D" else 0)))
                 elif command == "J" and values[0] in (2, 3):
                     self.grid = [[" "] * 120 for _ in range(36)]
+                    self.soft_wraps = [False] * 36
                 elif command == "K":
+                    self.soft_wraps[self.row] = False
                     start, end = (0, 120) if values[0] == 2 else (0, self.col + 1) if values[0] == 1 else (self.col, 120)
                     self.grid[self.row][start:end] = [" "] * (end - start)
                 continue
@@ -822,14 +828,16 @@ class TerminalProcess:
             elif char >= " " and not unicodedata.combining(char):
                 width = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
                 if self.autowrap and (self.wrap_pending or self.col + width > 120):
-                    self.linefeed()
+                    self.linefeed(soft=True)
                     self.col = 0
                 self.grid[self.row][self.col] = char
                 self.wrap_pending = self.autowrap and self.col + width >= 120
                 self.col = min(119, self.col + width)
 
     def text(self):
-        return "\n".join("".join(row).rstrip() for row in self.grid)
+        # A terminal's soft wrap does not insert a newline into copied text.
+        return "".join("".join(row) if self.soft_wraps[index] else "".join(row).rstrip() + "\n"
+                       for index, row in enumerate(self.grid)).rstrip("\n")
 
     async def wait(self, text):
         for _ in range(1200):
