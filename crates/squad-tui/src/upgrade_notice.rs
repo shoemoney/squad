@@ -1,4 +1,6 @@
 //! Recovery disclosure: preparing and drawing never acknowledge it.
+pub mod plain;
+
 use crossterm::event::{Event, KeyCode, KeyEventKind};
 use ratatui::{
     buffer::Buffer,
