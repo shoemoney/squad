@@ -1216,3 +1216,70 @@ async fn interrupted_last_attempt_settles_without_an_immortal_queue() {
         assert_eq!(queued, 0);
     }
 }
+
+#[tokio::test]
+async fn paid_fixed_plan_ignores_caller_preconfirmation_until_exact_plan_review() {
+    for supplied in [false, true] {
+        let mut f = Fixture::scenario(6, Scenario::Happy).await;
+        f.config.budget.debate_confirm_usd = 0.0;
+        let room = f.open(OpenMode::Interactive).await;
+        let Request::UserMessage { input, parsed, .. } = request(&f.config, BRIEF) else {
+            panic!("expected a parsed Forge request")
+        };
+        let result = room
+            .submit(Request::UserMessage {
+                input,
+                parsed,
+                preconfirmed: supplied,
+            })
+            .await;
+        let RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(quote),
+            ..
+        } = result
+        else {
+            panic!("preconfirmed={supplied}: exact quote review required; got {result:?}")
+        };
+        assert_eq!(quote.kind, ContestKind::Forge);
+        assert!(quote.estimate.reserved_usd > 0.0);
+        let db = f.db();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM work", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+        assert!(f.fake.captured_bodies().await.is_empty());
+        let approved = room
+            .submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(approved, RequestResult::Accepted { .. }),
+            "{approved:?}"
+        );
+        f.wait(|| {
+            !f.db()
+                .query_row(
+                    "SELECT active FROM contests WHERE contest_id=?",
+                    [quote.contest_id.to_string()],
+                    |row| row.get::<_, bool>(0),
+                )
+                .unwrap()
+        })
+        .await;
+        assert!(!f.fake.captured_bodies().await.is_empty());
+        room.shutdown().await.unwrap();
+    }
+}
