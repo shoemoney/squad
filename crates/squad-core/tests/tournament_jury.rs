@@ -84,7 +84,15 @@ fn legacy_setup_reads_as_judge_and_ranking_still_omits_peer_fields() {
     let setup = serde_json::json!({"contestId":ContestId::new(),"promptMessageId":MessageId::new(),"prompt":"brief","entrants":roster(3),"judgeModel":"fixture/judge","totalRounds":2});
     let decoded: TournamentSetup = serde_json::from_value(setup.clone()).unwrap();
     assert_eq!(decoded.jury, TournamentJury::Judge);
-    assert_eq!(serde_json::to_value(decoded).unwrap()["jury"], "judge");
+    let mut expected = setup;
+    expected["jury"] = serde_json::json!("judge");
+    assert_eq!(serde_json::to_value(&decoded).unwrap(), expected);
+    let peers = TournamentSetup {
+        jury: TournamentJury::Peers,
+        ..decoded
+    };
+    expected["jury"] = serde_json::json!("peers");
+    assert_eq!(serde_json::to_value(peers).unwrap(), expected);
     let ranking = serde_json::json!({"contestId":ContestId::new(),"caseId":CaseId::new(),"round":1,"replay":0,"ranking":[]});
     let decoded: TournamentRanking = serde_json::from_value(ranking.clone()).unwrap();
     assert_eq!(serde_json::to_value(decoded).unwrap(), ranking);

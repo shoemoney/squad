@@ -83,6 +83,10 @@ pub struct Nick(String);
 impl<'de> serde::Deserialize<'de> for Nick {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let value = <String as serde::Deserialize>::deserialize(d)?;
+        // Preserve historical event authors. New configuration validates with Nick::new.
+        if value == "peers" {
+            return Ok(Self(value));
+        }
         Self::new(&value).map_err(serde::de::Error::custom)
     }
 }
@@ -109,7 +113,9 @@ impl fmt::Display for NickError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Invalid => write!(f, "Invalid member nick: use {NICK_PATTERN}."),
-            Self::Reserved => f.write_str("Reserved member nick."),
+            Self::Reserved => f.write_str(
+                "This nickname is a Squad command selector. Choose another name, such as reviewer.",
+            ),
         }
     }
 }
@@ -294,7 +300,7 @@ impl fmt::Display for ConfigError {
                 write!(f, "Invalid member nick in {variable}: use {NICK_PATTERN}.")
             }
             Self::ReservedNick { variable, nick } => {
-                write!(f, "Reserved member nick in {variable}: {nick}.")
+                write!(f, "Reserved member nick in {variable}: @{nick} is a Squad command selector. Choose another name, such as reviewer.")
             }
             Self::DuplicateNick(n) => write!(f, "Duplicate member nick: {n}."),
             Self::EmptyModel(v) => write!(f, "{v} must contain an OpenRouter model slug."),
@@ -1211,6 +1217,22 @@ mod review_regressions {
             SquadConfig::load_with_env(&options, &env),
             Err(ConfigError::WordLimit("SQUAD_PLAN_WORDS".into()))
         );
+    }
+
+    #[test]
+    fn tournament_selectors_are_reserved_for_new_members() {
+        for name in ["judge", "peers"] {
+            let error = Nick::new(name).unwrap_err();
+            assert!(error.to_string().contains("such as reviewer"));
+            assert!(
+                nick(name, "member")
+                    .unwrap_err()
+                    .to_string()
+                    .contains("command selector")
+            );
+        }
+        let old: Nick = serde_json::from_str(r#""peers""#).unwrap();
+        assert_eq!(old.as_str(), "peers");
     }
 
     #[test]

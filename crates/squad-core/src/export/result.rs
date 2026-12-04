@@ -705,9 +705,11 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .prefixed("Accepted ranking")
         .last()
         .and_then(|s| {
-            s.body
-                .lines()
-                .find(|l| l.starts_with("Entrants voted:") || l.starts_with("Jury: peers"))
+            s.body.lines().find(|l| {
+                l.starts_with("Participants judging")
+                    || l.starts_with("Entrants voted:")
+                    || l.starts_with("Jury: peers")
+            })
         })
         .unwrap_or("");
     let missing_votes = doc
@@ -2522,8 +2524,8 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         let _ = writeln!(
             out,
             "- **{}:** {judge}",
-            if judge == "Entrants (peer voting)" {
-                "Voting"
+            if judge.starts_with("Participants judging") {
+                "Scoring"
             } else {
                 "Judge"
             }

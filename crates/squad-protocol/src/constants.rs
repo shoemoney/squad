@@ -191,7 +191,7 @@ pub const MIN_TOURNAMENT_ENTRANTS: usize = 3;
 pub const NICK_PATTERN: &str = "^[a-z][a-z0-9_]{0,31}$";
 
 /// Nicks reserved for protocol roles and commands.
-pub const RESERVED_NICKS: [&str; 5] = ["me", "all", "judge", "system", "squad"];
+pub const RESERVED_NICKS: [&str; 6] = ["me", "all", "judge", "peers", "system", "squad"];
 
 /// Default member reasoning effort; unsupported implicit defaults are omitted.
 pub const DEFAULT_MEMBER_REASONING_EFFORT: crate::config::ReasoningEffort =

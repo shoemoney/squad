@@ -377,8 +377,20 @@ fn run_meta(
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
-    if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
-        judge = Some("Entrants (peer voting)".into());
+    if let Some(setup) = session
+        .snapshot
+        .events
+        .iter()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::TournamentSetup(setup)
+                if setup.contest_id == id && setup.jury == TournamentJury::Peers =>
+            {
+                Some(setup)
+            }
+            _ => None,
+        })
+    {
+        judge = Some(tournament_peer_jury(&setup.judge_model, None));
     }
     let label = {
         let label = squad_protocol::human::label(&kind);

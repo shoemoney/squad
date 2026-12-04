@@ -45,7 +45,6 @@ pub(crate) fn saved_paid_class(config: &squad_protocol::SquadConfig) -> Option<b
 /// The scan snapshot is provisional. Keep the active roster separately so
 /// cancelling a model scan cannot turn its candidates into the resumed room.
 pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<(), RoomError> {
-    use std::io::Write;
     let snapshot = saved_resolution(&config.data_dir)?;
     if snapshot.is_none() && !config.data_dir.join("session-roster.json").exists() {
         return Ok(());
@@ -95,10 +94,13 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
         judge_effort: config.judge.reasoning_effort,
         paid,
     };
-    let bytes = serde_json::to_vec(&roster).map_err(unavailable)?;
-    let temp = config
-        .data_dir
-        .join(format!(".session-roster-{}", uuid::Uuid::new_v4()));
+    write_saved_roster(&config.data_dir, &roster)
+}
+
+fn write_saved_roster(directory: &Path, roster: &SavedRoster) -> Result<(), RoomError> {
+    use std::io::Write;
+    let bytes = serde_json::to_vec(roster).map_err(unavailable)?;
+    let temp = directory.join(format!(".session-roster-{}", uuid::Uuid::new_v4()));
     let result = (|| {
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
@@ -111,12 +113,94 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
         file.write_all(&bytes)
             .and_then(|()| file.sync_all())
             .map_err(unavailable)?;
-        std::fs::rename(&temp, config.data_dir.join("session-roster.json")).map_err(unavailable)
+        std::fs::rename(&temp, directory.join("session-roster.json")).map_err(unavailable)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(temp);
     }
     result
+}
+
+fn saved_member_nick(
+    directory: &Path,
+    nick: &str,
+) -> Result<squad_protocol::MemberNick, RoomError> {
+    nick.parse().map_err(|_| {
+        if matches!(nick, "judge" | "peers") {
+            let id = directory.file_name().and_then(|name| name.to_str()).unwrap_or("<session-id>");
+            unavailable(format!("Saved member @{nick} uses a Tournament selector. Rename member: squad sessions rename-member {id} {nick} reviewer. You can choose another unused name."))
+        } else {
+            unavailable("Saved session has an invalid member name. Choose another session or run squad to start a new one.")
+        }
+    })
+}
+
+fn rename_saved_member(directory: &Path, old: &str, new: &str) -> Result<(), RoomError> {
+    let new = new
+        .parse::<squad_protocol::MemberNick>()
+        .map_err(|error| RoomError::new(ErrorCode::INVALID_COMMAND, error.to_string()))?;
+    let mut roster = if let Some(roster) = saved_roster(directory)? {
+        roster
+    } else {
+        let snapshot =
+            saved_resolution(directory)?.ok_or_else(|| unavailable("No saved roster."))?;
+        let paid = snapshot
+            .members
+            .iter()
+            .chain(std::iter::once(&snapshot.judge))
+            .any(|seat| seat.model.as_ref().is_some_and(|model| !model.is_free()));
+        SavedRoster {
+            members: snapshot
+                .members
+                .into_iter()
+                .map(|seat| SavedMember {
+                    nick: seat.nick,
+                    model: seat.configured,
+                    effort: None,
+                })
+                .collect(),
+            judge: snapshot.judge.configured,
+            judge_effort: squad_protocol::config::ReasoningEffort::High,
+            paid,
+        }
+    };
+    if roster
+        .members
+        .iter()
+        .any(|member| member.nick == new.as_str())
+    {
+        return Err(RoomError::new(
+            ErrorCode::INVALID_COMMAND,
+            "That member name is already in use. Choose another name.",
+        ));
+    }
+    let member = roster
+        .members
+        .iter_mut()
+        .find(|member| member.nick == old)
+        .ok_or_else(|| {
+            RoomError::new(
+                ErrorCode::INVALID_COMMAND,
+                "The reserved member is absent from the saved roster.",
+            )
+        })?;
+    member.nick = new.to_string();
+    write_saved_roster(directory, &roster)
+}
+
+/// Repair a reserved nickname in a closed session's saved roster.
+pub fn rename_member(root: &Path, prefix: &str, old: &str, new: &str) -> Result<(), RoomError> {
+    if !matches!(old, "judge" | "peers") {
+        return Err(RoomError::new(
+            ErrorCode::INVALID_COMMAND,
+            "This repair renames a saved member using a Tournament selector.",
+        ));
+    }
+    let session = select_named(root, prefix)?;
+    let _lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
+        .map_err(|_| unavailable("Close this session before renaming its member."))?;
+    validate_identity(&session)?;
+    rename_saved_member(&session.data_dir, old, new)
 }
 
 /// Resume the selected room's bindings before startup checks. Credentials,
@@ -127,11 +211,7 @@ pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), Ro
             .members
             .into_iter()
             .map(|member| {
-                let nick = member.nick.parse().map_err(|_| {
-                    unavailable(
-                        "Invalid saved member name; choose another session or start a new one.",
-                    )
-                })?;
+                let nick = saved_member_nick(&config.data_dir, &member.nick)?;
                 let persona = config
                     .agents
                     .iter()
@@ -158,16 +238,22 @@ pub fn restore_config(config: &mut squad_protocol::SquadConfig) -> Result<(), Ro
     let Some(snapshot) = saved_resolution(&config.data_dir)? else {
         return Ok(());
     };
-    let agents = snapshot.members.iter().map(|seat| {
-        let nick = seat.nick.parse().map_err(|_| unavailable("Saved session has an invalid member name. Choose another session or run squad to start a new one."))?;
-        let previous = config.agents.iter().find(|agent| agent.nick == nick);
-        Ok(squad_protocol::config::AgentConfig {
-            nick,
-            model: seat.configured.clone(),
-            persona: previous.map(|agent| agent.persona.clone()).unwrap_or_default(),
-            reasoning_effort: previous.and_then(|agent| agent.reasoning_effort),
+    let agents = snapshot
+        .members
+        .iter()
+        .map(|seat| {
+            let nick = saved_member_nick(&config.data_dir, &seat.nick)?;
+            let previous = config.agents.iter().find(|agent| agent.nick == nick);
+            Ok(squad_protocol::config::AgentConfig {
+                nick,
+                model: seat.configured.clone(),
+                persona: previous
+                    .map(|agent| agent.persona.clone())
+                    .unwrap_or_default(),
+                reasoning_effort: previous.and_then(|agent| agent.reasoning_effort),
+            })
         })
-    }).collect::<Result<Vec<_>, RoomError>>()?;
+        .collect::<Result<Vec<_>, RoomError>>()?;
     if agents.is_empty() {
         return Err(unavailable(
             "Saved session has no members. Choose another session or run squad to start a new one.",
@@ -1611,6 +1697,36 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_reserved_nicks_have_a_rename_choice() {
+        let dir = tempfile::tempdir().unwrap();
+        for old in ["judge", "peers"] {
+            write_saved_roster(
+                dir.path(),
+                &SavedRoster {
+                    members: vec![SavedMember {
+                        nick: old.into(),
+                        model: "fixture/member".into(),
+                        effort: None,
+                    }],
+                    judge: "fixture/judge".into(),
+                    judge_effort: squad_protocol::config::ReasoningEffort::High,
+                    paid: false,
+                },
+            )
+            .unwrap();
+            let error = saved_member_nick(dir.path(), old).unwrap_err();
+            assert!(error.message.contains(&format!("{old} reviewer")));
+            assert!(error.message.contains("Rename member"));
+            assert!(rename_saved_member(dir.path(), old, "peers").is_err());
+            rename_saved_member(dir.path(), old, "reviewer").unwrap();
+            assert_eq!(
+                saved_roster(dir.path()).unwrap().unwrap().members[0].nick,
+                "reviewer"
+            );
+        }
+    }
 
     #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {

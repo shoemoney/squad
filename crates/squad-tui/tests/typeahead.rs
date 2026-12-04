@@ -296,7 +296,7 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
     assert!(examples.iter().any(|s| s.ends_with("@peers")));
     assert_eq!(
         typeahead::describe("@peers", &[]),
-        "Tournament peer jury: all original entrants vote"
+        "Tournament default: participants judging"
     );
     assert_ne!(typeahead::tip(&context(), 0), typeahead::tip(&context(), 8));
     for width in [80, 50] {

@@ -601,15 +601,6 @@ fn render_public(
         }
         match &e.content {
             EnvelopePayload::CaseRuling(r) if peer_cases.contains(&r.case_id) => continue,
-            EnvelopePayload::ContestReport(r)
-                if r.data.get("peerBallot").is_some()
-                    && r.data["round"]
-                        .as_u64()
-                        .and_then(|n| u32::try_from(n).ok())
-                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n))) =>
-            {
-                continue;
-            }
             EnvelopePayload::TournamentChampion(c) if peer_ids.contains(&c.contest_id) => {
                 banner(&mut out, Banner::Champion);
                 heading(
@@ -626,7 +617,7 @@ fn render_public(
                     paragraph(
                         &mut out,
                         &format!(
-                            "Final: {} {} over {} {} · entrants voted.",
+                            "Final: {} {} over {} {} · participants judging.",
                             c.champion,
                             tournament_votes::score(p, &c.champion)
                                 .unwrap_or_else(|| "forfeit".into()),

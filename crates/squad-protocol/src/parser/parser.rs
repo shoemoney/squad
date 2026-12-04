@@ -164,7 +164,7 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         return Err(ParseError {
             code: crate::ErrorCode::INVALID_COMMAND,
             span: whole(raw),
-            message: "Use @peers with $tournament, in place of @judge.".into(),
+            message: "Participants judge by default. Use @judge for a single judge. @peers is a Tournament alias and cannot be combined with @judge.".into(),
         });
     }
     let has_all = tokens

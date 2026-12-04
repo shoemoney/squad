@@ -194,7 +194,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     view.champion = Some("alpha".into());
     assert_eq!(
         view.peer_verdict().as_deref(),
-        Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · entrants voted")
+        Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · participants judging")
     );
     view.rounds
         .last_mut()
@@ -291,7 +291,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
     assert!(!exported.contains("judge peers"));
     assert!(!exported.contains("9.000"));
     assert!(
-        exported.contains("Final: alpha 9.0/10 over beta 7.0/10 · entrants voted."),
+        exported.contains("Final: alpha 9.0/10 over beta 7.0/10 · participants judging."),
         "{exported}"
     );
     let saved = result::render(
@@ -308,7 +308,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .contains("entrants voted"),
+            .contains("participants judging"),
         "{saved}"
     );
     assert!(!saved.contains("9.000"));

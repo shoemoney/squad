@@ -1069,6 +1069,15 @@ pub enum SessionCommand {
         /// New display name (1 to 256 characters; quote names containing spaces)
         name: String,
     },
+    /// Rename a saved member whose nickname is now a Tournament selector.
+    RenameMember {
+        /// Saved session UUID or unique prefix of at least 8 characters
+        id: String,
+        /// Reserved nickname in the saved roster, without @
+        old: String,
+        /// New, unused member nickname
+        new: String,
+    },
     /// Delete conversation data, retaining daily spend and exported files
     #[command(
         after_help = "Examples:\n  squad sessions delete <short-id>\n  squad sessions delete <short-id> --yes --json\n  squad sessions delete <short-id> --yes --with-files\nEnter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained."

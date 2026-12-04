@@ -128,7 +128,7 @@ impl TournamentView {
         let winning = round.ranking.iter().find(|r| &r.nick == winner)?;
         let opponent = round.ranking.iter().find(|r| &r.nick != winner)?;
         Some(format!(
-            "Champion: @{winner} {} over @{} {} · entrants voted",
+            "Champion: @{winner} {} over @{} {} · participants judging",
             winning.peer_score.as_deref().unwrap_or("—"),
             opponent.nick,
             opponent.peer_score.as_deref().unwrap_or("forfeit")
@@ -149,7 +149,7 @@ pub fn render(
                 "{} TOURNAMENT · {}",
                 if view.expanded { "▾" } else { "▸" },
                 if view.judge_model == "peers" && view.state == "JUDGING" {
-                    "PEER VOTING"
+                    "PARTICIPANTS JUDGING"
                 } else {
                     &view.state
                 }

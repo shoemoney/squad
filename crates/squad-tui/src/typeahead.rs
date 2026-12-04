@@ -96,7 +96,10 @@ pub fn describe(token: &str, models: &[Model]) -> String {
     }
     if let Some(nick) = token.strip_prefix('@') {
         if nick == "peers" {
-            return "Tournament peer jury: all original entrants vote".into();
+            return "Tournament default: participants judging".into();
+        }
+        if nick == "judge" {
+            return "Tournament: single judge decides".into();
         }
         if nick == "all" {
             return "Every room member".into();

@@ -344,7 +344,7 @@ Review the completed response's `winnerPlan` and rankings. The brief asks the en
 
 `send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.
 
-### Tournament peer jury
+### Tournament scoring
 
 `squad_tournament_start` accepts optional `jury`: `"peers"` (default, participants judging) or
 `"judge"` (single judge). Unknown values return `INVALID_COMMAND` with the allowed values.
