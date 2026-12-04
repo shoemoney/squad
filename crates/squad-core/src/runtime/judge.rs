@@ -19,6 +19,10 @@ pub(super) struct Executor {
     pub crosscheck: Arc<Runner>,
 }
 impl squad_agents::worker::WorkExecutor for Executor {
+    fn admission_after_render(&self, grant: &ExecutionGrant) -> bool {
+        grant.work.kind.new_mode_kind().is_some()
+    }
+
     fn estimate_input<'a>(
         &'a self,
         context: &'a AgentContext,

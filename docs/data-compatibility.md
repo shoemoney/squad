@@ -24,6 +24,35 @@ read paths rather than preventing access to otherwise readable data.
 The older schema-23-to-26 migration from 0.7.0 to 0.8.0 is a separate change.
 Do not generalize that migration's incompatibility to the 0.8.0/beta pair.
 
+## Candidate format 28
+
+The candidate writes SQLite schema **28**. Schema 27 added session lifecycle
+metadata; 28 adds `attempts.settled_cost_micros`, an integer amount used by daily,
+plan-cap and fallback accounting. It distinguishes an accounted estimate from a
+provider receipt: `reported_cost_micros` remains empty until a receipt arrives.
+Existing reported costs and finalized estimates are backfilled without charging
+anything again. Conversation rows, queued work, open holds and plan caps remain
+unchanged.
+
+A schema-27 writer must refuse schema-28 data using its normal newer-data guard.
+This is necessary because older schema-27 builds can double-count a late receipt
+when they do not recognize an already-accounted estimate. Optional JSON fields
+alone cannot fence that different accounting meaning. Do not lower
+`PRAGMA user_version` to bypass the guard.
+
+Keep a full copy of your data before trying another version, or use a separate
+`--data-dir`. Before the first incompatible SQL statement, the store publishes a private,
+standalone sibling named `<database>.recovery-v27-before-v28-<nonce>.db` for a
+version-27 session (the version numbers reflect the actual source and target).
+It includes committed WAL data and is synced before migration proceeds. A compatible recovery copy restores the earlier
+format, not changes made after that copy. Normal listing/exporting remains
+separate from writing/upgrading a session.
+
+Schema 28 also narrows the tournament-seat unique index to rows without a
+`replacedBy` marker, so repeated same-seat replacements work while two live
+replies remain forbidden. Old rows are retained; the recovery copy covers this
+index change as well as the settled-cost column.
+
 ## Tournament recovery actions
 
 The tagged 0.9.0-beta.1 build supports schema 26 and refuses stores written by this schema-27 trunk (and later schema-28 builds). Unreleased schema-27 builds can open recovery sessions but omit mapped round feedback; persisted recovery choices use saved-followup references that older cores reject before allocating work, rather than ordinary prompts. Use the updated build to resume these sessions.

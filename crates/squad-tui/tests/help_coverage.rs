@@ -388,7 +388,9 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         if binding.context == Some(HelpContext::FreeQuota) {
-            a = quota_fixture::app(4_102_444_800_000);
+            a = quota_fixture::app(
+                squad_protocol::free_quota::now().timestamp_millis() + 3_600_000,
+            );
             let quoted = quota_fixture::quote(&mut a);
             assert_eq!(a.help_context(), HelpContext::FreeQuota);
             a.handle(

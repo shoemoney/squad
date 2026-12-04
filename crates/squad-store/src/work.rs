@@ -1,10 +1,24 @@
 //! Durable queues and frozen executable boundaries.
 use crate::{
-    Result,
+    Result, StoreError,
     error::{decode, encode, invalid},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
+/// Invalid legacy metadata is live; valid JSON follows the core replacedBy rule.
+const NOT_REPLACED_SQL: &str = "(CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL";
+/// The reader and schema-28 unique index use the same live tournament seat rule.
+pub fn live_tournament_slot(
+    db: &Connection,
+    contest: ContestId,
+    round: u32,
+    replay: u8,
+    target: &Target,
+) -> Result<bool> {
+    Ok(db.query_row(&format!("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND debate_id IS NULL AND {NOT_REPLACED_SQL})"),
+        params![contest.to_string(),round,replay,target.to_string()],|row|row.get(0))?)
+}
+
 pub fn insert(
     db: &Connection,
     work: &Work,
@@ -17,6 +31,17 @@ pub fn insert(
         || (work.kind == WorkKind::Reply && work.round.is_some())
     {
         crate::tournaments::validate_execution(db, work)?;
+        if work.kind == WorkKind::Reply
+            && live_tournament_slot(
+                db,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.round.ok_or(StoreError::Unavailable)?,
+                work.replay.ok_or(StoreError::Unavailable)?,
+                &work.target,
+            )?
+        {
+            return Err(invalid("Tournament seat already has a live reply"));
+        }
     }
     if let Some(step) = work.step_id {
         let assignment: String = db.query_row(
@@ -55,7 +80,7 @@ pub fn insert(
             {
                 return Err(invalid("Work target is not a debater"));
             }
-            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
+            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND (CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
             if duplicate {
                 return Err(invalid("Debate slot already allocated"));
             }
@@ -191,10 +216,122 @@ pub fn insert(
             meta["attemptReservationMicros"] = serde_json::json!(share);
         }
     }
+    freeze_selected_price_class(db, work, binding, &mut meta)?;
     db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,history_through,epoch,runnable,held_by_contest_id,scheduling_meta,contest_id,debate_id,round,replay,case_id,prompt_ref,max_output_tokens,step_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'queued',?21,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",params![work.work_id.to_string(),kind.as_str(),work.target.to_string(),work.context_id.0,seq,work.trigger_event_id.to_string(),work.message_id.to_string(),work.in_reply_to_message_id.map(|id|id.to_string()),epoch,held.is_none(),held.map(|id|id.to_string()),encode(&meta)?,work.contest_id.map(|id|id.to_string()),work.debate_id.map(|id|id.to_string()),work.round,work.replay,work.case_id.map(|id|id.to_string()),work.prompt_ref.as_ref().map(encode).transpose()?,work.max_output_tokens,work.step_id.map(|id|id.to_string()),if work.kind!=WorkKind::Reply || work.step_id.is_some() {Some(work.history_through.get())}else{None}])?;
     crate::prompt_provenance::record(db, work, binding)?;
     Ok(())
 }
+fn freeze_selected_price_class(
+    db: &Connection,
+    work: &Work,
+    binding: &ExecutorBinding,
+    meta: &mut serde_json::Value,
+) -> Result<()> {
+    // Failover records the predecessor before inserting the replacement. Carry
+    // its original choice without modifying the quota owner's failover code.
+    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
+        [work.work_id.to_string()], |row| row.get(0)).optional()?;
+    let previous = previous
+        .as_deref()
+        .map(serde_json::from_str::<serde_json::Value>)
+        .transpose()?;
+    let mut class = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceClass"))
+        .cloned();
+    if class.is_none()
+        && let (Some(contest), Some(plan)) = (
+            work.contest_id,
+            meta.get("planId").and_then(serde_json::Value::as_str),
+        )
+    {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",
+                params![
+                    contest.to_string(),
+                    format!("admission.price-classes:{plan}")
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .and_then(|m| m.get(binding.model.as_str()).cloned());
+    }
+    if class.is_none()
+        && let Some(contest) = work.contest_id
+    {
+        // Older plans lack the admission map. Recover their own quoted facts,
+        // never turn today's catalogue price into historical paid consent.
+        class = historical_plan_price_class(db, contest, binding.model.as_str())?
+            .map(serde_json::Value::String)
+            .or_else(|| Some(serde_json::json!("legacy")));
+    }
+    if class.is_none() {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .filter(|p| provider_price_ceiling(p).is_some())
+            .map(|p| serde_json::json!(if pricing_is_free(&p) { "free" } else { "paid" }));
+    }
+    meta["selectedPriceClass"] = class.unwrap_or_else(|| serde_json::json!("unknown"));
+    meta["selectedPriceModel"] = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceModel"))
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!(binding.model));
+    Ok(())
+}
+/// Optional historical evidence for work saved before price-class metadata.
+/// A zero full plan quote establishes that every planned call was free. A
+/// positive/absent quote cannot establish the class of one particular member.
+pub(crate) fn historical_plan_price_class(
+    db: &Connection,
+    contest: ContestId,
+    model: &str,
+) -> Result<Option<String>> {
+    let raw: Option<String> = db
+        .query_row(
+            "SELECT plan_json FROM contests WHERE contest_id=?",
+            [contest.to_string()],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let plan: serde_json::Value = decode(raw)?;
+    Ok(quoted_price_class(&plan, model))
+}
+
+pub(crate) fn quoted_price_class(plan: &serde_json::Value, model: &str) -> Option<String> {
+    let base = plan.get("base").unwrap_or(plan);
+    if let Some(class) = base
+        .pointer("/settings/selectedPriceClasses")
+        .and_then(|classes| classes.get(model))
+        .and_then(serde_json::Value::as_str)
+        .filter(|class| matches!(*class, "free" | "paid"))
+    {
+        return Some(class.into());
+    }
+    let estimate = &base["estimate"];
+    (estimate["estimatedUsd"].as_f64() == Some(0.0)
+        && estimate["reservedUsd"].as_f64() == Some(0.0))
+    .then(|| "free".into())
+}
+
 pub fn owner(work: &Work) -> Result<ExecutorKey> {
     match &work.target {
         Target::Member(n) => Ok(ExecutorKey::Member(n.clone())),

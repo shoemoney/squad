@@ -132,6 +132,11 @@ async fn every_documented_error_is_typed_redacted_in_http_json_sse_and_logs() {
                 .mount(&server)
                 .await;
             let result = client
+                .clone()
+                .with_price_limits(std::collections::BTreeMap::from([(
+                    format!("fixture/ping-{case_index}-{choice_error}"),
+                    json!({"prompt":0,"completion":0,"request":0}),
+                )]))
                 .ping(
                     &format!("fixture/ping-{case_index}-{choice_error}"),
                     16,
@@ -220,6 +225,12 @@ async fn attribution_is_sent_on_catalog_generation_probe_and_stream() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     client.fetch_catalog().await.unwrap();
     client.generation("gen-local").await.unwrap();
+    let client = client.with_price_limits(
+        ["~fixture/latest", "fixture/model"]
+            .into_iter()
+            .map(|id| (id.into(), json!({"prompt":0,"completion":0,"request":0})))
+            .collect(),
+    );
     client.probe_alias("~fixture/latest", 16).await.unwrap();
     client
         .ping("fixture/model", 16, None, Duration::from_secs(5))

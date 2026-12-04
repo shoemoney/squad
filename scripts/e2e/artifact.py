@@ -27,7 +27,7 @@ class Artifact:
         self.signatures = {}
         if supplied:
             self.identity = dict(supplied)
-            if str(Path(binary).resolve()) != self.identity['executionBinary']:
+            if Path(binary).resolve() != Path(self.identity['executionBinary']).resolve():
                 raise IdentityError('candidate path differs from the pinned execution copy')
         else:
             original = str(Path(binary).resolve())
@@ -46,7 +46,7 @@ class Artifact:
                 raise IdentityError('source commit must be a full lowercase SHA-1')
             if embedded and supplied_commit and embedded[1] != supplied_commit:
                 raise IdentityError('supplied source commit differs from embedded identity')
-            execution = Path(self.temporary.name) / 'squad'
+            execution = Path(self.temporary.name).resolve() / 'squad'
             shutil.copy2(original, execution); execution.chmod(0o500)
             self.identity = dict(binary=original, executionBinary=str(execution), binarySha256=checksum,
                                  binaryVersion=version.stdout.strip(), sourceCommit=commit,
