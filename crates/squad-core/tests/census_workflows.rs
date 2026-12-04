@@ -392,7 +392,11 @@ async fn skipped_member_and_judge_repair_preserve_missing_evidence() {
         .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r.get(0))
         .unwrap();
     assert_eq!(repairs, 1);
-    assert_provider_failure(&f.db(), 500, Some("upstream exploded"));
+    assert_provider_failure(
+        &f.db(),
+        500,
+        "The upstream provider failed while processing this request.",
+    );
     assert_eq!(f.fake.captured_bodies().await.len(), 17);
     room.shutdown().await.unwrap();
 }
@@ -1190,7 +1194,7 @@ async fn failed_rater_beside_a_slow_rater_does_not_fail_the_census() {
     room.shutdown().await.unwrap();
 }
 
-fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Option<&str>) {
+fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: &str) {
     let rows: Vec<String> = db
         .prepare("SELECT error_json FROM work WHERE json_extract(error_json,'$.providerStatus')=?")
         .unwrap()
@@ -1207,9 +1211,9 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
             !raw.contains("Bearer") && !raw.contains("fake-key"),
             "{raw}"
         );
-        if let Some(message) = message {
-            assert!(raw.contains(message), "{raw}");
-        }
+        let error: ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(error.public_cause().unwrap().sentence(), message);
+        assert!(!raw.contains("upstream exploded"), "{raw}");
     }
 }
 

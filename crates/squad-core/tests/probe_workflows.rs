@@ -548,7 +548,11 @@ async fn member_failure_is_skipped_and_insufficient_evidence_terminates() {
         if matches!(scenario, Scenario::AllFail) {
             assert_eq!(status(&f), "FAILED");
             assert_eq!(f.count("probe.report"), 0);
-            assert_provider_failure(&f.db(), 500, Some("upstream exploded"));
+            assert_provider_failure(
+                &f.db(),
+                500,
+                "The upstream provider failed while processing this request.",
+            );
         } else {
             assert_eq!(status(&f), "COMPLETE");
             let count:i64=f.db().query_row("SELECT COUNT(*) FROM probe_roles WHERE initial_event_seq IS NULL AND role<>'sitting_out'",[],|r|r.get(0)).unwrap();
@@ -1135,7 +1139,7 @@ fn blind_tokens_cover_short_model_families_and_complete_providers() {
     );
 }
 
-fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Option<&str>) {
+fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: &str) {
     let rows: Vec<String> = db
         .prepare("SELECT error_json FROM work WHERE json_extract(error_json,'$.providerStatus')=?")
         .unwrap()
@@ -1152,8 +1156,8 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
             !raw.contains("Bearer") && !raw.contains("fake-key"),
             "{raw}"
         );
-        if let Some(message) = message {
-            assert!(raw.contains(message), "{raw}");
-        }
+        let error: squad_protocol::ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(error.public_cause().unwrap().sentence(), message);
+        assert!(!raw.contains("upstream exploded"), "{raw}");
     }
 }

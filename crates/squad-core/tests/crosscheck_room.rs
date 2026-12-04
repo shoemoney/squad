@@ -385,7 +385,11 @@ async fn crosscheck_failed_reviewer_retains_open_cells() {
     .await;
     f.wait(|| f.count("crosscheck.report") == 1).await;
     assert_eq!(f.count("crosscheck.review"), 5);
-    assert_provider_failure(&f.db(), 500, Some("upstream exploded"));
+    assert_provider_failure(
+        &f.db(),
+        500,
+        "The upstream provider failed while processing this request.",
+    );
     let raw: String = f
         .db()
         .query_row(
@@ -911,7 +915,7 @@ async fn crosscheck_stop_preserves_accepted_partial_reviews_in_export() {
     room.shutdown().await.unwrap();
 }
 
-fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Option<&str>) {
+fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: &str) {
     let rows: Vec<String> = db
         .prepare("SELECT error_json FROM work WHERE json_extract(error_json,'$.providerStatus')=?")
         .unwrap()
@@ -928,8 +932,8 @@ fn assert_provider_failure(db: &rusqlite::Connection, status: i64, message: Opti
             !raw.contains("Bearer") && !raw.contains("fake-key"),
             "{raw}"
         );
-        if let Some(message) = message {
-            assert!(raw.contains(message), "{raw}");
-        }
+        let error: squad_protocol::ErrorPayload = serde_json::from_str(raw).unwrap();
+        assert_eq!(error.public_cause().unwrap().sentence(), message);
+        assert!(!raw.contains("upstream exploded"), "{raw}");
     }
 }
