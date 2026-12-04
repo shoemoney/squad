@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Added:** Tournament and direct-review admission can preview the whole-run maximum and confirm the exact quote once by receipt.
+
 - **Fixed:** Paid retries and regenerations ask for a fresh quote when the earlier price choice cannot be established.
 - **Fixed:** Provider timeouts keep their explanation and possible charge without triggering an automatic resend when the result is unknown.
 - **Fixed:** Ordinary replies held by a contest stay queued without funding until release.

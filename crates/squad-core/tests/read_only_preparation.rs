@@ -909,3 +909,144 @@ async fn legacy_retry_without_saved_price_choice_requires_explicit_paid_review()
     assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), before);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+fn literal_contest(f: &Fixture, command: &str) -> Request {
+    let Request::UserMessage { input, parsed, .. } = f.request(command) else {
+        panic!("fixture uses the canonical parser");
+    };
+    Request::ContestPreview {
+        input,
+        parsed,
+        material: "Review the safety and durability of a pedestrian bridge.".into(),
+        focus: Some("Identify design and maintenance tradeoffs.".into()),
+    }
+}
+
+#[tokio::test]
+async fn paid_peer_tournament_quote_is_read_only_and_confirms_one_capped_run() {
+    let f = Fixture::with_roster(4).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let command = literal_contest(&f, "@all $tournament literal review @peers");
+    let db = readonly(&f);
+    let before = counts(&db);
+    let posts = f.fake.captured_bodies().await.len();
+    let quoted = room.quote_contest(command.clone(), None).await.unwrap();
+    assert_eq!(quoted.kind, ContestKind::Tournament);
+    assert!(quoted.maximum_micros > 0);
+    assert_eq!(counts(&db), before);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
+    assert_eq!(f.fake.captured_bodies().await.len(), posts);
+    assert!(
+        room.quote_contest(command, Some(quoted.maximum_micros - 1))
+            .await
+            .is_err()
+    );
+    assert_eq!(counts(&db), before);
+    let accepted = room.confirm_contest_quote(quoted.receipt_id).await;
+    assert!(
+        matches!(accepted, RequestResult::Accepted { .. }),
+        "{accepted:?}"
+    );
+    let plan: String = db
+        .query_row("SELECT plan_json FROM contests", [], |row| row.get(0))
+        .unwrap();
+    let plan: TournamentPreflight = serde_json::from_str(&plan).unwrap();
+    assert_eq!(plan.base.settings["votingCalls"], 12);
+    assert_eq!(
+        plan.base.settings["remainingBudgetCapMicros"],
+        quoted.maximum_micros
+    );
+    assert_eq!(
+        squad_store::accounting::reported_micros(
+            plan.base.settings["worstCaseUsd"].as_f64().unwrap()
+        )
+        .unwrap(),
+        quoted.maximum_micros as i64,
+    );
+    assert!(matches!(
+        room.confirm_contest_quote(quoted.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 1);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paid_direct_review_requires_a_fresh_receipt_after_catalog_changes() {
+    let f = Fixture::with_roster(3).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let command = literal_contest(&f, "@all $forge supplied material");
+    let before = counts(&readonly(&f));
+    let posts = f.fake.captured_bodies().await.len();
+    let quote = room.quote_contest(command.clone(), None).await.unwrap();
+    assert_eq!(quote.kind, ContestKind::Forge);
+    assert!(quote.maximum_micros > 0);
+    assert_eq!(counts(&readonly(&f)), before);
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.completion','0.000003')",
+            [],
+        )
+        .unwrap();
+    assert!(matches!(
+        room.confirm_contest_quote(quote.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(counts(&readonly(&f)), before);
+    assert_eq!(f.fake.captured_bodies().await.len(), posts);
+    let refreshed = room.quote_contest(command, None).await.unwrap();
+    assert!(refreshed.maximum_micros > quote.maximum_micros);
+    let result = room.confirm_contest_quote(refreshed.receipt_id).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 1);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paid_direct_review_preflights_share_the_same_receipt_gate() {
+    for (mode, kind) in [
+        ("negative_nancy", ContestKind::NegativeNancy),
+        ("blow_it_up", ContestKind::BlowItUp),
+        ("grill", ContestKind::Grill),
+    ] {
+        let f = Fixture::with_roster(3).await;
+        let room = f.open(OpenMode::OneShot).await;
+        let request = if kind == ContestKind::Grill {
+            let Request::UserMessage { input, .. } = f.request("@member0 review this material")
+            else {
+                panic!("fixture ordinary input");
+            };
+            Request::GrillPlanPreview {
+                input,
+                plan: "Build a pedestrian bridge using a staged inspection plan.".into(),
+                participants: f
+                    .config
+                    .agents
+                    .iter()
+                    .map(|agent| agent.nick.clone())
+                    .collect(),
+                rounds: 2,
+                focus: "Durability".into(),
+            }
+        } else {
+            literal_contest(&f, &format!("@all ${mode} staged inspection plan"))
+        };
+        let quote = room.quote_contest(request, None).await.unwrap();
+        assert_eq!(quote.kind, kind);
+        assert!(quote.maximum_micros > 0);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
+        let result = room.confirm_contest_quote(quote.receipt_id).await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{mode}: {result:?}"
+        );
+        let cap = f.scalar(
+            "SELECT json_extract(plan_json,'$.settings.remainingBudgetCapMicros') FROM contests",
+        );
+        assert_eq!(cap, quote.maximum_micros as i64);
+        room.shutdown().await.unwrap();
+    }
+}
