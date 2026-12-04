@@ -95,6 +95,8 @@ Changes since v0.9.0-beta.1.
 
 ### PRD quality
 
+- **Fixed:** Check explicit PRD prerequisite keys and local IDs against saved sections and task edges; name the reference, its location and the correction in bounded repair diagnostics.
+
 - **Fixed:** Preserve recorded human-review answers when reopening an unfinished PRD after a chain limit, and require confirmation of any paid remaining work.
 
 - **Fixed:** Retain every rejected PRD merge and finalizer reply, including incomplete streams, in bounded private session evidence with the full rejecting rule and a plain-language explanation.

@@ -452,6 +452,7 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
         consumer: &BassAckwardsPrdLineItem,
         producer: &BassAckwardsPrdLineItem,
         artifact: &str,
+        location: Option<(&str, &str)>,
         reported: &mut BTreeSet<(String, String)>,
         findings: &mut Vec<String>,
     ) {
@@ -461,7 +462,11 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
             && !consumer.depends_on.iter().any(|id| id == p)
             && reported.insert((c.to_owned(), p.to_owned()))
         {
-            findings.push(format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level."));
+            findings.push(if let Some((at, reference)) = location {
+                format!("Dependency review required: {at} names {reference}, but {c}.dependsOn lacks {p}. Add {p}, inspect the retained plan, or stop; levels are provisional.")
+            } else {
+                format!("{c} consumes {artifact} created by {p}; list {p} in dependsOn so the consumer is at a later level.")
+            });
         }
     }
     let pattern = regex::Regex::new(
@@ -486,6 +491,69 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
     let lines = d.lines();
     let mut findings = vec![];
     let mut reported_edges = BTreeSet::new();
+    let identifier = r"[\p{L}\p{N}_][\p{L}\p{N}_:-]*(?:\.[\p{L}\p{N}_:-]+)*";
+    let references = regex::Regex::new(&format!(r"(?i:\b(before|after|requires?|needs?|depends on|blocked by)\s+(?:(?:the )?(task|key|section)\s+)?)[`\[]?({identifier}(?:(?:`|\]|\s)*(?i:and|,)\s*[`\[]?{identifier})*)")).expect("constant key reference pattern");
+    fn tokens(text: &str) -> impl Iterator<Item = &str> {
+        text.split(|c: char| !c.is_alphanumeric() && !"_.:-".contains(c))
+    }
+    let stable_key = |id: &str| {
+        id.strip_prefix('K')
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+    };
+    let mut sections = BTreeSet::new();
+    for m in &d.milestones {
+        sections.extend([identity(&m.key, &m.local_id), m.local_id.as_str()]);
+        for p in &m.phases {
+            sections.extend([identity(&p.key, &p.local_id), p.local_id.as_str()]);
+            for l in &p.line_items {
+                sections.extend([identity(&l.key, &l.local_id), l.local_id.as_str()]);
+            }
+        }
+    }
+    for line in &lines {
+        for (field, prose) in [
+            ("text", line.text.as_str()),
+            ("precondition", line.precondition.as_str()),
+        ] {
+            let at = format!("{}.{field}", identity(&line.key, &line.local_id));
+            let mut refs = references
+                .captures_iter(prose)
+                .flat_map(|c| {
+                    let before = c
+                        .get(1)
+                        .is_some_and(|m| m.as_str().eq_ignore_ascii_case("before"));
+                    let named = c.get(2).is_some();
+                    tokens(c.get(3).expect("reference").as_str())
+                        .filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("and"))
+                        .enumerate()
+                        .map(move |(n, id)| (id, before, named && n == 0))
+                })
+                .collect::<Vec<_>>();
+            for token in tokens(prose).map(|s| s.trim_end_matches('.')) {
+                if !refs.iter().any(|(id, _, _)| *id == token)
+                    && (field == "precondition" || stable_key(token) && !sections.contains(token))
+                {
+                    refs.push((token, false, false));
+                }
+            }
+            for (reference, before, named) in refs {
+                let targets = lines
+                    .iter()
+                    .filter(|l| l.key.as_deref() == Some(reference) || l.local_id == reference)
+                    .collect::<Vec<_>>();
+                // Section presence never implies edges to all tasks in a milestone/phase.
+                match targets.as_slice() {
+                    [target] => {
+                        let (consumer, producer) = if before { (**target, *line) } else { (*line, **target) };
+                        edge(consumer, producer, "an explicit prerequisite", Some((&at, reference)), &mut reported_edges, &mut findings);
+                    }
+                    [] if !sections.contains(reference) && (stable_key(reference) || named && !reference.bytes().all(|c| c.is_ascii_digit())) => findings.push(format!("Dependency review required: {at} names missing key {reference}. Add the referenced section or correct the key; inspect the retained plan or stop.")),
+                    [_, _, ..] => findings.push(format!("Dependency review required: {at} names ambiguous key {reference}. Use a unique permanent task key; inspect the retained plan or stop.")),
+                    _ => {}
+                }
+            }
+        }
+    }
     for line in &lines {
         let prose = format!("{} {}", line.text, line.precondition);
         let normalized = normalize(&prose);
@@ -523,6 +591,7 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
                         consumer,
                         producer,
                         "a prose-declared prerequisite",
+                        None,
                         &mut reported_edges,
                         &mut findings,
                     );
@@ -558,6 +627,7 @@ pub fn dependency_findings(d: &BassAckwardsPrdDocument) -> Vec<String> {
                         consumer,
                         producer,
                         &artifact,
+                        None,
                         &mut reported_edges,
                         &mut findings,
                     );
@@ -1048,6 +1118,92 @@ mod quality_regressions {
             "../../tests/fixtures/prd-quality/captured-task-tracker.json"
         ))
         .unwrap()
+    }
+    #[test]
+    fn captured_variant_explicit_prerequisite_keys_reach_quality_repair() {
+        // Synthetic key-reference variants of the capture, not the unavailable Q08 paid output.
+        let f = captured();
+        for (target, field, prose) in [
+            ("K19", "precondition", "Requires key `K3`."),
+            ("K19", "precondition", "Requires key M1L1."),
+            ("K19", "precondition", "K3 and M1L1 are ready."),
+            ("K19", "text", "Requires K3 and M1L1."),
+            ("K3", "text", "Complete before key M2L4."),
+        ] {
+            let mut d: BassAckwardsPrdDocument =
+                serde_json::from_value(f["document"].clone()).unwrap();
+            let line = d
+                .milestones
+                .iter_mut()
+                .flat_map(|m| &mut m.phases)
+                .flat_map(|p| &mut p.line_items)
+                .find(|l| l.key.as_deref() == Some(target))
+                .unwrap();
+            if field == "text" {
+                line.text = prose.into();
+            } else {
+                line.precondition = prose.into();
+            }
+            let at = format!("{target}.{field}");
+            let findings = quality_findings(
+                &WorkKind::BassAckwardsPrdMerge,
+                &serde_json::json!({}),
+                &serde_json::to_value(&d).unwrap(),
+            );
+            assert!(
+                findings.first().is_some_and(|f| f.contains(&at)
+                    && f.contains("K3")
+                    && f.contains("dependsOn")
+                    && f.contains("Add K3")
+                    && f.contains("stop")),
+                "{findings:?}"
+            );
+            d.milestones
+                .iter_mut()
+                .flat_map(|m| &mut m.phases)
+                .flat_map(|p| &mut p.line_items)
+                .find(|l| l.key.as_deref() == Some("K19"))
+                .unwrap()
+                .depends_on
+                .push("K3".into());
+            assert!(!dependency_findings(&d).iter().any(|f| f.contains(&at)));
+        }
+    }
+    #[test]
+    fn captured_variant_unknown_keys_are_located_without_guessing_dependencies() {
+        let f = captured();
+        for (prose, missing) in [
+            ("Requires key K999.", true),
+            ("Requires authentication.", false),
+            ("Requires key K1.", false),
+            ("Requires XK3.", false),
+            ("Requires K3_extra.", false),
+            ("Requires x-K3.", false),
+            ("Requires K3.json.", false),
+        ] {
+            let mut d: BassAckwardsPrdDocument =
+                serde_json::from_value(f["document"].clone()).unwrap();
+            d.milestones
+                .iter_mut()
+                .flat_map(|m| &mut m.phases)
+                .flat_map(|p| &mut p.line_items)
+                .find(|l| l.key.as_deref() == Some("K19"))
+                .unwrap()
+                .precondition = prose.into();
+            let findings = dependency_findings(&d);
+            assert_eq!(
+                findings.iter().any(|f| f.contains("K19.precondition")),
+                missing,
+                "{prose}: {findings:?}"
+            );
+            if missing {
+                assert!(
+                    findings
+                        .iter()
+                        .any(|f| f.contains("K999") && f.contains("correct") && f.contains("stop"))
+                );
+            }
+        }
     }
     #[test]
     fn captured_prd_does_not_pass_declared_dependency_check() {
