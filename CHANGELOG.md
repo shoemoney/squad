@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
+
 - **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
 
 - **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.

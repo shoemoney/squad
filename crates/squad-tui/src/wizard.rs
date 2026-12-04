@@ -241,7 +241,11 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            "> [Enter] Check this key (recommended)",
+            if body.width < 38 {
+                "> [Enter] Check key (recommended)"
+            } else {
+                "> [Enter] Check this key (recommended)"
+            },
             width = body.width as usize
         ))
         .style(theme.selected())
@@ -635,6 +639,26 @@ impl Picker {
                 result.nick,
                 help_explanation(result)
             ));
+            if let Some(candidate) = self.candidates.get(self.selected) {
+                lines.push(format!(
+                    "OpenRouter ID: {}",
+                    crate::markdown::sanitize(&candidate.id)
+                ));
+                if let Some(note) = &candidate.note {
+                    lines.push(crate::markdown::sanitize(note));
+                }
+                if !candidate.free {
+                    lines.push(self.reply_prices.get(&candidate.nick).map_or_else(
+                        || "Selected member reply price is unavailable.".into(),
+                        |price| {
+                            format!(
+                                "Selected member: {} per reply; 500 input + 500 output tokens.",
+                                reply_price_hint(*price)
+                            )
+                        },
+                    ));
+                }
+            }
         }
         if self.nothing_works() || self.low_ready() {
             lines.extend(
@@ -643,6 +667,12 @@ impl Picker {
                     .map(|result| format!("{}: {}", result.nick, help_explanation(result))),
             );
         }
+        if let Some((low, high)) = self.paid_price_range {
+            lines.push(format!(
+                "Sample reply range ${low:.5}–${high:.5}; presets may overlap. Fees included."
+            ));
+        }
+        lines.extend(self.paid_reply_total());
         if !self.message.is_empty() {
             lines.push(crate::markdown::sanitize(&self.message));
         }
@@ -1230,24 +1260,8 @@ impl Picker {
         if !self.message.is_empty() {
             bottom.push(Line::styled(self.message.clone(), theme.warning()));
         }
-        if paid_n > 0 {
-            let total: f64 = self
-                .candidates
-                .iter()
-                .zip(&self.checked)
-                .filter(|(c, tick)| **tick && !c.free)
-                .filter_map(|(c, _)| self.reply_prices.get(&c.nick))
-                .sum();
-            let missing = self
-                .candidates
-                .iter()
-                .zip(&self.checked)
-                .any(|(c, tick)| *tick && !c.free && !self.reply_prices.contains_key(&c.nick));
-            bottom.push(Line::raw(format!(
-                "Ticked replies: {}{}; 500 input + 500 output tokens each.",
-                reply_price_hint(total),
-                if missing { " + unpriced models" } else { "" }
-            )));
+        if let Some(total) = self.paid_reply_total() {
+            bottom.push(Line::raw(total));
         } else if self.candidates.iter().any(|c| !c.free) {
             bottom.push(Line::styled(
                 "Prices per reply: 500 input + 500 output tokens (about 375 words each).",
@@ -1257,7 +1271,11 @@ impl Picker {
         let bottom_rows = Paragraph::new(bottom.clone())
             .wrap(Wrap { trim: false })
             .line_count(body.width) as u16;
-        let list_height = usize::from(body.height.saturating_sub(bottom_rows)).max(1);
+        // A selected row is mandatory; optional details use only the remaining
+        // body. They must never paint over the frame's reserved key footer.
+        let bottom_height = bottom_rows.min(body.height.saturating_sub(1));
+        let details_overflow = bottom_rows > bottom_height;
+        let list_height = usize::from(body.height.saturating_sub(bottom_height));
 
         // Display lines: a heading before each group, then its rows.
         let mut display: Vec<(Option<usize>, Line<'static>)> = Vec::new();
@@ -1307,7 +1325,7 @@ impl Picker {
             top = selected_line + 1 - list_height;
         }
         // Reaching a group's first row shows its heading too.
-        if top > 0 && selected_line == top && display[top - 1].0.is_none() {
+        if list_height > 1 && top > 0 && selected_line == top && display[top - 1].0.is_none() {
             top -= 1;
         }
         self.top.set(top);
@@ -1355,10 +1373,57 @@ impl Picker {
                 theme.chrome()
             },
         );
+        if details_overflow {
+            // Keep the selection count, prices and route to complete details
+            // ahead of optional prose. F1 is the existing scrollable reader.
+            let mut compact = vec![bottom[summary_index].clone()];
+            if let Some(total) = self.paid_reply_total() {
+                compact.push(Line::raw(total));
+            }
+            compact.push(Line::raw(
+                if crate::widgets::help::modal_rect(area).is_some() {
+                    "F1 Read full model details and prices"
+                } else {
+                    "Full details: resize to 60×16, then F1"
+                },
+            ));
+            compact.extend(bottom.into_iter().take(summary_index));
+            bottom = compact;
+        }
         Paragraph::new(bottom).wrap(Wrap { trim: false }).render(
-            Rect::new(body.x, body.y + list_height as u16, body.width, bottom_rows),
+            Rect::new(
+                body.x,
+                body.y + list_height as u16,
+                body.width,
+                bottom_height,
+            ),
             buffer,
         );
+    }
+
+    fn paid_reply_total(&self) -> Option<String> {
+        let selected: Vec<_> = self
+            .candidates
+            .iter()
+            .zip(&self.checked)
+            .filter(|(candidate, tick)| **tick && !candidate.free)
+            .map(|(candidate, _)| candidate)
+            .collect();
+        if selected.is_empty() {
+            return None;
+        }
+        let total: f64 = selected
+            .iter()
+            .filter_map(|candidate| self.reply_prices.get(&candidate.nick))
+            .sum();
+        let missing = selected
+            .iter()
+            .any(|candidate| !self.reply_prices.contains_key(&candidate.nick));
+        Some(format!(
+            "Ticked replies: {}{}; 500 input + 500 output tokens each.",
+            reply_price_hint(total),
+            if missing { " + unpriced models" } else { "" }
+        ))
     }
 
     fn group_heading(&self, theme: &Theme, free: bool) -> Line<'static> {

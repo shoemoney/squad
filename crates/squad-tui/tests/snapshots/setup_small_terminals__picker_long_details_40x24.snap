@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/setup_small_terminals.rs
+expression: visible
+---
+┌ Choose models · 0 proven · ↑/↓ Move ·┐
+│ > [x] m3             PAID ✓ ready    │
+│ 3 ticked. You can tick up to 12.     │
+│ Enter saves (recommended). 2 more    │
+│ models below ↓                       │
+│ Ticked replies: about $0.003; 500    │
+│ input + 500 output tokens each.      │
+│ Full details: resize to 60×16, then  │
+│ F1                                   │
+│ m3  OpenRouter ID: vendor/model-3    │
+│ Long selected-model explanation with │
+│ every detail retained. Long          │
+│ selected-model explanation with      │
+│ every detail retained. Long          │
+│ selected-model explanation with      │
+│ every detail retained. Long          │
+│ selected-model explanation with      │
+│ every detail retained. Long          │
+│ selected-model explanation with      │
+│                                      │
+│ Space Tick · Enter Save and open     │
+│ r Retry scan · Esc Back · q Back     │
+│ ? Help                               │
+└──────────────────────────────────────┘

@@ -51,3 +51,20 @@ new quote or resized frame was drawn. Financial tests now draw before their
 positive approval assertions; a no-draw approval is deliberately no longer valid.
 The combined nine paid-contract targets pass74 cases. Buffer snapshots retain
 small-screen refusals, full long-roster prices, guided prices and quota sizing.
+
+## 4. Small setup and modal resize
+
+The picker keeps its selected model ahead of a group heading when only one list
+row fits. Details are capped to the body; selected identity, full note and prices
+remain available in the existing scrollable F1 reader. Paid totals and the key
+footer have protected rows. Six independent picker regressions failed before
+and pass after at80x15,60x20,40x24,200x60,80x24 and120x36;12 snapshots cover
+picker/key screens. The URL itself already passed on the merged base because
+round one fixed wrapping. An added40x24 test caught the recommended-button suffix
+being clipped; that now uses a compact label. No historical URL failure was invented.
+
+Resize now updates viewport geometry, invalidates financial drawing authority and
+sets dirty before any modal handles input. Four resize regressions failed before
+and pass after across all six requested sizes, including Sessions browse/delete
+and rename bytes/cursor preservation. No session-navigation function was edited.
+The setup/model regression batch passes46 tests; four hostile-surface checks pass.
