@@ -284,3 +284,25 @@ fn usage_records_state_whether_final_cost_is_known() {
         assert!(message.contains("openrouter.ai/activity"));
     }
 }
+
+#[test]
+fn reflected_prompt_cannot_turn_a_provider_error_into_a_bad_key_diagnosis() {
+    let text = failure::render(
+        ErrorCode::PROVIDER_ERROR,
+        "upstream request body says invalid key and input file is empty",
+    );
+    assert!(
+        text.starts_with("The provider could not complete this reply."),
+        "{text}"
+    );
+    assert!(!text.contains("key has an invalid format"));
+}
+
+#[test]
+fn startup_timeout_discloses_uncertain_check_charges() {
+    let report = json!({"models":[{"nick":"member","model":"fixture/model","free":false,"ok":false,"detail":"timed out","response":null,"latencyMs":1,"cachedAgeSeconds":null}],"notice":null}).to_string();
+    let text = failure::render(ErrorCode::MODEL_UNAVAILABLE, &report);
+    assert!(text.contains("Cost unknown"), "{text}");
+    assert!(text.contains("openrouter.ai/activity"));
+    assert!(!text.contains("no new provider charge"));
+}

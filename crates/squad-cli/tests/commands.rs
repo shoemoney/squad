@@ -257,7 +257,7 @@ async fn bound_commands_validate_before_provider_calls() {
 }
 
 #[tokio::test]
-async fn unavailable_quoted_references_preserve_the_exact_error() {
+async fn unavailable_quoted_references_explain_repair_choices() {
     let temp = tempfile::tempdir().unwrap();
     let server = provider(vec![]).await;
     for mut args in [
@@ -268,10 +268,11 @@ async fn unavailable_quoted_references_preserve_the_exact_error() {
         let output = invoke_provider(temp.path(), &args, &server).await;
         assert_eq!(output.status.code(), Some(2), "{output:?}");
         assert!(output.stdout.is_empty(), "{output:?}");
-        assert_eq!(
-            String::from_utf8(output.stderr).unwrap().trim(),
-            "Quoted message 1 is unavailable."
-        );
+        let text = String::from_utf8(output.stderr).unwrap();
+        assert!(text.contains("available saved reply to quote"), "{text}");
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("squad export room"));
+        assert!(text.contains("3. Exit"));
     }
     assert!(server.captured_bodies().await.is_empty());
     assert!(user_messages(&temp.path().join("data")).is_empty());
@@ -706,7 +707,7 @@ fn json_startup_failures_have_error_records_without_fabricated_request_ids() {
         value["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("OPENROUTER_API_KEY is required")
+            .contains("No OpenRouter key is configured")
     );
     assert!(value.get("requestId").is_none());
     assert!(value.get("cursor").is_none());
@@ -800,7 +801,7 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
             text.contains(if status == 200 {
                 "OpenRouter key validity: PASS"
             } else {
-                "OpenRouter key validity: FAIL - HTTP 401"
+                "OpenRouter key validity: FAIL - Key rejected"
             }),
             "{text}"
         );

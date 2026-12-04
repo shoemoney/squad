@@ -1,3 +1,4 @@
+use squad_protocol::ErrorCode;
 use std::{ffi::OsString, fmt::Write};
 
 use squad_protocol::config::{ConfigError, EffectiveEnvironment, LoadOptions, SquadConfig};
@@ -397,16 +398,21 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
                 }
             }
             Ok(response) => {
-                let _ = writeln!(text, "{label}: FAIL - HTTP {}", response.status().as_u16());
-                if response.status().as_u16() == 401 {
-                    text.push_str(squad_cli::failure::KEY_REFUSED);
-                    text.push('\n');
-                    fix = "1. Recommended: correct the key with squad setup.\n2. Check again: squad doctor --online.\n3. Exit; keep settings.";
-                } else if response.status().as_u16() == 403 {
-                    text.push_str(squad_cli::failure::ACCESS_REFUSED);
-                    text.push('\n');
-                    fix = "1. Recommended: review account access and limits at https://openrouter.ai/settings, then run squad doctor --online.\n2. Choose another model: squad setup.\n3. Exit; keep settings.";
-                }
+                let status = response.status().as_u16();
+                let (code, cause) = match status {
+                    401 => (ErrorCode::CONFIG_INVALID, squad_cli::failure::KEY_REFUSED),
+                    403 => (
+                        ErrorCode::CONFIG_INVALID,
+                        squad_cli::failure::ACCESS_REFUSED,
+                    ),
+                    _ => (
+                        ErrorCode::UNAVAILABLE,
+                        "OpenRouter could not complete this account check.",
+                    ),
+                };
+                let rendered = squad_cli::failure::render(code, cause);
+                let _ = writeln!(text, "{label}: FAIL - {rendered}\ndetails: HTTP {status}");
+                fix = "";
                 true
             }
             Err(_) => {
@@ -415,7 +421,9 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
             }
         };
         if check_failed {
-            let _ = writeln!(text, "Fix: {fix}");
+            if !fix.is_empty() {
+                let _ = writeln!(text, "Fix: {fix}");
+            }
             failed = true;
         }
     }

@@ -253,7 +253,7 @@ fn sessions_with_nothing_yet_is_friendly_and_creates_nothing() {
     assert!(output.status.success(), "{output:?}");
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("No sessions yet"), "{text}");
-    assert!(text.contains("Recommended"), "{text}");
+    assert!(text.contains("Fix: run squad"), "{text}");
     assert!(!data.exists(), "listing must not create a data directory");
     let json = squad(root.path(), &["sessions", "--json", flag[0], flag[1]], &[]);
     let record: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();

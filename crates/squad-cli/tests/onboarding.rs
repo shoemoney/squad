@@ -309,7 +309,13 @@ async fn online_doctor_failures_each_have_a_fix() {
                 .iter()
                 .position(|line| line.starts_with(label))
                 .expect(&text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{text}");
+            assert!(
+                lines[i + 1..]
+                    .iter()
+                    .take_while(|line| !line.contains(": FAIL"))
+                    .any(|line| line.starts_with("Fix:")),
+                "{text}"
+            );
         }
         assert!(!text.contains("offline-fixture-key"));
     }

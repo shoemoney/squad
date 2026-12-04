@@ -1778,9 +1778,36 @@ const RATE_LIMIT_RECOVERY: &str = "The provider is rate limiting this model; the
 mod rate_limit_copy_tests {
     #[test]
     fn rate_limit_reset_is_not_promised() {
-        assert!(super::RATE_LIMIT_RECOVERY.contains("reset time is unknown"));
-        assert!(super::RATE_LIMIT_RECOVERY.contains("Recommended"));
-        assert!(super::RATE_LIMIT_RECOVERY.contains("Esc"));
-        assert!(!super::RATE_LIMIT_RECOVERY.contains("clears soon"));
+        let candidate = squad_protocol::roster::PickerCandidate {
+            id: "fixture/model".into(),
+            nick: "member".into(),
+            free: true,
+            note: None,
+            order: 0,
+            hidden: false,
+        };
+        let result = serde_json::from_value(serde_json::json!({
+            "nick":"member", "model":"fixture/model", "free":true, "priceKnown":true,
+            "ok":false, "detail":"rate limited", "response":null,
+            "latencyMs":1, "cachedAgeSeconds":null
+        }))
+        .unwrap();
+        let picker = super::Picker::new(
+            vec![candidate],
+            squad_core::ping::PingReport {
+                models: vec![result],
+                notice: None,
+            },
+            true,
+        );
+        let text = picker
+            .detail(&super::plain_theme())
+            .iter()
+            .flat_map(|line| line.spans.iter().map(|span| span.content.as_ref()))
+            .collect::<String>();
+        assert!(text.contains("reset time is unknown"));
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("Esc"));
+        assert!(!text.contains("clears soon"));
     }
 }

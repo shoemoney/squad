@@ -124,6 +124,29 @@ fn summary(code: ErrorCode) -> &'static str {
 /// contain the stable error code rather than potentially reflected private input.
 pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     use ErrorCode::*;
+    // Provider prose can reflect a prompt. Only structured status-derived causes
+    // may override a provider error's family; words in a body cannot diagnose a key.
+    let diagnostic = if matches!(
+        code,
+        PROVIDER_ERROR
+            | PROVIDER_TIMEOUT
+            | PROVIDER_NETWORK_ERROR
+            | MODE_INVALID_OUTPUT
+            | JUDGE_INVALID_MODE_OUTPUT
+            | JUDGE_INVALID_VERDICT
+            | JUDGE_INVALID_RANKING
+    ) && ![
+        KEY_REFUSED,
+        ACCESS_REFUSED,
+        "The OpenRouter account needs credits.",
+        "The provider is rate limiting this request.",
+    ]
+    .contains(&diagnostic)
+    {
+        ""
+    } else {
+        diagnostic
+    };
     let lower = diagnostic.to_ascii_lowercase();
     let default_repair = match code {
         ErrorCode::INTERNAL_ERROR | ErrorCode::UNAVAILABLE => {
@@ -132,6 +155,17 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         _ => crate::explain::fix(code),
     };
     let model_check = serde_json::from_str::<squad_core::ping::PingReport>(diagnostic).ok();
+    let interrupted_check = model_check.as_ref().is_some_and(|report| {
+        report.models.iter().any(|model| {
+            matches!(
+                model.failure(),
+                Some(
+                    squad_core::ping::FailureKind::TimedOut
+                        | squad_core::ping::FailureKind::Connection
+                )
+            )
+        })
+    });
     let (sentence, recommended, alternative) = if code == CREDENTIALS_MISSING
         || lower.contains("openrouter_api_key is required")
         || lower.contains("no openrouter key is configured")
@@ -165,6 +199,24 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             ACCESS_REFUSED,
             "Review account permissions and limits: https://openrouter.ai/settings",
             "Check access again: squad doctor --online",
+        )
+    } else if diagnostic == "OpenRouter returned an unreadable account check response." {
+        (
+            "OpenRouter returned an unreadable account check response.",
+            "Check the account endpoint: squad doctor --online",
+            "Try setup later: squad setup",
+        )
+    } else if diagnostic == "HTTP client unavailable." {
+        (
+            "Squad could not prepare the account check.",
+            "Check system connection settings: squad doctor --online",
+            "Try setup later: squad setup",
+        )
+    } else if diagnostic == "OpenRouter could not complete this account check." {
+        (
+            "OpenRouter could not complete this account check.",
+            "Check connection and try the free account check later: squad doctor --online",
+            "Leave setup and try again later: squad setup",
         )
     } else if diagnostic == "The OpenRouter account needs credits." {
         (
@@ -276,6 +328,15 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "The provider could not complete this reply.",
             "Check connection, account access and limits: squad doctor --online",
             "Choose another model: squad setup",
+        )
+    } else if lower.starts_with("cannot start async runtime")
+        || lower.starts_with("executor runtime")
+        || lower.starts_with("cannot start the room router")
+    {
+        (
+            "The room could not start its background worker.",
+            "Check system resources and saved data: squad doctor",
+            "Open another session later: squad",
         )
     } else if lower.contains("already open in another squad process") {
         (
@@ -400,7 +461,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             | JUDGE_INVALID_MODE_OUTPUT
             | JUDGE_INVALID_VERDICT
             | JUDGE_INVALID_RANKING
-    ) || lower.contains("room feed closed")
+    ) || interrupted_check
+        || lower.contains("room feed closed")
         || lower.contains("ran out of time")
         || lower.contains("no provider activity")
         || lower.contains("produced no output")

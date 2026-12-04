@@ -56,24 +56,24 @@ async fn validate_key_inner(base: &str, key: &str) -> Result<bool, String> {
         .header(reqwest::header::AUTHORIZATION, header)
         .send()
         .await
-        .map_err(|_| "Could not reach OpenRouter; check connectivity and retry.")?;
+        .map_err(|_| "OpenRouter could not complete this account check.")?;
     if !response.status().is_success() {
         return Err(match response.status().as_u16() {
             401 => crate::failure::KEY_REFUSED,
             403 => crate::failure::ACCESS_REFUSED,
-            429 => "Rate limited; wait and try again.",
-            _ => "Provider error; try again.",
+            429 => "The provider is rate limiting this request.",
+            _ => "OpenRouter could not complete this account check.",
         }
         .into());
     }
     let value: serde_json::Value = response
         .json()
         .await
-        .map_err(|_| "Invalid key response; retry.")?;
+        .map_err(|_| "OpenRouter returned an unreadable account check response.")?;
     let data = value
         .get("data")
         .filter(|v| v.is_object())
-        .ok_or("Invalid key response; retry.")?;
+        .ok_or("OpenRouter returned an unreadable account check response.")?;
     Ok(data["is_free_tier"].as_bool().unwrap_or(false)
         || data["limit_remaining"].as_f64().is_some_and(|n| n <= 0.0))
 }
