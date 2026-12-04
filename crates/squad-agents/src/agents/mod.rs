@@ -236,7 +236,7 @@ pub async fn stream_attempt(
             context,
             grant,
             grant.work.attempt,
-            Some(crate::context::estimate(&request.messages)),
+            Some(crate::context::estimate_request(&request)),
         )
         .await?;
         &rendered_grant
