@@ -194,3 +194,77 @@ fn quota_limits_explicit_reopen_emits_running_only_after_provider_start() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn quota_limits_crossing_horizon_after_claim_cannot_start_or_consume_an_ordinal() {
+    let store = Store::open(":memory:").unwrap();
+    let now = chrono::Utc::now();
+    let first_pause = now - chrono::Duration::hours(25) - chrono::Duration::seconds(1);
+    let original = fixture(&store, first_pause);
+    let next = reject(
+        &store,
+        original,
+        first_pause,
+        first_pause + chrono::Duration::hours(1),
+    );
+    let claim_at = now - chrono::Duration::seconds(2);
+    let grant = store
+        .call(move |db| {
+            super::super::quota_limits::claim(
+                db,
+                next,
+                &ExecutorKey::Member("alice".parse().unwrap()),
+                claim_at,
+                None,
+            )
+        })
+        .unwrap()
+        .expect("claim before episode horizon");
+    let outcome = super::super::executor::start(
+        &store,
+        grant.owner,
+        next,
+        grant.work.attempt,
+        grant.fence,
+        Some(32),
+        1_000_000,
+    )
+    .unwrap();
+    assert!(
+        !matches!(
+            outcome.result,
+            RequestResult::Internal(InternalResult::Started(_))
+        ),
+        "an automatic provider call cannot start after the 25h boundary even with an existing claim"
+    );
+    store
+        .call(move |db| {
+            let row = squad_store::work::record(db, next)?.unwrap();
+            assert_eq!(row.status, WorkStatus::Queued);
+            assert!(!row.runnable);
+            assert_eq!(
+                row.attempt, 0,
+                "the shared unstarted-claim recovery rule keeps the unused ordinal"
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [next.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+    let report = super::super::recovery::recover_on_open_mode(
+        &store,
+        OpenMode::Interactive,
+        chrono::Utc::now(),
+    )
+    .unwrap();
+    assert!(
+        report.eligible.iter().any(|row| row.work_id == next),
+        "explicit reopening retains the saved work identity"
+    );
+}
