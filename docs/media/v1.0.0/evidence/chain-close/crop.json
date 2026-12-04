@@ -1,0 +1,205 @@
+{
+  "source": "chain.mp4",
+  "source_sha256": "1fb41cd0f2f2d8f98060147b55c2c324d0fb36652f7dd262528de2cd17311ce6",
+  "source_seconds": 36.24,
+  "build": {
+    "source_commit": "e97894622d3b7c52f4189d4a4d683333ac8d1da0",
+    "binary_version": "squad 0.9.0-beta.1 (commit e97894622d3b7c52f4189d4a4d683333ac8d1da0; built 2026-12-04T00:12:35Z; target x86_64-unknown-linux-gnu)",
+    "binary_sha256": "fdb166bc84e48e403ada99507226f08a82e416d501277d7a11d3a1010ba8a070",
+    "fixture_path": "/data/cache/targets/rc09/debug/examples/mock_openrouter",
+    "fixture_sha256": "1a4b571b8bd059dff89c07b0738a8274d22f7b88b03d1010cbda598780bdaa42",
+    "fixture": "synthetic offline fixture",
+    "live_provider_calls": false
+  },
+  "segments": [
+    {
+      "at": 0,
+      "rect": [
+        75,
+        270,
+        648,
+        360
+      ],
+      "focus": "Build a plan [p]"
+    },
+    {
+      "at": 4,
+      "rect": [
+        75,
+        920,
+        648,
+        180
+      ],
+      "focus": "Brief entry"
+    },
+    {
+      "at": 6,
+      "rect": [
+        255,
+        112,
+        430,
+        38
+      ],
+      "focus": "Likely and maximum quote"
+    },
+    {
+      "at": 9.5,
+      "rect": [
+        345,
+        72,
+        380,
+        38
+      ],
+      "focus": "Claude champion"
+    },
+    {
+      "at": 10.8,
+      "rect": [
+        75,
+        350,
+        648,
+        165
+      ],
+      "focus": "Blow it up [b]"
+    },
+    {
+      "at": 12.5,
+      "rect": [
+        75,
+        70,
+        648,
+        360
+      ],
+      "focus": "Attack admission"
+    },
+    {
+      "at": 14.5,
+      "rect": [
+        50,
+        70,
+        648,
+        240
+      ],
+      "focus": "Blow it up result"
+    },
+    {
+      "at": 15.5,
+      "rect": [
+        75,
+        350,
+        648,
+        165
+      ],
+      "focus": "Patch [p]"
+    },
+    {
+      "at": 17,
+      "rect": [
+        75,
+        70,
+        648,
+        360
+      ],
+      "focus": "Patch admission"
+    },
+    {
+      "at": 18.5,
+      "rect": [
+        50,
+        70,
+        648,
+        240
+      ],
+      "focus": "Champion patched the plan"
+    },
+    {
+      "at": 20,
+      "rect": [
+        75,
+        430,
+        648,
+        165
+      ],
+      "focus": "Negative Nancy [n]"
+    },
+    {
+      "at": 22,
+      "rect": [
+        75,
+        70,
+        648,
+        360
+      ],
+      "focus": "Nancy admission"
+    },
+    {
+      "at": 24,
+      "rect": [
+        50,
+        70,
+        648,
+        240
+      ],
+      "focus": "Negative Nancy result"
+    },
+    {
+      "at": 25.5,
+      "rect": [
+        75,
+        430,
+        648,
+        165
+      ],
+      "focus": "Write the PRD [w]"
+    },
+    {
+      "at": 27.5,
+      "rect": [
+        75,
+        70,
+        648,
+        360
+      ],
+      "focus": "PRD admission"
+    },
+    {
+      "at": 29.5,
+      "rect": [
+        50,
+        70,
+        648,
+        40
+      ],
+      "focus": "PRD saved"
+    },
+    {
+      "at": 31,
+      "rect": [
+        75,
+        310,
+        648,
+        165
+      ],
+      "focus": "Read the PRD [v]"
+    },
+    {
+      "at": 33,
+      "rect": [
+        75,
+        70,
+        648,
+        360
+      ],
+      "focus": "Saved PRD reader"
+    }
+  ],
+  "output": [
+    648,
+    396
+  ],
+  "phone_width": 324,
+  "native_font_px": 26,
+  "minimum_phone_font_px": 13,
+  "additional_time_cuts": false,
+  "playback_speed": 1
+}
