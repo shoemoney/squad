@@ -1392,7 +1392,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     message,
                     "Esc Back to key entry",
                     "Ctrl+C Cancel check",
-                    "F1 Help",
+                    "F1/? Help",
                     "Wait (recommended)",
                 ]
             } else {

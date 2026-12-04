@@ -150,39 +150,64 @@ impl ScanAdmission {
         let quote = quote_only(&self.db, &AdmissionRequest::Job(self.job.clone()))
             .map_err(|e| e.message().to_owned())?;
         Ok(format!(
-            "{}Exact scan maximum: ${:.6}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released.",
+            "{}Exact scan maximum: ${:.6}. Includes each separately quoted ping and up to two ballot checks per role; unused checks are released. Daily budget: ${:.2}.",
             self.refusal
                 .as_ref()
                 .map(|reason| format!("Paid scan refused: {reason}\n"))
                 .unwrap_or_default(),
-            quote.upper_bound_micros() as f64 / 1_000_000.
+            quote.upper_bound_micros() as f64 / 1_000_000.,
+            self.policy.daily_limit_micros as f64 / 1_000_000.
         ))
     }
+    pub fn refused(&self) -> bool {
+        self.refusal.is_some()
+    }
     pub fn render(
-        &self,
+        &mut self,
         theme: &squad_tui::theme::Theme,
         area: ratatui::layout::Rect,
         buffer: &mut ratatui::buffer::Buffer,
+        include_paid: bool,
     ) -> Result<(), String> {
         use ratatui::widgets::{Paragraph, Widget, Wrap};
-        let quote = self.quote_text()?;
+        let quote = match self.quote_text() {
+            Ok(quote) => quote,
+            Err(reason) => {
+                self.ready = false;
+                self.refusal = Some(reason.clone());
+                format!(
+                    "Quote unavailable: {reason}. No checks will be sent; refresh prices or go Back."
+                )
+            }
+        };
         if self.refusal.is_some() {
             let body = squad_tui::wizard::frame(
                 theme,
                 area,
                 buffer,
                 "Paid scan unavailable",
-                &[
-                    ("Enter/Esc/q", "Back"),
-                    ("f", "Free scan"),
-                    ("F1/?", "Help"),
-                ],
+                if include_paid {
+                    &[
+                        ("Enter/Esc/q", "Back"),
+                        ("f", "Free scan"),
+                        ("F1/?", "Help"),
+                    ]
+                } else {
+                    &[
+                        ("Enter/f", "Free scan"),
+                        ("Esc/q", "Back"),
+                        ("F1/?", "Help"),
+                    ]
+                },
             );
-            Paragraph::new(format!(
-                "> [Enter/Esc/q] Back (recommended)\n  [f] Free scan: $0.00\n\n{quote}"
-            ))
-            .wrap(Wrap { trim: false })
-            .render(body, buffer);
+            let choices = if include_paid {
+                "> [Enter/Esc/q] Back (recommended)\n  [f] Free scan: $0.00"
+            } else {
+                "> [Enter/f] Free scan: $0.00 (recommended)\n  [Esc/q] Back"
+            };
+            Paragraph::new(format!("{choices}\n\n{quote}"))
+                .wrap(Wrap { trim: false })
+                .render(body, buffer);
         } else {
             render_review(theme, area, buffer, &quote);
         }
@@ -194,12 +219,11 @@ impl ScanAdmission {
         }
         match key {
             crossterm::event::KeyCode::Enter if self.requires_approval() => Ok(false),
-            crossterm::event::KeyCode::Enter => {
-                self.evaluate(None)?;
-                Ok(self.ready)
-            }
+            crossterm::event::KeyCode::Enter => Ok(self.ready),
             crossterm::event::KeyCode::Char('a') => {
-                self.approve()?;
+                if !self.ready {
+                    self.approve()?;
+                }
                 Ok(self.ready)
             }
             _ => Ok(false),
@@ -259,7 +283,56 @@ impl ScanAdmission {
                 readiness: None,
             };
             if seat.model.is_some() {
+                let now = chrono::Utc::now().timestamp();
+                let ping_cached = if !config.ping.force {
+                    cache
+                        .cached(&scope, &result.model)
+                        .map_err(|e| fail(e.to_string()))?
+                        .filter(|(at, _)| {
+                            now.checked_sub(*at).is_some_and(|age| {
+                                age >= 0 && (age as u64) < config.ping.cache_ttl_seconds
+                            })
+                        })
+                } else {
+                    None
+                };
+                let ready_cached = if !config.ping.force {
+                    cache
+                        .cached(
+                            &format!("{scope}:{}", squad_agents::readiness::VERSION),
+                            &result.model,
+                        )
+                        .map_err(|e| fail(e.to_string()))?
+                        .and_then(|(at, raw)| {
+                            if !(0..squad_agents::readiness::TTL_SECONDS).contains(&(now - at)) {
+                                return None;
+                            }
+                            serde_json::from_str::<squad_agents::readiness::Check>(&raw)
+                                .ok()
+                                .filter(|check| {
+                                    check.catalog_version == squad_agents::readiness::VERSION
+                                })
+                        })
+                } else {
+                    None
+                };
                 for attempt in 0..3 {
+                    if attempt == 0
+                        && let Some((at, response)) = &ping_cached
+                    {
+                        result.ok = true;
+                        result.response = Some(response.clone());
+                        result.cached_age_seconds = Some((now - at) as u64);
+                        result.detail = "answered (cached)".into();
+                        continue;
+                    }
+                    if attempt == 1
+                        && let Some(check) = &ready_cached
+                    {
+                        result.readiness = Some(check.clone());
+                        break;
+                    }
+
                     if attempt == 0 && !config.ping.enabled {
                         result.ok = true;
                         result.detail = "check skipped".into();
@@ -294,7 +367,7 @@ impl ScanAdmission {
                     match response {
                         Err(e) => {
                             result.ok = false;
-                            result.detail = config.openrouter_api_key.redact(&e.to_string());
+                            result.detail = probe_failure(&e);
                             break;
                         }
                         Ok(value) => {
@@ -366,8 +439,23 @@ impl ScanAdmission {
         owner
             .flush_cleanup()
             .map_err(|e| fail(e.message().into()))?;
+        // Preserve the same historical price-class facts as setup's existing
+        // resolver. These are choices, never quote receipts or send authority.
+        let mut snapshot = serde_json::to_value(&self.snapshot).map_err(|e| fail(e.to_string()))?;
+        let choices=self.snapshot.members.iter().chain(std::iter::once(&self.snapshot.judge)).map(|seat| {
+            (seat.nick.clone(),serde_json::json!({seat.configured.clone():seat.model.as_ref().is_some_and(|model|!model.is_free())}))
+        }).collect::<serde_json::Map<_,_>>();
+        snapshot["roomProbeChoices"] = choices.into();
+        self.db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT").map_err(|e|fail(e.to_string()))?;
+        self.db
+            .execute(
+                "INSERT OR REPLACE INTO startup_resolution VALUES(1,?)",
+                [snapshot.to_string()],
+            )
+            .map_err(|e| fail(e.to_string()))?;
         abandon_job(&mut self.db, &self.id, &self.id).map_err(|e| fail(e.message().into()))?;
         self._lock.take();
+        self.ready = false;
         Ok(PingReport {
             models: results,
             notice: None,
@@ -403,4 +491,85 @@ pub(super) fn render_review(
         ],
     );
     Paragraph::new(format!("> [Enter/Esc/q] Back (recommended)\n  [a] Approve this exact paid scan\n  [f] Free scan: $0.00\n\n{quote}")).wrap(Wrap{trim:false}).render(body,buffer);
+}
+
+// Provider bodies can echo private text. Only fixed classifications and the
+// recognized public daily-quota marker belong in setup's report.
+fn probe_failure(error: &ProviderStartError) -> String {
+    use squad_agents::openrouter::{ProviderFailureKind as Kind, TransportError};
+    match error {
+        ProviderStartError::Admission(reason) => reason.message().into(),
+        ProviderStartError::Transport(TransportError::Failure { kind, .. }) => {
+            let reason = if let ProviderStartError::Transport(error) = error {
+                error.provider_reason()
+            } else {
+                None
+            };
+            match kind {
+                Kind::RateLimited | Kind::FreeQuotaExhausted | Kind::InFlightBudget => {
+                    let mut text = "rate limited".to_owned();
+                    if matches!(kind, Kind::FreeQuotaExhausted)
+                        || reason.is_some_and(squad_protocol::free_quota::is_daily_identifier)
+                    {
+                        text.push_str("; free-models-per-day account quota reached");
+                        if let Some(reset) = reason
+                            .and_then(|text| text.rsplit_once("[free-quota-reset-ms="))
+                            .and_then(|(_, tail)| tail.split_once(']'))
+                            .and_then(|(value, _)| value.parse::<i64>().ok())
+                            .filter(|value| *value > 0)
+                        {
+                            text.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+                        }
+                    }
+                    text
+                }
+                Kind::BadKey => "no access; check the key".into(),
+                Kind::NoCredits => "no access; needs credits".into(),
+                Kind::Timeout => "timed out; retry scan".into(),
+                Kind::ModelUnavailable => "not found; choose another model".into(),
+                _ => "model check failed; retry scan or choose another model".into(),
+            }
+        }
+        _ => "model check failed; retry scan or choose another model".into(),
+    }
+}
+
+pub(super) fn has_targets(snapshot: &ResolutionSnapshot) -> bool {
+    snapshot
+        .members
+        .iter()
+        .chain(std::iter::once(&snapshot.judge))
+        .any(|seat| seat.model.is_some())
+}
+pub(super) fn unavailable_report(
+    snapshot: &ResolutionSnapshot,
+    progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+) -> PingReport {
+    let models = snapshot
+        .members
+        .iter()
+        .chain(std::iter::once(&snapshot.judge))
+        .map(|seat| {
+            progress(seat);
+            PingResult {
+                nick: seat.nick.clone(),
+                model: seat.configured.clone(),
+                free: seat.free,
+                price_known: false,
+                ok: false,
+                detail: seat
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| "No priced concrete model; no check was sent".into()),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+                readiness: None,
+            }
+        })
+        .collect();
+    PingReport {
+        models,
+        notice: None,
+    }
 }

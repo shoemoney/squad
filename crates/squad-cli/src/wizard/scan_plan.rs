@@ -112,7 +112,7 @@ impl ScanPlan {
     }
 
     pub fn consent(&self, budget: f64) -> String {
-        let bound = (self.bound_usd.min(budget) * 100.).ceil() / 100.;
+        let bound = (self.bound_usd * 100.).ceil() / 100.;
         format!(
             "Paid option only: at most ${bound:.2} for {} paid models ({} model-role checks). Includes one ping and up to two ballot/readiness requests per role, with fees. {} unavailable or unpriced roles skipped; no generation calls for them. Daily budget: ${budget:.2}; its limit can stop checks early.",
             self.paid_models.len(),

@@ -2,6 +2,10 @@
 // choose their next paid stage; they still inspect and approve its quote separately.
 fn choose_next_or_selected(pty: &Pty) {
     let screen = pty.contents();
+    if screen.contains("Paid scan needs approval") {
+        pty.send(b"a");
+        return;
+    }
     let next = if screen.contains("Now what?") && screen.contains("Read the result (recommended)") {
         if screen.contains("[Tournament]") {
             Some(b"b".as_slice())
@@ -946,7 +950,8 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     capture(&repair, "run12-budget-model-repair");
     repair.send(b"\r");
     repair.wait_for("native model scan or picker", |s| {
-        s.contains("Choose models") || s.contains("Optional paid scan (billed)")
+        s.contains("Choose models")
+            || (s.contains("Optional paid scan (billed)") || s.contains("Paid scan needs approval"))
     });
     if repair.contents().contains("Optional paid scan (billed)") {
         repair.send(b"\r");
@@ -1292,10 +1297,12 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         if models_selected {
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
-                    || s.contains("Optional paid scan (billed)")
+                    || (s.contains("Optional paid scan (billed)")
+                        || s.contains("Paid scan needs approval"))
                     || s.contains("Include paid models (recommended) (billed)")
             });
-            if pty.contents().contains("Optional paid scan (billed)")
+            if (pty.contents().contains("Optional paid scan (billed)")
+                || pty.contents().contains("Paid scan needs approval"))
                 || pty
                     .contents()
                     .contains("Include paid models (recommended) (billed)")
@@ -2085,6 +2092,7 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
         let forward = !screen.contains("Whole guided path · before paid work")
             && (screen.contains("Currently selected:")
                 || screen.contains("Scan models before choosing")
+                || screen.contains("Paid scan needs approval")
                 || (screen.contains("Choose models") && screen.contains("Save and open"))
                 || screen.contains("Type below")
                 || screen.contains("Who takes part")
@@ -2252,10 +2260,12 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         pty.wait_for("captured A native model recovery", |s| {
             s.contains("Choose models")
                 || s.contains("No fresh attack roster is ready")
-                || s.contains("Optional paid scan (billed)")
+                || (s.contains("Optional paid scan (billed)")
+                    || s.contains("Paid scan needs approval"))
                 || s.contains("Include paid models (recommended) (billed)")
         });
-        if pty.contents().contains("Optional paid scan (billed)")
+        if (pty.contents().contains("Optional paid scan (billed)")
+            || pty.contents().contains("Paid scan needs approval"))
             || pty
                 .contents()
                 .contains("Include paid models (recommended) (billed)")

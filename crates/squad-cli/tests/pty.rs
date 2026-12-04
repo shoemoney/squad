@@ -1772,14 +1772,27 @@ async fn wizard_paid_scan_needs_consent_and_explicit_free_fallback() {
         probes_before_retry,
         "retry waits for renewed consent"
     );
+    // The first scan reuses the just-cached ballot for its duplicate judge.
+    // Explicit Retry forces that separately quoted judge role too: one extra
+    // ballot, in addition to repeating every first-scan probe.
     pty.send(b"a");
     pty.wait_for(
         "paid retry scan completed before explicit free choice",
-        |s| s.contains("Choose models") && server.probe_requests().len() == 2 * probes_before_retry,
+        |s| s.contains("Choose models"),
+    );
+    assert_eq!(
+        server.probe_requests().len(),
+        2 * probes_before_retry + 1,
+        "first scan: {probes_before_retry}; requests: {:?}",
+        server
+            .probe_requests()
+            .iter()
+            .map(|r| r["model"].clone())
+            .collect::<Vec<_>>()
     );
     pty.send(b"f");
     pty.wait_for("fresh readiness after explicit retry", |s| {
-        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+        s.contains("8 ticked.") && server.probe_requests().len() == 2 * probes_before_retry + 1
     });
     assert_eq!(
         review_latest(&channel)["checked"]
@@ -2062,16 +2075,16 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.send(b"fixture-key\r");
     pty.wait_for("initial picker", |s| s.contains("Choose models"));
     pty.send(b"\r");
-    let attempts = |dir: &Path| -> rusqlite::Result<i64> {
+    let scan_starts = |dir: &Path| -> rusqlite::Result<i64> {
         rusqlite::Connection::open_with_flags(
             dir.join("squad.db"),
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
         )?
-        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+        .query_row("SELECT COUNT(*) FROM admission_starts WHERE job_id LIKE 'setup-scan:%' AND state NOT IN ('prepared','abandoned')", [], |r| r.get(0))
     };
     let source = session_dir(root.path());
     pty.wait_for("initial room with opened store", |s| {
-        s.contains("Input") && s.contains("FREE:") && attempts(&source).is_ok()
+        s.contains("Input") && s.contains("FREE:") && scan_starts(&source).is_ok()
     });
     let destination = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
     drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
@@ -2085,19 +2098,19 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     pty.wait_for("destination room with opened store", |s| {
         s.contains("Input")
             && !s.contains("Enter switch")
-            && attempts(&destination.data_dir).is_ok()
+            && scan_starts(&destination.data_dir).is_ok()
     });
     assert_eq!(session_dir(root.path()), destination.data_dir);
-    let source_before = attempts(&source).unwrap();
-    let destination_before = attempts(&destination.data_dir).unwrap();
+    let source_before = scan_starts(&source).unwrap();
+    let destination_before = scan_starts(&destination.data_dir).unwrap();
     pty.send(b"/models\r");
     pty.wait_for("destination picker", |s| s.contains("Choose models"));
     assert!(
-        attempts(&destination.data_dir).unwrap() > destination_before,
+        scan_starts(&destination.data_dir).unwrap() > destination_before,
         "scan must use destination ledger"
     );
     assert_eq!(
-        attempts(&source).unwrap(),
+        scan_starts(&source).unwrap(),
         source_before,
         "source ledger must stay unchanged"
     );
@@ -3432,10 +3445,10 @@ async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_
     pty.wait_for("session C normal composer", ready_screen);
     pty.send(b"/models\r");
     pty.wait_for("session C saved paid scan consent or picker", |s| {
-        s.contains("Choose models") || s.contains("Include paid models (recommended)")
+        s.contains("Choose models") || s.contains("Paid scan needs approval")
     });
     if !pty.contents().contains("Choose models") {
-        pty.send(b"\r");
+        pty.send(b"a");
     }
     pty.wait_for("session C actual roster in picker", |s| {
         s.contains("Choose models") && s.contains("Save and open")
@@ -4256,7 +4269,7 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
     let probe_before = server.probe_requests().len();
     pty.send(b"p");
     pty.wait_for("new funded paid consent", |s| {
-        s.contains("Include paid models") && s.contains("> Enter/a")
+        s.contains("Paid scan needs approval") && s.contains("Back (recommended)")
     });
     assert!(!wizard_config_path(root.path()).exists());
     assert_eq!(server.ping_requests().len(), ping_before);
@@ -4265,7 +4278,7 @@ async fn blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_c
         pty.contents().contains("Daily budget: $17.00"),
         "the free scan must not erase the original approved daily limit"
     );
-    pty.send(b"\r");
+    pty.send(b"a");
     pty.wait_for("approved paid roster", |s| {
         s.contains("Choose models") && s.contains("Mid")
     });

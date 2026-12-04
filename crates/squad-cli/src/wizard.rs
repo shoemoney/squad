@@ -1062,14 +1062,18 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 );
                 terminal
                     .draw(|f| {
-                        if include_paid
-                            && paid_admission
-                                .as_ref()
-                                .is_some_and(|a| a.requires_approval())
+                        if paid_admission
+                            .as_ref()
+                            .is_some_and(|a| a.refused() || include_paid && a.requires_approval())
                         {
-                            if let Some(admission) = &paid_admission {
+                            if let Some(admission) = &mut paid_admission {
                                 // The quote was checked before drawing; no provider call occurs here.
-                                let _ = admission.render(&theme, f.area(), f.buffer_mut());
+                                let _ = admission.render(
+                                    &theme,
+                                    f.area(),
+                                    f.buffer_mut(),
+                                    include_paid,
+                                );
                             }
                         } else {
                             squad_tui::wizard::render_scan_consent_with_default(
@@ -1197,10 +1201,31 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        if !include_paid {
-            scan.budget.daily_max_usd = 0.0;
+        if paid_admission.is_none() && scan_admission::has_targets(&scan_plan.snapshot) {
+            let admission = match scan_admission::ScanAdmission::prepare(&scan, &scan_plan.snapshot)
+            {
+                Ok(admission) => admission,
+                Err(reason) => {
+                    validated = false;
+                    status = format!(
+                        "Free scan unavailable: {reason}. No checks sent; refresh prices or go Back."
+                    );
+                    continue 'setup;
+                }
+            };
+            // A free-only snapshot cannot gain paid authority from a refreshed
+            // price. Admission must allow its exact zero-cost job before checks.
+            if admission.requires_approval() {
+                validated = false;
+                status = format!(
+                    "Free scan not admitted: {}. No checks sent; refresh the catalog or go Back.",
+                    admission.quote_text()?
+                );
+                continue 'setup;
+            }
+            paid_admission = Some(admission);
         }
-        // Keep any paid scan ledger durably in the selected data root.
+        // Keep scan authority and settlement durably in the selected data root.
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let progress = |seat: &squad_agents::resolver::PinnedModel| {
             let _ = tx.send(squad_tui::startup::SeatProgress {
@@ -1227,12 +1252,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             if let Some(admission) = &mut paid_admission {
                 admission.run(&scan, &progress).await
             } else {
-                squad_core::ping::diagnose_snapshot_with_progress(
-                    &scan,
+                Ok(scan_admission::unavailable_report(
                     &scan_plan.snapshot,
                     &progress,
-                )
-                .await
+                ))
             }
         };
         tokio::pin!(check);
@@ -4275,15 +4298,13 @@ mod session_c_judge_tests {
         );
         assert_eq!(server.received_requests().await.unwrap().len(), 3);
         drop(gate);
-        // Durable prior paid choice, rather than a caller-supplied price class.
-        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
-        db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT").unwrap();
-        db.execute(
-            "INSERT OR REPLACE INTO startup_resolution VALUES(1,?)",
-            [serde_json::json!({"roomProbeChoices":{"paid":{"fixture/paid":true}}}).to_string()],
-        )
-        .unwrap();
-        drop(db);
+        // Reopen against the real durable choice written by the approved scan.
+        // This time the only new review cause is its above-threshold bound.
+        let mut above = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(above.requires_approval());
+        assert!(!above.start_key(KeyCode::Enter).unwrap());
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        drop(above);
         config.budget.debate_confirm_usd = 1.;
         let mut within = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
         assert!(!within.requires_approval());
@@ -4298,6 +4319,33 @@ mod session_c_judge_tests {
             )
             .unwrap();
         assert_eq!(held, 0, "Back/drop must release unused funding");
+        drop(db);
+        config.budget.daily_max_usd = 0.;
+        let mut refused = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(refused.refused());
+        assert!(!refused.start_key(KeyCode::Char('a')).unwrap());
+        for (width, height) in [(80, 24), (120, 36)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            refused
+                .render(&setup_theme(None), area, &mut buffer, false)
+                .unwrap();
+            let screen = buffer
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect::<String>();
+            assert!(
+                screen.contains("Free scan: $0.00 (recommended)"),
+                "{screen}"
+            );
+            assert!(!screen.contains("Approve this exact paid scan"));
+            assert!(
+                screen.contains("Enter/f Free scan") && !screen.contains("Enter/Esc/q Back"),
+                "{screen}"
+            );
+        }
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
     }
     #[test]
     fn empty_judge_menu_names_its_real_enter_action() {
