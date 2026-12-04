@@ -472,16 +472,29 @@ impl CensusReport {
             .filter(|gap| gap.disposition == CensusDisposition::Unresolved)
             .count();
         if unresolved > 0 || !self.missing.is_empty() || !self.additions.is_empty() {
-            headline.push_str(&format!(" Confirmed ledger gaps: {confirmed}; rating-stage additions: {}; unresolved ledger gaps: {unresolved}.", self.additions.len()));
+            headline.push_str(&format!(" Confirmed gaps: {confirmed}; rating additions: {}; unresolved gaps: {unresolved}.", self.additions.len()));
+            let mut members = std::collections::BTreeMap::<String, Vec<String>>::new();
             for missing in &self.missing {
                 let phase = match missing.step.as_str() {
                     "census.hunt" => "gap search",
                     "census.rate" => "gap review",
                     other => other,
-                };
+                }
+                .to_owned();
+                let phases = members.entry(missing.member.to_string()).or_default();
+                if !phases.contains(&phase) {
+                    phases.push(phase);
+                }
+            }
+            let mut groups = std::collections::BTreeMap::<Vec<String>, Vec<String>>::new();
+            for (member, phases) in members {
+                groups.entry(phases).or_default().push(format!("@{member}"));
+            }
+            for (phases, members) in groups {
                 headline.push_str(&format!(
-                    " Missing: @{} · {phase} (did not contribute to this phase).",
-                    missing.member
+                    " {} did not contribute: {}.",
+                    members.join(", "),
+                    phases.join(", ")
                 ));
             }
         }

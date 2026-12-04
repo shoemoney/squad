@@ -286,8 +286,8 @@ fn opening_keeps_unresolved_count_and_missing_review_phase() {
     );
     r.validate().unwrap();
     let opening = r.headline();
-    assert!(opening.contains("Confirmed ledger gaps: 0"));
-    assert!(opening.contains("unresolved ledger gaps: 1"));
-    assert!(opening.contains("Missing: @bonsai · gap review"));
-    assert!(opening.contains("did not contribute to this phase"));
+    assert_eq!(
+        opening,
+        "Nothing found yet. Confirmed gaps: 0; rating additions: 0; unresolved gaps: 1. @bonsai did not contribute: gap review."
+    );
 }
