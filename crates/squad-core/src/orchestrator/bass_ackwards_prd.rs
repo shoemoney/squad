@@ -95,6 +95,69 @@ pub fn freeze(
         single_source,
     })
 }
+// A generic shared noun is not authority to make a planner's extra feature
+// mandatory. Require the candidate's discriminating words in one requested
+// clause and preserve its negation. Uncertain matches remain single-source;
+// this lexical link does not establish semantic completeness or verification.
+fn requested_capability(request: &str, candidate: &str) -> bool {
+    let significant = terms(candidate)
+        .into_iter()
+        .filter(|word| {
+            !matches!(
+                word.as_str(),
+                "a" | "an"
+                    | "the"
+                    | "user"
+                    | "users"
+                    | "can"
+                    | "must"
+                    | "should"
+                    | "may"
+                    | "will"
+                    | "be"
+                    | "is"
+                    | "are"
+                    | "and"
+                    | "or"
+                    | "to"
+                    | "of"
+                    | "for"
+                    | "with"
+                    | "when"
+                    | "that"
+                    | "it"
+                    | "its"
+                    | "in"
+                    | "on"
+                    | "as"
+                    | "by"
+                    | "do"
+                    | "does"
+                    | "test"
+            )
+        })
+        .collect::<BTreeSet<_>>();
+    if significant.len() < 2 {
+        return false;
+    }
+    let negated = |text: &str| {
+        let normalized = text.to_lowercase().replace('\u{2019}', "'");
+        let words = terms(&normalized);
+        [
+            "no", "not", "never", "cannot", "without", "neither", "nor", "non", "prevent",
+            "prohibit", "disallow", "forbid", "avoid", "exclude", "deny",
+        ]
+        .iter()
+        .any(|word| words.contains(*word))
+            || ["can't", "mustn't", "don't", "doesn't", "won't", "isn't"]
+                .iter()
+                .any(|word| normalized.contains(word))
+    };
+    request.split(['\n', '.', ';']).any(|clause| {
+        negated(clause) == negated(candidate) && significant.is_subset(&terms(clause))
+    })
+}
+
 /// A requested capability does not become optional merely because only one
 /// planner supplied its acceptance test. Preserve its recorded support honestly.
 #[allow(clippy::indexing_slicing)] // Read-only JSON properties; absent fields are null.
@@ -104,7 +167,7 @@ pub fn freeze_for_request(
     material: &str,
 ) -> squad_store::Result<BassAckwardsPrdDone> {
     let mut done = freeze(grouping, items)?;
-    let requested = terms(original_request(material));
+    let requested = original_request(material);
     let sources = items
         .as_array()
         .ok_or_else(squad_store::bass_ackwards_prd::invalid)?;
@@ -113,7 +176,7 @@ pub fn freeze_for_request(
         if done.items.len() >= MAX_FROZEN_DONE {
             break;
         }
-        if terms(&group.text).intersection(&requested).count() < 2 {
+        if !requested_capability(requested, &group.text) {
             continue;
         }
         if done.items.iter().any(|i| i.test == group.text) {
@@ -1079,6 +1142,53 @@ mod quality_regressions {
         );
         assert!(done.single_source.is_empty());
     }
+    #[test]
+    fn shared_generic_words_never_authorize_contrary_single_source_scope() {
+        let items = serde_json::json!([
+            {"ref":"a","label":"A","test":"Tasks persist after restart","verifiedBy":"Restart"},
+            {"ref":"b","label":"B","test":"Tasks persist after restart","verifiedBy":"Restart"},
+            {"ref":"c","label":"A","test":"Users can add tasks","verifiedBy":"Add"},
+            {"ref":"d","label":"B","test":"Users can add tasks","verifiedBy":"Add"},
+            {"ref":"e","label":"A","test":"Users can share tasks publicly","verifiedBy":"Share"}
+        ]);
+        let grouping = BassAckwardsPrdGrouping {
+            groups: vec![
+                BassAckwardsPrdGroup {
+                    text: "Tasks persist after restart".into(),
+                    source_refs: vec!["a".into(), "b".into()],
+                },
+                BassAckwardsPrdGroup {
+                    text: "Users can add tasks".into(),
+                    source_refs: vec!["c".into(), "d".into()],
+                },
+                BassAckwardsPrdGroup {
+                    text: "Users can share tasks publicly".into(),
+                    source_refs: vec!["e".into()],
+                },
+            ],
+        };
+        for request in [
+            "Users must keep tasks private.",
+            "Users must not share tasks publicly.",
+            "Users cannot share tasks publicly.",
+            "Users can't share tasks publicly.",
+            "Users mustn’t share tasks publicly.",
+            "Users don’t share tasks publicly.",
+        ] {
+            let frozen = freeze_for_request(&grouping, &items, request).unwrap();
+            assert_eq!(frozen.items.len(), 2, "{request}");
+            assert_eq!(frozen.single_source.len(), 1, "{request}");
+            assert_eq!(
+                frozen.single_source[0].text,
+                "Users can share tasks publicly"
+            );
+        }
+        let frozen =
+            freeze_for_request(&grouping, &items, "Users can share tasks publicly.").unwrap();
+        assert_eq!(frozen.items.len(), 3);
+        assert_eq!(frozen.items[2].support, 1);
+    }
+
     #[test]
     fn captured_producer_diagnostics_cover_each_missing_edge_once() {
         let f = captured();

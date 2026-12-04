@@ -86,7 +86,9 @@ impl ExecutorSubmit for QualitySubmit {
                         .await
                         .map(|repair| repair.is_some())
                         .unwrap_or(true);
-                    let repair = (!repaired).then(|| JudgeRepairData {
+                    let repair = (!repaired
+                        && attempt < u32::from(constants::attempt_limit(&self.kind)))
+                    .then(|| JudgeRepairData {
                         attempt: attempt + 1,
                         rejected_output: body.to_string(),
                         validation_errors: findings
@@ -225,4 +227,119 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
             Ok(g.accepted(id))
         },
     )
+}
+
+#[cfg(test)]
+mod quality_submit_tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    struct NoEarlierRepair;
+    impl WorkReader for NoEarlierRepair {
+        fn unfinished(&self) -> ReaderFuture<'_, Vec<WorkRecord>> {
+            Box::pin(async { Ok(vec![]) })
+        }
+        fn get(&self, _: WorkId) -> ReaderFuture<'_, Option<WorkRecord>> {
+            Box::pin(async { Ok(None) })
+        }
+        fn repair_for_attempt(
+            &self,
+            _: WorkId,
+            _: u32,
+        ) -> ReaderFuture<'_, Option<JudgeRepairData>> {
+            Box::pin(async { Ok(None) })
+        }
+    }
+    #[derive(Default)]
+    struct CapturedSubmit(Mutex<Vec<ExecutorRequest>>);
+    impl ExecutorSubmit for CapturedSubmit {
+        fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+            self.0.lock().unwrap().push(request);
+            Box::pin(async {
+                RequestResult::Accepted {
+                    request_id: EventId::new(),
+                    event_ids: vec![],
+                    cursor: None,
+                }
+            })
+        }
+    }
+    #[tokio::test]
+    async fn quality_failure_after_transport_retries_never_requests_an_unauthorized_attempt() {
+        let captured: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/prd-quality/captured-task-tracker.json"
+        ))
+        .unwrap();
+        let kind = WorkKind::BassAckwardsPrdMerge;
+        let limit = u32::from(constants::attempt_limit(&kind));
+        let data =
+            serde_json::json!({"endResult":captured["setup"]["endResult"],"done":captured["done"]});
+        let body = captured["document"].clone();
+        assert!(
+            !crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body)
+                .is_empty()
+        );
+        for attempt in [1, limit] {
+            let inner = Arc::new(CapturedSubmit::default());
+            let work_id = WorkId::new();
+            let submit = QualitySubmit {
+                inner: inner.clone(),
+                work: Arc::new(NoEarlierRepair),
+                kind: kind.clone(),
+                data: data.clone(),
+                trigger: EventId::new(),
+                case: None,
+                contest: Some(ContestId::new()),
+            };
+            let request = ExecutorRequest::Result {
+                work_id,
+                attempt,
+                fence: 7,
+                epoch: 9,
+                output: EnvelopePayload::ContestArtifact(ContestArtifact {
+                    kind: Some(ContestKind::BassAckwardsPrd),
+                    round: Some(0),
+                    actor: Some(Actor::Judge),
+                    audience: Some(ArtifactAudience::Human),
+                    body: Some(body.clone()),
+                    contest_id: ContestId::new(),
+                    step_id: StepId::new(),
+                    artifact_kind: Text::new("merge").unwrap(),
+                    work_id: Some(work_id),
+                    source_refs: vec![],
+                    data: body.clone(),
+                }),
+            };
+            assert!(matches!(
+                submit.submit(request).await,
+                RequestResult::Accepted { .. }
+            ));
+            let forwarded = inner.0.lock().unwrap();
+            assert_eq!(forwarded.len(), 1);
+            let ExecutorRequest::Failed {
+                work_id: actual,
+                attempt: actual_attempt,
+                fence,
+                epoch,
+                repair,
+                error,
+            } = &forwarded[0]
+            else {
+                panic!("quality-invalid output must become a settled failure")
+            };
+            assert_eq!(
+                (*actual, *actual_attempt, *fence, *epoch),
+                (work_id, attempt, 7, 9)
+            );
+            assert_eq!(error.code, ErrorCode::JUDGE_INVALID_MODE_OUTPUT);
+            if attempt == limit {
+                assert!(
+                    repair.is_none(),
+                    "no repair is authorized after the final transport attempt"
+                );
+            } else {
+                assert_eq!(repair.as_ref().unwrap().attempt, attempt + 1);
+            }
+        }
+    }
 }
