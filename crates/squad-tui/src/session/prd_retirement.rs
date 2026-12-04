@@ -88,6 +88,45 @@ fn material_key(events: &[CommittedEnvelope], source: &SavedFollowup) -> Option<
     None
 }
 impl Session {
+    fn superseded_prd_admissions(&self) -> BTreeSet<ContestId> {
+        let events = &self.snapshot.events;
+        let setups: BTreeMap<_, _> = events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::BassAckwardsPrdSetup(setup) => Some((setup.contest_id, event)),
+                _ => None,
+            })
+            .collect();
+        let mut admitted = BTreeMap::new();
+        for event in events {
+            if let Some(state) = prd_state(&event.content)
+                && state.state != BassAckwardsPrdStatus::Preflight
+                && !state.state.is_terminal()
+            {
+                admitted.entry(state.contest_id).or_insert(event.commit.seq);
+            }
+        }
+        let mut superseded = BTreeSet::new();
+        for (id, setup) in &setups {
+            if admitted.contains_key(id) || !self.contests.get(id).and_then(|view| view.state.as_ref())
+                .is_some_and(|state| matches!(state, ContestState::BassAckwardsPrd(state) if state.state == BassAckwardsPrdStatus::Failed)) { continue; }
+            let Some(key) = setup_source(setup).and_then(|source| material_key(events, &source))
+            else {
+                continue;
+            };
+            if admitted.iter().any(|(replacement, seq)| {
+                setup.commit.seq < *seq
+                    && setups
+                        .get(replacement)
+                        .and_then(|setup| setup_source(setup))
+                        .and_then(|source| material_key(events, &source))
+                        .is_some_and(|replacement| replacement == key)
+            }) {
+                superseded.insert(*id);
+            }
+        }
+        superseded
+    }
     pub(crate) fn prd_stage_retirement(&self) -> PrdStageRetirement {
         let events = &self.snapshot.events;
         let setups: BTreeMap<_, _> = events
@@ -134,6 +173,7 @@ impl Session {
                 scope.contests.insert(contest);
             }
         }
+        scope.contests.extend(self.superseded_prd_admissions());
         for event in events {
             let contest = match &event.content {
                 EnvelopePayload::BassAckwardsPrdSetup(setup) => Some(setup.contest_id),
@@ -208,6 +248,11 @@ impl Session {
             .is_some_and(|source| self.prd_source_retired(&source, scope))
     }
     pub(crate) fn retire_prd_preflights(&mut self) {
+        let superseded = self.superseded_prd_admissions();
+        if self.superseded_prd_refusals != superseded {
+            self.superseded_prd_refusals = superseded;
+            self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+        }
         self.snapshot.preflights.retain(|preflight| !matches!(preflight, PendingPreflight::Contest(plan)
             if self.contests.get(&plan.contest_id).and_then(|view| view.state.as_ref()).is_some_and(|state| matches!(state, ContestState::BassAckwardsPrd(state) if state.state != BassAckwardsPrdStatus::Preflight))));
         if let Some(ContestState::BassAckwardsPrd(active)) = &self.snapshot.context.active_contest

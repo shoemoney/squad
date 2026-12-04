@@ -879,3 +879,115 @@ pub fn readable_risks(material: &str) -> String {
         }
     )
 }
+
+/// Complete accepted source plans for a deterministic, unjudged assembly.
+/// IDs bind typed relationships here; authored fields remain exact quotations.
+pub fn source_tree_evidence(
+    trees: &serde_json::Value,
+    authors: &BTreeMap<String, String>,
+    done: &BassAckwardsPrdDone,
+) -> Result<String, serde_json::Error> {
+    #[derive(serde::Deserialize)]
+    struct SourceTree {
+        label: String,
+        tree: BassAckwardsPrdTree,
+    }
+    let trees: Vec<SourceTree> = serde_json::from_value(trees.clone())?;
+    let mut out = String::from(
+        "\n### Assembly disclosure and complete source trees\n\nThis specification was assembled without a judge merge. No judge consensus is claimed. The complete accepted source plans below retain the original tasks, owners, preconditions, risks and relationships. These are proposed plans, not completed work.\n",
+    );
+    for (tree_index, source) in trees.iter().enumerate() {
+        let number = tree_index + 1;
+        let author = authors
+            .get(&source.label)
+            .map(String::as_str)
+            .unwrap_or("Author not recorded");
+        let _ = writeln!(out, "\n#### Source tree {number} by {author}\n");
+        let names: BTreeMap<_, _> = source
+            .tree
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(index, node)| {
+                (
+                    node.node_id.as_str(),
+                    format!("Tree {number} source task {}", index + 1),
+                )
+            })
+            .collect();
+        for node in &source.tree.nodes {
+            let _ = writeln!(out, "\n##### {}\n", names[node.node_id.as_str()]);
+            for (label, text) in [
+                ("Deliverable", &node.deliverable),
+                ("Precondition", &node.precondition),
+                ("Owner", &node.owner_role),
+                ("Risk", &node.risk),
+            ] {
+                let _ = writeln!(out, "{label}:\n");
+                if text.trim().is_empty() {
+                    out.push_str("None specified.\n\n");
+                } else {
+                    super::readable::verbatim(&mut out, text);
+                }
+            }
+            let parent = node
+                .parent
+                .as_deref()
+                .map(|id| {
+                    names
+                        .get(id)
+                        .map(String::as_str)
+                        .unwrap_or("Unrecorded parent")
+                })
+                .unwrap_or("No parent");
+            let serves = node
+                .serves
+                .iter()
+                .map(|id| {
+                    done.items
+                        .iter()
+                        .position(|item| item.id == *id)
+                        .map(|index| format!("Done item {}", index + 1))
+                        .unwrap_or_else(|| "Unrecorded acceptance check".into())
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(
+                out,
+                "Parent deliverable: {parent}\n\nServes: {}\n",
+                if serves.is_empty() {
+                    "None recorded"
+                } else {
+                    &serves
+                }
+            );
+        }
+        let _ = writeln!(
+            out,
+            "Proposed reach to the starting context: {}.\n",
+            if source.tree.reaches_today {
+                "yes"
+            } else {
+                "no"
+            }
+        );
+        if let Some(gap) = source
+            .tree
+            .gap_note
+            .as_deref()
+            .filter(|text| !text.trim().is_empty())
+        {
+            out.push_str("Author's remaining gap:\n\n");
+            super::readable::verbatim(&mut out, gap);
+        }
+        for (index, assumption) in source.tree.today_assumptions.iter().enumerate() {
+            let _ = writeln!(out, "Starting-context assumption {}:\n", index + 1);
+            if assumption.trim().is_empty() {
+                out.push_str("None specified.\n\n");
+            } else {
+                super::readable::verbatim(&mut out, assumption);
+            }
+        }
+    }
+    Ok(out)
+}

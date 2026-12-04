@@ -463,3 +463,47 @@ fn prd_native_and_shareable_keep_review_warnings_and_build_readback_without_comp
         assert!(!saved.contains("; done:"));
     }
 }
+
+#[test]
+fn unjudged_source_tree_disclosure_keeps_author_fields_without_transport_ids() {
+    let mut tree = fixtures::tree();
+    for node in tree["nodes"].as_array_mut().unwrap() {
+        node["nodeId"] = serde_json::json!(format!("T1:{}", node["nodeId"].as_str().unwrap()));
+        if let Some(parent) = node["parent"].as_str() {
+            node["parent"] = serde_json::json!(format!("T1:{parent}"));
+        }
+    }
+    tree["todayAssumptions"] = serde_json::json!(["Repository exists"]);
+    tree["gapNote"] = serde_json::json!("Hosting still needs confirmation");
+    tree["reachesToday"] = serde_json::json!(false);
+    let done: BassAckwardsPrdDone = serde_json::from_value(serde_json::json!({"items":[
+        {"id":"D1","test":"Page reachable","verifiedBy":"Inspect","support":2,"sourceRefs":[]},
+        {"id":"D2","test":"Source retained","verifiedBy":"Inspect","support":2,"sourceRefs":[]}],"singleSource":[]})).unwrap();
+    let source = serde_json::json!([{"label":"T1","tree":tree}]);
+    let text = squad_core::export::bass_ackwards_prd::source_tree_evidence(
+        &source,
+        &std::collections::BTreeMap::from([("T1".into(), "alpha".into())]),
+        &done,
+    )
+    .unwrap();
+    for node in source[0]["tree"]["nodes"].as_array().unwrap() {
+        for field in ["deliverable", "precondition", "ownerRole", "risk"] {
+            assert!(
+                text.contains(node[field].as_str().unwrap()),
+                "missing {field}: {text}"
+            );
+        }
+    }
+    for expected in [
+        "Source tree 1 by alpha",
+        "Parent deliverable: Tree 1 source task 1",
+        "Serves: Done item 2",
+        "Repository exists",
+        "Hosting still needs confirmation",
+        "assembled without a judge merge",
+        "````markdown",
+    ] {
+        assert!(text.contains(expected), "missing {expected}: {text}");
+    }
+    assert!(!text.contains("T1:") && !text.contains("\"nodeId\"") && !text.contains("\"serves\""));
+}

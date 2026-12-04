@@ -383,6 +383,12 @@ impl RoomHandle {
         let lock = RoomLock::acquire(&config.data_dir.join("main.lock"))
             .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
         let lock = RoomLease(lock);
+        if squad_store::session_lifecycle::is_deleted(&config.data_dir) {
+            return Err(RoomError::new(
+                ErrorCode::SESSION_NOT_FOUND,
+                "No such session: this session was deleted. Run squad to start a new session.",
+            ));
+        }
         let path = config.data_dir.join("squad.db");
         let store = open_configured_store(&config, &path)?;
         let mut persistence =

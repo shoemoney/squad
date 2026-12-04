@@ -1,0 +1,22 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.72s
+     Running tests/picker_current_status.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/picker_current_status-8afedc41577f0856)
+
+running 3 tests
+test cached_ping_and_earlier_ballot_are_not_labelled_as_current_proof ... ok
+test paid_model_not_called_in_free_scan_is_not_presented_as_currently_proven ... ok
+test current_not_found_overrides_historical_proof_and_stale_ready_status ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/proven_models.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/proven_models-61eca7263fb57dce)
+
+running 6 tests
+test free_defaults_require_proof_and_reserve_a_distinct_judge ... ok
+test ready_defaults_shaky_warning_expert_fold_and_low_ready_choices ... ok
+test typed_contest_commands_warn_and_swap_but_typed_chat_does_not ... ok
+test expert_model_list_change_is_visible_even_when_every_model_is_ready ... ok
+test captures_every_requested_screen_at_both_sizes ... ok
+test admission_defaults_to_swap_and_chat_stays_open ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

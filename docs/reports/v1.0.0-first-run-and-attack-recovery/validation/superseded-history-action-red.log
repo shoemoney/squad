@@ -1,0 +1,27 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+     Running tests/ui_composed.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/ui_composed-4660960001a50e17)
+
+running 1 test
+test captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_card ... FAILED
+
+failures:
+
+---- captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_card stdout ----
+
+thread 'captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_card' (3814100) panicked at crates/squad-tui/tests/ui_composed.rs:351:5:
+a superseded refusal must not offer another retry: 
+Superseded
+This step would exceed today's spending limit.
+Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+F7 details: export this earlier result
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_card
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test ui_composed`

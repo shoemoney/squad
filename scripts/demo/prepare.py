@@ -133,6 +133,8 @@ def main():
             p.error('--capture is offline only')
         live(binary, out)
     else:
+        if not shutil.which('tmux'):
+            p.error('Missing tmux. Install tmux (macOS: brew install tmux; Linux: install tmux), then retry; no session was created')
         from release_driver import prepare
         if a.capture:
             for size in ((120, 36), (100, 30)):

@@ -24,6 +24,7 @@ httpdate = "1"
 tracing.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 squad-test-support.workspace = true
 trybuild = "1"
 wiremock = "0.6"

@@ -15,6 +15,10 @@ static HTML: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)<!--.*?-->|</?[A-Za-z][^>]*>").expect("constant HTML pattern")
 });
 
+static PROSE_LITERAL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+").expect("constant prose literal pattern")
+});
+
 pub(super) fn replace_word(text: &str, id: &str, title: &str) -> String {
     Regex::new(&format!(r"\b{}\b", regex::escape(id)))
         .expect("escaped identity")
@@ -305,14 +309,12 @@ pub(super) fn replace_public_reference(markdown: &str, id: &str, label: &str) ->
 /// or underscore-bearing user identifiers. Evidence retains the original text.
 pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> String {
     let (display, mut literals) = mask_literals(input);
-    let protected = Regex::new(r"[^\s]+[/@\\_][^\s]*|[/@\\_][^\s]+")
-        .expect("constant prose literal pattern")
-        .replace_all(&display, |caps: &regex::Captures<'_>| {
-            let mut encoded = String::new();
-            let literal = restore_literals(&caps[0], &literals);
-            append_literal(&mut encoded, &mut literals, &literal);
-            encoded
-        });
+    let protected = PROSE_LITERAL.replace_all(&display, |caps: &regex::Captures<'_>| {
+        let mut encoded = String::new();
+        let literal = restore_literals(&caps[0], &literals);
+        append_literal(&mut encoded, &mut literals, &literal);
+        encoded
+    });
     restore_literals(&project(&protected), &literals)
 }
 

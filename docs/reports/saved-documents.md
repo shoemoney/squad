@@ -57,6 +57,10 @@ The existing five-member offline Patch failover regression now reads the actual 
 
 The paid PRD's two accepted DoD items cover only restore-epoch rejection and migration-backup cleanup. The broader product's coverage, dependency gaps and stale “open” findings require the PRD stage's own content/checking data. The exporter does not infer completion from similar wording or silently mark proposed tasks as verified fixes. The `fix/v1.0.0-prd-quality` lane needs an explicit finding-to-task resolution/acceptance record to distinguish a question answered by a final task from an unresolved or unverified finding. This is a content-stage follow-up, not a claim that the paid PRD's planning quality passed.
 
+## Release integration
+
+Integrated release tip `39e923cf2` with both lanes' tests. The literal-masking improvements from the property-test lane remain, while the removed global token/address renamers stay removed. The PRD fallback's complete-source-tree disclosure is retained through a typed readable projection: every original deliverable, precondition, owner, risk, starting assumption and gap is quoted exactly, and parent/acceptance relationships receive defined human labels. Its original assembly/recovery tests remain unchanged, with an additional source-field preservation regression. Source inventory hashes are regenerated from the merged TUI files.
+
 ## Validation
 
 The final lane completion report records the exact integrated head and standard-gate counts. The command and resource settings used for that receipt are below.

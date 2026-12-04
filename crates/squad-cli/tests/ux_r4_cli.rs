@@ -523,6 +523,10 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         command.env(key, value);
     }
     command.env("SQUAD_PING", "off");
+    // Exercise configured startup failure, rather than fresh-key model setup.
+    for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
+        command.env(format!("SQUAD_MODEL_{nick}"), model);
+    }
     command.cwd(tmp.path());
     command.env("HOME", tmp.path());
     command.env("TERM", "xterm-256color");

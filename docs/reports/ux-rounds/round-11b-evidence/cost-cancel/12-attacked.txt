@@ -1,0 +1,36 @@
+ SQUAD / Propose a service
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0           TOURNAMENT
+ready                   Cancelled
+56 tok · $0.000         The contest was cancelled before it finished.
+member1 · 1             Run it again: Enter for Retry in the result menu · m: change models · q: back to room.
+ready                   F7 details: export this earlier result
+84 tok · $0.000
+member2 · 2           me · complete
+ready                   Propose a service
+84 tok · $0.000
+perplexity · sonar-…  TOURNAMENT
+ready                   Complete
+                     ┏ Preflight ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+                     ┃ Members    member0 vs member1 vs member2 vs perplexity                                          ┃
+                     ┃ Mode       blow_it_up                                                                           ┃
+                     ┃ Cost       9 calls · estimate $1.0167 · reserve $2.9672 · remaining $199.9992                   ┃
+                     ┃ Search     Search fees: Sonar Pro Search per request; unbounded fees refused.                   ┃
+                     ┃ Breakdown  4 participants · 9 model calls · 19 reserved attempts                                ┃
+                     ┃ ▶ [N Cancel] · [Y Confirm] · Enter/Esc cancel; Y approves                                       ┃
+                     ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        4. @perplexity
+                        /save · /export tournament · F7 details
+
+                      me · complete
+                        Blow it up: using the saved plan and original question
+                        Saved plan · Enter or F7 to view
+
+                      BLOW IT UP
+                      preflight
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C stop · Ctrl+P commands

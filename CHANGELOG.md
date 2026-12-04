@@ -6,50 +6,85 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
-### Fixed
+Changes since v0.9.0-beta.1.
 
 - Make saved documents standalone, preserve accepted evidence and readable labels, and retain saved locations across resume.
 
-- Accept stock macOS tar with built-in xz support; require an external xz command only when the tar implementation needs it.
+### First run and setup
 
-- Keep workflow observations and accounting-day tests deterministic, avoid duplicate readiness calls for shared models, and wait for complete event commits before offering recovery.
+- **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.
+- **Fixed:** Check a shared member and judge model once during setup instead of paying for duplicate checks.
+- **Fixed:** Complete guided model setup on a first launch even when your key is already supplied by the environment.
+- **Fixed:** Approve paid model checks against the same model list that setup actually scans.
+- **Fixed:** Choose a usable settings destination or a session-only setup before any provider check.
+- **Added:** Save a validated key for later only by completing setup or choosing the explicit save action when quota blocks setup.
+- **Fixed:** See current model failures and dated proof in the picker instead of a stale cached success.
 
-- Remove the installer’s awk dependency, diagnose prerequisites before downloading, and retain custom install directories in uninstall instructions.
+### Money and limits
 
-- Preserve provider-reported charges on catalog-free readiness and proof calls, including receipts with missing token counters; stop explicit free proofs after unexpected or invalid charges instead of sending more calls.
-- Fixed Crosscheck residual-risk reports inventing proposed fixes by repeating the risk; missing remediation is now explicit, including older saved runs.
+- **Fixed:** Keep provider-reported charges for failed replies and model checks even when token counts are missing.
+- **Fixed:** Stop a supposedly free model proof if a response reports an unexpected or invalid charge.
+- **Fixed:** Run an explicitly free Census even when the paid spending cap is exhausted.
+- **Fixed:** See the outcome and reported cost of headless planning and model proofs.
+- **Added:** Review the paid guided chain before starting and see a likely price and maximum before each stage, including Patch.
+- **Fixed:** Keep your selected paid models when accepting stage-by-stage review above the projected whole-chain limit.
+- **Fixed:** Keep each stage within its approved remaining budget and output allowance, including reasoning and request fees.
+- **Fixed:** Price Patch from its actual rendered prompt and include only runnable eligible replacement authors in its maximum.
 
-- Derive Debate, Survey, Blow it up and Crosscheck headlines from their displayed evidence; retain Survey claim statements and stage-labelled Nancy evidence without presenting proposed changes as verified fixes.
-- Preserve verbatim user material through export and save, resolve typed entity references atomically without renaming ordinary compact tokens, and keep raw structures and identities in final Run details.
-- Freeze supplied Forecast resolution rules, deadlines and as-of dates across estimation and restart, retain the original Grill constraints in rebuilds, and disclose detected constraint mismatches in results.
+### The guided chain
 
-- Keep guided separator forms on the ordinary parser path, and offer a roster change when Probe or Negotiate needs a fourth participant.
+- **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
+- **Fixed:** Wait for a complete committed replacement before declaring Patch failed.
+- **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.
+- **Fixed:** Accept source-backed attack quotations with harmless formatting differences while rejecting invented evidence and changing retry input.
+- **Fixed:** Keep completed PRD planning trees through judge repair and restart, with a disclosed local assembly if eligible merge judges are exhausted.
+- **Fixed:** Continue exact reviewed recovery after a model change and stop offering retries for superseded refusals.
 
-- Admit explicitly zero-cost Census runs at zero or exhausted paid-work caps while preserving paid reservation checks.
+### Results and saved documents
 
-- Attribute OpenRouter calls, classify provider failures and recovery, honor server cooldowns for streams and metadata lookups, and check structured-output capabilities before routing.
-- Redact credentials echoed in failed-response metadata before emitting stream events or diagnostics.
-- Preserve API-reported charges on failed JSON and SSE responses, native usage and cache details; add offline provider-contract fixtures and a documented API audit.
+- **Fixed:** Read human command results without protocol records unless you request JSON or diagnostics.
+- **Fixed:** Keep exact export filenames, literal links, code fences and Survey prose in saved output.
+- **Fixed:** See result totals drawn from accepted evidence and Nancy findings labelled by their recorded stage.
+- **Fixed:** See missing Crosscheck remediation stated explicitly instead of a repeated risk presented as a proposed fix.
 
-- Add shell completions and a manual page, build metadata in version output, explicit doctor check labels and database versions, and a generated CLI reference with help snapshots.
-- Explain headless commands in plain language, expose compatibility flag aliases, accept --output consistently for exports and planning, and suggest the nearest valid choice with command-specific help for usage errors.
+### Modes
 
-- Avoid hashing identical adjacent terminal colors during frame finishing, preserving all palette output.
+- **Fixed:** Keep supplied Forecast rules, deadlines and as-of dates fixed across restart and preserve Grill constraints during rebuilds.
+- **Fixed:** Use structured separator input normally and get a roster-change choice when Probe or Negotiate needs another participant.
+- **Fixed:** Retain Tune proposals and the winning prompt in human output without candidate internals, with clearer damaged-history recovery.
+- **Fixed:** Treat cut-off negotiation output as incomplete instead of accepting it as a finished agreement.
 
-- Avoid re-highlighting cold transcript history during resize, retain exact row/anchor metadata for stable widths, and keep the 512-layout limit.
+### Sessions
 
-- Speed up durable event replay with range decoding and reuse ASCII byte boundaries during Markdown wrapping and transcript anchoring; preserve Unicode and saved-result rendering. Batch offline review telemetry into one write per record.
+- **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.
+- **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.
+- **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.
+- **Fixed:** Restore the resumed room's saved models and serialize concurrent session selection safely.
 
-- Retire superseded PRD admissions after completion and on resume, stop Patch author recovery from recycling failed model bindings, and keep recovered PRD summaries and partial-input disclosures consistent.
-- Keep CLI human results separate from protocol JSON, including verbose sends, pending answers, preflight settings, exports and session listings; include a dollar-cost summary for the headless PRD chain and catalog proofs, and retain Tune proposals and the winning prompt without candidate internals.
+### The tool server
+
+- **Fixed:** Close the tool server's room even when graceful cancellation cleanup times out.
+- **Fixed:** Keep credentials out of helper process environments and validate the HTTP server's bearer token as visible ASCII.
+
+### Install and platforms
+
+- **Added:** Generate shell completions and a manual page, and inspect build identity and clearer doctor checks.
+- **Changed:** Use consistent output-file flags and command-specific suggestions for invalid choices.
+- **Fixed:** Install on stock macOS without a separate xz command when tar already supports it, with clearer prerequisite and staging failures.
+- **Fixed:** Run the installer without awk and keep your custom installation path in removal instructions.
+
+### Reliability
+
+- **Fixed:** Respect provider cooldowns and structured-output support, and hide credentials echoed in failed-response metadata.
+- **Fixed:** Reject incomplete saved event groups and damaged saved rosters instead of resuming an inconsistent room.
+- **Fixed:** Keep Shift+End selection working and handle empty Markdown viewports safely.
+- **Changed:** Reuse transcript layouts and decode saved events in batches to reduce repeated work during resize and resume.
 
 ### Documentation
 
-- Refresh the landing page with current beta recordings, scoped recorded cost examples, diagrammed workflows and copyable install guidance.
+- Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
 
 ## [0.9.0-beta.1] - 2026-12-03
-
-
 
 - Complete the round-ten review pass: restore cancelled admission drafts, preserve prior Judge-only results, expose active-task help and participation caveats, and make tiny-screen quit choices and setup Expert state visible.
 - Keep technical reader provenance behind an explicit details toggle; resolve frozen Forecast references, label the Debate judge by role, and retain original legacy Crosscheck labels as evidence.
@@ -59,7 +94,7 @@ All notable changes to Squad will be documented in this file, following
 
 - Preserve complete saved prose, resolve comparison and task references from stored evidence, label PRD structure checks, and disclose incomplete excerpts and generic residuals without inventing missing content.
 
-- Show current replacement members beside logical roles, keep live recovery ahead of old toasts and earlier replacement notices in F7, and explain budget, unusable-output and complete context reasons without hiding controls.
+- Show current replacement members beside logical roles, keep live recovery ahead of old toasts, and explain budget, unusable-output and complete context reasons without hiding controls.
 
 - Close refused PRD preflights durably and clear stale admission overlays on replay; bound Patch author retries by retained material and physical binding, preserving price class and first-prompt bounds.
 

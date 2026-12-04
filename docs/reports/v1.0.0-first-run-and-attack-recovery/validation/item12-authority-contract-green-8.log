@@ -1,0 +1,11 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.37s
+     Running unittests src/lib.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/squad_core-8b23e76090bd3b6a)
+
+running 3 tests
+test router::stage_approval::tests::quote_capability_is_exact_one_use_expiring_and_not_durable ... ok
+test router::stage_approval::tests::approval_contract_rejects_changed_source_material_models_cap_shape_and_output_quality ... ok
+test router::stage_approval::tests::material_and_physical_context_digest_reads_real_catalog_and_current_prompt_pack ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.19s
+
