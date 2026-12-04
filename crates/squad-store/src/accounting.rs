@@ -776,12 +776,53 @@ fn start_inner(
     )?;
     Ok(())
 }
+/// Resolve unrecoverable request IDs conservatively after a bounded grace period.
+pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, i64)>> {
+    let cutoff = (now - chrono::Duration::minutes(5)).to_rfc3339();
+    let mut query = db.prepare(
+        "SELECT a.work_id,a.attempt,a.day,COALESCE(SUM(r.amount_micros),0)
+         FROM attempts a LEFT JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt
+         WHERE a.unresolved=1 AND a.provider_request_id IS NULL
+           AND a.context_id <> ('probe:' || a.target)
+           AND julianday(COALESCE(a.ended_at,a.started_at)) <= julianday(?1)
+           AND NOT EXISTS (SELECT 1 FROM work w WHERE w.work_id=a.work_id
+               AND w.attempt=a.attempt AND w.epoch=a.epoch AND w.status='running')
+         GROUP BY a.work_id,a.attempt,a.day ORDER BY a.rowid",
+    )?;
+    let rows = query
+        .query_map([cutoff], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, u32>(1)?,
+                r.get::<_, String>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let mut finalized = Vec::new();
+    for (work, attempt, day, reserved) in rows {
+        let work_id = work
+            .parse()
+            .map_err(|_| invalid("Invalid accounting work identity"))?;
+        // This is an explicit conservative estimate, never a provider receipt.
+        // Keep usage/reported_cost null so a later genuine receipt stays distinct.
+        update_daily(db, &day, reserved, 0, -1)?;
+        release_daily(db, &day, reserved)?;
+        db.execute(
+            "DELETE FROM reservations WHERE work_id=? AND attempt=?",
+            params![work, attempt],
+        )?;
+        db.execute("UPDATE attempts SET unresolved=0,estimated_cost_usd=?1 WHERE work_id=?2 AND attempt=?3",params![reserved as f64/1e6,work,attempt])?;
+        finalized.push((work_id, reserved));
+    }
+    Ok(finalized)
+}
 /// Idempotent corrections apply only their difference. No work foreign key permits late billing after clear.
 pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     if record.validate().is_err() {
         return Err(invalid("Invalid accounting attempt"));
     }
-    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,reported_cost_micros,unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
+    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,COALESCE(reported_cost_micros,CASE WHEN unresolved=0 THEN CAST(ROUND(estimated_cost_usd*1000000) AS INTEGER) END),unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
     let Some((day, old, unknown, target, context, model)) = row else {
         return Err(invalid("Accounting has no provider start record"));
     };

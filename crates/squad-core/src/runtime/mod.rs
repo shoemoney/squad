@@ -1,5 +1,5 @@
 //! Private member workers and dynamically discovered case executors.
-mod accounting;
+pub(crate) mod accounting;
 pub mod contexts;
 mod crosscheck;
 mod judge;

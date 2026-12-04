@@ -304,6 +304,8 @@ pub async fn stream_attempt(
     let mut finish = None;
     let mut chunk_index = 0_u64;
     let mut retry_after = None;
+    // Transport emits this marker only after validation and model cooldown.
+    let mut transport_started = false;
     let mut error = TransportError::Disconnected;
     loop {
         let event = tokio::select! {
@@ -347,7 +349,10 @@ pub async fn stream_attempt(
                 error = TransportError::InvalidConfiguration;
                 break;
             }
-            StreamEvent::AttemptStarted { .. } => retry_after = None,
+            StreamEvent::AttemptStarted { .. } => {
+                transport_started = true;
+                retry_after = None;
+            }
             StreamEvent::Metadata {
                 generation_id,
                 response_model,
@@ -490,6 +495,13 @@ pub async fn stream_attempt(
             }
             _ => {}
         }
+    }
+    if !transport_started {
+        account.record.usage = Some(squad_protocol::Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
     }
     account.finish(
         if matches!(error, TransportError::Cancelled) {

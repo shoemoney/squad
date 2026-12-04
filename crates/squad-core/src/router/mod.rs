@@ -54,7 +54,7 @@ pub struct Router {
     pub(crate) grill_active: bool,
     storage_capacity: u64,
     stage_quotes: stage_approval::Receipts,
-    accounting_day: Option<chrono::NaiveDate>,
+    pub(crate) accounting_day: Option<chrono::NaiveDate>,
 }
 pub fn envelope(
     correlation: EventId,

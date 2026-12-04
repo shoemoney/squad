@@ -511,3 +511,33 @@ fn ended_no_id_failures_keep_unknown_hold_until_an_authoritative_receipt() {
         }).unwrap();
     }
 }
+
+#[test]
+fn lost_id_finalization_is_bounded_conservative_and_correctable() {
+    let store = Store::open(":memory:").unwrap();
+    let grant = grant();
+    store.call(move |db| {
+        let tx = db.transaction()?;
+        let day = "2026-12-04";
+        let now = chrono::Utc::now();
+        a::reserve(&tx,"lost-id",Some(grant.work.work_id),day,500_000,1_000_000)?;
+        a::start(&tx,&grant,now,day,1_000_000)?;
+        let record=usage(&grant,day,None,UsageOutcome::Failed);
+        a::reconcile(&tx,&record)?;
+        assert!(a::finalize_lost_ids(&tx, now)?.is_empty(),"allow delayed receipts five minutes");
+        let final_at=now+chrono::Duration::minutes(6);
+        assert_eq!(a::finalize_lost_ids(&tx,final_at)?,vec![(grant.work.work_id,500_000)]);
+        assert!(a::finalize_lost_ids(&tx,final_at)?.is_empty(),"finalization is idempotent");
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(500_000,0,0));
+        let evidence:(Option<i64>,Option<f64>,Option<f64>)=tx.query_row(
+            "SELECT reported_cost_micros,estimated_cost_usd,json_extract(usage_json,'$.costUsd') FROM attempts WHERE work_id=?",
+            [grant.work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!(evidence,(None,Some(0.5),None),"a conservative charge is not a provider receipt");
+        a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
+        a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(125_000,0,0));
+        tx.commit()?;Ok(())
+    }).unwrap();
+}

@@ -2113,3 +2113,114 @@ async fn oversized_patch_repair_is_never_admitted_or_sent() {
             .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
     );
 }
+
+#[tokio::test]
+async fn transport_failures_before_dispatch_report_positive_zero() {
+    let server = fake::FakeOpenRouter::start().await;
+    for invalid_config in [false, true] {
+        let fixture = Fixture::new("alice", "unsent transport fixture");
+        let (context, _mailbox) = fixture.context();
+        let grant = fixture.grant.lock().unwrap().clone();
+        let mut request = executor(&server).request.clone();
+        let cancel = CancellationToken::new();
+        if invalid_config {
+            request.visible_ceiling = 0;
+        } else {
+            cancel.cancel();
+        }
+        let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+        assert!(
+            squad_agents::agents::stream_attempt(&context, &grant, &client, request, cancel, false)
+                .await
+                .is_err()
+        );
+        assert!(server.captured_bodies().await.is_empty());
+        let records = fixture.requests.lock().unwrap();
+        let record = records
+            .iter()
+            .rev()
+            .find_map(|r| match r {
+                ExecutorRequest::Account { record, .. } => Some(record),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            record.usage.as_ref().and_then(|u| u.cost_usd),
+            Some(0.0),
+            "unsent={invalid_config}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn cancellation_in_shared_cooldown_releases_unsent_attempt() {
+    use futures::StreamExt;
+    let server = fake::FakeOpenRouter::start().await;
+    server.completions(vec![fake::rate_limited("60")]).await;
+    let fixture = Fixture::new("alice", "cooldown fixture");
+    fixture.grant.lock().unwrap().work.round = Some(1);
+    let grant = fixture.grant.lock().unwrap().clone();
+    let mut request = executor(&server).request.clone();
+    request.model = grant.binding.model.to_string();
+    let client = OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap();
+    let mut seed = client.stream(request.clone(), CancellationToken::new());
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while let Some(event) = seed.next().await {
+            if matches!(event, StreamEvent::RetryAfter { .. }) {
+                return;
+            }
+        }
+        panic!("seed request must install shared cooldown");
+    })
+    .await
+    .unwrap();
+    drop(seed);
+    let (context, _mailbox) = fixture.context();
+    let cancel = CancellationToken::new();
+    let worker_cancel = cancel.clone();
+    let task = tokio::spawn(async move {
+        squad_agents::agents::stream_attempt(
+            &context,
+            &grant,
+            &client,
+            request,
+            worker_cancel,
+            false,
+        )
+        .await
+    });
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            if fixture
+                .requests
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|r| matches!(r, ExecutorRequest::CreditRateLimitWait { .. }))
+            {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    cancel.cancel();
+    assert!(task.await.unwrap().is_err());
+    assert_eq!(
+        server.captured_bodies().await.len(),
+        1,
+        "only seed request reached HTTP"
+    );
+    let records = fixture.requests.lock().unwrap();
+    let record = records
+        .iter()
+        .rev()
+        .find_map(|r| match r {
+            ExecutorRequest::Account { record, .. } => Some(record),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(record.outcome, UsageOutcome::Cancelled);
+    assert_eq!(record.usage.as_ref().and_then(|u| u.cost_usd), Some(0.0));
+}
