@@ -3,8 +3,8 @@ use rusqlite::Connection;
 
 #[track_caller]
 pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
-    // Native admission transfers cash from a reservation into one physical start.
-    // The daily total retains that cash until settlement or abandonment.
+    // Cash lives in one place: an untransferred job hold, a reservation, or
+    // a live physical start. The daily total covers all three.
     let (spent, reserved, unknown, actual, held, pending, rows): (
         i64,
         i64,
@@ -27,6 +27,8 @@ pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
                UNION ALL
                SELECT amount_micros, state FROM admission_starts
                WHERE state IN ('prepared','sending','unknown')
+               UNION ALL
+               SELECT held_micros, 'prepaid-job' FROM admission_jobs WHERE held_micros>0
              ), total AS (
                SELECT COALESCE(SUM(amount_micros),0) held FROM live_holds
              )
@@ -52,7 +54,7 @@ pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
     assert_eq!(
         (spent, reserved, unknown),
         (actual + seeded_spend_micros, held, pending),
-        "durable reservation and wire hold amounts by state: {rows}"
+        "durable reservation, wire, and prepaid amounts by state: {rows}"
     );
     assert!(spent >= 0 && reserved >= 0);
 }

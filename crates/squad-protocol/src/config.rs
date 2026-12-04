@@ -161,6 +161,7 @@ pub struct RoomDefaults {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BudgetConfig {
     pub daily_max_usd: f64,
+    pub ordinary_confirm_micros: u64,
     pub debate_confirm_usd: f64,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -241,6 +242,7 @@ pub enum ConfigError {
     },
     EmptyUserName,
     DailyMax,
+    OrdinaryConfirm,
     DebateConfirm,
     WordLimit(String),
     ReasoningEffort(String),
@@ -306,6 +308,9 @@ impl fmt::Display for ConfigError {
             }
             Self::EmptyUserName => f.write_str("SQUAD_USER_NAME must be nonempty."),
             Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a nonnegative finite number."),
+            Self::OrdinaryConfirm => {
+                f.write_str("SQUAD_CONFIRM_USD must be a nonnegative finite number.")
+            }
             Self::DebateConfirm => {
                 f.write_str("SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.")
             }
@@ -783,6 +788,12 @@ impl EffectiveEnvironment {
             .ok_or(ConfigError::DailyMax),
             DEFAULT_DAILY_MAX_USD
         );
+        let ordinary_default_usd = DEFAULT_ORDINARY_CONFIRMATION_MICROS / 1_000_000;
+        let ordinary_confirm_micros = take!(
+            threshold_micros(&get("SQUAD_CONFIRM_USD", &ordinary_default_usd.to_string()))
+                .ok_or(ConfigError::OrdinaryConfirm),
+            DEFAULT_ORDINARY_CONFIRMATION_MICROS
+        );
         let debate_confirm_usd = take!(
             money(
                 &get(
@@ -900,6 +911,7 @@ impl EffectiveEnvironment {
             },
             budget: BudgetConfig {
                 daily_max_usd,
+                ordinary_confirm_micros,
                 debate_confirm_usd,
             },
             prompts: PromptConfig {
@@ -1050,6 +1062,25 @@ fn money(value: &str, zero_allowed: bool) -> Option<f64> {
             && (*n > 0.0 || (zero_allowed && *n == 0.0))
     })
 }
+fn threshold_micros(value: &str) -> Option<u64> {
+    money(value, true)?;
+    // Truncate the decimal text before arithmetic so binary floating-point
+    // rounding cannot move an exact microdollar across the threshold.
+    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
+    let fraction = fraction
+        .bytes()
+        .take(6)
+        .chain(std::iter::repeat(b'0'))
+        .take(6)
+        .fold(0u64, |amount, digit| amount * 10 + u64::from(digit - b'0'));
+    let micros = whole
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(1_000_000)?
+        .checked_add(fraction)?;
+    (micros <= i64::MAX as u64).then_some(micros)
+}
+
 fn effort(value: &str, variable: &str) -> Result<ReasoningEffort, ConfigError> {
     match value {
         "low" => Ok(ReasoningEffort::Low),

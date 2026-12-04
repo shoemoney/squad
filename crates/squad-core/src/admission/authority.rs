@@ -14,7 +14,7 @@ mod nonstream;
 mod owned_job_stream;
 pub use nonstream::ProviderStartError;
 #[path = "native_sends.rs"]
-mod native_sends;
+pub(super) mod native_sends;
 pub use native_sends::*;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
@@ -23,6 +23,22 @@ pub struct RunBudget {
     id: String,
 }
 impl RunBudget {
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn resume_in(tx: &Transaction<'_>, id: &str) -> Result<Self, Refusal> {
+        active(tx)?;
+        let ceiling: Option<i64> = tx
+            .query_row(
+                "SELECT ceiling_micros FROM admission_runs WHERE run_id=?",
+                [id],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
+        Self::open_in(tx, id, ceiling.map(|value| value as u64))
+    }
+
     /// Create/resume the run within the caller's existing commit.
     pub fn open_in(
         tx: &Transaction<'_>,
@@ -512,18 +528,14 @@ fn gate_start_in(
             |r| r.get(0),
         )
         .map_err(storage)?;
-    if native
-        && let Err(error) =
-            squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now())
-    {
-        return refusal(
-            if error.domain_code() == Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) {
-                Refusal::DailyLimitReached
-            } else {
-                Refusal::StaleWork
-            },
-        );
-    }
+    let confirmation = if native {
+        match native_sends::confirmation_for_prepared_send(tx, id) {
+            Ok(confirmation) => confirmation,
+            Err(reason) => return refusal(reason),
+        }
+    } else {
+        ConfirmationCheck::AtQuote
+    };
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
         Err(r) => return refusal(r),
@@ -562,6 +574,7 @@ fn gate_start_in(
         .filter(|v| *v >= 0)
         .ok_or(Refusal::InvalidDailyState)?;
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: current.quote().upper_bound_micros(),
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -947,6 +960,7 @@ fn decide_on_day_in(
         daily.reserved_micros as u64
     };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation: ConfirmationCheck::AtQuote,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -1090,6 +1104,9 @@ fn decide_on_day_in(
 // Replacing that row first would mix two contracts and can violate its CHECK.
 // Require the caller to abandon each definitely-unsent start before replacing.
 fn refuse_prepared_replacement(tx: &Transaction<'_>, run: &str, job: &str) -> Result<(), Refusal> {
+    if super::lifecycle::funded_native_work_exists(tx, run, job)? {
+        return Err(Refusal::InvalidQuote);
+    }
     let prepared: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM admission_starts WHERE run_id=? AND job_id=? AND state='prepared')",
         params![run, job], |r| r.get(0),

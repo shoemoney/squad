@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -112,32 +114,7 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -1256,4 +1233,59 @@ async fn stalled_contest_deadline_diagnostic() {
         );
     }
     println!("Expected stalled-contest failure:\n{diagnostic}");
+}
+#[tokio::test]
+async fn structured_capable_tune_candidate_prices_and_sends_plain_wire_request() {
+    let f = Fixture::scenario(6, Scenario::Happy).await;
+    let room = f.open(OpenMode::Interactive).await;
+    let admitted = f.admit(&room, false).await;
+    assert!(
+        matches!(admitted, RequestResult::Accepted { .. }),
+        "{admitted:?}"
+    );
+    let db = f.db();
+    let status = || {
+        db.query_row(
+            "SELECT w.status FROM work w
+             WHERE w.kind='tune.execute' AND w.status IN ('completed','failed')
+             ORDER BY w.rowid LIMIT 1",
+            [],
+            |row| row.get::<_, String>(0),
+        )
+    };
+    committed_progress::wait(
+        &db,
+        Duration::from_secs(15),
+        "first Tune candidate receipt",
+        || status().is_ok(),
+        || {},
+        Duration::from_millis(20),
+    )
+    .await
+    .unwrap();
+    assert_eq!(status().unwrap(), "completed");
+    let priced: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
+                      WHERE w.kind='tune.execute' AND w.status='completed' AND s.amount_micros>0
+                        AND s.state='settled')",
+        [],
+        |row| row.get(0),
+    ).unwrap();
+    assert!(priced);
+    let bodies = f.fake.captured_bodies().await;
+    let candidates = bodies
+        .iter()
+        .filter(|body| {
+            body["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|text| text.starts_with("PROMPT"))
+        })
+        .collect::<Vec<_>>();
+    assert!(!candidates.is_empty());
+    assert!(
+        candidates
+            .iter()
+            .all(|body| body.get("response_format").is_none())
+    );
+    room.shutdown().await.unwrap();
 }

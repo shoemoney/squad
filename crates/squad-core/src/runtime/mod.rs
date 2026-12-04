@@ -216,9 +216,9 @@ fn launch_mode(
     let limits = &config.budget;
     let daily_limit_micros = crate::admission::ceiling_from_usd(limits.daily_max_usd)
         .map_err(|_| ReaderError::NotRunnable)?;
-    let confirmation_threshold_micros =
-        crate::admission::ceiling_from_usd(limits.debate_confirm_usd)
-            .map_err(|_| ReaderError::NotRunnable)?;
+    // Work with a validated logical grant carries its own confirmation.
+    // Only a bare, as-yet unreviewed quote uses this default.
+    let confirmation_threshold_micros = limits.ordinary_confirm_micros;
     let run = store
         .call(|db| {
             crate::admission::RunBudget::open(db, NATIVE_RUN_ID, None)

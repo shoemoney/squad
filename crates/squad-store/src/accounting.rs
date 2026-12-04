@@ -6,9 +6,14 @@ pub use admission::{
     settle_admission_receipt,
 };
 mod capped_budget;
-pub use capped_budget::{refresh_capped_plan_pool, reserve_capped_plan, start_budgeted};
+pub use capped_budget::{
+    accept_contest_paid_receipt_in, refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
+    trim_native_contest_pool_after_receipt,
+};
 mod native_pacing;
 pub use native_pacing::*;
+mod native_prepaid;
+pub use native_prepaid::NativePrepaidScope;
 mod native_sends;
 pub use native_sends::*;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,17 +122,17 @@ pub fn release_unstarted(db: &Connection) -> Result<()> {
     // Managed generations have an attempt ordinal before any physical send.
     // Their known-unsent cash still belongs to this cleanup operation.
     let mut managed_query = db.prepare(
-        "SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeGenerations')='object'",
+        "SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeGenerations')='object' OR json_type(scheduling_meta,'$.nativeJob') IS NOT NULL",
     )?;
     let managed_work = managed_query
         .query_map([], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for work in managed_work {
-        native_sends::release_known_generation(
-            db,
-            work.parse()
-                .map_err(|_| invalid("Invalid native generation work"))?,
-        )?;
+        let work = work
+            .parse()
+            .map_err(|_| invalid("Invalid native generation work"))?;
+        native_sends::release_known_generation(db, work)?;
+        native_prepaid::release_work(db, work)?;
     }
     let mut query = db.prepare(
         "SELECT day,amount_micros FROM reservations WHERE attempt IS NULL AND unresolved=0",
@@ -508,6 +513,11 @@ pub fn start_priced(
             |r| r.get(0),
         )?;
         let meta: serde_json::Value = serde_json::from_str(&meta)?;
+        if meta.get("nativeJob").is_some() {
+            return Err(invalid(
+                "Prepaid native work requires a scoped generation start",
+            ));
+        }
         if !started {
             enforce_selected_price_class(db, grant, &meta)?;
         }
@@ -763,7 +773,8 @@ pub fn start(
     // The router may commit a refusal event after a daily gate failure. Keep
     // reservation splitting/day transfer atomic even in that transaction.
     db.execute_batch("SAVEPOINT provider_start")?;
-    let result = start_inner(db, grant, now, day, max, None);
+    let result = native_prepaid::refuse_raw_start(db, grant.work.work_id)
+        .and_then(|()| start_inner(db, grant, now, day, max, None));
     if result.is_err() {
         db.execute_batch("ROLLBACK TO provider_start")?;
     }
@@ -1035,9 +1046,23 @@ pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> 
     })
 }
 
+/// Return prepaid funding that is proved unsent before permanently deleting
+/// this work. Call while the work row still exists, in the caller's deletion
+/// transaction. Repeating the call is safe. Sending and unknown holds remain
+/// in the ledger for settlement.
+pub fn release_prepaid_work_in(tx: &rusqlite::Transaction<'_>, work: WorkId) -> Result<()> {
+    native_prepaid::release_before_delete(tx, work)
+}
+
 /// Terminal work releases only calls that never received a durable provider start.
 /// Started unknown amounts and the owning plan's remaining pool are independent.
 pub fn release_unstarted_work(db: &Connection, work: WorkId) -> Result<()> {
+    release_unstarted_lease(db, work)?;
+    native_prepaid::release_work(db, work)
+}
+
+/// Lease recovery requeues work. Its untouched job scopes still fund that work.
+pub(crate) fn release_unstarted_lease(db: &Connection, work: WorkId) -> Result<()> {
     native_sends::release_known_generation(db, work)?;
     let mut query=db.prepare("SELECT day,SUM(amount_micros) FROM reservations WHERE work_id=? AND attempt IS NULL AND unresolved=0 GROUP BY day")?;
     let rows = query

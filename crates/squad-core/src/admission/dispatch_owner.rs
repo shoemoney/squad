@@ -134,9 +134,6 @@ impl AdmissionOwner {
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         )
     }
-    pub(super) fn release_native_later(&self, grant: ExecutionGrant) {
-        self.release_native_outcome_later(grant, false);
-    }
     pub(super) fn release_native_outcome_later(&self, grant: ExecutionGrant, failed: bool) {
         if self
             .cleanup

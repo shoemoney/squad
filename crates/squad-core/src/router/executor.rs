@@ -67,6 +67,9 @@ pub fn account(
                 };
             let spent_before = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             super::accounting::reconcile(tx, &owner, &record)?;
+            if let Some(debate) = record.debate_id {
+                super::debates::release_terminal_plan(tx, debate)?;
+            }
             let physical_receipt = physical.as_ref().map(|source| {
                 let receipt = crate::admission::ProviderReceipt::from_record(&record)
                     .map_err(|_| StoreError::Unavailable)?;
@@ -790,6 +793,17 @@ pub(crate) fn start_with_budget(
         if let Some(error)=super::recovery::unknown_result_refusal(tx,work_id,Some(attempt))? {
             return Ok(RequestResult::Rejected {request_id:id,error});
         }
+        if work.kind == WorkKind::DebateTurn
+            && let Some(debate) = work.debate_id
+            && squad_store::contests::debate(tx, debate)?.state.is_terminal()
+        {
+            super::stop::cancel_work(tx, group, id, vec![work_id.to_string()])?;
+            let mut failure = error(ErrorCode::WORK_CANCELLED, "The debate has ended; the saved turn and any outstanding charge are kept.");
+            failure.work_id = Some(work_id);
+            failure.debate_id = Some(debate);
+            failure.contest_id = work.contest_id;
+            return Ok(RequestResult::Rejected {request_id:id,error:failure});
+        }
         let original_attempt = work.attempt;
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
@@ -878,6 +892,7 @@ pub fn executor_call(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
 ) -> std::result::Result<
     squad_agents::openrouter::ChatRequest,
     squad_agents::openrouter::TransportError,
@@ -888,6 +903,7 @@ pub fn executor_call(
         input,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output,
     )
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

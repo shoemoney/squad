@@ -367,6 +367,7 @@ async fn check_native_member_failure(
     let (reserved, accounted, unknown, unresolved): (i64,i64,i64,i64) = db.query_row(
         "SELECT COALESCE(SUM(reserved_micros),0),
                 (SELECT COALESCE(SUM(amount_micros),0) FROM reservations) +
+                (SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs) +
                 (SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE state IN ('prepared','sending','unknown')),
                 COALESCE(SUM(unknown_calls),0),
                 (SELECT COUNT(*) FROM admission_starts WHERE state='unknown')

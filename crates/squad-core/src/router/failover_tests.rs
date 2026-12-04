@@ -623,7 +623,7 @@ fn quota_paid_switch_quotes_first_reserves_before_resume_and_preserves_role() {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         squad_store::accounting::reserve(&tx,&pool,None,&day,0,1_000_000)?;
@@ -674,7 +674,7 @@ async fn quota_paid_switch_frozen_forge_history_builds_paid_request() {
         }
         tx.execute("UPDATE catalog SET context_length=20000,max_output=8192,supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]' WHERE slug='fixture/model'",[])?;
         let plan = serde_json::json!({"contestId":contest,"kind":"forge","planId":plan_id,"expiresAt":now+chrono::Duration::minutes(5),"estimate":{"estimatedUsd":0,"reservedUsd":0,"remainingUsd":1,"modelCalls":2},"participants":["alice","bob"],"confirmationRequired":false,"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET kind='forge',plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET kind='forge',plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         assert!(try_next(tx,group,id,&work,&failure)?);
         let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",[work.work_id.to_string()],|r|r.get(0))?;
         let work = squad_store::work::template(tx,next.parse().unwrap())?.unwrap().0;
@@ -857,7 +857,7 @@ fn quota_paid_switch_after_local_midnight_transfers_the_reservation_day() {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![model,pricing.to_string(),now.to_rfc3339()])?;
         }
         let plan = serde_json::json!({"planId":plan_id,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
         let pool = format!("plan:{plan_id}");
         let old_day = (now - chrono::Duration::days(1)).with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
@@ -1114,7 +1114,7 @@ fn paid_review_fixture(
             params![model, pricing.to_string(), group.accepted_at.to_rfc3339()],
         )?;
     }
-    tx.execute("UPDATE contests SET active=1,plan_json=? WHERE contest_id=?",params![serde_json::json!({"planId":plan,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}}).to_string(),contest.to_string()])?;
+    tx.execute("UPDATE contests SET active=1,plan_json=?,plan_id=? WHERE contest_id=?",params![serde_json::json!({"planId":plan,"estimate":{"reservedUsd":0},"settings":{"reservedAttempts":4}}).to_string(),plan.to_string(),contest.to_string()])?;
     let day = group
         .accepted_at
         .with_timezone(&chrono::Local)
@@ -1368,7 +1368,7 @@ async fn quota_chained_substitution(paid: bool) {
         }
         tx.execute("UPDATE catalog SET context_length=20000,max_output=8192,supported_params_json='[\"reasoning\",\"response_format\",\"structured_outputs\"]' WHERE slug='fixture/model'",[])?;
         let plan = serde_json::json!({"contestId":contest,"kind":"forge","planId":plan_id,"expiresAt":now+chrono::Duration::minutes(5),"estimate":{"estimatedUsd":0,"reservedUsd":0,"remainingUsd":1,"modelCalls":2},"participants":["alice","bob"],"confirmationRequired":false,"settings":{"reservedAttempts":4}});
-        tx.execute("UPDATE contests SET kind='forge',plan_json=?,active=1 WHERE contest_id=?", params![plan.to_string(),contest.to_string()])?;
+        tx.execute("UPDATE contests SET kind='forge',plan_json=?,plan_id=?,active=1 WHERE contest_id=?", params![plan.to_string(),plan_id.to_string(),contest.to_string()])?;
         review_candidate(tx,"bob",0,"fixture/alternate:free")?;
         tx.execute("INSERT INTO catalog VALUES ('fixture/alternate',30000,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}','[]',?)",[now.to_rfc3339()])?;
         let owner = squad_store::work::owner(&work)?;

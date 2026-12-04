@@ -188,7 +188,17 @@ impl Fixture {
             },
         )
         .await
-        .expect("ordinary replies");
+        .unwrap_or_else(|timeout| {
+            let durable: String = self.db().query_row(
+                "SELECT json_object(
+                    'finals',(SELECT count(*) FROM events WHERE kind='message.final'),
+                    'work',(SELECT json_group_array(json_array(status,json_extract(error_json,'$.code'),json_extract(error_json,'$.text'))) FROM work WHERE contest_id IS NULL),
+                    'wireSends',(SELECT count(*) FROM admission_starts WHERE sent_at IS NOT NULL),
+                    'reviews',(SELECT count(*) FROM admission_approvals WHERE accepted=0))",
+                [], |row| row.get(0),
+            ).unwrap();
+            panic!("ordinary replies: {timeout}; {durable}");
+        });
     }
     /// Submit `command` after `seed` ordinary exchanges and read the frozen preflight.
     async fn quote(
@@ -1054,5 +1064,56 @@ async fn run09_nancy_prices_offer_a_computed_version_within_six_dollars() {
                 .any(|o| o.action == RecoveryAction::Cancel)
         );
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn ordinary_reply_above_default_review_limit_never_prepares_a_wire_send() {
+    let mut f = Fixture::new(1000.).await;
+    f.config.ping.enabled = false;
+    let room = f.open().await;
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=? WHERE slug=?",
+            [r#"{"prompt":"0.005","completion":"0.005"}"#, ROSTER[0].1],
+        )
+        .unwrap();
+    let result = room
+        .submit(f.request(&room, "@claude Review this design").await)
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    else {
+        panic!("expected the exact ordinary quote to require explicit review: {result:?}");
+    };
+    assert_eq!(review.reason, QuestionReviewReason::AboveThreshold);
+    assert!(
+        review.quote.upper_bound_micros
+            > squad_core::admission::ceiling_from_usd(constants::DEFAULT_DEBATE_CONFIRM_USD)
+                .unwrap()
+    );
+    assert!(review.work_ids.is_empty());
+    assert!(!review.receipt_id.is_empty());
+    let counts = f
+        .db()
+        .query_row(
+            "SELECT (SELECT count(*) FROM work), (SELECT count(*) FROM attempts),
+                (SELECT count(*) FROM admission_starts),
+                (SELECT count(*) FROM events WHERE kind='message.final')",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, i64>(2)?,
+                    row.get::<_, i64>(3)?,
+                ))
+            },
+        )
+        .unwrap();
+    assert_eq!(counts, (0, 0, 0, 0));
+    assert!(f.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }

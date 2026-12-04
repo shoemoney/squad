@@ -819,6 +819,7 @@ pub fn bare_executor_request(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
 ) -> Result<ChatRequest, TransportError> {
     if !grant.work.kind.is_executor()
         || grant.work.validate().is_err()
@@ -846,7 +847,7 @@ pub fn bare_executor_request(
         visible_ceiling: constants::TUNE_EXEC_VISIBLE_TOKENS,
         published_output_limit,
         supports_reasoning,
-        supports_structured_output: false,
+        supports_structured_output,
         reasoning_effort: constants::effective_effort(&grant.work.kind, grant.binding.effort),
         reasoning_explicit: false,
         response_format: None,
@@ -880,6 +881,7 @@ pub async fn execute_bare(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
     cancel: CancellationToken,
 ) -> Result<ExecutorOutput, ExecutionError> {
     let request = bare_executor_request(
@@ -888,6 +890,7 @@ pub async fn execute_bare(
         input,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output,
     )
     .map_err(ExecutionError::Transport)?;
     executor_output(stream_attempt(context, grant, client, request, cancel, false).await?)
