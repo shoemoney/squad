@@ -343,6 +343,7 @@ pub fn prepare(
     }
     put(tx, contest_id, "crosscheck.redaction", &redaction)?;
     put(tx, contest_id, "crosscheck.setup", &setup)?;
+    put(tx, contest_id, "crosscheck.prompts", &pack)?;
     put(
         tx,
         contest_id,

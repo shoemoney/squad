@@ -23,13 +23,18 @@ async fn prepare(
     grant: &ExecutionGrant,
     client: &OpenRouterClient,
     config: &SquadConfig,
-    pack: &PromptPack,
+    _pack: &PromptPack,
     models: &squad_agents::resolver::Catalog,
 ) -> Result<squad_agents::agents::crosscheck::CrosscheckExecutor, ReaderError> {
     let values = context
         .work
         .prompt_values_for_work(grant.work.work_id)
         .await?;
+    let saved_pack = PromptPack::crosscheck_replay_pack(
+        values.get("crosscheck_prompt_pack").map(String::as_str),
+    )
+    .map_err(|_| ReaderError::NotRunnable)?;
+    let pack = &saved_pack;
     let material: CrosscheckCaseMaterial = serde_json::from_str(
         values
             .get("crosscheck_material_json")

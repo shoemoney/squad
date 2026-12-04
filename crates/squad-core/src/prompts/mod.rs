@@ -114,6 +114,21 @@ pub struct PromptPack {
 }
 
 impl PromptPack {
+    /// Old Crosscheck sessions predate pack persistence. Their release template
+    /// remains selectable without modifying any saved prompt provenance.
+    pub fn crosscheck_replay_pack(saved: Option<&str>) -> Result<Self, PromptError> {
+        if let Some(saved) = saved {
+            return serde_json::from_str(saved)
+                .map_err(|e| PromptError::new("crosscheck", None, e.to_string()));
+        }
+        let mut pack = Self::embedded()?;
+        pack.templates.insert(
+            "crosscheck.normalize".into(),
+            include_str!("crosscheck_normalize_v1.txt").into(),
+        );
+        Ok(pack)
+    }
+
     pub fn manifest(&self) -> &Manifest {
         &self.manifest
     }

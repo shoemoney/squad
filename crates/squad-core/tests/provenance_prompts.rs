@@ -64,3 +64,23 @@ fn repair_variants_change_only_through_the_registered_suffix() {
         assert_eq!(spec.repair_suffix.is_some(), plain != repaired, "{id}");
     }
 }
+
+#[test]
+fn legacy_crosscheck_source_survives_pending_work_and_new_pack_changes() {
+    let current = squad_core::prompts::PromptPack::embedded().unwrap();
+    let legacy = squad_core::prompts::PromptPack::crosscheck_replay_pack(None).unwrap();
+    let source = legacy
+        .composition_source("crosscheck.normalize.normalize_inventory", false)
+        .unwrap();
+    assert!(!source.1.contains("Do not add or strengthen"));
+    let saved = serde_json::to_string(&current).unwrap();
+    let reopened = squad_core::prompts::PromptPack::crosscheck_replay_pack(Some(&saved)).unwrap();
+    assert_eq!(
+        current
+            .composition_source("crosscheck.normalize.normalize_inventory", false)
+            .unwrap(),
+        reopened
+            .composition_source("crosscheck.normalize.normalize_inventory", false)
+            .unwrap()
+    );
+}

@@ -33,6 +33,8 @@ Changes since v0.9.0-beta.1.
 
 ### Judging evidence
 
+- **Fixed:** Retain Crosscheck prompt packs for resumed work and use the release normalization source for older sessions without a saved pack.
+
 - **Fixed:** Label headless Tune grades as provisional, model-graded and not independently checked before the result.
 
 - **Fixed:** Show Forecast wording warnings and evidence limits in live and partial output, and recognize explicit probability-of-success statements.

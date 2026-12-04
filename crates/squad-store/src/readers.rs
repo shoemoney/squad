@@ -274,6 +274,11 @@ impl WorkReader for ScopedReaders {
                 let material: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",rusqlite::params![work.contest_id.ok_or(ReaderError::Forbidden)?.to_string(),format!("crosscheck.input:{}",id)],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
                 let material:serde_json::Value=serde_json::from_str(&material).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("crosscheck_material_json".into(),material["value"].to_string());
+                let saved: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='crosscheck.prompts'",[work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()],|r|r.get(0)).optional().map_err(|_| ReaderError::Forbidden)?;
+                if let Some(saved) = saved {
+                    let saved: serde_json::Value = serde_json::from_str(&saved).map_err(|_| ReaderError::Forbidden)?;
+                    values.insert("crosscheck_prompt_pack".into(), saved["value"].to_string());
+                }
                 return Ok(values);
             }
             if let Some(contest)=work.contest_id
