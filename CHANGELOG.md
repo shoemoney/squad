@@ -6,15 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
-- Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
+Changes since v0.9.0-beta.1.
 
-- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
+- **Fixed:** Spending reviews require the complete current quote and a fresh press of the printed approval key: `y` or Shift+`Y`, or the guided `3`/`t`/Shift+`T` choice. Held repeats, unprinted numeric aliases and modified Enter cannot approve. Enter runs only within the displayed confirmation limit; otherwise Back remains safe, while a review-only repair can open a separate cost review without spending. Covering a quote or resizing requires it to be drawn again. Setup scan consent also rejects modified and repeated approval shortcuts.
+- **Fixed:** Preserve spaces after wrapped content containing only zero-width characters in Markdown readers, including hanging-indented lists.
 
-- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
 - Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
 - Budget details reuse their header prices and give complete resize instructions.
-
-- **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
 
 - **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
 
@@ -44,10 +42,7 @@ All notable changes to Squad will be documented in this file, following
 
 - **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
 
-- **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
-Changes since v0.9.0-beta.1.
-
-- **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
+- **Changed:** Explain session-limit scope in F1 while preserving sub-cent prices.
 
 - **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
 
@@ -57,21 +52,11 @@ Changes since v0.9.0-beta.1.
 
 - **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
 
-- **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
-
 - **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
-
-- **Fixed:** Apply the complete-price approval guard to saved-result quotes and measure monetary tokens against actual padded panels and the current confirmation limit.
 
 - **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
 
 - **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
-
-- **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
-
-- **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.
-
-- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
 
 - **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
 
