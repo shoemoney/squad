@@ -2015,6 +2015,42 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if matches!(&event, Event::Key(key)
+            if key.code == KeyCode::Enter && !key.modifiers.is_empty())
+        {
+            // Follow the renderer's modal priority before any handler mutates
+            // a quote, recovery default, editor, or navigation state.
+            let global_owner = self.help.is_some() || self.quit_confirmation;
+            let quota_owner = crate::free_quota::reset(self).is_some();
+            let common_higher = self.palette.is_some()
+                || self.transient.is_some()
+                || self.theme_picker.is_some()
+                || self.readiness_admission.pending.is_some()
+                || self.debate_repair.is_some();
+            let recovery_paid_owner = crate::recovery::decision(self).is_some_and(|recovery| {
+                recovery
+                    .options
+                    .iter()
+                    .any(|option| option.action == RecoveryAction::Submit)
+            });
+            let room_modal =
+                self.session_picker.is_some() || self.debug_open || self.export_path.is_some();
+            let native_owner =
+                !room_modal && (self.cost_review().is_some() || self.guided_chain_review.is_some());
+            let saved_owner = !room_modal
+                && !self.participant_details
+                && !self.action_menu
+                && !self.search_open
+                && !self.now_what.reading
+                && self.now_what.confirmation.is_some()
+                && self.now_what.menu.is_some();
+            if !global_owner
+                && (quota_owner
+                    || (!common_higher && (recovery_paid_owner || native_owner || saved_owner)))
+            {
+                return;
+            }
+        }
         if let Event::Resize(width, height) = &event {
             self.viewport_size = (*width, *height).into();
             self.paid_disclosure = None;

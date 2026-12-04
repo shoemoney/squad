@@ -43,7 +43,39 @@ fn submit_source(option: &squad_protocol::RecoveryOption) -> Option<SavedFollowu
     (option.action == RecoveryAction::Submit).then_some(())?;
     serde_json::from_str(option.draft.as_deref()?).ok()
 }
+// A raw entry repair can navigate to a mandatory whole-chain review. It is
+// not financial approval: the normal submission remains preconfirmed=false.
+fn opens_guided_review(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
+    if option.action != RecoveryAction::Submit
+        || option.entry_tokens.is_none()
+        || decision(app).is_some_and(|recovery| {
+            recovery.details["stageQuoteApprovals"]
+                .get(&option.key)
+                .is_some()
+        })
+    {
+        return false;
+    }
+    let Some(draft) = option.draft.as_deref() else {
+        return false;
+    };
+    // Saved recipes have their own frozen-quote authority and are never this
+    // raw-input navigation path, regardless of the current room's prices.
+    if serde_json::from_str::<SavedFollowup>(draft).is_ok() {
+        return false;
+    }
+    let meta = squad_protocol::parser::SubmissionMeta::default();
+    let context = &app.session.snapshot.context;
+    squad_protocol::parse(draft, &meta, context)
+        .and_then(|parsed| {
+            Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
+        })
+        .is_ok_and(|request| app.guided_chain_forecast_required(&request))
+}
 fn submit_enter_allowed(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
+    if opens_guided_review(app, option) {
+        return true;
+    }
     let authority = decision(app)
         .and_then(|recovery| recovery.details["stageQuoteApprovals"].get(&option.key))
         .cloned()
@@ -98,6 +130,31 @@ fn spending_key_allowed(
     }
 }
 fn safe_paid_default(app: &mut App) {
+    let navigation = decision(app).and_then(|recovery| {
+        recovery
+            .options
+            .iter()
+            .position(|option| option.selected && opens_guided_review(app, option))
+    });
+    if let Some(index) = navigation {
+        let option = &mut app
+            .session
+            .error_payload
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .options[index];
+        if !option.label.contains("(recommended)") {
+            if let Some(start) = option.label.find(" (") {
+                option.label.insert_str(start, " (recommended)");
+            } else {
+                option.label.push_str(" (recommended)");
+            }
+            app.recovery_menu_view = None;
+        }
+    }
     let unsafe_selected = decision(app).is_some_and(|recovery| {
         recovery.options.iter().any(|option| {
             option.selected
@@ -610,7 +667,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
             let price = o
                 .label
                 .rsplit_once("; forecast ")
-                .map(|(_, price)| price.trim_end_matches(')').to_owned());
+                .map(|(_, price)| format!("forecast {}", price.trim_end_matches(')')));
             let label = if price.is_some() {
                 o.label
                     .split_once(" (")
@@ -621,6 +678,11 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                     .split_once(" — unavailable:")
                     .map_or(o.label.as_str(), |(label, _)| label)
                     .to_owned()
+            };
+            let label = if o.label.contains("(recommended)") && !label.contains("(recommended)") {
+                format!("{label} (recommended)")
+            } else {
+                label
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
