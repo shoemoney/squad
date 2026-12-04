@@ -915,14 +915,30 @@ impl App {
                     } else if estimate.reserved_usd == 0.0 {
                         format!(
                             "Free with free models. Session remaining: {}.",
-                            human_usd(estimate.remaining_usd, MoneyRounding::Down)
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2]
                         )
                     } else {
                         format!(
                             "Likely {}; at most {}. Session remaining: {}.{}",
-                            human_usd(estimate.estimated_usd, MoneyRounding::Nearest),
-                            human_usd(estimate.reserved_usd, MoneyRounding::Up),
-                            human_usd(estimate.remaining_usd, MoneyRounding::Down),
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[0],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2],
                             if estimate.reserved_usd > estimate.remaining_usd {
                                 " This exceeds available session funds; choose a smaller version at admission."
                             } else {
@@ -967,7 +983,11 @@ impl App {
                     } else {
                         format!(
                             "at most {}",
-                            human_usd(estimate.reserved_usd, MoneyRounding::Up)
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1]
                         )
                     });
                     menu.unavailable.remove(&0);
@@ -976,7 +996,12 @@ impl App {
                         menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
                             "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
                         } else if estimate.estimated_usd > self.confirmation_limit_usd {
-                            format!("Approval needs Y: above your {} confirmation limit.", human_usd(self.confirmation_limit_usd, MoneyRounding::Up))
+                            {
+                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.estimated_usd,MoneyRounding::Nearest),(self.confirmation_limit_usd,MoneyRounding::Up));
+                                if estimate_display != human_usd(estimate.estimated_usd,MoneyRounding::Nearest) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
+                                    format!("Approval needs Y: estimate {estimate_display} is above your {limit_display} confirmation limit.")
+                                } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
+                            }
                         } else {
                             "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
                         });

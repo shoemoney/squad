@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use squad_protocol::human_money::{Rounding, usd};
 use squad_protocol::*;
 use squad_tui::markdown::sanitize;
 use std::io::{self, Write};
@@ -217,9 +216,21 @@ impl Output<'_> {
                 self.stdout,
                 "{kind} preflight: {} model calls; estimate {}; reserved {}; remaining {}",
                 estimate.model_calls,
-                usd(estimate.estimated_usd, Rounding::Nearest),
-                usd(estimate.reserved_usd, Rounding::Up),
-                usd(estimate.remaining_usd, Rounding::Down)
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[0],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[1],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[2]
             )?;
             writeln!(
                 self.stdout,

@@ -41,11 +41,15 @@ impl Spend {
         }
     }
     pub fn labels(self) -> String {
+        let [actual, maximum] = squad_protocol::human_money::compare_micros(
+            (i128::from(self.actual), MoneyRounding::Nearest),
+            (i128::from(self.max), MoneyRounding::Up),
+        );
         format!(
             "{}{} / {} · pending {}{}{}",
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual, MoneyRounding::Nearest),
-            money(self.max, MoneyRounding::Up),
+            actual,
+            maximum,
             money(self.pending, MoneyRounding::Up),
             if self.unknown_calls > 0 {
                 " · cost unknown: "
@@ -161,11 +165,12 @@ impl Meter {
         }
         let compact = rect.width < 40;
         let label = if compact {
+            let [actual, maximum] = squad_protocol::human_money::compare_micros((i128::from(spend.actual),MoneyRounding::Nearest),(i128::from(spend.max),MoneyRounding::Up));
             format!(
                 "{}{} / {}{}",
                 if spend.unknown_calls > 0 { "~" } else { "" },
-                money(spend.actual, MoneyRounding::Nearest),
-                money(spend.max, MoneyRounding::Up),
+                actual,
+                maximum,
                 if spend.unknown_calls > 0 {
                     " unknown"
                 } else {

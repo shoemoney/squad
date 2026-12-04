@@ -281,14 +281,19 @@ impl Router {
             let checked = self.checked_saved_quote(candidate.clone());
             let (price, reason) = match checked {
                 Ok(price) if price.reserved_usd <= price.remaining_usd => (Some(price), None),
-                Ok(price) => (
-                    None,
-                    Some(format!(
-                        "PRD maximum {} exceeds the available {}",
-                        human_money::usd(price.reserved_usd, Rounding::Up),
-                        human_money::usd(price.remaining_usd, Rounding::Down)
-                    )),
-                ),
+                Ok(price) => {
+                    let [required, available] = human_money::compare_usd(
+                        (price.reserved_usd, Rounding::Up),
+                        (price.remaining_usd, Rounding::Down),
+                    );
+                    (
+                        None,
+                        Some(format!(
+                            "PRD maximum {} exceeds the available {}",
+                            required, available
+                        )),
+                    )
+                }
                 Err(error) => (None, Some(checked_reason(&error))),
             };
             let index = options.len();
@@ -303,10 +308,11 @@ impl Router {
                 disabled.insert(index.to_string(), reason.clone().into());
                 format!("{label} — unavailable: {reason}")
             } else if let Some(price) = price {
-                format!(
-                    "{label} (maximum {})",
-                    human_money::usd(price.reserved_usd, Rounding::Up)
-                )
+                let [required, _] = human_money::compare_usd(
+                    (price.reserved_usd, Rounding::Up),
+                    (price.remaining_usd, Rounding::Down),
+                );
+                format!("{label} (maximum {})", required)
             } else {
                 return Err(StoreError::Unavailable);
             };
@@ -374,10 +380,14 @@ impl Router {
             draft: None,
         });
         let message = if let Some(quote) = &original_price {
+            let [required, available] = human_money::compare_usd(
+                (quote.reserved_usd, Rounding::Up),
+                (quote.remaining_usd, Rounding::Down),
+            );
             format!(
                 "This PRD requires up to {}; {} is available under this session limit. {} Choose a checked way to produce the PRD; complete originals remain saved.",
-                human_money::usd(quote.reserved_usd, Rounding::Up),
-                human_money::usd(quote.remaining_usd, Rounding::Down),
+                required,
+                available,
                 squad_store::accounting::SESSION_LIMIT_SCOPE
             )
         } else {

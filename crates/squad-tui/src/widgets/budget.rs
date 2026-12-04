@@ -83,16 +83,57 @@ impl DailySpendView {
             "{}: {}{} / {} · pending {} · remaining {}{}",
             self.limit_title(),
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual, MoneyRounding::Nearest),
-            money(self.max, MoneyRounding::Up),
-            money(self.pending, MoneyRounding::Up),
-            money(self.remaining(), MoneyRounding::Down),
+            self.amounts()[0],
+            self.amounts()[1],
+            self.amounts()[2],
+            self.amounts()[3],
             if self.unknown_calls > 0 {
                 format!(" · {} unknown", self.unknown_calls)
             } else {
                 String::new()
             }
         )
+    }
+    fn amounts(&self) -> [String; 4] {
+        let ordinary = || {
+            [
+                money(self.actual, MoneyRounding::Nearest),
+                money(self.max, MoneyRounding::Up),
+                money(self.pending, MoneyRounding::Up),
+                money(self.remaining(), MoneyRounding::Down),
+            ]
+        };
+        let (Some(actual), Some(max), Some(held), Some(left)) =
+            (self.actual, self.max, self.pending, self.remaining())
+        else {
+            return ordinary();
+        };
+        if i128::from(actual) + i128::from(held) + i128::from(left) != i128::from(max) {
+            let [actual_display, max_display] = squad_protocol::human_money::compare_micros(
+                (i128::from(actual), MoneyRounding::Nearest),
+                (i128::from(max), MoneyRounding::Up),
+            );
+            return [
+                actual_display,
+                max_display,
+                money(Some(held), MoneyRounding::Up),
+                money(Some(left), MoneyRounding::Down),
+            ];
+        }
+        let (parts, total) = squad_protocol::human_money::sum_micros(
+            &[
+                (i128::from(actual), MoneyRounding::Nearest),
+                (i128::from(held), MoneyRounding::Up),
+                (i128::from(left), MoneyRounding::Down),
+            ],
+            (i128::from(max), MoneyRounding::Up),
+        );
+        [
+            parts.first().cloned().unwrap_or_default(),
+            total,
+            parts.get(1).cloned().unwrap_or_default(),
+            parts.get(2).cloned().unwrap_or_default(),
+        ]
     }
     /// A blocked step can exceed available funds before actual spend hits max.
     fn limit_title(&self) -> &'static str {
@@ -119,10 +160,10 @@ impl DailySpendView {
             "{} {}{}/{} pending {} left {}{}",
             self.limit_title(),
             if self.unknown_calls > 0 { "~" } else { "" },
-            money(self.actual, MoneyRounding::Nearest),
-            money(self.max, MoneyRounding::Up),
-            money(self.pending, MoneyRounding::Up),
-            money(self.remaining(), MoneyRounding::Down),
+            self.amounts()[0],
+            self.amounts()[1],
+            self.amounts()[2],
+            self.amounts()[3],
             if self.unknown_calls > 0 {
                 format!("; {} unknown", self.unknown_calls)
             } else {
@@ -142,12 +183,7 @@ impl DailySpendView {
 fn money(n: Option<u64>, rounding: MoneyRounding) -> String {
     n.map_or("unavailable".into(), |n| human_micros(n, rounding))
 }
-/// The session header receives authoritative ledger microdollars projected to
-/// f64. Recover that integral unit before applying display rounding; raw quotes
-/// and provider costs use human_money::usd directly and keep strict bounds.
-pub(crate) fn usd(amount: f64, rounding: MoneyRounding) -> String {
-    money(micros(amount), rounding)
-}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BudgetRects {
     pub labels: Rect,
