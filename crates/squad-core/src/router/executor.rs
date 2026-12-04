@@ -880,6 +880,7 @@ pub fn executor_call(
     input: &str,
     published_output_limit: u32,
     supports_reasoning: bool,
+    supports_structured_output: bool,
 ) -> std::result::Result<
     squad_agents::openrouter::ChatRequest,
     squad_agents::openrouter::TransportError,
@@ -890,6 +891,7 @@ pub fn executor_call(
         input,
         published_output_limit,
         supports_reasoning,
+        supports_structured_output,
     )
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
