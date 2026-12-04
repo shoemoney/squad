@@ -1128,7 +1128,9 @@ fn wrap_lines_with_padding(
         let mut cells = 0usize;
         let mut source_cells = 0usize;
         let mut soft_wrap = false;
-        let mut row_indent = 0;
+        // Zero-width graphemes are still source content. Synthetic hanging
+        // indentation alone must not prevent consuming leading wrap delimiters.
+        let mut row_has_content = false;
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
         let mut words = text
@@ -1164,9 +1166,10 @@ fn wrap_lines_with_padding(
                 }
                 output.push(padded(std::mem::take(&mut row), padding));
                 cells = 0;
+                row_has_content = false;
                 soft_wrap = true;
                 if hanging > 0 {
-                    row_indent = hanging.min(available.saturating_sub(*word_width));
+                    let row_indent = hanging.min(available.saturating_sub(*word_width));
                     row.push(Span::raw(" ".repeat(row_indent)));
                     cells = row_indent;
                 }
@@ -1183,6 +1186,7 @@ fn wrap_lines_with_padding(
                 output.push(padded(std::mem::take(&mut row), padding));
                 cells = 0;
                 source_cells = 0;
+                row_has_content = false;
                 soft_wrap = false;
                 continue;
             }
@@ -1212,15 +1216,15 @@ fn wrap_lines_with_padding(
                     }
                     output.push(padded(std::mem::take(&mut row), padding));
                     cells = 0;
+                    row_has_content = false;
                     soft_wrap = true;
                     if hanging > 0 {
-                        row_indent = hanging.min(available.saturating_sub(size));
+                        let row_indent = hanging.min(available.saturating_sub(size));
                         row.push(Span::raw(" ".repeat(row_indent)));
                         cells = row_indent;
                     }
                 }
-                if prose && soft_wrap && cells == row_indent && crate::text::is_wrap_delimiter(part)
-                {
+                if prose && soft_wrap && !row_has_content && crate::text::is_wrap_delimiter(part) {
                     continue;
                 }
                 // Build ASCII style runs directly, avoiding per-grapheme
@@ -1236,6 +1240,7 @@ fn wrap_lines_with_padding(
                 } else {
                     row.push(Span::styled(part.to_owned(), style));
                 }
+                row_has_content = true;
                 last_joinable = size > 0 && part.is_ascii();
                 cells = cells.saturating_add(size);
                 source_cells = source_cells.saturating_add(size);
@@ -1370,6 +1375,19 @@ pub fn plain_summary(text: &str) -> String {
 
 #[cfg(test)]
 mod paint_tests {
+    #[test]
+    fn hanging_indent_is_not_source_content_but_zero_width_graphemes_are() {
+        for zero_width in ["\u{feff}", "\u{200d}", "\u{fe0f}", "\u{301}", "\u{200b}"] {
+            let lines = [ratatui::text::Line::raw(format!("• aa \t{zero_width} b"))];
+            let rows = super::wrap_lines_with_padding(&lines, 8, true, None, true);
+            let text: Vec<_> = rows.iter().map(ToString::to_string).collect();
+            assert_eq!(
+                text,
+                ["  • aa  ".to_owned(), format!("    {zero_width} b  ")]
+            );
+        }
+    }
+
     #[test]
     fn height_preparation_matches_full_rows_without_syntax_work() {
         let source = "# Heading\n\n```rust\nlet x = \"世界 👩‍💻\";\n\tprintln!(\"{x}\");\n\n```\n\nTail **evidence**.\n";
