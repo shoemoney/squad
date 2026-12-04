@@ -7,6 +7,12 @@
 - Frozen4b diagnostics: CLI47 cases/385 runner PASS rows, with known D assertion gaps still open. Both quota cap-refusal journeys pass; both resume-navigation journeys reach native Complete and a saved report but retain a Preflight/Core auto-confirmed panel. [Report and frames](../reports/v1.0.0-quota-post-resume/report.md). This is assigned to the paid-confirmation owner; do not weaken the journey or relabel telemetry.
 - Primary `prep/batch-next-safe` was rebuilt from d357 after third-wave fix checks. Product inputs are **only** all-request price/reset `a5abb6a21` and catalog audit baseline `74af6cf65`. Independent reports0879 and compatibility/release copy are included. Gate21 on4e finished with three alias-fixture failures; the successor adds explicit priced alias entries without changing assertions or deadlines. All three focused checks and their workspace counterparts pass on frozen `ac4aadc60`; its complete workspace gate and four scripts passed. The core owner received the reserved turn; subsequent root Cargo runs retain the five-minute fairness gap.
 
+## Latest qualification result
+
+- Frozen ed260f9b3 standard gate passed4,874 top-level tests/0failed/17ignored, fmt and strict Clippy. All four same-head scripts passed, including ShellCheck0.12.
+- Fresh CLI artifact execution was valid but red:54 cases, one failing case;387 feature PASS, one FAIL, two Windows N/A, zero GAP and447 non-CLI delegated rows. `environment_cache` used an alias absent from the fixture catalog; production correctly refused its unpriced probe, leaving no member0. The correction explicitly prices that alias in the case’s loopback catalog and keeps the probe/reuse/expiry assertions, adding exact held-price checks. This successor still needs a focused artifact rerun and exact combined gate.
+- Run-specific push hold: wait for CI47323729185 to complete before publishing the corrected successor, until12:31 UTC at most, then notify the coordinator if superseding it. Record its actual final conclusion.
+
 ## Next batch preparation
 
 - Published9b contains catalog head `eb99c3a3b` and latest independent read-through reports. It is qualified separately from the older ac tree.
