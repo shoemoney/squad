@@ -5,7 +5,7 @@
 - `release-1.0.0` is `d3577a5e9`: green local product tree4b plus the coordinator's one-line canonical Mac temporary-path test fix. [CI47303927751](https://github.com/shoemoney/squad/actions/runs/47303927751) is in progress. Main remains under coordinator control.
 - Exact4b standard gate passed4,853 top-level tests, zero failures,17 ignored (4,855 summaries including child helpers); fmt, strict Clippy and all four same-head scripts passed. Its [CI47301046148](https://github.com/shoemoney/squad/actions/runs/47301046148) failed only the Mac `/var` versus `/private/var` assertion; d357 corrects that test, with18-class checks on Linux and Mac.
 - Frozen4b diagnostics: CLI47 cases/385 runner PASS rows, with known D assertion gaps still open. Both quota cap-refusal journeys pass; both resume-navigation journeys reach native Complete and a saved report but retain a Preflight/Core auto-confirmed panel. [Report and frames](../reports/v1.0.0-quota-post-resume/report.md). This is assigned to the paid-confirmation owner; do not weaken the journey or relabel telemetry.
-- Primary `prep/batch-next-safe` was rebuilt from d357 after third-wave fix checks. Product inputs are **only** all-request price/reset `a5abb6a21` and catalog audit baseline `74af6cf65`. Independent reports0879 and compatibility/release copy are included. The next exact gate is pending freeze.
+- Primary `prep/batch-next-safe` was rebuilt from d357 after third-wave fix checks. Product inputs are **only** all-request price/reset `a5abb6a21` and catalog audit baseline `74af6cf65`. Independent reports0879 and compatibility/release copy are included. Gate21 on4e finished with three alias-fixture failures; the successor adds explicit priced alias entries without changing assertions or deadlines. Requalification is pending.
 
 ## Held code is not in the rebuilt batch
 
@@ -15,11 +15,16 @@ It must not be qualified or pushed as it stands.
 
 | Held lane | Reason / owner action |
 |---|---|
-| Spend50869891e | Checker found legitimate native paid plans rejected without input-size facts, legacy queued work rejected without a new class field, and permanently unresolved charges. Owner is repairing; keep only its a5 price-ceiling ancestor for now. |
+| Spend6411ce4b2 | Second checker rejects qualification: missing/unknown price class can permit free-to-paid work, estimated unknown charges drop from capped-plan totals, and the notice does not reach the TUI. Owner repairing; only checked a5 ancestor remains in this batch. |
 | F6f70df13fa | Open/only-session main path is right, but partial deletion can erase conversation then falsely report nothing deleted/retry. Owner is repairing. |
 | Core quota c2a5063c2 | B2/B3/B4/B6 checked closed; B1/B5 partly closed, including manual-retry ancestry. Owner continues. Its scoped greens are not whole-release qualification. |
-| MCPc60c4bc3a | [Independent boundary review](../reports/v1.0.0-mcp-surface-integration-review.md) found legacy JSON text mirrors can retain terminal-obfuscated credentials. Owner must scrub both decoded representations and cover new chunk contracts. No MCP commit was merged. |
+| MCP26b22539f | Mirror scrub is closed, but the new chunk reader lacks HTTP-session ownership checks and library-generated errors bypass the size cap. Owner repairing; no MCP code is included in this batch. |
 | CLI contract |92/100 product rows repaired correctly; eight completion rows weakened incorrectly. Owner correcting assertions; don't take the held checker. |
+
+The rejected Spend/MCP preparation is retained only under a hold branch, not in
+the qualifying successor. Release-verifier68a3 is also held: shipping observation,
+source identity, exit status, N/A integrity and unique-row contracts remain open.
+Installer follow-ups remain with their owner.
 
 ## Required final-candidate work
 
@@ -36,6 +41,7 @@ It must not be qualified or pushed as it stands.
 | `fix/v1.0.0-cli-contract-reconcile` | reek; quota JSON/quiet/exit7 and real assertions for the inventoried behavior. Windows-only rows are N/A. |
 | `fix/v1.0.0-saved-documents` | hueb; shared TUI/headless builders, cost/attribution and original source. Body has no raw IDs; one final Reference command reopens the session. |
 | Catalog follow-ups | hueb/dev2; retired routes, bounded reset times and clearer unpriced-alias advice; a5 and audit74 remain the approved subset. |
+| `fix/v1.0.0-help-truth` | wick; false/dead in-app help claims, text and footer files with a guard; await owner readiness. |
 | Release verifier, r10b, flake | Existing owners; installer fixes, reconciled flows and actual current-source receipts; preserve hard limits and existing assertions. |
 
 These required fixes are not silently deferred. The coordinator authorizes green
