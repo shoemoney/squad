@@ -90,7 +90,7 @@ Commands:
   export       Export saved conversation or contest results without starting model calls
   catalog      List free models from the local cache or public catalog
   models       List the configured models in team order
-  sessions     List your sessions, newest first, with the id to resume each one
+  sessions     List, rename or delete saved sessions (files are kept unless requested)
   doctor       Check local setup and show a labelled result and fix for each problem
   help         Print this message or the help of the given subcommand(s)
 
@@ -1876,9 +1876,15 @@ Proven models passed recorded ballot, attack, ruling and revision checks. Ready 
 <summary>📖 Arguments, flags and examples</summary>
 
 ```text
-List your sessions, newest first, with the id to resume each one
+List, rename or delete saved sessions (files are kept unless requested)
 
-Usage: squad sessions [OPTIONS]
+Usage: squad sessions [OPTIONS] [COMMAND]
+
+Commands:
+  list    List saved sessions (also the default for `squad sessions`)
+  rename  Change a display name without rewriting conversation history
+  delete  Delete conversation data, retaining daily spend and exported files
+  help    Print this message or the help of the given subcommand(s)
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt
@@ -1899,9 +1905,151 @@ Options:
   -V, --version                Print version
 
 Examples:
-  squad sessions
-  squad sessions --json
-  squad -r <short-id>
+  squad sessions list --json
+  squad sessions rename <short-id> "Project notes"
+  squad sessions delete <short-id> --yes
+  squad sessions delete <short-id> --yes --with-files
+Deletion keeps daily spend and external exports. Without --yes, a terminal confirmation is required. Names contain 1 to 256 characters.
+```
+
+## `squad sessions list`
+
+```text
+List saved sessions (also the default for `squad sessions`)
+
+Usage: squad sessions list [OPTIONS]
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions list
+  squad sessions list --json
+```
+
+## `squad sessions rename`
+
+```text
+Change a display name without rewriting conversation history
+
+Usage: squad sessions rename [OPTIONS] <ID> <NAME>
+
+Arguments:
+  <ID>    Saved session UUID or unique prefix of at least 8 characters
+  <NAME>  New display name (1 to 256 characters; quote names containing spaces)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions rename <short-id> "Project notes"
+  squad sessions rename <short-id> "Project notes" --json
+```
+
+## `squad sessions delete`
+
+```text
+Delete conversation data, retaining daily spend and exported files
+
+Usage: squad sessions delete [OPTIONS] <ID>
+
+Arguments:
+  <ID>  Saved session UUID or unique prefix of at least 8 characters
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --yes                    Confirm deletion without a terminal prompt (required for scripts)
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --with-files             Also remove files inside the session directory; external exports stay
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions delete <short-id>
+  squad sessions delete <short-id> --yes --json
+  squad sessions delete <short-id> --yes --with-files
+Enter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained.
+```
+
+## `squad sessions help`
+
+```text
+List, rename or delete saved sessions (files are kept unless requested)
+
+Usage: squad sessions [OPTIONS] [COMMAND]
+
+Commands:
+  list    List saved sessions (also the default for `squad sessions`)
+  rename  Change a display name without rewriting conversation history
+  delete  Delete conversation data, retaining daily spend and exported files
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                   Emit versioned JSON for programs; never prompt
+      --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --quiet                  Suppress human command output and progress (JSON results remain available)
+      --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
+      --expert                 Use compact decision menus (default: saved preference)
+      --guided                 Show guided decision menus (default: saved preference)
+      --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Load this environment file (default: project .env, then user config)
+      --data-dir <path>        Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
+      --bus-log <file>         Write message delivery diagnostics as JSON lines (default: no file)
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+      --no-catalog-update      Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad sessions list --json
+  squad sessions rename <short-id> "Project notes"
+  squad sessions delete <short-id> --yes
+  squad sessions delete <short-id> --yes --with-files
+Deletion keeps daily spend and external exports. Without --yes, a terminal confirmation is required. Names contain 1 to 256 characters.
 ```
 
 </details>
@@ -1979,7 +2127,7 @@ Commands:
   export       Export saved conversation or contest results without starting model calls
   catalog      List free models from the local cache or public catalog
   models       List the configured models in team order
-  sessions     List your sessions, newest first, with the id to resume each one
+  sessions     List, rename or delete saved sessions (files are kept unless requested)
   doctor       Check local setup and show a labelled result and fix for each problem
   help         Print this message or the help of the given subcommand(s)
 

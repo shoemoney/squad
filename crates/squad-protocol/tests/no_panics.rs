@@ -1,6 +1,7 @@
 //! Hostile provider bytes must reach a diagnostic, without unwinding.
+use proptest::prelude::*;
 use schemars::JsonSchema;
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 use squad_protocol::validation;
 
 fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
@@ -25,11 +26,56 @@ fn malformed<T: JsonSchema + DeserializeOwned + 'static>() {
         assert!(!error.trim().is_empty(), "decoder must explain its refusal");
     }
 }
+fn check_generated<T: schemars::JsonSchema + DeserializeOwned + Serialize + PartialEq + 'static>(
+    value: &serde_json::Value,
+) -> Result<(), TestCaseError> {
+    match validation::decode::<T>(value) {
+        Ok(decoded) => {
+            let encoded = serde_json::to_value(&decoded).unwrap();
+            let restored: T = serde_json::from_value(encoded.clone()).unwrap();
+            prop_assert!(
+                restored == decoded,
+                "typed round trip changed the stored value"
+            );
+            prop_assert_eq!(encoded, serde_json::to_value(restored).unwrap());
+        }
+        Err(error) => prop_assert!(!error.message.trim().is_empty()),
+    }
+    Ok(())
+}
+macro_rules! roundtrip_decoder {
+    ($name:ident, $ty:ty) => {
+        mod $name {
+        use super::*;
+        proptest! {
+            #![proptest_config(squad_test_support::property::config())]
+            #[test]
+            fn property_decoding(value in prop_oneof![squad_test_support::property::json(), squad_test_support::property::schema_json(validation::schema::<$ty>())], bytes in prop::collection::vec(any::<u8>(), 0..512)) {
+                check_generated::<$ty>(&value)?;
+                if let Ok(value) = serde_json::from_slice(&bytes) {
+                    check_generated::<$ty>(&value)?;
+                }
+            }
+        }
+        }
+    };
+}
 macro_rules! decoder {
     ($name:ident, $ty:ty) => {
+        mod $name {
+        use super::*;
         #[test]
-        fn $name() {
-            malformed::<$ty>();
+        fn fixed_malformed() { malformed::<$ty>(); }
+        proptest! {
+            #![proptest_config(squad_test_support::property::config())]
+            #[test]
+            fn property_decoding(value in prop_oneof![squad_test_support::property::json(), squad_test_support::property::schema_json(validation::schema::<$ty>())], bytes in prop::collection::vec(any::<u8>(), 0..512)) {
+                check_generated::<$ty>(&value)?;
+                if let Ok(value) = serde_json::from_slice(&bytes) {
+                    check_generated::<$ty>(&value)?;
+                }
+            }
+        }
         }
     };
 }
@@ -1160,3 +1206,947 @@ fn survey_counts_saturate_using_wide_arithmetic() {
         }
     }
 }
+
+roundtrip_decoder!(
+    debate_debateestimate,
+    squad_protocol::debate::DebateEstimate
+);
+
+roundtrip_decoder!(
+    debate_debatepreflight,
+    squad_protocol::debate::DebatePreflight
+);
+
+roundtrip_decoder!(
+    debate_preflightstatus,
+    squad_protocol::debate::PreflightStatus
+);
+
+roundtrip_decoder!(debate_confirmation, squad_protocol::debate::Confirmation);
+
+roundtrip_decoder!(
+    debate_debatepreflightresult,
+    squad_protocol::debate::DebatePreflightResult
+);
+
+roundtrip_decoder!(debate_debateopening, squad_protocol::debate::DebateOpening);
+
+roundtrip_decoder!(debate_forfeitreason, squad_protocol::debate::ForfeitReason);
+
+roundtrip_decoder!(
+    debate_debateturnoutcome,
+    squad_protocol::debate::DebateTurnOutcome
+);
+
+roundtrip_decoder!(debate_debateturn, squad_protocol::debate::DebateTurn);
+
+roundtrip_decoder!(debate_debateverdict, squad_protocol::debate::DebateVerdict);
+
+roundtrip_decoder!(debate_roundscore, squad_protocol::debate::RoundScore);
+
+roundtrip_decoder!(
+    debate_debateroundscore,
+    squad_protocol::debate::DebateRoundScore
+);
+
+roundtrip_decoder!(debate_debatestatus, squad_protocol::debate::DebateStatus);
+
+roundtrip_decoder!(debate_debatestate, squad_protocol::debate::DebateState);
+
+roundtrip_decoder!(
+    debate_debatetransition,
+    squad_protocol::debate::DebateTransition
+);
+
+roundtrip_decoder!(
+    debate_debatesolution,
+    squad_protocol::debate::DebateSolution
+);
+
+roundtrip_decoder!(debate_debatesetup, squad_protocol::debate::DebateSetup);
+
+roundtrip_decoder!(
+    debate_adjudicationtopic,
+    squad_protocol::debate::AdjudicationTopic
+);
+
+roundtrip_decoder!(
+    debate_rubriccriterion,
+    squad_protocol::debate::RubricCriterion
+);
+
+roundtrip_decoder!(
+    debate_frozendebaterubric,
+    squad_protocol::debate::FrozenDebateRubric
+);
+
+roundtrip_decoder!(
+    debate_judgeprovenance,
+    squad_protocol::debate::JudgeProvenance
+);
+
+roundtrip_decoder!(
+    debate_debatescoringevidence,
+    squad_protocol::debate::DebateScoringEvidence
+);
+
+roundtrip_decoder!(
+    debate_debateadjudicationbundle,
+    squad_protocol::debate::DebateAdjudicationBundle
+);
+
+roundtrip_decoder!(debate_criterionid, squad_protocol::debate::CriterionId);
+
+roundtrip_decoder!(
+    debate_criterionscore,
+    squad_protocol::debate::CriterionScore
+);
+
+roundtrip_decoder!(debate_judgescore, squad_protocol::debate::JudgeScore);
+
+roundtrip_decoder!(debate_judgeverdict, squad_protocol::debate::JudgeVerdict);
+
+roundtrip_decoder!(debate_weightedtotal, squad_protocol::debate::WeightedTotal);
+
+roundtrip_decoder!(debate_verdict, squad_protocol::debate::Verdict);
+
+roundtrip_decoder!(
+    debate_roundjudgeresponse,
+    squad_protocol::debate::RoundJudgeResponse
+);
+
+roundtrip_decoder!(identities_contextid, squad_protocol::identities::ContextId);
+
+roundtrip_decoder!(
+    debugging_debuggingstatus,
+    squad_protocol::debugging::DebuggingStatus
+);
+
+roundtrip_decoder!(
+    debugging_debuggingprior,
+    squad_protocol::debugging::DebuggingPrior
+);
+
+roundtrip_decoder!(
+    debugging_debuggingeffort,
+    squad_protocol::debugging::DebuggingEffort
+);
+
+roundtrip_decoder!(
+    debugging_debuggingsafety,
+    squad_protocol::debugging::DebuggingSafety
+);
+
+roundtrip_decoder!(
+    debugging_debugginghypothesisstatus,
+    squad_protocol::debugging::DebuggingHypothesisStatus
+);
+
+roundtrip_decoder!(
+    debugging_debuggingtransition,
+    squad_protocol::debugging::DebuggingTransition
+);
+
+roundtrip_decoder!(
+    debugging_debuggingcasematerial,
+    squad_protocol::debugging::DebuggingCaseMaterial
+);
+
+roundtrip_decoder!(envelopes_mainroom, squad_protocol::envelopes::MainRoom);
+
+roundtrip_decoder!(
+    envelopes_finishreason,
+    squad_protocol::envelopes::FinishReason
+);
+
+roundtrip_decoder!(envelopes_usage, squad_protocol::envelopes::Usage);
+
+roundtrip_decoder!(
+    envelopes_envelopebase,
+    squad_protocol::envelopes::EnvelopeBase
+);
+
+roundtrip_decoder!(
+    envelopes_commitfields,
+    squad_protocol::envelopes::CommitFields
+);
+
+roundtrip_decoder!(
+    envelopes_producerenvelope,
+    squad_protocol::envelopes::ProducerEnvelope
+);
+
+roundtrip_decoder!(
+    envelopes_committedenvelope,
+    squad_protocol::envelopes::CommittedEnvelope
+);
+
+roundtrip_decoder!(
+    envelopes_resolvedquote,
+    squad_protocol::envelopes::ResolvedQuote
+);
+
+roundtrip_decoder!(
+    envelopes_usermessageinput,
+    squad_protocol::envelopes::UserMessageInput
+);
+
+roundtrip_decoder!(
+    envelopes_usermessage,
+    squad_protocol::envelopes::UserMessage
+);
+
+roundtrip_decoder!(
+    envelopes_generationidentity,
+    squad_protocol::envelopes::GenerationIdentity
+);
+
+roundtrip_decoder!(
+    envelopes_completedgeneration,
+    squad_protocol::envelopes::CompletedGeneration
+);
+
+roundtrip_decoder!(envelopes_completion, squad_protocol::envelopes::Completion);
+
+roundtrip_decoder!(
+    envelopes_envelopepayload,
+    squad_protocol::envelopes::EnvelopePayload
+);
+
+roundtrip_decoder!(envelopes_delta, squad_protocol::envelopes::Delta);
+
+roundtrip_decoder!(
+    envelopes_presencestatus,
+    squad_protocol::envelopes::PresenceStatus
+);
+
+roundtrip_decoder!(envelopes_presence, squad_protocol::envelopes::Presence);
+
+roundtrip_decoder!(envelopes_retrykind, squad_protocol::envelopes::RetryKind);
+
+roundtrip_decoder!(
+    envelopes_retryaction,
+    squad_protocol::envelopes::RetryAction
+);
+
+roundtrip_decoder!(
+    envelopes_recoverydecision,
+    squad_protocol::envelopes::RecoveryDecision
+);
+
+roundtrip_decoder!(
+    envelopes_recoveryoption,
+    squad_protocol::envelopes::RecoveryOption
+);
+
+roundtrip_decoder!(
+    envelopes_recoveryaction,
+    squad_protocol::envelopes::RecoveryAction
+);
+
+roundtrip_decoder!(
+    envelopes_errorpayload,
+    squad_protocol::envelopes::ErrorPayload
+);
+
+roundtrip_decoder!(
+    envelopes_systemnotice,
+    squad_protocol::envelopes::SystemNotice
+);
+
+roundtrip_decoder!(
+    envelopes_variablechange,
+    squad_protocol::envelopes::VariableChange
+);
+
+roundtrip_decoder!(envelopes_workstatus, squad_protocol::envelopes::WorkStatus);
+
+roundtrip_decoder!(
+    envelopes_workstateevent,
+    squad_protocol::envelopes::WorkStateEvent
+);
+
+roundtrip_decoder!(
+    envelopes_usageoutcome,
+    squad_protocol::envelopes::UsageOutcome
+);
+
+roundtrip_decoder!(
+    envelopes_usagerecord,
+    squad_protocol::envelopes::UsageRecord
+);
+
+roundtrip_decoder!(
+    envelopes_budgetstateevent,
+    squad_protocol::envelopes::BudgetStateEvent
+);
+
+roundtrip_decoder!(
+    envelopes_casematerial,
+    squad_protocol::envelopes::CaseMaterial
+);
+
+roundtrip_decoder!(envelopes_caseopened, squad_protocol::envelopes::CaseOpened);
+
+roundtrip_decoder!(
+    envelopes_casefollowup,
+    squad_protocol::envelopes::CaseFollowup
+);
+
+roundtrip_decoder!(envelopes_caseruling, squad_protocol::envelopes::CaseRuling);
+
+roundtrip_decoder!(
+    envelopes_messagesuperseded,
+    squad_protocol::envelopes::MessageSuperseded
+);
+
+roundtrip_decoder!(envelopes_score, squad_protocol::envelopes::Score);
+
+roundtrip_decoder!(
+    envelopes_scoreschanged,
+    squad_protocol::envelopes::ScoresChanged
+);
+
+roundtrip_decoder!(
+    envelopes_roomcleared,
+    squad_protocol::envelopes::RoomCleared
+);
+
+roundtrip_decoder!(contest_contestkind, squad_protocol::contest::ContestKind);
+
+roundtrip_decoder!(
+    contest_contestselectionstatus,
+    squad_protocol::contest::ContestSelectionStatus
+);
+
+roundtrip_decoder!(
+    contest_contestanswer,
+    squad_protocol::contest::ContestAnswer
+);
+
+roundtrip_decoder!(
+    contest_contestcollecting,
+    squad_protocol::contest::ContestCollecting
+);
+
+roundtrip_decoder!(
+    contest_contestpickrequested,
+    squad_protocol::contest::ContestPickRequested
+);
+
+roundtrip_decoder!(
+    contest_contestpicked,
+    squad_protocol::contest::ContestPicked
+);
+
+roundtrip_decoder!(
+    contest_contestselectionstate,
+    squad_protocol::contest::ContestSelectionState
+);
+
+roundtrip_decoder!(contest_contestsetup, squad_protocol::contest::ContestSetup);
+
+roundtrip_decoder!(
+    contest_genericconteststate,
+    squad_protocol::contest::GenericContestState
+);
+
+roundtrip_decoder!(contest_conteststate, squad_protocol::contest::ContestState);
+
+roundtrip_decoder!(
+    contest_contestpreflight,
+    squad_protocol::contest::ContestPreflight
+);
+
+roundtrip_decoder!(
+    contest_contestpreflightresult,
+    squad_protocol::contest::ContestPreflightResult
+);
+
+roundtrip_decoder!(
+    contest_pendingpreflight,
+    squad_protocol::contest::PendingPreflight
+);
+
+roundtrip_decoder!(contest_conteststep, squad_protocol::contest::ContestStep);
+
+roundtrip_decoder!(contest_contestmove, squad_protocol::contest::ContestMove);
+
+roundtrip_decoder!(
+    contest_contestassignment,
+    squad_protocol::contest::ContestAssignment
+);
+
+roundtrip_decoder!(
+    contest_contestartifact,
+    squad_protocol::contest::ContestArtifact
+);
+
+roundtrip_decoder!(
+    contest_contestreport,
+    squad_protocol::contest::ContestReport
+);
+
+roundtrip_decoder!(
+    contest_contesttransitionsubmission,
+    squad_protocol::contest::ContestTransitionSubmission
+);
+
+roundtrip_decoder!(
+    contest_contesttransition,
+    squad_protocol::contest::ContestTransition
+);
+
+roundtrip_decoder!(
+    contest_artifactaudience,
+    squad_protocol::contest::ArtifactAudience
+);
+
+roundtrip_decoder!(
+    contest_contesthumanrequested,
+    squad_protocol::contest::ContestHumanRequested
+);
+
+roundtrip_decoder!(
+    contest_contesthumananswered,
+    squad_protocol::contest::ContestHumanAnswered
+);
+
+roundtrip_decoder!(
+    crosscheck_crosscheckstatus,
+    squad_protocol::crosscheck::CrosscheckStatus
+);
+
+roundtrip_decoder!(
+    crosscheck_crosschecktransition,
+    squad_protocol::crosscheck::CrosscheckTransition
+);
+
+roundtrip_decoder!(
+    crosscheck_crosschecklens,
+    squad_protocol::crosscheck::CrosscheckLens
+);
+
+roundtrip_decoder!(
+    crosscheck_crosscheckdisposition,
+    squad_protocol::crosscheck::CrosscheckDisposition
+);
+
+roundtrip_decoder!(
+    crosscheck_crosscheckauditverdict,
+    squad_protocol::crosscheck::CrosscheckAuditVerdict
+);
+
+roundtrip_decoder!(
+    crosscheck_crosscheckadditiondecision,
+    squad_protocol::crosscheck::CrosscheckAdditionDecision
+);
+
+roundtrip_decoder!(
+    crosscheck_crosscheckcasematerial,
+    squad_protocol::crosscheck::CrosscheckCaseMaterial
+);
+
+roundtrip_decoder!(
+    negative_nancy_negativenancystatus,
+    squad_protocol::negative_nancy::NegativeNancyStatus
+);
+
+roundtrip_decoder!(
+    negative_nancy_negativenancytransition,
+    squad_protocol::negative_nancy::NegativeNancyTransition
+);
+
+roundtrip_decoder!(
+    negative_nancy_reasonstatus,
+    squad_protocol::negative_nancy::ReasonStatus
+);
+
+roundtrip_decoder!(census_censusstatus, squad_protocol::census::CensusStatus);
+
+roundtrip_decoder!(
+    census_censustransition,
+    squad_protocol::census::CensusTransition
+);
+
+roundtrip_decoder!(
+    census_censusledgerstage,
+    squad_protocol::census::CensusLedgerStage
+);
+
+roundtrip_decoder!(census_censusvote, squad_protocol::census::CensusVote);
+
+roundtrip_decoder!(
+    census_censusdisposition,
+    squad_protocol::census::CensusDisposition
+);
+
+roundtrip_decoder!(
+    config_reasoningeffort,
+    squad_protocol::config::ReasoningEffort
+);
+
+roundtrip_decoder!(
+    forecast_forecaststatus,
+    squad_protocol::forecast::ForecastStatus
+);
+
+roundtrip_decoder!(
+    forecast_forecasttransition,
+    squad_protocol::forecast::ForecastTransition
+);
+
+roundtrip_decoder!(
+    forecast_forecastdirection,
+    squad_protocol::forecast::ForecastDirection
+);
+
+roundtrip_decoder!(survey_surveystatus, squad_protocol::survey::SurveyStatus);
+
+roundtrip_decoder!(survey_surveysetup, squad_protocol::survey::SurveySetup);
+
+roundtrip_decoder!(survey_surveystate, squad_protocol::survey::SurveyState);
+
+roundtrip_decoder!(
+    survey_surveypreflight,
+    squad_protocol::survey::SurveyPreflight
+);
+
+roundtrip_decoder!(
+    survey_surveytransition,
+    squad_protocol::survey::SurveyTransition
+);
+
+roundtrip_decoder!(survey_surveyclaim, squad_protocol::survey::SurveyClaim);
+
+roundtrip_decoder!(
+    survey_surveyextraction,
+    squad_protocol::survey::SurveyExtraction
+);
+
+roundtrip_decoder!(survey_surveychoice, squad_protocol::survey::SurveyChoice);
+
+roundtrip_decoder!(
+    survey_surveyballotitem,
+    squad_protocol::survey::SurveyBallotItem
+);
+
+roundtrip_decoder!(survey_surveyballot, squad_protocol::survey::SurveyBallot);
+
+roundtrip_decoder!(survey_surveyclaims, squad_protocol::survey::SurveyClaims);
+
+roundtrip_decoder!(survey_surveyvote, squad_protocol::survey::SurveyVote);
+
+roundtrip_decoder!(
+    survey_surveyanonymousclaim,
+    squad_protocol::survey::SurveyAnonymousClaim
+);
+
+roundtrip_decoder!(
+    survey_surveyselection,
+    squad_protocol::survey::SurveySelection
+);
+
+roundtrip_decoder!(survey_surveytally, squad_protocol::survey::SurveyTally);
+
+roundtrip_decoder!(survey_surveyswitch, squad_protocol::survey::SurveySwitch);
+
+roundtrip_decoder!(
+    survey_surveyclaimmap,
+    squad_protocol::survey::SurveyClaimMap
+);
+
+roundtrip_decoder!(survey_surveyband, squad_protocol::survey::SurveyBand);
+
+roundtrip_decoder!(
+    survey_surveyreportentry,
+    squad_protocol::survey::SurveyReportEntry
+);
+
+roundtrip_decoder!(
+    survey_surveyreporttext,
+    squad_protocol::survey::SurveyReportText
+);
+
+roundtrip_decoder!(
+    survey_surveycompleteness,
+    squad_protocol::survey::SurveyCompleteness
+);
+
+roundtrip_decoder!(survey_surveyreport, squad_protocol::survey::SurveyReport);
+
+roundtrip_decoder!(
+    survey_surveycasematerial,
+    squad_protocol::survey::SurveyCaseMaterial
+);
+
+roundtrip_decoder!(forge_forgestatus, squad_protocol::forge::ForgeStatus);
+
+roundtrip_decoder!(forge_forgestate, squad_protocol::forge::ForgeState);
+
+roundtrip_decoder!(
+    forge_forgetransition,
+    squad_protocol::forge::ForgeTransition
+);
+
+roundtrip_decoder!(forge_forgesetup, squad_protocol::forge::ForgeSetup);
+
+roundtrip_decoder!(forge_forgedraft, squad_protocol::forge::ForgeDraft);
+
+roundtrip_decoder!(forge_forgenote, squad_protocol::forge::ForgeNote);
+
+roundtrip_decoder!(forge_forgeballot, squad_protocol::forge::ForgeBallot);
+
+roundtrip_decoder!(
+    forge_forgeprovenance,
+    squad_protocol::forge::ForgeProvenance
+);
+
+roundtrip_decoder!(
+    forge_forgehandledflaw,
+    squad_protocol::forge::ForgeHandledFlaw
+);
+
+roundtrip_decoder!(forge_forgefusion, squad_protocol::forge::ForgeFusion);
+
+roundtrip_decoder!(forge_forgereason, squad_protocol::forge::ForgeReason);
+
+roundtrip_decoder!(forge_forgeseam, squad_protocol::forge::ForgeSeam);
+
+roundtrip_decoder!(forge_forgeverdict, squad_protocol::forge::ForgeVerdict);
+
+roundtrip_decoder!(forge_forgescore, squad_protocol::forge::ForgeScore);
+
+roundtrip_decoder!(forge_forgetally, squad_protocol::forge::ForgeTally);
+
+roundtrip_decoder!(forge_forgereport, squad_protocol::forge::ForgeReport);
+
+roundtrip_decoder!(
+    forge_forgecasematerial,
+    squad_protocol::forge::ForgeCaseMaterial
+);
+
+roundtrip_decoder!(forge_forgelabelmap, squad_protocol::forge::ForgeLabelMap);
+
+roundtrip_decoder!(grill_grillstatus, squad_protocol::grill::GrillStatus);
+
+roundtrip_decoder!(
+    grill_grillpassreason,
+    squad_protocol::grill::GrillPassReason
+);
+
+roundtrip_decoder!(
+    grill_grilltransition,
+    squad_protocol::grill::GrillTransition
+);
+
+roundtrip_decoder!(trace_tracestatus, squad_protocol::trace::TraceStatus);
+
+roundtrip_decoder!(
+    trace_traceentailment,
+    squad_protocol::trace::TraceEntailment
+);
+
+roundtrip_decoder!(trace_tracescope, squad_protocol::trace::TraceScope);
+
+roundtrip_decoder!(
+    trace_traceclaimstatus,
+    squad_protocol::trace::TraceClaimStatus
+);
+
+roundtrip_decoder!(
+    trace_tracetransition,
+    squad_protocol::trace::TraceTransition
+);
+
+roundtrip_decoder!(
+    bass_ackwards_prd_bassackwardsprdstatus,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdStatus
+);
+
+roundtrip_decoder!(
+    bass_ackwards_prd_bassackwardsprdtransition,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdTransition
+);
+
+roundtrip_decoder!(
+    bass_ackwards_prd_bassackwardsprdedit,
+    squad_protocol::bass_ackwards_prd::BassAckwardsPrdEdit
+);
+
+roundtrip_decoder!(
+    tournament_tournamentstatus,
+    squad_protocol::tournament::TournamentStatus
+);
+
+roundtrip_decoder!(
+    tournament_tournamentsetup,
+    squad_protocol::tournament::TournamentSetup
+);
+
+roundtrip_decoder!(
+    tournament_tournamentstate,
+    squad_protocol::tournament::TournamentState
+);
+
+roundtrip_decoder!(
+    tournament_tournamententry,
+    squad_protocol::tournament::TournamentEntry
+);
+
+roundtrip_decoder!(
+    tournament_tournamentjudgeentry,
+    squad_protocol::tournament::TournamentJudgeEntry
+);
+
+roundtrip_decoder!(
+    tournament_tournamentjudgeresponse,
+    squad_protocol::tournament::TournamentJudgeResponse
+);
+
+roundtrip_decoder!(
+    tournament_tournamentrank,
+    squad_protocol::tournament::TournamentRank
+);
+
+roundtrip_decoder!(
+    tournament_tournamentranking,
+    squad_protocol::tournament::TournamentRanking
+);
+
+roundtrip_decoder!(
+    tournament_tournamentresult,
+    squad_protocol::tournament::TournamentResult
+);
+
+roundtrip_decoder!(
+    tournament_tournamentplacement,
+    squad_protocol::tournament::TournamentPlacement
+);
+
+roundtrip_decoder!(
+    tournament_tournamentchampion,
+    squad_protocol::tournament::TournamentChampion
+);
+
+roundtrip_decoder!(
+    tournament_tournamentcasematerial,
+    squad_protocol::tournament::TournamentCaseMaterial
+);
+
+roundtrip_decoder!(
+    tournament_tournamentblindentry,
+    squad_protocol::tournament::TournamentBlindEntry
+);
+
+roundtrip_decoder!(
+    tournament_tournamentjudgment,
+    squad_protocol::tournament::TournamentJudgment
+);
+
+roundtrip_decoder!(
+    tournament_tournamentpreflight,
+    squad_protocol::tournament::TournamentPreflight
+);
+
+roundtrip_decoder!(
+    tournament_tournamenttransition,
+    squad_protocol::tournament::TournamentTransition
+);
+
+roundtrip_decoder!(
+    tournament_tournamentjury,
+    squad_protocol::tournament::TournamentJury
+);
+
+roundtrip_decoder!(
+    tournament_tournamentballot,
+    squad_protocol::tournament::TournamentBallot
+);
+
+roundtrip_decoder!(
+    tournament_tournamentpeerscore,
+    squad_protocol::tournament::TournamentPeerScore
+);
+
+roundtrip_decoder!(
+    tournament_tournamentpeerround,
+    squad_protocol::tournament::TournamentPeerRound
+);
+
+roundtrip_decoder!(rank_rankstatus, squad_protocol::rank::RankStatus);
+
+roundtrip_decoder!(rank_ranktransition, squad_protocol::rank::RankTransition);
+
+roundtrip_decoder!(rank_rankwinner, squad_protocol::rank::RankWinner);
+
+roundtrip_decoder!(
+    blow_it_up_blowitupstatus,
+    squad_protocol::blow_it_up::BlowItUpStatus
+);
+
+roundtrip_decoder!(
+    blow_it_up_blowituptransition,
+    squad_protocol::blow_it_up::BlowItUpTransition
+);
+
+roundtrip_decoder!(blow_it_up_severity, squad_protocol::blow_it_up::Severity);
+
+roundtrip_decoder!(
+    blow_it_up_likelihood,
+    squad_protocol::blow_it_up::Likelihood
+);
+
+roundtrip_decoder!(blow_it_up_verdict, squad_protocol::blow_it_up::Verdict);
+
+roundtrip_decoder!(
+    blow_it_up_vectorstatus,
+    squad_protocol::blow_it_up::VectorStatus
+);
+
+roundtrip_decoder!(
+    blow_it_up_rebuttalstatus,
+    squad_protocol::blow_it_up::RebuttalStatus
+);
+
+roundtrip_decoder!(
+    negotiate_negotiatestatus,
+    squad_protocol::negotiate::NegotiateStatus
+);
+
+roundtrip_decoder!(
+    negotiate_negotiatetransition,
+    squad_protocol::negotiate::NegotiateTransition
+);
+
+roundtrip_decoder!(
+    negotiate_negotiatebasis,
+    squad_protocol::negotiate::NegotiateBasis
+);
+
+roundtrip_decoder!(
+    negotiate_negotiateresponse,
+    squad_protocol::negotiate::NegotiateResponse
+);
+
+roundtrip_decoder!(
+    negotiate_negotiateoverlap,
+    squad_protocol::negotiate::NegotiateOverlap
+);
+
+roundtrip_decoder!(
+    negotiate_negotiateoutcome,
+    squad_protocol::negotiate::NegotiateOutcome
+);
+
+roundtrip_decoder!(
+    readback_readbackstatus,
+    squad_protocol::readback::ReadbackStatus
+);
+
+roundtrip_decoder!(
+    readback_readbacktransition,
+    squad_protocol::readback::ReadbackTransition
+);
+
+roundtrip_decoder!(errors_errorcode, squad_protocol::errors::ErrorCode);
+
+roundtrip_decoder!(probe_probestatus, squad_protocol::probe::ProbeStatus);
+
+roundtrip_decoder!(
+    probe_probetransition,
+    squad_protocol::probe::ProbeTransition
+);
+
+roundtrip_decoder!(probe_probenode, squad_protocol::probe::ProbeNode);
+
+roundtrip_decoder!(probe_probeinput, squad_protocol::probe::ProbeInput);
+
+roundtrip_decoder!(tune_tunestatus, squad_protocol::tune::TuneStatus);
+
+roundtrip_decoder!(tune_tunetransition, squad_protocol::tune::TuneTransition);
+
+roundtrip_decoder!(tune_tunecasekind, squad_protocol::tune::TuneCaseKind);
+
+roundtrip_decoder!(
+    tune_tunecasematerial,
+    squad_protocol::tune::TuneCaseMaterial
+);
+
+roundtrip_decoder!(work_workkind, squad_protocol::work::WorkKind);
+
+roundtrip_decoder!(work_work, squad_protocol::work::Work);
+
+roundtrip_decoder!(decide_decidestatus, squad_protocol::decide::DecideStatus);
+
+roundtrip_decoder!(
+    decide_decidetransition,
+    squad_protocol::decide::DecideTransition
+);
+
+roundtrip_decoder!(
+    capabilities_executorkey,
+    squad_protocol::capabilities::ExecutorKey
+);
+
+roundtrip_decoder!(
+    capabilities_promptref,
+    squad_protocol::capabilities::PromptRef
+);
+
+roundtrip_decoder!(
+    capabilities_historyrole,
+    squad_protocol::capabilities::HistoryRole
+);
+
+roundtrip_decoder!(
+    capabilities_historymetadata,
+    squad_protocol::capabilities::HistoryMetadata
+);
+
+roundtrip_decoder!(
+    capabilities_historyentry,
+    squad_protocol::capabilities::HistoryEntry
+);
+
+roundtrip_decoder!(
+    capabilities_workrecord,
+    squad_protocol::capabilities::WorkRecord
+);
+
+roundtrip_decoder!(
+    capabilities_readererror,
+    squad_protocol::capabilities::ReaderError
+);
+
+roundtrip_decoder!(
+    capabilities_executorbinding,
+    squad_protocol::capabilities::ExecutorBinding
+);
+
+roundtrip_decoder!(
+    capabilities_executiongrant,
+    squad_protocol::capabilities::ExecutionGrant
+);
+
+roundtrip_decoder!(
+    capabilities_historyprojection,
+    squad_protocol::capabilities::HistoryProjection
+);
+
+roundtrip_decoder!(
+    capabilities_barriercommit,
+    squad_protocol::capabilities::BarrierCommit
+);
+
+roundtrip_decoder!(
+    capabilities_judgerepairdata,
+    squad_protocol::capabilities::JudgeRepairData
+);
+
+roundtrip_decoder!(
+    capabilities_patchvalidation,
+    squad_protocol::capabilities::PatchValidation
+);
+
+roundtrip_decoder!(capabilities_true, squad_protocol::capabilities::True);
