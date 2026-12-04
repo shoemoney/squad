@@ -1,0 +1,8 @@
+.....offline-saved-result: FAIL: Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export
+Running suite: cli
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+....
+----------------------------------------------------------------------
+Ran 9 tests in 0.020s
+
+OK
