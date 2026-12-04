@@ -57,6 +57,8 @@ Changes since v0.9.0-beta.1.
 
 ### The guided chain
 
+- **Fixed:** Stop PRD finalization after two failed models and offer a free retry, an explicitly approved paid quote, or the saved partial without repeating completed stages.
+
 - **Fixed:** Keep a failed Negative Nancy revision and its reason visible in the main viewport when the retry timer restarts.
 
 - **Fixed:** Preserve the rejecting PRD validation check in failed-attempt diagnostics, including exhausted repairs.
