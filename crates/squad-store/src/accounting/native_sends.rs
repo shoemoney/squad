@@ -134,15 +134,23 @@ pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -
 /// Whether the current logical attempt has exhausted its physical budget with
 /// only sealed zero-charge refusals. The audit survives closing the work.
 pub(crate) fn generation_zero_exhausted(db: &Connection, work: WorkId) -> Result<bool> {
+    generation_has_only_sealed_zeros(db, work, constants::MAX_RATE_LIMIT_SENDS)
+}
+
+pub(crate) fn generation_has_only_sealed_zeros(
+    db: &Connection,
+    work: WorkId,
+    minimum: u32,
+) -> Result<bool> {
     Ok(db.query_row(
-        "SELECT COUNT(*)=?2 AND COALESCE(SUM(CASE WHEN s.state='settled'
+        "SELECT COUNT(*)>=?2 AND COALESCE(SUM(CASE WHEN s.state='settled'
              AND s.estimated=0 AND s.settled_cost_micros=0 AND s.outcome_status=429
              AND s.outcome_reason='RateLimited' AND s.provider_request_id IS NULL
-             AND s.generation_no_charge=1 THEN 1 ELSE 0 END), 0)=?2
+             AND s.generation_no_charge=1 THEN 1 ELSE 0 END), 0)=COUNT(*)
          FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
            AND w.attempt=s.generation_attempt
          WHERE w.work_id=?1 AND s.state<>'abandoned'",
-        params![work.to_string(), constants::MAX_RATE_LIMIT_SENDS],
+        params![work.to_string(), minimum],
         |row| row.get(0),
     )?)
 }
@@ -2059,6 +2067,58 @@ mod tests {
         assert_eq!(daily(&tx, day)?.unknown_calls, 1);
         tx.commit()?;
         Ok(())
+    }
+
+    #[test]
+    fn terminal_work_returns_ordinal_after_a_single_sealed_zero() {
+        for terminal in [WorkStatus::Cancelled, WorkStatus::Failed] {
+            let store = crate::Store::open(":memory:").unwrap();
+            store
+                .call(move |db| {
+                    let mut grant = fixture(db);
+                    let day = "2026-12-04";
+                    let tx = db.transaction()?;
+                    let hold = prepare_generation(
+                        &tx,
+                        &mut grant,
+                        chrono::Utc::now(),
+                        day,
+                        Some(20),
+                        1_000_000,
+                    )?;
+                    prepare_wire(&tx, &hold, "only-rejection", 220)?;
+                    send_wire(&tx, "only-rejection")?;
+                    settle_wire(&tx, "only-rejection", 0, Some(429))?;
+                    finish_generation_send(&tx, "only-rejection", true)?;
+                    let seq: i64 =
+                        tx.query_row("SELECT MAX(seq) FROM events", [], |row| row.get(0))?;
+                    crate::work::finish(
+                        &tx,
+                        grant.work.work_id,
+                        terminal,
+                        Cursor::new(seq).unwrap(),
+                    )?;
+                    assert_eq!(
+                        crate::work::record(&tx, grant.work.work_id)?
+                            .unwrap()
+                            .attempt,
+                        0
+                    );
+                    assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+                    assert_eq!(daily(&tx, day)?.spent_micros, 0);
+                    assert_eq!(
+                        tx.query_row(
+                            "SELECT COUNT(*) FROM admission_starts WHERE generation_no_charge=1",
+                            [],
+                            |row| row.get::<_, i64>(0)
+                        )?,
+                        1
+                    );
+                    tx.commit()?;
+                    Ok(())
+                })
+                .unwrap();
+        }
     }
 
     #[test]
