@@ -11,7 +11,7 @@
 
 - `prep/batch22-catalog-retirement` contains catalog head `0b82ff6c0` and latest independent read-through reports. It is separate from the running ac gate.
 - The catalog follow-up stops cached and newly probed aliases that resolve to retired concrete IDs before ping/runtime. Both regressions are committed, but runtime validation awaits the shared-lock turn. The known interactive chooser remains with the confirmations owner.
-- Store recovery-copy must precede upcoming Spend schema28 in the **same batch**; neither is currently merged. Installer evidence9e82 remains held for recovery-choice fixes.
+- Required batch order is **store recovery copy → Spend/schema28 → paid-stall → quota core**. Migration0028 also fixes the same-seat Tournament unique index; the core real-quota regression is deliberately red without28. None of these is currently merged. Installer evidence9e82 remains held for recovery-choice fixes.
 
 ## Held code is not in the rebuilt batch
 
