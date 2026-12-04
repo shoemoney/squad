@@ -290,6 +290,21 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     screen.lines().any(|line| line.contains("> 3/t")),
                     "stage-by-stage must be preselected for every deliberate paid choice: {class:?}, full={covers_full_path}: {screen}"
                 );
+                for choice in [
+                    "1/f Free models · $0; keep the brief",
+                    "2/c Choose cheaper paid models; keep the brief",
+                    "4/q Cancel · keep the brief",
+                    "Enter Use selected",
+                ] {
+                    assert!(
+                        screen.contains(choice),
+                        "all review controls stay visible: {screen}"
+                    );
+                }
+                assert!(
+                    !screen.contains("Preflight"),
+                    "native review cannot cover guided choices: {screen}"
+                );
                 if !covers_full_path {
                     // Paragraph wrapping changes row boundaries, not the words.
                     // Remove only frame chrome before comparing the full reason.
