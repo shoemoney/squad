@@ -96,13 +96,12 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),
-        Some("SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.")
+        Some("The configuration contains an invalid setting.")
     );
     assert!(
         stderr
             .lines()
-            .nth(1)
-            .is_some_and(|l| l.starts_with("Fix: remove SQUAD_MODEL_CLAUDE")),
+            .any(|l| l.starts_with("1. Recommended") && l.contains("squad doctor")),
         "{stderr}"
     );
     assert_secret_absent(&output, &log);

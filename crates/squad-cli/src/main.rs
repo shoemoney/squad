@@ -64,16 +64,9 @@ fn main() -> ExitCode {
                 }
                 .error(None, error.code, &error.message, false);
             } else {
-                let args: Vec<String> = std::env::args_os()
-                    .map(|arg| arg.to_string_lossy().into_owned())
-                    .collect();
                 eprintln!(
                     "{}",
-                    human_text(&squad_cli::explain::human(
-                        error.code,
-                        &error.message,
-                        &squad_cli::explain::retry_command(&args)
-                    ))
+                    human_text(&squad_cli::failure::render(error.code, &error.message))
                 );
             }
             ExitCode::from(squad_cli::explain::exit_code(error.code))

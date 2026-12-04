@@ -14,6 +14,7 @@ pub mod buslog;
 pub mod catalog;
 pub mod diagnostics;
 pub mod explain;
+pub mod failure;
 pub mod export;
 pub mod lifecycle;
 pub mod mcp;

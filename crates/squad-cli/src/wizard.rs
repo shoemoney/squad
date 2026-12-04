@@ -27,6 +27,12 @@ mod scan_plan;
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
 use squad_tui::wizard::{render_key_at_destination as render_key_at, setup_theme};
 pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
+    validate_key_inner(base, key).await.map_err(|message| {
+        crate::failure::render(squad_protocol::ErrorCode::CONFIG_INVALID, &message)
+    })
+}
+
+async fn validate_key_inner(base: &str, key: &str) -> Result<bool, String> {
     if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
         return Err("Paste a key without whitespace.".into());
     }
@@ -53,7 +59,8 @@ pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
         .map_err(|_| "Could not reach OpenRouter; check connectivity and retry.")?;
     if !response.status().is_success() {
         return Err(match response.status().as_u16() {
-            401 | 403 => "Key rejected; create or paste another key.",
+            401 => crate::failure::KEY_REFUSED,
+            403 => crate::failure::ACCESS_REFUSED,
             429 => "Rate limited; wait and try again.",
             _ => "Provider error; try again.",
         }

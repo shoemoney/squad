@@ -16,7 +16,11 @@ fn human_final_and_errors_strip_terminal_controls() {
         .error(None, squad_protocol::ErrorCode::NOT_READY, attack, false)
         .unwrap();
     assert_eq!(String::from_utf8(stdout).unwrap(), "alpha: beforeafter\n");
-    assert_eq!(String::from_utf8(stderr).unwrap(), "beforeafter\n");
+    let text = String::from_utf8(stderr).unwrap();
+    assert!(!text.contains('\x1b'));
+    assert!(!text.contains("hidden"));
+    assert!(text.contains("Recommended"));
+    assert!(text.contains("Exit"));
 }
 
 #[test]

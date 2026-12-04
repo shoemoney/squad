@@ -26,6 +26,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Route CLI command and event failures through one private-data-safe presentation boundary, with recommended recovery choices, first-run commands and usage readback before retrying interrupted work.
+
 - **Fixed:** Explain unsupported installer platforms without directing them into an unsupported setup script; distinguish access restrictions from rejected keys and stop promising a rate-limit reset.
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.

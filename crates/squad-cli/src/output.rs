@@ -81,7 +81,37 @@ impl Output<'_> {
     }
 
     pub fn record(&mut self, mut value: Value) -> io::Result<()> {
-        // Version the CLI record, leaving nested shared protocol payloads intact.
+        if value["type"] == "usage.total" {
+            let charge = match (
+                value["unknownCostCalls"].as_u64(),
+                value["knownCostUsd"].as_f64(),
+            ) {
+                (Some(0), Some(cost)) if cost.is_finite() && cost >= 0.0 => {
+                    crate::failure::Charge::Known(cost)
+                }
+                _ => crate::failure::Charge::Unknown,
+            };
+            value["chargeMessage"] = json!(crate::failure::charge_text(charge));
+        }
+        if value["type"] == "startup.model_checks" {
+            for field in ["models", "droppedMembers"] {
+                if let Some(models) = value[field].as_array_mut() {
+                    for model in models {
+                        if model["ok"] == false {
+                            model["detail"] = json!(crate::failure::render(
+                                ErrorCode::MODEL_UNAVAILABLE,
+                                "Some model checks failed; review the selected members and judge."
+                            ));
+                        }
+                        if let Some(fields) = model.as_object_mut() {
+                            fields.remove("response");
+                            fields.remove("readiness");
+                        }
+                    }
+                }
+            }
+        }
+        // Version the CLI record. Public error text goes through the boundary.
         value["schemaVersion"] = json!(1);
         // JSON escapes C0, but serde leaves Unicode C1 controls literal. Escape
         // those too so terminal output stays safe and decoded records stay intact.
@@ -98,12 +128,7 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
-        if self.json
-            && let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(message)
-        {
-            return self.record(json!({"type":"error","error":{"code":code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","retryable":retryable,"models":report.models,"freeModelsNotice":report.notice,"recovery":squad_core::router::error(code, "Model checks failed before generation").recovery}}));
-        }
-        let message = diagnostic(code, message);
+        let message = crate::failure::render(code, message);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
             let text = if message.is_empty() {
@@ -112,7 +137,8 @@ impl Output<'_> {
                 &message
             };
             if let Some(recovery) = squad_core::router::error(code, text).recovery {
-                value["error"]["recovery"] = serde_json::to_value(recovery)?;
+                value["error"]["recovery"] =
+                    serde_json::to_value(crate::failure::recovery(&recovery))?;
             }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
@@ -123,26 +149,15 @@ impl Output<'_> {
         }
     }
     pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
+        let message = format!(
+            "{}\n{}",
+            crate::failure::render(error.code, message),
+            crate::failure::charge_text(crate::failure::Charge::NotStarted)
+        );
         if self.json {
-            self.record(json!({"type":"error", "requestId":id, "error": { "code":error.code, "message":diagnostic(error.code, message), "retryable":error.retryable, "recovery":error.recovery }}))
+            self.record(json!({"type":"error", "requestId":id, "error":{"code":error.code,"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
         } else {
-            self.error(Some(id), error.code, message, error.retryable)?;
-            if let Some(recovery) = &error.recovery {
-                for option in &recovery.options {
-                    writeln!(
-                        self.stderr,
-                        "{} {}. {}",
-                        if option.selected { ">" } else { " " },
-                        sanitize(&option.key),
-                        crate::presentation::text(&option.label)
-                    )?;
-                }
-                writeln!(
-                    self.stderr,
-                    "No work started. Edit and resend, change models with squad setup, or exit."
-                )?;
-            }
-            Ok(())
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
     }
     pub fn ack(
@@ -551,8 +566,16 @@ impl Output<'_> {
                 Ok(())
             }
             "error" => {
-                let text = payload["text"].as_str().unwrap_or("A member failed.");
-                writeln!(self.stderr, "{}", crate::presentation::text(text))
+                if let EnvelopePayload::Error(error) = &event.content {
+                    self.error(
+                        None,
+                        error.code,
+                        crate::failure::cause(error),
+                        error.retryable,
+                    )
+                } else {
+                    Ok(())
+                }
             }
             "tournament.entry" | "debate.turn" => {
                 let speaker = payload["entrant"]
@@ -560,6 +583,14 @@ impl Output<'_> {
                     .or_else(|| payload["speaker"].as_str())
                     .unwrap_or(author);
                 let outcome = &payload["outcome"];
+                if outcome["status"].as_str() == Some("forfeit") {
+                    return self.error(
+                        None,
+                        ErrorCode::PROVIDER_ERROR,
+                        outcome["text"].as_str().unwrap_or(""),
+                        false,
+                    );
+                }
                 let text = outcome["content"]
                     .as_str()
                     .or_else(|| outcome["text"].as_str());
@@ -728,7 +759,29 @@ impl Output<'_> {
             };
         }
         if self.json {
-            self.record(json!({"type":"event","cursor":event.commit.seq,"event":event}))
+            let mut value = json!({"type":"event","cursor":event.commit.seq,"event":event});
+            if let EnvelopePayload::Error(error) = &event.content {
+                let payload = &mut value["event"]["payload"];
+                payload["text"] = json!(crate::failure::render(
+                    error.code,
+                    crate::failure::cause(error)
+                ));
+                if let Some(fields) = payload.as_object_mut() {
+                    fields.remove("providerMessage");
+                    fields.remove("recovery");
+                }
+                if let Some(recovery) = error.recovery.as_ref() {
+                    payload["recovery"] = serde_json::to_value(crate::failure::recovery(recovery))?;
+                }
+            }
+            if value["event"]["payload"]["outcome"]["status"].as_str() == Some("forfeit") {
+                let outcome = &mut value["event"]["payload"]["outcome"];
+                outcome["text"] = json!(crate::failure::render(
+                    ErrorCode::PROVIDER_ERROR,
+                    outcome["text"].as_str().unwrap_or("")
+                ));
+            }
+            self.record(value)
         } else {
             self.human_event(event, latest_round)
         }
@@ -746,16 +799,6 @@ fn terminal_json(json: String) -> String {
         }
     }
     output
-}
-
-fn diagnostic(code: ErrorCode, message: &str) -> String {
-    if code == ErrorCode::DEBATE_TOPIC_MISMATCH {
-        format!(
-            "{message} Send one shared question to both debaters (for example, @alice @bob your question), wait for both replies, then request the debate."
-        )
-    } else {
-        message.to_owned()
-    }
 }
 
 /// Plan settings without the frozen internals the store reads (per-attempt

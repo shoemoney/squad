@@ -398,8 +398,14 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
             }
             Ok(response) => {
                 let _ = writeln!(text, "{label}: FAIL - HTTP {}", response.status().as_u16());
-                if response.status().as_u16() == 401 || response.status().as_u16() == 403 {
-                    fix = "replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then rerun squad doctor --online.";
+                if response.status().as_u16() == 401 {
+                    text.push_str(squad_cli::failure::KEY_REFUSED);
+                    text.push('\n');
+                    fix = "1. Recommended: correct the key with squad setup.\n2. Check again: squad doctor --online.\n3. Exit; keep settings.";
+                } else if response.status().as_u16() == 403 {
+                    text.push_str(squad_cli::failure::ACCESS_REFUSED);
+                    text.push('\n');
+                    fix = "1. Recommended: review account access and limits at https://openrouter.ai/settings, then run squad doctor --online.\n2. Choose another model: squad setup.\n3. Exit; keep settings.";
                 }
                 true
             }

@@ -247,15 +247,21 @@ pub fn render_key_at_destination(
     };
     if !status.is_empty() && y < body.bottom() {
         let height = body.bottom() - y;
-        let line = Line::from(vec![
-            Span::styled(symbol, style),
-            Span::styled(status.to_owned(), style),
-        ]);
-        let used = Paragraph::new(line.clone())
+        let lines = status
+            .lines()
+            .enumerate()
+            .map(|(index, line)| {
+                Line::from(vec![
+                    Span::styled(if index == 0 { symbol } else { "" }, style),
+                    Span::styled(line.to_owned(), style),
+                ])
+            })
+            .collect::<Vec<_>>();
+        let used = Paragraph::new(lines.clone())
             .wrap(Wrap { trim: false })
             .line_count(body.width)
             .min(usize::from(height)) as u16;
-        Paragraph::new(line)
+        Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .render(Rect::new(body.x, y, body.width, used), buffer);
         y += used + 1;

@@ -152,10 +152,10 @@ fn catalog_down_explains_cause_retry_cache_and_doctor() {
     });
     assert_explained(&output, "catalog down");
     let text = String::from_utf8_lossy(&output.stderr);
-    assert!(text.contains("HTTP 503"), "{text}");
-    assert!(text.contains("usually temporary"), "{text}");
-    assert!(text.contains("saved model list"), "{text}");
-    assert!(text.contains("squad send '@all hi'"), "{text}");
+    assert!(text.contains("load the model list"), "{text}");
+    assert!(text.contains("Recommended"), "{text}");
+    assert!(!text.contains("upstream unavailable"), "{text}");
+    assert!(!text.contains("@all hi"), "{text}");
     assert!(text.contains("squad doctor --online"), "{text}");
     assert!(!text.contains("MODEL_RESOLUTION_FAILED"), "{text}");
 }
@@ -167,7 +167,7 @@ fn doctor_ends_with_the_next_step_or_ready() {
     let text = String::from_utf8_lossy(&failing.stdout);
     let last = text.lines().last().unwrap();
     assert!(last.starts_with("Most important next step: "), "{text}");
-    assert!(last.contains("OPENROUTER_API_KEY"), "{last}");
+    assert!(last.contains("squad setup"), "{last}");
     assert!(last.ends_with("rerun `squad doctor`."), "{last}");
 
     let passing = squad(
@@ -253,7 +253,7 @@ fn sessions_with_nothing_yet_is_friendly_and_creates_nothing() {
     assert!(output.status.success(), "{output:?}");
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("No sessions yet"), "{text}");
-    assert!(text.contains("Fix: run squad"), "{text}");
+    assert!(text.contains("Recommended"), "{text}");
     assert!(!data.exists(), "listing must not create a data directory");
     let json = squad(root.path(), &["sessions", "--json", flag[0], flag[1]], &[]);
     let record: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
