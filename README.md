@@ -211,15 +211,15 @@ flowchart TD
 **Which mode do I pick?**
 
 ```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 12, "rankSpacing": 26}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 8, "rankSpacing": 24, "padding": 4}}}%%
 flowchart TD
-    A[Your task] --> B[Have a plan?]
-    B -->|No| C[Build]
-    B -->|Yes| D[Attack it?]
-    D -->|Yes| E[Challenge]
-    D -->|No| F[Compare?]
-    F -->|Yes| G[Compete]
-    F -->|No| H[Check]
+    A[Your task] --> B[Plan yet?]
+    B --> C[No: Build]
+    B --> D[Yes: attack it?]
+    D --> E[Yes: Challenge]
+    D --> F[No: compare?]
+    F --> G[Yes: Compete]
+    F --> H[No: Check]
     G ~~~ Z1[" "] ~~~ Z2[" "] ~~~ Z3[" "]
     H ~~~ Z1
     style Z1 fill:none,stroke:none
