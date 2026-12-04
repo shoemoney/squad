@@ -567,3 +567,180 @@ async fn durable_ordinary_replacement_restore_80x24() {
 async fn durable_ordinary_replacement_restore_120x36() {
     restored_lineage((120, 36)).await;
 }
+
+async fn live_app(room: &RoomHandle, size: (u16, u16)) -> App {
+    let public = room.try_state().await.unwrap();
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+    app.guided.screen = None;
+    app.session.snapshot = squad_tui::room_adapter::snapshot(&public, vec![]);
+    for event in support::page_all(room, 2).await {
+        app.session.reduce(
+            FeedItem::Committed(event),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
+    }
+    app
+}
+fn member_details(app: &mut App, size: (u16, u16), nick: &str) -> String {
+    app.participant_details = true;
+    app.composed.participants.focused = app
+        .session
+        .snapshot
+        .context
+        .roster
+        .iter()
+        .position(|candidate| candidate.as_str() == nick)
+        .unwrap();
+    draw(app, size)
+}
+async fn resync_live_lineage(size: (u16, u16)) {
+    let root = tempfile::tempdir().unwrap();
+    let (room, launcher, _server) = open(root.path()).await;
+    let store = support::store(&launcher);
+    let a = original(&room, &store).await;
+    let b = failover(&store, &a, "member4");
+    transition(&store, &b, WorkStatus::Completed);
+    queued_independent_work(&store, &a);
+    let mut app = live_app(&room, size).await;
+    let before = member_details(&mut app, size, "member3");
+    assert!(
+        before.contains("replaced by member4"),
+        "live lineage missing: {before}"
+    );
+    let public = room.try_state().await.unwrap();
+    let predecessor = public
+        .participants
+        .iter()
+        .find(|presence| presence.nick.as_str() == "member3")
+        .unwrap();
+    assert!(predecessor.work_id.is_none());
+    assert_ne!(predecessor.status, PresenceStatus::Error);
+    let events = support::page_all(&room, 2).await;
+    // Resync this exact App through the real adapter; do not replace it with a
+    // new controller or retain the old ephemeral error-presence WorkId.
+    app.session
+        .restore(squad_tui::room_adapter::snapshot(&public, events.clone()));
+    app.expire(Duration::ZERO);
+    let after = member_details(&mut app, size, "member3");
+    assert!(
+        after.contains("replaced by member4"),
+        "resync lost durable lineage: {after}"
+    );
+    assert!(
+        after.contains("q2"),
+        "resync lost independent queue: {after}"
+    );
+    assert!(app.session.error_payload.is_none());
+    assert!(app.pending.is_none());
+    assert_eq!(app.session.snapshot.events, events);
+    room.shutdown().await.unwrap();
+}
+async fn newer_work_owns_replaced_seat(size: (u16, u16)) {
+    let root = tempfile::tempdir().unwrap();
+    let (room, launcher, _server) = open(root.path()).await;
+    let store = support::store(&launcher);
+    let a = original(&room, &store).await;
+    let b = failover(&store, &a, "member4");
+    transition(&store, &b, WorkStatus::Completed);
+    let mut app = live_app(&room, size).await;
+    assert!(member_details(&mut app, size, "member3").contains("replaced by member4"));
+    // Submit a genuinely new question through the public admission API, then
+    // start its independently persisted work on the original physical seat.
+    original(&room, &store).await;
+    let newer = store
+        .call(|db| {
+            let id: String = db.query_row(
+                "SELECT work_id FROM work WHERE target='member3' ORDER BY rowid DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )?;
+            Ok(squad_store::work::template(db, id.parse().unwrap())?
+                .unwrap()
+                .0)
+        })
+        .unwrap();
+    assert_ne!(newer.work_id, a.work_id);
+    assert_ne!(newer.trigger_event_id, a.trigger_event_id);
+    transition(&store, &newer, WorkStatus::Running);
+    queued_independent_work(&store, &newer);
+    let public = room.try_state().await.unwrap();
+    let presence = public
+        .participants
+        .iter()
+        .find(|presence| presence.nick.as_str() == "member3")
+        .unwrap();
+    assert_eq!(presence.work_id, Some(newer.work_id));
+    assert_eq!(presence.queue_depth, 2);
+    let events = support::page_all(&room, 2).await;
+    let seen = app.session.snapshot.cursor;
+    for event in events
+        .iter()
+        .filter(|event| seen.is_none_or(|cursor| event.commit.seq > cursor))
+    {
+        app.session.reduce(
+            FeedItem::Committed(event.clone()),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
+    }
+    // Use the actual Core presence projection: the new Running identity and
+    // queued count, not a fabricated old-seat Presence override.
+    app.session.snapshot.participants = public.participants.clone();
+    let live = member_details(&mut app, size, "member3");
+    assert!(
+        live.contains("thinking · q2"),
+        "new running work and queue must own the seat: {live}"
+    );
+    assert!(
+        !live.contains("replaced by member4"),
+        "obsolete lineage hid unrelated active work: {live}"
+    );
+    app.session
+        .restore(squad_tui::room_adapter::snapshot(&public, events.clone()));
+    let resynced = member_details(&mut app, size, "member3");
+    assert!(
+        resynced.contains("thinking · q2"),
+        "resync lost current work/queue: {resynced}"
+    );
+    assert!(
+        !resynced.contains("replaced by member4"),
+        "resync revived obsolete seat label: {resynced}"
+    );
+    assert!(app.pending.is_none());
+    assert_eq!(app.session.snapshot.events, events);
+    let id = a.work_id;
+    let link = store
+        .call(move |db| {
+            Ok(db.query_row(
+                "SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?",
+                [id.to_string()],
+                |row| row.get::<_, String>(0),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(
+        link,
+        b.work_id.to_string(),
+        "new seat activity must preserve historical lineage"
+    );
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn durable_ordinary_replacement_resync_80x24() {
+    resync_live_lineage((80, 24)).await;
+}
+#[tokio::test]
+async fn durable_ordinary_replacement_resync_120x36() {
+    resync_live_lineage((120, 36)).await;
+}
+#[tokio::test]
+async fn unrelated_running_work_owns_replaced_seat_80x24() {
+    newer_work_owns_replaced_seat((80, 24)).await;
+}
+#[tokio::test]
+async fn unrelated_running_work_owns_replaced_seat_120x36() {
+    newer_work_owns_replaced_seat((120, 36)).await;
+}
