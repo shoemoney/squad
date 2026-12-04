@@ -111,7 +111,8 @@ pub(crate) fn remember_config(config: &squad_protocol::SquadConfig) -> Result<()
         file.write_all(&bytes)
             .and_then(|()| file.sync_all())
             .map_err(unavailable)?;
-        squad_store::document::replace_synced(&temp, &config.data_dir.join("session-roster.json")).map_err(unavailable)
+        squad_store::document::replace_synced(&temp, &config.data_dir.join("session-roster.json"))
+            .map_err(unavailable)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(temp);
@@ -1209,8 +1210,37 @@ struct DeleteReceipt {
 }
 
 impl DeleteReceipt {
+    fn refusal(error: impl std::fmt::Display) -> RoomError {
+        unavailable(format!(
+            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Cause: {error}\nKeep data (recommended): choose another session or leave this one unchanged.\nRecover: restore this session from backup before retrying deletion."
+        ))
+    }
+    fn ensure_absent(dir: &Path) -> Result<(), RoomError> {
+        match std::fs::symlink_metadata(dir.join(".deleted")) {
+            Ok(_) => Err(Self::refusal("a deletion receipt already exists")),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(Self::refusal(error)),
+        }
+    }
     fn claim(dir: &Path) -> Result<Self, RoomError> {
         use std::io::Write;
+        Self::ensure_absent(dir)?;
+        // Even a zero-byte reservation must have a readable, durable database
+        // decision distinguishing it from a legacy final marker.
+        let ready = crate::export::open_readonly(dir)
+            .and_then(|db| {
+                db.query_row(
+                    "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+                    [],
+                    |row| row.get::<_, bool>(0),
+                )
+            })
+            .is_ok_and(|deleted| !deleted);
+        if !ready {
+            return Err(Self::refusal(
+                "transactional deletion recovery is not ready",
+            ));
+        }
         let path = dir.join(".deleted");
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
@@ -1219,9 +1249,7 @@ impl DeleteReceipt {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
         }
-        let file = options.open(&path).map_err(|error| unavailable(format!(
-            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Cause: {error}\nKeep data (recommended): choose another session or leave this one unchanged.\nRecover: restore this session from backup before retrying deletion."
-        )))?;
+        let file = options.open(&path).map_err(Self::refusal)?;
         let mut receipt = Self {
             path,
             file,
@@ -1295,12 +1323,15 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
             "Retained ledger already exists; it will not be replaced.",
         ));
     }
+    // Preserve all preexisting receipts before any schema upgrade. The final
+    // exclusive claim below still handles concurrent collisions.
+    DeleteReceipt::ensure_absent(&session.data_dir)?;
     prepare_writer(root)?;
+    let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;
-    let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
-    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     if !receipt.owns_path() {
         return Err(unavailable(
             "Session deletion receipt changed; session data was kept. Choose another session or restore this store from backup.",
@@ -1680,6 +1711,18 @@ mod tests {
         assert!(spent.label.ends_with(" · $0.000001"), "{}", spent.label);
         let empty = rows.iter().find(|row| row.id == fresh.id).unwrap();
         assert!(empty.label.ends_with(" · $0.000000"), "{}", empty.label);
+    }
+
+    #[test]
+    fn deletion_receipt_requires_a_transactional_recovery_decision() {
+        let root = tempfile::tempdir().unwrap();
+        // Selection-only and older stores can predate the lifecycle table.
+        let session = select(root.path(), None, true).unwrap();
+        assert!(DeleteReceipt::claim(&session.data_dir).is_err());
+        assert!(!session.data_dir.join(".deleted").exists());
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        assert!(DeleteReceipt::claim(&session.data_dir).is_ok());
     }
 
     #[test]

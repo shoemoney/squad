@@ -228,9 +228,17 @@ pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
 /// provider receipts, daily totals and the tombstone. These tables contain no
 /// prompt or response text; the conversation/work tables are still scrubbed.
 pub fn delete(db: &mut Connection) -> rusqlite::Result<()> {
+    delete_with(db, |_| Ok(()))
+}
+fn delete_with(
+    db: &mut Connection,
+    mut checkpoint: impl FnMut(&str) -> rusqlite::Result<()>,
+) -> rusqlite::Result<()> {
     db.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
+        checkpoint("foreign_keys_disabled")?;
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        checkpoint("transaction_started")?;
         let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations')")?
             .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
         for table in tables {
@@ -238,12 +246,15 @@ pub fn delete(db: &mut Connection) -> rusqlite::Result<()> {
                 &format!("DELETE FROM \"{}\"", table.replace('"', "\"\"")),
                 [],
             )?;
+            checkpoint(&table)?;
         }
         tx.execute(
             "UPDATE session_lifecycle SET name=NULL, deleted=1 WHERE singleton=1",
             [],
         )?;
-        tx.commit()
+        checkpoint("tombstone_written")?;
+        tx.commit()?;
+        checkpoint("committed")
     })();
     db.pragma_update(None, "foreign_keys", true)?;
     result
@@ -410,14 +421,69 @@ mod tests {
     }
 
     #[test]
+    fn each_deletion_step_is_old_or_wholly_committed() {
+        fn fixture() -> Connection {
+            let mut db = Connection::open_in_memory().unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            db.execute_batch("CREATE TABLE private_text(value TEXT); INSERT INTO private_text VALUES ('sentinel'); INSERT INTO spend_daily VALUES ('2026-12-04',42,0,0);").unwrap();
+            db
+        }
+        let mut steps = Vec::new();
+        super::delete_with(&mut fixture(), |step| {
+            steps.push(step.to_owned());
+            Ok(())
+        })
+        .unwrap();
+        for stop in steps {
+            let mut db = fixture();
+            let result = super::delete_with(&mut db, |step| {
+                if step == stop {
+                    Err(rusqlite::Error::InvalidQuery)
+                } else {
+                    Ok(())
+                }
+            });
+            assert!(result.is_err(), "{stop}");
+            let committed = stop == "committed";
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM private_text", [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                i64::from(!committed),
+                "{stop}"
+            );
+            assert_eq!(
+                db.query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                    .get::<_, bool>(0))
+                    .unwrap(),
+                committed,
+                "{stop}"
+            );
+            assert_eq!(
+                db.query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                42,
+                "{stop}"
+            );
+            assert_eq!(
+                db.query_row("PRAGMA foreign_keys", [], |r| r.get::<_, i64>(0))
+                    .unwrap(),
+                1,
+                "{stop}"
+            );
+        }
+    }
+
+    #[test]
     fn deletion_keeps_reconcilable_billing_evidence() {
         let mut db = Connection::open_in_memory().unwrap();
         crate::schema::migrate(&mut db).unwrap();
         db.execute_batch("INSERT INTO spend_daily VALUES ('2026-12-04',42,900,1);
             INSERT INTO attempts(work_id,attempt,epoch,target,context_id,provider_request_id,model,day,started_at,outcome,unresolved,reported_cost_micros)
-            VALUES ('known',1,1,'member','member','receipt-known','test/model','2026-12-04','2026-12-04T00:00:00Z','completed',0,42),
-                   ('unknown',1,1,'member','member','receipt-pending','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1,NULL);
-            INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'unknown',1,0.0009,1,'2026-12-04',900);").unwrap();
+            VALUES ('01900000-0000-7000-8000-000000000001',1,1,'member','member','receipt-known','test/model','2026-12-04','2026-12-04T00:00:00Z','completed',0,42),
+                   ('01900000-0000-7000-8000-000000000002',1,1,'member','member','receipt-pending','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1,NULL);
+            INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'01900000-0000-7000-8000-000000000002',1,0.0009,1,'2026-12-04',900);").unwrap();
         super::delete(&mut db).unwrap();
         assert_eq!(
             db.query_row(
@@ -430,7 +496,7 @@ mod tests {
         );
         assert_eq!(
             db.query_row(
-                "SELECT amount_micros FROM reservations WHERE work_id='unknown'",
+                "SELECT amount_micros FROM reservations WHERE work_id='01900000-0000-7000-8000-000000000002'",
                 [],
                 |r| r.get::<_, i64>(0)
             )
@@ -439,7 +505,7 @@ mod tests {
         );
         assert_eq!(
             db.query_row(
-                "SELECT reported_cost_micros FROM attempts WHERE work_id='known'",
+                "SELECT reported_cost_micros FROM attempts WHERE work_id='01900000-0000-7000-8000-000000000001'",
                 [],
                 |r| r.get::<_, i64>(0)
             )
@@ -451,6 +517,30 @@ mod tests {
                 .get::<_, i64>(0))
                 .unwrap(),
             900
+        );
+        // A late authoritative receipt still corrects the retired ledger, and
+        // repeating it cannot charge twice or leave an orphaned hold.
+        let record: squad_protocol::UsageRecord = serde_json::from_value(serde_json::json!({
+            "workId":"01900000-0000-7000-8000-000000000002", "attempt":1,
+            "target":"member", "contextId":"member", "providerRequestId":"receipt-pending",
+            "model":"test/model", "day":"2026-12-04", "startedAt":"2026-12-04T00:00:00Z",
+            "endedAt":"2026-12-04T00:00:01Z", "outcome":"completed",
+            "usage":{"inputTokens":1,"outputTokens":1,"costUsd":0.0005}
+        }))
+        .unwrap();
+        for _ in 0..2 {
+            let tx = db.transaction().unwrap();
+            crate::accounting::reconcile(&tx, &record).unwrap();
+            tx.commit().unwrap();
+        }
+        let daily = crate::accounting::daily(&db, "2026-12-04").unwrap();
+        assert_eq!(
+            (
+                daily.spent_micros,
+                daily.reserved_micros,
+                daily.unknown_calls
+            ),
+            (542, 0, 0)
         );
         assert!(
             db.prepare("PRAGMA foreign_key_check")

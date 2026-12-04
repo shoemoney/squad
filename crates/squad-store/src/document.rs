@@ -11,9 +11,15 @@ pub fn write_private(path: &Path, bytes: &[u8], replace: bool) -> io::Result<()>
 
 /// Persist the namespace change before acknowledging publication (Linux/macOS).
 pub fn sync_parent(path: &Path) -> io::Result<()> {
-    let parent = parent(path);
     #[cfg(unix)]
-    fs::File::open(parent)?.sync_all()?;
+    {
+        // Callers may just have created a directory chain. Persist each child
+        // entry in its parent too, so a durable file cannot lose its directory.
+        let directory = fs::canonicalize(parent(path))?;
+        for ancestor in directory.ancestors() {
+            fs::File::open(ancestor)?.sync_all()?;
+        }
+    }
     Ok(())
 }
 fn parent(path: &Path) -> &Path {
