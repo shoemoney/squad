@@ -115,7 +115,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
-- **Fixed:** Session deletion releases unused prepaid work reservations before scrubbing the conversation. Unresolved provider calls remain available for reconciliation.
+- **Fixed:** Session deletion releases unused prepaid work reservations and refunds prepared requests that never reached the provider. Sending and unknown charges remain available for reconciliation.
 
 - **Added:** Exact ordinary Question reviews carry the full reply and retry quote, recover after reopening and move the same hold to the provider call.
 

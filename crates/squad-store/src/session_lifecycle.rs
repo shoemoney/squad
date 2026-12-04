@@ -320,11 +320,11 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
-        let prepaid_work = tx
-            .prepare("SELECT work_id FROM work WHERE json_type(scheduling_meta,'$.nativeJob') IS NOT NULL")?
+        let work_ids = tx
+            .prepare("SELECT work_id FROM work")?
             .query_map([], |row| row.get::<_, String>(0))?
             .collect::<rusqlite::Result<Vec<_>>>()?;
-        for work in prepaid_work {
+        for work in work_ids {
             let work = work.parse::<squad_protocol::WorkId>().map_err(|error| {
                 rusqlite::Error::FromSqlConversionFailure(
                     0,
@@ -332,7 +332,7 @@ fn delete_with(
                     Box::new(std::io::Error::new(std::io::ErrorKind::InvalidData, error)),
                 )
             })?;
-            crate::accounting::release_unstarted_work(&tx, work)
+            crate::accounting::release_prepaid_work_in(&tx, work)
                 .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
         }
         checkpoint("prepaid_released")?;
@@ -964,15 +964,16 @@ mod tests {
             db.pragma_update(None, "foreign_keys", false).unwrap();
             db.execute_batch(r#"
                 INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,
-                    message_id,in_reply_to_message_id,status,epoch,attempt,scheduling_meta)
+                    message_id,in_reply_to_message_id,status,epoch,attempt,
+                    history_through,lease_owner,lease_until,scheduling_meta)
                     VALUES ('01900000-0000-7000-8000-000000000001','reply','member','member',1,
-                        'trigger','message-1','parent','failed',1,1,
+                        'trigger','message-1','parent','failed',1,1,NULL,NULL,NULL,
                         '{"nativeJob":{"runId":"retirement-test","jobId":"terminal","scopes":{"1":{"scope":"prepared-scope","fingerprint":"prepared-fingerprint","amountMicros":220,"consumed":true},"2":{"scope":"terminal-retry","fingerprint":"terminal-retry-fingerprint","amountMicros":100}}}}'),
                            ('01900000-0000-7000-8000-000000000002','reply','member','member',1,
-                        'trigger','message-2','parent','queued',1,1,
+                        'trigger','message-2','parent','queued',1,1,NULL,NULL,NULL,
                         '{"nativeJob":{"runId":"retirement-test","jobId":"unstarted","scopes":{"1":{"scope":"unstarted-reply","fingerprint":"unstarted-reply-fingerprint","amountMicros":200}}}}'),
                            ('01900000-0000-7000-8000-000000000003','reply','member','member',1,
-                        'trigger','message-3','parent','running',1,1,
+                        'trigger','message-3','parent','running',1,1,1,'fixture-executor','2026-12-04T00:01:00Z',
                         '{"nativeJob":{"runId":"retirement-test","jobId":"sending","scopes":{"1":{"scope":"sending-scope","fingerprint":"sending-fingerprint","amountMicros":220,"consumed":true}}}}');
             "#).unwrap();
             db.pragma_update(None, "foreign_keys", true).unwrap();
