@@ -130,6 +130,20 @@ def validate_policy(policy, ids):
             raise RuntimeError('development policy requires hooks, reason and shipping counterpart: ' + identifier)
 
 
+def cli_features(raw, expected):
+    # Validate the complete observation set before any ownership projection.
+    features = raw.get('features', {})
+    ids = [r['id'] for r in features] if isinstance(features, list) else list(features)
+    if len(ids) != len(set(ids)):
+        raise RuntimeError('duplicate result row ids before CLI filtering')
+    items = features if isinstance(features, list) else [dict(r, id=k) for k,r in features.items()]
+    if any(r['id'] in expected and r.get('area', 'cli') != 'cli' for r in items):
+        raise RuntimeError('CLI policy row reported under another owner')
+    # Only explicit inventory delegation is metadata rather than an observation.
+    delegated = [r for r in items if r['id'] not in expected and r.get('status') == 'DELEGATED' and r.get('area') in ('tui','mcp-data')]
+    return dict(raw, features=[r for r in items if r not in delegated], owner_delegations=delegated)
+
+
 def normalize(raw, inventory, exemptions=None, platform_name=None):
     """Keep all source rows, including rows omitted by prerequisite failures."""
     features = raw.get('features', {})
@@ -166,6 +180,10 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
             row['detail'] = 'Unexpected row outside tagged inventory'
         row['status'] = status
         rows[identifier] = row
+    for identifier, observation in raw.get('additional_observations', {}).items():
+        row = dict(observation)
+        row['status'] = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
+        rows['development::' + identifier] = row
     counts = dict(collections.Counter(r['status'] for r in rows.values()))
     failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NOT_APPLICABLE')]
     missing_support = []
@@ -183,9 +201,16 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
                 needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)
 
 
+def embedded_commit(output):
+    # Exactly one identity in the first provenance field, not a later substring.
+    match = re.fullmatch(r'squad ([^\s()]+) \(commit ([a-f0-9]{40}); built ([A-Za-z0-9 .:+_-]+)(?:; target ([A-Za-z0-9_.-]+))?\)', output.strip())
+    if not match or output.count('commit ') != 1:
+        raise RuntimeError('binary source/version differs from candidate: malformed provenance')
+    return match[2]
+
+
 def development_identity(output, commit, tag):
-    embedded = re.search(r'commit ([a-f0-9]{40});', output)
-    if not exact_version(output.strip(), tag) or not embedded or embedded[1] != commit:
+    if embedded_commit(output) != commit or not exact_version(output.strip(), tag):
         raise RuntimeError('development binary source/version differs from candidate')
 
 
@@ -204,9 +229,11 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
     observed_ids = [r['id'] for r in observed_ids] if isinstance(observed_ids, list) else observed_ids
     if set(observed_ids) - set(policy):
         raise RuntimeError('unexpected development observations outside tagged policy')
-    proofs = normalize(observed, selected)['rows']
+    proofs = normalize(observed, observed_ids)['rows']
+    extra = {k:dict(v) for k,v in proofs.items() if k not in selected}
+    binary_rows(extra, 'development', binary, sha256, commit)
     for identifier in selected:
-        proof = dict(proofs[identifier])
+        proof = dict(proofs.get(identifier, dict(status='NOT_RUN')))
         if proof.get('status') == 'FAIL' and not proof.get('detail'):
             journeys = {j['journey']: j for j in observed.get('journeys', [])}
             failed = [n + ': failed without a message' for n in proof.get('journeys', []) if journeys.get(n, {}).get('status') == 'FAIL']
@@ -224,7 +251,7 @@ def merge_development(shipping, observed, selected, binary, sha256, commit, poli
         elif proof['shipping_counterpart']['status'] != 'PASS':
             proof.update(status='NOT_RUN', reason='passing shipping counterpart required')
         features[identifier] = proof
-    return dict(shipping, features=features, journeys=[],
+    return dict(shipping, features=features, additional_observations=extra, journeys=[],
                 shipping_journeys=shipping.get('journeys', []),
                 development_journeys=observed.get('journeys', []))
 
@@ -726,8 +753,8 @@ class Verification:
                 raw = json.loads(dest.read_text(), object_pairs_hook=unique_object) if dest.is_file() else {}
                 if raw:
                     check_candidate(raw, self.bin, self.data['binary_sha256'])
-                if name == 'cli' and isinstance(raw.get('features'), list):
-                    raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
+                if name == 'cli':
+                    raw = cli_features(raw, old['rows'])
                 try:
                     raw, devrc = self.development_rows(name, raw, suiteenv, tree)
                 except Exception as error:

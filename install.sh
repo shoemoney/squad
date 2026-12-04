@@ -8,6 +8,17 @@
 # Definitions perform no installation. The final compound command must be
 # complete, including its arguments and closing brace, before main can run.
 
+safe_retry_arg() {
+  case "$1" in
+    *sk-*|*Bearer*|*token=*|*secret=*|*password=*|*key=*|*KEY=*|*://*@*) printf '%s' '[REDACTED: re-enter locally]' ;;
+    *[!a-zA-Z0-9_-]*) printf '%s' "$1" ;;
+    *) if [ "${#1}" -ge 24 ]; then printf '%s' '[REDACTED: re-enter locally]'; else printf '%s' "$1"; fi ;;
+  esac
+}
+retry_environment() {
+  printf '%s\n' 'Before retrying, set again any temporary environment variables you used: SQUAD_VERSION, SQUAD_BASE_URL, SQUAD_INSTALL_DIR, SQUAD_MODIFY_PATH, HOME, PATH, SHELL, NO_COLOR. Values and credentials are not echoed; re-enter redacted arguments locally.' >&2
+}
+
 if [ -z "${BASH_VERSION:-}" ]; then
   posix_quote() {
     printf "'"
@@ -26,7 +37,9 @@ if [ -z "${BASH_VERSION:-}" ]; then
   else
     printf '%s' 'curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s --' >&2
   fi
-  for squad_arg in "$@"; do printf ' ' >&2; posix_quote "$squad_arg" >&2; done
+  for squad_arg in "$@"; do printf ' ' >&2; posix_quote "$(safe_retry_arg "$squad_arg")" >&2; done
+  printf '\n' >&2
+  retry_environment
   printf '\n%s\n' 'B — Cancel: leave the existing installation unchanged.' >&2
   exit 1
 fi
@@ -34,10 +47,13 @@ fi
 # Arm recovery before parsing the remaining stream. A truncated compound main
 # never enters installation, but Bash still runs this EXIT handler on EOF error.
 SQUAD_INSTALLER_ENTERED=0
+squad_retry_arg=""
 trap 'if [ "$SQUAD_INSTALLER_ENTERED" = 0 ]; then
   printf "%s\n" "The installer stream ended or could not be parsed; nothing was installed." "A — Download the complete installer and retry with Bash (recommended):" >&2
   printf "%s" "    curl -fSLo install.sh https://raw.githubusercontent.com/shoemoney/squad/main/install.sh && bash install.sh" >&2
-  if [ "$#" -gt 0 ]; then printf " %q" "$@" >&2; fi
+  for squad_retry_arg in "$@"; do printf " %q" "$(safe_retry_arg "$squad_retry_arg")" >&2; done
+  printf "\n" >&2
+  retry_environment
   printf "\n%s\n" "B — Stop; keep existing installations unchanged and delete any incomplete install.sh download." >&2
   exit 2
 fi' EXIT

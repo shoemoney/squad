@@ -1,0 +1,91 @@
+{"case": "F1-manual-checksum", "choices_ok": true, "choices_required": true, "exit": 1, "expected_exit": 1, "pass": true, "requests": ["/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz", "/mirror/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256"], "state_ok": true}
+{"case": "F1-manual-download", "choices_ok": true, "choices_required": true, "exit": 22, "expected_exit": 22, "pass": true, "requests": ["/missing/squad-cli-x86_64-unknown-linux-gnu.tar.xz"], "state_ok": true}
+{"case": "F9-http-cut-after-main", "choices_ok": true, "choices_required": true, "exit": 2, "expected_exit": 2, "pass": true, "requests": ["/cut/install.sh"], "state_ok": true}
+TOTAL 3 PASS 3 FAIL 0
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/curl
+PASS preflight/sha256sum
+SKIP preflight/ldd: skipped on macOS: needs ldd
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/macos-system-tar-no-xz
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+SKIP platform/musl: skipped on macOS: needs ldd
+SKIP platform/old-glibc: skipped on macOS: needs ldd
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+PASS F5/setup-musl-with-package-manager
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+PASS N2/force-requires-cli-directory
+PASS F4/aliased-target-parent
+PASS N1/manual-success-retains-path
+PASS F7/missing-default-origin-advice
+PASS retry/token-and-temporary-environment
+
+Offline installer contracts: 82 passed, 0 failed, 3 skipped

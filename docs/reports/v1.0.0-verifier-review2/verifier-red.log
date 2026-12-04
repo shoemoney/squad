@@ -1,0 +1,42 @@
+.127.0.0.1 - - [04/Dec/2026 05:22:10] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 05:22:10] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 200 -
+...............offline-saved-result: FAIL: Released archives omit mock_openrouter; supply SQUAD_VERIFY_FIXTURE to prove a complete loopback-backed run and export
+Running suite: cli
+development-cli: FAIL: 'Verification' object has no attribute 'policies'
+binary-integrity-cli: FAIL: Installed candidate changed; refusing further execution
+.....EFF..uninstall: FAIL: exit 0; retained config/data: []; unexpected: ['unexpected-file']
+.
+======================================================================
+ERROR: test_second_review_filter_before_duplicate_is_forbidden (test_verify_release.Contract.test_second_review_filter_before_duplicate_is_forbidden)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 72, in test_second_review_filter_before_duplicate_is_forbidden
+    verify.cli_features(raw, ['cli.exit.0'])
+    ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_release' has no attribute 'cli_features'
+
+======================================================================
+FAIL: test_second_review_identity_grammar (test_verify_release.Contract.test_second_review_identity_grammar)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 66, in test_second_review_identity_grammar
+    with self.assertRaises(RuntimeError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_second_review_unselected_dev_failures_and_skips_survive (test_verify_release.Contract.test_second_review_unselected_dev_failures_and_skips_survive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_verify_release.py", line 83, in test_second_review_unselected_dev_failures_and_skips_survive
+    self.assertEqual(summary['status'], 'FAIL')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.643s
+
+FAILED (failures=2, errors=1)

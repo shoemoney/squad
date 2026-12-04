@@ -59,6 +59,30 @@ class Contract(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             verify.validate_policy({'a':{'execution':'shipping','owner':'cli'}}, ['a','b'])
 
+    def test_second_review_identity_grammar(self):
+        commit = '1'*40
+        for text in ('squad 1.0.0 (commit unknown; built commit '+commit+';)',
+                     'squad 1.0.0 (commit '+commit+'; built commit '+commit+'; target arm64)'):
+            with self.assertRaises(RuntimeError):
+                verify.development_identity(text, commit, 'v1.0.0')
+
+    def test_second_review_filter_before_duplicate_is_forbidden(self):
+        raw = dict(features=[dict(id='cli.exit.0',area='tui',status='FAIL'),dict(id='cli.exit.0',area='cli',status='PASS')])
+        with self.assertRaises(RuntimeError):
+            verify.cli_features(raw, ['cli.exit.0'])
+        with self.assertRaises(RuntimeError):
+            verify.cli_features(dict(features=[dict(id='cli.exit.0',area='tui',status='PASS')]), ['cli.exit.0'])
+
+    def test_second_review_unselected_dev_failures_and_skips_survive(self):
+        policy = dict(visible=dict(execution='shipping'), deep=dict(execution='development',shipping_counterpart='visible'))
+        ship = dict(features=dict(visible=dict(status='PASS'),deep=dict(status='NEEDS_DEV_BUILD')))
+        for status in ('FAIL','SKIP'):
+            dev = dict(features=dict(deep=dict(status='PASS'),visible=dict(status=status)))
+            combined = verify.merge_development(ship, dev, ['deep'], Path('/dev'), 'hash', '1'*40, policy)
+            summary = verify.normalize(combined, policy)
+            self.assertEqual(summary['status'], 'FAIL')
+            self.assertIn(status, summary['counts'])
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')

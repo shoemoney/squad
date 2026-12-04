@@ -699,6 +699,17 @@ def missing_default_advice(case):
     case.check(case.result.returncode != 0 and 'brew uninstall squad' in case.result.stdout and 'command -v squad' in case.result.stdout, 'missing default copy lacks origin-aware choices')
 test('F7/missing-default-origin-advice',missing_default_advice)
 
+def retry_secrecy(case):
+    source=(ROOT/'install.sh').read_bytes()
+    cut=source[:source.rfind(b'main "$@"')]+b'main'
+    secret='sk-retirement-test-secret-1234567890'
+    case.env.update(SQUAD_BASE_URL='https://mirror.invalid/?token='+secret,SQUAD_INSTALL_DIR=str(case.dest))
+    result=subprocess.run([BASH,'-s','--','--version',secret],input=cut,env=case.env,capture_output=True)
+    output=(result.stdout+result.stderr).decode()
+    case.check(result.returncode != 0 and secret not in output,'retry leaked token argument')
+    case.check('SQUAD_BASE_URL' in output and 'SQUAD_INSTALL_DIR' in output and 'set again' in output,'retry did not explain temporary environment')
+test('retry/token-and-temporary-environment',retry_secrecy)
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY
