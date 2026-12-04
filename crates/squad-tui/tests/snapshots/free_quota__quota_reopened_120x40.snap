@@ -5,17 +5,17 @@ expression: screen
 ╭ Free work saved and held ────────────────────────────────────────────────────────────────────────────────────────────╮
 │ Reopened and waiting to start; work is saved · 1 held job                                                            │
 │ > 1. debate · alpha · member:alpha                                                                                   │
-│ Free allowance expected back: 2026-12-01 12:00:00 -06:00 (-06:00)                                                    │
+│ Free allowance expected back at 2026-12-01 12:00:00 -06:00 (-06:00)                                                  │
 │ Held since 2026-12-01 06:00 -06:00                                                                                   │
 │ Free retry limit reached (3 replacements or 25 hours).                                                               │
-│ If you do nothing, this job stays saved; reopen after the reset to resume.                                           │
+│ Saved work resumes by itself after the recorded provider reset.                                                      │
 │                                                                                                                      │
-│ > Enter: reopen with squad -r on free models (recommended); exit and keep saved work                                 │
+│                                                                                                                      │
+│ > Enter: wait for free allowance (recommended); exit and keep saved work                                             │
 │ [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job                                                                │
-│ [p] Review a PAID quote (optional; never the default)                                                                │
-│ [c] Approve only this job's open paid quote within your limits                                                       │
-│ [d] Discard selected job (confirmation required) · [Esc] Back                                                        │
-│                                                                                                                      │
+│ [p] Pay to continue: review this contest's PAID quote (optional)                                                     │
+│ [c] Approve only this contest's displayed quote within your limits                                                   │
+│ [d] Cancel selected job (confirmation required) · [Esc] Back                                                         │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

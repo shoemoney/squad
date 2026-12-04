@@ -208,9 +208,7 @@ fn held_after_reset_expiry_ctrl_c_and_reopen_keep_work() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(
-        text.contains("Reopened and waiting to start") && text.contains("[p] Review a PAID quote")
-    );
+    assert!(text.contains("Reopened and waiting to start") && text.contains("[p] Pay to continue"));
     key(&mut reopened, KeyCode::Enter);
     assert!(reopened.quit);
     assert!(reopened.pending.is_none());
@@ -261,7 +259,7 @@ fn held_paid_quote_is_explicit_and_discard_requires_confirmation() {
     key(&mut a, KeyCode::Char('p'));
     assert!(matches!(
         a.pending,
-        Some(Request::FreeQuotaPaid { quote_id: None, .. })
+        Some(Request::FreeQuotaPaidFor { quote_id: None, .. })
     ));
     let (mut a, _) = held_app();
     key(&mut a, KeyCode::Char('d'));
@@ -745,7 +743,7 @@ fn review_reset_guidance_uses_original_receipt_and_local_reset() {
         if let EnvelopePayload::WorkState(ws) = &mut unknown.session.snapshot.events[0].content {
             ws.error.as_mut().unwrap().provider_message = None;
         }
-        assert!(drawn(&mut unknown, w, h).contains("reset time unknown"));
+        assert!(drawn(&mut unknown, w, h).contains("reset time is unknown"));
     }
 }
 #[test]
@@ -930,7 +928,7 @@ fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
         key(&mut a, KeyCode::Char('p'));
         assert!(matches!(
             a.pending.take(),
-            Some(Request::FreeQuotaPaid { quote_id: None, .. })
+            Some(Request::FreeQuotaPaidFor { quote_id: None, .. })
         ));
         let mut quote = a.session.snapshot.events.last().unwrap().clone();
         quote.base.id = EventId::new();
@@ -952,7 +950,7 @@ fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
         reopened.session.restore(a.session.snapshot.clone());
         key(&mut reopened, KeyCode::Char('c'));
         assert!(
-            matches!(reopened.pending,Some(Request::FreeQuotaPaid{quote_id:Some(id),..}) if id==quote_id)
+            matches!(reopened.pending,Some(Request::FreeQuotaPaidFor{quote_id:Some(id),..}) if id==quote_id)
         );
     }
 }
@@ -1007,10 +1005,11 @@ fn review_many_saved_jobs_keep_selection_and_choices_visible() {
             screen.contains("[d]") && screen.contains("[p]") && screen.contains("(recommended)"),
             "{screen}"
         );
+        let selected = marker_contest(&a);
         key(&mut a, KeyCode::Char('p'));
-        assert!(a.pending.is_none());
-        let screen = drawn(&mut a, w, h);
-        assert!(screen.contains("Paid review cannot yet target"), "{screen}");
+        assert!(
+            matches!(a.pending,Some(Request::FreeQuotaPaidFor{contest_id:Some(id),quote_id:None,..}) if id==selected)
+        );
     }
 }
 
@@ -1035,7 +1034,7 @@ fn review_implausible_held_reset_stays_unknown_after_replay() {
             }
             let screen = drawn(&mut a, w, h);
             assert!(
-                screen.contains("reset time unknown")
+                screen.contains("reset time is unknown")
                     && !screen.contains("Free allowance expected back"),
                 "{screen}"
             );
@@ -1077,12 +1076,12 @@ fn review_job_without_a_scoped_cancel_never_stops_the_whole_room() {
         n.contest_id = None;
         let screen = drawn(&mut a, w, h);
         assert!(
-            screen.contains("Discard unavailable") && screen.contains("[Esc] Back"),
+            screen.contains("[d] Cancel selected job") && screen.contains("[Esc] Back"),
             "{screen}"
         );
         key(&mut a, KeyCode::Char('d'));
         key(&mut a, KeyCode::Char('d'));
-        assert!(a.pending.is_none());
+        assert!(matches!(a.pending, Some(Request::CancelHeldWork { .. })));
     }
 }
 
@@ -1296,5 +1295,378 @@ fn review_selection_stays_with_the_contest_when_a_sibling_is_held() {
         assert!(
             matches!(a.pending,Some(Request::ContestStop{contest_id,..}) if contest_id==contest)
         );
+    }
+}
+
+#[test]
+fn held_non_contest_rows_offer_wait_and_cancel_without_paid_controls() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for kind in ["reply", "case", "debate"] {
+            let (mut a, _) = held_app();
+            let mut marker = a.session.snapshot.events.last().unwrap().clone();
+            marker.base.id = EventId::new();
+            marker.commit.seq = Cursor::new(3).unwrap();
+            let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+                panic!()
+            };
+            n.contest_id = None;
+            n.case_id = (kind == "case").then(CaseId::new);
+            n.debate_id = (kind == "debate").then(ContestId::new);
+            // Replace the old contest marker so this fixture is exactly one held job.
+            a.session.snapshot.events.pop();
+            a.session.snapshot.events[0].commit.seq = Cursor::new(2).unwrap();
+            let trigger = match &a.session.snapshot.events[0].content {
+                EnvelopePayload::WorkState(ws) => ws.trigger_event_id,
+                _ => panic!(),
+            };
+            let (case_id, debate_id) = match &marker.content {
+                EnvelopePayload::SystemNotice(n) => (n.case_id, n.debate_id),
+                _ => panic!(),
+            };
+            let label = format!("Saved {kind} job");
+            let mut message = marker.clone();
+            message.base.id = trigger;
+            message.commit.seq = Cursor::new(1).unwrap();
+            message.content = EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    tournament_entry_tokens: None,
+                    message_id: MessageId::new(),
+                    text: Text::diagnostic(&label),
+                    quote: None,
+                    reply_to: None,
+                },
+                body: label.clone(),
+                resolved_quotes: vec![],
+                contest_id: None,
+                case_id,
+                debate_id,
+            });
+            deliver(&mut a, message);
+            deliver(&mut a, marker.clone());
+            let mut quote = marker;
+            quote.base.id = EventId::new();
+            quote.commit.seq = Cursor::new(4).unwrap();
+            let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+                panic!()
+            };
+            n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new()));
+            n.text = Text::diagnostic("STALE PAID QUOTE $99.123456");
+            deliver(&mut a, quote);
+            let screen = drawn(&mut a, w, h);
+            assert!(
+                screen.contains(&label) && screen.to_lowercase().contains(kind),
+                "{screen}"
+            );
+            assert!(
+                screen.contains("Paying to continue is not available for this kind of job."),
+                "{screen}"
+            );
+            assert!(
+                screen.contains(if kind == "debate" {
+                    "[d] Cancel debate"
+                } else {
+                    "[d] Cancel selected job"
+                }) && screen.contains("(recommended)"),
+                "{screen}"
+            );
+            assert!(
+                !screen.contains("[p]")
+                    && !screen.contains("[c]")
+                    && !screen.contains("$99.123456"),
+                "{screen}"
+            );
+            for key_code in [KeyCode::Char('p'), KeyCode::Char('c')] {
+                key(&mut a, key_code);
+                assert!(a.pending.is_none());
+            }
+            let snapshot = a.session.snapshot.clone();
+            let mut reopened = app(0);
+            reopened.session.restore(snapshot);
+            let screen = drawn(&mut reopened, w, h);
+            assert!(
+                !screen.contains("[p]")
+                    && !screen.contains("[c]")
+                    && screen.contains("Paying to continue is not available"),
+                "{screen}"
+            );
+        }
+    }
+}
+#[test]
+fn held_contest_rows_offer_their_own_paid_review_beside_wait_and_cancel() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("[p] Pay to continue") && screen.contains("[d] Cancel selected job"),
+            "{screen}"
+        );
+        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+        assert!(
+            !screen.contains("not available for this kind of job"),
+            "{screen}"
+        );
+    }
+}
+
+fn hold_fact(a: &mut App, kind: &str, state: &str) -> CommittedEnvelope {
+    let work=match &a.session.snapshot.events.iter().find(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="FREE_QUOTA_AUTOMATIC_LIMIT")).unwrap().content {EnvelopePayload::SystemNotice(n)=>n.work_id.unwrap(),_=>panic!()};
+    let EnvelopePayload::WorkState(ws) = &a.session.snapshot.events[0].content else {
+        panic!()
+    };
+    let mut error = ws.error.clone().unwrap();
+    error.work_id = Some(work);
+    let received: DateTime = "2026-12-01T10:00:00Z".parse().unwrap();
+    let expected: DateTime = "2026-12-01T20:00:00Z".parse().unwrap();
+    let check: DateTime = "2026-12-01T14:00:00Z".parse().unwrap();
+    let mut details = serde_json::json!({"workId":work,"markerEpoch":1,"markerSeq":Cursor::new(2).unwrap(),"resetReceivedAt":received,"resetKind":kind,"state":state});
+    if kind == "provider" {
+        details["expectedResetAt"] = serde_json::json!(expected);
+    }
+    if kind == "fallback" {
+        details["checkAfter"] = serde_json::json!(check);
+    }
+    error.recovery = Some(RecoveryDecision {
+        options: vec![],
+        details: serde_json::json!({"freeQuotaHold":details}),
+    });
+    let mut event = a.session.snapshot.events.last().unwrap().clone();
+    event.base.id = EventId::new();
+    event.commit.seq = Cursor::new(3).unwrap();
+    event.content = EnvelopePayload::Error(error);
+    event
+}
+fn local_time(value: &str) -> String {
+    value
+        .parse::<DateTime>()
+        .unwrap()
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+        .to_string()
+}
+#[test]
+fn held_typed_reset_facts_distinguish_provider_check_and_unknown() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for kind in ["provider", "fallback", "unknown"] {
+            let (mut a, _) = held_app();
+            let fact = hold_fact(&mut a, kind, "held");
+            deliver(&mut a, fact);
+            for replay in [false, true] {
+                if replay {
+                    let snapshot = a.session.snapshot.clone();
+                    a = app(0);
+                    a.session.restore(snapshot);
+                }
+                let screen = drawn(&mut a, w, h);
+                match kind {
+                    "provider" => {
+                        assert!(
+                            screen.contains("expected back at")
+                                && screen.contains(&local_time("2026-12-01T20:00:00Z")),
+                            "{screen}"
+                        );
+                    }
+                    "fallback" => {
+                        assert!(
+                            screen.contains("Squad will check again at")
+                                && screen.contains(&local_time("2026-12-01T14:00:00Z")),
+                            "{screen}"
+                        );
+                        assert!(!screen.contains("expected back"), "{screen}");
+                    }
+                    _ => assert!(
+                        screen.contains("reset time is unknown")
+                            && !screen.contains("expected back"),
+                        "{screen}"
+                    ),
+                }
+            }
+        }
+    }
+}
+#[test]
+fn rearm_notice_retires_the_surface_but_keeps_queued_work_safe() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, work) = held_app();
+        let fact = hold_fact(&mut a, "provider", "held");
+        deliver(&mut a, fact);
+        let mut release=a.session.snapshot.events.iter().find(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="FREE_QUOTA_AUTOMATIC_LIMIT")).unwrap().clone();
+        release.base.id = EventId::new();
+        release.commit.seq = Cursor::new(4).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut release.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic("FREE_QUOTA_REARMED");
+        n.text = Text::diagnostic("The allowance reset; saved work is queued to resume.");
+        deliver(&mut a, release.clone());
+        assert!(squad_tui::free_quota::held(&a).is_none());
+        let screen = drawn(&mut a, w, h);
+        assert!(!screen.contains("Free work saved and held"), "{screen}");
+        assert!(
+            a.session.error_payload.is_none(),
+            "a resolved typed hold error must retire"
+        );
+        let snapshot = a.session.snapshot.clone();
+        let mut reopened = app(0);
+        reopened.session.restore(snapshot);
+        assert!(squad_tui::free_quota::held(&reopened).is_none());
+        reopened.interrupt();
+        assert!(
+            reopened.quit && reopened.pending.is_none(),
+            "rearmed queued work is saved, not provider work to stop"
+        );
+        // An old release cannot retire the next hold of this same work.
+        let mut marker = release.clone();
+        marker.base.id = EventId::new();
+        marker.commit.seq = Cursor::new(5).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic("FREE_QUOTA_AUTOMATIC_LIMIT");
+        n.work_id = Some(work);
+        deliver(&mut a, marker);
+        release.base.id = EventId::new();
+        deliver(&mut a, release);
+        assert!(squad_tui::free_quota::held(&a).is_some());
+        assert!(drawn(&mut a, w, h).contains("Free work saved and held"));
+    }
+}
+
+#[test]
+fn selected_held_contest_quote_and_refusal_stay_bound_to_that_job() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut marker = a.session.snapshot.events.last().unwrap().clone();
+        marker.base.id = EventId::new();
+        marker.commit.seq = Cursor::new(3).unwrap();
+        let contest = ContestId::new();
+        let work = WorkId::new();
+        let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+            panic!()
+        };
+        n.contest_id = Some(contest);
+        n.work_id = Some(work);
+        deliver(&mut a, marker);
+        key(&mut a, KeyCode::Down);
+        key(&mut a, KeyCode::Char('p'));
+        let Some(Request::FreeQuotaPaidFor {
+            request_id,
+            quote_id: None,
+            contest_id: Some(selected),
+            work_id: Some(selected_work),
+        }) = a.pending.take()
+        else {
+            panic!("preview must target selected held contest and work")
+        };
+        assert_eq!((selected, selected_work), (contest, work));
+        let EnvelopePayload::WorkState(ws) = &a.session.snapshot.events[0].content else {
+            panic!()
+        };
+        let mut error = ws.error.clone().unwrap();
+        error.code = ErrorCode::INVALID_COMMAND;
+        error.text = Text::diagnostic(
+            "This saved job lacks frozen model bindings for a remaining paid stage, so its full price cannot be quoted safely. Keep waiting for the free reset (recommended), or cancel this selected job; no paid work was approved.",
+        );
+        a.acknowledge(RequestResult::Rejected { request_id, error });
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("lacks frozen model bindings"), "{screen}");
+        assert!(
+            !screen.contains("[p]") && !screen.contains("[c]"),
+            "{screen}"
+        );
+        assert!(
+            screen.contains("[d] Cancel") && screen.contains("(recommended)"),
+            "{screen}"
+        );
+        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+        key(&mut a, KeyCode::Char('p'));
+        key(&mut a, KeyCode::Char('c'));
+        assert!(a.pending.is_none());
+    }
+}
+#[test]
+fn selected_non_contest_cancel_echoes_the_exact_marker_cursor() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for debate in [false, true] {
+            let (mut a, work) = held_app();
+            let marker = a.session.snapshot.events.last_mut().unwrap();
+            marker.commit.seq = Cursor::new(9_007_199_254_740_993).unwrap();
+            let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+                panic!()
+            };
+            n.contest_id = None;
+            n.debate_id = debate.then(ContestId::new);
+            let screen = drawn(&mut a, w, h);
+            if debate {
+                assert!(
+                    screen.contains("[d] Cancel debate")
+                        && screen.contains("pending turns and judges"),
+                    "{screen}"
+                );
+            }
+            key(&mut a, KeyCode::Char('d'));
+            assert!(a.pending.is_none());
+            key(&mut a, KeyCode::Char('d'));
+            let request = a.pending.take().expect("scoped cancel is available");
+            assert!(matches!(&request,Request::CancelHeldWork{work_id,..} if *work_id==work));
+            assert_eq!(
+                serde_json::to_value(&request).unwrap()["CancelHeldWork"]["markerSeq"],
+                serde_json::json!("9007199254740993")
+            );
+        }
+    }
+}
+
+#[test]
+fn latest_rearmed_facts_retire_fallback_and_unknown_holds_on_replay() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for kind in ["fallback", "unknown"] {
+            let (mut a, _) = held_app();
+            let held = hold_fact(&mut a, kind, "held");
+            deliver(&mut a, held);
+            let mut rearmed = hold_fact(&mut a, kind, "rearmed");
+            rearmed.commit.seq = Cursor::new(4).unwrap();
+            deliver(&mut a, rearmed);
+            for replay in [false, true] {
+                if replay {
+                    let snapshot = a.session.snapshot.clone();
+                    a = app(0);
+                    a.session.restore(snapshot);
+                }
+                assert!(squad_tui::free_quota::held(&a).is_none());
+                let screen = drawn(&mut a, w, h);
+                assert!(!screen.contains("Free work saved and held"), "{screen}");
+            }
+        }
+    }
+}
+
+#[test]
+fn typed_hold_facts_from_another_marker_epoch_or_sender_are_ignored() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for invalid in ["epoch", "marker", "sender"] {
+            let (mut a, _) = held_app();
+            let mut fact = hold_fact(&mut a, "fallback", "held");
+            match invalid {
+                "sender" => {
+                    fact.base.sender = serde_json::from_value(serde_json::json!("me")).unwrap()
+                }
+                _ => {
+                    let EnvelopePayload::Error(error) = &mut fact.content else {
+                        panic!()
+                    };
+                    let details = &mut error.recovery.as_mut().unwrap().details["freeQuotaHold"];
+                    if invalid == "epoch" {
+                        details["markerEpoch"] = serde_json::json!(99);
+                    } else {
+                        details["markerSeq"] = serde_json::json!("1");
+                    }
+                }
+            }
+            deliver(&mut a, fact);
+            let screen = drawn(&mut a, w, h);
+            assert!(!screen.contains("Squad will check again at"), "{screen}");
+            assert!(screen.contains("expected back at"), "{screen}");
+        }
     }
 }

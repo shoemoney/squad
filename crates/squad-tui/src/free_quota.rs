@@ -1,11 +1,18 @@
 //! A quota pause is separate from failed-contest retry and approval surfaces.
-use crate::{app::App, help::bindings};
+use crate::{app::App, help::bindings, session::Session};
 use crossterm::event::{Event, KeyEventKind};
 use ratatui::{
     Frame,
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum HeldJob {
+    Contest(ContestId),
+    Debate(DebateId),
+    Work(WorkId),
+}
 
 type HeldKey = (WorkId, Cursor);
 type HeldData = (DateTime, Option<ContestId>);
@@ -17,10 +24,32 @@ pub fn held(app: &App) -> Option<DateTime> {
 }
 
 fn held_work(app: &App) -> std::collections::BTreeMap<HeldKey, HeldData> {
+    hold_state(&app.session).0
+}
+
+pub fn rearmed_waiting(app: &App) -> bool {
+    !hold_state(&app.session).1.is_empty()
+}
+
+pub(crate) fn marker_for(session: &Session, work: WorkId) -> Option<Cursor> {
+    hold_state(session)
+        .0
+        .keys()
+        .find(|(id, _)| *id == work)
+        .map(|(_, seq)| *seq)
+}
+
+fn hold_state(
+    session: &Session,
+) -> (
+    std::collections::BTreeMap<HeldKey, HeldData>,
+    std::collections::BTreeMap<HeldKey, HeldData>,
+) {
     let mut held = std::collections::BTreeMap::new();
+    let mut rearmed = std::collections::BTreeMap::new();
     // Release follows committed order, not delivery order or elapsed time.
     // A work id can be held again after an earlier start, even in the same room.
-    let mut events = app.session.snapshot.events.iter().collect::<Vec<_>>();
+    let mut events = session.snapshot.events.iter().collect::<Vec<_>>();
     events.sort_by_key(|e| e.commit.seq);
     let cleared = events
         .iter()
@@ -33,12 +62,43 @@ fn held_work(app: &App) -> std::collections::BTreeMap<HeldKey, HeldData> {
     {
         match &event.content {
             EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" => {
+                if event.base.sender != Actor::System {
+                    continue;
+                }
                 if let Some(work) = n.work_id {
+                    rearmed.retain(|(id, _), _| *id != work);
                     held.retain(|(id, _), _| *id != work);
                     held.insert(
                         (work, event.commit.seq),
                         (event.commit.accepted_at, n.contest_id),
                     );
+                }
+            }
+            EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == "FREE_QUOTA_REARMED"
+                    && event.base.sender == Actor::System =>
+            {
+                if let Some(work) = n.work_id
+                    && let Some((key, data)) = held
+                        .iter()
+                        .find(|((id, seq), _)| *id == work && *seq < event.commit.seq)
+                        .map(|(key, data)| (*key, *data))
+                {
+                    held.remove(&key);
+                    rearmed.insert(key, data);
+                }
+            }
+            EnvelopePayload::Error(error) if event.base.sender == Actor::System => {
+                use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaHoldState};
+                if let Some(facts) = FreeQuotaHoldFacts::from_error(error)
+                    && facts.marker_epoch == current_epoch(session)
+                    && facts.marker_seq < event.commit.seq
+                    && facts.state == FreeQuotaHoldState::Rearmed
+                {
+                    let key = (facts.work_id, facts.marker_seq);
+                    if let Some(data) = held.remove(&key) {
+                        rearmed.insert(key, data);
+                    }
                 }
             }
             EnvelopePayload::WorkState(w)
@@ -51,6 +111,7 @@ fn held_work(app: &App) -> std::collections::BTreeMap<HeldKey, HeldData> {
                 ) =>
             {
                 held.retain(|(id, seq), _| *id != w.work_id || event.commit.seq <= *seq);
+                rearmed.retain(|(id, seq), _| *id != w.work_id || event.commit.seq <= *seq);
             }
             EnvelopePayload::SystemNotice(n)
                 if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" && n.contest_id.is_some() =>
@@ -58,12 +119,53 @@ fn held_work(app: &App) -> std::collections::BTreeMap<HeldKey, HeldData> {
                 held.retain(|(_, seq), (_, contest)| {
                     *contest != n.contest_id || event.commit.seq <= *seq
                 });
+                rearmed.retain(|(_, seq), (_, contest)| {
+                    *contest != n.contest_id || event.commit.seq <= *seq
+                });
             }
-            EnvelopePayload::RoomCleared(_) => held.clear(),
+            EnvelopePayload::RoomCleared(_) => {
+                held.clear();
+                rearmed.clear();
+            }
             _ => {}
         }
     }
-    held
+    (held, rearmed)
+}
+
+pub(crate) fn current_epoch(session: &Session) -> u64 {
+    session
+        .snapshot
+        .events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::RoomCleared(clear) => Some((event.commit.seq, clear.epoch)),
+            _ => None,
+        })
+        .max_by_key(|(seq, _)| *seq)
+        .map_or(1, |(_, epoch)| epoch)
+}
+
+pub(crate) fn is_current_hold_error(session: &Session, error: &ErrorPayload) -> bool {
+    use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaHoldState};
+    FreeQuotaHoldFacts::from_error(error).is_some_and(|facts| {
+        facts.state == FreeQuotaHoldState::Held
+            && facts.marker_epoch == current_epoch(session)
+            && hold_state(session)
+                .0
+                .contains_key(&(facts.work_id, facts.marker_seq))
+    })
+}
+
+pub(crate) fn resolves_hold_error(
+    error: &ErrorPayload,
+    work: WorkId,
+    seq: Cursor,
+    epoch: u64,
+) -> bool {
+    squad_protocol::free_quota::FreeQuotaHoldFacts::from_error(error).is_some_and(|facts| {
+        facts.work_id == work && facts.marker_epoch == epoch && facts.marker_seq < seq
+    })
 }
 
 /// Compatibility surface predicate used by the existing dispatcher. A held
@@ -190,62 +292,154 @@ fn provider_reset(app: &App) -> Option<DateTime> {
         .max()
 }
 
-// One selectable job is one contest; cancelling it must never imply that only
-// one of that contest's sibling provider calls will be discarded.
-fn rows(app: &App) -> Vec<HeldRow> {
-    let mut rows = Vec::<HeldRow>::new();
-    for row in held_work(app) {
-        if let Some(existing) = rows
-            .iter_mut()
-            .find(|(_, (_, contest))| contest.is_some() && *contest == row.1.1)
+fn marker_notice(app: &App, row: HeldRow) -> Option<&SystemNotice> {
+    events(app).find_map(|event| match &event.content {
+        EnvelopePayload::SystemNotice(n)
+            if event.commit.seq == row.0.1
+                && n.work_id == Some(row.0.0)
+                && n.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" =>
         {
-            let since = existing.1.0.min(row.1.0);
-            if row.0.1 > existing.0.1 {
-                *existing = row;
-            }
-            existing.1.0 = since;
-        } else {
-            rows.push(row);
+            Some(n)
         }
-    }
-    rows.sort_by_key(|((_, seq), _)| *seq);
-    rows
+        _ => None,
+    })
 }
 
+fn job_id(app: &App, row: HeldRow) -> HeldJob {
+    let notice = marker_notice(app, row);
+    if let Some(debate) = notice.and_then(|n| n.debate_id)
+        && (row.1.1.is_none() || row.1.1 == Some(debate))
+    {
+        return HeldJob::Debate(debate);
+    }
+    row.1.1.map_or(HeldJob::Work(row.0.0), HeldJob::Contest)
+}
+
+// A contest or debate is one logical cancellation unit, even with several
+// held provider calls. Ordinary replies and standalone cases remain scoped work.
+fn rows(app: &App) -> Vec<HeldRow> {
+    let mut grouped = std::collections::BTreeMap::<HeldJob, HeldRow>::new();
+    for row in held_work(app) {
+        grouped
+            .entry(job_id(app, row))
+            .and_modify(|existing| {
+                let since = existing.1.0.min(row.1.0);
+                if row.0.1 > existing.0.1 {
+                    *existing = row;
+                }
+                existing.1.0 = since;
+            })
+            .or_insert(row);
+    }
+    let mut rows = grouped.into_values().collect::<Vec<_>>();
+    rows.sort_by_key(|row| row.0.1);
+    rows
+}
 fn selected(app: &App) -> Option<HeldRow> {
     let rows = rows(app);
     rows.iter()
-        .find(|((id, _), (_, contest))| {
-            app.session
-                .quota_held_selection
-                .is_some_and(|(chosen, work)| match chosen {
-                    Some(chosen) => *contest == Some(chosen),
-                    None => contest.is_none() && *id == work,
-                })
-        })
+        .find(|row| Some(job_id(app, **row)) == app.session.quota_held_selection)
         .or(rows.first())
         .copied()
 }
-fn expected_reset(app: &App, marker: Cursor) -> Option<DateTime> {
-    // The allowance belongs to the account. Replacement work may have a new ID
-    // and no contest; use the latest saved daily refusal, never marker time/now.
+fn paid_refusal(app: &App, row: HeldRow) -> Option<&str> {
+    app.session
+        .quota_paid_refusals
+        .get(&row.0)
+        .map(String::as_str)
+}
+fn paid_available(app: &App, row: HeldRow) -> bool {
+    matches!(job_id(app, row), HeldJob::Contest(_)) && paid_refusal(app, row).is_none()
+}
+
+#[derive(Clone, Copy)]
+enum ResetGuidance {
+    Provider(DateTime),
+    Fallback(DateTime),
+    Unknown,
+}
+impl ResetGuidance {
+    fn line(self) -> String {
+        let local = |at: DateTime| {
+            at.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+                .to_string()
+        };
+        match self {
+            Self::Provider(at) => format!("Free allowance expected back at {}", local(at)),
+            Self::Fallback(at) => format!("Squad will check again at {}", local(at)),
+            Self::Unknown => "The free allowance reset time is unknown.".into(),
+        }
+    }
+    fn next(self) -> &'static str {
+        match self {
+            Self::Provider(_) => "Saved work resumes by itself after the recorded provider reset.",
+            Self::Fallback(_) => "Squad checks again then; this is not a provider reset promise.",
+            Self::Unknown => "If you do nothing, the work stays saved and waiting.",
+        }
+    }
+}
+fn reset_guidance(app: &App, row: HeldRow) -> ResetGuidance {
+    use squad_protocol::free_quota::{FreeQuotaHoldFacts, FreeQuotaResetKind};
+    let fact = events(app)
+        .filter(|e| e.base.sender == Actor::System)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::Error(error) => FreeQuotaHoldFacts::from_error(error)
+                .filter(|f| {
+                    f.work_id == row.0.0
+                        && f.marker_seq == row.0.1
+                        && f.marker_epoch == current_epoch(&app.session)
+                })
+                .map(|facts| (e.commit.seq, facts)),
+            _ => None,
+        })
+        .max_by_key(|(seq, _)| *seq)
+        .map(|(_, facts)| facts);
+    if let Some(fact) = fact {
+        return match fact.reset_kind {
+            FreeQuotaResetKind::Provider => {
+                match (fact.expected_reset_at, fact.reset_received_at) {
+                    (Some(at), Some(received))
+                        if at.timestamp_millis() > 0
+                            && at.timestamp_millis()
+                                <= received.timestamp_millis().saturating_add(
+                                    squad_protocol::free_quota::DAILY_RESET_HORIZON_MS,
+                                ) =>
+                    {
+                        ResetGuidance::Provider(at)
+                    }
+                    _ => ResetGuidance::Unknown,
+                }
+            }
+            FreeQuotaResetKind::Fallback => fact
+                .check_after
+                .map_or(ResetGuidance::Unknown, ResetGuidance::Fallback),
+            FreeQuotaResetKind::Unknown => ResetGuidance::Unknown,
+        };
+    }
+    // Backward compatibility: a saved provider refusal is still evidence, with
+    // the original receipt anchor. Never substitute marker or replay time.
     events(app)
-        .filter(|event| event.commit.seq < marker)
-        .filter_map(|event| match &event.content {
-            EnvelopePayload::WorkState(work) => work
+        .filter(|e| e.commit.seq < row.0.1)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::WorkState(w) => w
                 .error
                 .as_ref()
                 .filter(|error| squad_protocol::free_quota::is_allowance_refusal(error))
-                .map(|error| (event, error)),
+                .map(|error| (e, error)),
             _ => None,
         })
-        .max_by_key(|(event, _)| event.commit.seq)
-        .and_then(|(event, error)| {
-            squad_protocol::free_quota::reset_at(error, event.commit.accepted_at.timestamp_millis())
+        .max_by_key(|(e, _)| e.commit.seq)
+        .and_then(|(e, error)| {
+            squad_protocol::free_quota::reset_at(error, e.commit.accepted_at.timestamp_millis())
         })
+        .map_or(ResetGuidance::Unknown, ResetGuidance::Provider)
 }
-
 fn job_label(app: &App, work: WorkId, contest: Option<ContestId>) -> String {
+    let row = rows_for_work(app, work);
+    let notice = row.and_then(|row| marker_notice(app, row));
+    let case = notice.and_then(|n| n.case_id);
+    let debate = notice.and_then(|n| n.debate_id);
     let state = contest
         .and_then(|id| app.session.contests.get(&id))
         .and_then(|v| v.state.as_ref())
@@ -259,36 +453,41 @@ fn job_label(app: &App, work: WorkId, contest: Option<ContestId>) -> String {
         });
     let mode = state
         .map(|s| squad_protocol::human::label(&crate::widgets::contest_status::identity(s).2))
-        .unwrap_or_else(|| "Free work".into());
-    let question = contest.and_then(|contest| {
-        events(app)
-            .filter_map(|e| match &e.content {
-                EnvelopePayload::UserMessage(m)
-                    if m.contest_id == Some(contest)
-                        || m.case_id
-                            .is_some_and(|id| id.to_string() == contest.to_string())
-                        || m.debate_id == Some(contest) =>
-                {
-                    Some((e.commit.seq, m.input.text.as_str()))
-                }
-                _ => None,
-            })
-            .min_by_key(|(seq, _)| *seq)
-            .map(|(_, text)| text)
-    });
-    let label = question
-        .map(str::to_owned)
-        .or_else(|| {
-            events(app)
-                .filter_map(|e| match &e.content {
-                    EnvelopePayload::WorkState(w) if w.work_id == work => {
-                        Some((e.commit.seq, format!("{} · {}", w.target, w.context_id.0)))
-                    }
-                    _ => None,
-                })
-                .max_by_key(|(seq, _)| *seq)
-                .map(|(_, label)| label)
+        .unwrap_or_else(|| {
+            if contest.is_some() {
+                "Contest"
+            } else if debate.is_some() {
+                "Debate"
+            } else if case.is_some() {
+                "Case"
+            } else {
+                "Reply"
+            }
+            .into()
+        });
+    let work_event = events(app)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::WorkState(w) if w.work_id == work => Some((e.commit.seq, w)),
+            _ => None,
         })
+        .max_by_key(|(seq, _)| *seq)
+        .map(|(_, work)| work);
+    let question = events(app)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::UserMessage(m)
+                if contest.is_some() && m.contest_id == contest
+                    || case.is_some() && m.case_id == case
+                    || debate.is_some() && m.debate_id == debate
+                    || work_event.is_some_and(|w| w.trigger_event_id == e.base.id) =>
+            {
+                Some((e.commit.seq, m.input.text.as_str()))
+            }
+            _ => None,
+        })
+        .min_by_key(|(seq, _)| *seq)
+        .map(|(_, text)| text.to_owned());
+    let label = question
+        .or_else(|| work_event.map(|w| format!("{} · {}", w.target, w.context_id.0)))
         .unwrap_or_else(|| format!("job {}", &work.to_string()[28..]));
     format!(
         "{mode} · {}",
@@ -300,6 +499,9 @@ fn job_label(app: &App, work: WorkId, contest: Option<ContestId>) -> String {
             .take(48)
             .collect::<String>()
     )
+}
+fn rows_for_work(app: &App, work: WorkId) -> Option<HeldRow> {
+    held_work(app).into_iter().find(|((id, _), _)| *id == work)
 }
 
 pub fn handle(app: &mut App, event: &Event) -> bool {
@@ -315,65 +517,69 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if !key.modifiers.is_empty() {
         return true;
     }
-    if held(app).is_some() {
-        if let Some(row) = selected(app) {
-            app.session.quota_held_selection = Some((row.1.1, row.0.0));
-        }
+    if let Some(row) = selected(app) {
+        app.session.quota_held_selection = Some(job_id(app, row));
         match key.code {
             crossterm::event::KeyCode::Up | crossterm::event::KeyCode::Down => {
                 let rows = rows(app);
-                let current = selected(app).unwrap().0.0;
-                let i = rows
-                    .iter()
-                    .position(|((id, _), _)| *id == current)
-                    .unwrap_or(0);
+                let i = rows.iter().position(|r| r.0 == row.0).unwrap_or(0);
                 let next = if key.code == crossterm::event::KeyCode::Down {
                     (i + 1) % rows.len()
                 } else {
                     (i + rows.len() - 1) % rows.len()
                 };
-                app.session.quota_held_selection = Some((rows[next].1.1, rows[next].0.0));
+                app.session.quota_held_selection = Some(job_id(app, rows[next]));
                 app.session.quota_discard_confirmation = false;
                 return true;
             }
             bindings::ESCAPE => {
                 app.session.quota_held_back = true;
                 app.session.quota_discard_confirmation = false;
+                return true;
             }
             crossterm::event::KeyCode::Char('d') => {
-                if selected(app).is_some_and(|(_, (_, contest))| contest.is_none()) {
-                    app.notice = Some(
-                        "This job cannot be discarded individually yet. Esc or q keeps it saved."
-                            .into(),
-                    );
-                    return true;
-                }
-                let target = selected(app).map(|row| row.0);
                 if app.session.quota_discard_confirmation
-                    && app.session.quota_discard_target == target
+                    && app.session.quota_discard_target == Some(row.0)
                 {
                     app.session.quota_discard_confirmation = false;
-                    let contest = selected(app).and_then(|(_, (_, contest))| contest);
-                    if let Some(contest_id) = contest {
-                        app.queue(Request::ContestStop {
+                    let request = match job_id(app, row) {
+                        HeldJob::Contest(contest_id) => Request::ContestStop {
                             request_id: EventId::new(),
                             contest_id,
-                        });
-                    } else {
-                        app.notice=Some("This saved job has no contest cancel control. Esc keeps it saved; quit and reopen to manage it.".into());
-                    }
+                        },
+                        _ => Request::CancelHeldWork {
+                            request_id: EventId::new(),
+                            work_id: row.0.0,
+                            marker_seq: row.0.1,
+                        },
+                    };
+                    app.queue(request);
                 } else {
                     app.session.quota_discard_confirmation = true;
-                    app.session.quota_discard_target = target;
+                    app.session.quota_discard_target = Some(row.0);
                 }
+                return true;
+            }
+            bindings::FREE_QUOTA_REVIEW | bindings::FREE_QUOTA_APPROVE => {
+                if paid_available(app, row) {
+                    let quote_id = if key.code == bindings::FREE_QUOTA_APPROVE {
+                        let Some((id, _)) = latest_quote(app) else {
+                            return true;
+                        };
+                        Some(id)
+                    } else {
+                        None
+                    };
+                    app.queue(Request::FreeQuotaPaidFor {
+                        request_id: EventId::new(),
+                        quote_id,
+                        contest_id: row.1.1,
+                        work_id: Some(row.0.0),
+                    });
+                }
+                return true;
             }
             _ => {}
-        }
-        if matches!(
-            key.code,
-            bindings::ESCAPE | crossterm::event::KeyCode::Char('d')
-        ) {
-            return true;
         }
     }
     match key.code {
@@ -381,14 +587,6 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
         // Esc never exits Squad, abandons a quote, or approves paid work.
         bindings::ESCAPE => {}
         bindings::FREE_QUOTA_REVIEW => {
-            let contests = rows(app)
-                .into_iter()
-                .filter_map(|(_, (_, id))| id)
-                .collect::<std::collections::BTreeSet<_>>();
-            if contests.len() > 1 {
-                app.notice=Some("Paid review cannot yet target one of several held contests. Keep them saved; reopen the intended job for its quote.".into());
-                return true;
-            }
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
                 quote_id: None,
@@ -445,7 +643,13 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
     if let Some(since) = held(app) {
         let held_rows = rows(app);
         let selected = selected(app).unwrap();
-        let quote = latest_quote(app).map(|(_, text)| text).unwrap_or("");
+        let refusal = paid_refusal(app, selected).unwrap_or("");
+        let available = paid_available(app, selected);
+        let quote = if available {
+            latest_quote(app).map(|(_, text)| text).unwrap_or("")
+        } else {
+            ""
+        };
         let position = held_rows
             .iter()
             .position(|row| row.0 == selected.0)
@@ -467,16 +671,8 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        let reset = expected_reset(app, selected.0.1)
-            .map(|reset| {
-                format!(
-                    "Free allowance expected back: {}",
-                    reset
-                        .with_timezone(&chrono::Local)
-                        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
-                )
-            })
-            .unwrap_or_else(|| "Free allowance: reset time unknown".into());
+        let guidance = reset_guidance(app, selected);
+        let reset = guidance.line();
         let state = if app
             .session
             .quota_reopen_cursor
@@ -499,27 +695,53 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
             .format("%Y-%m-%d %H:%M %Z");
         let count = held_rows.len();
         let plural = if count == 1 { "" } else { "s" };
-        let notice = app
-            .notice
-            .as_deref()
-            .or(app.session.last_error.as_deref())
-            .unwrap_or("");
-        let discard = if selected.1.1.is_some() {
-            "[d] Discard selected job (confirmation required) · [Esc] Back"
+        let notice = if !refusal.is_empty() {
+            ""
         } else {
-            "Discard unavailable for this job · [Esc] Back; keep saved work"
+            app.notice
+                .as_deref()
+                .or_else(|| {
+                    app.session.last_error.as_deref().filter(|_| {
+                        app.session.quota_paid_error_row.is_none()
+                            && app
+                                .session
+                                .error_payload
+                                .as_ref()
+                                .and_then(
+                                    squad_protocol::free_quota::FreeQuotaHoldFacts::from_error,
+                                )
+                                .is_none()
+                    })
+                })
+                .unwrap_or("")
         };
+        let paid = if available {
+            "[p] Pay to continue: review this contest's PAID quote (optional)\n[c] Approve only this contest's displayed quote within your limits"
+        } else if matches!(job_id(app, selected), HeldJob::Contest(_)) {
+            ""
+        } else {
+            "Paying to continue is not available for this kind of job."
+        };
+        let (cancel, scope) = if matches!(job_id(app, selected), HeldJob::Debate(_)) {
+            (
+                "[d] Cancel debate (confirmation required)",
+                "Stops the debate's pending turns and judges.",
+            )
+        } else {
+            ("[d] Cancel selected job (confirmation required)", "")
+        };
+        let recommendation = if refusal.contains("(recommended)") {
+            ""
+        } else {
+            " (recommended)"
+        };
+        let next = guidance.next();
         let text = format!(
             "{state} · {count} held job{plural}\n{jobs}\n{reset}\nHeld since {since}\n\
-             Free retry limit reached (3 replacements or 25 hours).\n\
-             If you do nothing, this job stays saved; reopen after the reset to resume.\n\
-             {chain}\n\
-             > Enter: reopen with squad -r on free models (recommended); exit and keep saved work\n\
-             [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n\
-             [p] Review a PAID quote (optional; never the default)\n\
-             [c] Approve only this job's open paid quote within your limits\n\
-             {discard}\n\
-             {confirmation}\n{quote}\n{notice}"
+             Free retry limit reached (3 replacements or 25 hours).\n{next}\n{chain}\n{refusal}\n\
+             > Enter: wait for free allowance{recommendation}; exit and keep saved work\n\
+             [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
+             {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
         );
         Clear.render(frame.area(), frame.buffer_mut());
         Paragraph::new(text)
@@ -549,28 +771,58 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
 }
 
 fn latest_quote(app: &App) -> Option<(EventId, &str)> {
-    let held = selected(app);
-    let generic = events(app)
-        .filter(|e| matches!(e.content, EnvelopePayload::WorkState(_)))
-        .max_by_key(|e| e.commit.seq);
-    let (after, contest) = if let Some(((_, seq), (_, contest))) = held {
-        (seq, contest)
+    let selected = selected(app);
+    let (after, contest, work) = if let Some(row) = selected {
+        if !paid_available(app, row) {
+            return None;
+        }
+        (row.0.1, row.1.1, Some(row.0.0))
     } else {
-        let e = generic?;
-        let EnvelopePayload::WorkState(w) = &e.content else {
+        let event = events(app)
+            .filter(|e| matches!(e.content, EnvelopePayload::WorkState(_)))
+            .max_by_key(|e| e.commit.seq)?;
+        let EnvelopePayload::WorkState(w) = &event.content else {
             return None;
         };
-        (e.commit.seq, w.contest_id)
+        (event.commit.seq, w.contest_id, None)
     };
-    events(app).filter(|e|e.commit.seq>after).filter_map(|e|match &e.content {
-        EnvelopePayload::SystemNotice(n) if n.contest_id==contest=>n.code.as_str().strip_prefix("FREE_QUOTA_PAID_QUOTE:").and_then(|id|id.parse::<EventId>().ok()).map(|id|(e,id,n.text.as_str())),_=>None
-    }).filter(|(quote,_,_)| !events(app).any(|e|e.commit.seq>quote.commit.seq && matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.contest_id==contest && n.code.as_str()=="FREE_QUOTA_PAID_APPROVED"))).max_by_key(|(e,_,_)|e.commit.seq).map(|(_,id,text)|(id,text))
+    let approved = events(app)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == "FREE_QUOTA_PAID_APPROVED" && n.contest_id == contest =>
+            {
+                Some(e.commit.seq)
+            }
+            _ => None,
+        })
+        .max();
+    events(app)
+        .filter(|e| {
+            e.base.sender == Actor::System
+                && e.commit.seq > after
+                && approved.is_none_or(|seq| e.commit.seq > seq)
+        })
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::SystemNotice(n)
+                if n.contest_id == contest && (selected.is_none() || n.work_id == work) =>
+            {
+                n.code
+                    .as_str()
+                    .strip_prefix("FREE_QUOTA_PAID_QUOTE:")
+                    .and_then(|id| id.parse::<EventId>().ok())
+                    .map(|id| (e.commit.seq, id, n.text.as_str()))
+            }
+            _ => None,
+        })
+        .max_by_key(|(seq, _, _)| *seq)
+        .map(|(_, id, text)| (id, text))
 }
 
 /// Keep the saved-work state visible after Esc returns to the room.
 pub fn render_status(app: &App, frame: &mut Frame<'_>) {
     let legacy = legacy_held(app);
-    if !(app.session.quota_held_back || legacy)
+    let rearmed = rearmed_waiting(app);
+    if !(app.session.quota_held_back || legacy || rearmed)
         || app.help.is_some()
         || app.palette.is_some()
         || app.quit_confirmation
@@ -579,7 +831,7 @@ pub fn render_status(app: &App, frame: &mut Frame<'_>) {
         return;
     }
     let since = held(app);
-    if since.is_none() && !legacy {
+    if since.is_none() && !legacy && !rearmed {
         return;
     }
     let area = frame.area();
@@ -598,7 +850,11 @@ pub fn render_status(app: &App, frame: &mut Frame<'_>) {
             )
         })
         .unwrap_or_else(|| {
-            "Older saved work · Ctrl+C quits and keeps work · reopen with squad -r".into()
+            if rearmed {
+                "Free allowance returned · saved work waiting to start · Ctrl+C keeps work".into()
+            } else {
+                "Older saved work · Ctrl+C quits and keeps work · reopen with squad -r".into()
+            }
         });
     Paragraph::new(text)
         .style(app.theme.quiet_chrome())
