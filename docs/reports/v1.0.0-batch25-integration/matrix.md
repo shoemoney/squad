@@ -214,3 +214,9 @@ Onboarding and the real-terminal notice now require the complete bound `up to $0
 ## Catalog/notice literal focused result
 
 Source12ef213067a275f4fac8eaea11e03184cbcea2e3 combines nonfinal words34d3ee24c and repair881f1ddbc. Focused validation passed73 tests: accessibility60, onboarding12 and the one exact real-terminal default-roster notice case. The other81 PTY tests were filtered, not executed. Final release was16:15:36.234884 UTC. All original ledger/call-count/unknown-charge/no-provider-before-notice assertions remain; proof now additionally requires four calls. `cli-money-focused.json` records the commands and exact source/tree. This is not workspace qualification; the final words head, combined ready flow lane, full gate and coordinator push word remain pending.
+
+## Doctor configuration literals, cause9499088a3
+
+Source review of9499088a3 (message: share conservative readable human money formatting) confirms only the amount changed on doctor's rounds/grill/limit/judge line; the label remains `daily max USD:` even at34d3ee24c/latest21191b11b. The two protected configuration tests now require exact complete lines with `$150.00` and `$12.50`; no session-label change is invented. All existing roster, precedence, paths, error and key-redaction assertions stay.
+
+Doctor's `--json` is a `command.result` envelope containing report text, with no dedicated numeric limit field. Its environment inventory still uses the raw configured number via `daily_max_usd.to_string()`. Both tests now additionally invoke JSON doctor with the same configuration/overrides, require the exact raw effective-value fragments `150` and `12.5` in that inventory, and apply the same stdout/stderr/log secret-absence check. Numeric configuration and machine metadata are not reformatted by this test adaptation. Focused execution remains pending.
