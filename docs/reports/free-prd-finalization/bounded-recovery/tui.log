@@ -1,0 +1,12 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.10s
+     Running tests/now_what.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/now_what-5dfb4fd84c6fd906)
+
+running 3 tests
+test stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_paid ... ok
+test stopped_finalization_menu_defaults_to_free_quote_and_keeps_a_saved_way_out ... ok
+test stopped_finalization_paid_choice_requires_model_selection_then_exact_quote ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.15s
+

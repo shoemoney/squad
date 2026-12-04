@@ -4047,3 +4047,171 @@ fn fresh_grill_debate_and_forge_trails_name_the_completed_mode() {
         assert!(!trail.contains("Tournament"));
     }
 }
+
+fn stopped_finalization_app(free: bool) -> App {
+    let mut app = app();
+    let mut template = model();
+    if free {
+        template.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+    }
+    app.session.snapshot.models = catalog(template);
+    let mut result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    result.repeat = Some(
+        squad_tui::followup_sources::source(&result, Action::Prd, &app.session.snapshot.context)
+            .unwrap(),
+    );
+    app.session
+        .snapshot
+        .events
+        .push(saved_followups::committed(EnvelopePayload::SystemNotice(
+            SystemNotice {
+                code: "PRD_FINALIZATION_STOPPED".parse().unwrap(),
+                text: "Finalization stopped; final must-have decisions are missing"
+                    .parse()
+                    .unwrap(),
+                work_id: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(result.id),
+            },
+        )));
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app
+}
+
+#[test]
+fn stopped_finalization_menu_defaults_to_free_quote_and_keeps_a_saved_way_out() {
+    let mut app = stopped_finalization_app(true);
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options.len(), 3);
+    assert_eq!(menu.options[menu.selected].action, Action::Rematch);
+    assert!(menu.options[0].label.contains("stronger free"));
+    assert_eq!(menu.options[0].price.as_deref(), Some("$0"));
+    assert!(menu.options[1].label.contains("paid finalization quote"));
+    assert_eq!(menu.options[menu.exit].action, Action::Leave);
+    assert!(menu.options[2].description.contains("missing"));
+    assert_menu_selection_is_visible(menu);
+    for (width, height) in [(80, 24), (120, 36)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let text = buffer
+            .content
+            .chunks(width as usize)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        for label in [
+            "stronger free model",
+            "paid finalization quote",
+            "saved partial PRD",
+            "recommended",
+        ] {
+            assert!(text.contains(label), "{label} missing: {text}");
+        }
+    }
+    app.now_what_event(&key(KeyCode::Enter));
+    let Some(Request::FollowupQuote { source, .. }) = app.pending else {
+        panic!("Enter may only review a free retained-stage quote");
+    };
+    assert_eq!(source.mode, FollowupMode::Prd);
+    assert!(source.prd_free_roster);
+    assert!(!app.picker_requested);
+    let mut exit = stopped_finalization_app(true);
+    let saved = exit
+        .now_what
+        .result
+        .as_ref()
+        .unwrap()
+        .saved
+        .as_ref()
+        .unwrap()
+        .path
+        .clone();
+    exit.now_what_event(&key(KeyCode::Esc));
+    assert!(exit.pending.is_none());
+    assert_eq!(
+        exit.now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .path,
+        saved
+    );
+}
+
+#[test]
+fn stopped_finalization_paid_choice_requires_model_selection_then_exact_quote() {
+    let mut app = stopped_finalization_app(true);
+    app.now_what_event(&key(KeyCode::Char('h')));
+    assert!(app.picker_requested);
+    assert!(
+        app.pending.is_none(),
+        "the paid choice opens selection, never provider work"
+    );
+    assert!(app.now_what.prd_recovery.finalization_paid_quote);
+    // The existing picker returns an explicitly accepted paid judge.
+    app.picker_requested = false;
+    app.quit = false;
+    app.session
+        .snapshot
+        .models
+        .iter_mut()
+        .find(|model| model.nick == Actor::Judge)
+        .unwrap()
+        .pricing = serde_json::json!({"prompt":"0.001","completion":"0.002"});
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Leave,
+        "Enter never turns a formerly free default into paid work"
+    );
+    app.now_what_event(&key(KeyCode::Char('h')));
+    let Some(Request::FollowupQuote { source, .. }) = app.pending.as_ref() else {
+        panic!("an explicit paid choice still must obtain an exact quote");
+    };
+    assert!(!source.prd_free_roster);
+    app.confirmation_limit_usd = 0.1;
+    complete_cost_quote(&mut app);
+    app.now_what_event(&key(KeyCode::Enter));
+    assert!(
+        !matches!(
+            app.pending,
+            Some(Request::FollowupStart { .. } | Request::FollowupApprove { .. })
+        ),
+        "Enter backs out of paid approval above the selected limit"
+    );
+}
+
+#[test]
+fn stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_paid() {
+    let mut app = stopped_finalization_app(true);
+    let id = app.now_what.result.as_ref().unwrap().id;
+    let failed = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .map(|model| model.resolved_slug.to_string())
+        .collect::<Vec<_>>();
+    app.session.error_payload = Some(serde_json::from_value(serde_json::json!({"code":"JUDGE_INVALID_MODE_OUTPUT","text":"Finalization failed","retryable":false,"workId":WorkId::new(),"contestId":id,"recovery":{"options":[],"details":{"failedJudgeModels":failed}}})).unwrap());
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.unavailable[&0].contains("No untried free judge"));
+    assert_eq!(menu.options[menu.selected].action, Action::Leave);
+    assert!(menu.options[menu.selected].label.contains("recommended"));
+    app.now_what_event(&key(KeyCode::Enter));
+    assert!(app.pending.is_none());
+    assert!(!app.picker_requested);
+}

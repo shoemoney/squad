@@ -1777,6 +1777,10 @@ impl App {
         menu.hint =
             "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
                 .into();
+        if !saving && let Some(recovery) = self.finalization_recovery_menu() {
+            menu = recovery;
+            menu.folded_primary = Some(menu.selected);
+        }
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1978,7 +1982,7 @@ impl App {
             })
     }
 
-    pub(crate) fn choose_now_what(&mut self, action: Action) {
+    pub(crate) fn choose_now_what(&mut self, mut action: Action) {
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
             return;
@@ -2145,6 +2149,56 @@ impl App {
             self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: cancel work / quit if idle".into());
             self.dirty = true;
             return;
+        }
+        let mut paid_finalization_choice = false;
+        if self.failed_prd_finalization() && action == Action::ChangeJudge {
+            let paid_selected = self.now_what.prd_recovery.finalization_paid_quote
+                && self
+                    .session
+                    .snapshot
+                    .models
+                    .iter()
+                    .find(|model| model.nick == Actor::Judge)
+                    .is_some_and(|model| !model.free());
+            if paid_selected {
+                if let Err(error) = self.prepare_finalization_retry(false) {
+                    self.notice = Some(error);
+                    self.dirty = true;
+                    return;
+                }
+                action = Action::Rematch;
+                paid_finalization_choice = true;
+            } else {
+                if let Err(error) = self.prepare_prd_judge_change() {
+                    self.notice = Some(error);
+                    self.dirty = true;
+                    return;
+                }
+                self.now_what.prd_recovery.finalization_paid_quote = true;
+                if let Some(source) = &mut self.now_what.prd_recovery.source {
+                    source.prd_free_roster = false;
+                }
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(error);
+                    self.dirty = true;
+                    return;
+                }
+                self.recovery_review = true;
+                self.picker_requested = true;
+                self.quit = true;
+                return;
+            }
+        }
+        if self.failed_prd_finalization()
+            && action == Action::Rematch
+            && !paid_finalization_choice
+            && self.now_what.confirmation.is_none()
+        {
+            if let Err(error) = self.prepare_finalization_retry(true) {
+                self.notice = Some(error);
+                self.dirty = true;
+                return;
+            }
         }
         if action == Action::ChangeJudge {
             if let Err(error) = self.prepare_prd_judge_change() {

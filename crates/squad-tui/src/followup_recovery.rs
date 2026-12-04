@@ -14,6 +14,8 @@ pub struct PrdRecoveryState {
     pub refusals: std::collections::BTreeMap<String, PrdRefusal>,
     pub current: Option<String>,
     pub recovering: bool,
+    /// Selection alone never approves a paid call; it enables the exact quote path.
+    pub finalization_paid_quote: bool,
 }
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct PrdRefusal {
@@ -27,6 +29,112 @@ pub struct Overrides {
     pub summary: bool,
 }
 impl App {
+    pub fn failed_prd_finalization(&self) -> bool {
+        let Some(result) = self.now_what.result.as_ref().filter(|result| {
+            result.kind == ContestKind::BassAckwardsPrd
+                && result.status == crate::session::LifecycleStatus::Failed
+        }) else {
+            return false;
+        };
+        let stopped =
+            self.session
+                .snapshot
+                .events
+                .iter()
+                .any(|event| match &event.content {
+                    EnvelopePayload::SystemNotice(notice) => {
+                        notice.contest_id == Some(result.id)
+                            && notice.code.as_str() == "PRD_FINALIZATION_STOPPED"
+                    }
+                    EnvelopePayload::BassAckwardsPrdState(state) => state.contest_id == result.id
+                        && state.state
+                            == squad_protocol::bass_ackwards_prd::BassAckwardsPrdStatus::Finalizing,
+                    _ => false,
+                });
+        stopped && !self.session.snapshot.events.iter().any(|event| matches!(&event.content, EnvelopePayload::ContestArtifact(artifact) if artifact.contest_id == result.id && artifact.artifact_kind.as_str() == "bass_ackwards_prd.finalize"))
+    }
+
+    pub fn finalization_recovery_menu(&self) -> Option<Menu<Action>> {
+        if !self.failed_prd_finalization() {
+            return None;
+        }
+        let saved = self.now_what.result.as_ref()?.saved.is_some();
+        // If the local save failed, the existing save retry owns that decision.
+        if !saved {
+            return None;
+        }
+        let current_free = self
+            .session
+            .snapshot
+            .models
+            .iter()
+            .find(|model| model.nick == Actor::Judge)
+            .is_some_and(Model::free);
+        let result_id = self.now_what.result.as_ref()?.id;
+        let mut failed = BTreeSet::new();
+        for error in self.session.contest_work_errors(result_id).chain(
+            self.session
+                .error_payload
+                .iter()
+                .filter(|error| error.contest_id == Some(result_id)),
+        ) {
+            if let Some(recovery) = &error.recovery {
+                if let Some(model) = recovery.details["prdFailedJudgeModel"].as_str() {
+                    failed.insert(model.to_owned());
+                }
+                if let Some(models) = recovery.details["failedJudgeModels"].as_array() {
+                    failed.extend(
+                        models
+                            .iter()
+                            .filter_map(|model| model.as_str().map(str::to_owned)),
+                    );
+                }
+            }
+        }
+        let fresh_free = self
+            .session
+            .snapshot
+            .models
+            .iter()
+            .any(|model| model.free() && !failed.contains(model.resolved_slug.as_str()));
+        let options = vec![
+            OptionRow { key:'r', label:"Retry finalization with a stronger free model".into(), compact_label:None, description:"Use an untried free judge with the largest advertised context. Only the retained finalization runs; no earlier stage repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
+            OptionRow { key:'h', label:"Review a paid finalization quote".into(), compact_label:None, description:"Choose a paid judge explicitly, then review its exact saved-stage quote before any finalization request. Back cancels the quote.".into(), price:None, action:Action::ChangeJudge },
+            OptionRow { key:'q', label:"Keep the saved partial PRD and stop".into(), compact_label:None, description:"Final must-have decisions are missing. Return to the room; the clearly marked incomplete file stays saved.".into(), price:Some("$0".into()), action:Action::Leave },
+        ];
+        let mut menu = Menu::new(
+            vec![
+                "Finalization stopped; your last validated PRD is saved.".into(),
+                "Final must-have decisions were not applied. Choose the next step.".into(),
+            ],
+            options,
+            2,
+        );
+        menu.selected = if current_free && fresh_free { 0 } else { 2 };
+        menu.options[menu.selected].label.push_str(" (recommended)");
+        if !fresh_free {
+            menu.unavailable.insert(0, "No untried free judge remains in this room. Keep the partial PRD, return to the room and choose a different free model before retrying.".into());
+        }
+        menu.groups = vec![(0, "Ways forward".into())];
+        menu.hint = "↓ Enter · r free retry · h paid quote · q/Esc keep partial and stop".into();
+        Some(menu)
+    }
+
+    pub fn prepare_finalization_retry(&mut self, free_only: bool) -> Result<(), String> {
+        let result = self
+            .now_what
+            .result
+            .as_ref()
+            .ok_or("Saved PRD result is unavailable; return to the room")?;
+        let (mut source, _) = self.followup_preview(result, Action::Rematch)?;
+        source.mode = FollowupMode::Prd;
+        source.prd_free_roster = free_only;
+        self.now_what.prd_recovery.source = Some(source);
+        self.now_what.prd_recovery.rebind_participants = false;
+        self.now_what.prd_recovery.finalization_paid_quote = !free_only;
+        self.persist_plan_chains()
+    }
+
     pub fn remember_prd_source(&mut self, source: &SavedFollowup) {
         if source.mode == FollowupMode::Prd {
             self.now_what.prd_recovery.source = Some(source.clone());
