@@ -2005,10 +2005,20 @@ pub fn retained_merge_failed_models(
     db: &Connection,
     contest: ContestId,
 ) -> Result<std::collections::BTreeSet<String>> {
-    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model') FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
-    let mut failed = query
-        .query_map([contest.to_string()], |row| row.get::<_, String>(0))?
-        .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()?;
+    let mut query=db.prepare("SELECT json_extract(scheduling_meta,'$.binding.model'),error_json FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.merge' AND status='failed' AND (json_extract(error_json,'$.providerStatus') IS NOT NULL OR json_extract(error_json,'$.code') IN ('PROVIDER_TIMEOUT','RATE_LIMITED','PROVIDER_ERROR','PROVIDER_NETWORK_ERROR','CONTEXT_TOO_LARGE','MODE_INVALID_OUTPUT','JUDGE_INVALID_MODE_OUTPUT','JUDGE_INVALID_VERDICT'))")?;
+    let rows = query.query_map([contest.to_string()], |row| {
+        Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+    })?;
+    let mut failed = std::collections::BTreeSet::new();
+    for row in rows {
+        let (model, raw) = row?;
+        let failure: ErrorPayload = serde_json::from_str(&raw)?;
+        // Account allowance exhaustion does not exhaust this physical model.
+        // Use the same typed receipt classifier as live failover and Patch recovery.
+        if squad_protocol::free_quota::reset(&failure).is_none() {
+            failed.insert(model);
+        }
+    }
     if let Some(prior) =
         store::optional::<std::collections::BTreeSet<String>>(db, contest, "merge_failed_models")?
     {

@@ -36,6 +36,8 @@ Changes since v0.9.0-beta.1.
 
 ### PRD quality
 
+- **Fixed:** Keep the same physical judge eligible when a retained PRD merge resumes after account allowance exhaustion.
+
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.
 - **Fixed:** Keep guided PRDs anchored to the complete original request and patched plan; repair missing named capabilities and declared producer dependencies, and disclose remaining coverage gaps.
 - **Fixed:** Reconcile PRD review remedies, risk state, questions and prose prerequisites with final tasks through bounded repair; preserve historical evidence and keep planned decisions open.
