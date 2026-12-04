@@ -1,0 +1,29 @@
+# Five terminal admission rows, before the core interface
+
+Read rows 1, 2, 3, 5, 6 and the comparison-copy section of `paid-start-inventory.md` at `6fa11b5e4`. No sixth threshold comparison is added. The existing local helper is left in place pending the promised core admission signature on `fix/v1.0.0-one-admission`; all five rows must ultimately consume that shared Run / NeedsApproval(quote) / Refuse result.
+
+| Inventory row | Nonzero, drawn above-threshold proof | Current result |
+| --- | --- | --- |
+| 1 | `guided_repaired_three_dollar_plan_never_enters_above_two_dollar_threshold`: $3 expected, $4 reserve, $150 remaining, threshold $2; matching real guided acknowledgement, exact plan identity, Enter versus explicit Y | Already green after the words merge |
+| 2 | `admission_row2_changed_saved_stage_above_threshold_requires_labelled_approval`: changed saved PRD stage $4.68/$10.38/$150, threshold $2 | Green; exact plan cancels |
+| 3 | `admission_row3_native_review_above_threshold_owns_both_focus_positions`: $3/$4/$150, threshold $2, composer and transcript focus | Green; exact plan cancels |
+| 5 | `admission_row5_selected_keep_models_above_threshold_cannot_approve_on_enter`: paid tournament $4.68/$10.38/$150, threshold $2, move from Back onto Keep chosen models | Already green; Enter still cancels |
+| 6 | `admission_row6_recovery_submit_quote_above_threshold_does_not_approve_on_enter`: selected recovery Submit with stageQuoteApprovals, displayed $0.50 quote/$1 upper bound/$150 remaining, threshold $0.01 | RED at both 80x24 and 120x36: Enter emits FollowupApprove |
+
+All five cases draw before their approval key, at 80x24 and 120x36. The four already-repaired cases are not falsely described as red on this merged tree. Row 6 accumulates failures after exercising both dimensions; it is not ignored or relaxed. Its red evidence is `/tmp/admission-policy-pending.log`. It remains intentionally red until the core interface can be wired, so this branch is not yet verified for admission.
+
+## Independent draw barrier
+
+`recovery_quote_first_enter_cannot_cross_an_undrawn_receipt` was red: the first Enter after a quoted recovery arrived could submit without drawing that receipt. It now passes at both dimensions. Quoted recovery is classified as an approval surface, and its drawn identity includes the quote authority and the selected choice. The common draw-stamped gate is applied without reading any price. Ordinary nonquoted recovery retains its previous surface identity.
+
+`numbered_recovery_approval_shortcuts_require_the_receipt_draw` was red for numbered keys and is now green. The shared gate covers plain approval shortcuts, including numbered recovery rows, rather than assuming every Submit row is labelled y. Escape and function-key help remain usable. No comparison or receipt-price parsing is introduced by either barrier fix. The previously added native/follow-up/whole-chain/quota barriers remain in place.
+
+## Core wiring requirement
+
+Current `stageQuoteApprovals` values contain only `quoteRequestId`, `fingerprint` and optional human-readable `disclosure`. There is no authoritative typed expected/reserved/remaining estimate there. The core interface must return or resolve the typed quote using that receipt identity; the frontend must not infer a dollar value from labels/disclosure, treat missing amounts as zero, or implement a sixth comparison. Exact wiring will follow the coordinator-supplied signature. No speculative core API or numeric policy shim is committed.
+
+Current checks: five-site matrix is four green / one red; separate recovery/numbered draw barriers are green. Focused green targets: guided_confirmation_limit 10, guided_menus 41, help_truth_guard 20, input 19, paid_dispatch 12, protected quota_completed_preflight 2, plus the recovery draw-barrier case. The previous disk-limited copy-check targets now pass: dead_end 28, picker_current_status 8, polish_d 8, quota_readthrough 12. All 20 guards remain with no new exceptions. Stage-row meaning and 80-column wrapping assigned to the words owner are untouched.
+
+Awaiting the core signature and the next coordinator-pinned words head. No claim that b7e2988c4 is ready for main is made; it remains a merged ancestor as directed. No providers or credentials/.env files used.
+
+unverified
