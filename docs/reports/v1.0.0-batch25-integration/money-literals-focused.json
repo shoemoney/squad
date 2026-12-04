@@ -1,0 +1,61 @@
+{
+  "source": "2fbd19fa207400f9ae19bd1e50b7242d19c86f9d",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "-p",
+    "squad-core",
+    "--test",
+    "stage_admission",
+    "--test",
+    "survey_workflows",
+    "--test",
+    "tournament_scoped_stop",
+    "--no-fail-fast"
+  ],
+  "scope": "focused tests only; NOT workspace qualification",
+  "started_utc": "2026-12-04T15:10:07.605281+00:00",
+  "driver_pid": 3760742,
+  "timeout_multiplier": null,
+  "child_pid": 3760767,
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T15:11:01.280177+00:00",
+  "tree": "4b48aa016802e8b1a37fe72decc2a198075c0bf1",
+  "incoming": "e4b763f7e1ecc291070ba27d0ff0b904aee340cd",
+  "formatter_cause": "9499088a3b95e185ff96594aad457453bc0b70ca",
+  "repair": "b11ce3eeb plus3288fdecc delimiter check",
+  "results": {
+    "stage_admission": {
+      "passed": 7,
+      "failed": 0
+    },
+    "survey_workflows": {
+      "passed": 16,
+      "failed": 0
+    },
+    "tournament_scoped_stop": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "counts": {
+    "target_blocks": 3,
+    "passed": 27,
+    "failed": 0,
+    "ignored": 0
+  },
+  "qualification": "NOT a full gate; ownerhead is not final; await coordinator finalwords",
+  "money_scope": "literal whole amounts, independent raw-native Nancy rounding, exact authority unchanged; inherited Run default will change to Back with one-admission"
+}

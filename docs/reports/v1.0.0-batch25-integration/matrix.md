@@ -197,4 +197,10 @@ For D-shaped Nancy, the literal frame requires estimate `$0.69`, ceiling `$6.19`
 
 **Inherited: default row decided on the estimate; changes with `fix/v1.0.0-one-admission`.** This fixture has UI threshold `$2`, estimate `$0.686159` and ceiling displayed `$6.19`; the words formatter deliberately leaves existing `within_limit` policy unchanged. The coordinator explicitly authorizes recording the current Run default here. The admission batch will intentionally flip this test's expected default to Back by comparing the ceiling for every caller; that later change is required repair, not a words regression.
 
-This reconciliation is not yet a runtime pass. Its focused execution is against the formatter head plus this commit; a qualifying workspace gate still waits for the owner's final head and independent clearance.
+The focused reconciliation run passed27/27 against formatter head e4b763f7e plus b11ce3eeb and the3288fdecc delimiter check. A qualifying workspace gate still waits for the owner's final head and independent clearance.
+
+## Literal reconciliation focused receipt
+
+Focused union2fbd19fa207400f9ae19bd1e50b7242d19c86f9d, built from e4b763f7e plus the test repairs, passed all27 selected tests: stage_admission7, survey_workflows16 and tournament_scoped_stop4, zero failures or ignored cases. Command and exact source/tree are in `money-literals-focused.json`. The final release was2026-12-04T15:11:01.280177Z; no multiplier or deadline change was used. The raw values and all original authority/cap/accounting controls remain, with independent Nancy rounding and complete drawn literal checks at both sizes.
+
+The main reconciliation is b11ce3eeb (cause9499088a3). A one-character strictness follow-up3288fdecc requires `session limit $0.05.` including punctuation, so the old six-decimal prefix cannot satisfy the new expectation. Both commits are included in this green source. No full workspace gate, CI, live call or trunk push is claimed. The reviewed flow-followups lane2a5036e56 is ready to ride with the final words head; all other uncleared lanes remain held.

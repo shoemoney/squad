@@ -70,8 +70,8 @@ values and authority fields retain exact precision.
 and [per-cause matrix](../reports/v1.0.0-batch25-integration/matrix.md). New PTY
 adaptations are separate commits `18be8d6d0` (cause 519ae4f88) and `be8d5e1a6`
 (cause 1ee7c8516, dispatch affbb73d2/96eea3328). They retain money, identity,
-provider, recovery and deadline guards and remain runtime unverified until the
-successor. Six whole-cent expectation sites and the exact later reconciliation
+provider, recovery and deadline guards; the owner reruns those two PTY cases on
+the successor. Six whole-cent expectation sites and the exact later reconciliation
 are inventoried in the matrix. Do not change more code until the formatter lands;
 use literal independent expectations, never the product formatter in tests.
 
@@ -80,6 +80,30 @@ establishing no repaired runtime pass. Interrupted gate 25 had 24 observed reds;
 29 later core targets and all protocol/store/test-support/TUI tests never ran.
 Its target-start ledger is retained. Gate 26 is the first complete attempt to
 exercise those groups; do not confuse its progress with gate 25 evidence.
+
+## Focused literal reconciliation and next qualifying candidate
+
+Formatter9499088a3 is on the intermediate words heade4b763f7e. Root repairs
+b11ce3eeb and3288fdecc reconcile literal human prices, with strict complete-token
+checks, independent native Nancy rounding and no change to machine values.
+Focused union2fbd19fa2 passed27 tests: stage7, Survey16 and scoped Tournament4.
+This is not a qualifying workspace gate. The inherited Nancy Run default follows
+the estimate at the $2 UI threshold; the admission batch must compare the ceiling
+and intentionally flip that default to Back. The words formatter leaves it alone.
+
+The next qualifying tree is trunk0dd + the FINAL words head (not yet supplied)
++ root repairs + reviewed `fix/v1.0.0-flow-followups`2a5036e56. That lane restores
+the negative human quota assertion and removes an obsolete paragraph from
+scripts/e2e/README.md. Reviewd518cde12 section3 found it sound. No gate until the
+coordinator supplies final words; no trunk push without its explicit word.
+
+F6d554061f5 is near-ready but held for process-kill tests, trunk merge and owner
+finality. Store17965ca38, saved documentse090b6961, never-guessebaefb6a2,
+help-truth0b48db51b, error-messages14681fdeb, free-quality12ed21110,
+PRD129626c87, release-scripts01c8fec93, flake959544645 and plain5d3e43531
+are not ready and must not be prepared. Speed93d1083ce has a favorable static
+read, but awaits its owner's second pass and final head. Core and one-admission
+remain held as before.
 
 ## Required pending money/data stack
 
