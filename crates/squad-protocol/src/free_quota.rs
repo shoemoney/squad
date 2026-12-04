@@ -1,12 +1,15 @@
 //! Durable account-wide daily free quota facts shared by clients and scheduler.
 use crate::*;
 
-/// Recognize the public daily allowance identifier as a complete token.
+/// Recognize either published daily allowance identifier as a complete token.
 /// Hyphens and underscores belong to identifiers, so related allowance names
 /// cannot accidentally acquire the account-wide daily-quota behavior.
 pub fn is_daily_identifier(text: &str) -> bool {
     text.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '-')))
-        .any(|token| token.eq_ignore_ascii_case("free-models-per-day"))
+        .any(|token| {
+            token.eq_ignore_ascii_case("free-models-per-day")
+                || token.eq_ignore_ascii_case("free-models-per-day-high-balance")
+        })
 }
 
 #[cfg(test)]
@@ -15,9 +18,12 @@ mod daily_identifier_tests {
     fn matches_exact_identifier_case_insensitively_with_public_punctuation() {
         for text in [
             "free-models-per-day",
+            "free-models-per-day-high-balance",
             "Rate limit exceeded: free-models-per-day.",
             "Quota \"FREE-MODELS-PER-DAY\" reached",
             "[free-models-per-day]",
+            "Rate limit exceeded: free-models-per-day-high-balance.",
+            "[FREE-MODELS-PER-DAY-HIGH-BALANCE]",
         ] {
             assert!(super::is_daily_identifier(text), "{text}");
         }
@@ -26,7 +32,12 @@ mod daily_identifier_tests {
     #[test]
     fn rejects_cousin_identifiers_and_missing_allowance() {
         for text in [
-            "free-models-per-day-high-balance",
+            "free-models-per-min",
+            "not-free-models-per-day",
+            "free-models-per-day-per-minute",
+            "free-models-per-day-high-balance-per-minute",
+            "free-models-per-day-high-balance2",
+            "prefix-free-models-per-day-high-balance",
             "prefix-free-models-per-day",
             "free-models-per-day_extra",
             "extra_free-models-per-day",
