@@ -24,7 +24,7 @@ Run a contest: type $ to see 19 modes
 
 Ctrl+P commands
 
-FlShetp
+lShetp
 
 Ctrl+C quit
 
@@ -34,7 +34,7 @@ F7 details
 
 — Input
 
-To @claude @gemini @openai
+To @claude @gemini Gopenai
 
 > @all $tournament Design a job queue that survives a crash @peersff
 
@@ -46,12 +46,12 @@ Fé focus
 
 Fl help
 
-Ctrl+€ quit
+Ctrl+C quit
 
 Ctrl+P commands
 
 
-coe
+coo
 
 SQUAD / New room
 
@@ -71,25 +71,25 @@ Start here
 
 Ask everyone: @all <question>
 
-Ask one: @claude ...
+Ask one: @claude
 
 Run a contest: type $ to see 19 modes
 
 Ctrl+P commands
 
-FlShetp
+FlSshetp
 
 Ctrl+C quit
 
-TIP: @all what's the most underrated Unix command?
+Next: Write @all and a question, then press Enter.
 
-Sending to 3 members...
+F7 details
 
 — Input
 
-To squad
+To @claude @gemini Gopenai
 
-> Gall your question...
+> @all $tournament Design a job queue that survives a crash @peersff
 
 INPUT
 
@@ -104,7 +104,7 @@ Ctrl+€ quit
 Ctrl+P commands
 
 
-coe
+coo
 
 SQUAD / Design a job queue that survives
 
@@ -144,7 +144,7 @@ vy ROUND 1
 
 Peer vote - 0/3 ballots received - awaiting ballot from Voter 1 - F7 details
 
-Voter 1
+Voter
 
 awaiting ballot
 
@@ -197,7 +197,7 @@ Fl help
 Ctrl+C stop
 
 
-eee
+coe
 
 SQUAD / Design a job queue that survives
 
@@ -257,7 +257,7 @@ JournalQueue: local lo
 
 Voting: 0/3 in
 
-this vote 0:07 / 2 min
+this vote 0:06 / 2 min
 
 /stop cancels
 
@@ -280,7 +280,7 @@ Fl help
 Ctrl+C stop
 
 
-eee
+coe
 
 SQUAD / Design a job queue that survives
 
@@ -336,7 +336,7 @@ Scores use median.
 
 Round 1 « @claude
 
-score 9.0/10
+score 9.60/10
 
 Round 1
 
@@ -364,13 +364,13 @@ awaiting ballot from Voter 1 + F7 details
 
 Voting: 0/3 in
 
-this vote @:60 / 2 min - /stop cancels
+This vote 8:60 7 2 min - /stop cancels
 
 — Input
 
 To squad
 
-> @all your question...
+> Gall your question...
 
 INPUT
 
@@ -385,7 +385,7 @@ Ctrl+C stop
 Ctrl+P commands
 
 
-coo
+coe
 
 W® Congratulations! Claude is your champion.
 
@@ -403,7 +403,7 @@ Now what?
 
 [Tournament] > Blow it up > Patch > Negative Nancy > PRD
 
-> [b] < Blow it up - free
+> [b] — Blow it up - free
 
 [n]
 
@@ -415,9 +415,9 @@ free
 
 unavailable
 
-[p] = Patch the holes
+[ples Patch: the holes
 
-[q] >
+[q] -
 
 Back to the room
 
@@ -431,7 +431,7 @@ Tab folds
 
 Everyone attacks the plan; keep the holes that survive
 
-i (EVES
+Ente ie
 
 Tab more
 

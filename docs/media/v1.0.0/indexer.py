@@ -7,7 +7,7 @@ s=f'''# Release documentation recordings
 
 Actual command-line release build from `{build['source_commit']}`; SHA-256 `{build['binary_sha256']}`. It reports **{build['binary_version']}**. This branch has not yet changed its version string to 1.0.0.
 
-All recordings use the **synthetic offline fixture**, loopback only, disposable HOME/data and a non-provider placeholder key. No real provider calls. The existing fixture binary is reused without rebuilding: `{build['fixture_path']}`, SHA-256 `{build['fixture_sha256']}`. No product source was altered. See [build identity](build.json). [Hero edit intervals](evidence/hero/edit.json) retain the raw capture hash and exact cut lengths.
+All recordings use the **synthetic offline fixture**, loopback only, disposable HOME/data and a non-provider placeholder key. No real provider calls. The existing fixture binary is reused without rebuilding: `{build['fixture_path']}`, SHA-256 `{build['fixture_sha256']}`. No product source was altered. The fixture executable is a prerequisite from [the offline fixture guide](../../offline-fixture.md). See [build identity](build.json). [Hero edit intervals](evidence/hero/edit.json) retain the raw capture hash and exact cut lengths.
 
 1312 px wide, DejaVu Sans Mono 26 px, real-time playback. The hero omits two measured peer-vote waits, labelled on screen; all other clips are continuous. No speed changes. Startup/preparation before the shown feature is hidden; every retained excerpt plays at normal speed. GIFs use `gifsicle -O3 --lossy=80`, below 8,000,000 bytes; MP4s retained. Six full-size GIF frames are extracted per recording with ffmpeg and visually reviewed; their OCR, tape bytes, GIF bytes and MP4 metadata have zero matches for the provider key prefix.
 
@@ -19,7 +19,7 @@ Build under the shared lock (one CLI build, no workspace tests):
 flock /data/cache/targets/squad-dev3-cargo.lock env CARGO_TARGET_DIR=/data/cache/targets/squad-v100-media CARGO_BUILD_JOBS=6 cargo build --release -p squad-cli
 ```
 
-Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then `python3 docs/media/v1.0.0/finish.py NAME`. Set `REC_TARGET` and `REC_FIXTURE` to equivalent local paths if needed. Portable source tapes live in `tapes/`; the capture helper resolves paths before VHS runs. Review the new full-size frames before publishing.
+Re-record from repo root using `python3 docs/media/v1.0.0/capture.py NAME`, then `python3 docs/media/v1.0.0/finish.py NAME`. Set `REC_TARGET` and `REC_FIXTURE` to equivalent local paths if needed. Portable source tapes live in `tapes/`; the capture helper resolves paths before VHS runs. Review the new full-size frames before publishing. Run `python3 docs/media/v1.0.0/verify.py` for [artifact checks](verification.json); the [cleanup receipt](cleanup.json) records removal of the owned build target.
 
 | Recording | GIF bytes | MP4 bytes | Seconds | Alt text | Evidence |
 |---|---:|---:|---:|---|---|

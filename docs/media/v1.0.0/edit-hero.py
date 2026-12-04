@@ -11,13 +11,15 @@ with tempfile.TemporaryDirectory(prefix='squad-hero-edit-') as tmp:
  tmp=Path(tmp)
  run('ffmpeg','-v','error','-threads','2','-i',str(media),'-vf','fps=1,scale=328:-1',str(tmp/'%03d.png'))
  frames=[(int(p.stem)-1,Image.open(p).convert('RGB')) for p in sorted(tmp.glob('*.png'))]
- def anchor(name):
+ def anchor(name,earliest=False):
   target=Image.open(e/'marks'/name).convert('RGB').resize(frames[0][1].size)
-  return min((sum(ImageStat.Stat(ImageChops.difference(target,f)).mean),i) for i,f in frames)[1]
+  scores=[(sum(ImageStat.Stat(ImageChops.difference(target,f)).mean),i) for i,f in frames]
+  best=min(scores)[0]
+  return min(i for score,i in scores if score<=best+.2) if earliest else min(scores)[1]
  first_start=anchor('entry-b.png')+4
  first_end=anchor('final-wait-start.png')-1
  second_start=first_end+4
- second_end=anchor('champion.png')-3
+ second_end=anchor('champion.png',earliest=True)
  assert 0<first_start<first_end<second_start<second_end<duration,(first_start,first_end,second_start,second_end,duration)
  intervals=[(0,first_start),(first_end,second_start),(second_end,duration)]
  parts=[f'[0:v]trim=start={a}:end={z},setpts=PTS-STARTPTS[v{i}]' for i,(a,z) in enumerate(intervals)]
