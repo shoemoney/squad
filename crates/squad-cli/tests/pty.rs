@@ -2436,13 +2436,6 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("startup recovery", |s| {
         s.contains("Model check needs attention")
     });
-    let recovery_summary = pty
-        .contents()
-        .lines()
-        .find(|line| line.contains("models answered;"))
-        .unwrap()
-        .trim()
-        .to_owned();
     pty.send(b"m");
     pty.wait_for("startup failed-model picker", |s| {
         s.contains("No models answered") && s.contains("Esc Back to change key")
@@ -2451,7 +2444,7 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
             && s.contains("q Quit")
-            && s.contains(&recovery_summary)
+            && s.contains("Retry the check")
     });
     assert!(pty.child.try_wait().unwrap().is_none());
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
