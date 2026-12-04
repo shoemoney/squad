@@ -129,9 +129,23 @@ fn deliver(app: &mut App, event: CommittedEnvelope) {
     );
 }
 fn held_app() -> (App, WorkId) {
-    let mut a = app(1); // The provider reset is long past.
+    let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
+    let received: DateTime = "2026-12-01T10:00:00Z".parse().unwrap();
+    let mut a = app(reset.timestamp_millis()); // The provider reset is long past.
+    a.session.snapshot.events[0].commit.accepted_at = received;
+    if let EnvelopePayload::WorkState(w) = &mut a.session.snapshot.events[0].content {
+        let error = w.error.as_mut().unwrap();
+        let mut raw: serde_json::Value =
+            serde_json::from_str(error.provider_message.as_ref().unwrap()).unwrap();
+        raw["error"]["metadata"]["quota_received_ms"] =
+            serde_json::json!(received.timestamp_millis());
+        error.provider_message = Some(raw.to_string());
+    }
     let mut event = a.session.snapshot.events[0].clone();
-    let work = WorkId::new();
+    let work: WorkId = "01900000-0000-7000-8000-000000000001".parse().unwrap();
+    if let EnvelopePayload::WorkState(w) = &mut a.session.snapshot.events[0].content {
+        w.work_id = work;
+    }
     event.base.id = EventId::new();
     event.commit.seq = Cursor::new(2).unwrap();
     event.commit.accepted_at = "2026-12-01T12:00:00Z".parse().unwrap();
@@ -282,7 +296,8 @@ fn held_screens_mark_recommended_without_colour() {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
-        assert!(screen.contains("2026-12-01") && screen.contains("PAID quote"));
+        assert!(screen.contains("PAID quote"));
+        let screen = normalize_held_local_times(screen);
         insta::assert_snapshot!(format!("quota_held_{w}x{h}"), screen);
     }
 }
@@ -418,6 +433,7 @@ fn reopened_held_screens_still_mark_the_safe_default() {
             .join("\n");
         assert!(screen.contains("Reopened and waiting to start"));
         assert!(screen.contains("> Enter:") && screen.contains("(recommended)"));
+        let screen = normalize_held_local_times(screen);
         insta::assert_snapshot!(format!("quota_reopened_{w}x{h}"), screen);
     }
 }
@@ -667,4 +683,618 @@ fn held_queued_after_marker_is_still_saved_and_waiting() {
     );
     a.interrupt();
     assert!(a.quit && a.pending.is_none());
+}
+
+fn drawn(a: &mut App, w: u16, h: u16) -> String {
+    let mut t = Terminal::new(TestBackend::new(w, h)).unwrap();
+    t.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
+        .unwrap();
+    t.backend()
+        .buffer()
+        .content
+        .chunks(w as usize)
+        .map(|row| {
+            row.iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn marker_contest(a: &App) -> ContestId {
+    a.session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::SystemNotice(n) if n.code.as_str() == "FREE_QUOTA_AUTOMATIC_LIMIT" => {
+                n.contest_id
+            }
+            _ => None,
+        })
+        .unwrap()
+}
+#[test]
+fn review_reset_guidance_uses_original_receipt_and_local_reset() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, work) = held_app();
+        let received: DateTime = "2026-12-01T10:00:00Z".parse().unwrap();
+        let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
+        let e = &mut a.session.snapshot.events[0];
+        e.commit.accepted_at = received;
+        let EnvelopePayload::WorkState(ws) = &mut e.content else {
+            panic!()
+        };
+        ws.work_id = work;
+        ws.error.as_mut().unwrap().provider_message=Some(serde_json::json!({"error":{"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Reset":reset.timestamp_millis().to_string()}}}}).to_string());
+        let screen = drawn(&mut a, w, h);
+        let local = squad_protocol::free_quota::line(reset)
+            .split("Resets ")
+            .nth(1)
+            .unwrap()
+            .split(". Wait")
+            .next()
+            .unwrap()
+            .to_owned();
+        assert!(screen.contains(&local), "{screen}");
+        assert!(screen.contains("reset"), "{screen}");
+        let (mut unknown, _) = held_app();
+        if let EnvelopePayload::WorkState(ws) = &mut unknown.session.snapshot.events[0].content {
+            ws.error.as_mut().unwrap().provider_message = None;
+        }
+        assert!(drawn(&mut unknown, w, h).contains("reset time unknown"));
+    }
+}
+#[test]
+fn review_resolved_hold_and_clear_remove_the_drawn_quota_surface() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for status in [
+            None,
+            Some(WorkStatus::Running),
+            Some(WorkStatus::Completed),
+            Some(WorkStatus::Failed),
+            Some(WorkStatus::Cancelled),
+        ] {
+            let (mut a, work) = held_app();
+            let fresh = app(squad_protocol::free_quota::now().timestamp_millis() + 3_600_000);
+            a.session.snapshot.events[0].content = fresh.session.snapshot.events[0].content.clone();
+            if let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content {
+                ws.work_id = work;
+            }
+            let mut resolved = a.session.snapshot.events[0].clone();
+            resolved.base.id = EventId::new();
+            resolved.commit.seq = Cursor::new(3).unwrap();
+            if let Some(status) = status {
+                let EnvelopePayload::WorkState(ws) = &mut resolved.content else {
+                    panic!()
+                };
+                ws.status = status;
+                ws.error = None;
+            } else {
+                resolved.content = serde_json::from_value(
+                    serde_json::json!({"kind":"room.cleared","payload":{"epoch":2}}),
+                )
+                .unwrap();
+            }
+            deliver(&mut a, resolved);
+            for replay in [false, true] {
+                if replay {
+                    let snapshot = a.session.snapshot.clone();
+                    a = app(0);
+                    a.session.restore(snapshot);
+                }
+                let screen = drawn(&mut a, w, h);
+                assert!(
+                    !screen.contains("Account free quota exhausted")
+                        && !screen.contains("Free work saved and held"),
+                    "{screen}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn review_quotes_must_follow_and_belong_to_selected_hold() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for unrelated in [false, true] {
+            let (mut a, _) = held_app();
+            let mut quote = a.session.snapshot.events.last().unwrap().clone();
+            quote.base.id = EventId::new();
+            quote.commit.seq = Cursor::new(if unrelated { 3 } else { 1 }).unwrap();
+            let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+                panic!()
+            };
+            n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new()));
+            n.text = Text::diagnostic("STALE PAID $999");
+            if unrelated {
+                n.contest_id = Some(ContestId::new());
+            }
+            a.session.snapshot.events.push(quote);
+            let screen = drawn(&mut a, w, h);
+            assert!(!screen.contains("STALE PAID"), "{screen}");
+            key(&mut a, KeyCode::Char('c'));
+            assert!(a.pending.is_none());
+        }
+    }
+}
+#[test]
+fn review_multiple_jobs_have_named_rows_and_selected_discard() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut second = a.session.snapshot.events.last().unwrap().clone();
+        let second_id = ContestId::new();
+        second.base.id = EventId::new();
+        second.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut second.content else {
+            panic!()
+        };
+        n.work_id = Some(WorkId::new());
+        n.contest_id = Some(second_id);
+        deliver(&mut a, second);
+        let mut evidence = a.session.snapshot.events[0].clone();
+        evidence.base.id = EventId::new();
+        evidence.commit.seq = Cursor::new(1).unwrap();
+        let second_work = match &a.session.snapshot.events.last().unwrap().content {
+            EnvelopePayload::SystemNotice(n) => n.work_id.unwrap(),
+            _ => panic!(),
+        };
+        if let EnvelopePayload::WorkState(ws) = &mut evidence.content {
+            ws.work_id = second_work;
+            ws.context_id = ContextId("member:beta".into());
+        }
+        a.session.snapshot.events.push(evidence);
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("member:alpha") && screen.contains("member:beta"),
+            "{screen}"
+        );
+        assert!(screen.contains("2 held jobs"), "{screen}");
+        assert!(screen.contains("1.") && screen.contains("2."), "{screen}");
+        key(&mut a, KeyCode::Down);
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("> 2."), "{screen}");
+        key(&mut a, KeyCode::Char('d'));
+        key(&mut a, KeyCode::Char('d'));
+        assert!(
+            matches!(a.pending,Some(Request::ContestStop{contest_id,..}) if contest_id==second_id)
+        );
+    }
+}
+#[test]
+fn review_legacy_marker_is_a_plain_notice_with_a_way_out() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (a, _) = held_app();
+        let mut marker = a.session.snapshot.events.last().unwrap().clone();
+        marker.base.id = EventId::new();
+        marker.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+            panic!()
+        };
+        n.work_id = None;
+        n.text = Text::diagnostic("Older held work notice: reopen to continue");
+        let mut fresh = app(1);
+        deliver(&mut fresh, marker);
+        let screen = drawn(&mut fresh, w, h);
+        assert!(screen.contains("Older held work notice"), "{screen}");
+        assert!(!screen.contains("Free work saved and held"), "{screen}");
+        assert!(screen.contains("Ctrl+C"), "{screen}");
+    }
+}
+#[test]
+fn review_chain_names_saved_plan_and_waiting_stage() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let id = marker_contest(&a);
+        let mut result:squad_tui::now_what::ResultPlan=serde_json::from_value(serde_json::json!({"id":id,"kind":"debate","question":"Improve checkout","rematch_prompt":"","rematch_command":null,"plan":null,"action":null,"champion":null,"members":[],"saved":null,"root":null,"findings":null,"status":"Running","error":null,"can_save":false})).unwrap();
+        result.chain = Some(squad_tui::plan_chain::PlanChain {
+            references: None,
+            id: EventId::new(),
+            question: "Improve checkout".into(),
+            files: vec![],
+            plan: "Saved plan".into(),
+            plan_label: "Checkout chain".into(),
+            findings: vec![],
+        });
+        let directory = tempfile::tempdir().unwrap();
+        a.configure_plan_chains(directory.path());
+        a.now_what.lineage = Some((result, squad_tui::now_what::Action::Patch));
+        a.persist_plan_chains().unwrap();
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("Checkout chain")
+                && screen.contains("patch")
+                && screen.contains("saved"),
+            "{screen}"
+        );
+        let mut reopened = app(0);
+        reopened.session.restore(a.session.snapshot.clone());
+        reopened.configure_plan_chains(directory.path());
+        let screen = drawn(&mut reopened, w, h);
+        assert!(
+            screen.contains("Checkout chain")
+                && screen.contains("patch")
+                && screen.contains("saved"),
+            "{screen}"
+        );
+    }
+}
+
+#[test]
+fn review_paid_quote_for_selected_job_is_visible_and_enter_remains_safe() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        key(&mut a, KeyCode::Char('p'));
+        assert!(matches!(
+            a.pending.take(),
+            Some(Request::FreeQuotaPaid { quote_id: None, .. })
+        ));
+        let mut quote = a.session.snapshot.events.last().unwrap().clone();
+        quote.base.id = EventId::new();
+        quote.commit.seq = Cursor::new(3).unwrap();
+        let quote_id = EventId::new();
+        let EnvelopePayload::SystemNotice(n) = &mut quote.content else {
+            panic!()
+        };
+        n.code = Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{quote_id}"));
+        n.text =
+            Text::diagnostic("PAID quote: up to $100.000000; review this exact price before c.");
+        deliver(&mut a, quote);
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("$100.000000"), "{screen}");
+        assert_eq!(screen.matches("(recommended)").count(), 1);
+        key(&mut a, KeyCode::Enter);
+        assert!(a.quit && a.pending.is_none());
+        let mut reopened = app(0);
+        reopened.session.restore(a.session.snapshot.clone());
+        key(&mut reopened, KeyCode::Char('c'));
+        assert!(
+            matches!(reopened.pending,Some(Request::FreeQuotaPaid{quote_id:Some(id),..}) if id==quote_id)
+        );
+    }
+}
+#[test]
+fn review_multiple_calls_in_one_contest_are_one_selected_job() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut sibling = a.session.snapshot.events.last().unwrap().clone();
+        sibling.base.id = EventId::new();
+        sibling.commit.seq = Cursor::new(3).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut sibling.content else {
+            panic!()
+        };
+        n.work_id = Some(WorkId::new());
+        deliver(&mut a, sibling);
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("1 held job") && !screen.contains("2 held jobs"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Char('d'));
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("and its held calls"), "{screen}");
+    }
+}
+
+#[test]
+fn review_many_saved_jobs_keep_selection_and_choices_visible() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let template = a.session.snapshot.events.last().unwrap().clone();
+        for seq in 3..=21 {
+            let mut e = template.clone();
+            e.base.id = EventId::new();
+            e.commit.seq = Cursor::new(seq).unwrap();
+            let EnvelopePayload::SystemNotice(n) = &mut e.content else {
+                panic!()
+            };
+            n.work_id = Some(WorkId::new());
+            n.contest_id = Some(ContestId::new());
+            deliver(&mut a, e);
+        }
+        for _ in 0..19 {
+            key(&mut a, KeyCode::Down);
+        }
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("20 held jobs") && screen.contains("> 20."),
+            "{screen}"
+        );
+        assert!(
+            screen.contains("[d]") && screen.contains("[p]") && screen.contains("(recommended)"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Char('p'));
+        assert!(a.pending.is_none());
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("Paid review cannot yet target"), "{screen}");
+    }
+}
+
+#[test]
+fn review_implausible_held_reset_stays_unknown_after_replay() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content else {
+            panic!()
+        };
+        let error = ws.error.as_mut().unwrap();
+        let mut raw: serde_json::Value =
+            serde_json::from_str(error.provider_message.as_ref().unwrap()).unwrap();
+        raw["error"]["metadata"]["headers"]["X-RateLimit-Reset"] =
+            serde_json::json!("1796680800000");
+        error.provider_message = Some(raw.to_string());
+        for replay in [false, true] {
+            if replay {
+                let snapshot = a.session.snapshot.clone();
+                a = app(0);
+                a.session.restore(snapshot);
+            }
+            let screen = drawn(&mut a, w, h);
+            assert!(
+                screen.contains("reset time unknown")
+                    && !screen.contains("Free allowance expected back"),
+                "{screen}"
+            );
+        }
+    }
+}
+
+#[test]
+fn review_replacement_uses_the_predecessors_account_reset() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        if let EnvelopePayload::WorkState(ws) = &mut a.session.snapshot.events[0].content {
+            ws.work_id = WorkId::new();
+            ws.contest_id = None;
+        }
+        let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
+        let local = squad_protocol::free_quota::line(reset)
+            .split("Resets ")
+            .nth(1)
+            .unwrap()
+            .split(". Wait")
+            .next()
+            .unwrap()
+            .to_owned();
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains(&local), "{screen}");
+    }
+}
+
+#[test]
+fn review_job_without_a_scoped_cancel_never_stops_the_whole_room() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let EnvelopePayload::SystemNotice(n) =
+            &mut a.session.snapshot.events.last_mut().unwrap().content
+        else {
+            panic!()
+        };
+        n.contest_id = None;
+        let screen = drawn(&mut a, w, h);
+        assert!(
+            screen.contains("Discard unavailable") && screen.contains("[Esc] Back"),
+            "{screen}"
+        );
+        key(&mut a, KeyCode::Char('d'));
+        key(&mut a, KeyCode::Char('d'));
+        assert!(a.pending.is_none());
+    }
+}
+
+fn ordinary_pause(active: bool, quoted: bool) -> (App, String) {
+    let reset = squad_protocol::free_quota::now() + Duration::from_secs(3600);
+    let mut a = app(reset.timestamp_millis());
+    if active {
+        let mut running = a.session.snapshot.events[0].clone();
+        running.base.id = EventId::new();
+        running.commit.seq = Cursor::new(2).unwrap();
+        let EnvelopePayload::WorkState(ws) = &mut running.content else {
+            panic!()
+        };
+        ws.work_id = WorkId::new();
+        ws.status = WorkStatus::Running;
+        ws.error = None;
+        deliver(&mut a, running);
+        assert!(a.session.execution_in_flight());
+    }
+    if quoted {
+        let mut quote = a.session.snapshot.events[0].clone();
+        quote.base.id = EventId::new();
+        quote.commit.seq = Cursor::new(3).unwrap();
+        quote.content = EnvelopePayload::SystemNotice(SystemNotice {
+            code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{}", EventId::new())),
+            text: Text::diagnostic(
+                "PAID continuation quote: up to $0.123456 for this saved contest's full call bound. Paid models: provider/long-model-name, provider/another-model. Press c to approve this exact quote within your limits; Enter never approves paid work.",
+            ),
+            work_id: None,
+            contest_id: None,
+            case_id: None,
+            debate_id: None,
+        });
+        deliver(&mut a, quote);
+    }
+    let local = squad_protocol::free_quota::line(reset)
+        .split("Resets ")
+        .nth(1)
+        .unwrap()
+        .split(". Wait")
+        .next()
+        .unwrap()
+        .to_owned();
+    (a, local)
+}
+#[test]
+fn audit_four_quota_choices_name_waiting_as_recommended() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for active in [false, true] {
+            for quoted in [false, true] {
+                let (mut a, reset) = ordinary_pause(active, quoted);
+                let screen = drawn(&mut a, w, h);
+                assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+                assert!(screen.contains("free reset (recommended)"), "{screen}");
+                assert!(
+                    screen.contains("[q]") && screen.contains("[Esc]"),
+                    "{screen}"
+                );
+                if quoted {
+                    assert!(screen.contains("$0.123456"), "{screen}");
+                }
+                if !active && quoted && (w, h) == (80, 24) {
+                    assert!(screen.contains(&reset), "{screen}");
+                    let screen = screen.replace(&reset, "2026-12-04 12:00:00 -06:00 (-06:00)");
+                    insta::assert_snapshot!("quota_pause_paid_quote_full_80x24", screen);
+                }
+            }
+        }
+    }
+}
+#[test]
+fn audit_unknown_accounting_drawer_full_80x24() {
+    let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    a.session.snapshot.daily_spend.day = "2026-12-04".into();
+    a.session.snapshot.daily_spend.unknown_calls = 1;
+    a.session.snapshot.daily_spend.reserved_usd = 1.5;
+    a.session.snapshot.daily_spend.spent_usd = 3.42;
+    a.session.snapshot.daily_spend.limit_usd = 20.;
+    let before = drawn(&mut a, 80, 24);
+    assert!(
+        before.contains("$1.50") && before.contains("unknown"),
+        "{before}"
+    );
+    key(&mut a, KeyCode::F(7));
+    let screen = drawn(&mut a, 80, 24);
+    assert!(screen.to_lowercase().contains("accounting"), "{screen}");
+    assert!(screen.contains("Esc"), "{screen}");
+    insta::assert_snapshot!("unknown_accounting_drawer_full_80x24", screen);
+}
+#[test]
+fn review_legacy_marker_keeps_active_work_safe_on_ctrl_c() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut marker = a.session.snapshot.events.last().unwrap().clone();
+        marker.base.id = EventId::new();
+        let EnvelopePayload::SystemNotice(n) = &mut marker.content else {
+            panic!()
+        };
+        n.work_id = None;
+        n.text = Text::diagnostic("Older held work notice: reopen to continue");
+        a.session.snapshot.events.clear();
+        deliver(&mut a, marker);
+        for replay in [false, true] {
+            if replay {
+                let snapshot = a.session.snapshot.clone();
+                a = app(0);
+                a.session.restore(snapshot);
+            }
+            let screen = drawn(&mut a, w, h);
+            assert!(screen.contains("Older held work notice"), "{screen}");
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+                Duration::ZERO,
+            );
+            assert!(
+                a.quit && a.pending.is_none(),
+                "An older marker must keep saved work on quit"
+            );
+        }
+    }
+}
+
+fn normalize_held_local_times(screen: String) -> String {
+    let reset: DateTime = "2026-12-01T18:00:00Z".parse().unwrap();
+    let since: DateTime = "2026-12-01T12:00:00Z".parse().unwrap();
+    let reset = reset
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M:%S %Z (%:z)")
+        .to_string();
+    let since = since
+        .with_timezone(&chrono::Local)
+        .format("%Y-%m-%d %H:%M %Z")
+        .to_string();
+    assert!(
+        screen.contains(&reset) && screen.contains(&since),
+        "{screen}"
+    );
+    // Keep reviewed frame widths stable across developer/CI time zones. The
+    // raw frame above must contain each actual local timestamp before masking.
+    screen
+        .replace(&reset, "2026-12-01 12:00:00 -06:00 (-06:00)")
+        .replace(&since, "2026-12-01 06:00 -06:00")
+}
+#[test]
+fn review_legacy_context_protection_retires_after_progress_or_clear() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        for clear in [false, true] {
+            let (mut a, work) = held_app();
+            let contest = marker_contest(&a);
+            let EnvelopePayload::SystemNotice(n) =
+                &mut a.session.snapshot.events.last_mut().unwrap().content
+            else {
+                panic!()
+            };
+            n.work_id = None;
+            assert!(squad_tui::free_quota::legacy_held(&a));
+            let mut done = a.session.snapshot.events[0].clone();
+            done.base.id = EventId::new();
+            done.commit.seq = Cursor::new(3).unwrap();
+            if clear {
+                done.content = serde_json::from_value(
+                    serde_json::json!({"kind":"room.cleared","payload":{"epoch":2}}),
+                )
+                .unwrap();
+            } else {
+                let EnvelopePayload::WorkState(ws) = &mut done.content else {
+                    panic!()
+                };
+                ws.work_id = work;
+                ws.contest_id = Some(contest);
+                ws.status = WorkStatus::Completed;
+                ws.error = None;
+            }
+            deliver(&mut a, done);
+            assert!(!squad_tui::free_quota::legacy_held(&a));
+            let screen = drawn(&mut a, w, h);
+            assert!(
+                !screen.lines().next().unwrap().contains("Older saved work"),
+                "{screen}"
+            );
+        }
+    }
+}
+
+#[test]
+fn review_selection_stays_with_the_contest_when_a_sibling_is_held() {
+    for (w, h) in [(80, 24), (120, 40)] {
+        let (mut a, _) = held_app();
+        let mut sibling = a.session.snapshot.events.last().unwrap().clone();
+        sibling.base.id = EventId::new();
+        sibling.commit.seq = Cursor::new(3).unwrap();
+        let contest = ContestId::new();
+        let EnvelopePayload::SystemNotice(n) = &mut sibling.content else {
+            panic!()
+        };
+        n.work_id = Some(WorkId::new());
+        n.contest_id = Some(contest);
+        deliver(&mut a, sibling.clone());
+        key(&mut a, KeyCode::Down);
+        sibling.base.id = EventId::new();
+        sibling.commit.seq = Cursor::new(4).unwrap();
+        let EnvelopePayload::SystemNotice(n) = &mut sibling.content else {
+            panic!()
+        };
+        n.work_id = Some(WorkId::new());
+        deliver(&mut a, sibling);
+        let screen = drawn(&mut a, w, h);
+        assert!(screen.contains("> 2."), "{screen}");
+        key(&mut a, KeyCode::Char('d'));
+        key(&mut a, KeyCode::Char('d'));
+        assert!(
+            matches!(a.pending,Some(Request::ContestStop{contest_id,..}) if contest_id==contest)
+        );
+    }
 }

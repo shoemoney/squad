@@ -13,14 +13,34 @@ pub fn quote(app: &mut App) -> EventId {
     let id = EventId::new();
     let mut event = app.session.snapshot.events[0].clone();
     event.base.id = EventId::new();
-    event.commit.seq = Cursor::new(2).unwrap();
+    event.commit.seq = Cursor::new(
+        app.session
+            .snapshot
+            .events
+            .iter()
+            .map(|e| e.commit.seq.get())
+            .max()
+            .unwrap()
+            + 1,
+    )
+    .unwrap();
+    let contest_id = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::WorkState(w) => w.contest_id,
+            _ => None,
+        });
     event.content = EnvelopePayload::SystemNotice(SystemNotice {
         code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{id}")),
         text: Text::diagnostic("Paid continuation quote: up to $0.001000. Press c to accept."),
         work_id: None,
         debate_id: None,
         case_id: None,
-        contest_id: None,
+        contest_id,
     });
     app.session.snapshot.events.push(event);
     id

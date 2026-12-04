@@ -175,18 +175,24 @@ fn paid_approval_only_releases_the_matching_contests_quota_pause() {
         case_id: None,
         contest_id: None,
     });
+    approval.base.id = EventId::new();
+    approval.commit.seq = Cursor::new(a.session.snapshot.events.len() as i64 + 1).unwrap();
     a.session.snapshot.events.push(approval.clone());
     assert!(squad_tui::free_quota::reset(&a).is_some());
     let EnvelopePayload::SystemNotice(notice) = &mut approval.content else {
         unreachable!();
     };
     notice.contest_id = Some(ContestId::new());
+    approval.base.id = EventId::new();
+    approval.commit.seq = Cursor::new(a.session.snapshot.events.len() as i64 + 1).unwrap();
     a.session.snapshot.events.push(approval.clone());
     assert!(squad_tui::free_quota::reset(&a).is_some());
     let EnvelopePayload::SystemNotice(notice) = &mut approval.content else {
         unreachable!();
     };
     notice.contest_id = Some(contest);
+    approval.base.id = EventId::new();
+    approval.commit.seq = Cursor::new(a.session.snapshot.events.len() as i64 + 1).unwrap();
     a.session.snapshot.events.push(approval);
     assert!(squad_tui::free_quota::reset(&a).is_none());
 }

@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/free_quota.rs
+expression: screen
+---
+ SQUAD / New room
+~$3.42 ▰▱▱▱▱▱▱▱ $20.00 · pending $1.50 · remaining $15.08 · 1 unknown
+No members · /models to choose
+┌ ↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close ──────────────────────────────┐
+│   Status details                                                             │
+│   Next: Wait for accounting to settle, or press Esc to dismiss this          │
+│   notice. Cost unknown: pending is a held reserve, unknown counts calls      │
+│   without a final cost. Use /help participants for the budget terms before   │
+│   another run.                                                               │
+│   Esc: close · Ctrl+C: cancel / quit                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+Cost unknown · Esc dismiss · F7: reserves and pending … · F7 details · Esc close
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

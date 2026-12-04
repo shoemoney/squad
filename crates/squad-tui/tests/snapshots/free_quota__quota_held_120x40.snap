@@ -3,18 +3,18 @@ source: crates/squad-tui/tests/free_quota.rs
 expression: screen
 ---
 ╭ Free work saved and held ────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Work saved and waiting since 2026-12-01 12:00:00 UTC.                                                                │
-│ Automatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.          │
+│ Work saved and waiting · 1 held job                                                                                  │
+│ > 1. debate · alpha · member:alpha                                                                                   │
+│ Free allowance expected back: 2026-12-01 12:00:00 -06:00 (-06:00)                                                    │
+│ Held since 2026-12-01 06:00 -06:00                                                                                   │
+│ Free retry limit reached (3 replacements or 25 hours).                                                               │
+│ If you do nothing, this job stays saved; reopen after the reset to resume.                                           │
 │                                                                                                                      │
-│ > Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work          │
-│ [q] Quit and keep saved work · Ctrl+C keeps saved work                                                               │
+│ > Enter: reopen with squad -r on free models (recommended); exit and keep saved work                                 │
+│ [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job                                                                │
 │ [p] Review a PAID quote (optional; never the default)                                                                │
-│ [c] Approve only the exact displayed paid quote within your limits                                                   │
-│ [d] Discard held work (confirmation required)                                                                        │
-│ [Esc] Back; keep saved work                                                                                          │
-│                                                                                                                      │
-│                                                                                                                      │
-│                                                                                                                      │
+│ [c] Approve only this job's open paid quote within your limits                                                       │
+│ [d] Discard selected job (confirmation required) · [Esc] Back                                                        │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

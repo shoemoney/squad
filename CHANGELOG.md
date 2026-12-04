@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Held allowance screens show trusted local reset guidance, discard the selected saved contest only, filter obsolete errors and quotes, and name waiting chain stages. Legacy markers keep Ctrl+C safe, quota choices name the recommended free wait, and unsupported scoped actions keep work saved.
+
 - **Fixed:** Automatically held free work stays saved after reset expiry and reopening; quitting preserves it, paid continuation requires a quote, and discard requires confirmation.
 
 ### Compatibility and scripting

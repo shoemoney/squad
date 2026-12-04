@@ -306,6 +306,8 @@ pub struct Session {
     pub quota_reopen_cursor: Option<Cursor>,
     pub quota_held_back: bool,
     pub quota_discard_confirmation: bool,
+    pub quota_held_selection: Option<(Option<ContestId>, WorkId)>,
+    pub quota_discard_target: Option<(WorkId, Cursor)>,
     pub presentation_epoch: u64,
     pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
