@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/ui_composed.rs
 expression: expanded
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
-$1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
+Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
 Members · claude · fable · openai · gemini · grok · muse · perplexity
  ╭─────────────────────────────────────────────────────────────────────────────╮
  │VERDICT                                                                      │

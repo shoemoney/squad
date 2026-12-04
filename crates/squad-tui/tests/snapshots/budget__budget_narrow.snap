@@ -2,6 +2,6 @@
 source: crates/squad-tui/tests/budget.rs
 expression: "screen(32, 3)"
 ---
-~$3.42 / $20.00 +$1.50 pending
+Session limit: resize to 64 colu
 pending $1.50▰▰▰▒▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
-remaining $15.08 · in-flight cal
+Applies to this session only; re

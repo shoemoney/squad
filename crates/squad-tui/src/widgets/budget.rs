@@ -1,4 +1,4 @@
-//! Always-visible daily accounting. Never sum message usage in this widget.
+//! Always-visible session accounting. Never sum message usage in this widget.
 use crate::fx::{
     ColorTier, FxLevel, Palette,
     meter::{Heat, Meter, Palette as MeterPalette, Spend},
@@ -7,6 +7,7 @@ use ratatui::{buffer::Buffer, layout::Rect, style::Style};
 use squad_protocol::BudgetStateEvent;
 use squad_protocol::human_money::{Rounding as MoneyRounding, micros as human_micros};
 use std::time::Duration;
+use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DailySpendView {
@@ -18,7 +19,7 @@ pub struct DailySpendView {
     /// Exact router refusal, including its effective-max wording; never invented locally.
     pub refusal: Option<String>,
 }
-fn micros(n: f64) -> Option<u64> {
+pub(crate) fn micros(n: f64) -> Option<u64> {
     (n.is_finite() && n >= 0. && n < u64::MAX as f64 / 1_000_000.)
         .then(|| (n * 1_000_000.).round() as u64)
 }
@@ -67,15 +68,20 @@ impl DailySpendView {
             && self.unknown_calls > 0
         {
             return format!(
-                "No paid budget · {} calls awaiting accounting",
+                "{} $0.00 · No paid budget · {} calls awaiting accounting",
+                self.limit_title(),
                 self.unknown_calls
             );
         }
         if self.free_only() {
-            return "Free · paid requests disabled · request limits apply".into();
+            return format!(
+                "{} $0.00 · paid requests disabled · request limits apply",
+                self.limit_title()
+            );
         }
         format!(
-            "{}{} / {} · pending {} · remaining {}{}",
+            "{}: {}{} / {} · pending {} · remaining {}{}",
+            self.limit_title(),
             if self.unknown_calls > 0 { "~" } else { "" },
             money(self.actual, MoneyRounding::Nearest),
             money(self.max, MoneyRounding::Up),
@@ -86,6 +92,50 @@ impl DailySpendView {
             } else {
                 String::new()
             }
+        )
+    }
+    /// A blocked step can exceed available funds before actual spend hits max.
+    fn limit_title(&self) -> &'static str {
+        match (
+            self.free_only(),
+            self.heat() == Some(Heat::Max),
+            self.refusal.is_some(),
+        ) {
+            (true, true, _) => "Free · Session limit reached",
+            (false, true, _) => "Session limit reached",
+            (true, false, true) => "Free · Session limit · step blocked",
+            (false, false, true) => "Session limit · step blocked",
+            (true, false, false) => "Free · Session limit",
+            (false, false, false) => "Session limit",
+        }
+    }
+    /// Keep every amount whole; use a compact row before requesting more width.
+    fn status_label(&self, width: u16) -> String {
+        let full = self.labels();
+        if full.width() <= usize::from(width) {
+            return full;
+        }
+        let compact = format!(
+            "{} {}{}/{} pending {} left {}{}",
+            self.limit_title(),
+            if self.unknown_calls > 0 { "~" } else { "" },
+            money(self.actual, MoneyRounding::Nearest),
+            money(self.max, MoneyRounding::Up),
+            money(self.pending, MoneyRounding::Up),
+            money(self.remaining(), MoneyRounding::Down),
+            if self.unknown_calls > 0 {
+                format!("; {} unknown", self.unknown_calls)
+            } else {
+                String::new()
+            }
+        );
+        if compact.width() <= usize::from(width) {
+            return compact;
+        }
+        format!(
+            "{}: resize to {} columns for all amounts.",
+            self.limit_title(),
+            compact.width()
         )
     }
 }
@@ -136,25 +186,29 @@ pub fn render_effect(
         buf.set_stringn(
             area.x,
             area.y,
-            view.labels(),
+            view.status_label(area.width),
             usize::from(area.width),
             Style::default(),
         );
         return rects;
     }
-    // In a one-row status line keep a dedicated, disjoint graphic between
-    // actual and max; the rest of the amounts remain exact text.
+    // Text owns the whole financial disclosure. A one-row graphic uses only
+    // spare cells after all the amounts, so it cannot clip or overwrite them.
+    let label = view.status_label(area.width);
+    let text_width = label.width().min(usize::from(area.width)) as u16;
+    buf.set_stringn(
+        area.x,
+        area.y,
+        label,
+        usize::from(area.width),
+        Style::default(),
+    );
     if area.height == 1 {
-        let prefix = format!(
-            "{}{} ",
-            if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual, MoneyRounding::Nearest)
-        );
-        let left = (prefix.len() as u16).min(area.width);
-        let bar_width = area.width.saturating_sub(left).saturating_sub(55).min(8);
-        buf.set_stringn(area.x, area.y, prefix, usize::from(left), Style::default());
-        rects.labels.width = left;
-        rects.meter = Rect::new(area.x + left, area.y, bar_width, 1);
+        rects.labels.width = text_width;
+        rects.amounts = rects.labels;
+        let gap = u16::from(text_width < area.width);
+        let bar_width = area.width.saturating_sub(text_width + gap).min(8);
+        rects.meter = Rect::new(area.x + text_width + gap, area.y, bar_width, 1);
         for x in 0..bar_width {
             let symbol = if let Some(spend) = view.spend() {
                 let scale = u128::from(bar_width);
@@ -179,55 +233,8 @@ pub fn render_effect(
                 Style::default().fg(palette.chrome()),
             );
         }
-        rects.amounts = Rect::new(
-            rects.meter.right(),
-            area.y,
-            area.width - left - bar_width,
-            1,
-        );
-        let suffix = format!(
-            " {}{} · pending {} · remaining {}{}",
-            money(view.max, MoneyRounding::Up),
-            if view.refusal.is_some() || view.heat() == Some(Heat::Max) {
-                " · DAILY_MAX_REACHED"
-            } else {
-                ""
-            },
-            money(view.pending, MoneyRounding::Up),
-            money(view.remaining(), MoneyRounding::Down),
-            if view.unknown_calls > 0 {
-                format!(" · {} unknown", view.unknown_calls)
-            } else {
-                String::new()
-            }
-        );
-        buf.set_stringn(
-            rects.amounts.x,
-            area.y,
-            suffix,
-            usize::from(rects.amounts.width),
-            Style::default(),
-        );
         return rects;
     }
-    let label = if area.width < 65 {
-        format!(
-            "{}{} / {} +{} pending",
-            if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual, MoneyRounding::Nearest),
-            money(view.max, MoneyRounding::Up),
-            money(view.pending, MoneyRounding::Up)
-        )
-    } else {
-        view.labels()
-    };
-    buf.set_stringn(
-        area.x,
-        area.y,
-        label,
-        usize::from(area.width),
-        Style::default(),
-    );
     if area.height > 1
         && let Some(spend) = view.spend()
     {
@@ -282,13 +289,15 @@ pub fn render_effect(
         let text = refusal.as_ref().map_or_else(
             || {
                 format!(
-                    "remaining {} · in-flight calls continue",
+                    "{} Remaining {} · in-flight calls continue.",
+                    crate::widgets::preflight::SESSION_LIMIT_SCOPE,
                     money(view.remaining(), MoneyRounding::Down)
                 )
             },
             |s| {
                 format!(
-                    "DAILY_MAX_REACHED · {} · In-flight calls continue.",
+                    "{} · {} · In-flight calls continue.",
+                    view.limit_title(),
                     crate::markdown::sanitize(s)
                 )
             },

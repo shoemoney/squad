@@ -43,7 +43,7 @@ fn snapshots_replace_reservations_and_recompute_heat() {
     let mut e = event();
     let view = DailySpendView::from(&e);
     assert_eq!(view.remaining(), Some(15_080_000));
-    assert!(view.labels().starts_with("~$3.42"));
+    assert!(view.labels().starts_with("Session limit: ~$3.42"));
     assert_eq!(view, DailySpendView::from(&e));
     e.spent_usd = 18.;
     e.reserved_usd = 0.;
@@ -77,7 +77,8 @@ fn heat_uses_actual_and_refusal_retains_exact_contract_and_inflight_notice() {
         .flat_map(|y| (0..80).map(move |x| (x, y)))
         .map(|p| buf[p].symbol())
         .collect();
-    assert!(text.contains("DAILY_MAX_REACHED"));
+    assert!(!text.contains("DAILY_MAX_REACHED"));
+    assert!(text.contains("Session limit reached"));
     assert!(text.contains("Session limit of $20.00 reached."));
     assert!(text.contains("SQUAD_DAILY_MAX_USD"));
     assert!(text.contains("In-flight calls continue."));

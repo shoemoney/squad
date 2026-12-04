@@ -48,10 +48,10 @@ impl DailySpendView {
             && self.limit_usd == 0.0
             && self.unknown_calls == 0
         {
-            return "Free · paid requests disabled".into();
+            return "Free · Session limit $0.00 · paid requests disabled".into();
         }
         format!(
-            "Today {}{} / {} · pending {} · remaining {}",
+            "Session limit: {}{} / {} · pending {} · remaining {}",
             if self.unknown_calls > 0 { "~" } else { "" },
             crate::widgets::budget::usd(self.spent_usd, MoneyRounding::Nearest),
             crate::widgets::budget::usd(self.limit_usd, MoneyRounding::Up),

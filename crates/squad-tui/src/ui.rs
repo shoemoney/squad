@@ -477,9 +477,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
-        actual: Some((spend.spent_usd * 1_000_000.) as u64),
-        pending: Some((spend.reserved_usd * 1_000_000.) as u64),
-        max: Some((spend.limit_usd * 1_000_000.) as u64),
+        actual: crate::widgets::budget::micros(spend.spent_usd),
+        pending: crate::widgets::budget::micros(spend.reserved_usd),
+        max: crate::widgets::budget::micros(spend.limit_usd),
         unknown_calls: spend.unknown_calls,
         refusal: None,
     };
