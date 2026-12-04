@@ -224,8 +224,8 @@ def derive():
         for state in re.findall(r'^    ([A-Z]\w*)(?:,|\s*\{)', states, re.M):
             rows.append(dict(id='tui.session-picker.state.' + state.lower(), feature='Session picker: ' + state,
                              area='tui', source=location(picker_path, '    ' + state)))
-    for label in sorted(set(re.findall(r'"(Keep|Delete conversation[^"\n]*)"', picker))):
-        rows.append(dict(id='tui.session-picker.delete-choice.' + re.sub('[^a-z0-9]+', '-', label.lower()),
+    for label in sorted(set(re.findall(r'"(Keep(?: \(recommended\))?|Delete conversation[^"\n]*)"', picker))):
+        rows.append(dict(id='tui.session-picker.delete-choice.' + re.sub('[^a-z0-9]+', '-', label.removesuffix(" (recommended)").lower()),
                          feature='Session delete choice: ' + label, area='tui', source=location(picker_path, '"' + label + '"')))
     extras = {
         'cli.exit.0': ('Success', 'crates/squad-cli/src/main.rs', 'fn main'),
@@ -277,7 +277,7 @@ def derive():
     labels -= {'Fix', 'Most important next step', 'Data directory is not writable'}
     for label in sorted(labels):
         origin = 'crates/squad-cli/src/main.rs' if label == 'Online checks' else path
-        rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.lower()), feature='Doctor: ' + label, area='cli', source=location(origin, label)))
+        rows.append(dict(id='cli.doctor.' + re.sub('[^a-z0-9]+', '-', label.removesuffix(" (recommended)").lower()), feature='Doctor: ' + label, area='cli', source=location(origin, label)))
     unique = {r['id']: r for r in rows}
     assert len(unique) == len(rows), 'duplicate feature ids'
     validate_palette_origins(rows)
