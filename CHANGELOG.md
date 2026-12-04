@@ -95,6 +95,8 @@ Changes since v0.9.0-beta.1.
 
 ### PRD quality
 
+- **Fixed:** Preserve recorded human-review answers when reopening an unfinished PRD after a chain limit, and require confirmation of any paid remaining work.
+
 - **Fixed:** Retain every rejected PRD merge and finalizer reply, including incomplete streams, in bounded private session evidence with the full rejecting rule and a plain-language explanation.
 - **Fixed:** Reuse the exact checkpointed finalization input after a PRD retry, including its original rendered prompt.
 - **Fixed:** State how to reopen an unfinished PRD and expose complete failure causes in its saved partial document.

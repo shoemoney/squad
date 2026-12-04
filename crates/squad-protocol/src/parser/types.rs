@@ -706,7 +706,28 @@ pub struct PendingHuman {
     pub items: Vec<String>,
     pub choices: Vec<Vec<String>>,
     pub outcome_labels: Vec<String>,
+    #[serde(deserialize_with = "deserialize_human_answers")]
     pub answers: std::collections::BTreeMap<u32, String>,
+}
+// Internally tagged event replay buffers JSON object keys as strings. Decode
+// those keys explicitly while keeping the existing numeric answer indices and
+// identical wire representation; invalid and overflowing indices still fail.
+fn deserialize_human_answers<'de, D>(
+    deserializer: D,
+) -> Result<std::collections::BTreeMap<u32, String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Error as _;
+    std::collections::BTreeMap::<String, String>::deserialize(deserializer)?
+        .into_iter()
+        .map(|(index, answer)| {
+            index
+                .parse::<u32>()
+                .map(|index| (index, answer))
+                .map_err(D::Error::custom)
+        })
+        .collect()
 }
 impl Verb {
     pub fn new_mode_kind(self) -> Option<crate::ContestKind> {
