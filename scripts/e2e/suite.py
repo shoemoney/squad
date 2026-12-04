@@ -483,6 +483,40 @@ def session_delete(room):
     assert external.read_bytes()==external_bytes
 
 
+@case('session_recovery')
+def session_recovery(room):
+    room.invoke('send', '@member0 recovery proof', '--json', json_output=True)
+    original = room.invoke('sessions', '--json', json_output=True)[0]['sessions'][0]
+    session_id = original['id']; directory = Path(original['storePath']).parent
+    # Interrupted precommit receipt: explicit Restore preserves conversation rows.
+    before = sqlite3.connect(directory/'squad.db')
+    count = before.execute('SELECT count(*) FROM events').fetchone()[0]; before.close()
+    (directory/'.deleted').write_text('squad-delete-pending-v1:')
+    rows = room.invoke('sessions', 'recover-list', '--json', json_output=True)[0]['sessions']
+    assert [row['id'] for row in rows] == [session_id]
+    room.invoke('sessions', 'recover', session_id, '--action', 'restore', '--json', json_output=True)
+    assert not (directory/'.deleted').exists()
+    db = sqlite3.connect(directory/'squad.db')
+    assert db.execute('SELECT count(*) FROM events').fetchone()[0] == count; db.close()
+    for action in ('restore-new', 'finish'):
+        target = clone_session(room, session_id); source = room.data/'sessions'/target
+        (source/'saved.md').write_text('remaining '+action)
+        room.invoke('sessions', 'delete', target, '--yes')
+        # Model interrupted keep-files completion with a real retired ledger.
+        (source/'.cleanup-complete').unlink()
+        room.invoke('sessions', 'recover', target, '--action', action, '--json', json_output=True)
+        assert all(row['id'] != target for row in room.invoke('sessions','recover-list','--json',json_output=True)[0]['sessions'])
+        ledger = room.data/'deleted-sessions'/target/'ledger.db'
+        db = sqlite3.connect(ledger)
+        assert db.execute('SELECT deleted FROM session_lifecycle').fetchone() == (1,)
+        assert db.execute('SELECT count(*) FROM events').fetchone() == (0,); db.close()
+        if action == 'finish': assert not source.exists()
+        else:
+            destination = (source/'.restore-destination').read_text()
+            assert (room.data/'sessions'/destination/'saved.md').read_text() == 'remaining '+action
+            assert not (source/'saved.md').exists()
+
+
 @case('invalid_arguments')
 def invalid_arguments(room):
     for args in [('--unknown',), ('send',), ('send', '--quote', '0', '@all hi'),
