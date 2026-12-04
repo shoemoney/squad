@@ -7,6 +7,7 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
+    "workspace clippy -D warnings after input-cue fix",
     "full squad-tui and squad-cli tests",
     "doctests",
     "guided PTYs ten times each",
@@ -17,5 +18,15 @@
     "exit_code": 0,
     "scope": "--workspace --all-targets -- -D warnings",
     "source_head": "d9dff155d00aac5c847bb366830a78e8adf89a38"
+  },
+  "input_cue": {
+    "issue": "Recommendation copy removed Type below; unchanged PTY failed both in gate and alone at 30s",
+    "fix": "Restore Type below on its own line; retain recommendation and all keys",
+    "guided_menus": {
+      "status": "passed",
+      "tests": 41,
+      "snapshot_updates": false
+    },
+    "isolated_pty": "pending after fix"
   }
 }

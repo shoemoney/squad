@@ -749,9 +749,8 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         Screen::Input(_, m) => {
             lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
-            lines.push(
-                "Ctrl+J newline · > Enter next (recommended) · Esc back · Ctrl+C exits".into(),
-            );
+            lines.push("Type below · Ctrl+J newline".into());
+            lines.push("> Enter next (recommended) · Esc back · Ctrl+C exits".into());
         }
         Screen::Participants(_, m, _) => {
             lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));

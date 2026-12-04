@@ -32,7 +32,7 @@ snapshots add the compact menu footer. Five setup-key snapshots cover 0x0,
 12x3, 40x8, 80x24 and 120x40. They match trunk exactly; no snapshot was
 accepted to hide a lane failure.
 
-The product-rule pass adds 42 deliberately reviewed one-line snapshot changes
+The product-rule pass adds 42 deliberately reviewed snapshot changes
 across the guided screens, sizes and themes: recommended defaults, accurate
 participant input and the compact Start recommendation suffix. The imported
 compact exit/stop footer remains intact. All 41 guided-menu tests then pass with
@@ -124,3 +124,15 @@ are written directly into this report's persistent validation directory.
 Post-reset formatting and workspace Clippy (`--all-targets -- -D warnings`):
 passed. Full crate tests, doctests and 10x guided PTYs remain pending at this
 checkpoint.
+
+## Editor cue regression caught by the full gate
+
+The first guided PTY found that the recommendation copy removed the stable
+“Type below” editor readiness cue. The unchanged test failed at its original
+30-second deadline in the gate and again alone, with the editor screen captured
+in both logs. Restored the cue on its own short line; Enter/Back/Exit remain on
+the recommended-action line. Added the cue assertion to every guided input in
+the existing keyboard-journey test. Read all six resulting input snapshot diffs:
+only the cue/action rows change, consuming one blank row. The strict guided-menu
+suite passes all 41 tests with snapshot updating disabled. The isolated PTY and
+full gate must now be rerun; no assertion or deadline was weakened.

@@ -1668,6 +1668,12 @@ fn every_guided_default_is_marked_recommended_with_an_exit() {
             "{screen:?}: {shown}"
         );
         assert!(shown.contains('>'), "{screen:?}: {shown}");
+        if matches!(screen, Screen::Input(..)) {
+            assert!(
+                shown.contains("Type below"),
+                "editor readiness cue missing: {screen:?}: {shown}"
+            );
+        }
         if matches!(screen, Screen::Start | Screen::Modes(_) | Screen::Offer) {
             assert!(
                 shown
