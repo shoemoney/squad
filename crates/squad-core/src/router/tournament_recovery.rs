@@ -6,6 +6,10 @@ use squad_protocol::*;
 use squad_store::{Result, commit::CommitGroup};
 use std::collections::BTreeMap;
 
+fn dollars(micros: i64) -> String {
+    format!("{}.{:06}", micros / 1_000_000, micros % 1_000_000)
+}
+
 const SCOPE: &str = "tournament.recovery";
 
 struct Choice {
@@ -297,8 +301,8 @@ pub fn offer(
             || "Retry failed seats (quote unavailable)".into(),
             |q| {
                 format!(
-                    "Retry failed seats (at most ${:.4}; keep accepted answers)",
-                    q.micros as f64 / 1e6
+                    "Retry failed seats (at most ${}; keep accepted answers)",
+                    dollars(q.micros)
                 )
             },
         ),
@@ -310,8 +314,8 @@ pub fn offer(
             || "Continue with existing answers (none usable or quote unavailable)".into(),
             |q| {
                 format!(
-                    "Continue with existing answers (at most ${:.4})",
-                    q.micros as f64 / 1e6
+                    "Continue with existing answers (at most ${})",
+                    dollars(q.micros)
                 )
             },
         ),
@@ -552,11 +556,7 @@ fn submit_choice(
             let options = vec![
                 make_option(
                     "1",
-                    format!(
-                        "Confirm {} (at most ${})",
-                        choice.action,
-                        format!("{:.6}", micros as f64 / 1e6)
-                    ),
+                    format!("Confirm {} (at most ${})", choice.action, dollars(micros)),
                     &choice.action,
                     false,
                 )?,
@@ -796,6 +796,16 @@ pub fn carry(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_dollars_preserve_every_microdollar() {
+        for micros in 1..=49 {
+            assert_eq!(dollars(micros), format!("0.{micros:06}"));
+        }
+        assert_eq!(dollars(123449), "0.123449");
+        assert_eq!(dollars(1_000_000), "1.000000");
+        assert_eq!(dollars(i64::MAX), "9223372036854.775807");
+    }
 
     #[test]
     fn saved_draft_shape_is_inert_in_the_old_followup_resolver() {
