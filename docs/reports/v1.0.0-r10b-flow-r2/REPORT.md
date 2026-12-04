@@ -5,7 +5,7 @@ Base: reconciled lane `003b990a1`; release trunk merged at `c1d41a628`.
 The locally updated CI-only release trunk `8db7fb8bb` was also merged without
 conflicts in `e0446565c`; its four routing tests pass.
 
-Code under final qualification: `d9dff155d` (waiting-state fix `c5c899859`,
+Code under final qualification: `7c4256afd` (waiting-state fix `c5c899859`,
 guided recommendations `2fef87beb`, cancellation-copy correction `d9dff155d`).
 
 ## Preserved lane behavior
@@ -134,5 +134,5 @@ in both logs. Restored the cue on its own short line; Enter/Back/Exit remain on
 the recommended-action line. Added the cue assertion to every guided input in
 the existing keyboard-journey test. Read all six resulting input snapshot diffs:
 only the cue/action rows change, consuming one blank row. The strict guided-menu
-suite passes all 41 tests with snapshot updating disabled. The isolated PTY and
-full gate must now be rerun; no assertion or deadline was weakened.
+suite passes all 41 tests with snapshot updating disabled. The isolated PTY now passes in 11.309 seconds on the unchanged deadline. Full
+TUI and CLI qualification remains pending; no assertion or deadline was weakened.

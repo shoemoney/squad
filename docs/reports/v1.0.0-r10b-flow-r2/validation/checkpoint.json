@@ -1,5 +1,5 @@
 {
-  "source_head": "d9dff155d00aac5c847bb366830a78e8adf89a38",
+  "source_head": "7c4256afd",
   "reset_utc": "2026-12-04T07:33:00Z (approximate)",
   "format": {
     "status": "passed",
@@ -27,6 +27,11 @@
       "tests": 41,
       "snapshot_updates": false
     },
-    "isolated_pty": "pending after fix"
+    "isolated_pty": {
+      "status": "passed",
+      "tests": 1,
+      "seconds": 11.309,
+      "deadline_changed": false
+    }
   }
 }
