@@ -412,7 +412,17 @@ impl AdmissionOwner {
                     if retry_safe && ordinal>=NATIVE_SEND_LIMIT && let TransportError::Failure {message,..}=&mut error {
                         message.push_str(" Four provider sends were rejected without a charge. [w] Wait and retry (recommended); [m] Choose another model; [Esc] Cancel.");
                     }
-                    if cancel.is_cancelled() {error=TransportError::Cancelled;}
+                    if cancel.is_cancelled() {
+                        error = TransportError::Cancelled;
+                    } else if owner.store.call({
+                        let start = start_id.clone();
+                        move |db| squad_store::accounting::native_failure_unconfirmed(db, &start)
+                    }).unwrap_or(true) {
+                        error = TransportError::AdmissionRefused {
+                            message: "The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work.".into(),
+                            receipt_id: None,
+                        };
+                    }
                     state.record_failure(!matches!(error,TransportError::Cancelled));
                     yield StreamEvent::AttemptFailed {attempt:1,error};
                     return;

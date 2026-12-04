@@ -716,6 +716,7 @@ pub struct HttpRejectionProof {
     body: Value,
     complete: bool,
     envelope_complete: bool,
+    body_received: bool,
 }
 impl HttpRejectionProof {
     pub fn status(&self) -> u16 {
@@ -733,6 +734,11 @@ impl HttpRejectionProof {
     /// even when unrelated diagnostic detail exceeds its display depth.
     pub fn has_complete_envelope(&self) -> bool {
         self.envelope_complete
+    }
+    /// Transport received the complete HTTP failure, irrespective of whether
+    /// the response body supplies structured billing evidence.
+    pub fn body_received(&self) -> bool {
+        self.body_received
     }
 }
 
@@ -914,6 +920,7 @@ impl OpenRouterClient {
         }
         let raw = String::from_utf8_lossy(&body);
         let parsed = serde_json::from_slice::<Value>(&body);
+        let body_received = complete;
         let envelope_complete = complete && parsed.is_ok();
         // A fully received empty 429 has no body that can contain billing
         // evidence. Nonempty malformed bodies cannot prove its absence.
@@ -930,6 +937,7 @@ impl OpenRouterClient {
                 body: diagnostic,
                 complete,
                 envelope_complete,
+                body_received,
             };
             if let Err(error) = gate.observe_http_rejection(&proof) {
                 return error;

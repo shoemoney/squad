@@ -94,6 +94,39 @@ impl ExecutorSubmit for NativeStartSubmit {
 
 #[tokio::test]
 async fn native_sender_and_member_executor_keep_unknown_generation_to_one_post() {
+    let failure = fake_openrouter::raw_sse(fake_openrouter::event(serde_json::json!({
+        "choices": [{"delta": {"content": "partial"}, "finish_reason": null}]
+    })));
+    check_native_member_failure(failure, false, false, Some(1_000_000)).await;
+}
+
+#[tokio::test]
+async fn complete_503_permits_next_logical_attempt_while_holding_possible_cost() {
+    check_native_member_failure(
+        wiremock::ResponseTemplate::new(503),
+        true,
+        false,
+        Some(1_000_000),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn id_then_eof_retries_and_reconciles_both_logical_attempts() {
+    check_native_member_failure(fake_openrouter::disconnected(), true, true, Some(1_000_000)).await;
+}
+
+#[tokio::test]
+async fn id_then_eof_cannot_retry_above_the_run_ceiling() {
+    check_native_member_failure(fake_openrouter::disconnected(), false, false, None).await;
+}
+
+async fn check_native_member_failure(
+    failure: wiremock::ResponseTemplate,
+    can_retry: bool,
+    lookup: bool,
+    run_cap: Option<u64>,
+) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("squad.db");
     let store = squad_store::Store::open(&path).unwrap();
@@ -170,12 +203,23 @@ async fn native_sender_and_member_executor_keep_unknown_generation_to_one_post()
     };
     let fake = fake_openrouter::FakeOpenRouter::start().await;
     fake.completions(vec![
-        fake_openrouter::disconnected(),
-        fake_openrouter::streaming("MUST NOT BUY A SECOND GENERATION", "stop"),
+        failure,
+        fake_openrouter::raw_sse(
+            fake_openrouter::stream_body("replacement", "stop")
+                .replace(fake_openrouter::GENERATION, "second-generation"),
+        ),
     ])
     .await;
+    if lookup {
+        fake.generation(
+            fake_openrouter::GENERATION,
+            serde_json::json!({
+                "tokens_prompt": 11, "tokens_completion": 17, "total_cost": 0.000025,
+            }),
+        )
+        .await;
+    }
     let mut db = rusqlite::Connection::open(&path).unwrap();
-    let run = RunBudget::open(&mut db, "member-unknown-run", Some(1_000_000)).unwrap();
     let owner = AdmissionOwner::new(
         store.clone(),
         AdmissionPolicy {
@@ -184,10 +228,8 @@ async fn native_sender_and_member_executor_keep_unknown_generation_to_one_post()
             force_review: false,
         },
     );
-    let client = OpenRouterClient::new(&fake.base_url(), "fixture")
-        .unwrap()
-        .with_native_generation_sender(owner.native_generation_sender(run));
-    let executor = MemberExecutor {
+    let client = OpenRouterClient::new(&fake.base_url(), "native-loopback-test-key").unwrap();
+    let mut executor = MemberExecutor {
         client,
         request: ChatRequest {
             model: fake_openrouter::MODEL.into(),
@@ -221,43 +263,92 @@ async fn native_sender_and_member_executor_keep_unknown_generation_to_one_post()
     let grant = worker::start_attempt_sized(&context, &grant, grant.work.attempt, estimate)
         .await
         .unwrap();
+    let cap = if run_cap.is_none() {
+        let hold =
+            squad_store::accounting::GenerationHold::load(&db, &grant, chrono::Utc::now()).unwrap();
+        hold.amount_micros().try_into().unwrap()
+    } else {
+        run_cap.unwrap()
+    };
+    let run = RunBudget::open(&mut db, "member-unknown-run", Some(cap)).unwrap();
+    executor.client = executor
+        .client
+        .with_native_generation_sender(owner.native_generation_sender(run));
     let result = tokio::time::timeout(
         std::time::Duration::from_secs(15),
         executor.execute(&context, grant, cancel),
     )
     .await
     .unwrap();
-    assert!(
-        result.is_err(),
-        "an ambiguous generation cannot be silently regenerated"
-    );
     owner.flush_cleanup().unwrap();
+    assert_eq!(result.is_ok(), can_retry, "{result:?}");
     assert_eq!(
-        starts.load(Ordering::SeqCst),
-        1,
-        "actual MemberExecutor tried logical gen2, whose transaction must refuse"
+        fake.captured_bodies().await.len(),
+        if can_retry { 2 } else { 1 }
     );
-    assert_eq!(fake.captured_bodies().await.len(), 1, "one real POST");
+    let expected_attempts = if can_retry || run_cap.is_none() { 2 } else { 1 };
     assert_eq!(
         db.query_row("SELECT count(*) FROM attempts", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        1
+        expected_attempts,
     );
     assert_eq!(
-        db.query_row("SELECT attempt FROM work", [], |r| r.get::<_, u32>(0))
-            .unwrap(),
-        1,
-        "gen2 ordinal update rolled back"
+        starts.load(Ordering::SeqCst),
+        if expected_attempts == 2 { 1 } else { 0 }
     );
-    assert_eq!(db.query_row("SELECT count(*) FROM admission_starts WHERE state='unknown' AND generation_attempt=1 AND attempt_no=1 AND generation_no_charge=0",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    assert_eq!(db.query_row("SELECT count(*) FROM attempts WHERE attempt=1 AND unresolved=1 AND reported_cost_micros IS NULL",[],|r|r.get::<_,i64>(0)).unwrap(),1);
-    assert_eq!(
-        db.query_row(
-            "SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+    if !can_retry {
+        let error: String = db
+            .query_row("SELECT error_json FROM work", [], |row| row.get(0))
+            .unwrap();
+        let error: ErrorPayload = serde_json::from_str(&error).unwrap();
+        assert!(
+            error.text.as_str().contains(if run_cap.is_none() {
+                "hard spending ceiling"
+            } else {
+                "provider outcome is unknown"
+            }),
+            "{error:?}"
+        );
+        assert!(error.recovery.is_some());
+    }
+    let (state, cost): (String, Option<i64>) = db
+        .query_row(
+            "SELECT state,settled_cost_micros FROM admission_starts WHERE generation_attempt=1",
             [],
-            |r| r.get::<_, i64>(0)
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
-        .unwrap(),
-        1
+        .unwrap();
+    assert_eq!(
+        (state.as_str(), cost),
+        if lookup {
+            ("settled", Some(25))
+        } else {
+            ("unknown", None)
+        }
     );
+    if can_retry {
+        let second: (String, Option<i64>) = db
+            .query_row(
+                "SELECT state,settled_cost_micros FROM admission_starts WHERE generation_attempt=2",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(second.0, "settled");
+        assert!(second.1.is_some());
+    }
+    let (reserved, accounted, unknown, unresolved): (i64,i64,i64,i64) = db.query_row(
+        "SELECT COALESCE(SUM(reserved_micros),0),
+                (SELECT COALESCE(SUM(amount_micros),0) FROM reservations) +
+                (SELECT COALESCE(SUM(amount_micros),0) FROM admission_starts WHERE state IN ('prepared','sending','unknown')),
+                COALESCE(SUM(unknown_calls),0),
+                (SELECT COUNT(*) FROM admission_starts WHERE state='unknown')
+         FROM spend_daily",
+        [], |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)),
+    ).unwrap();
+    assert_eq!(
+        reserved, accounted,
+        "all outstanding holds counted exactly once"
+    );
+    assert_eq!(unknown, unresolved);
 }

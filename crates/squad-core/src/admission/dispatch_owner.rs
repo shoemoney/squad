@@ -478,6 +478,25 @@ impl ScopeGuard {
         let last_error = status.last_error.clone();
         let proof = status.http_proof.clone();
         let observed_usage = status.usage.is_some();
+        let definite_failure = terminal
+            && last_error.as_ref().is_some_and(|error| {
+                if let Some(proof) = &proof {
+                    return (400..600).contains(&proof.status()) && proof.body_received();
+                }
+                matches!(
+                    error,
+                    TransportError::Failure { .. } | TransportError::EmptyResponse(_)
+                ) || (provider_id.is_some()
+                    && matches!(
+                        error,
+                        TransportError::Network
+                            | TransportError::Disconnected
+                            | TransportError::MalformedEvent
+                            | TransportError::IdleTimeout
+                            | TransportError::FirstTokenTimeout { .. }
+                            | TransportError::Deadline
+                    ))
+            });
         let native = self.native;
         let result = self.store.call(move |db| {
             let operation = || -> Result<(), Refusal> {
@@ -488,6 +507,16 @@ impl ScopeGuard {
                 if !sending {
                     lifecycle::abandon_prepared_in(&tx, &id)?;
                 } else {
+                    if native && terminal && last_error.is_some() {
+                        use squad_store::accounting::NativeFailureOutcome;
+                        let outcome = if definite_failure {
+                            NativeFailureOutcome::Definite
+                        } else {
+                            NativeFailureOutcome::Unconfirmed
+                        };
+                        squad_store::accounting::record_native_failure(&tx, &id, outcome)
+                            .map_err(|_| Refusal::InvalidDailyState)?;
+                    }
                     if let Some(receipt) = receipt.as_ref() {
                         lifecycle::settle_in(&tx, &id, receipt)?;
                     }
