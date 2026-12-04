@@ -1,0 +1,4 @@
+$ brew audit --strict squad-rehearsal/local-verifier-mac/squad
+Error: 1 problem in 1 formula detected.
+squad-rehearsal/local-verifier-mac/squad
+  * line 17, col 1: Extra blank line detected.

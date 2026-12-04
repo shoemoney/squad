@@ -1,0 +1,2 @@
+$ /opt/homebrew/opt/squad/bin/squad --version
+squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:09:58Z; target aarch64-apple-darwin)

@@ -1,0 +1,42 @@
+┏ Choose models · 4 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                           ┃
+┃ > [x] super          FREE ✓ proven           reads images and video                                                                      ┃
+┃   [x] ultra          FREE ✓ proven           large open model                                                                            ┃
+┃   [x] nano           FREE ✓ proven           small open model                                                                            ┃
+┃   [ ] flint          FREE ✓ proven           built for coding                                                                            ┃
+┃   [ ] ernie          FREE ✓ ready            general chat and reasoning                                                                  ┃
+┃   [ ] lightning      FREE ✓ ready            open model for chat                                                                         ┃
+┃   [ ] gemma          FREE ✓ ready            Google open model for chat                                                                  ┃
+┃   [ ] particle       FREE ✓ ready            general chat; lightly tested                                                                ┃
+┃   [ ] gemma_26b      FREE ✓ ready            open model for chat                                                                         ┃
+┃ PAID  need credits on your OpenRouter account                                                                                            ┃
+┃   [ ] claude         PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] fable          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] openai         PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] grok           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] haiku          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] muse           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] flash          PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] perplexity     PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] neon           PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] sol            PAID ○ not checked      Paid models were not checked, so nothing is known about this one.                           ┃
+┃   [ ] mini           P                                                                                                                   ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Esc Back · ? Help                                                                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

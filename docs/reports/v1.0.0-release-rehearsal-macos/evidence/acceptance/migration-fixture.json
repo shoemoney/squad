@@ -1,0 +1,7 @@
+{
+  "version": "v0.8.0",
+  "asset": "squad-cli-aarch64-apple-darwin.tar.xz",
+  "archive_sha256": "2157d7904602f2bdef5b635f3b28cdc4be668e60a0deaf486e219861db38f1f5",
+  "binary_sha256": "f4ef1e8de74d306cbcd4a01179e7d12176d3f73c9c975a6d36fb5524639dcabf",
+  "source": "https://github.com/shoemoney/squad/releases/tag/v0.8.0"
+}

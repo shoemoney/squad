@@ -1,0 +1,24 @@
+Blow it up tested the plan
+1 retained consolidated finding: 1 survived; the worst is high / likely ·
+Unauthenticated arbitrary requests · risk score 9 points. member2 returned an
+unusable reply; that reply did not contribute to the result.
+Saved to no-consensus-design-1-blown-up.md
+Now what?
+Tournament → [Blow it up] → Patch → Negative Nancy → PRD
+
+> [p] ✎  Patch the holes · priced when you start
+  [n] !  Negative Nancy · quote at start
+  [g] ♨  Grill the plan · priced when you start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Rewrite the plan against the findings so far
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

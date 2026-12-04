@@ -1,0 +1,42 @@
+┏ Choose models · 4 proven · ↑/↓ Move · e Expert · f All free · F1 Help ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; lim┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                   ┃
+┃   [x] super       ┃ Choose models                                                                                    ┃                   ┃
+┃ > [x] ultra       ┃ What can I do here?                                                                              ┃                   ┃
+┃   [x] nano        ┃ Choose models: 9 ready; 3 selected.                                                              ┃                   ┃
+┃   [ ] flint       ┃ Highlighted member ultra: Answered · ready: Strict ballot JSON and labels passed                 ┃                   ┃
+┃   [ ] ernie       ┃ /models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free        ┃                   ┃
+┃   [ ] lightning   ┃ models. Enter saves; r retries; Esc or q goes back. Proven passed recorded ballot, attack,       ┃                   ┃
+┃   [ ] gemma       ┃ ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but  ┃                   ┃
+┃   [ ] particle    ┃ can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be      ┃                   ┃
+┃   [ ] gemma_26b   ┃ ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any       ┃                   ┃
+┃ PAID  need credits┃ failure.                                                                                         ┃                   ┃
+┃   [ ] claude      ┃ Local keys                                                                                       ┃                   ┃
+┃   [ ] fable       ┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃                   ┃
+┃   [ ] openai      ┃ F1: Help                                                                                         ┃                   ┃
+┃   [ ] grok        ┃ /models: Choose models                                                                           ┃                   ┃
+┃   [ ] haiku       ┃ /ping: Check model reachability                                                                  ┃                   ┃
+┃   [ ] muse        ┃ If this went wrong                                                                               ┃                   ┃
+┃   [ ] flash       ┃ A rate limit means busy, not broken. Wait and retry.                                             ┃                   ┃
+┃   [ ] perplexity  ┃ If no model answers, r tries again and Esc goes back to change the key.                          ┃                   ┃
+┃   [ ] neon        ┃ For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your       ┃                   ┃
+┃   [ ] sol         ┃ selected settings file and restart. An explicit roster contains only the members you list.       ┃                   ┃
+┃   [ ] mini        ┃ Related topics                                                                                   ┃                   ┃
+┃                   ┃ /help setup-key: OpenRouter key                                                                  ┃                   ┃
+┃                   ┃ /help startup: Startup checklist                                                                 ┃                   ┃
+┃                   ┃ g: Global keys                                                                                   ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃ ultra  OpenRouter ┃                                                                                                  ┃                   ┃
+┃ Strict ballot JSON┃                                                                                                  ┃                   ┃
+┃ 3 ticked. You can ┃                                                                                                  ┃                   ┃
+┃ ernie will judge d┃                                                                                                  ┃                   ┃
+┃ Using free models.┃                                                                                                  ┃                   ┃
+┃ Prices per reply: ┃ Topics: Choose models · / search · Tab index                                                     ┃                   ┃
+┃                   ┃ 1-24 of 24 · end                                                                                 ┃                   ┃
+┃ Space Tick · Enter┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛                   ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

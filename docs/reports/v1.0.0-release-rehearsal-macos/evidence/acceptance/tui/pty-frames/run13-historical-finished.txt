@@ -1,0 +1,24 @@
+Resumed: Step finished; choose the next step.
+PRD saved: staged-prd-smaller-1.md
+A PRD with 2 milestones and 3 acceptance checks. Checks have findings; review
+the PRD structure checks below.
+Now what?
+[Write requirements backward]
+
+> [v] ▤  Read the PRD · free
+  [b] 💣 Blow it up · free
+  [n] !  Negative Nancy · free
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Open the saved report
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

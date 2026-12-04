@@ -1,0 +1,42 @@
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad needs one Op┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                   ┃
+┃ Creating a key is ┃ OpenRouter key                                                                                   ┃                   ┃
+┃                   ┃ What can I do here?                                                                              ┃                   ┃
+┃ Get one here: http┃ One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately;  ┃                   ┃
+┃                   ┃ Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc   ┃                   ┃
+┃ ╭ Key: paste it he┃ opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.              ┃                   ┃
+┃ │ ••••••••▏       ┃ Local keys                                                                                       ┃                   ┃
+┃ ╰─────────────────┃ Ctrl+C: Cancel running work; otherwise quit                                                      ┃                   ┃
+┃ > [Enter] Check th┃ F1: Help                                                                                         ┃                   ┃
+┃ Saved only when yo┃ squad setup: Open guided setup                                                                   ┃                   ┃
+┃ ~/Library/Applicat┃ If this went wrong                                                                               ┃                   ┃
+┃                   ┃ No key is saved until you confirm the roster. It is then saved in your settings file, readable   ┃                   ┃
+┃                   ┃ only by you.                                                                                     ┃                   ┃
+┃                   ┃ Related topics                                                                                   ┃                   ┃
+┃                   ┃ /help models: Choose models                                                                      ┃                   ┃
+┃                   ┃ g: Global keys                                                                                   ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃                                                                                                  ┃                   ┃
+┃                   ┃ Topics: OpenRouter key · Tab index · key                                                                             ┃
+┃                                                                                                                                          ┃
+┃ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help                                                                 ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

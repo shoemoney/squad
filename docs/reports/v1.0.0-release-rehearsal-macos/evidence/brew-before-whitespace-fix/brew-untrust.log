@@ -1,0 +1,2 @@
+$ brew untrust --formula squad-rehearsal/local-verifier-mac/squad
+Not trusted formula: squad-rehearsal/local-verifier-mac/squad

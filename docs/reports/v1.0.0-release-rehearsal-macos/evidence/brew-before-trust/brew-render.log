@@ -1,0 +1,2 @@
+$ python3 /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/dist/homebrew/render.py --rehearsal-target aarch64-apple-darwin --base-url http://127.0.0.1:49228
+/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/target/homebrew/squad.rb

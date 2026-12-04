@@ -1,0 +1,34 @@
+[
+  {
+    "file": "dist/cli/squad.1",
+    "matches_source_commit": true
+  },
+  {
+    "file": "LICENSE",
+    "matches_source_commit": true
+  },
+  {
+    "file": "CHANGELOG.md",
+    "matches_source_commit": true
+  },
+  {
+    "file": "dist/cli/squad.fish",
+    "matches_source_commit": true
+  },
+  {
+    "file": "NOTICE",
+    "matches_source_commit": true
+  },
+  {
+    "file": "README.md",
+    "matches_source_commit": true
+  },
+  {
+    "file": "dist/cli/_squad",
+    "matches_source_commit": true
+  },
+  {
+    "file": "dist/cli/squad.bash",
+    "matches_source_commit": true
+  }
+]

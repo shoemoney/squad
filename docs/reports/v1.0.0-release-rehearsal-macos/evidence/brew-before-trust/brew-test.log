@@ -1,0 +1,4 @@
+$ brew test squad-rehearsal/local-verifier-mac/squad
+==> Testing squad-rehearsal/local-verifier-mac/squad
+==> /opt/homebrew/Cellar/squad/1.0.0/bin/squad --version
+==> /opt/homebrew/Cellar/squad/1.0.0/bin/squad --help

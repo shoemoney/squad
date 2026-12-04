@@ -23,6 +23,61 @@ class Contract(unittest.TestCase):
                 verify.arguments(argv)
             self.assertEqual(raised.exception.code, 2)
 
+    def test_rehearsal_requires_explicit_source_and_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args = verify.arguments(['v1.0.0', '--artifacts-dir', directory,
+                                     '--source-ref', '1' * 40, '--suite-ref', 'cli=reviewed'])
+            self.assertEqual(args.suite_refs, {'cli': 'reviewed'})
+            for extra in (['--artifacts-dir', directory], ['--source-ref', '1' * 40],
+                          ['--suite-ref', 'unknown=HEAD'], ['--suite-ref', 'cli=HEAD', '--suite-ref', 'cli=other']):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    verify.arguments(['v1.0.0', *extra])
+
+    def test_cli_inventory_keeps_every_cli_owner_prefix(self):
+        with tempfile.TemporaryDirectory() as directory:
+            table = Path(directory) / 'FEATURES.md'
+            table.write_text('| `env.SQUAD_PING` | ping | source | cli | test |\n'
+                             '| `mode.tournament` | mode | source | cli | test |\n'
+                             '| `cli.command.setup` | setup | source | tui | test |\n')
+            self.assertEqual(verify.inventory(table, 'cli'), ['env.SQUAD_PING', 'mode.tournament'])
+
+    def test_bad_local_checksum_fails_before_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'report'; report.mkdir()
+            artifacts = Path(directory) / 'artifacts'; artifacts.mkdir()
+            archive = artifacts / 'squad-cli-aarch64-apple-darwin.tar.xz'
+            archive.write_bytes(b'corrupt candidate')
+            archive.with_suffix('.xz.sha256').write_text('0' * 64 + '  ' + archive.name)
+            args = verify.arguments(['v1.0.0', '--method', 'archive', '--artifacts-dir', str(artifacts), '--source-ref', '1' * 40])
+            controller = verify.Verification(args, report)
+            try:
+                with patch.object(verify.platform, 'system', return_value='Darwin'), patch.object(verify.platform, 'machine', return_value='arm64'):
+                    with self.assertRaisesRegex(RuntimeError, 'SHA-256 mismatch'):
+                        controller.install()
+                self.assertFalse(controller.bin.exists())
+            finally:
+                if controller.artifact_server:
+                    controller.artifact_server.shutdown(); controller.artifact_server.server_close()
+                verify.shutil.rmtree(controller.work)
+                with contextlib.suppress(OSError):
+                    controller.work.parent.rmdir()
+
+    def test_uninstall_residue_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'report'; report.mkdir()
+            controller = verify.Verification(verify.arguments(['v1.0.0', '--method', 'archive']), report)
+            try:
+                controller.bin.parent.mkdir(parents=True)
+                controller.bin.write_text('candidate')
+                (controller.home / 'unexpected-file').write_text('residue')
+                controller.uninstall()
+                self.assertEqual(controller.data['checks']['uninstall']['status'], 'FAIL')
+                self.assertEqual(controller.data['uninstall']['unexpected'], ['unexpected-file'])
+            finally:
+                verify.shutil.rmtree(controller.work)
+                with contextlib.suppress(OSError):
+                    controller.work.parent.rmdir()
+
     def test_source_checkout_umask_preserves_fingerprint_without_exposing_home(self):
         with tempfile.TemporaryDirectory() as directory:
             controller = verify.Verification.__new__(verify.Verification)

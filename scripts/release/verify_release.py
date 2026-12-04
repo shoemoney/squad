@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Published artifact acceptance. Stdlib controller; never builds the candidate.
+"""Published or explicit local candidate acceptance; never builds the candidate.
 
 Harness dependencies and source checkout operations are deliberately separate
 from the factory environment passed to the installer and product.
@@ -7,6 +7,9 @@ from the factory environment passed to the installer and product.
 import argparse
 import collections
 import hashlib
+import http.server
+import functools
+import threading
 import json
 import os
 from pathlib import Path
@@ -39,6 +42,10 @@ SUITES = {
 def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('tag', help='exact published tag, e.g. v1.0.0')
+    p.add_argument('--artifacts-dir', type=Path, help='rehearsal only: local archives and checksum sidecars')
+    p.add_argument('--source-ref', help='rehearsal only: exact candidate source commit (no tag required)')
+    p.add_argument('--suite-ref', action='append', default=[], metavar='OWNER=REF',
+                   help='explicit independent test source; SHA recorded, never substitutes candidate source')
     p.add_argument('--method', choices=('installer', 'homebrew', 'archive'), default='installer')
     p.add_argument('--keep', action='store_true', help='retain isolated sandbox after uninstall')
     p.add_argument('--report', type=Path, help='new, empty evidence directory')
@@ -53,6 +60,21 @@ def arguments(argv=None):
         p.error('--live must run natively; keys are never forwarded to Docker')
     if args.keep and args.linux:
         p.error('--keep is native-only; disposable Docker containers cannot retain a sandbox')
+    if bool(args.artifacts_dir) != bool(args.source_ref):
+        p.error('--artifacts-dir and --source-ref are required together')
+    if args.source_ref and not re.fullmatch(r'[a-f0-9]{40}', args.source_ref):
+        p.error('--source-ref must be the full candidate commit SHA')
+    if args.artifacts_dir:
+        args.artifacts_dir = args.artifacts_dir.resolve(strict=True)
+        if args.method == 'homebrew':
+            p.error('local rehearsal supports installer or archive; test a local tap separately')
+    refs = {}
+    for setting in args.suite_ref:
+        owner, separator, ref = setting.partition('=')
+        if not separator or owner not in SUITES or not ref or ref.startswith('-') or owner in refs:
+            p.error('--suite-ref must be a unique OWNER=REF for cli, tui or mcp-data')
+        refs[owner] = ref
+    args.suite_refs = refs
     return args
 
 
@@ -126,16 +148,18 @@ def inventory(path, name):
         if not line.startswith('|'):
             continue
         cells = [c.strip().strip('`') for c in line.split('|')[1:-1]]
-        if name == 'cli' and (len(cells) < 4 or cells[3] != 'cli'):
+        if name == 'cli':
+            if len(cells) >= 4 and cells[3] == 'cli':
+                ids.append(cells[0])
             continue
-        if cells and re.match(r'^(cli[.-]|tui-|mcp-|data-)', cells[0]):
+        if cells and re.match(r'^(tui-|mcp-|data-)', cells[0]):
             ids.append(cells[0])
     return ids
 
 
 def write_report(report, summary):
     (report / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
-    lines = ['# Published Squad verification', '',
+    lines = ['# ' + ('Local candidate verification' if summary.get('rehearsal') else 'Published Squad verification'), '',
              '**Overall: ' + summary['verdict'] + '**', '',
              f"Tag: `{summary['tag']}`; method: `{summary['method']}`; platform: `{summary['platform']}`.",
              '', '## Checks', '', '| Check | Status | Detail |', '| --- | --- | --- |']
@@ -185,6 +209,7 @@ class Verification:
         self.trees = []
         self.bin = self.home / '.local/bin/squad'
         self.brew = None
+        self.artifact_server = None
         self.data = dict(schema_version=1, tag=args.tag, method=args.method,
                          platform=platform.platform(), factory_path=FACTORY,
                          checks={}, suites={}, limitations=[], sandbox=str(self.work),
@@ -226,20 +251,22 @@ class Verification:
             raise RuntimeError(f'download failed ({rc}): {url}')
 
     def prepare_sources(self):
-        refs = [self.args.tag]
+        source_ref = self.args.source_ref or self.args.tag
+        refs = [source_ref, *self.args.suite_refs.values()]
         rehearsal = self.args.tag in ('v0.9.0-beta.1', 'v0.8.0')
         if rehearsal:
             refs += [v[0] for v in SUITES.values()]
         # Git uses the caller's normal authentication, but no configuration or
         # credentials are ever passed to the installed product.
-        if self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
+        if not self.args.artifacts_dir and self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
                     env={'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}, timeout=180):
             raise RuntimeError('could not fetch suite sources')
         self.data['release_tag_commit'] = sp.check_output(
-            ['git', '-C', ROOT, 'rev-parse', self.args.tag + '^{commit}'], text=True).strip()
-        self.data['release_source_evidence'] = 'Git release tag association; not a claim of embedded build provenance'
+            ['git', '-C', ROOT, 'rev-parse', source_ref + '^{commit}'], text=True).strip()
+        self.data['release_source_evidence'] = ('Local candidate source commit; unpublished rehearsal' if self.args.artifacts_dir else 'Git release tag association; not a claim of embedded build provenance')
+        self.data['rehearsal'] = bool(self.args.artifacts_dir)
         for name, (branch, _, _) in SUITES.items():
-            ref = 'origin/' + branch if rehearsal else self.args.tag
+            ref = self.args.suite_refs.get(name, 'origin/' + branch if rehearsal else source_ref)
             tree = self.work / ('source-' + name)
             if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, ref],
                         'sources.log', env=self.netenv, append=True, umask=0o022):
@@ -249,7 +276,7 @@ class Verification:
             table = tree / 'docs/e2e' / SUITES[name][2]
             ids = inventory(table, name) if table.exists() else []
             if not ids:
-                ids = ['harness-' + name + '-inventory']
+                raise RuntimeError(f'{name} inventory absent from {ref}; integrate the owner suite or supply --suite-ref {name}=REVIEWED_SHA')
             self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
                                            detail='Suite not yet run')
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
@@ -265,6 +292,13 @@ class Verification:
         self.data['release_target'] = target
         archive = 'squad-cli-' + target + '.tar.xz'
         base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
+        if self.args.artifacts_dir:
+            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(self.args.artifacts_dir))
+            self.artifact_server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+            threading.Thread(target=self.artifact_server.serve_forever, daemon=True).start()
+            base = 'http://127.0.0.1:' + str(self.artifact_server.server_port)
+            self.netenv['SQUAD_BASE_URL'] = base
+            self.data['artifact_directory'] = str(self.args.artifacts_dir)
         for filename in (archive, archive + '.sha256'):
             self.fetch(base + '/' + filename, self.work / filename)
         want = (self.work / (archive + '.sha256')).read_text().split()[0]
@@ -281,7 +315,11 @@ class Verification:
         self.data['binary_sha256'] = digest(reference)
         method = self.args.method
         if method == 'installer':
-            self.fetch('https://raw.githubusercontent.com/shoemoney/squad/main/install.sh', self.work / 'install.sh')
+            if self.args.artifacts_dir:
+                installer = sp.check_output(['git', '-C', ROOT, 'show', self.data['release_tag_commit'] + ':install.sh'])
+                (self.work / 'install.sh').write_bytes(installer)
+            else:
+                self.fetch('https://raw.githubusercontent.com/shoemoney/squad/' + self.args.tag + '/install.sh', self.work / 'install.sh')
             self.data['installer_sha256'] = digest(self.work / 'install.sh')
             rc = self.run(['/bin/bash', self.work / 'install.sh', '--version', self.args.tag],
                           'install.log', self.netenv, append=True)
@@ -310,7 +348,12 @@ class Verification:
         if digest(self.bin) != digest(reference):
             raise RuntimeError('installed binary differs from independently verified archive')
         self.check('install', 'PASS', 'installed bytes match independently verified release archive')
-        version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True).strip()
+        version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True, stderr=sp.STDOUT).strip()
+        embedded = re.search(r'commit ([a-f0-9]{40})', version)
+        if self.args.artifacts_dir and not embedded:
+            raise RuntimeError('local candidate lacks embedded source commit')
+        if embedded and embedded[1] != self.data['release_tag_commit']:
+            raise RuntimeError('candidate embedded commit differs from selected source')
         self.data['installed_version'] = version
         if not exact_version(version, self.args.tag):
             raise RuntimeError('version mismatch: ' + version)
@@ -322,9 +365,15 @@ class Verification:
         def controlling_terminal():
             os.setsid()
             fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
-        proc = sp.Popen([str(self.bin)], stdin=slave, stdout=slave, stderr=slave,
+        initial_terminal = sp.check_output(['/bin/stty', '-g'], stdin=slave, env=self.env, text=True).strip()
+        terminal_receipt = self.work / 'terminal-after.txt'
+        # Keep the controlling session alive until stty records the restored state.
+        # macOS invalidates the slave ioctl after its session leader exits.
+        proc = sp.Popen(['/bin/bash', '-c',
+                         '"$1"; result=$?; /bin/stty -g > "$2"; exit "$result"',
+                         'verify-pty', str(self.bin), str(terminal_receipt)],
+                        stdin=slave, stdout=slave, stderr=slave,
                         env=self.env, cwd=self.cwd, preexec_fn=controlling_terminal)
-        os.close(slave)
         output = bytearray()
         screen = False
         sent = False
@@ -356,11 +405,16 @@ class Verification:
             menu_quit = confirmed and b'Quit setup' in output and proc.returncode == 130
             if not screen or not sent or (proc.returncode != 0 and not menu_quit):
                 raise RuntimeError(f'PTY first screen/clean quit failed: screen={screen}, exit={proc.returncode}')
+            restored = terminal_receipt.read_text().strip()
+            if restored != initial_terminal:
+                raise RuntimeError('PTY terminal attributes were not restored after quit')
+            self.check('terminal-restoration', 'PASS', 'termios attributes equal before launch and after quit')
             self.check('first-screen', 'PASS', f'80x24 controlling PTY rendered Squad; Esc, q exited {proc.returncode} (130 means setup cancelled)')
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+            os.close(slave)
             os.close(master)
             (self.report / 'smoke-pty.log').write_bytes(output)
 
@@ -458,7 +512,11 @@ class Verification:
                 if (tree / 'scripts/e2e/run_all.py').is_file():
                     # The newer inventory wrapper also orchestrates sibling
                     # suites. They run below from their own reviewed worktrees.
-                    cmd += ['--areas', 'cli']
+                    # The aggregate wrapper treats omitted sibling owners as failure.
+                    # Run its complete CLI owner directly; siblings run independently below.
+                    cmd = [sys.executable, tree / 'scripts/e2e/suite.py', self.bin, '--output', dest]
+                    if supplied:
+                        cmd += ['--fixture', env['SQUAD_E2E_FIXTURE']]
             if name == 'tui':
                 cmd += ['--output', self.report / 'tui', '--workers', '2']
                 if self.data.get('release_tag_commit'):
@@ -621,6 +679,9 @@ class Verification:
                               'cleanup.log', self.netenv, append=True)
                 if rc:
                     self.check('checkout-cleanup', 'FAIL', f'could not unregister owned worktree: {tree}')
+            if self.artifact_server:
+                self.artifact_server.shutdown()
+                self.artifact_server.server_close()
             if not self.args.keep:
                 shutil.rmtree(self.work)
                 try:
@@ -646,6 +707,8 @@ def container_run(args, report):
     cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'bridge',
            '--platform', 'linux/amd64',
            '-v', str(ROOT / 'scripts/release') + ':/input:ro', '-v', str(report) + ':/report']
+    if args.artifacts_dir:
+        cmd += ['-v', str(args.artifacts_dir) + ':/candidate-artifacts:ro']
     exports = []
     if platform.system() == 'Linux':
         for setting in ('FIXTURE', 'TOOLS_MANIFEST', 'MCP_TESTS', 'PTY_HARNESS'):
@@ -660,7 +723,9 @@ def container_run(args, report):
         'if command -v apt-get >/dev/null; then '
         'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
         'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
-        'git clone https://github.com/shoemoney/squad /repo; '
+        'git clone https://github.com/shoemoney/squad /repo; ' +
+        ('git -C /repo fetch origin ' + shlex.quote(args.source_ref) + '; ' if args.source_ref else '') +
+        ''.join('git -C /repo fetch origin ' + shlex.quote(ref) + '; ' for ref in args.suite_refs.values()) +
         'mkdir -p /repo/scripts/release; cp -R /input/. /repo/scripts/release/; cd /repo; '
         'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
         'useradd -m verifier; install -d -o verifier -g verifier /proof; '
@@ -673,6 +738,10 @@ def container_run(args, report):
         + 'exit "$result"')
     cmd += [args.image, '/bin/bash', '-c', bootstrap,
             'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    if args.artifacts_dir:
+        cmd += ['--artifacts-dir', '/candidate-artifacts', '--source-ref', args.source_ref]
+    for owner, ref in args.suite_refs.items():
+        cmd += ['--suite-ref', owner + '=' + ref]
     controller_commit = sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     controller_sha256 = digest(Path(__file__))
     started = time.monotonic()

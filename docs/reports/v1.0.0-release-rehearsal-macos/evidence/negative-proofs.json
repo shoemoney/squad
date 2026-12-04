@@ -1,0 +1,18 @@
+{
+  "missing-real-owner-row": {
+    "rejected": true,
+    "id": "cli.arg.squad.bus_log",
+    "status": "NOT_RUN"
+  },
+  "bad-checksum": {
+    "rejected": true,
+    "detail": "independent SHA-256 mismatch"
+  },
+  "uninstall-residue": {
+    "rejected": true,
+    "detail": {
+      "status": "FAIL",
+      "detail": "exit 0; retained config/data: []; unexpected: ['unexpected-proof']"
+    }
+  }
+}

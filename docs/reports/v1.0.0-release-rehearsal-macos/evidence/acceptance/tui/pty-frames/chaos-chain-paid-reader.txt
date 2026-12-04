@@ -1,0 +1,24 @@
+~/no-consensus-design-1-prd.md
+  Status page
+  A PRD with 2 milestones and 12 acceptance checks. Checks have findings;
+  review the PRD structure checks below. judge returned an unusable reply;
+  that reply did not contribute to the result. member1
+  could not complete a reply; that reply did not contribute to the result.
+  Input coverage: partial coverage from an extractive summary. Complete
+  original plan and findings remain saved; verify omitted evidence before
+  implementation.
+  Overview
+  A hosted public page with alerts.
+  Requirements
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  • Public page is reachable
+  • Outage alerts reach operators
+  • History persists after restart
+  • Public page is reachable
+Result · 11%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1

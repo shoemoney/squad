@@ -1,6 +1,6 @@
 # Squad 1.0.0 — draft
 
-**Unreleased planning draft.** Installation instructions refer to published releases; this candidate is not yet published.
+**Unreleased candidate draft.** Installation instructions refer to published releases; this candidate is not yet published. The [macOS rehearsal](../reports/v1.0.0-release-rehearsal-macos.md) records clean installer/archive and local Homebrew results. Full acceptance remains failing; these checks do not authorize publication.
 
 This candidate improves setup, spending reviews, recovery and saved results since v0.9.0-beta.1.
 

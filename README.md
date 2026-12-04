@@ -3,7 +3,7 @@
 <a id="top"></a>
 <img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="100">
 
-![Status](https://img.shields.io/badge/status-stable-green)
+![Status](https://img.shields.io/badge/status-release_candidate-orange)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Language](https://img.shields.io/badge/language-Rust-orange)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -33,7 +33,7 @@ Independent entries become a named champion. **Synthetic offline fixture.**
 
 **Many minds, one room, a plan you can take away.**
 
-> **Source version:** this branch reports **1.0.0**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
+> **Unreleased candidate:** this branch reports **1.0.0**. Publication and acceptance on the final tag are still required. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
 
 ## What’s new in 1.0.0
 
@@ -245,7 +245,7 @@ squad
 
 The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
 
-The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+Run `squad setup` for guided key entry and model selection. This candidate also opens setup on a fresh interactive launch without a key. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
 Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
 
@@ -296,7 +296,7 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 
 Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
 
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula; check `squad --version` after installing. The tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
+No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula; check `squad --version` after installing. The tap has no beta formula. Use a published release tag with the installer, or build this candidate from source. [Copy-paste instructions and install transcripts](docs/install.md).
 
 ## 🔧 Troubleshooting
 
@@ -332,8 +332,8 @@ flowchart TD
 | State | Work |
 |:--|:--|
 | ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
-| 🔨 In progress | v1.0.0 validation: readable results, checked recovery and member fail-over |
-| ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
+| 🔨 In progress | 1.0.0 candidate acceptance — [Linux rehearsal](docs/reports/v1.0.0-release-rehearsal.md), [macOS rehearsal](docs/reports/v1.0.0-release-rehearsal-macos.md); review their measured scope and open gates |
+| ⬜ Planned | Publish 1.0.0 after acceptance on the final tag; broader platform and human accessibility verification |
 
 </details>
 
