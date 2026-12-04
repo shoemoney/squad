@@ -2,7 +2,7 @@
 use super::*;
 use squad_agents::openrouter::{ChatRequest, EventStream, OpenRouterClient};
 use squad_protocol::{DateTime, ExecutionGrant};
-use squad_store::accounting::GenerationHold;
+use squad_store::accounting::{GenerationHold, NativePacingState};
 use tokio_util::sync::CancellationToken;
 
 /// The historical native path admitted an initial POST and three 429 retries
@@ -17,6 +17,7 @@ pub struct NativeSendGrant {
     request: Box<ChatRequest>,
     run_id: String,
     strict_deadline: Option<tokio::time::Instant>,
+    pacing: NativePacingState,
 }
 impl NativeSendGrant {
     pub fn start_id(&self) -> &str {
@@ -150,10 +151,19 @@ fn decide(
         )
         .optional()
         .map_err(storage)?;
-    let accepted = existing
-        .as_ref()
-        .filter(|row| row.0 == quote.fingerprint() && row.2)
-        .map(|_| quote.clone());
+    let contest_approved = if let Some(approval) = hold.paid_approval() {
+        if bound > approval.unit_micros as u64 {
+            return Err(Refusal::AcceptedQuoteExhausted);
+        }
+        true
+    } else {
+        false
+    };
+    let accepted = (contest_approved
+        || existing
+            .as_ref()
+            .is_some_and(|row| row.0 == quote.fingerprint() && row.2))
+    .then(|| quote.clone());
     let choice = match hold.selected_choice() {
         "free" => PriceClassChoice::Free,
         "paid" => PriceClassChoice::Paid,
@@ -279,21 +289,28 @@ fn decide(
         .map_err(|_| Refusal::InvalidDailyState)?;
     checkpoint("native_send.attach");
     let mut live_grant = grant.clone();
-    let saved_deadline: Option<String> = tx
-        .query_row(
-            "SELECT execution_deadline FROM work WHERE work_id=?",
-            [grant.work.work_id.to_string()],
-            |r| r.get(0),
+    let mut pacing =
+        squad_store::accounting::native_pacing_state(tx, grant).map_err(|_| Refusal::StaleWork)?;
+    if pacing.deadline.is_none() {
+        // Direct native users may not have a router-assigned deadline. Commit
+        // the first generation's deadline so a crash cannot restart its clock.
+        let deadline = grant.deadline.unwrap_or(
+            now.checked_add_signed(
+                chrono::Duration::from_std(deadline_class(&request).duration())
+                    .map_err(|_| Refusal::StaleWork)?,
+            )
+            .ok_or(Refusal::StaleWork)?,
+        );
+        tx.execute(
+            "UPDATE work SET execution_deadline=? WHERE work_id=?",
+            params![deadline.to_rfc3339(), grant.work.work_id.to_string()],
         )
         .map_err(storage)?;
-    if let Some(saved) = saved_deadline {
-        let saved: DateTime = saved.parse().map_err(|_| Refusal::StaleWork)?;
-        live_grant.deadline = Some(
-            live_grant
-                .deadline
-                .map_or(saved, |requested| requested.min(saved)),
-        );
+        pacing.deadline = Some(deadline);
     }
+    // The stored deadline includes any earned wait credit. The caller's
+    // independent strict deadline is applied by the transport.
+    live_grant.deadline = pacing.deadline;
     Ok(NativeSendDecision::Run(NativeSendGrant {
         permit: RunPermit {
             id,
@@ -307,6 +324,7 @@ fn decide(
         request: Box::new(request),
         run_id: run.id.clone(),
         strict_deadline: None,
+        pacing,
     }))
 }
 fn choice_string(choice: PriceClassChoice) -> &'static str {
@@ -314,6 +332,14 @@ fn choice_string(choice: PriceClassChoice) -> &'static str {
         PriceClassChoice::Free => "free",
         PriceClassChoice::Paid => "paid",
         PriceClassChoice::Unknown => "unknown",
+    }
+}
+
+fn deadline_class(request: &ChatRequest) -> squad_agents::openrouter::DeadlineClass {
+    use squad_agents::openrouter::{DeadlineClass, ExecutionPolicy};
+    match request.policy {
+        ExecutionPolicy::OrdinaryReply => DeadlineClass::Ordinary,
+        ExecutionPolicy::SingleAttempt(class) => class,
     }
 }
 
@@ -347,6 +373,12 @@ impl NativePacing {
             credited_ms: 0,
             scope_credited_ms: 0,
         }
+    }
+    fn resume_credit(&mut self, credited_ms: u64) {
+        // The persisted deadline already includes this credit. A strict cutoff
+        // preserves the history but earns none of the remaining allowance.
+        self.credit_limit_ms = self.credit_limit_ms.max(credited_ms);
+        self.credited_ms = credited_ms;
     }
     fn begin_scope(&mut self, ordinal: u32) -> super::dispatch_owner::NativeStreamPacing {
         self.scope_credited_ms = 0;
@@ -420,14 +452,17 @@ impl AdmissionOwner {
             request,
             run_id,
             strict_deadline,
+            pacing: saved_pacing,
         } = initial;
         let now = chrono::Utc::now();
-        let class = match request.policy {
-            squad_agents::openrouter::ExecutionPolicy::OrdinaryReply => {
-                squad_agents::openrouter::DeadlineClass::Ordinary
-            }
-            squad_agents::openrouter::ExecutionPolicy::SingleAttempt(class) => class,
-        };
+        let class = deadline_class(&request);
+        if let Some(until) = saved_pacing.retry_not_before_ms {
+            let remaining_ms = until.saturating_sub(now.timestamp_millis()).max(0);
+            client.restore_model_cooldown(
+                &request.model,
+                std::time::Duration::from_millis(remaining_ms as u64),
+            );
+        }
         let clock_now = tokio::time::Instant::now();
         let deadline = grant
             .deadline
@@ -439,6 +474,7 @@ impl AdmissionOwner {
                         .unwrap_or_default()
             });
         let mut pacing = NativePacing::new(class, deadline, strict_deadline);
+        pacing.resume_credit(saved_pacing.credited_ms);
         let mut start_id = permit.id.clone();
         let mut state = NativeLoopState {
             inner: Some(self.stream_with_native_pacing(
@@ -470,7 +506,27 @@ impl AdmissionOwner {
                         StreamEvent::AttemptStarted {..} if logical_started=>(),
                         event @ StreamEvent::AttemptStarted {..}=>{logical_started=true;yield event;},
                         StreamEvent::AttemptFailed {error,..}=>{failure=Some(error);break;},
-                        StreamEvent::RateLimitWait {elapsed_ms}=>yield StreamEvent::RateLimitWait {elapsed_ms:pacing.observe_wait(elapsed_ms)},
+                        StreamEvent::RateLimitWait {elapsed_ms}=>{
+                            let prior=pacing.credited_ms;
+                            let credited=pacing.observe_wait(elapsed_ms);
+                            if credited>prior {
+                                let current=grant.clone();
+                                let id=start_id.clone();
+                                let saved=owner.store.call(move|db| {
+                                    let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                                    squad_store::accounting::save_native_wait_credit(&tx,&current,&id,credited,chrono::Utc::now())?;
+                                    tx.commit()?;
+                                    Ok(())
+                                });
+                                if saved.is_err() {
+                                    failure=Some(TransportError::AccountingFailed {
+                                        message:"Cooldown credit could not be committed. Reopen for recovery, reconcile billing, or stop.".into(),
+                                    });
+                                    break;
+                                }
+                            }
+                            yield StreamEvent::RateLimitWait {elapsed_ms:credited};
+                        },
                         event=>yield event,
                     }
                 }
@@ -478,6 +534,13 @@ impl AdmissionOwner {
                 // failure. Dropping it now cannot race the next writable admission.
                 state.inner.take();
                 let Some(mut error)=failure else {return};
+                if matches!(&error, TransportError::AdmissionRefused { receipt_id: Some(_), .. }) && !cancel.is_cancelled() {
+                    // The final gate abandoned this unsent physical grant.
+                    // Keep its returned generation cash for the exact review.
+                    state.retain_for_review();
+                    yield StreamEvent::AttemptFailed {attempt:1,error};
+                    return;
+                }
                 let previous=start_id.clone();
                 let retry_safe=owner.store.call(move|db|Ok(db.query_row("SELECT state='settled' AND outcome_status=429 AND outcome_reason='RateLimited' AND settled_cost_micros=0 AND estimated=0 AND provider_request_id IS NULL AND generation_no_charge=1 FROM admission_starts WHERE start_id=?",[previous],|r|r.get::<_,bool>(0)).optional()?.unwrap_or(false))).unwrap_or(false);
                 if !retry_safe || ordinal>=NATIVE_SEND_LIMIT || cancel.is_cancelled() {

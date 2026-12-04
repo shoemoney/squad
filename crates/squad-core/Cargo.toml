@@ -25,6 +25,7 @@ tokio-util = "0.7"
 chrono = "0.4"
 rusqlite = { version = "0.41", features = ["bundled"] }
 tracing.workspace = true
+tempfile.workspace = true
 uuid = { workspace = true, features = ["v4"] }
 
 regex = "1"
@@ -37,7 +38,6 @@ proptest.workspace = true
 squad-test-support.workspace = true
 tracing-subscriber = { workspace = true, features = ["fmt"] }
 wiremock = "0.6"
-tempfile.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "test-util"] }
 insta = { workspace = true }
 serde_json = { workspace = true }

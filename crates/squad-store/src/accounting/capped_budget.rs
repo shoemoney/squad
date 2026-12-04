@@ -7,40 +7,44 @@ pub(super) struct PlanCap {
     pub amount: i64,
 }
 pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option<PlanCap>> {
-    let Some(contest) = grant.work.contest_id else {
+    plan_cap_for_work(db, &grant.work, grant.binding.model.as_str())
+}
+
+pub(super) fn plan_cap_for_work(
+    db: &Connection,
+    work: &Work,
+    model: &str,
+) -> Result<Option<PlanCap>> {
+    let Some(contest) = work.contest_id else {
         return Ok(None);
     };
+    let approval = crate::free_quota::work_paid_approval(db, work, model)?;
     let meta: String = db.query_row(
         "SELECT scheduling_meta FROM work WHERE work_id=?",
-        [grant.work.work_id.to_string()],
+        [work.work_id.to_string()],
         |row| row.get(0),
     )?;
     let meta: serde_json::Value = serde_json::from_str(&meta)?;
-    let Some(plan) = meta.get("planId") else {
+    if approval.is_none() && meta.get("planId").is_none() {
         return Ok(None);
-    };
-    let raw: Option<String> = db.query_row(
-        "SELECT plan_json FROM contests WHERE contest_id=?",
+    }
+    let (raw, current_plan): (Option<String>, Option<String>) = db.query_row(
+        "SELECT plan_json,plan_id FROM contests WHERE contest_id=?",
         [contest.to_string()],
-        |row| row.get(0),
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    let Some(raw) = raw else {
-        return Ok(None);
+    let saved = raw.as_deref().map(saved_cap).transpose()?.flatten();
+    let amount = match (saved, &approval) {
+        (Some(cap), Some(approval)) => cap.min(approval.cap_micros),
+        (None, Some(approval)) => approval.cap_micros,
+        (Some(cap), None) if meta.get("planId").is_some() => cap,
+        _ => return Ok(None),
     };
-    let saved: serde_json::Value = serde_json::from_str(&raw)?;
-    let settings = saved
-        .get("base")
-        .and_then(|base| base.get("settings"))
-        .or_else(|| saved.get("settings"));
-    let Some(value) = settings.and_then(|settings| settings.get("remainingBudgetCapMicros")) else {
-        return Ok(None);
-    };
-    let amount = value
-        .as_i64()
-        .filter(|amount| *amount >= 0)
-        .ok_or_else(|| invalid("Invalid remaining-budget cap"))?;
-    let plan = plan
-        .as_str()
+    let plan_text = meta.get("planId").and_then(serde_json::Value::as_str);
+    if approval.is_some() && plan_text != current_plan.as_deref() {
+        return Err(invalid("Paid contest receipt does not cover this plan"));
+    }
+    let plan = plan_text
         .and_then(|plan| plan.parse().ok())
         .ok_or_else(|| invalid("Invalid capped reservation plan"))?;
     Ok(Some(PlanCap {
@@ -49,30 +53,63 @@ pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option
         amount,
     }))
 }
+fn saved_cap(raw: &str) -> Result<Option<i64>> {
+    let saved: serde_json::Value = serde_json::from_str(raw)?;
+    let settings = saved
+        .get("base")
+        .and_then(|base| base.get("settings"))
+        .or_else(|| saved.get("settings"));
+    let Some(value) = settings.and_then(|settings| settings.get("remainingBudgetCapMicros")) else {
+        return Ok(None);
+    };
+    value
+        .as_i64()
+        .filter(|amount| *amount >= 0)
+        .map(Some)
+        .ok_or_else(|| invalid("Invalid remaining-budget cap"))
+}
+
+/// Refresh the saved contest plan's pool and return its available microdollars.
+/// Call within the transaction that admits work against the returned balance.
+/// An absent or mismatched plan, missing cap, or missing pool is an error.
+pub fn refresh_capped_plan_pool(
+    tx: &rusqlite::Transaction<'_>,
+    contest: ContestId,
+    plan: PlanId,
+    day: &str,
+    max: i64,
+) -> Result<i64> {
+    let raw: Option<String> = tx.query_row(
+        "SELECT plan_json FROM contests WHERE contest_id=? AND plan_id=?",
+        params![contest.to_string(), plan.to_string()],
+        |row| row.get(0),
+    )?;
+    let amount = raw
+        .as_deref()
+        .map(saved_cap)
+        .transpose()?
+        .flatten()
+        .ok_or_else(|| invalid("Missing saved remaining-budget cap"))?;
+    refresh_pool(
+        tx,
+        &PlanCap {
+            plan,
+            contest,
+            amount,
+        },
+        day,
+        max,
+    )
+}
 /// Reuse only this stage's unspent shares, never increase its original cap.
 /// Global headroom can restrict this pool further; it can never enlarge the cap.
 pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) -> Result<i64> {
     let key = format!("plan:{}", cap.plan);
     let (old_day,mut remaining):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",params![key,cap.plan.to_string(),cap.contest.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
-    let (reported, estimated) = settled_cost_totals(db, Some(cap.contest), None)?;
-    let spent = reported.saturating_add(estimated);
-    // A native wire borrows its cash from the legacy generation reservation.
-    // Its prepared/in-flight exposure still consumes this immutable stage cap.
-    // Settled wires are already projected into attempts; abandoned shares return
-    // to reservations. Sum individual integers in Rust to avoid SQLite overflow.
-    let mut query=db.prepare("SELECT amount_micros FROM reservations WHERE contest_id=?1 AND attempt IS NOT NULL UNION ALL SELECT s.amount_micros FROM admission_starts s JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt WHERE a.contest_id=?1 AND s.state IN ('prepared','sending','unknown')")?;
-    let mut started = 0i64;
-    for row in query.query_map([cap.contest.to_string()], |row| row.get::<_, i64>(0))? {
-        let amount = row?;
-        if amount < 0 {
-            return Err(invalid("Invalid capped physical exposure"));
-        }
-        started = started.saturating_add(amount);
-    }
-    if spent < 0 || started < 0 || remaining < 0 {
+    if remaining < 0 {
         return Err(invalid("Invalid capped plan balance"));
     }
-    let used = spent.saturating_add(started);
+    let used = cap_exposure(db, cap.contest)?;
     let permitted = cap.amount.saturating_sub(used).max(0);
     if old_day != day {
         // The old day's unused hold is not a claim on today's headroom.
@@ -116,6 +153,27 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
     )?;
     Ok(remaining)
 }
+pub(super) fn cap_exposure(db: &Connection, contest: ContestId) -> Result<i64> {
+    let (reported, estimated) = settled_cost_totals(db, Some(contest), None)?;
+    let spent = reported.saturating_add(estimated);
+    // A native wire borrows its cash from the legacy generation reservation.
+    // Its prepared/in-flight exposure still consumes this immutable stage cap.
+    // Settled wires are already projected into attempts; abandoned shares return
+    // to reservations. Sum individual integers in Rust to avoid SQLite overflow.
+    let mut query=db.prepare("SELECT amount_micros FROM reservations WHERE contest_id=?1 AND attempt IS NOT NULL UNION ALL SELECT s.amount_micros FROM admission_starts s JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt WHERE a.contest_id=?1 AND s.state IN ('prepared','sending','unknown')")?;
+    let mut started = 0i64;
+    for row in query.query_map([contest.to_string()], |row| row.get::<_, i64>(0))? {
+        let amount = row?;
+        if amount < 0 {
+            return Err(invalid("Invalid capped physical exposure"));
+        }
+        started = started.saturating_add(amount);
+    }
+    if spent < 0 || started < 0 {
+        return Err(invalid("Invalid capped plan balance"));
+    }
+    Ok(spent.saturating_add(started))
+}
 fn cannot_fund() -> StoreError {
     StoreError::Domain(
         ErrorCode::DAILY_MAX_REACHED,
@@ -141,6 +199,12 @@ fn fit_output(
         return Ok(());
     }
     let available = refresh_pool(db, &cap, day, max)?;
+    let available =
+        match crate::free_quota::work_paid_approval(db, &grant.work, grant.binding.model.as_str())?
+        {
+            Some(approval) => available.min(approval.unit_micros),
+            None => available,
+        };
     let (context,published,raw,supported):(i64,Option<u32>,String,String)=db.query_row("SELECT context_length,max_output,pricing_json,supported_params_json FROM catalog WHERE slug=?",[grant.binding.model.as_str()],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))?;
     let context = u64::try_from(context)
         .ok()
@@ -308,6 +372,36 @@ pub fn reserve_capped_plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn public_refresh_uses_saved_contest_plan_cap_across_days() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store.call(|db| {
+            let tx = db.transaction()?;
+            let contest = ContestId::new();
+            let plan = PlanId::new();
+            let day = "2026-12-04";
+            let next_day = "2026-12-05";
+            let max = 10_000;
+            tx.execute(
+                "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json)
+                 VALUES (?,'tournament',1,1,'{}',1,?,?)",
+                params![contest.to_string(), plan.to_string(), r#"{"base":{"settings":{"remainingBudgetCapMicros":500}}}"#],
+            )?;
+            reserve(&tx, &format!("plan:{plan}"), None, day, 500, max)?;
+            tx.execute(
+                "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+                params![plan.to_string(), contest.to_string(), format!("plan:{plan}")],
+            )?;
+            assert!(refresh_capped_plan_pool(&tx, contest, PlanId::new(), next_day, max).is_err());
+            assert_eq!(daily(&tx, day)?.reserved_micros, 500);
+            assert_eq!(refresh_capped_plan_pool(&tx, contest, plan, next_day, max)?, 500);
+            assert_eq!(daily(&tx, day)?.reserved_micros, 0);
+            assert_eq!(daily(&tx, next_day)?.reserved_micros, 500);
+            tx.commit()?;
+            Ok(())
+        }).unwrap();
+    }
 
     #[test]
     fn unsafe_legacy_estimate_exhausts_cap_saturating_across_days() {

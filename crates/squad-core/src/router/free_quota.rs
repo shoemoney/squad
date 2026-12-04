@@ -508,8 +508,8 @@ pub fn paid_targeted(
             .with_timezone(&chrono::Local)
             .format("%Y-%m-%d")
             .to_string();
-        let pool: Option<(String, i64, String)> = tx.query_row("SELECT reservation_id,amount_micros,day FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL", [&contest], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?;
-        let (pool, remaining, old_day) = pool.ok_or_else(unavailable)?;
+        let pool: Option<(String, i64, String, String)> = tx.query_row("SELECT reservation_id,amount_micros,day,plan_id FROM reservations WHERE contest_id=? AND plan_id IS NOT NULL AND work_id IS NULL AND attempt IS NULL", [&contest], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional()?;
+        let (pool, remaining, old_day, plan_id) = pool.ok_or_else(unavailable)?;
         let temporary = format!("quota-paid:{id}");
         let total = quote.max(remaining);
         let additional = if old_day == day {
@@ -533,12 +533,26 @@ pub fn paid_targeted(
             &mut plan
         };
         base["estimate"]["reservedUsd"] = serde_json::json!(quote as f64 / 1e6);
-        if let Some(settings) = base["settings"].as_object_mut() {
-            settings.remove("attemptShares");
+        if base.get("settings").is_none() {
+            base["settings"] = serde_json::json!({});
         }
+        let settings = base["settings"].as_object_mut().ok_or_else(unavailable)?;
+        settings.remove("attemptShares");
+        settings.remove("rollingReservation");
+        // Consent covers this exact integer ceiling for the whole contest.
+        // The existing cap ledger counts prior settled cost and live wire
+        // exposure before making any of the remaining pool available.
+        settings.insert("remainingBudgetCapMicros".into(), quote.into());
         tx.execute(
             "UPDATE contests SET plan_json=? WHERE contest_id=?",
             params![plan.to_string(), contest],
+        )?;
+        squad_store::accounting::refresh_capped_plan_pool(
+            tx,
+            contest.parse().map_err(|_| stale())?,
+            plan_id.parse().map_err(|_| stale())?,
+            &day,
+            max,
         )?;
         tx.execute("UPDATE work SET scheduling_meta=json_remove(json_set(scheduling_meta,'$.attemptReservationMicros',?),'$.fallbackBudgetMicros') WHERE contest_id=? AND status='queued'", params![unit,contest])?;
         tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'quota.paid',?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json", params![contest,serde_json::to_string(&mapping)?])?;

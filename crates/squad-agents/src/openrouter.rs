@@ -837,6 +837,13 @@ impl OpenRouterClient {
         self.retired_for_run.insert(id.to_owned());
         Ok(self)
     }
+    /// Restore an observed model cooldown from a durable native retry. It
+    /// shares the existing monotonic pacing state and cannot shorten a wait.
+    pub fn restore_model_cooldown(&self, model: &str, remaining: Duration) {
+        if !remaining.is_zero() {
+            rate_limit::cool_down((self.endpoint.to_string(), model.to_owned()), remaining);
+        }
+    }
 
     pub fn with_native_generation_sender(
         mut self,
