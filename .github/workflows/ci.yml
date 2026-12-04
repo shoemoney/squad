@@ -98,7 +98,7 @@ jobs:
       - name: Clean stale fixture scratch mounts
         if: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline }}
         timeout-minutes: 1
-        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
+        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale --keep-active
       - name: Install pinned toolchain and development tools
         run: |
           ./setup.sh --yes --no-build
@@ -144,7 +144,7 @@ jobs:
       - name: Clean fixture scratch mounts
         if: ${{ always() && matrix.os == 'ubuntu-latest' && !inputs.baseline }}
         timeout-minutes: 1
-        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
+        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale --keep-active
       - name: Documentation tests
         if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked

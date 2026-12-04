@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# Fake mount operations; sudo is used only for the read-only /proc ownership proof.
+# Fake scratch mounts; a private privileged namespace isolates the /proc proof.
 set -euo pipefail
+# The production proof correctly refuses an unstable process census. Tests must
+# not depend on unrelated builds forking on a shared runner. A private PID/proc
+# namespace contains only these fixtures; no host mount or process is changed.
+if [[ ${SQUAD_SCRATCH_TEST_NAMESPACE:-} != 1 ]]; then
+    exec sudo -n unshare --pid --fork --mount --mount-proc --propagation private \
+        env SQUAD_SCRATCH_TEST_NAMESPACE=1 bash "$0"
+fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
@@ -53,13 +60,19 @@ import time
 from unittest.mock import patch
 
 helper, fixture = map(Path, sys.argv[1:])
+sys.dont_write_bytecode = True
 real_sudo = shutil.which('sudo')
 assert real_sudo, 'The read-only full /proc proof requires passwordless sudo, as on CI runners'
 # Reap the intentionally orphaned child in the supervisor-crash regression too.
 assert ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) == 0
 mock = fixture / 'runtime-bin'
 mock.mkdir()
-(mock / 'mountpoint').write_text('#!/bin/sh\ntest -f "$RUNNER_TEMP/mounted"\n')
+(mock / 'mountpoint').write_text('''#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+mounted = Path(os.environ['RUNNER_TEMP']) / 'mounted'
+raise SystemExit(0 if mounted.exists() and sys.argv[-1] in mounted.read_text().splitlines() else 1)
+''')
 (mock / 'stat').write_text('#!/bin/sh\nprintf "tmpfs\\n"\n')
 (mock / 'sudo').write_text('''#!/usr/bin/env python3
 import json, os
@@ -71,14 +84,25 @@ if sys.argv[1:3] == ['-n', 'python3']:
 if sys.argv[1] == '-n': sys.argv.pop(1)
 events = Path(os.environ['SCRATCH_EVENTS'])
 mounted = Path(os.environ['RUNNER_TEMP']) / 'mounted'
-if sys.argv[1] == 'mount': mounted.write_text(sys.argv[-1])
+if sys.argv[1] == 'mount':
+    paths = mounted.read_text().splitlines() if mounted.exists() else []
+    mounted.write_text('\\n'.join(paths + [sys.argv[-1]]))
 if sys.argv[1] == 'umount':
     ready = Path(os.environ['SCRATCH_READY'])
     if ready.exists():
         for pid in json.loads(ready.read_text())['pids']:
             if Path('/proc', str(pid)).exists():
                 raise SystemExit('Unmount attempted before a fixture descendant was reaped')
-    mounted.unlink()
+    if os.environ.get('SCRATCH_KILL_CLEANUP') == '1':
+        # Model the runner's final KILL after all descendants were reaped but
+        # before unmount completed. The next job must recover this dead mount.
+        import signal
+        os.kill(os.getppid(), signal.SIGKILL)
+        raise SystemExit(137)
+    paths = mounted.read_text().splitlines()
+    paths.remove(sys.argv[-1])
+    if paths: mounted.write_text('\\n'.join(paths))
+    else: mounted.unlink()
 with events.open('a') as stream:
     stream.write(sys.argv[1] + '\\n')
 ''')
@@ -122,7 +146,7 @@ while True:
     time.sleep(0.01)
 '''
 
-def run(name, argv, cancel=None, supervisor_failure=False, pipeline=False):
+def run(name, argv, cancel=None, supervisor_failure=False, pipeline=False, cleanup_kill=False):
     job = fixture / name
     job.mkdir()
     events, ready, evidence = job / 'events', job / 'ready', job / 'evidence'
@@ -130,6 +154,7 @@ def run(name, argv, cancel=None, supervisor_failure=False, pipeline=False):
                    'NEXTEST_TEST_THREADS': '2', 'SQUAD_CI_EVIDENCE_DIR': str(evidence),
                    'SCRATCH_EVENTS': str(events), 'SCRATCH_READY': str(ready)}
     environment['SCRATCH_REAL_SUDO'] = real_sudo
+    if cleanup_kill: environment['SCRATCH_KILL_CLEANUP'] = '1'
     launch = [str(helper), *argv]
     if pipeline:
         environment['SCRATCH_PIPE_LOG'] = str(job / 'nextest.log')
@@ -147,10 +172,18 @@ def run(name, argv, cancel=None, supervisor_failure=False, pipeline=False):
             started = time.monotonic()
             process.send_signal(cancel)
         output, _ = process.communicate(timeout=7)
-        expected = 137 if supervisor_failure else (128 + cancel if cancel else int(argv[-1]))
+        expected = -signal.SIGKILL if cleanup_kill else (137 if supervisor_failure else (128 + cancel if cancel else int(argv[-1])))
         assert process.returncode == expected, (name, process.returncode, expected, output)
         rows = events.read_text().splitlines()
         assert rows[0] == 'mount', rows
+        if cleanup_kill:
+            assert (job / 'mounted').exists() and 'umount' not in rows
+            environment.pop('SCRATCH_KILL_CLEANUP')
+            recovered = subprocess.run([str(helper), '--cleanup-stale'], env=environment,
+                                       capture_output=True, text=True, timeout=3)
+            assert recovered.returncode == 0, recovered.stderr
+            assert not list(job.glob('squad-nextest-tmpfs.*'))
+            return
         if supervisor_failure:
             assert rows[-1] != 'umount', rows
             retained = Path((job / 'mounted').read_text())
@@ -207,7 +240,44 @@ def stale_without_record():
     assert events.read_text().splitlines() == ['umount']
 
 
+def simultaneous_wrappers_share_temp_without_touching_active_mount():
+    job = fixture / 'shared-runner-temp'
+    job.mkdir()
+    ready, events = job / 'first-ready', job / 'first-events'
+    environment = dict(PATH=str(mock) + ':' + os.environ['PATH'], RUNNER_TEMP=str(job),
+                       NEXTEST_TEST_THREADS='2', SQUAD_CI_EVIDENCE_DIR=str(job / 'first-evidence'),
+                       SCRATCH_EVENTS=str(events), SCRATCH_READY=str(ready), SCRATCH_REAL_SUDO=real_sudo)
+    first = subprocess.Popen([str(helper), sys.executable, '-c', command, 'graceful'], env=environment,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        deadline = time.monotonic() + 5
+        while not ready.exists():
+            assert first.poll() is None and time.monotonic() < deadline
+            time.sleep(0.01)
+        original = (job / 'mounted').read_text()
+        second_env = dict(environment, SCRATCH_EVENTS=str(job / 'second-events'),
+                          SCRATCH_READY=str(job / 'second-ready'),
+                          SQUAD_CI_EVIDENCE_DIR=str(job / 'second-evidence'))
+        second = subprocess.run([str(helper), sys.executable, '-c', 'pass'], env=second_env,
+                                capture_output=True, text=True, timeout=5)
+        assert second.returncode == 0, (second.stdout, second.stderr)
+        assert 'Keeping active fixture scratch' in second.stdout
+        assert first.poll() is None and (job / 'mounted').read_text() == original
+        assert Path(original).is_dir()
+        # The explicit administrative cleanup remains strict about live owners.
+        strict = subprocess.run([str(helper), '--cleanup-stale'], env=second_env,
+                                capture_output=True, text=True, timeout=3)
+        assert strict.returncode != 0 and 'cleanup is unconfirmed' in strict.stderr
+    finally:
+        first.terminate()
+        output, _ = first.communicate(timeout=7)
+        assert first.returncode == 143, output
+    assert not (job / 'mounted').exists()
+    assert not list(job.glob('squad-nextest-tmpfs.*'))
+
+
 stale_without_record()
+simultaneous_wrappers_share_temp_without_touching_active_mount()
 
 
 def stale_with_live_owner(kind):
@@ -329,6 +399,7 @@ run('normal-nonzero', [sys.executable, '-c', 'import sys; sys.exit(int(sys.argv[
 run('cancel-int', [sys.executable, '-c', command, 'graceful'], signal.SIGINT)
 run('cancel-term', [sys.executable, '-c', command, 'force'], signal.SIGTERM)
 run('workflow-cancel-term', [sys.executable, '-c', command, 'force'], signal.SIGTERM, pipeline=True)
+run('cleanup-killed', [sys.executable, '-c', 'import sys; sys.exit(int(sys.argv[1]))', '0'], cleanup_kill=True)
 crash = '''
 import json, os, signal, time
 from pathlib import Path

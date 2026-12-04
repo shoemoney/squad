@@ -5,7 +5,8 @@ if [[ $# == 0 || ${1:-} == --help ]]; then
     cat <<'HELP'
 Usage: ci-nextest-with-tmpfs.sh COMMAND [ARG...]
   Run (default): pass the test command and its arguments.
-  Clean task-owned stale mounts: --cleanup-stale
+  Clean task-owned stale mounts: --cleanup-stale [--keep-active]
+  --keep-active skips positively identified live owners; uncertainty still fails.
   Exit / show these options: --help
 HELP
     exit 0
@@ -39,11 +40,16 @@ prove_scratch_dead() {
 }
 
 cleanup_stale() {
-    local stale
+    local stale proof_status policy=${1:-strict}
     shopt -s nullglob
     for stale in "$RUNNER_TEMP"/squad-nextest-tmpfs.*; do
         [[ ! -L "$stale" && -d "$stale" ]] || continue
-        if ! prove_scratch_dead "$stale"; then
+        if prove_scratch_dead "$stale"; then :; else
+            proof_status=$?
+            if [[ $policy == keep-active && $proof_status == 3 ]]; then
+                printf 'Keeping active fixture scratch for its live job: %s\n' "$stale"
+                continue
+            fi
             report_unconfirmed "$stale"
             return 1
         fi
@@ -58,10 +64,12 @@ cleanup_stale() {
         fi
         # Only empty mountpoint directories are removed; never recursively delete.
         rmdir "$stale" || return
-        rm -f -- "$stale.reaped" "$stale.supervisor.json" || return
+        rm -f -- "$stale.reaped" "$stale.supervisor.json" "$stale.supervisor.json.tmp" || return
     done
 }
-if ! cleanup_stale; then
+cleanup_policy=keep-active
+if [[ $1 == --cleanup-stale && ${2:-} != --keep-active ]]; then cleanup_policy=strict; fi
+if ! cleanup_stale "$cleanup_policy"; then
     report_failure
     exit 1
 fi
@@ -74,7 +82,8 @@ command_reaped="$fixture_tmp.reaped"
 # Protect the preparation phase too, before the Python supervisor replaces this
 # record. A second cleanup must not remove a fixture while it is being mounted.
 printf -v preparing_record '{"supervisor_pid": %s, "state": "preparing"}' "$$"
-printf '%s\n' "$preparing_record" > "$fixture_tmp.supervisor.json"
+printf '%s\n' "$preparing_record" > "$fixture_tmp.supervisor.json.tmp"
+mv -- "$fixture_tmp.supervisor.json.tmp" "$fixture_tmp.supervisor.json"
 # No wrapped command exists yet. Remove this attestation immediately before launch.
 printf 'reaped\n' > "$command_reaped"
 previous_tmpdir_set=${TMPDIR+x}
@@ -119,7 +128,7 @@ cleanup() {
     fi
     if prove_scratch_dead "$fixture_tmp"; then
         if { ! mountpoint -q "$fixture_tmp" || sudo -n umount "$fixture_tmp"; } && rmdir "$fixture_tmp"; then
-            rm -f -- "$command_reaped" "$fixture_tmp.supervisor.json"
+            rm -f -- "$command_reaped" "$fixture_tmp.supervisor.json" "$fixture_tmp.supervisor.json.tmp"
         else
             report_unconfirmed "$fixture_tmp"
             if (( status == 0 )); then status=1; fi
@@ -282,9 +291,21 @@ import subprocess
 import sys
 import time
 
+import stat
+
 attestation = Path(sys.argv[1])
 owner = attestation.with_suffix('.supervisor.json')
-owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'state': 'starting'}) + '\n')
+
+def write_owner(record):
+    temporary = Path(str(owner) + '.tmp')
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(descriptor, 'w') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise OSError('Supervisor temporary record must be a regular file')
+        stream.write(json.dumps(record) + '\n')
+    temporary.replace(owner)
+
+write_owner({'supervisor_pid': os.getpid(), 'state': 'starting'})
 libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
     attestation.write_text('reaped\n')  # No child has been started.
@@ -303,7 +324,7 @@ except OSError as error:
     attestation.write_text('reaped\n')
     print(error, file=sys.stderr)
     sys.exit(127 if isinstance(error, FileNotFoundError) else 126)
-owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'command_pid': child.pid, 'state': 'running'}) + '\n')
+write_owner({'supervisor_pid': os.getpid(), 'command_pid': child.pid, 'state': 'running'})
 
 def reap():
     while True:
@@ -357,11 +378,11 @@ for signum, budget in ((signal.SIGTERM, 0.4), (signal.SIGKILL, 0.4)):
     if not live_children:
         break
 if reap():
-    owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'command_pid': child.pid,
-                                 'state': 'unconfirmed', 'remaining_pids': sorted(descendants())}) + '\n')
+    write_owner({'supervisor_pid': os.getpid(), 'command_pid': child.pid,
+                                 'state': 'unconfirmed', 'remaining_pids': sorted(descendants())})
     print('Fixture descendants could not be stopped within the cleanup budget.', file=sys.stderr)
     sys.exit(cancelled or 1)
-owner.write_text(json.dumps({'supervisor_pid': os.getpid(), 'state': 'reaped'}) + '\n')
+write_owner({'supervisor_pid': os.getpid(), 'state': 'reaped'})
 attestation.write_text('reaped\n')
 status = child.returncode if child.returncode is not None else 1
 sys.exit(cancelled or (status if status >= 0 else 128 - status))

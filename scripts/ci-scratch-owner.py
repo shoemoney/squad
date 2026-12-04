@@ -11,6 +11,10 @@ class Unconfirmed(RuntimeError):
     pass
 
 
+class LiveOwner(Unconfirmed):
+    """Positive live ownership; safe to skip, never safe to reclaim."""
+
+
 def prove_dead(scratch, proc=Path('/proc')):
     original = str(scratch.absolute())
     if scratch.is_symlink():
@@ -67,11 +71,11 @@ def prove_dead(scratch, proc=Path('/proc')):
                 if status in ('Z', 'X'):
                     continue
                 if pid in recorded:
-                    raise Unconfirmed(f'Supervisor record names live process {pid}')
+                    raise LiveOwner(f'Supervisor record names live process {pid}')
                 for name in ('cwd', 'root'):
                     try:
                         if references(process / name):
-                            raise Unconfirmed(f'Process {pid} retains scratch {name}')
+                            raise LiveOwner(f'Process {pid} retains scratch {name}')
                     except FileNotFoundError:
                         if not kernel_thread:
                             raise
@@ -85,11 +89,11 @@ def prove_dead(scratch, proc=Path('/proc')):
                            for key in ('SQUAD_CI_SCRATCH_JOB', 'TMPDIR')
                            for path in (prefix, original)}
                 if any(entry in markers for entry in environment):
-                    raise Unconfirmed(f'Process {pid} retains the scratch job marker')
+                    raise LiveOwner(f'Process {pid} retains the scratch job marker')
                 for descriptor in (process / 'fd').iterdir():
                     try:
                         if references(descriptor):
-                            raise Unconfirmed(f'Process {pid} retains an open scratch file')
+                            raise LiveOwner(f'Process {pid} retains an open scratch file')
                     except FileNotFoundError:
                         # An fd can close during the scan; other fds still need checking.
                         continue
@@ -117,6 +121,9 @@ def prove_dead(scratch, proc=Path('/proc')):
 if __name__ == '__main__':
     try:
         prove_dead(Path(sys.argv[1]))
+    except LiveOwner as error:
+        print(f'Scratch has a live owner: {error}', file=sys.stderr)
+        sys.exit(3)
     except (OSError, Unconfirmed) as error:
         print(f'Scratch ownership proof failed: {error}', file=sys.stderr)
         sys.exit(1)
