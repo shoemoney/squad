@@ -1212,4 +1212,27 @@ async fn recovery_cap_includes_finalized_missing_id_estimate() {
     }).unwrap();
     let (work, owner) = current_reply(&f, contest);
     start(&mut router, &work, &owner);
+    // A later actual receipt corrects the estimate once; it cannot manufacture
+    // a second charge or rewrite the recovery's frozen total cap.
+    for _ in 0..2 {
+        assert!(matches!(
+            executor(
+                &mut router,
+                works[0].1.clone(),
+                ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: account(&grant, Some(0.000001)),
+                }
+            ),
+            RequestResult::Accepted { .. }
+        ));
+    }
+    f.store.call(move |db| {
+        assert_eq!(db.query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r|r.get::<_,i64>(0))?, 1);
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts", [], |r|r.get::<_,i64>(0))?, 2);
+        let cap:i64 = db.query_row("SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros') FROM contests WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
+        assert_eq!(cap, settled + quote);
+        Ok(())
+    }).unwrap();
 }
