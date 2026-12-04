@@ -174,7 +174,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
             ""
         };
         Clear.render(frame.area(), frame.buffer_mut());
-        Paragraph::new(format!("Work saved and waiting since {}.\nAutomatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.\n\n> Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work\n[q] Quit and keep saved work · Ctrl+C keeps saved work\n[p] Review a PAID quote (optional; never the default)\n[c] Approve only the exact displayed paid quote within your limits\n[d] Discard held work (confirmation required)\n[Esc] Back; keep saved work\n\n{}\n{}", since.format("%Y-%m-%d %H:%M:%S UTC"), confirmation, quote))
+        Paragraph::new(format!("Work saved and waiting since {}.\nAutomatic free retries stopped after 3 replacements or 25 hours. No provider work is running for this hold.\n\n> Enter: reopen with squad -r on free models when allowance returns (recommended); exit and keep saved work\n[q] Quit and keep saved work · Ctrl+C keeps saved work\n[p] Review a PAID quote (optional; never the default)\n[c] Approve only the exact displayed paid quote within your limits\n[d] Discard held work (confirmation required)\n[Esc] Back; keep saved work\n\n{}\n{}\n{}", since.format("%Y-%m-%d %H:%M:%S UTC"), confirmation, quote, app.notice.as_deref().or(app.session.last_error.as_deref()).unwrap_or("")))
             .block(app.theme.panel_focused("Free work saved and held"))
             .wrap(Wrap { trim: false }).render(frame.area(), frame.buffer_mut());
         return true;

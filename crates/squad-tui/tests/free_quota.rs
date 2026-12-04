@@ -282,3 +282,34 @@ fn held_enter_never_approves_an_above_limit_paid_quote() {
     assert!(a.quit);
     assert!(a.pending.is_none());
 }
+
+#[test]
+fn held_quit_key_keeps_the_queued_contest() {
+    let (mut a, _) = held_app();
+    let events = a.session.snapshot.events.clone();
+    key(&mut a, KeyCode::Char('q'));
+    assert!(a.quit);
+    assert!(a.pending.is_none());
+    assert_eq!(a.session.snapshot.events, events);
+}
+
+#[test]
+fn held_paid_refusal_is_visible_and_never_silently_approved() {
+    let (mut a, _) = held_app();
+    a.notice =
+        Some("Paid quote exceeds your daily limit; choose free models or change the limit.".into());
+    let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    t.draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let screen = t
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(screen.contains("Paid quote exceeds your daily limit"));
+    key(&mut a, KeyCode::Enter);
+    assert!(a.quit);
+    assert!(a.pending.is_none());
+}
