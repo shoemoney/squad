@@ -1,8 +1,8 @@
 //! Materialize a complete ordinary job and its native funding together.
 use super::*;
 use crate::admission::{
-    AdmissionDecision, AdmissionPolicy, AdmissionRequest, ApprovalReason, ApprovalToken, Refusal,
-    ReviewQuote, RunBudget, decide_admission_in,
+    AdmissionDecision, AdmissionPolicy, AdmissionRequest, ApprovalReason, ApprovalToken,
+    PriceClass, PriceClassChoice, Refusal, ReviewQuote, RunBudget, decide_admission_in,
 };
 use rusqlite::{Transaction, params};
 use squad_store::commit::CommitGroup;
@@ -144,13 +144,20 @@ impl PreparedAction {
             return Ok(PreparedOrdinaryDecision::Refuse(Refusal::InvalidQuote));
         }
         let slots = self.ordinary_slots(tx)?;
-        let preserved_free = self.planned.iter().any(|entry| entry.selected_free);
+        let replacement = matches!(self.action, Request::Retry { .. } | Request::Regen { .. });
+        let requires_paid_consent =
+            self.planned
+                .iter()
+                .any(|entry| match entry.selected_price_class {
+                    PriceClassChoice::Free => true,
+                    PriceClassChoice::Unknown => replacement,
+                    PriceClassChoice::Paid => false,
+                });
         let policy = AdmissionPolicy {
             daily_limit_micros: policy.daily_limit_micros,
             confirmation_threshold_micros: policy.confirmation_threshold_micros,
             force_review: policy.force_review
-                || preserved_free
-                    && job.quote().price_class() == crate::admission::PriceClass::Paid,
+                || requires_paid_consent && job.quote().price_class() == PriceClass::Paid,
         };
         match decide_admission_in(tx, run, AdmissionRequest::Job(job), &policy, approval) {
             AdmissionDecision::Run(_) => (),

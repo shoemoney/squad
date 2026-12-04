@@ -863,3 +863,49 @@ async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() 
     assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
     assert!(f.fake.captured_bodies().await.is_empty());
 }
+
+#[tokio::test]
+async fn legacy_retry_without_saved_price_choice_requires_explicit_paid_review() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 retain the original binding"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let work_id: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    // Represent an imported terminal work row from before price-class metadata,
+    // with no earlier native funding authority.
+    db.execute(
+        "UPDATE work SET status='failed',runnable=0,scheduling_meta=json_remove(
+            scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel','$.nativeJob')",
+        [],
+    )
+    .unwrap();
+    let before = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let result = router
+        .process(
+            Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(
+            result,
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Question(_),
+                ..
+            }
+        ),
+        "{result:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), before);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}

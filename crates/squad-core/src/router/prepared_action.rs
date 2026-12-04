@@ -34,7 +34,7 @@ pub struct PreparedWork {
     work: Work,
     binding: ExecutorBinding,
     exact_first_request: ChatRequest,
-    selected_free: bool,
+    selected_price_class: crate::admission::PriceClassChoice,
 }
 impl PreparedWork {
     pub(crate) fn target(&self) -> &Target {
@@ -431,11 +431,16 @@ pub fn prepare_action(
                     let predecessor=predecessor.parse().map_err(|_|StoreError::Unavailable)?;
                     parents.extend(sources(db,Some(predecessor))?);
                 }
-                let selected_free = db.query_row(
-                    "SELECT COALESCE(json_extract(scheduling_meta,'$.selectedPriceClass')='free',0) FROM work WHERE work_id=?",
+                let selected: Option<String> = db.query_row(
+                    "SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",
                     [id.to_string()], |row| row.get(0),
                 )?;
-                planned.push(PreparedWork {work,binding,exact_first_request,selected_free});
+                let selected_price_class = match selected.as_deref() {
+                    Some("free") => crate::admission::PriceClassChoice::Free,
+                    Some("paid") => crate::admission::PriceClassChoice::Paid,
+                    _ => crate::admission::PriceClassChoice::Unknown,
+                };
+                planned.push(PreparedWork {work,binding,exact_first_request,selected_price_class});
             }
         }
         Ok((planned,deferred,parents.into_iter().collect()))
