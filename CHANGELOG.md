@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 Changes since v0.9.0-beta.1.
 
 - **Fixed:** Session deletion retains receipt replay and conflicting-cost evidence alongside existing billing totals and holds.
+- **Fixed:** Session deletion also retains whole-run billing ceilings and one-use approval/start facts for late charges.
 
 - **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
 - **Fixed:** Interrupted deletions block room work and offer working restore, finish and later recovery commands.

@@ -2,6 +2,22 @@
 //! the room lease. Daily accounting survives retirement in the same database.
 use rusqlite::Connection;
 
+// Lifecycle owner: session_lifecycle. Billing owner: every other entry;
+// these contain only totals, holds, receipt evidence and spending admission facts.
+const RETAINED_TABLES: &[&str] = &[
+    "session_lifecycle",
+    "spend_daily",
+    "attempts",
+    "reservations",
+    "retired_billing_evidence",
+    "billing_receipt_evidence",
+    "billing_receipt_conflicts",
+    "admission_runs",
+    "admission_jobs",
+    "admission_approvals",
+    "admission_starts",
+];
+
 pub const PENDING_DELETE_RECEIPT: &str = "squad-delete-pending-v1:";
 
 /// Recognize only a bounded, regular, unaliased reservation created by this
@@ -303,8 +319,15 @@ fn delete_with(
             WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
                 OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text'", [])?;
         checkpoint("billing_evidence_saved")?;
-        let tables = tx.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence','billing_receipt_evidence','billing_receipt_conflicts')")?
-            .query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+        let tables = tx
+            .prepare(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+            )?
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let tables = tables
+            .into_iter()
+            .filter(|table| !RETAINED_TABLES.contains(&table.as_str()));
         for table in tables {
             tx.execute(
                 &format!("DELETE FROM \"{}\"", table.replace('"', "\"\"")),
@@ -379,6 +402,104 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn deletion_retains_all_six_billing_tables_present_or_absent() {
+        let names = [
+            "billing_receipt_evidence",
+            "billing_receipt_conflicts",
+            "admission_runs",
+            "admission_jobs",
+            "admission_approvals",
+            "admission_starts",
+        ];
+        for present in [false, true] {
+            let mut db = Connection::open_in_memory().unwrap();
+            crate::schema::migrate(&mut db).unwrap();
+            db.pragma_update(None, "foreign_keys", false).unwrap();
+            for name in names.iter().rev() {
+                db.execute_batch(&format!("DROP TABLE IF EXISTS {name}"))
+                    .unwrap();
+            }
+            if present {
+                for name in names {
+                    db.execute_batch(&format!("CREATE TABLE {name}(fact TEXT PRIMARY KEY, amount INTEGER) STRICT; INSERT INTO {name} VALUES('billing-only',12345)")).unwrap();
+                }
+            }
+            for _ in 0..2 {
+                super::delete(&mut db).unwrap();
+            }
+            for name in names {
+                if present {
+                    assert_eq!(
+                        db.query_row(&format!("SELECT fact,amount FROM {name}"), [], |r| Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?
+                        )))
+                        .unwrap(),
+                        ("billing-only".into(), 12345)
+                    );
+                } else {
+                    assert_eq!(
+                        db.query_row(
+                            "SELECT COUNT(*) FROM sqlite_schema WHERE name=?1",
+                            [name],
+                            |r| r.get::<_, i64>(0)
+                        )
+                        .unwrap(),
+                        0
+                    );
+                }
+            }
+        }
+    }
+
+    // New 0028 tables intended for conversation scrubbing must be listed here
+    // explicitly. Billing owns the migration; lifecycle owns this policy audit.
+    const MIGRATION_28_DELETED_TABLES: &[&str] = &[];
+
+    fn unclassified_28_tables(extra_sql: &str) -> Vec<String> {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        let tables = |db: &Connection| {
+            db.prepare(
+                "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+            )
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()
+            .unwrap()
+        };
+        let before = tables(&db);
+        db.execute_batch(include_str!("../migrations/0028_settled_cost.sql"))
+            .unwrap();
+        db.execute_batch(extra_sql).unwrap();
+        tables(&db)
+            .difference(&before)
+            .filter(|name| {
+                !super::RETAINED_TABLES.contains(&name.as_str())
+                    && !MIGRATION_28_DELETED_TABLES.contains(&name.as_str())
+            })
+            .cloned()
+            .collect()
+    }
+
+    #[test]
+    fn migration_28_tables_have_explicit_deletion_policy() {
+        assert_eq!(
+            unclassified_28_tables(""),
+            Vec::<String>::new(),
+            "classify each new 0028 table as retained or explicitly deleted"
+        );
+        // Prove that a future unclassified table trips the same audit.
+        assert_eq!(
+            unclassified_28_tables("CREATE TABLE forgotten_billing_fact(id INTEGER)"),
+            vec!["forgotten_billing_fact"]
+        );
+    }
+
     #[test]
     fn pending_receipt_defers_to_commit_and_unknown_receipts_remain_final() {
         let root = tempfile::tempdir().unwrap();
