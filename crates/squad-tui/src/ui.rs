@@ -920,6 +920,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .notice
         .as_ref()
         .is_some_and(|text| text.starts_with("Edit the request below"))
+        && app.focus_input
+        && !app.completion_open
     {
         "INPUT · Enter send · Esc dismiss notice · Ctrl+C quit options · F1 help".into()
     } else if (app.theme_picker.is_some()

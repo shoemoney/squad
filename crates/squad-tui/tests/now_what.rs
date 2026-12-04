@@ -4154,3 +4154,34 @@ fn saving_empty_diagnostic_enter_really_waits() {
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     assert!(app.now_what.menu.is_some(), "Wait must not leave");
 }
+
+#[test]
+fn failed_saved_result_recommends_free_reading_r3() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Read);
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        assert!(
+            terminal
+                .backend()
+                .buffer()
+                .content
+                .chunks(width as usize)
+                .any(|row| {
+                    let text = row.iter().map(|c| c.symbol()).collect::<String>();
+                    text.contains('>')
+                        && text.contains("Read the result")
+                        && text.contains("(recommended)")
+                })
+        );
+    }
+}

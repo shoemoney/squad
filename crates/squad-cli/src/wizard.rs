@@ -1834,14 +1834,14 @@ fn judge_recovery_menu(
     ];
     if choices.is_empty() {
         title.push(
-            "No fresh ready judge answered. Rescan is selected; Back keeps saved evidence.".into(),
+            "No fresh ready judge answered. Back is selected; saved evidence is kept.".into(),
         );
     }
     let mut menu = Menu::new(title, rows, exit);
     menu.hint = if choices.is_empty() {
-        "Enter/r rescan (selected) · Esc/q back with saved trees"
+        "Enter/q Back · r Rescan · Esc Back · F1/? help"
     } else {
-        "↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back"
+        "↑/↓ j/k · Enter selected action · Esc/q back · F1/? help"
     }
     .into();
     menu
@@ -4184,6 +4184,38 @@ mod session_c_judge_tests {
                 screen.contains("> Enter/f Free scan: $0.00 (recommended)"),
                 "Enter must not approve the paid scan above threshold: {screen}"
             );
+        }
+    }
+    #[test]
+    fn empty_judge_menu_names_its_real_enter_action() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut menu = judge_recovery_menu(&picker, &config, &[], 0);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            menu.render(area, &mut buffer, &setup_theme(None), false);
+            let text = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("Enter/q Back"), "{text}");
+            assert!(matches!(
+                menu.key(crossterm::event::KeyEvent::new(
+                    KeyCode::Enter,
+                    KeyModifiers::NONE
+                )),
+                squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
+            ));
         }
     }
     #[test]

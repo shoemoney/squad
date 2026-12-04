@@ -69,6 +69,12 @@ impl<A: Clone> Menu<A> {
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
         }
     }
+    /// Call once after policy changes the preselection (for example a quote
+    /// acknowledgement). Navigation deliberately does not call this.
+    pub fn recompute_recommendation(&mut self) {
+        self.recommended = self.options.get(self.selected).map(|_| self.selected);
+        self.folded_primary = self.recommended;
+    }
     fn visible_indices(&self) -> Vec<usize> {
         let mut indices = (0..self.options.len()).collect::<Vec<_>>();
         if let Some(primary) = self.folded_primary
@@ -110,8 +116,7 @@ impl<A: Clone> Menu<A> {
             + details
             + 2
             + self.hint.lines().count()
-            + usize::from(self.trail.is_some())
-            + usize::from(self.recommended.is_some()))
+            + usize::from(self.trail.is_some()))
         .min(u16::MAX as usize) as u16
     }
     pub fn key(&mut self, key: KeyEvent) -> Choice<A> {
@@ -361,6 +366,7 @@ impl<A: Clone> Menu<A> {
             vec![]
         };
         let mut selected_row = 0;
+        let mut recommended_row = None;
         for i in visible {
             if i == self.options.len() {
                 if i == self.selected {
@@ -396,6 +402,9 @@ impl<A: Clone> Menu<A> {
             }
             if i == self.selected {
                 selected_row = lines.len();
+            }
+            if self.recommended == Some(i) {
+                recommended_row = Some(lines.len());
             }
             let price = o
                 .price
@@ -461,6 +470,14 @@ impl<A: Clone> Menu<A> {
         } else {
             0
         };
+        // Keep the actual recommended choice row visible, including its cursor
+        // and price, without consuming another row or duplicating its mark.
+        if let Some(row) = recommended_row
+            && list_height > 0
+            && (row < offset || row >= offset + usize::from(list_height))
+        {
+            lines[offset] = lines[row].clone();
+        }
         let used_list_height = lines.len().min(usize::from(list_height)) as u16;
         Paragraph::new(lines)
             .style(theme.body())
@@ -643,46 +660,8 @@ impl<A: Clone> Menu<A> {
         }
         clean.render_clean(area, buf, theme, expert);
     }
-    fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
+    fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, _expert: bool) {
         Clear.render(area, buf);
-        if let Some(index) = self
-            .recommended
-            .and_then(|i| self.options.get(i).map(|_| i))
-        {
-            if area.height == 0 {
-                return;
-            }
-            let row = &self.options[index];
-            let prefix = format!("[{}] ", row.key);
-            let suffix = " (recommended)";
-            let label = compact_text(
-                &row.label,
-                usize::from(area.width)
-                    .saturating_sub(crate::text::display_width(&prefix) + suffix.len()),
-            );
-            Paragraph::new(format!("{prefix}{label}{suffix}"))
-                .style(theme.body())
-                .render(Rect::new(area.x, area.y, area.width, 1), buf);
-            let mut choices = self.clone();
-            choices.recommended = None;
-            choices.render_clean(
-                Rect::new(area.x, area.y + 1, area.width, area.height - 1),
-                buf,
-                theme,
-                expert,
-            );
-            return;
-        }
-        if expert && !self.full_list && self.folded_primary.is_none() {
-            Paragraph::new(crate::markdown::wrap_chrome_lines(
-                &self.expert_lines(Some(theme), area.width),
-                usize::from(area.width),
-            ))
-            .style(theme.body())
-            .render(area, buf);
-
-            return;
-        }
         self.render_grouped(area, buf, theme);
     }
 }
@@ -873,6 +852,20 @@ mod layout_tests {
                             if item.attrs.iter().any(|attr|attr.path().is_ident("cfg") && matches!(&attr.meta,syn::Meta::List(list) if list.tokens.to_string()=="test")) {return;}
                             syn::visit::visit_item_mod(self, item);
                         }
+                        fn visit_use_rename(&mut self, item: &'ast syn::UseRename) {
+                            assert_ne!(
+                                item.ident, "Menu",
+                                "Menu aliases must have an explicit caller fixture"
+                            );
+                            syn::visit::visit_use_rename(self, item);
+                        }
+                        fn visit_expr_struct(&mut self, item: &'ast syn::ExprStruct) {
+                            assert!(
+                                !item.path.segments.last().is_some_and(|s| s.ident == "Menu"),
+                                "Menu struct literals must use the audited constructor"
+                            );
+                            syn::visit::visit_expr_struct(self, item);
+                        }
                         fn visit_expr_call(&mut self, item: &'ast syn::ExprCall) {
                             if let syn::Expr::Path(path) = &*item.func {
                                 let names = path
@@ -903,6 +896,29 @@ mod layout_tests {
                 }
             }
         }
+        // Mutation proof: an extra plain constructor in a previously empty
+        // source tree must change the catalogue, even without a recommendation.
+        let scratch = tempfile::tempdir().unwrap();
+        std::fs::write(
+            scratch.path().join("extra.rs"),
+            "fn extra(){ let mut m=Menu::new(vec![],vec![],0); m.recommended=None; }",
+        )
+        .unwrap();
+        let mut mutation = std::collections::BTreeMap::new();
+        walk(scratch.path(), scratch.path(), &mut mutation);
+        assert_ne!(mutation, std::collections::BTreeMap::new());
+        std::fs::write(
+            scratch.path().join("extra.rs"),
+            "use widget::Menu as OtherMenu; fn extra(){OtherMenu::new(vec![],vec![],0);}",
+        )
+        .unwrap();
+        assert!(
+            std::panic::catch_unwind(|| {
+                let mut mutation = std::collections::BTreeMap::new();
+                walk(scratch.path(), scratch.path(), &mut mutation);
+            })
+            .is_err()
+        );
         let mut found = std::collections::BTreeMap::new();
         walk(root, &root.join("crates/squad-tui/src"), &mut found);
         walk(root, &root.join("crates/squad-cli/src"), &mut found);
@@ -1024,6 +1040,82 @@ mod layout_tests {
                 .count(),
             1
         );
+    }
+    #[test]
+    fn recomputed_recommendation_tracks_policy_not_navigation() {
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut menu = Menu::new(
+                vec![],
+                vec![
+                    OptionRow {
+                        key: 'r',
+                        label: "Run".into(),
+                        compact_label: None,
+                        description: String::new(),
+                        price: None,
+                        action: 0,
+                    },
+                    OptionRow {
+                        key: 'q',
+                        label: "Back".into(),
+                        compact_label: None,
+                        description: String::new(),
+                        price: None,
+                        action: 1,
+                    },
+                ],
+                1,
+            );
+            menu.selected = 0;
+            // Quote owner changes policy selection, then refreshes recommendation once.
+            menu.selected = 1;
+            menu.recompute_recommendation();
+            menu.selected = 0;
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            menu.render(
+                area,
+                &mut buffer,
+                &Theme::new(crate::fx::ColorTier::NoColor),
+                false,
+            );
+            let text = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("Back (recommended)"));
+        }
+    }
+    #[test]
+    fn recommended_choice_is_an_actual_option_row() {
+        for (width, height) in [(80, 24), (120, 36)] {
+            let mut menu = Menu::new(
+                vec!["Choose".into()],
+                vec![OptionRow {
+                    key: 'q',
+                    label: "Back".into(),
+                    compact_label: None,
+                    description: String::new(),
+                    price: None,
+                    action: 0,
+                }],
+                0,
+            );
+            menu.selected = 0;
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            menu.render(
+                area,
+                &mut buffer,
+                &Theme::new(crate::fx::ColorTier::NoColor),
+                false,
+            );
+            assert!(buffer.content.chunks(width as usize).any(|row| {
+                let row = row.iter().map(|c| c.symbol()).collect::<String>();
+                row.contains('>') && row.contains("Back (recommended)")
+            }));
+        }
     }
     #[test]
     fn long_scrolled_decision_keeps_one_named_recommendation() {

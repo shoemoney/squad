@@ -318,7 +318,10 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
         ],
     );
     let mut lines = vec![
-        Line::raw(format!("Members: {}", admission.members.join(", "))),
+        Line::raw(format!(
+            "{} members are not ready; F1 lists details.",
+            admission.members.len()
+        )),
         Line::raw("Their contest output was unusable. This contest may stall or end early."),
         Line::raw(""),
     ];
@@ -332,4 +335,36 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
+}
+
+#[cfg(test)]
+mod long_viewport_tests {
+    #[test]
+    fn twelve_long_members_keep_every_choice_visible() {
+        for (width, height) in [(80, 24), (120, 36)] {
+            for selected in 0..3 {
+                let admission = super::Admission {
+                    members: (0..12).map(|i| format!("member{i:026}")).collect(),
+                    selected,
+                    ..Default::default()
+                };
+                let area = ratatui::layout::Rect::new(0, 0, width, height);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                super::render(
+                    &admission,
+                    &crate::theme::Theme::new(crate::fx::ColorTier::NoColor),
+                    area,
+                    &mut buffer,
+                );
+                let text = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                for label in ["Swap them", "Run anyway", "Cancel (recommended)", "Esc/q"] {
+                    assert!(text.contains(label), "{text}");
+                }
+            }
+        }
+    }
 }

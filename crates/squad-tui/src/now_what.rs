@@ -1784,7 +1784,7 @@ impl App {
                 action: Action::Back,
             });
             menu.selected = menu.options.len() - 1;
-        } else if good && !save_failed {
+        } else if !save_failed {
             menu.selected = menu
                 .options
                 .iter()
@@ -2472,8 +2472,7 @@ impl App {
                 menu.unavailable.remove(&0);
                 menu.selected = 0;
                 menu.recommended = Some(0);
-                menu.hint =
-                    "Calculating price · Enter Wait · Esc/q Back · Ctrl+C cancel · F1 help".into();
+                menu.hint = "Enter Wait · Esc/q Back · Ctrl+C quit options · F1 help".into();
             }
             self.dirty = true;
             return;

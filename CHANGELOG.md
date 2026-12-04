@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Recommendations stay on option rows during scrolling; failed saved results default to free reading. Empty judge, focused editing, long participant and pending quote controls match their actual actions.
+
 - **Fixed:** Keep menu recommendations pinned while scrolling, prefer keeping or reading retained work over new paid steps, and use a distinct Wait action while saving diagnostics. Recovery, scanning and accounting screens name their safe default; reply guidance names the required focus.
 
 - **Fixed:** Retained no-judge cards also avoid claiming input keys; real terminal fixtures prove saved-key Esc cancels a pending check at narrow and large sizes.
