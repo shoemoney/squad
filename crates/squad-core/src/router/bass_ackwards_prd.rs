@@ -1779,18 +1779,50 @@ fn full_document(
 ) -> Result<String> {
     let authors: BTreeMap<String, String> = store::get(tx, setup.contest_id, "tree_authors")?;
     let done = done(tx, setup.contest_id)?;
-    let prose = |text: &str| {
-        crate::export::bass_ackwards_prd::document_prose(
-            setup,
-            &done,
-            d,
-            &crate::export::bass_ackwards_prd::source_prose(
-                &crate::export::bass_ackwards_prd::review_prose(text),
-                &authors,
-            ),
+    // The stage computes reconciliation against original data; quotation happens
+    // only at the document boundary, after those decisions have been made.
+    let prose = |text: &str| crate::export::readable::inline(text);
+    let (display_setup, display_doc, mut sections) = script::reconciled_view(setup, d);
+    for line in d.lines() {
+        sections = sections.replace(
+            &format!("- {}\n", line.risk),
+            &format!("- {}\n", prose(&line.risk)),
+        );
+    }
+    let (display_doc, mut sources) = crate::export::owned::protect_typed(
+        &display_doc,
+        validation::schema::<BassAckwardsPrdDocument>(),
+        "Accepted PRD document",
+    )
+    .map_err(|_| invalid())?;
+    let (display_done, done_sources) = crate::export::owned::protect_typed(
+        &done,
+        validation::schema::<BassAckwardsPrdDone>(),
+        "Accepted completion criteria",
+    )
+    .map_err(|_| invalid())?;
+    sources.extend(done_sources);
+    let history = crate::export::bass_ackwards_prd::readable_risks(&setup.end_result)
+        .replace("\n## Risks addressed", "\n#### Previously marked addressed")
+        .replace("\n## Risks still open", "\n#### Previously marked open");
+    let history = if history.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\n### Historical review evidence\n\nThese imported dispositions describe earlier revisions. Final tasks govern the build; earlier limits, designs and dispositions are not current requirements or verified results.\n{history}"
         )
     };
-    let mut out = render_reconciled_document(setup, &done, d, checks);
+    let mut out = crate::export::bass_ackwards_prd::render_document(
+        &display_setup,
+        &display_done,
+        &display_doc,
+        checks,
+    )
+    .replacen(
+        "\n## Appendix",
+        &format!("{sections}\n## Appendix{history}\n"),
+        1,
+    );
     let gaps = script::request_gaps(d, &done, &setup.end_result);
     let dependencies = script::dependency_findings(d);
     let mut editorial = script::editorial_findings(d);
@@ -1803,10 +1835,10 @@ fn full_document(
         out.push_str(&format!("Coverage incomplete: original request terms missing from requirements/tasks: {}. Review before implementation.\n", gaps.join(", ")));
     }
     for finding in dependencies.into_iter().chain(editorial) {
-        out.push_str(&format!("- {finding}\n"));
+        out.push_str(&format!("- {}\n", prose(&finding)));
     }
     let (cost_micros, unresolved) = stage_accounting(tx, setup.contest_id)?;
-    out.push_str(&format!("\n### PRD stage accounting\n\nProvider-reported cost for this PRD stage at save: ${:.6}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", cost_micros as f64 / 1_000_000.));
+    out.push_str(&format!("\n### PRD stage accounting\n\nRecorded charge for this PRD stage at save: {}. Source: reconciled attempt ledger; excludes earlier chain stages. Unresolved receipts: {unresolved}.\n", squad_protocol::human_money::micros(cost_micros, squad_protocol::human_money::Rounding::Nearest)));
 
     if store::optional::<bool>(tx, setup.contest_id, "assembled_without_judge_merge")?
         .unwrap_or(false)
@@ -1912,7 +1944,7 @@ fn full_document(
         );
     }
 
-    Ok(out)
+    Ok(crate::export::owned::restore(&out, &sources))
 }
 
 fn release_skipped(tx: &Connection, contest: ContestId, kind: &WorkKind) -> Result<()> {

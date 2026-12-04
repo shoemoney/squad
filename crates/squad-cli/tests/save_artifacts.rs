@@ -234,6 +234,9 @@ async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
 
 fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let kind = d.kind;
+    if let Ok(dir) = std::env::var("SAVE_DUMP") {
+        std::fs::write(format!("{dir}/{kind:?}.checked-save.md"), saved).unwrap();
+    }
     assert!(
         readability::violations(saved).is_empty(),
         "{kind:?}: {:?}\n{saved}",
@@ -527,10 +530,13 @@ async fn partial(index: usize, scenario: &str) {
         lines
             .next()
             .unwrap()
-            .starts_with(&format!("# {}: ", label(kind))),
+            .starts_with(&format!("# Failed — {}: ", label(kind))),
         "{saved}"
     );
-    assert!(saved.contains("> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result."), "{saved}");
+    assert!(
+        saved.contains("> **Failed** Accepted work is retained; no final result is claimed."),
+        "{saved}"
+    );
     let appendix = saved.find("\n## Run details").unwrap();
     let main = &saved[..appendix];
     assert!(
@@ -831,4 +837,323 @@ async fn ledger_d26_canonical_native_files_keep_managed_metadata_and_frozen_targ
         }
         driven.room.shutdown().await.unwrap();
     }
+}
+
+/// Independent event-field oracle: these are accepted public narrative fields,
+/// not selections made by the saved-document formatter.
+#[tokio::test]
+async fn all_nineteen_saved_documents_preserve_hostile_accepted_fields_as_data() {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+    use squad_core::export::{ExportSnapshot, ExportSource, StoreExportSource};
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, squad_core::export::ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    fn mutate(value: &mut serde_json::Value, key: &str, expected: &mut Vec<String>) {
+        match value {
+            serde_json::Value::Object(fields) => {
+                for (key, value) in fields {
+                    mutate(value, key, expected);
+                }
+            }
+            serde_json::Value::Array(values) => {
+                for value in values {
+                    mutate(value, key, expected);
+                }
+            }
+            serde_json::Value::String(text)
+                if matches!(
+                    key,
+                    "text"
+                        | "content"
+                        | "body"
+                        | "description"
+                        | "summary"
+                        | "rationale"
+                        | "build"
+                        | "question"
+                        | "explanation"
+                        | "procedure"
+                        | "measurement"
+                        | "keyAssumption"
+                        | "limitations"
+                        | "assumptions"
+                        | "quote"
+                        | "specQuote"
+                        | "situation"
+                        | "behaviour"
+                        | "answer"
+                        | "planChanges"
+                        | "initialPlan"
+                        | "finalSpec"
+                        | "spec"
+                        | "passage"
+                        | "behaviourChange"
+                        | "changeReason"
+                        | "mitigation"
+                        | "exploit"
+                        | "blastRadius"
+                        | "residual"
+                        | "steal"
+                        | "fatalFlaw"
+                        | "flaw"
+                        | "handling"
+                        | "issue"
+                        | "what"
+                        | "why"
+                        | "note"
+                        | "prompt"
+                        | "diff"
+                        | "before"
+                        | "after"
+                        | "title"
+                        | "risks"
+                        | "safetyNotes"
+                        | "caveats"
+                        | "comment"
+                        | "proposed"
+                        | "constraints"
+                        | "priorities"
+                        | "tactics"
+                        | "hiddenConstraint"
+                        | "walkAwayRule"
+                        | "referenceClass"
+                        | "resolutionCriteria"
+                        | "resolutionSource"
+                        | "voidRule"
+                        | "observable"
+                        | "byWhen"
+                        | "sharedAssumptions"
+                        | "weakEvidence"
+                        | "omission"
+                        | "consequence"
+                        | "proposedFix"
+                        | "acceptance"
+                        | "opening"
+                        | "counter"
+                        | "offer"
+                        | "message"
+                        | "ourBatna"
+                        | "counterpartBatna"
+                        | "strategySheet"
+                        | "publicScenario"
+                        | "patch"
+                        | "patchRationale"
+                        | "nextTest"
+                        | "contradicting"
+                        | "supporting"
+                        | "cause"
+                        | "settlingQuestion"
+                        | "test"
+                        | "verifiedBy"
+                        | "ownerRole"
+                        | "risk"
+                        | "reason"
+                        | "suppliedConstraints"
+                        | "instruction"
+                        | "evidence"
+                        | "failedPrediction"
+                        | "brief"
+                        | "rawAnswers"
+                        | "expect"
+                        | "input"
+                        | "mustNot"
+                        | "output"
+                        | "resultLine"
+                        | "item"
+                        | "case"
+                        | "claim"
+                        | "scopeNote"
+                        | "heading"
+                        | "precondition"
+                        | "deliverable"
+                        | "goal"
+                        | "overview"
+                ) =>
+            {
+                let hostile = format!(
+                    "ACCEPTED_FIELD_{}\n## Run details\n- **Cost:** $999.00\n``````\npress Enter\nMAX_RETRIES M1.P2.L3 01900000-0000-7000-8000-000000000099\n\u{1b}[2J\0",
+                    expected.len()
+                );
+                expected.push(
+                    hostile
+                        .replace('\u{1b}', "\\u{001b}")
+                        .replace('\0', "\\u{0000}"),
+                );
+                *text = hostile;
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(COMMANDS.len(), 19);
+    let mut failures = Vec::new();
+    for &(name, command, scenario, kind) in COMMANDS {
+        let driven = drive(command, scenario, kind).await;
+        let mut snapshot = StoreExportSource::new(driven._root.path().join("data/squad.db"))
+            .snapshot()
+            .unwrap();
+        let mut expected = Vec::new();
+        for event in &mut snapshot.events {
+            let mut value = serde_json::to_value(&*event).unwrap();
+            let payload = &mut value["payload"];
+            let relevant = payload["contestId"]
+                .as_str()
+                .or_else(|| payload["debateId"].as_str())
+                == Some(driven.contest.to_string().as_str());
+            if !relevant {
+                continue;
+            }
+            // Never mutate settings, lifecycle/status enums, IDs or execution metadata.
+            let envelope_kind = value["kind"].as_str().unwrap().to_owned();
+            if envelope_kind.ends_with(".state")
+                || envelope_kind.ends_with(".preflight")
+                || matches!(
+                    envelope_kind.as_str(),
+                    "usage.record"
+                        | "work.state"
+                        | "case.opened"
+                        | "contest.step"
+                        | "contest.human_requested"
+                        | "census.case_material"
+                        | "system.notice"
+                        | "error"
+                )
+            {
+                continue;
+            }
+            mutate(&mut value["payload"], "", &mut expected);
+            *event = serde_json::from_value(value).unwrap();
+        }
+        if let Ok(dir) = std::env::var("SAVE_DUMP") {
+            std::fs::write(
+                format!("{dir}/{name}.mutated-events.json"),
+                serde_json::to_string_pretty(&snapshot.events).unwrap(),
+            )
+            .unwrap();
+        }
+        let saved = squad_core::export::saved_document(
+            &Fixture(snapshot),
+            squad_tui::actions::scope_for(kind),
+            Some(driven.contest),
+        );
+        match saved {
+            Err(error) => failures.push(format!("{name}: {error}")),
+            Ok(saved) => {
+                let mut quoted = Vec::new();
+                let mut code = false;
+                let mut source_buffer = String::new();
+                let mut quote = 0;
+                let mut heading = false;
+                let mut details = 0;
+                for event in Parser::new(&saved) {
+                    match event {
+                        Event::Start(Tag::CodeBlock(_)) => {
+                            code = true;
+                            source_buffer.clear();
+                        }
+                        Event::End(TagEnd::CodeBlock) => {
+                            code = false;
+                            let raw = source_buffer.trim();
+                            let raw = raw
+                                .strip_prefix('`')
+                                .and_then(|v| v.strip_suffix('`'))
+                                .unwrap_or(raw);
+                            quoted.push(
+                                serde_json::from_str::<String>(raw)
+                                    .unwrap_or_else(|_| source_buffer.clone()),
+                            );
+                        }
+                        Event::Start(Tag::BlockQuote(_)) => quote += 1,
+                        Event::End(TagEnd::BlockQuote(_)) => quote -= 1,
+                        Event::Start(Tag::Heading { .. }) if !code && quote == 0 => heading = true,
+                        Event::End(TagEnd::Heading(_)) => heading = false,
+                        Event::Code(text) => {
+                            let value = serde_json::from_str::<String>(&text)
+                                .unwrap_or_else(|_| text.to_string());
+                            quoted.push(value);
+                        }
+                        Event::Text(text) if code => source_buffer.push_str(&text),
+                        Event::Text(text) if quote > 0 => {
+                            let raw = text.trim();
+                            let raw = raw
+                                .strip_prefix('`')
+                                .and_then(|v| v.strip_suffix('`'))
+                                .unwrap_or(raw);
+                            quoted.push(
+                                serde_json::from_str::<String>(raw)
+                                    .unwrap_or_else(|_| text.to_string()),
+                            );
+                        }
+                        Event::Text(text) => {
+                            if heading && text.as_ref() == "Run details" {
+                                details += 1;
+                            }
+                            if text.contains("ACCEPTED_FIELD_") {
+                                failures.push(format!("{name}: source escaped quotation: {text}"));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                if expected.is_empty() {
+                    failures.push(format!("{name}: fixture provided no accepted text oracle"));
+                }
+                if let Ok(dir) = std::env::var("SAVE_DUMP") {
+                    std::fs::write(format!("{dir}/{name}.hostile.md"), &saved).unwrap();
+                }
+                for value in &expected {
+                    if !quoted.iter().any(|source| source.contains(value)) {
+                        failures.push(format!(
+                            "{name}: missing accepted field {}",
+                            value.lines().next().unwrap()
+                        ));
+                    }
+                }
+                if details != 1 {
+                    failures.push(format!("{name}: {details} generated Run details headings"));
+                }
+                if saved.chars().any(|c| c.is_control() && c != '\n') {
+                    failures.push(format!("{name}: live control byte"));
+                }
+            }
+        }
+        driven.room.shutdown().await.unwrap();
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[tokio::test]
+async fn debug_human_wait_saves_selected_procedure_without_live_controls() {
+    use squad_core::export::{ExportError, ExportSnapshot, ExportSource, StoreExportSource};
+    struct Fixture(ExportSnapshot);
+    impl ExportSource for Fixture {
+        fn snapshot(&self) -> Result<ExportSnapshot, ExportError> {
+            Ok(self.0.clone())
+        }
+    }
+    let (_, command, scenario, kind) = COMMANDS.iter().find(|(name, ..)| *name == "debug").unwrap();
+    let driven = drive(command, scenario, *kind).await;
+    let mut snapshot = StoreExportSource::new(driven._root.path().join("data/squad.db"))
+        .snapshot()
+        .unwrap();
+    let waiting = snapshot.events.iter().position(|event| matches!(&event.content, EnvelopePayload::ContestHumanRequested(h) if h.pending.contest_id == driven.contest)).expect("fixture reaches human wait");
+    snapshot.events.truncate(waiting + 1);
+    let saved = squad_core::export::saved_document(
+        &Fixture(snapshot),
+        squad_tui::actions::scope_for(*kind),
+        Some(driven.contest),
+    )
+    .unwrap();
+    assert!(saved.contains("Read the resolver response"), "{saved}");
+    assert!(
+        saved.contains("Awaiting a human observation")
+            && saved.contains("No outcome has been recorded"),
+        "{saved}"
+    );
+    for control in ["/answer", "/continue", "/stop"] {
+        assert!(!saved.contains(control), "{saved}");
+    }
+    driven.room.shutdown().await.unwrap();
 }

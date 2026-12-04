@@ -1937,8 +1937,11 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
         .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
         .unwrap();
     assert!(report.markdown.contains(&format!(
-        "PRD stage at save: ${:.6}",
-        reported as f64 / 1_000_000.
+        "PRD stage at save: {}",
+        squad_protocol::human_money::micros(
+            reported,
+            squad_protocol::human_money::Rounding::Nearest
+        )
     )));
     f.assert_ledger();
 }

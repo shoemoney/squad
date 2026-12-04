@@ -23,9 +23,13 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
     let mut lines = saved.lines();
     assert_eq!(
         lines.next().unwrap(),
-        "# Forecast: Will the project launch by 2027-12-31?"
+        "# Partial result — Forecast: Will the project launch by 2027-12-31?"
     );
-    assert!(saved.contains("> **PARTIAL — stopped before completion.**"));
+    assert!(
+        saved.contains(
+            "> **Partial result** Accepted work is retained; no final result is claimed."
+        )
+    );
     let main = saved.split("## Run details").next().unwrap();
     assert!(!main.contains('{') && !main.contains("```json"), "{main}");
     assert!(
@@ -62,7 +66,7 @@ fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
     assert!(result::export_note().contains("/save"));
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let first = saved.lines().next().unwrap();
-    assert!(first.starts_with("# Forecast:"), "{first}");
+    assert!(first.starts_with("# Partial result — Forecast:"), "{first}");
     assert!(
         saved
             .trim_end()
@@ -262,7 +266,7 @@ fn partial_prd_points_to_its_complete_machine_record_without_dumping_it() {
     );
     let saved = result::render(&full, ContestKind::BassAckwardsPrd, &meta(true));
     let (main, appendix) = saved.split_once(result::APPENDIX_HEADING).unwrap();
-    assert!(main.starts_with("# ") && main.contains("PARTIAL"));
+    assert!(main.starts_with("# Partial result — ") && main.contains("Accepted work is retained"));
     assert!(
         !main.contains('{') && !main.contains("Saved evidence") && !main.contains("01900000"),
         "{main}"

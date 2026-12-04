@@ -38,12 +38,26 @@ pub struct ResultMeta {
     pub scope: String,
     pub topic: String,
     pub partial: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<super::owned::Source>,
     pub members: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub planned_members: Vec<String>,
     pub judge: Option<String>,
     pub rounds: Option<u32>,
     pub cost_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimate_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ceiling_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status_reason: Option<String>,
+    #[serde(default)]
+    pub recovered: bool,
     pub date: Option<String>,
     pub session_id: Option<String>,
     pub contest_id: Option<String>,
@@ -67,17 +81,23 @@ pub fn metadata(
     let mut judge = None;
     let mut attempt_costs = std::collections::BTreeMap::new();
     let mut date = None;
+    let mut ceiling_usd = None;
+    let mut status: Option<String> = None;
+    let mut status_reason = None;
+    let mut recovered = false;
     let mut ordered = events.iter().collect::<Vec<_>>();
     ordered.sort_by_key(|event| event.commit.seq);
     for event in ordered {
         match &event.content {
             EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
                 listed.extend(p.participants.iter().map(ToString::to_string));
+                ceiling_usd = Some(p.estimate.reserved_usd);
                 rounds = rounds.or(p.settings.get("rounds").and_then(|r| r.as_u64()));
             }
             EnvelopePayload::TournamentPreflight(t) if t.base.contest_id == id => {
                 listed.extend(t.base.participants.iter().map(ToString::to_string));
                 rounds = Some(u64::from(t.total_rounds));
+                ceiling_usd = Some(t.base.estimate.reserved_usd);
             }
             EnvelopePayload::DebateSetup(d) if d.debate_id == id => {
                 listed.extend(d.solutions.iter().map(|s| s.nick.to_string()));
@@ -93,6 +113,30 @@ pub fn metadata(
             }
             _ => {}
         }
+        if super::contest_id(&event.content) == Some(id)
+            && let Ok(value) = serde_json::to_value(event)
+            && value["kind"]
+                .as_str()
+                .is_some_and(|kind| kind.ends_with(".state"))
+        {
+            let payload = &value["payload"];
+            let payload = if payload["state"].is_object() {
+                &payload["state"]
+            } else {
+                payload
+            };
+            if let Some(next) = payload["state"]
+                .as_str()
+                .or_else(|| payload["status"].as_str())
+            {
+                let next = next.to_ascii_lowercase();
+                recovered |= status.as_deref().is_some_and(|previous| {
+                    matches!(previous, "failed" | "stopped" | "cancelled") && previous != next
+                });
+                status = Some(next);
+                status_reason = payload["terminalReason"].as_str().map(str::to_owned);
+            }
+        }
         let EnvelopePayload::UsageRecord(usage) = &event.content else {
             continue;
         };
@@ -103,7 +147,18 @@ pub fn metadata(
             Target::Member(nick) => {
                 members.insert(nick.to_string());
             }
-            Target::Judge => judge = Some(usage.model.to_string()),
+            Target::Judge => {
+                judge = Some(
+                    usage
+                        .response_model
+                        .as_ref()
+                        .filter(|returned| *returned != &usage.model)
+                        .map_or_else(
+                            || usage.model.to_string(),
+                            |returned| format!("{returned} (requested binding: {})", usage.model),
+                        ),
+                )
+            }
         }
         if let Some(c) = usage
             .usage
@@ -111,11 +166,29 @@ pub fn metadata(
             .and_then(|u| u.cost_usd)
             .or(usage.estimated_cost_usd)
         {
-            attempt_costs.insert((usage.work_id, usage.attempt), c);
+            attempt_costs.insert(
+                (usage.work_id, usage.attempt),
+                (c, usage.usage.as_ref().and_then(|u| u.cost_usd).is_some()),
+            );
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
-    let cost = (!attempt_costs.is_empty()).then(|| attempt_costs.values().sum());
+    let cost =
+        (!attempt_costs.is_empty()).then(|| attempt_costs.values().map(|(cost, _)| cost).sum());
+    let charge_usd = attempt_costs.values().any(|(_, billed)| *billed).then(|| {
+        attempt_costs
+            .values()
+            .filter(|(_, billed)| *billed)
+            .map(|(cost, _)| cost)
+            .sum()
+    });
+    let estimate_usd = attempt_costs.values().any(|(_, billed)| !*billed).then(|| {
+        attempt_costs
+            .values()
+            .filter(|(_, billed)| !*billed)
+            .map(|(cost, _)| cost)
+            .sum()
+    });
     if events.iter().any(|event| matches!(&event.content, EnvelopePayload::TournamentSetup(setup) if setup.contest_id == id && setup.jury == TournamentJury::Peers)) {
         judge = Some("Entrants (peer voting)".into());
     }
@@ -137,7 +210,14 @@ pub fn metadata(
         planned_members: listed.into_iter().collect(),
         judge,
         rounds: rounds.and_then(|r| u32::try_from(r).ok()),
+        sources: Vec::new(),
         cost_usd: cost,
+        charge_usd,
+        estimate_usd,
+        ceiling_usd,
+        status,
+        status_reason,
+        recovered,
         date,
         session_id: None,
         contest_id: Some(id.to_string()),
@@ -363,7 +443,7 @@ fn scalar(v: &Value) -> Option<String> {
         Value::Null => Some("—".into()),
         Value::Bool(b) => Some(if *b { "yes" } else { "no" }.into()),
         Value::Number(n) => Some(n.to_string()),
-        Value::String(s) => Some(s.replace('\n', " ").replace('|', "\\|")),
+        Value::String(s) => Some(super::readable::inline(s)),
         _ => None,
     }
 }
@@ -1438,7 +1518,11 @@ fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     let mut authored_artifact = String::new();
     if !artifact.is_empty() {
-        super::readable::verbatim(&mut authored_artifact, &artifact);
+        if artifact.starts_with("````") {
+            authored_artifact.push_str(&artifact);
+        } else {
+            super::readable::verbatim(&mut authored_artifact, &artifact);
+        }
     }
     Some(Parts {
         summary: format!(
@@ -1879,14 +1963,7 @@ fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
     let cycles = doc
         .find("CYCLES")
-        .map(|section| {
-            section
-                .body
-                .lines()
-                .filter(|line| line.contains('→'))
-                .collect::<Vec<_>>()
-                .join("\n")
-        })
+        .map(|section| clean(&section.body))
         .unwrap_or_default();
     let audit = doc
         .find("All judgments")
@@ -2006,21 +2083,6 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             body.push_str(&sec_md(s, 1));
         }
     }
-    let report = doc
-        .find("Report")
-        .and_then(|s| {
-            first_prose(
-                s.body
-                    .strip_prefix("Model summary; not checked against the recorded procedure.\n\n")
-                    .unwrap_or(&s.body),
-            )
-        })
-        .unwrap_or_default();
-    let report = if report.chars().count() <= 160 {
-        report
-    } else {
-        "Read the current evidence and next test below.".into()
-    };
     let mut appendix = String::new();
     for s in doc
         .secs
@@ -2031,7 +2093,7 @@ fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{} {} assessed. Result: {result}. {report}",
+            "{} {} assessed. Result: {result}.",
             super::advice::DEBUG_SUMMARY,
             plural(
                 doc.find("DIFFERENTIAL")
@@ -2241,7 +2303,7 @@ fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
         .unwrap_or_default();
     Parts {
         summary: format!(
-            "This {} stopped before it produced a final result.{outcome} Everything it had produced by then is listed below; nothing here is a verdict.",
+            "This {} has not produced a final result.{outcome} Accepted evidence follows; nothing here is a verdict.",
             meta.label.to_lowercase()
         ),
         body: squeeze(&body),
@@ -2494,7 +2556,15 @@ const RECORD_HEADING: &str = "\n\n## Complete record\n\n";
 
 /// Title-first full evidence file. The plain Markdown record boundary lets the
 /// result writer consume the original typed sections without parsing its summary.
+#[cfg(test)]
 pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
+    render_export_with_sources(body, kind, &[])
+}
+pub(super) fn render_export_with_sources(
+    body: &str,
+    kind: Option<ContestKind>,
+    sources: &[super::owned::Source],
+) -> String {
     let mut doc = parse(body);
     let failures = failure_summary(&doc);
     doc.secs.retain(|section| {
@@ -2507,6 +2577,9 @@ pub(super) fn render_export(body: &str, kind: Option<ContestKind>) -> String {
         .map_or_else(|| recorded_outcome(&doc).unwrap_or_else(|| if kind.is_some() {
             "No final outcome is available in this record. Accepted material and the current status are retained below.".into()
         } else { "Accepted replies and the available outcome are recorded below. Review the evidence before acting on this run.".into() }), |parts| parts.summary);
+    let summary = sources.iter().fold(summary, |summary, source| {
+        summary.replace(&source.token, "recorded source text")
+    });
     let (summary, participation) = participation_summary(summary, &failures);
     let title = if kind == Some(ContestKind::BassAckwardsPrd) {
         body.lines()
@@ -2622,7 +2695,7 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             .iter()
             .any(|section| section.title == "Document metadata")
     {
-        return full.to_owned();
+        return super::readable::visible_controls(full);
     }
     let named = if owned_header {
         format!("{title}\n{}", header.next().unwrap_or_default())
@@ -2771,6 +2844,9 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
             && !s.title.starts_with("Provider diagnostic ·")
     });
     let mut parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
+    for source in &meta.sources {
+        parts.summary = parts.summary.replace(&source.token, "recorded source text");
+    }
     let (summary, participation) = participation_summary(parts.summary, &failures);
     parts.summary = summary;
     parts.body.insert_str(0, &participation);
@@ -2917,7 +2993,7 @@ pub fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
     if let Some(reference) = reference_line(meta) {
         let _ = write!(document, "\n{reference}\n");
     }
-    document
+    super::owned::restore(&document, &meta.sources)
 }
 
 /// A room file is a readable conversation rather than a machine archive.
@@ -3076,7 +3152,7 @@ fn summary_lines(summary: &str) -> String {
         }
     }
     if lines.len() == 1 {
-        lines.push("Read the result and its supporting evidence below.".into());
+        lines.push("The retained result follows.".into());
     }
     lines.join("\n")
 }
@@ -3089,8 +3165,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         .unwrap_or(&meta.topic);
     let topic = retain_identities(topic.lines().next().unwrap_or_default());
     let mut out = String::new();
-    let prefix = if meta.partial && meta.scope == "decide" {
-        "Partial result — "
+    let prefix = if meta.partial {
+        match meta.status.as_deref() {
+            Some("failed") => "Failed — ",
+            Some("stopped" | "cancelled" | "canceled") => "Stopped — ",
+            Some(_) => "In progress — ",
+            None => "Partial result — ",
+        }
     } else {
         ""
     };
@@ -3111,8 +3192,16 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     if meta.partial {
         let _ = write!(
             out,
-            "> **{PARTIAL_LABEL}.** This is what the contest had produced; it is not a final result.\n\n"
+            "> **{}** Accepted work is retained; no final result is claimed.\n\n",
+            prefix.trim_end_matches([' ', '—'])
         );
+    }
+    if meta.recovered {
+        out.push_str("Recovered after an earlier failed or stopped step.\n\n");
+    }
+    if let Some(reason) = &meta.status_reason {
+        out.push_str("### Recorded status reason\n\n");
+        super::readable::verbatim(&mut out, reason);
     }
     let heading = if meta.partial {
         "What exists so far"
@@ -3201,16 +3290,42 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
             }
         }
     }
-    let _ = writeln!(
-        out,
-        "- **Cost:** {}",
-        meta.cost_usd
-            .map_or("not recorded".into(), |c| if c == 0.0 || c.abs() >= 1.0 {
-                format!("${c:.2}")
-            } else {
-                format!("${c:.4}")
-            })
-    );
+    use squad_protocol::human_money::{Rounding, usd};
+    if let Some(charge) = meta.charge_usd {
+        let _ = writeln!(
+            out,
+            "- **Recorded charge:** {}",
+            usd(charge, Rounding::Nearest)
+        );
+    }
+    if let Some(estimate) = meta.estimate_usd {
+        let _ = writeln!(
+            out,
+            "- **Estimate (unreconciled):** {}",
+            usd(estimate, Rounding::Up)
+        );
+    }
+    if meta.charge_usd.is_some() && meta.estimate_usd.is_some() {
+        let _ = writeln!(
+            out,
+            "- **Total (charge + estimate):** {}",
+            usd(meta.cost_usd.unwrap_or_default(), Rounding::Nearest)
+        );
+    } else if meta.charge_usd.is_none() && meta.estimate_usd.is_none() {
+        let _ = writeln!(
+            out,
+            "- **Estimate (charge status not recorded):** {}",
+            meta.cost_usd
+                .map_or("not recorded".into(), |cost| usd(cost, Rounding::Up))
+        );
+    }
+    if let Some(ceiling) = meta.ceiling_usd {
+        let _ = writeln!(
+            out,
+            "- **Ceiling (not spent):** {}",
+            usd(ceiling, Rounding::Up)
+        );
+    }
     let _ = writeln!(
         out,
         "- **Date:** {}",

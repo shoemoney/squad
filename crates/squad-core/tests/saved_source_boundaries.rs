@@ -8,7 +8,14 @@ fn debate_json_and_failure_do_not_remove_other_accepted_source() {
         "# Debate\n\n## Verdict · judge fixture/judge\n\nWinner: alpha\n\n## alpha · round 1\n\n`````markdown\n{source}`````\n\n## beta · round 1\n\n````markdown\nSECOND_ACCEPTED_SENTINEL\n````\n\n## Call failure details · gamma · attempt 1\n\nTimeout\n"
     );
     let saved = result::render(&raw, ContestKind::Debate, &ResultMeta::default());
-    assert!(saved.contains(source), "{saved}");
+    assert!(
+        saved.contains(&source.replace('\r', "\\u{000d}")),
+        "{saved}"
+    );
+    assert!(
+        !saved.chars().any(|c| c.is_control() && c != '\n'),
+        "{saved}"
+    );
     assert!(saved.contains("SECOND_ACCEPTED_SENTINEL"), "{saved}");
 }
 

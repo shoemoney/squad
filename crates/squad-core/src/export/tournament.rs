@@ -59,10 +59,16 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             paragraph(
                 out,
                 &format!(
-                    "Planned calls: {} · estimated ${:.4} · reserved ${:.4} {}",
+                    "Planned calls: {} · estimate {} · ceiling {} {}",
                     p.base.estimate.model_calls,
-                    p.base.estimate.estimated_usd,
-                    p.base.estimate.reserved_usd,
+                    squad_protocol::human_money::usd(
+                        p.base.estimate.estimated_usd,
+                        squad_protocol::human_money::Rounding::Up
+                    ),
+                    squad_protocol::human_money::usd(
+                        p.base.estimate.reserved_usd,
+                        squad_protocol::human_money::Rounding::Up
+                    ),
                     if p.base.settings["jury"] == "peers" {
                         "including retries and optional tie/quorum judge calls"
                     } else {

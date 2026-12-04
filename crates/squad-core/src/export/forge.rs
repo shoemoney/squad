@@ -26,7 +26,23 @@ fn report_with_candidates(
     r: &ForgeReport,
     candidates: &std::collections::BTreeMap<String, Candidate>,
 ) -> String {
-    let mut out = format!("# FORGE\n\n{}\n\n{}\n\n", verdict_line(r), r.body);
+    let name = |label: &str| {
+        candidates
+            .get(label)
+            .map(Candidate::label)
+            .or_else(|| r.sources.get(label).map(|nick| format!("Draft by @{nick}")))
+            .unwrap_or_else(|| {
+                r.verdict
+                    .as_ref()
+                    .and_then(|v| v.ranking.iter().position(|id| id == label))
+                    .map_or_else(
+                        || "Unresolved candidate".into(),
+                        |i| format!("Candidate {}", i + 1),
+                    )
+            })
+    };
+    let mut out = format!("# FORGE\n\n{}\n\n", verdict_line(r));
+    super::readable::verbatim(&mut out, &r.body);
     if !candidates.is_empty() {
         out.push_str(
             "## Candidates\n\nThese labels identify the same answers throughout the report.\n\n",
@@ -52,8 +68,8 @@ fn report_with_candidates(
             let _ = writeln!(
                 out,
                 "| {} | {} | @{} |",
-                p.element.replace('|', "\\|"),
-                label,
+                super::readable::inline(&p.element),
+                name(label),
                 r.sources
                     .get(label)
                     .map(ToString::to_string)
@@ -66,44 +82,47 @@ fn report_with_candidates(
         let _ = writeln!(
             out,
             "- {}: {}{}",
-            n.label,
-            n.steal,
+            name(&n.label),
+            super::readable::inline(&n.steal),
             n.fatal_flaw
                 .as_ref()
-                .map(|f| format!("; fatal flaw: {f}"))
+                .map(|f| format!("; fatal flaw: {}", super::readable::inline(f)))
                 .unwrap_or_default()
         );
     }
     out.push_str("\n## Handled flaws\n\n");
     for f in &r.handled_flaws {
-        let _ = writeln!(out, "- {}: {} — {}", f.label, f.flaw, f.handling);
+        let _ = writeln!(
+            out,
+            "- {}: {} — {}",
+            name(&f.label),
+            super::readable::inline(&f.flaw),
+            super::readable::inline(&f.handling)
+        );
     }
     if let Some(v) = &r.verdict {
         out.push_str("\n## Judge reasons and seams\n\n");
         for reason in &v.reasons {
-            let _ = writeln!(out, "- {}: {}", reason.label, reason.reason);
+            let _ = writeln!(
+                out,
+                "- {}: {}",
+                name(&reason.label),
+                super::readable::inline(&reason.reason)
+            );
         }
         for seam in &v.seam_issues {
-            let _ = writeln!(out, "- {}: {}", seam.label, seam.issue);
+            let _ = writeln!(
+                out,
+                "- {}: {}",
+                name(&seam.label),
+                super::readable::inline(&seam.issue)
+            );
         }
     }
     if !r.skipped.is_empty() {
         let _ = writeln!(out, "\n## Skipped\n\n{}", r.skipped.join("\n"));
     }
-    for (label, nick) in &r.sources {
-        out = super::readable::replace_word(&out, label, &format!("Draft by @{nick}"));
-    }
-    // Fusion labels can be absent from the draft provenance map.
-    if let Some(verdict) = &r.verdict {
-        for (i, label) in verdict.ranking.iter().enumerate() {
-            if !r.sources.contains_key(label) {
-                let name = candidates
-                    .get(label)
-                    .map_or_else(|| format!("Candidate {}", i + 1), Candidate::label);
-                out = super::readable::replace_word(&out, label, &name);
-            }
-        }
-    }
+
     out
 }
 pub fn verdict_line(r: &ForgeReport) -> String {

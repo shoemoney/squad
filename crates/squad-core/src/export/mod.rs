@@ -5,8 +5,9 @@
 //! Opaque generic artifact/report data is deliberately never serialized here.
 pub mod census;
 mod crosscheck;
+pub(crate) mod owned;
 mod probe;
-mod readable;
+pub(crate) mod readable;
 pub mod result;
 pub mod survey;
 mod tournament;
@@ -115,7 +116,10 @@ pub fn export(
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
     let snapshot = source.snapshot()?;
-    let mut body = render(&snapshot, scope.clone(), id)?;
+    let (display, sources) = id
+        .map(|id| owned::protect(&snapshot, id))
+        .unwrap_or_else(|| (snapshot.clone(), Vec::new()));
+    let mut body = render(&display, scope.clone(), id)?;
     for event in &snapshot.events {
         if let EnvelopePayload::UserMessage(message) = &event.content
             && saved_followup_source(message.input.text.as_str()).is_some()
@@ -133,7 +137,10 @@ pub fn export(
         }
     }
     let kind = scope_kind(&scope);
-    let mut output = result::render_export(&body, kind);
+    let mut output = owned::restore(
+        &result::render_export_with_sources(&body, kind, &sources),
+        &sources,
+    );
     if let Some(session_id) = &snapshot.session_id {
         output.push_str(&format!(
             "\n### Managed session provenance\n\n```json\n{}\n```\n",
@@ -161,7 +168,8 @@ pub fn export(
         }
     }
     if let (Some(kind), Some(id)) = (kind, id) {
-        let meta = document_metadata(&snapshot, kind, id)?;
+        let mut meta = document_metadata(&snapshot, kind, id)?;
+        meta.sources = sources.clone();
         use std::fmt::Write;
         let _ = write!(
             output,
@@ -1186,19 +1194,18 @@ fn render_public(
                     ),
                 );
                 for (i, q) in v.questions.iter().enumerate() {
-                    block(&mut out, &format!("Question {}", i + 1), q);
+                    heading(&mut out, &format!("Question {}", i + 1));
+                    readable::verbatim(&mut out, q);
                 }
             }
             EnvelopePayload::GrillAnswer(v) => {
                 heading(&mut out, &format!("@{} answers", v.leader));
                 for answer in &v.answers {
-                    block(
-                        &mut out,
-                        &format!("Answer {}", answer.question_index + 1),
-                        &answer.answer,
-                    );
+                    heading(&mut out, &format!("Answer {}", answer.question_index + 1));
+                    readable::verbatim(&mut out, &answer.answer);
                     paragraph(&mut out, advice::GRILL);
-                    block(&mut out, "Plan changes", &answer.plan_changes);
+                    heading(&mut out, "Plan changes");
+                    readable::verbatim(&mut out, &answer.plan_changes);
                 }
             }
             EnvelopePayload::GrillPass(v) => heading(
@@ -1225,7 +1232,7 @@ fn render_public(
                     EnvelopePayload::GrillPlan(p) if e.base.id == v.final_plan_event_id => Some(p),
                     _ => None,
                 }) {
-                    paragraph(&mut out, &plan.text);
+                    readable::verbatim(&mut out, &plan.text);
                     if let Some(setup) = events.iter().find_map(|event| match &event.content {
                         EnvelopePayload::GrillSetup(setup) if setup.contest_id == v.contest_id => {
                             Some(setup)
@@ -1244,17 +1251,19 @@ fn render_public(
                 }
                 heading(&mut out, "Complete attributed question-and-answer appendix");
                 for item in &v.appendix {
-                    block(
+                    heading(
                         &mut out,
                         &format!("@{} · question {}", item.griller, item.question_index + 1),
-                        &item.question,
                     );
+                    readable::verbatim(&mut out, &item.question);
                     if let Some(answer) = &item.answer {
                         paragraph(&mut out, advice::GRILL);
-                        block(&mut out, "Answer", answer);
+                        heading(&mut out, "Answer");
+                        readable::verbatim(&mut out, answer);
                     }
                     if let Some(changes) = &item.plan_changes {
-                        block(&mut out, "Plan changes", changes);
+                        heading(&mut out, "Plan changes");
+                        readable::verbatim(&mut out, changes);
                     }
                 }
             }

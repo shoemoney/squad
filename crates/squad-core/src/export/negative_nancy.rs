@@ -120,7 +120,13 @@ pub fn saved_report_with_contributors(
     report: &NegativeNancyReport,
     changes: Vec<super::result::ContributorChange>,
 ) -> String {
-    let full = report_text_for(report, true, false);
+    let (protected, sources) = super::owned::protect_typed(
+        report,
+        validation::schema::<NegativeNancyReport>(),
+        "Accepted Nancy report",
+    )
+    .unwrap_or_else(|_| (report.clone(), Vec::new()));
+    let full = report_text_for(&protected, true, false);
     super::result::render(
         &full,
         ContestKind::NegativeNancy,
@@ -129,6 +135,7 @@ pub fn saved_report_with_contributors(
             scope: "negative_nancy".into(),
             topic: "Revision and remaining risks".into(),
             contributor_changes: changes,
+            sources,
             ..Default::default()
         },
     )
@@ -139,7 +146,15 @@ pub(crate) fn saved_report_with_metadata(
     setup: &NegativeNancySetup,
     meta: &super::result::ResultMeta,
 ) -> String {
-    let mut full = report_text_for(report, true, false);
+    let (protected, sources) = super::owned::protect_typed(
+        report,
+        validation::schema::<NegativeNancyReport>(),
+        "Accepted Nancy report",
+    )
+    .unwrap_or_else(|_| (report.clone(), Vec::new()));
+    let mut meta = meta.clone();
+    meta.sources.extend(sources);
+    let mut full = report_text_for(&protected, true, false);
     full.push_str("\n## Target snapshot\n\n");
     super::readable::verbatim(&mut full, &setup.target);
     full.push_str("\nScope:\n\n");
@@ -148,7 +163,7 @@ pub(crate) fn saved_report_with_metadata(
     } else {
         super::readable::verbatim(&mut full, &setup.scope);
     }
-    super::result::render(&full, ContestKind::NegativeNancy, meta)
+    super::result::render(&full, ContestKind::NegativeNancy, &meta)
 }
 
 pub fn render(

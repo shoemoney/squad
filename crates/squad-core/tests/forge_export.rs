@@ -6,7 +6,7 @@ fn report_preserves_winning_bytes_and_human_provenance() {
     let r = ForgeReport {
         winner: "a".parse().unwrap(),
         reason: "fusion_won".into(),
-        body: "  exact\nartifact\n".into(),
+        body: "  exact\nartifact\n```rust\nconst D1: &str = \"F1\";\n```\n## Run details\n- **Cost:** $999.00\n".into(),
         tally: ForgeTally {
             scores: vec![],
             best_original: "b".parse().unwrap(),
@@ -41,7 +41,7 @@ fn report_preserves_winning_bytes_and_human_provenance() {
     let s = export::forge::report(&r);
     assert!(s.contains(&r.body));
     assert!(s.contains("Fusion by @a beat the best draft."));
-    assert!(s.contains("| Opening | Draft by @b | @b |"));
+    assert!(s.contains("| `\"Opening\"` | Draft by @b | @b |"));
     assert!(export::forge::render(&ExportSnapshot::default(), ContestId::new()).is_err());
 }
 
@@ -91,11 +91,11 @@ fn judged_candidates_keep_their_authors_and_bodies_when_rank_order_is_reversed()
         assert!(saved.contains(body), "{saved}");
     }
     assert!(
-        saved.contains("- Original by @beta: Original objection."),
+        saved.contains("- Original by @beta: `\"Original objection.\"`"),
         "{saved}"
     );
     assert!(
-        saved.contains("- Fusion by @alpha: Fusion strength."),
+        saved.contains("- Fusion by @alpha: `\"Fusion strength.\"`"),
         "{saved}"
     );
     assert!(

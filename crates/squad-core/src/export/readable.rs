@@ -320,9 +320,36 @@ pub(super) fn map_prose(input: &str, project: impl FnOnce(&str) -> String) -> St
 
 /// Copy exact evidence with a fence longer than any source backtick run.
 pub(super) fn verbatim(out: &mut String, source: &str) {
+    let source = visible_controls(source);
     let longest = source.split(|c| c != '`').map(str::len).max().unwrap_or(0);
     let fence = "`".repeat(4.max(longest + 1));
     let _ = writeln!(out, "{fence}markdown\n{source}\n{fence}\n");
+}
+
+/// Preserve controls as visible Unicode escapes, never terminal instructions.
+pub(super) fn visible_controls(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        if (c.is_control() && c != '\n')
+            || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        {
+            let _ = write!(out, "\\u{{{:04x}}}", c as u32);
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A source-owned table cell or short label cannot introduce Markdown syntax.
+pub(crate) fn inline(source: &str) -> String {
+    if source.starts_with("squadsourcefield") && source.ends_with("end") {
+        return source.to_owned();
+    }
+    let source = serde_json::to_string(&visible_controls(source)).expect("string serialization");
+    let width = source.split(|c| c != '`').map(str::len).max().unwrap_or(0) + 1;
+    let fence = "`".repeat(width);
+    format!("{fence}{source}{fence}")
 }
 
 fn escape_nonliteral_html(markdown: &str) -> String {

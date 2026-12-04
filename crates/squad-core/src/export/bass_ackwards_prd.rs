@@ -711,6 +711,32 @@ pub fn saved_report_text(report: &BassAckwardsPrdReport) -> String {
         }
     }
     append_review_evidence(&mut out, &report.review_log, &report.must_have_log);
+    for stage in &report.decisions {
+        let heading = if stage["stage"] == "Revising" {
+            "Changes after review"
+        } else {
+            "Last must-haves"
+        };
+        let Some(decisions) = stage["decisions"].as_array() else {
+            continue;
+        };
+        if decisions.is_empty() {
+            continue;
+        }
+        let _ = writeln!(out, "\n### {heading}\n");
+        for (index, decision) in decisions.iter().enumerate() {
+            let verdict = if decision["verdict"] == "accept" {
+                "Accepted"
+            } else {
+                "Not accepted"
+            };
+            let _ = writeln!(out, "Review decision {}: {verdict}\n", index + 1);
+            super::readable::verbatim(
+                &mut out,
+                decision["reason"].as_str().unwrap_or("No reason recorded."),
+            );
+        }
+    }
     out
 }
 
@@ -845,20 +871,11 @@ pub fn readable_risks(material: &str) -> String {
         let handling = finding["handling"]
             .as_str()
             .unwrap_or("Unresolved; verify before release.");
-        let caption = squad_protocol::human::distinct_finding_description(title, evidence)
-            .map_or_else(
-                || {
-                    format!(
-                        "**{title}**{}",
-                        if title.ends_with(['.', '!', '?', '。', '！', '？']) {
-                            ""
-                        } else {
-                            "."
-                        }
-                    )
-                },
-                |detail| format!("**{title}:** {}", detail.replace('\n', " ")),
-            );
+        let caption = format!(
+            "**{}:** {}",
+            super::readable::inline(title),
+            super::readable::inline(evidence)
+        );
         let source_note = if excerpts {
             format!(
                 " [Source excerpt {}](#imported-finding-excerpt-{}) (partial title/mitigation as supplied; verify the complete saved finding before implementation).",
@@ -870,7 +887,7 @@ pub fn readable_risks(material: &str) -> String {
         };
         let line = format!(
             "- {caption}{who} {}{source_note}\n",
-            handling.replace('\n', " ")
+            super::readable::inline(handling)
         );
         let line = task_prose(&line, &finding_names);
         let target = if finding["status"].as_str() == Some("fixed") {

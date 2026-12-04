@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations; retain unjudged Debate status, quoted Tournament answers and Rank cycles, qualify model advice, expose ballots and model provenance, and give completion menus explicit reader guidance.
+- Save standalone documents with accepted evidence, readable labels, ledger costs, recorded judges and persistent locations; retain unjudged Debate status, quoted Tournament answers and Rank cycles, qualify model advice, expose ballots and model provenance, give completion menus explicit reader guidance, preserve accepted source as inert quoted data in all 19 modes, escape terminal controls, and distinguish charges, estimates, ceilings and actual run status.
 
 ### PRD quality
 

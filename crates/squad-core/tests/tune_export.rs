@@ -106,4 +106,17 @@ fn report_uses_the_winning_prompt_byte_for_byte_and_lineage() {
     assert!(report.contains("Reason: holdout unavailable"));
     assert!(!report.contains("holdout_unavailable"));
     assert!(report.contains(prompt));
+    run.candidates[1].parent = Some("c1".into());
+    let damaged = squad_core::export::tune::report(&run);
+    assert!(
+        damaged.contains("Saved Tune lineage is damaged"),
+        "{damaged}"
+    );
+    assert!(
+        damaged.contains("Accepted candidate evidence remains"),
+        "{damaged}"
+    );
+    for instruction in ["Esc", "viewer", "@all", "Resume Tune"] {
+        assert!(!damaged.contains(instruction), "{damaged}");
+    }
 }

@@ -137,6 +137,9 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         "{}-{contest}-prd.md",
         crate::orchestrator::bass_ackwards_prd::slug(&doc.title)
     );
+    let (protected_report, source_fields) =
+        crate::export::owned::protect_prd_report(&report).map_err(|_| store::invalid())?;
+    report = protected_report;
     report.markdown = crate::export::bass_ackwards_prd::saved_report_text(&report);
     let events = router
         .store
@@ -153,6 +156,7 @@ pub fn save_file(router: &mut crate::router::Router, contest: ContestId) -> Resu
         .call(|db| crate::export::advice::retained_prices(db))?;
     meta.provenance =
         crate::export::advice::provenance_with_prices(&events, Some(contest), None, &prices);
+    meta.sources = source_fields;
     meta.session_id = router
         .store
         .call(|db| Ok(crate::export::managed_session_id(db)))?;

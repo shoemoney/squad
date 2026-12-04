@@ -16,6 +16,7 @@ pub use constants as limits;
 
 pub mod errors;
 pub mod human;
+pub mod human_money;
 pub mod identities;
 pub mod parser;
 pub use errors::ErrorCode;

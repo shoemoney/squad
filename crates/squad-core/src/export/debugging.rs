@@ -291,12 +291,7 @@ pub fn render(
                 );
             }
             EnvelopePayload::ContestHumanRequested(h) if h.pending.contest_id == id => {
-                let _ = writeln!(
-                    out,
-                    "\n{}\n{}",
-                    h.pending.prompt,
-                    h.pending.items.join("\n")
-                );
+                out.push_str("\n## Pending observation\n\nAwaiting a human observation of the recorded procedure. No outcome has been recorded.\n");
             }
             EnvelopePayload::ContestHumanAnswered(a) if a.contest_id == id => {
                 let _ = writeln!(

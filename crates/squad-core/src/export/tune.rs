@@ -40,7 +40,7 @@ pub fn unified_diff(original: &str, winner: &str) -> String {
 pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let Some(report) = &run.report else {
         let mut out = String::from(
-            "# TUNE\n\nNo final prompt has been selected.\nResume Tune to evaluate the retained candidates.\n",
+            "# TUNE\n\nNo final prompt has been selected.\nRetained candidates have not received a final evaluation.\n",
         );
         for (index, candidate) in run.candidates.iter().enumerate() {
             let author = candidate
@@ -74,7 +74,7 @@ pub fn report(run: &squad_store::tune::TuneRun) -> String {
     let lineage = match candidate_lineage(&run.candidates, &report.winner) {
         Some(lineage) => lineage,
         None => {
-            return "Saved Tune lineage is damaged; this report cannot be reconstructed.\n\nNext steps:\n1. Recommended: start a fresh Tune run with @all $tune <prompt>, then a -- separator line and <task>.\n2. Restore this session from a known-good backup before reopening it.\n3. Finish here and keep the current saved session; Esc closes the result viewer.\n"
+            return "Saved Tune lineage is damaged; this report cannot be reconstructed. Accepted candidate evidence remains in the retained record. A known-good backup or a new evaluation is required.\n"
                 .into();
         }
     };
