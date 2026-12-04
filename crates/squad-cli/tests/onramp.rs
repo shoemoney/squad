@@ -1412,7 +1412,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
         }
         for estimate in [
             "Scan: about $0.82 at most for 5 models; 2 could not be priced. Session limit: $150.00.",
-            "Scan price unavailable right now; daily budget limits it to $150.00.",
+            "Scan price unavailable right now; session limit limits it to $150.00.",
         ] {
             let mut buf = Buffer::empty(area);
             squad_tui::wizard::render_scan_consent(&theme, area, &mut buf, estimate);
@@ -1421,7 +1421,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &[
                     estimate,
                     "No paid model is called unless you choose a.",
-                    "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
+                    "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
                     "Enter/f Free scan: $0.00 (recommended)",
                     "Optional paid scan (billed)",
                     "a Include paid models",
@@ -1589,14 +1589,14 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             picker.render(area, &mut buf);
             check(
                 &buf,
-                &["r Retry scan", "Esc Back to change key", "q Back", "? Help"],
+                &["r Retry scan", "Esc Back to key / saved session", "q Back", "? Help"],
             );
             check(
                 &buf,
                 &[if unpriced {
                     "Squad could not confirm the price of 1 model, so it cannot tell which are free and ticks none."
                 } else {
-                    "Press r to fetch the list again. If it keeps happening, press Esc to check your key."
+                    "Press r to fetch the list again. If it keeps happening, press Esc to return (setup: key; saved session: room)."
                 }],
             );
         }
