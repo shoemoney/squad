@@ -190,14 +190,14 @@ pub fn render_key_at_destination(
             &[
                 ("Esc", "Back to key entry"),
                 ("Ctrl+C", "Cancel check"),
-                ("F1", "Help"),
+                ("F1/?", "Help"),
             ]
         } else {
             &[
                 ("Alt+o", "Open key page"),
                 ("Enter", "Check key"),
                 ("Esc", "Quit setup options"),
-                ("F1", "Help"),
+                ("F1/?", "Help"),
             ]
         },
     );

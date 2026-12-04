@@ -332,6 +332,11 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
             if i == 2 { " (recommended)" } else { "" }
         )));
     }
+    lines.push(Line::raw(""));
+    lines.push(Line::raw(format!(
+        "Members: {}",
+        admission.members.join(", ")
+    )));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);

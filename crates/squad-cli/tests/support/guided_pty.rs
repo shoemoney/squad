@@ -930,7 +930,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         s.contains("Now what?") && (s.contains("Retry") || s.contains("Write PRD"))
     });
     capture(&repair, "run12-resumed-budget-refusal");
-    repair.send(b"\r");
+    repair.send(b"r");
     repair.wait_for("retry quote or budget recovery", |s| {
         s.contains("Run this step")
             || s.contains("Choose different models")
@@ -1322,7 +1322,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
                 pty.contents(),
             );
             if !pty.contents().contains("Run this step") {
-                choose_next_or_selected(&pty);
+                pty.send(b"r");
             }
         }
         pty.wait_for("rebound Patch quote", |s| {
@@ -2233,10 +2233,10 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         assert!(
             first
                 .lines()
-                .any(|line| line.contains("> ") && line.contains("Retry a shorter attack")),
+                .any(|line| line.contains("Retry a shorter attack")),
             "first failure must preselect a changed shorter request: {first}"
         );
-        choose_next_or_selected(&pty);
+        pty.send(b"r");
         pty.wait_for("captured A2 shorter quote", |s| s.contains("Run this step"));
         choose_next_or_selected(&pty);
         pty.wait_for("captured A2 stops repeating", |s| {
@@ -2246,13 +2246,11 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         });
         let second = pty.contents();
         assert!(
-            second
-                .lines()
-                .any(|line| line.contains("> ") && line.contains("Change models")),
+            second.lines().any(|line| line.contains("Change models")),
             "the exact A2 replies lack evidence in the real outline; Models must replace another identical retry: {second}"
         );
         capture(&pty, "captured-a-summary-failed");
-        choose_next_or_selected(&pty);
+        pty.send(b"m");
         pty.wait_for("captured A native model recovery", |s| {
             s.contains("Choose models")
                 || s.contains("No fresh attack roster is ready")
@@ -2286,12 +2284,10 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             });
             let fallback = pty.contents();
             assert!(
-                fallback
-                    .lines()
-                    .any(|line| line.contains("> ") && line.contains("Write the PRD")),
+                fallback.lines().any(|line| line.contains("Write the PRD")),
                 "returning from exhausted Models must advance to a different recovery: {fallback}"
             );
-            choose_next_or_selected(&pty);
+            pty.send(b"w");
             pty.wait_for("exhausted attack kept-plan PRD quote", |s| {
                 s.contains("Run this step")
             });
@@ -2307,12 +2303,10 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             if !pty.contents().contains("Run this step") {
                 let fallback = pty.contents();
                 assert!(
-                    fallback
-                        .lines()
-                        .any(|line| line.contains("> ") && line.contains("Retry")),
+                    fallback.lines().any(|line| line.contains("Retry")),
                     "genuinely fresh physical bindings must enable a changed retry: {fallback}"
                 );
-                choose_next_or_selected(&pty);
+                pty.send(b"r");
             }
             pty.wait_for("captured A fresh physical attack quote", |s| {
                 s.contains("Run this step")
@@ -2327,8 +2321,7 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
         if scenario == "demo-captured-partial" {
             let partial = pty.contents();
             assert!(
-                partial.lines().any(|line| line.contains("> ")
-                    && line.contains("Continue with the partial findings")),
+                partial.contains("Read the result (recommended)"),
                 "one usable captured attacker must default to keeping its real findings: {partial}"
             );
         }

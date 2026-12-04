@@ -33,6 +33,7 @@ pub struct Menu<A> {
     pub full_list: bool,
     /// Stable primary and three likely actions; remaining keys stay directly usable.
     pub folded_primary: Option<usize>,
+    pub folded_alternatives: Vec<usize>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -63,6 +64,7 @@ impl<A: Clone> Menu<A> {
             icons: vec![],
             full_list: false,
             folded_primary: None,
+            folded_alternatives: vec![],
             selected: exit,
             recommended: Some(exit),
             exit,
@@ -82,6 +84,12 @@ impl<A: Clone> Menu<A> {
             && indices.len() > 4
         {
             indices.retain(|&i| i != primary && i != self.exit);
+            for &alternative in self.folded_alternatives.iter().rev() {
+                if let Some(position) = indices.iter().position(|&i| i == alternative) {
+                    indices.remove(position);
+                    indices.insert(0, alternative);
+                }
+            }
             indices.truncate(2);
             indices.insert(0, primary);
             if self.exit != primary {

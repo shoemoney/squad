@@ -1773,6 +1773,9 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
+        if !good {
+            menu.folded_alternatives = vec![menu.selected];
+        }
         if saving {
             menu.options.push(OptionRow {
                 key: '.',

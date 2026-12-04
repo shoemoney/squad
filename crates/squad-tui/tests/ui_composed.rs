@@ -455,10 +455,25 @@ fn long_participant_pause_keeps_action_and_exit_r3() {
             mode: parser::QuestionFirstMode::Debate,
             eligible: vec![
                 "abcdefghijklmnopqrstuvwxyzabcde1".parse().unwrap(),
-                "zyxwvutsrqponmlkjihgfedcbazyxwvu2".parse().unwrap(),
+                "zyxwvutsrqponmlkjihgfedcbazyxwv2".parse().unwrap(),
             ],
         });
-        let shown = screen(&mut app, width, height);
+        let row = squad_tui::pause::default_row(&app.session.snapshot.context).unwrap();
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| {
+                frame.render_widget(ratatui::widgets::Paragraph::new(row.clone()), frame.area())
+            })
+            .unwrap();
+        let shown = terminal
+            .backend()
+            .buffer()
+            .content
+            .chunks(width as usize)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
         assert!(
             shown
                 .lines()

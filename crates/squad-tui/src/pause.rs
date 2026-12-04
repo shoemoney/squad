@@ -69,7 +69,18 @@ pub fn continuation(context: &ParseContext) -> Option<Continuation> {
             .collect::<Vec<_>>();
         return Some(if names.len() == count {
             Continuation {
-                label: format!("Use {} eligible participants", names.len()),
+                label: format!(
+                    "Use {}",
+                    names
+                        .iter()
+                        .map(|name| if name.len() > 10 {
+                            format!("{}…", &name[..9])
+                        } else {
+                            name.clone()
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                ),
                 command: names.join(" "),
             }
         } else {

@@ -3,14 +3,14 @@ source: crates/squad-tui/tests/proven_models.rs
 expression: t
 ---
 ┌ Not ready for contests ──────────────────────────────────────────────────────┐
-│ Members: bad                                                                 │
+│ 1 members are not ready; F1 lists details.                                   │
 │ Their contest output was unusable. This contest may stall or end early.      │
 │                                                                              │
 │   s  Swap them for ready models                                              │
 │   r  Run anyway                                                              │
 │ > c  Cancel (recommended)                                                    │
 │                                                                              │
-│                                                                              │
+│ Members: bad                                                                 │
 │                                                                              │
 │                                                                              │
 │                                                                              │

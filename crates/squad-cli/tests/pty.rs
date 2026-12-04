@@ -4159,7 +4159,9 @@ async fn blocked_free_setup_saves_key_and_enter_can_try_later() {
         }
         pty.wait_for("blocked free scan choices", |s| {
             s.contains("No usable models right now")
-                && s.contains("Save my key and try again later")
+                && s.contains("> 1. [s] Save my key and try again later")
+                && s.contains("Choose paid models")
+                && s.contains("Quit without saving the key")
         });
         let screen = pty.contents();
         assert!(
