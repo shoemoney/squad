@@ -47,6 +47,12 @@ class DeliveryProofs(unittest.TestCase):
                 m.inventory_results()
             self.assertEqual(results[identifier]["status"],"FAIL")
 
+    def test_inventory_claim_names_the_selected_gate(self):
+        from pathlib import Path
+        text = (Path(__file__).resolve().parents[2] / "docs/e2e/validation-mcp-data.md").read_text()
+        self.assertIn("Selected delivery fields and reader arguments require passing observations on both stdio and HTTP", text)
+        self.assertNotIn("shared fields require passing observations on both stdio and HTTP", text)
+
     def test_no_aggregate_suite_alias(self):
         import inspect
         self.assertNotIn("NEW_DELIVERY_ROWS", inspect.getsource(m.inventory_results))

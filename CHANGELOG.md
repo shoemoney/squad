@@ -10,6 +10,8 @@ Changes since v0.9.0-beta.1.
 
 ### MCP
 
+- **Fixed:** State exactly which release checks observe individual fields on both transports.
+
 - **Fixed:** Stop expired review tasks even when their caller never polls again.
 
 - **Fixed:** Let modern HTTP clients finish reading large answers across requests while keeping them private to their authenticated owner.
