@@ -1,0 +1,11 @@
+{
+  "credentialPrefixMatches": 0,
+  "filesScanned": 1377,
+  "externalRequestsUsed": 0,
+  "sessionFreeRequestsUsed": 83,
+  "sessionFreeRequestCap": 130,
+  "actualSpendUsd": 0,
+  "rawRejectedReplyBodiesCopiedToReport": 0,
+  "allChecksExitZero": true,
+  "finalCodeHead": "ed1c229237abe013b02061e2def08e5bad60d837"
+}

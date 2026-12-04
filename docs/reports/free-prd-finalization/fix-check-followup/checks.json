@@ -1,0 +1,284 @@
+{
+  "checks": [
+    {
+      "name": "core-workflows",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "bass_ackwards_prd_workflows"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 85.488,
+      "log": "/tmp/prd-final-core-workflows.log",
+      "logSha256": "f2876ce8930e58a3a6e8b0d305993a887e77b992c98ac7893bcb747e7d31ab7b",
+      "passed": 53,
+      "failed": 0
+    },
+    {
+      "name": "core-chain-unit",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--lib",
+        "router::chain_limits"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 35.493,
+      "log": "/tmp/prd-final-core-chain-unit.log",
+      "logSha256": "28462edfe58b9ad5398a55baf3747b8e78542779845db49c36a404c4ab977091",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "name": "core-partial-units",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--lib",
+        "router::prd_partial_recovery"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.277,
+      "log": "/tmp/prd-final-core-partial-units.log",
+      "logSha256": "fc24fc08bcfe0406ed3201d2c4c28d8e741bc5d5104395dcfe4ffde411c6a3e2",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "name": "protocol-prd",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-protocol",
+        "--test",
+        "bass_ackwards_prd"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.828,
+      "log": "/tmp/prd-final-protocol-prd.log",
+      "logSha256": "a8f6dc72d69b16ab8a0ecb8939457cf7f25c5bb96fb2d91bb9e3d003df898324",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "name": "human-answer-wire",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-protocol",
+        "--test",
+        "human_answer_replay"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.227,
+      "log": "/tmp/prd-final-human-answer-wire.log",
+      "logSha256": "cc84b9a8e6e860503945c58ff5ed383e9b8b6220060a4fd827fdb7f693bff826",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "name": "agents-prd-units",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-agents",
+        "--lib",
+        "prd_"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.468,
+      "log": "/tmp/prd-final-agents-prd-units.log",
+      "logSha256": "241a403989c34e151c1ffabd26a54d4adc4b53b95077d61f7a59e100fe5d362c",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "agents-cancellation",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-agents",
+        "--test",
+        "agents_integration",
+        "cancel"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 7.357,
+      "log": "/tmp/prd-final-agents-cancellation.log",
+      "logSha256": "5811f4d5e9512eccd8b75e5c3c5477001e2a44ecb0598557facfaa9e081c2f65",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "name": "nancy-workflows",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "negative_nancy_workflows"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 18.188,
+      "log": "/tmp/prd-final-nancy-workflows.log",
+      "logSha256": "b0488df83a1a30eccb5827354578ebc7e5d299704fdc279063de3f13f818d4c9",
+      "passed": 19,
+      "failed": 0
+    },
+    {
+      "name": "tui-resource-menu",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--test",
+        "chain_limit_recovery"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 33.603,
+      "log": "/tmp/prd-final-tui-resource-menu.log",
+      "logSha256": "95326775e7a7aaa72217303f23378a4d306d606f47819f4f03ead7ca283db43a",
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "name": "tui-result-menus",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-tui",
+        "--test",
+        "now_what"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 39.683,
+      "log": "/tmp/prd-final-tui-result-menus.log",
+      "logSha256": "51422a995f99b61377e0201a7f16fb1b2751dbce768bcdc9f209d671e4c0f520",
+      "passed": 87,
+      "failed": 0
+    },
+    {
+      "name": "fmt",
+      "cargoArgs": [
+        "fmt",
+        "--check",
+        "-p",
+        "squad-protocol",
+        "-p",
+        "squad-agents",
+        "-p",
+        "squad-core",
+        "-p",
+        "squad-tui"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.805,
+      "log": "/tmp/prd-final-fmt.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "clippy",
+      "cargoArgs": [
+        "clippy",
+        "-p",
+        "squad-protocol",
+        "-p",
+        "squad-agents",
+        "-p",
+        "squad-core",
+        "-p",
+        "squad-tui",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 29.385,
+      "log": "/tmp/prd-final-clippy.log",
+      "note": "Rerun passed after lint cleanup and disambiguating the shared Tokio test macro; all four changed crates, all targets, warnings denied.",
+      "logSha256": "2f315ce331f8cbcf5428463c725567fa898135cd02cd4555bafc806375db693d"
+    },
+    {
+      "name": "post-cleanup-chain-unit",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--lib",
+        "router::chain_limits"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 49.967,
+      "log": "/tmp/prd-final-post-cleanup-chain-unit.log",
+      "logSha256": "4b5a128a3adc69d77b135ed0be8a75719bba20f1c1187f75c8faed6b259007ef",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "name": "post-cleanup-partial-units",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--lib",
+        "router::prd_partial_recovery"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.281,
+      "log": "/tmp/prd-final-post-cleanup-partial-units.log",
+      "logSha256": "fc24fc08bcfe0406ed3201d2c4c28d8e741bc5d5104395dcfe4ffde411c6a3e2",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "name": "post-cleanup-quota-fixtures",
+      "cargoArgs": [
+        "test",
+        "-p",
+        "squad-core",
+        "--test",
+        "bass_ackwards_prd_workflows",
+        "prd_all_quota"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 33.475,
+      "log": "/tmp/prd-final-post-cleanup-quota-fixtures.log",
+      "logSha256": "f4085e9f8fc33dde70fdf6d5870d2fba9ecc206d774770858d2515bc5e650175",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "name": "post-cleanup-fmt",
+      "cargoArgs": [
+        "fmt",
+        "--check",
+        "-p",
+        "squad-protocol",
+        "-p",
+        "squad-agents",
+        "-p",
+        "squad-core",
+        "-p",
+        "squad-tui"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.703,
+      "log": "/tmp/prd-final-post-cleanup-fmt.log",
+      "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "primaryBehaviorSourceHead": "6ca9bee61b44aa33e669973be226c7304ecafaf3",
+  "finalCodeHead": "ed1c229237abe013b02061e2def08e5bad60d837",
+  "uniqueFocusedPasses": 190,
+  "postCleanupRepeatedPasses": 6,
+  "externalRequestsUsed": 0,
+  "sessionFreeRequestsUsed": 83,
+  "sessionFreeRequestCap": 130,
+  "actualSpendUsd": 0,
+  "sourceChangesAfterPrimarySuite": "Only a needless borrow, guarded unwrap replaced by matching, and absolute Tokio macro paths; all-target clippy and six affected helper/quota checks rerun."
+}

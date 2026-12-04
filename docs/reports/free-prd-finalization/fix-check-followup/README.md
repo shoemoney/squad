@@ -10,7 +10,7 @@ This branch carries quota-core through `1fdcab2d0d2a5fc28814ee9fc7ea42499441fd97
 
 The owned PRD seat collector and retained-merge collector both call the canonical reset-independent `squad_protocol::free_quota::is_allowance_refusal`. The fetched quota-core retained-merge collector uses that same predicate. The all-seat and mixed offline cases retain original models, pause on no-reset refusals, resume after the saved reset/fallback barrier, and preserve once-only positive receipts. Conservative unknown holds for sent calls without receipts remain unknown, rather than becoming fictional $0 receipts.
 
-Definition check after fetching quota-core `a06b787d0`: `prd_seat_recovery::failed_seats` calls `is_allowance_refusal` at `crates/squad-core/src/router/prd_seat_recovery.rs:114`; the local retained-merge query calls it at `crates/squad-core/src/router/bass_ackwards_prd.rs:2541` (line numbers shift with the pending human-checkpoint work); fetched quota-core uses the same helper at `crates/squad-core/src/router/bass_ackwards_prd.rs:2022`. The helper is public at `crates/squad-protocol/src/free_quota.rs:82`.
+Definition check after fetching quota-core `a06b787d0`: `prd_seat_recovery::failed_seats` calls `is_allowance_refusal` at `crates/squad-core/src/router/prd_seat_recovery.rs:142`; the local retained-merge query calls it at `crates/squad-core/src/router/bass_ackwards_prd.rs:2622`; fetched quota-core uses the same helper at `crates/squad-core/src/router/bass_ackwards_prd.rs:2022`. The helper is public at `crates/squad-protocol/src/free_quota.rs:82`.
 
 No owned PRD failure collector inserts an allowance-refused model into a failed-model set. Genuine earlier failures remain excluded. Chain cancellation is also not model failure.
 
@@ -28,11 +28,13 @@ Every completed Merge/Finalize reply rejected by JSON/schema, references, semant
 
 Evidence stays under the session's own `rejections/prd/` folder. Each record names the work, physical model, attempt, validation layer, finish reason, original byte length and full exact rejection rules. Reply and rule text are bounded separately to 64 KiB with explicit truncation flags. Directories are private 0700 and files 0600; descendant symlinks are refused. Existing trusted OS ancestor aliases are supported. Credentials are redacted. Archive failures are stated explicitly.
 
-Raw reply bodies are never copied into session error events, exported PRDs, or this report. Events retain the local evidence path and full rules. The screen gives the plain-language explanation; the saved partial’s Failure details retains exact checks and local evidence pointers.
+Raw reply bodies are never copied into session error events, exported PRDs, or this report. Events retain the local evidence path and full rules. The screen gives the plain-language explanation (including an incomplete provider stream); the saved partial’s Failure details retains exact checks and local evidence pointers.
 
 ## Durable chain resource blocks
 
 Defaults: 100 provider request authorizations and 60 minutes elapsed per explicitly approved block. One budget follows the original saved question through all guided stages and retained retries. New stages do not reset either counter. The budget is durable in the session database, including its deadline and consumed total.
+
+The budget applies to Tournament, Blow it up, Patch, Negative Nancy and PRD; unrelated contest modes retain their existing behavior. Expired unapproved stage preflights use their typed cancellation path and create no work or charge.
 
 A gate runs at each transport `AttemptStarted` yield before polling the HTTP call. Transparent optional-parameter and rate retries need another authorization. No POST is sent after the ceiling. A runtime deadline and engine maintenance also enforce elapsed expiry during automatic work and waits. Local checking and saving can finish after the stop without another model request.
 
@@ -52,10 +54,43 @@ Finalizing now checkpoints the original material and rendered composition before
 
 Saved incomplete PRDs name missing work prominently, record session/room/PRD identities and the data directory, and include a shell-quoted reopen command when the CLI session layout proves it. Legacy stores get the existing import/resume command; mismatched nonstandard layouts say why a command cannot safely be inferred. The numbered choices cover free retry, deliberate paid quote review, and keeping the partial. Full retained causes and private evidence paths appear under Failure details instead of being lost at 120/240 characters.
 
+Human-review expiry preserves the complete pending form and recorded answers. Restoring it makes no model request; an explicit `/continue` produces only the remaining Apply request. Any positive paid remainder requires its authoritative quote and confirmation before restoration. The result menu and readiness gate keep the exact original source and price policy, even with exhausted or NotReady models.
+
+The new lifecycle test found a real protocol bug: a populated answer map failed tagged event replay at key `"1"` (`expected u32`). A field-specific decoder now reads JSON's string object keys as validated unsigned indices; serialization and schema remain unchanged, and invalid indices still fail. The actual tagged-envelope regression round-trips the exact wire value.
+
 ## Scope
 
 The analyst’s ranked changes 1 and PRD portion of 3 are implemented, along with the owned PRD/Nancy diagnostics and effective deadline work in rank 5. Rank 2 (one-round Nancy default), rank 4 (retained Tournament judge retry), and replacement-policy changes in other owners’ Patch/Nancy/Tournament paths are not implemented here. Whole-chain limits now prevent those paths multiplying requests or elapsed automatic work indefinitely.
 
 ## Verification
 
-Final focused checks and red controls are recorded below after the integrated run. All requests in those tests use loopback fakes and do not consume the real allowance.
+All tests use loopback fakes. No key retrieval, real provider request, paid request or new live rehearsal occurred. Primary behavior suite source: `6ca9bee61b44`; the final cleanup removes a needless borrow, replaces a guarded unwrap with pattern matching, and fully qualifies a shared Tokio test macro for the mode-recovery aggregate. Affected helpers/quota cases are rerun after that cleanup.
+
+| Focused check | Result | Local log |
+|---|---:|---|
+| `bass_ackwards_prd_workflows` | 53/53 | `/tmp/prd-final-core-workflows.log` |
+| `router::chain_limits` | 1/1 | `/tmp/prd-final-core-chain-unit.log` |
+| `router::prd_partial_recovery` | 3/3 | `/tmp/prd-final-core-partial-units.log` |
+| Protocol PRD guards | 8/8 | `/tmp/prd-final-protocol-prd.log` |
+| `human_answer_replay` | 1/1 | `/tmp/prd-final-human-answer-wire.log` |
+| Private rejected-output evidence | 6/6 | `/tmp/prd-final-agents-prd-units.log` |
+| Worker cancellation/accounting | 3/3 | `/tmp/prd-final-agents-cancellation.log` |
+| `negative_nancy_workflows` | 19/19 | `/tmp/prd-final-nancy-workflows.log` |
+| `chain_limit_recovery` | 9/9 | `/tmp/prd-final-tui-resource-menu.log` |
+| `now_what` (including four free/paid × empty/NotReady human cases) | 87/87 | `/tmp/prd-final-tui-result-menus.log` |
+
+Total: 190 focused passes, zero failures in the restored primary suite. Formatting passes for all four changed crates. All-target clippy with warnings denied passes for `squad-protocol`, `squad-agents`, `squad-core` and `squad-tui`; it also compiles the reused mode-recovery fixture. Exact commands and post-cleanup results are in `checks.json`. No workspace suite was run.
+
+Meaningful negative controls (compile errors are **not** counted as red proof):
+
+- Disabling the canonical no-reset quota normalization fails the real all-seat account-pause assertion; existing mixed/no-reset reports retain the seat-history exclusion proof.
+- Omitting only rendered Finalize checkpoint transfer produces a byte-for-byte assertion failure with the changed template in the new input: `/tmp/prd-finalize-transfer-semantic-red.log`.
+- Omitting only partial reopen directions fails the exact-session reopen assertion: `/tmp/prd-partial-footer-semantic-red.log`. Separate full-cause tests preserve more than 2,000 characters and exclude the private reply body.
+- Disabling only the partial-stream evidence observer loses the private archive and fails the EOF regression: `/tmp/prd-transport-eof-semantic-red.log`. Completed schema/semantic/cutoff and exhausted quality rejections have separate existing archive red/green checks.
+- Disabling request/time stopping makes all six chain cases fail, including actual POST 2 rather than stopping at 1, idle and unapproved-preflight states not stopping, and human-wait checkpoints absent: `/tmp/prd-chain-integration-red.log`. Exact original source bytes are restored before unlocking; the restored six cases pass again.
+- Omitting only the resource menu override yields twelve generic options instead of the required three: `/tmp/chain-limit-tui-semantic-red.log`. The restored menu passes at 80×24 and 120×36.
+- The original integrated human lifecycle fails on recorded answer key `"1"`: `/tmp/prd-human-restore-runtime-red.log`; the corrected lifecycle and exact tagged-wire regression pass. Three other initial failures were test setup/query assertions, corrected against actual router configuration, durable plan/attempt records and public quote state.
+
+Every temporary source mutation was inside the shared box-wide build lock, with exact restoration in `finally` before unlock. All Cargo commands used that lock, 16 jobs and nice 10.
+
+Final source cleanup head: `ed1c229237abe013b02061e2def08e5bad60d837`. Post-cleanup helpers/quota checks pass 6/6; formatting and all-target clippy pass. Credential-prefix matches across 1376 retained report/log files: **0**. No raw rejected reply body was copied into this report. See `verification.json`.
