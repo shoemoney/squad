@@ -974,8 +974,8 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     if let Some(cause) = safe_cause {
         text = text.replacen(sentence, &cause, 1);
     }
-    if matches!(code, MODEL_UNAVAILABLE | CONFIG_INVALID) {
-        if let Some(setting) = diagnostic
+    if matches!(code, MODEL_UNAVAILABLE | CONFIG_INVALID)
+        && let Some(setting) = diagnostic
             .split_whitespace()
             .map(|word| word.trim_matches(|ch: char| ch == ':' || ch == ','))
             .find(|word| {
@@ -985,23 +985,21 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
                         .chars()
                         .all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
             })
-        {
-            text.push_str(&format!("\nReference: configuration setting {setting}"));
-        }
+    {
+        text.push_str(&format!("\nReference: configuration setting {setting}"));
     }
     if code == DAILY_MAX_REACHED
         && let Some(cause) = squad_protocol::public_failure::budget_cause(diagnostic)
     {
         text = text.replacen(sentence, &cause, 1);
     }
-    if diagnostic.starts_with("Session ") {
-        if let Some(id) = diagnostic
+    if diagnostic.starts_with("Session ")
+        && let Some(id) = diagnostic
             .split_whitespace()
             .nth(1)
             .and_then(|id| uuid::Uuid::parse_str(id).ok())
-        {
-            text.push_str(&format!("\nReference: selected session {id}"));
-        }
+    {
+        text.push_str(&format!("\nReference: selected session {id}"));
     }
     if let Some(destination) = diagnostic
         .strip_prefix("Cannot write plan output to ")
@@ -1070,7 +1068,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
                 | CASE_NOT_FOUND
         ) || diagnostic.starts_with("Input ")
             || diagnostic.starts_with("Cannot read input");
-        text.push_str("\n");
+        text.push('\n');
         text.push_str(if local {
             squad_protocol::public_failure::NO_MODEL_CHARGE
         } else {
@@ -1078,110 +1076,6 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         });
     }
     squad_protocol::public_failure::redact_text(&text)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn masks_keys_tokens_bodies_paths_and_error_chains_in_every_family() {
-        for code in [
-            ErrorCode::PROVIDER_ERROR,
-            ErrorCode::INTERNAL_ERROR,
-            ErrorCode::CONFIG_INVALID,
-            ErrorCode::PROVIDER_TIMEOUT,
-        ] {
-            let text = render(
-                code,
-                "HTTP 500 sk-or-v1-0123456789abcdef token=secret /private/db: SQL failure request body: private prompt",
-            );
-            for private in [
-                "sk-or-v1-0123456789abcdef",
-                "secret",
-                "/private/db",
-                "SQL failure",
-                "private prompt",
-            ] {
-                assert!(!text.contains(private), "{text}");
-            }
-            assert!(text.contains("Recommended"));
-            assert!(text.contains("3. Exit"));
-            assert!(text.contains("details:"));
-        }
-    }
-
-    #[test]
-    fn translates_each_reachable_family() {
-        for (code, raw, expected) in [
-            (ErrorCode::CREDENTIALS_MISSING, "", "No OpenRouter key"),
-            (
-                ErrorCode::CONFIG_INVALID,
-                "Invalid key format",
-                "invalid format",
-            ),
-            (
-                ErrorCode::MODEL_UNAVAILABLE,
-                "None of the 3 models answered",
-                NO_MODELS,
-            ),
-            (
-                ErrorCode::INTERNAL_ERROR,
-                "Input exceeds 1 MiB",
-                "Material exceeds the room input limit.",
-            ),
-            (ErrorCode::INTERNAL_ERROR, "Input is empty", "no text"),
-            (
-                ErrorCode::INTERNAL_ERROR,
-                "Input must be readable UTF-8",
-                "read as UTF-8",
-            ),
-            (
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                "Could not write export: /secret",
-                "file was not saved",
-            ),
-            (
-                ErrorCode::UNAVAILABLE,
-                "Session store is damaged",
-                "read safely",
-            ),
-            (
-                ErrorCode::MODEL_UNAVAILABLE,
-                "MODEL_RESOLUTION_FAILED alias",
-                "model shortcut has no validated current model target",
-            ),
-            (
-                ErrorCode::MODE_INVALID_OUTPUT,
-                "raw schema",
-                "required format",
-            ),
-        ] {
-            let text = render(code, raw);
-            assert!(text.contains(expected), "{text}");
-            assert!(text.contains("1. Recommended"));
-            assert!(text.contains("3. Exit"));
-        }
-    }
-
-    #[test]
-    fn interruption_never_claims_no_charge_and_explains_readback() {
-        for (code, raw) in [
-            (ErrorCode::PROVIDER_TIMEOUT, "timeout"),
-            (
-                ErrorCode::INTERNAL_ERROR,
-                "Room feed closed before request completion.",
-            ),
-        ] {
-            let text = render(code, raw);
-            assert!(text.contains("Cost unknown"));
-            assert!(text.contains("https://openrouter.ai/activity"));
-            assert!(text.contains("new potentially billable call"));
-            assert!(!text.contains("No work started"));
-        }
-        assert!(charge_text(Charge::NotStarted).contains("no new provider charge"));
-        assert!(charge_text(Charge::Known(0.25)).contains("$0.25"));
-    }
 }
 
 /// A model check is a separate operation; it must not recommend another paid scan.
@@ -1607,4 +1501,108 @@ pub fn argument_message(error: &clap::Error, diagnostic: &str) -> String {
         PublicCause::local(diagnostic).report(),
         crate::args::argument_error(error, &args)
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn masks_keys_tokens_bodies_paths_and_error_chains_in_every_family() {
+        for code in [
+            ErrorCode::PROVIDER_ERROR,
+            ErrorCode::INTERNAL_ERROR,
+            ErrorCode::CONFIG_INVALID,
+            ErrorCode::PROVIDER_TIMEOUT,
+        ] {
+            let text = render(
+                code,
+                "HTTP 500 sk-or-v1-0123456789abcdef token=secret /private/db: SQL failure request body: private prompt",
+            );
+            for private in [
+                "sk-or-v1-0123456789abcdef",
+                "secret",
+                "/private/db",
+                "SQL failure",
+                "private prompt",
+            ] {
+                assert!(!text.contains(private), "{text}");
+            }
+            assert!(text.contains("Recommended"));
+            assert!(text.contains("3. Exit"));
+            assert!(text.contains("details:"));
+        }
+    }
+
+    #[test]
+    fn translates_each_reachable_family() {
+        for (code, raw, expected) in [
+            (ErrorCode::CREDENTIALS_MISSING, "", "No OpenRouter key"),
+            (
+                ErrorCode::CONFIG_INVALID,
+                "Invalid key format",
+                "invalid format",
+            ),
+            (
+                ErrorCode::MODEL_UNAVAILABLE,
+                "None of the 3 models answered",
+                NO_MODELS,
+            ),
+            (
+                ErrorCode::INTERNAL_ERROR,
+                "Input exceeds 1 MiB",
+                "Material exceeds the room input limit.",
+            ),
+            (ErrorCode::INTERNAL_ERROR, "Input is empty", "no text"),
+            (
+                ErrorCode::INTERNAL_ERROR,
+                "Input must be readable UTF-8",
+                "read as UTF-8",
+            ),
+            (
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                "Could not write export: /secret",
+                "file was not saved",
+            ),
+            (
+                ErrorCode::UNAVAILABLE,
+                "Session store is damaged",
+                "read safely",
+            ),
+            (
+                ErrorCode::MODEL_UNAVAILABLE,
+                "MODEL_RESOLUTION_FAILED alias",
+                "model shortcut has no validated current model target",
+            ),
+            (
+                ErrorCode::MODE_INVALID_OUTPUT,
+                "raw schema",
+                "required format",
+            ),
+        ] {
+            let text = render(code, raw);
+            assert!(text.contains(expected), "{text}");
+            assert!(text.contains("1. Recommended"));
+            assert!(text.contains("3. Exit"));
+        }
+    }
+
+    #[test]
+    fn interruption_never_claims_no_charge_and_explains_readback() {
+        for (code, raw) in [
+            (ErrorCode::PROVIDER_TIMEOUT, "timeout"),
+            (
+                ErrorCode::INTERNAL_ERROR,
+                "Room feed closed before request completion.",
+            ),
+        ] {
+            let text = render(code, raw);
+            assert!(text.contains("Cost unknown"));
+            assert!(text.contains("https://openrouter.ai/activity"));
+            assert!(text.contains("new potentially billable call"));
+            assert!(!text.contains("No work started"));
+        }
+        assert!(charge_text(Charge::NotStarted).contains("no new provider charge"));
+        assert!(charge_text(Charge::Known(0.25)).contains("$0.25"));
+    }
 }

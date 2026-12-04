@@ -1,4 +1,8 @@
 #[path = "../../squad-store/tests/fixtures/v0_9_0_beta_1_schema.rs"]
+#[expect(
+    dead_code,
+    reason = "Frozen beta schema fixture also includes an unrelated contest validator"
+)]
 mod published_beta;
 
 #[test]

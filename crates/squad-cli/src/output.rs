@@ -224,7 +224,7 @@ impl Output<'_> {
             let text = if message.is_empty() {
                 "Request could not start"
             } else {
-                &message
+                message
             };
             if let Some(recovery) = squad_core::router::error(code, text).recovery {
                 value["error"]["recovery"] =
@@ -235,7 +235,7 @@ impl Output<'_> {
             }
             self.record_presented(value)
         } else {
-            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+            writeln!(self.stderr, "{}", crate::presentation::text(message))
         }
     }
     pub fn error_in_session(

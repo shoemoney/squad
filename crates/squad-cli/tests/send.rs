@@ -1161,11 +1161,10 @@ async fn closed_feed_names_billing_uncertainty_and_readback_before_retry() {
 
 #[tokio::test]
 async fn owner_handoff_partial_startup_choices_without_private_detail() {
-    let mut room = FakeRoom::default();
-    room.checks = Some(serde_json::from_value(json!({"models":[
+    let room = FakeRoom { checks: Some(serde_json::from_value(json!({"models":[
         {"nick":"alpha","model":"fixture/a","free":true,"priceKnown":true,"ok":true,"detail":"ok","response":null,"latencyMs":1,"cachedAgeSeconds":null},
         {"nick":"beta","model":"fixture/b","free":true,"priceKnown":true,"ok":false,"detail":"unclassified PRIVATE-STARTUP sk-or-v1-PRIVATE-KEY","response":null,"latencyMs":1,"cachedAgeSeconds":null}
-    ]})).unwrap());
+    ]})).unwrap()), ..Default::default() };
     let (_, _, error) = send(&room, &args("@alpha hello", false, false), None).await;
     for marker in [
         "Some model checks failed",
