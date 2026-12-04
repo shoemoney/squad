@@ -44,9 +44,15 @@ impl Fixture {
         config.judge.model = "fixture/judge".into();
         config.budget.debate_confirm_usd = 10.;
         let fake = FakeOpenRouter::start().await;
-        let models = config.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(config.judge.model.clone())).map(|id| serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
-        fake.catalog(serde_json::json!({"data":models})).await;
+        fake.catalog(test_catalog(&config, "0.000001", "0.000002"))
+            .await;
         Self { dir, config, fake }
+    }
+    pub async fn replace_catalog(&self, prompt: &str, completion: &str) {
+        self.fake.server.reset().await;
+        self.fake
+            .catalog(test_catalog(&self.config, prompt, completion))
+            .await;
     }
     pub async fn open(&self, mode: OpenMode) -> RoomHandle {
         RoomHandle::open_with_client(
@@ -107,4 +113,23 @@ impl Fixture {
         })
         .await;
     }
+}
+
+fn test_catalog(config: &SquadConfig, prompt: &str, completion: &str) -> serde_json::Value {
+    let data = config
+        .agents
+        .iter()
+        .map(|a| &a.model)
+        .chain([&config.judge.model])
+        .map(|id| {
+            serde_json::json!({
+                "id":id,
+                "context_length":1000000,
+                "top_provider":{"max_completion_tokens":65536},
+                "supported_parameters":["reasoning","response_format","structured_outputs"],
+                "pricing":{"prompt":prompt,"completion":completion}
+            })
+        })
+        .collect::<Vec<_>>();
+    serde_json::json!({"data":data})
 }

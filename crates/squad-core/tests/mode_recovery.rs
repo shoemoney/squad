@@ -15,6 +15,8 @@
 //! with a balanced ledger; unknown recovery does not invent a missing answer.
 // Each included workflow file loads the shared fake provider module on its own.
 #![allow(clippy::duplicate_mod)]
+#[path = "support/ledger_funding.rs"]
+mod ledger_funding;
 #[path = "support/unknown_exposure.rs"]
 mod unknown_exposure;
 use squad_agents::openrouter::OpenRouterClient;
@@ -236,24 +238,26 @@ async fn crash(room: RoomHandle) {
 }
 
 fn assert_ledger(config: &SquadConfig, label: &str) {
-    let (spent, reserved, unknown) = {
-        let db = db(config);
-        db.query_row(
-            "SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",
+    let db = db(config);
+    let (spent, reserved, unknown, actual, held, pending): (i64, i64, i64, i64, i64, i64) = db
+        .query_row(
+            &format!(
+                "WITH daily AS (
+                    SELECT COALESCE(SUM(spent_micros),0) spent,COALESCE(SUM(reserved_micros),0) reserved,
+                           COALESCE(SUM(unknown_calls),0) unknown FROM spend_daily
+                 ), ledger AS (
+                    SELECT COALESCE(SUM(settled_cost_micros),0) actual,
+                           COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts
+                 ), live_holds AS ({}), totals AS (
+                    SELECT COALESCE(SUM(amount_micros),0) held FROM live_holds
+                 )
+                 SELECT spent,reserved,unknown,actual,held,pending
+                 FROM daily CROSS JOIN ledger CROSS JOIN totals",
+                ledger_funding::LIVE_HOLDS
+            ),
             [],
-            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)),
-        )
-        .unwrap()
-    };
-    let actual = scalar(
-        config,
-        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts",
-    );
-    let held = scalar(
-        config,
-        "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-    );
-    let pending = scalar(config, "SELECT COUNT(*) FROM attempts WHERE unresolved=1");
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)),
+        ).unwrap();
     assert_eq!(
         (spent, reserved, unknown),
         (actual, held, pending),

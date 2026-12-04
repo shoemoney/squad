@@ -1,6 +1,9 @@
 //! Compare the room ledger with its durable sources in a single SQLite snapshot.
 use rusqlite::Connection;
 
+#[path = "ledger_funding.rs"]
+mod ledger_funding;
+
 #[track_caller]
 pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
     // Cash lives in one place: an untransferred job hold, a reservation, or
@@ -14,7 +17,7 @@ pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
         i64,
         String,
     ) = db
-        .prepare_cached(
+        .prepare_cached(&format!(
             "WITH daily AS (
                SELECT COALESCE(SUM(spent_micros),0) spent,
                       COALESCE(SUM(reserved_micros),0) reserved,
@@ -23,12 +26,7 @@ pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
                SELECT COALESCE(SUM(reported_cost_micros),0) actual,
                       COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts
              ), live_holds AS (
-               SELECT amount_micros, 'reservation' state FROM reservations
-               UNION ALL
-               SELECT amount_micros, state FROM admission_starts
-               WHERE state IN ('prepared','sending','unknown')
-               UNION ALL
-               SELECT held_micros, 'prepaid-job' FROM admission_jobs WHERE held_micros>0
+               {}
              ), total AS (
                SELECT COALESCE(SUM(amount_micros),0) held FROM live_holds
              )
@@ -37,7 +35,8 @@ pub fn assert_ledger(db: &Connection, seeded_spend_micros: i64) {
                  (SELECT json_group_array(json_array(state,amount_micros)) FROM live_holds)
                ELSE '[]' END
              FROM daily CROSS JOIN ledger CROSS JOIN total",
-        )
+            ledger_funding::LIVE_HOLDS
+        ))
         .unwrap()
         .query_row([], |r| {
             Ok((
