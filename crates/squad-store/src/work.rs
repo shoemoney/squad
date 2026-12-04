@@ -1,10 +1,24 @@
 //! Durable queues and frozen executable boundaries.
 use crate::{
-    Result,
+    Result, StoreError,
     error::{decode, encode, invalid},
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use squad_protocol::*;
+/// Invalid legacy metadata is live; valid JSON follows the core replacedBy rule.
+const NOT_REPLACED_SQL: &str = "(CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL";
+/// The reader and schema-28 unique index use the same live tournament seat rule.
+pub fn live_tournament_slot(
+    db: &Connection,
+    contest: ContestId,
+    round: u32,
+    replay: u8,
+    target: &Target,
+) -> Result<bool> {
+    Ok(db.query_row(&format!("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND debate_id IS NULL AND {NOT_REPLACED_SQL})"),
+        params![contest.to_string(),round,replay,target.to_string()],|row|row.get(0))?)
+}
+
 pub fn insert(
     db: &Connection,
     work: &Work,
@@ -17,6 +31,17 @@ pub fn insert(
         || (work.kind == WorkKind::Reply && work.round.is_some())
     {
         crate::tournaments::validate_execution(db, work)?;
+        if work.kind == WorkKind::Reply
+            && live_tournament_slot(
+                db,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.round.ok_or(StoreError::Unavailable)?,
+                work.replay.ok_or(StoreError::Unavailable)?,
+                &work.target,
+            )?
+        {
+            return Err(invalid("Tournament seat already has a live reply"));
+        }
     }
     if let Some(step) = work.step_id {
         let assignment: String = db.query_row(
@@ -55,7 +80,7 @@ pub fn insert(
             {
                 return Err(invalid("Work target is not a debater"));
             }
-            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND json_type(scheduling_meta,'$.replacedBy') IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
+            let duplicate:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE debate_id=? AND round=? AND target=? AND kind='debate.turn' AND (CASE WHEN json_valid(scheduling_meta) THEN json_type(scheduling_meta,'$.replacedBy') ELSE NULL END) IS NULL)",params![debate.to_string(),work.round,work.target.to_string()],|r|r.get(0))?;
             if duplicate {
                 return Err(invalid("Debate slot already allocated"));
             }
@@ -204,7 +229,7 @@ fn freeze_selected_price_class(
 ) -> Result<()> {
     // Failover records the predecessor before inserting the replacement. Carry
     // its original choice without modifying the quota owner's failover code.
-    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE json_extract(scheduling_meta,'$.replacedBy')=? ORDER BY trigger_event_seq DESC LIMIT 1",
+    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE (CASE WHEN json_valid(scheduling_meta) THEN json_extract(scheduling_meta,'$.replacedBy') ELSE NULL END)=? ORDER BY trigger_event_seq DESC LIMIT 1",
         [work.work_id.to_string()], |row| row.get(0)).optional()?;
     let previous = previous
         .as_deref()

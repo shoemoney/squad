@@ -818,7 +818,7 @@ pub fn finalize_lost_ids(db: &Connection, now: DateTime) -> Result<Vec<(WorkId, 
             "DELETE FROM reservations WHERE work_id=? AND attempt=?",
             params![work, attempt],
         )?;
-        db.execute("UPDATE attempts SET unresolved=0,estimated_cost_usd=?1 WHERE work_id=?2 AND attempt=?3",params![reserved as f64/1e6,work,attempt])?;
+        db.execute("UPDATE attempts SET unresolved=0,estimated_cost_usd=?1,settled_cost_micros=?4 WHERE work_id=?2 AND attempt=?3",params![reserved as f64/1e6,work,attempt,reserved])?;
         finalized.push((work_id, reserved));
     }
     Ok(finalized)
@@ -828,7 +828,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     if record.validate().is_err() {
         return Err(invalid("Invalid accounting attempt"));
     }
-    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,COALESCE(reported_cost_micros,CASE WHEN unresolved=0 THEN CAST(ROUND(estimated_cost_usd*1000000) AS INTEGER) END),unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
+    let row:Option<(String,Option<i64>,bool,String,String,String)>=db.query_row("SELECT day,settled_cost_micros,unresolved,target,context_id,model FROM attempts WHERE work_id=? AND attempt=?",params![record.work_id.to_string(),record.attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?;
     let Some((day, old, unknown, target, context, model)) = row else {
         return Err(invalid("Accounting has no provider start record"));
     };
@@ -853,10 +853,10 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
     {
         return Err(invalid("Accounting attribution mismatch"));
     }
-    let (old_usage, old_ended): (Option<String>, Option<String>) = db.query_row(
-        "SELECT usage_json,ended_at FROM attempts WHERE work_id=? AND attempt=?",
+    let (old_usage, old_ended, reported): (Option<String>, Option<String>, Option<i64>) = db.query_row(
+        "SELECT usage_json,ended_at,reported_cost_micros FROM attempts WHERE work_id=? AND attempt=?",
         params![record.work_id.to_string(), record.attempt],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     let mut merged_usage = record.usage.clone();
     if let (Some(usage), Some(old_usage)) = (&mut merged_usage, old_usage) {
@@ -896,9 +896,26 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
             "DELETE FROM reservations WHERE work_id=? AND attempt=?",
             params![record.work_id.to_string(), record.attempt],
         )?;
-        db.execute("UPDATE attempts SET reported_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
+        db.execute("UPDATE attempts SET reported_cost_micros=?1,settled_cost_micros=?1,unresolved=0 WHERE work_id=?2 AND attempt=?3",params![cost,record.work_id.to_string(),record.attempt])?;
+    }
+    // A late generation ID makes a conservatively settled attempt recoverable.
+    // Keep its charge until the lookup returns an actual receipt, and reopen
+    // only once. A stale snapshot cannot reopen a provider-settled attempt.
+    if cost.is_none()
+        && !unknown
+        && old.is_some()
+        && reported.is_none()
+        && record.provider_request_id.is_some()
+    {
+        update_daily(db, &day, 0, 0, 1)?;
+        db.execute(
+            "UPDATE attempts SET unresolved=1 WHERE work_id=? AND attempt=?",
+            params![record.work_id.to_string(), record.attempt],
+        )?;
     }
     if stale_pending {
+        db.execute("UPDATE attempts SET provider_request_id=COALESCE(?1,provider_request_id) WHERE work_id=?2 AND attempt=?3",
+            params![record.provider_request_id,record.work_id.to_string(),record.attempt])?;
         return Ok(());
     }
     db.execute("UPDATE attempts SET outcome=?1,ended_at=?2,usage_json=COALESCE(?3,usage_json),provider_request_id=COALESCE(?4,provider_request_id),response_model=COALESCE(?5,response_model) WHERE work_id=?6 AND attempt=?7",params![outcome.as_str(),record.ended_at.map(|v|v.to_rfc3339()),merged_usage.as_ref().map(encode).transpose()?,record.provider_request_id,record.response_model.as_ref().map(|model|model.as_str()),record.work_id.to_string(),record.attempt])?;
@@ -907,11 +924,15 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
 pub fn budget(db: &Connection, day: &str, max: i64) -> Result<BudgetStateEvent> {
     let max = effective_daily_max(db, day, max)?;
     let spend = daily(db, day)?;
+    let estimated: i64 = db.query_row(
+        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE day=? AND reported_cost_micros IS NULL AND settled_cost_micros IS NOT NULL",
+        [day], |row| row.get(0),
+    )?;
     Ok(BudgetStateEvent {
         spent_usd: spend.spent_micros as f64 / 1e6,
         reserved_usd: spend.reserved_micros as f64 / 1e6,
         limit_usd: max as f64 / 1e6,
-        estimated_usd: 0.,
+        estimated_usd: estimated as f64 / 1e6,
         unresolved_attempts: spend.unknown_calls,
         day: day.into(),
         unknown_calls: spend.unknown_calls,
@@ -1203,7 +1224,11 @@ fn frozen_input_bound(db: &Connection, work: &Work) -> Result<Option<u64>> {
 }
 
 fn fallback_spent(db: &Connection, work: WorkId, unknown: i64) -> Result<i64> {
-    Ok(db.query_row("SELECT COALESCE(SUM(COALESCE(reported_cost_micros,CAST(ROUND(estimated_cost_usd*1000000) AS INTEGER),?)),0) FROM attempts WHERE work_id=?", params![unknown,work.to_string()], |r|r.get(0))?)
+    Ok(db.query_row(
+        "SELECT COALESCE(SUM(COALESCE(settled_cost_micros,?)),0) FROM attempts WHERE work_id=?",
+        params![unknown, work.to_string()],
+        |r| r.get(0),
+    )?)
 }
 
 fn fallback_remaining(db: &Connection, grant: &ExecutionGrant) -> Result<Option<i64>> {
