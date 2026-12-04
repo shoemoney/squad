@@ -85,10 +85,27 @@ impl BackendError {
         value["code"] = json!(self.code);
         value["message"] = json!(self.message);
         // Retain the established recovery envelope without a submit/re-run action.
-        value["recovery"] = json!({"details":null,"options":[
-            {"key":"1","label":"Read the recommended repair above","selected":true,"action":"edit"},
-            {"key":"Esc","label":"Stop; keep existing work","selected":false,"action":"cancel"}
-        ]});
+        value["recovery"] = json!(RecoveryDecision {
+            details: Value::Null,
+            options: vec![
+                RecoveryOption {
+                    key: "1".into(),
+                    label: "Read the recommended repair above".into(),
+                    selected: true,
+                    action: RecoveryAction::Edit,
+                    entry_tokens: None,
+                    draft: None
+                },
+                RecoveryOption {
+                    key: "Esc".into(),
+                    label: "Stop; keep existing work".into(),
+                    selected: false,
+                    action: RecoveryAction::Cancel,
+                    entry_tokens: None,
+                    draft: None
+                },
+            ],
+        });
         self.response = Some(Box::new(value));
         self
     }

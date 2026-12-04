@@ -3226,6 +3226,103 @@ async fn stdio_large_history_is_bounded_and_readable_without_new_generation() {
 }
 
 #[tokio::test]
+async fn report_save_failure_retains_cost_and_offers_save_only_recovery() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    std::fs::write(
+        root.path().join("squad-mcp-reports"),
+        "block directory creation",
+    )
+    .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let response = session
+        .tool_response(
+            "squad_forge",
+            json!({"subject":"A recoverable fixture plan","max_usd":100}),
+        )
+        .await;
+    assert_eq!(response["isError"], true);
+    let value = &response["structuredContent"];
+    assert_eq!(value["code"], "UNAVAILABLE");
+    let text = value["message"].as_str().unwrap();
+    assert!(
+        text.starts_with("The review ran, but its report was not saved."),
+        "{value}"
+    );
+    for phrase in [
+        "1. Recommended:",
+        "retained run",
+        "2.",
+        "only the save",
+        "3.",
+        "Finish",
+    ] {
+        assert!(text.contains(phrase), "{text}");
+    }
+    let options = value["options"].as_array().unwrap();
+    assert_eq!(
+        options
+            .iter()
+            .filter(|choice| choice["selected"] == true)
+            .count(),
+        1
+    );
+    assert_eq!(options[1]["action"], "retry_save_only");
+    assert_eq!(options[2]["action"], "finish");
+    assert!(options.iter().all(|choice| choice.get("call").is_none()));
+    assert!(value["cost"]["calls"].as_u64().unwrap() > 0);
+    let id = value["runId"].as_str().unwrap();
+    let selected = squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+    let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+    let before: (i64, i64) = db
+        .query_row(
+            "SELECT COUNT(*),COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert!(before.0 > 0);
+    assert_eq!(value["cost"]["calls"].as_u64().unwrap(), before.0 as u64);
+    assert_eq!(
+        value["cost"]["costUsd"].as_f64().unwrap(),
+        before.1 as f64 / 1_000_000.0
+    );
+    let calls = provider.chat_bodies().len();
+    std::fs::remove_file(root.path().join("squad-mcp-reports")).unwrap();
+    std::fs::create_dir(root.path().join("squad-mcp-reports")).unwrap();
+    let command = options[1]["command"].as_str().unwrap();
+    let arguments: Vec<_> = command.split_whitespace().collect();
+    assert_eq!(&arguments[..4], &["squad", "export", "forge", id]);
+    let recovered = root.path().join(arguments.last().unwrap());
+    let output = Command::new(squad_binary())
+        .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("HOME", root.path())
+        .current_dir(root.path())
+        .args(["--env-file", "/dev/null", "--data-dir", "room"])
+        .args(&arguments[1..])
+        .output()
+        .await
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(recovered.is_file());
+    assert_eq!(calls, provider.chat_bodies().len());
+    let after: (i64, i64) = db
+        .query_row(
+            "SELECT COUNT(*),COALESCE(SUM(reported_cost_micros),0) FROM attempts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(before, after, "save-only recovery must preserve accounting");
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();

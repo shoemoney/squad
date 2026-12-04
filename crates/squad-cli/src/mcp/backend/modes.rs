@@ -361,6 +361,27 @@ fn eligibility_error(min: usize) -> BackendError {
     ]}))
 }
 
+fn report_save_error(
+    code: ErrorCode,
+    contest: ContestId,
+    scope: &ExportScope,
+    usage: &squad_core::state::ContestUsage,
+) -> BackendError {
+    let scope = serde_json::to_value(scope).expect("export scope serializes");
+    let scope = scope.as_str().expect("export scope is a unit enum");
+    let command =
+        format!("squad export {scope} {contest} --output squad-mcp-reports/{contest}-recovered.md");
+    BackendError::new(code,
+        "The review ran, but its report was not saved.\n1. Recommended: recover or export the retained run using this server's same session settings.\n2. Repair the destination folder, then retry only the save with squad export; no model calls are needed.\n3. Finish; keep the retained run and its recorded charges."
+    ).with_response(json!({"runId":contest,"cost":usage,
+        "fix":"Recover or export the retained run before any new generation. Keep the same data-directory/session settings. Recorded charges remain recorded; missing final receipts remain unknown.",
+        "options":[
+            {"key":"1","label":"Recommended: recover or export the retained run","selected":true,"action":"recover","command":command},
+            {"key":"2","label":"Repair the folder and retry only the save","selected":false,"action":"retry_save_only","command":command},
+            {"key":"3","label":"Finish; keep retained work and recorded charges","selected":false,"action":"finish"}
+        ]}))
+}
+
 impl Backend {
     pub async fn mode(
         &self,
@@ -750,10 +771,14 @@ impl Backend {
             "squad_forge" => ExportScope::Forge,
             _ => ExportScope::Grill,
         };
-        let markdown = room
-            .mcp_export_bounded(scope, Some(contest), MAX_HISTORY_BYTES)
+        let activity = room
+            .contest_activity(contest)
             .await
-            .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
+            .map_err(|e| BackendError::new(e.code, "Could not read recorded review usage."))?;
+        let markdown = room
+            .mcp_export_bounded(scope.clone(), Some(contest), MAX_HISTORY_BYTES)
+            .await
+            .map_err(|e| report_save_error(e.code, contest, &scope, &activity.usage))?;
         let mut output = mode_result(&final_state.events, contest, tool)?;
         // The core's expanded local report may name its private cache. The MCP
         // report is a public chaining input, so remove that locator before disk I/O.
@@ -773,10 +798,6 @@ impl Backend {
         } else {
             markdown
         };
-        let activity = room
-            .contest_activity(contest)
-            .await
-            .map_err(|e| BackendError::new(e.code, e.message))?;
         output["cost"] = json!(activity.usage);
         output["max_usd"] = json!(args.max_usd.unwrap_or(0.));
         output["worst_case_usd"] = json!(bound);
@@ -787,22 +808,22 @@ impl Backend {
         ]);
         let dir = cwd.join("squad-mcp-reports");
         std::fs::create_dir_all(&dir).map_err(|_| {
-            BackendError::new(
-                ErrorCode::UNAVAILABLE,
-                "Cannot create squad-mcp-reports; check directory permissions and retry.",
-            )
+            report_save_error(ErrorCode::UNAVAILABLE, contest, &scope, &activity.usage)
         })?;
         let dir = dir.canonicalize().map_err(|_| {
-            BackendError::new(ErrorCode::UNAVAILABLE, "Cannot resolve report directory.")
+            report_save_error(ErrorCode::UNAVAILABLE, contest, &scope, &activity.usage)
         })?;
         if !dir.starts_with(&cwd) {
-            return Err(BackendError::new(
+            return Err(report_save_error(
                 ErrorCode::INVALID_REFERENCE,
-                "Report directory resolves outside working directory.",
+                contest,
+                &scope,
+                &activity.usage,
             ));
         }
         let path = dir.join(format!("{contest}.md"));
-        let path_text = report_path_text(path.strip_prefix(&cwd).unwrap_or(&path))?;
+        let path_text = report_path_text(path.strip_prefix(&cwd).unwrap_or(&path))
+            .map_err(|error| report_save_error(error.code, contest, &scope, &activity.usage))?;
         let key = &self
             .config
             .as_ref()
@@ -816,14 +837,11 @@ impl Backend {
             .create_new(true)
             .open(&path)
             .map_err(|_| {
-                BackendError::new(
-                    ErrorCode::UNAVAILABLE,
-                    "Cannot save report; check directory permissions.",
-                )
+                report_save_error(ErrorCode::UNAVAILABLE, contest, &scope, &activity.usage)
             })?;
         file.write_all(key.redact(&markdown).as_bytes())
             .map_err(|_| {
-                BackendError::new(ErrorCode::UNAVAILABLE, "Could not finish saving report.")
+                report_save_error(ErrorCode::UNAVAILABLE, contest, &scope, &activity.usage)
             })?;
         output["report_path"] = json!(path_text);
         public_evidence(&mut output, &mut BTreeMap::new());
