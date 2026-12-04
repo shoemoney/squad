@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** New-mode execution retains typed submission refusals for work-local reporting.
+
 - **Fixed:** Native tournament feedback preserves storage failures instead of mislabeling them as unusable work.
 
 - **Fixed:** Router rejections identify actual SQL and store outages separately from domain internal errors.
