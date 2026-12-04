@@ -1541,6 +1541,15 @@ pub fn drive_move(
     if store::state(tx, s.contest_id)? != s {
         return Err(invalid());
     }
+    // The shared recovery owner pauses a sent request with no saved result.
+    // A stale domain callback must not classify it as unusable model output.
+    let unknown: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key='resultUnknown')",
+        [s.contest_id.to_string()], |row| row.get(0),
+    )?;
+    if unknown {
+        return Ok(g.accepted(id));
+    }
     if s.state == Preflight {
         let raw: String = tx.query_row(
             "SELECT plan_json FROM contests WHERE contest_id=?",

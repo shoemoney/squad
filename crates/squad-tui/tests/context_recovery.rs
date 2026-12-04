@@ -537,6 +537,22 @@ fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
         "Design a bridge".into(),
         "@all @peers".into(),
     ));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+        .unwrap();
+    let visible = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(
+        visible.contains("100 provider requests") || visible.contains("100 provider"),
+        "{visible}"
+    );
+    assert!(visible.contains("60 minutes"), "{visible}");
     app.handle(
         crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,

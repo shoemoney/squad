@@ -10,6 +10,8 @@ mod prd_chain_limits;
 mod prd_rejection_disclosure;
 #[path = "support/prd_retained_quota.rs"]
 mod prd_retained_quota;
+#[path = "support/prd_unknown_result.rs"]
+mod prd_unknown_result;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;

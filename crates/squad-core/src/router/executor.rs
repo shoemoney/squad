@@ -98,6 +98,10 @@ pub fn account(
                     let code=record.provider_metadata.get("resultUnknownCode").cloned().map(serde_json::from_value::<ErrorCode>).transpose()?.unwrap_or(ErrorCode::PROVIDER_ERROR);
                     let mut cause = error(code, "The provider stream ended without a committed local result");
                     cause.provider_message = record.provider_metadata.get("resultUnknownCause").and_then(serde_json::Value::as_str).map(str::to_owned);
+                    if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd)
+                        && let Some(evidence) = record.provider_metadata.get("prdRejectionEvidence") {
+                        cause.recovery = Some(RecoveryDecision { options: vec![], details: serde_json::json!({"prdRejectionEvidence":evidence}) });
+                    }
                     live_unknown(tx, group, id, &work, cause)?;
                 } else if record.provider_metadata.get("providerResult").is_some_and(|v|v.get("content").is_some_and(serde_json::Value::is_string) && v.get("finishReason").is_some_and(serde_json::Value::is_string))
                     || record.provider_metadata.get("providerTerminalResponse").is_some_and(|v|v.get("error").is_some_and(serde_json::Value::is_string))
@@ -207,6 +211,11 @@ fn live_unknown(
     failure.debate_id = work.debate_id;
     failure.retryable = false;
     failure.retry_action = None;
+    let evidence = failure
+        .recovery
+        .as_ref()
+        .and_then(|r| r.details.get("prdRejectionEvidence"))
+        .cloned();
     failure.text = Text::diagnostic(format!(
         "{} This request durably started, but no local result was committed. Its result and possible charge are unknown. It will not be submitted again automatically; saved answers and unresolved charges are retained. Waiting can resolve billing, not retrieve an unsaved answer. Stop before reviewing a fresh request and its price.",
         failure.text.as_str()
@@ -243,6 +252,16 @@ fn live_unknown(
         ],
         details: serde_json::json!({"resultUnknown":true,"automaticResubmission":false}),
     });
+    if let Some(evidence) = evidence {
+        failure.text = Text::diagnostic(format!(
+            "{}{}",
+            failure.text,
+            squad_agents::prd_rejections::disclosure(&evidence)
+        ));
+        if let Some(recovery) = &mut failure.recovery {
+            recovery.details["prdRejectionEvidence"] = evidence;
+        }
+    }
     tx.execute("UPDATE work SET status='failed',runnable=0,lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,execution_deadline=NULL,error_json=?,scheduling_meta=json_set(scheduling_meta,'$.resultUnknown',json('true')) WHERE work_id=?",params![serde_json::to_string(&failure)?,work.work_id.to_string()])?;
     super::recovery::settle_unknown(tx, group, id, work.work_id)?;
     Ok(failure)

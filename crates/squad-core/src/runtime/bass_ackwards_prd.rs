@@ -62,6 +62,20 @@ struct EvidenceSubmit {
 impl ExecutorSubmit for EvidenceSubmit {
     fn submit(&self, mut request: ExecutorRequest) -> SubmitFuture<'_> {
         Box::pin(async move {
+            // Lost results settle during Account, before any Failed callback.
+            // Carry only the sanitized private-file pointer and checks, never body bytes.
+            if let ExecutorRequest::Account { record, .. } = &mut request
+                && record.provider_metadata.get("resultUnknown")
+                    == Some(&serde_json::Value::Bool(true))
+                && let Some(summary) = self
+                    .evidence
+                    .as_ref()
+                    .and_then(|sink| sink.latest_rejection())
+            {
+                record
+                    .provider_metadata
+                    .insert("prdRejectionEvidence".into(), summary);
+            }
             if let ExecutorRequest::Failed { error, .. } = &mut request
                 && let Some(summary) = self
                     .evidence

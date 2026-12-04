@@ -44,12 +44,17 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     {
         return None;
     }
-    if error.work_id.is_some()
-        || (error.contest_id.is_some()
-            && error
-                .recovery
-                .as_ref()
-                .is_none_or(|r| r.details["preStart"] != true))
+    let unknown = error
+        .recovery
+        .as_ref()
+        .is_some_and(|r| r.details["resultUnknown"] == true);
+    if !unknown
+        && (error.work_id.is_some()
+            || (error.contest_id.is_some()
+                && error
+                    .recovery
+                    .as_ref()
+                    .is_none_or(|r| r.details["preStart"] != true)))
     {
         return None;
     }
@@ -223,6 +228,27 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 .cloned()
                 .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
 
+            if recovery.details["resultUnknown"] == true {
+                match option.action {
+                    RecoveryAction::Cancel => {
+                        // Dismiss a sent request's uncertainty; never restore or
+                        // resubmit its pre-start composer/participant snapshot.
+                        app.session.dismiss_error();
+                        app.recovery_scroll = 0;
+                        app.notice = Some("The run stays paused: its result is unknown and possible cost remains counted. Use /stop before reviewing a fresh request.".into());
+                        app.focus_input = true;
+                        app.dirty = true;
+                        return true;
+                    }
+                    RecoveryAction::Models => {
+                        app.notice = Some("Stop this saved run first; then choose models and review a fresh request and its price. No request was sent.".into());
+                        app.dirty = true;
+                        return true;
+                    }
+                    RecoveryAction::Submit if option.draft.as_deref() == Some("/stop") => {}
+                    _ => return true,
+                }
+            }
             if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
                     .as_array()
@@ -400,6 +426,7 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
 
 fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
     // Reuse the same recovery actions; only selection/painting is shared with menus.
+    let unknown = decision(app).is_some_and(|r| r.details["resultUnknown"] == true);
     let origin = app.guided.admission_origin.take();
     let event_key = KeyEvent::new(
         match option.key.to_ascii_lowercase().as_str() {
@@ -415,10 +442,11 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
     // A context repair approves the smaller entry allowance. A paid first
     // tournament still needs its whole-chain financial forecast before dispatch.
     // Free repairs retain their existing single guided confirmation.
-    let needs_chain_review = app
-        .pending
-        .as_ref()
-        .is_some_and(|request| app.guided_chain_forecast_required(request));
+    let needs_chain_review = !app.free_room()
+        && app
+            .pending
+            .as_ref()
+            .is_some_and(|request| app.guided_chain_forecast_required(request));
     if !needs_chain_review
         && origin.is_some()
         && option.action == RecoveryAction::Submit
@@ -428,7 +456,7 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
         *preconfirmed = true;
     }
     app.guided.admission_origin = origin;
-    if matches!(option.action, RecoveryAction::Cancel | RecoveryAction::Edit) {
+    if !unknown && matches!(option.action, RecoveryAction::Cancel | RecoveryAction::Edit) {
         app.return_to_guided_admission(option.action == RecoveryAction::Edit);
     }
     handled
@@ -562,7 +590,10 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     let text_rows = inner.height.saturating_sub(rows + 3);
     let error = app.session.error_payload.as_ref().unwrap();
     let display_only = recovery.details["displayOnly"] == true;
-    Paragraph::new(if display_only {
+    let unknown = recovery.details["resultUnknown"] == true;
+    Paragraph::new(if unknown {
+        "Result unknown — possible cost stays counted"
+    } else if display_only {
         "This request needs attention"
     } else {
         "Request cannot start as configured"
@@ -570,7 +601,11 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     .style(app.theme.accent())
     .render(Rect { height: 1, ..inner }, frame.buffer_mut());
     let cause = error.text.as_str();
-    let repair = crate::help::recovery::repair(error.code);
+    let repair = if unknown {
+        "Keep the saved results, or Stop before reviewing a fresh request and its price."
+    } else {
+        crate::help::recovery::repair(error.code)
+    };
     let text = if !cause.contains(repair) {
         std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
     } else {
@@ -616,6 +651,21 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     let text = if recovery.details["prdLoopGuard"].is_object() {
         std::borrow::Cow::Owned(format!(
             "This PRD configuration was already refused. The selected option changes the approach.\n\n{text}"
+        ))
+    } else {
+        text
+    };
+    // A checked free context repair can confirm directly from this choice.
+    // Show the resource ceiling here before that Enter, just as at guided start.
+    let text = if app
+        .guided
+        .admission_origin
+        .as_ref()
+        .is_some_and(|(_, mode, _, _)| mode == "$tournament")
+    {
+        std::borrow::Cow::Owned(format!(
+            "{}\n\n{text}",
+            crate::chain_limit_recovery::start_consent()
         ))
     } else {
         text
