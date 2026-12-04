@@ -112,3 +112,21 @@ is relaxed.
 Additional documentation changes: CHANGELOG.md and the parent catalog audit report.
 
 The private internal-disk build directory was deleted after all checks completed.
+
+
+## Integration follow-up: resolved alias identities
+
+Independent source review found that checking only configured strings allowed a
+listed retired concrete target through a cached or newly probed alias. The
+integration follow-up checks resolved member and judge identities before ping or
+runtime launch. It retains the retired identity in the refusal, does not replace
+or discard a seat, and names `squad setup` as the replacement command.
+
+Two neutral offline regressions cover a fresh durable alias-cache entry and a
+new alias discovery response. Both require no subsequent generation calls and
+no runtime launch; the discovery case permits only its single alias request.
+The known interactive room-choice transport remains a separate assigned handoff.
+
+Source formatting and changed-source whitespace checks passed. Builds and tests
+are pending the integration gate and the core owner's reserved shared-lock turn;
+no runtime result is claimed by this follow-up commit.

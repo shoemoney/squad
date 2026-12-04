@@ -14,7 +14,7 @@ pub fn message(id: &str, reason: &str, listed: bool) -> String {
         "Keep using it for this run is unavailable: the provider does not list it.\n"
     };
     format!(
-        "MODEL_RETIRED: {id} was retired from the built-in list: {reason}.\n1. Pick a replacement (recommended, preselected)\n{keep}3. Cancel\nNo model or price class has been changed."
+        "MODEL_RETIRED: {id} was retired from the built-in list: {reason}.\n1. Pick a replacement (recommended, preselected)\n{keep}3. Cancel\nNo model or price class has been changed.\nRun `squad setup` to choose a replacement, then retry with that selection. Explicit proofs can name a replacement from `squad catalog`."
     )
 }
 
