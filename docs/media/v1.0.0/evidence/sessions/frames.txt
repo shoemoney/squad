@@ -1,0 +1,280 @@
+coe
+
+rSessions
+
+Ese / q close
+
+Drafts stay with their sessions while this app is open.
+
+> New room
+
+2026-12-04T00:23:59Z - 0 msgs
+
+2026 -12-04T00:23:51Z
+
+Design a job queue that survives
+
+1 msgs
+
+Selected: New room
+
+2026 -12-04T00:23:59Z
+
+@ msgs
+
+Session ID: 01a23e6f -bc80-7714-8cda-8ae03391ce9f
+
+‘t/1 choose
+
+PgUp/PgDn page
+
+Enter switch
+
+Fl help - Ctrl+C exit
+
+
+coe
+
+rSessions
+
+Ese / q close
+
+Drafts stay with their sessions while this app is open.
+
+> New room
+
+2026-12-04T00:23:59Z - 0 msgs
+
+2026 -12-04T00:23:51Z
+
+Design a job queue that survives
+
+1 msgs
+
+Selected: New room
+
+2026 -12-04T00:23:59Z
+
+@ msgs
+
+Session ID: 01a23e6f -bc80-7714-8cda-8ae03391ce9T
+
+‘1/1 choose
+
+PgUp/PgDn page
+
+Enter switch
+
+Fl help - Ctrl+C exit
+
+
+coe
+
+rSessions
+
+Ese / q close
+
+Drafts stay with their sessions while this app is open.
+
+New room
+
+2026-12-04T00:23:59Z - 0 msgs
+
+2026 -12-04T00:23:51Z
+
+> Design a job queue that survives
+
+1 msgs
+
+Selected: Design a job queue that survives
+
+2026-12-04T00:23:51Z
+
+1 msgs
+
+Session ID: 01a23e6f -9c1f-7392-b26d-bab8a44591be
+
+‘1/1 choose
+
+PgUp/PgDn page
+
+Enter switch
+
+Fl help - Ctrl+C exit
+
+
+eee
+
+Resumed: Step finished; choose the next step.
+
+® Congratulations! Claude is your champion.
+
+claude won the tournament after 2 elimination rounds (2 accepted rankings,
+
+including replays). The complete champion answer follows below.
+
+Saved to design-a-job-queue-t-1.md
+
+Now what?
+
+[Tournament] > Blow it up > Patch > Negative Nancy > PRD
+
+> [bl &
+
+Blow it up - free
+
+[n]
+
+1
+
+Negative Nancy
+
+iFRee
+
+[p] ®
+
+Patch the holes
+
+unavailable
+
+Back to the room
+
+free
+
+[q] -
+
+More actions
+
+Enter expands
+
+Tab folds
+
+Everyone attacks the plan; keep the holes that survive
+
+4 Enter
+
+Tab more
+
+[q]/Esc
+
+Ctrl+C quit
+
+Fl - $/@ normal prompt; result kept
+
+
+eee
+
+Resumed: Step finished; choose the next step.
+
+® Congratulations! Claude is your champion.
+
+claude won the tournament after 2 elimination rounds (2 accepted rankings,
+
+including replays). The complete champion answer follows below.
+
+Saved to design-a-job-queue-t-1.md
+
+Now what?
+
+[Tournament] > Blow it up > Patch > Negative Nancy > PRD
+
+> [bl &
+
+Blow it up - free
+
+[n]
+
+1
+
+Negative Nancy
+
+iFRee
+
+[p] ®
+
+Patch the holes
+
+unavailable
+
+Back to the room
+
+free
+
+[q] -
+
+More actions
+
+Enter expands
+
+Tab folds
+
+Everyone attacks the plan; keep the holes that survive
+
+4 Enter
+
+Tab more
+
+[q]/Esc
+
+Ctrl+C quit
+
+Fl - $/@ normal prompt; result kept
+
+
+eee
+
+Resumed: Step finished; choose the next step.
+
+® Congratulations! Claude is your champion.
+
+claude won the tournament after 2 elimination rounds (2 accepted rankings,
+
+including replays). The complete champion answer follows below.
+
+Saved to design-a-job-queue-t-1.md
+
+Now what?
+
+[Tournament] > Blow it up > Patch > Negative Nancy > PRD
+
+> [bl &
+
+Blow it up - free
+
+[n]
+
+1
+
+Negative Nancy
+
+iFRee
+
+[p] ®
+
+Patch the holes
+
+unavailable
+
+Back to the room
+
+free
+
+[q] -
+
+More actions
+
+Enter expands
+
+Tab folds
+
+Everyone attacks the plan; keep the holes that survive
+
+4 Enter
+
+Tab more
+
+[q]/Esc
+
+Ctrl+C quit
+
+Fl - $/@ normal prompt; result kept

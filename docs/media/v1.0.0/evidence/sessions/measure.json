@@ -1,0 +1,20 @@
+{
+  "name": "sessions",
+  "seconds": 8.96,
+  "width": 1312,
+  "height": 1120,
+  "gif_bytes": 239638,
+  "mp4_bytes": 183040,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "ad8336a792cc3e8fa76d8a332aa5432d57b1a5d48acde30a2e6eb82209c2512c",
+    ".mp4": "65e747bcd8efe59c737875c93561414a5e9374885d996fc3ccbda26034be430d"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
