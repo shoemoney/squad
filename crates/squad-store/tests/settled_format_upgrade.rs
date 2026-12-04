@@ -40,6 +40,7 @@ fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
     let before = snapshot(&db);
     schema::migrate(&mut db).unwrap();
     schema::migrate(&mut db).unwrap();
+    assert_empty_admission_tables(&db);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&db, &table, &columns),
@@ -107,6 +108,116 @@ fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
 }
 
 type Rows = Vec<Vec<rusqlite::types::Value>>;
+const ADMISSION_TABLES: [&str; 4] = [
+    "admission_runs",
+    "admission_jobs",
+    "admission_approvals",
+    "admission_starts",
+];
+
+fn assert_empty_admission_tables(db: &Connection) {
+    for table in ADMISSION_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT strict FROM pragma_table_list WHERE name=? AND type='table'",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            1,
+            "{table} must be STRICT"
+        );
+        assert_eq!(
+            db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+            0,
+            "upgrading must not invent admission evidence in {table}"
+        );
+    }
+}
+
+fn assert_no_admission_tables(db: &Connection) {
+    for table in ADMISSION_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name=?",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            0,
+            "failed0028 must not leave {table}"
+        );
+    }
+}
+
+#[test]
+fn genuine_schema26_upgrade_adds_empty_admission_tables_without_changing_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    schema_v27::migrate26(&mut db).unwrap();
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        26
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='session_lifecycle'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "fixture must never have applied0027"
+    );
+    db.execute(
+        "INSERT INTO spend_daily VALUES ('2026-12-04',123,456,0)",
+        [],
+    )
+    .unwrap();
+    let before = snapshot(&db);
+    schema::migrate(&mut db).unwrap();
+    schema::migrate(&mut db).unwrap();
+    assert_empty_admission_tables(&db);
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
+#[test]
+fn failure_after_admission_creation_rolls_back_all0028_tables_and_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    // The last CREATE TABLE collides after the preceding admission tables were
+    // created, proving transaction rollback rather than just an early failure.
+    db.execute_batch("CREATE INDEX admission_starts ON spend_daily(day);")
+        .unwrap();
+    let before = snapshot(&db);
+    let error = schema::migrate(&mut db).unwrap_err();
+    assert!(error.to_string().contains("admission_starts"), "{error:?}");
+    assert_no_admission_tables(&db);
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='index' AND name='admission_starts' AND tbl_name='spend_daily'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        1,
+        "the preexisting index survives rollback"
+    );
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
 #[test]
 fn precision_lost_legacy_charge_never_corrects_from_an_invented_zero() {
     use squad_protocol::*;
@@ -402,6 +513,7 @@ fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
     let before = snapshot(&db);
     let copy_before_first_sql = observe_first0028(&mut db, root.path());
     let error = schema::migrate(&mut db).unwrap_err();
+    assert_no_admission_tables(&db);
     assert!(copy_before_first_sql.load(std::sync::atomic::Ordering::SeqCst));
     assert!(
         error.to_string().contains("injected0028backfill"),
@@ -464,6 +576,7 @@ fn assert_standalone_copy(path: &std::path::Path, before: &[TableSnapshot]) {
             .unwrap(),
         "ok"
     );
+    assert_no_admission_tables(&copy);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&copy, table, columns),

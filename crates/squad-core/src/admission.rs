@@ -1,10 +1,16 @@
 //! One financial admission policy for interactive, headless and provider starts.
 //!
-//! Evaluate in the transaction reading the ledger, then atomically persist the
-//! returned quote, price choice and reservation before sending. A preview
-//! decision is not a reservation. All amounts are integer microdollars and
-//! represent complete upper bounds, never likely-cost forecasts.
+//! Admission owns its immediate transaction and atomically consumes durable
+//! budget, quote acceptance and hold authority before returning an opaque
+//! permit. A review is not permission to send. All amounts are integer
+//! microdollars and represent complete bounds, never likely-cost forecasts.
 use serde::{Deserialize, Serialize};
+mod authority;
+mod contract;
+#[cfg(test)]
+mod policy_tests;
+pub use authority::*;
+pub use contract::{DispatchContract, DispatchSpec};
 
 /// One millionth of a US dollar. Every input must fit the signed ledger range.
 pub type MicroUsd = u64;
@@ -51,7 +57,11 @@ pub enum PriceClassChoice {
 /// prices and provider rate ceilings. A repriced model, revised plan or second
 /// larger probe needs new material. A slug or display-rounded price alone is
 /// insufficient. Equality includes the bound and class as well as material.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// ```compile_fail
+/// use squad_core::admission::Quote;
+/// let forged: Quote = serde_json::from_str("{}").unwrap();
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Quote {
     fingerprint: String,
@@ -60,7 +70,7 @@ pub struct Quote {
 }
 impl Quote {
     /// Canonically hash the financial/request contract; never include secrets.
-    pub fn new(
+    fn new(
         material: &impl Serialize,
         upper_bound_micros: MicroUsd,
         price_class: PriceClass,
@@ -97,7 +107,7 @@ impl Quote {
 
 /// Same-transaction daily ledger snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DailyLimitState {
+struct DailyLimitState {
     pub spent_micros: MicroUsd,
     pub reserved_micros: MicroUsd,
     pub limit_micros: MicroUsd,
@@ -108,7 +118,7 @@ pub struct DailyLimitState {
 
 /// Trusted operator authority, not an unverified caller-provided receipt.
 #[derive(Debug, Clone, Copy)]
-pub enum Approval<'a> {
+enum Approval<'a> {
     None,
     /// Exact displayed/accepted contract and its atomically unused allowance.
     Accepted {
@@ -125,7 +135,7 @@ pub enum Approval<'a> {
 
 /// Complete policy inputs for a job admission or an invocation within that job.
 #[derive(Debug, Clone, Copy)]
-pub struct AdmissionInput<'a> {
+struct AdmissionInput<'a> {
     /// Whole job bound at initial admission; complete invocation bound at dispatch.
     pub upper_bound_micros: MicroUsd,
     /// Equality auto-admits; only strictly more than this amount asks.
@@ -159,11 +169,15 @@ pub enum Refusal {
     DailyLimitReached,
     CallerCeilingExceeded,
     AcceptedQuoteExhausted,
+    SessionRetired,
 }
 impl Refusal {
     /// True human reason; callers attach their platform's labelled action list.
     pub fn message(self) -> &'static str {
         match self {
+            Self::SessionRetired => {
+                "This session was deleted and cannot start work. Open another session, create a session, or quit."
+            }
             Self::InvalidAmount => {
                 "This request has no valid financial bound. Refresh its quote, choose a priced model, or cancel."
             }
@@ -188,7 +202,7 @@ impl Refusal {
 
 /// Persist in the same transaction as reservation/start, before provider I/O.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RunPermit {
+struct PolicyPermit {
     pub quote: Quote,
     /// Bound authorized by this decision, not a debit or a replenished budget.
     /// Ledger mutation consumes it once at the appropriate boundary; moving an
@@ -201,8 +215,8 @@ pub struct RunPermit {
 
 /// Exactly three outcomes. NeedsApproval is never permission to send.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum AdmissionDecision {
-    Run(RunPermit),
+enum PolicyDecision {
+    Run(PolicyPermit),
     NeedsApproval {
         quote: Quote,
         reason: ApprovalReason,
@@ -218,8 +232,8 @@ pub enum AdmissionDecision {
 /// Noninteractive callers return the exact quote and a concrete continuation
 /// command on NeedsApproval; they must not auto-confirm that result.
 #[must_use]
-pub fn decide_admission(input: AdmissionInput<'_>) -> AdmissionDecision {
-    use AdmissionDecision::{NeedsApproval, Refuse, Run};
+fn evaluate_policy(input: AdmissionInput<'_>) -> PolicyDecision {
+    use PolicyDecision::{NeedsApproval, Refuse, Run};
     let bound = input.upper_bound_micros;
     let quote = input.quote;
     if bound > MAX_AMOUNT
@@ -229,7 +243,8 @@ pub fn decide_admission(input: AdmissionInput<'_>) -> AdmissionDecision {
     {
         return Refuse(Refusal::AmountOverflow);
     }
-    if bound > quote.upper_bound_micros
+    if (quote.price_class == PriceClass::Paid && bound == 0)
+        || bound > quote.upper_bound_micros
         || (quote.price_class == PriceClass::Free) != (quote.upper_bound_micros == 0)
         || quote.fingerprint.is_empty()
     {
@@ -304,7 +319,7 @@ pub fn decide_admission(input: AdmissionInput<'_>) -> AdmissionDecision {
             false
         }
     };
-    Run(RunPermit {
+    Run(PolicyPermit {
         quote: quote.clone(),
         upper_bound_micros: bound,
         price_class_choice: match quote.price_class {
@@ -351,11 +366,11 @@ mod tests {
     fn strictly_above_threshold_asks_and_exact_equality_runs() {
         for (cost, asks) in [(0, false), (9, false), (10, false), (11, true)] {
             let q = quote(cost, "job");
-            let decision = decide_admission(input(&q));
+            let decision = evaluate_policy(input(&q));
             assert_eq!(
                 matches!(
                     decision,
-                    AdmissionDecision::NeedsApproval {
+                    PolicyDecision::NeedsApproval {
                         reason: ApprovalReason::AboveThreshold,
                         ..
                     }
@@ -363,7 +378,7 @@ mod tests {
                 asks
             );
             if !asks {
-                assert!(matches!(decision, AdmissionDecision::Run(_)));
+                assert!(matches!(decision, PolicyDecision::Run(_)));
             }
         }
     }
@@ -375,13 +390,13 @@ mod tests {
             i.daily.spent_micros = spent;
             i.approval = Approval::CurrentQuote;
             assert_eq!(
-                matches!(decide_admission(i), AdmissionDecision::Run(_)),
+                matches!(evaluate_policy(i), PolicyDecision::Run(_)),
                 allowed
             );
             if !allowed {
                 assert_eq!(
-                    decide_admission(i),
-                    AdmissionDecision::Refuse(Refusal::DailyLimitReached)
+                    evaluate_policy(i),
+                    PolicyDecision::Refuse(Refusal::DailyLimitReached)
                 );
             }
         }
@@ -397,16 +412,16 @@ mod tests {
             limit_micros: 100,
             covered_reservation_micros: 11,
         };
-        assert!(matches!(decide_admission(i), AdmissionDecision::Run(_)));
+        assert!(matches!(evaluate_policy(i), PolicyDecision::Run(_)));
         i.daily.covered_reservation_micros = 10;
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::DailyLimitReached)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::DailyLimitReached)
         );
         i.daily.covered_reservation_micros = 21;
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::InvalidDailyState)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::InvalidDailyState)
         );
     }
     #[test]
@@ -416,14 +431,14 @@ mod tests {
             let mut i = input(&q);
             i.recorded_price_class = class;
             assert_eq!(
-                decide_admission(i),
-                AdmissionDecision::NeedsApproval {
+                evaluate_policy(i),
+                PolicyDecision::NeedsApproval {
                     quote: q.clone(),
                     reason: ApprovalReason::PriceClassChange
                 }
             );
             i.approval = Approval::CurrentQuote;
-            let AdmissionDecision::Run(permit) = decide_admission(i) else {
+            let PolicyDecision::Run(permit) = evaluate_policy(i) else {
                 panic!("explicit quote approval");
             };
             assert_eq!(permit.price_class_choice, PriceClassChoice::Paid);
@@ -438,7 +453,7 @@ mod tests {
             quote: &q,
             unused_micros: 4,
         };
-        let AdmissionDecision::Run(permit) = decide_admission(i) else {
+        let PolicyDecision::Run(permit) = evaluate_policy(i) else {
             panic!("covered call");
         };
         assert_eq!(permit.upper_bound_micros, 3);
@@ -447,8 +462,8 @@ mod tests {
             unused_micros: 2,
         };
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::AcceptedQuoteExhausted)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::AcceptedQuoteExhausted)
         );
     }
     #[test]
@@ -465,8 +480,8 @@ mod tests {
                 unused_micros: 11,
             };
             assert_eq!(
-                decide_admission(i),
-                AdmissionDecision::NeedsApproval {
+                evaluate_policy(i),
+                PolicyDecision::NeedsApproval {
                     quote: new.clone(),
                     reason: ApprovalReason::ChangedQuote
                 }
@@ -480,15 +495,15 @@ mod tests {
         i.approval = Approval::CurrentQuote;
         i.caller_ceiling_micros = Some(10);
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::CallerCeilingExceeded)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::CallerCeilingExceeded)
         );
         i.caller_ceiling_micros = Some(11);
-        assert!(matches!(decide_admission(i), AdmissionDecision::Run(_)));
+        assert!(matches!(evaluate_policy(i), PolicyDecision::Run(_)));
         i.daily.limit_micros = 10;
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::DailyLimitReached)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::DailyLimitReached)
         );
     }
     #[test]
@@ -498,7 +513,7 @@ mod tests {
         i.recorded_price_class = PriceClassChoice::Free;
         i.daily.spent_micros = 100;
         i.caller_ceiling_micros = Some(0);
-        assert!(matches!(decide_admission(i), AdmissionDecision::Run(_)));
+        assert!(matches!(evaluate_policy(i), PolicyDecision::Run(_)));
     }
     #[test]
     fn invalid_and_overflowing_amounts_refuse_without_wrapping() {
@@ -514,15 +529,15 @@ mod tests {
         let mut i = input(&q);
         i.upper_bound_micros = u64::MAX;
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::AmountOverflow)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::AmountOverflow)
         );
         i = input(&q);
         i.daily.spent_micros = MAX_AMOUNT;
         i.daily.reserved_micros = MAX_AMOUNT;
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::DailyLimitReached)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::DailyLimitReached)
         );
     }
     #[test]
@@ -561,8 +576,8 @@ mod tests {
         let mut i = input(&q);
         i.caller_ceiling_micros = Some(ceiling_from_usd(0.0000002).unwrap());
         assert_eq!(
-            decide_admission(i),
-            AdmissionDecision::Refuse(Refusal::CallerCeilingExceeded)
+            evaluate_policy(i),
+            PolicyDecision::Refuse(Refusal::CallerCeilingExceeded)
         );
     }
 
@@ -573,8 +588,8 @@ mod tests {
             let mut i = input(&q);
             i.force_review = true;
             assert_eq!(
-                decide_admission(i),
-                AdmissionDecision::NeedsApproval {
+                evaluate_policy(i),
+                PolicyDecision::NeedsApproval {
                     quote: q.clone(),
                     reason: ApprovalReason::ForcedReview
                 }
@@ -583,7 +598,7 @@ mod tests {
                 quote: &q,
                 unused_micros: cost,
             };
-            assert!(matches!(decide_admission(i), AdmissionDecision::Run(_)));
+            assert!(matches!(evaluate_policy(i), PolicyDecision::Run(_)));
         }
     }
 }

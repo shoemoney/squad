@@ -1,0 +1,680 @@
+//! Durable authority for funding jobs and transferring their holds into starts.
+use super::*;
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use std::collections::BTreeMap;
+#[cfg(test)]
+#[path = "authority_tests.rs"]
+mod tests;
+
+/// A whole-run ceiling. Reopening an identity never replenishes its allowance.
+#[derive(Debug)]
+pub struct RunBudget {
+    id: String,
+}
+impl RunBudget {
+    /// Create or resume one durable run; a different ceiling needs a new user action.
+    pub fn open(db: &mut Connection, id: &str, ceiling: Option<MicroUsd>) -> Result<Self, Refusal> {
+        active(db)?;
+        if id.is_empty() || ceiling.is_some_and(|v| v > MAX_AMOUNT) {
+            return Err(Refusal::InvalidAmount);
+        }
+        let tx = db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(storage)?;
+        tx.execute("INSERT OR IGNORE INTO admission_runs(run_id,ceiling_micros,debited_micros) VALUES (?,?,0)", params![id,ceiling.map(|v|v as i64)]).map_err(storage)?;
+        let saved: Option<i64> = tx
+            .query_row(
+                "SELECT ceiling_micros FROM admission_runs WHERE run_id=?",
+                [id],
+                |r| r.get(0),
+            )
+            .map_err(storage)?;
+        if saved != ceiling.map(|v| v as i64) {
+            return Err(Refusal::CallerCeilingExceeded);
+        }
+        tx.commit().map_err(storage)?;
+        Ok(Self { id: id.into() })
+    }
+    /// Read the remaining whole-run authority, including previously funded stages.
+    pub fn remaining(&self, db: &Connection) -> Result<Option<MicroUsd>, Refusal> {
+        let (cap, used): (Option<i64>, i64) = db
+            .query_row(
+                "SELECT ceiling_micros,debited_micros FROM admission_runs WHERE run_id=?",
+                [&self.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(storage)?;
+        cap.map(|v| {
+            v.checked_sub(used)
+                .and_then(|n| u64::try_from(n).ok())
+                .ok_or(Refusal::InvalidDailyState)
+        })
+        .transpose()
+    }
+}
+
+/// A complete job, including every invocation the displayed amount funds.
+#[derive(Debug)]
+pub struct JobContract {
+    calls: Vec<DispatchContract>,
+    quote: Quote,
+}
+impl JobContract {
+    /// Sum complete current dispatch contracts; duplicate attempt scopes are invalid.
+    pub fn build(calls: Vec<DispatchContract>) -> Result<Self, Refusal> {
+        let first = calls.first().ok_or(Refusal::InvalidQuote)?;
+        let mut material = BTreeMap::new();
+        let mut amount = 0u64;
+        for call in &calls {
+            if call.job_id() != first.job_id()
+                || material
+                    .insert(call.scope(), call.quote().fingerprint())
+                    .is_some()
+            {
+                return Err(Refusal::InvalidQuote);
+            }
+            amount = amount
+                .checked_add(call.quote().upper_bound_micros())
+                .filter(|v| *v <= MAX_AMOUNT)
+                .ok_or(Refusal::AmountOverflow)?;
+        }
+        let quote = Quote::new(
+            &material,
+            amount,
+            if amount == 0 {
+                PriceClass::Free
+            } else {
+                PriceClass::Paid
+            },
+        )?;
+        Ok(Self { calls, quote })
+    }
+    /// Exact whole-job quote for display; callers cannot deserialize or construct it.
+    pub fn quote(&self) -> &Quote {
+        &self.quote
+    }
+    fn rebuild(self, db: &Connection) -> Result<Self, Refusal> {
+        Self::build(
+            self.calls
+                .into_iter()
+                .map(|c| c.rebuild(db))
+                .collect::<Result<Vec<_>, _>>()?,
+        )
+    }
+}
+
+/// Initial funding and invocation transfer are deliberately different operations.
+#[derive(Debug)]
+pub enum AdmissionRequest {
+    Job(JobContract),
+    Invocation(DispatchContract),
+}
+/// Configuration limits. Ledger balances and covered holds are never caller inputs.
+#[derive(Debug)]
+pub struct AdmissionPolicy {
+    pub daily_limit_micros: MicroUsd,
+    pub confirmation_threshold_micros: MicroUsd,
+    pub force_review: bool,
+}
+/// Opaque receipt of a stored explicit acceptance. It is consumed once.
+/// ```compile_fail
+/// use squad_core::admission::ApprovalToken;
+/// let forged = ApprovalToken { id: "not a stored acceptance".into() };
+/// ```
+#[derive(Debug)]
+pub struct ApprovalToken {
+    id: String,
+}
+impl ApprovalToken {
+    /// Persist this receipt identity, rather than a reusable approval boolean.
+    pub fn receipt_id(&self) -> &str {
+        &self.id
+    }
+}
+/// An exact review action returned by admission, never a caller-created quote.
+#[derive(Debug)]
+pub struct ReviewQuote {
+    id: String,
+    quote: Quote,
+}
+impl ReviewQuote {
+    pub fn quote(&self) -> &Quote {
+        &self.quote
+    }
+    /// Record the person's acceptance of precisely this review. `--yes` calls
+    /// this once for the current review, rather than retaining a reusable flag.
+    pub fn accept(self, db: &Connection) -> Result<ApprovalToken, Refusal> {
+        active(db)?;
+        let changed=db.execute("UPDATE admission_approvals SET accepted=1 WHERE approval_id=? AND consumed=0 AND accepted=0",[&self.id]).map_err(storage)?;
+        if changed != 1 {
+            return Err(Refusal::InvalidQuote);
+        }
+        lookup_approval(db, &self.id)
+    }
+}
+/// Restore authority only by looking up an actual stored acceptance.
+pub fn lookup_approval(db: &Connection, id: &str) -> Result<ApprovalToken, Refusal> {
+    active(db)?;
+    let valid:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM admission_approvals WHERE approval_id=? AND accepted=1 AND consumed=0)",[id],|r|r.get(0)).map_err(storage)?;
+    if !valid {
+        return Err(Refusal::InvalidQuote);
+    }
+    Ok(ApprovalToken { id: id.into() })
+}
+/// An opaque owned reference to the job's real, same-quote hold.
+#[derive(Debug)]
+pub struct HoldRef {
+    run: String,
+    job: String,
+    fingerprint: String,
+}
+impl HoldRef {
+    pub fn lookup(db: &Connection, run: &RunBudget, job: &str) -> Result<Self, Refusal> {
+        let fingerprint = db
+            .query_row(
+                "SELECT fingerprint FROM admission_jobs WHERE run_id=? AND job_id=?",
+                params![run.id, job],
+                |r| r.get(0),
+            )
+            .map_err(storage)?;
+        Ok(Self {
+            run: run.id.clone(),
+            job: job.into(),
+            fingerprint,
+        })
+    }
+}
+/// A committed one-use capability. It cannot be constructed, cloned or restored
+/// from JSON. Only an invocation permit can start provider I/O.
+/// ```compile_fail
+/// use squad_core::admission::RunPermit;
+/// fn duplicate(permit: RunPermit) { let copy = permit.clone(); }
+/// ```
+/// ```compile_fail
+/// use squad_core::admission::RunPermit;
+/// let forged = RunPermit { id: "forged".into(), contract: None, quote: todo!() };
+/// ```
+#[must_use]
+#[derive(Debug)]
+pub struct RunPermit {
+    id: String,
+    contract: Option<DispatchContract>,
+    quote: Quote,
+}
+impl RunPermit {
+    pub fn quote(&self) -> &Quote {
+        &self.quote
+    }
+    /// Consume the committed start before any I/O; rebuild prices/request once
+    /// more and freeze the same provider ceiling. A funding permit cannot send.
+    pub fn start_provider(
+        self,
+        db: &mut Connection,
+        policy: &AdmissionPolicy,
+        client: &squad_agents::openrouter::OpenRouterClient,
+        cancel: tokio_util::sync::CancellationToken,
+    ) -> Result<squad_agents::openrouter::EventStream, Refusal> {
+        let contract = self.contract.ok_or(Refusal::InvalidQuote)?;
+        let tx = db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(storage)?;
+        active(&tx)?;
+        let current = contract.rebuild(&tx)?;
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let (saved_day, amount): (String, i64) = tx
+            .query_row(
+                "SELECT day,amount_micros FROM admission_starts WHERE start_id=? AND consumed=0",
+                [&self.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .map_err(storage)?;
+        let daily =
+            squad_store::accounting::daily(&tx, &today).map_err(|_| Refusal::InvalidDailyState)?;
+        let limit = squad_store::accounting::effective_daily_max(
+            &tx,
+            &today,
+            i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
+        )
+        .map_err(|_| Refusal::InvalidDailyState)?;
+        if amount > 0
+            && daily
+                .spent_micros
+                .checked_add(daily.reserved_micros)
+                .and_then(|v| v.checked_add(if saved_day == today { 0 } else { amount }))
+                .is_none_or(|n| n > limit)
+        {
+            return Err(Refusal::DailyLimitReached);
+        }
+        if saved_day != today {
+            squad_store::accounting::release_daily(&tx, &saved_day, amount)
+                .map_err(|_| Refusal::InvalidDailyState)?;
+            reserve(&tx, &today, amount as u64)?;
+            tx.execute(
+                "UPDATE admission_starts SET day=? WHERE start_id=?",
+                params![today, self.id],
+            )
+            .map_err(storage)?;
+        }
+        if current.quote() != &self.quote {
+            return Err(Refusal::InvalidQuote);
+        }
+        if tx
+            .execute(
+                "UPDATE admission_starts SET consumed=1 WHERE start_id=? AND consumed=0",
+                [self.id],
+            )
+            .map_err(storage)?
+            != 1
+        {
+            return Err(Refusal::InvalidQuote);
+        }
+        let limits =
+            BTreeMap::from([(current.model().to_string(), current.price_ceiling().clone())]);
+        tx.commit().map_err(storage)?;
+        Ok(client
+            .clone()
+            .with_price_limits(limits)
+            .stream(current.into_request(), cancel))
+    }
+}
+/// The only three financial outcomes. Review never authorizes a provider call.
+#[must_use]
+#[derive(Debug)]
+pub enum AdmissionDecision {
+    Run(RunPermit),
+    NeedsApproval {
+        review: ReviewQuote,
+        reason: ApprovalReason,
+    },
+    Refuse(Refusal),
+}
+fn storage(_: rusqlite::Error) -> Refusal {
+    Refusal::InvalidDailyState
+}
+fn active(db: &Connection) -> Result<(), Refusal> {
+    let retired: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM session_lifecycle WHERE singleton=1 AND deleted=1)",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    if retired {
+        Err(Refusal::SessionRetired)
+    } else {
+        Ok(())
+    }
+}
+
+/// Atomically rebuild the current contract, check every hard limit, consume
+/// exact approval, and fund or transfer a real hold. No copied ledger snapshot,
+/// reusable caller cap, arbitrary accepted quote or naked hold enters this API.
+pub fn decide_admission(
+    db: &mut Connection,
+    run: &mut RunBudget,
+    request: AdmissionRequest,
+    policy: &AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+) -> AdmissionDecision {
+    match decide_on_day(
+        db,
+        run,
+        request,
+        policy,
+        approval,
+        &chrono::Local::now().format("%Y-%m-%d").to_string(),
+    ) {
+        Ok(v) => v,
+        Err(e) => AdmissionDecision::Refuse(e),
+    }
+}
+fn decide_on_day(
+    db: &mut Connection,
+    run: &mut RunBudget,
+    request: AdmissionRequest,
+    policy: &AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+    day: &str,
+) -> Result<AdmissionDecision, Refusal> {
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(storage)?;
+    active(&tx)?;
+    let request = match request {
+        AdmissionRequest::Job(j) => AdmissionRequest::Job(j.rebuild(&tx)?),
+        AdmissionRequest::Invocation(c) => AdmissionRequest::Invocation(c.rebuild(&tx)?),
+    };
+    let paid_models = match &request {
+        AdmissionRequest::Job(j) => j
+            .calls
+            .iter()
+            .filter(|c| c.quote().price_class() == PriceClass::Paid)
+            .map(|c| c.model().to_string())
+            .collect::<Vec<_>>(),
+        AdmissionRequest::Invocation(c) => vec![c.model().to_string()],
+    };
+    let (job, quote, bound, contracts, dispatch) = match request {
+        AdmissionRequest::Job(j) => {
+            let job = j
+                .calls
+                .first()
+                .ok_or(Refusal::InvalidQuote)?
+                .job_id()
+                .to_string();
+            let contracts = j
+                .calls
+                .iter()
+                .map(|c| (c.scope().to_string(), c.quote().fingerprint().to_string()))
+                .collect::<BTreeMap<_, _>>();
+            (
+                job,
+                j.quote.clone(),
+                j.quote.upper_bound_micros(),
+                Some(contracts),
+                None,
+            )
+        }
+        AdmissionRequest::Invocation(c) => (
+            c.job_id().to_string(),
+            c.quote().clone(),
+            c.quote().upper_bound_micros(),
+            None,
+            Some(c),
+        ),
+    };
+    let existing:Option<(String,i64,i64,String,String,String)>=tx.query_row("SELECT fingerprint,amount_micros,remaining_micros,choice,day,contracts_json FROM admission_jobs WHERE run_id=? AND job_id=?",params![run.id,job],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional().map_err(storage)?;
+    let mut covered = 0;
+    let mut accepted = None;
+    let mut unused = 0;
+    let mut changed = false;
+    if let Some(c) = dispatch.as_ref() {
+        let saved = existing.as_ref().ok_or(Refusal::InvalidQuote)?;
+        let hold = HoldRef::lookup(&tx, run, &job)?;
+        if hold.run != run.id || hold.job != job || hold.fingerprint != saved.0 {
+            return Err(Refusal::InvalidQuote);
+        }
+        let members: BTreeMap<String, String> =
+            serde_json::from_str(&saved.5).map_err(|_| Refusal::InvalidQuote)?;
+        changed = members.get(c.scope()) != Some(&quote.fingerprint);
+        if tx.query_row("SELECT EXISTS(SELECT 1 FROM admission_starts WHERE run_id=? AND job_id=? AND scope=?)",params![run.id,job,c.scope()],|r|r.get::<_,bool>(0)).map_err(storage)? {return Err(Refusal::AcceptedQuoteExhausted);}
+        if saved.4 == day {
+            covered = saved.2 as u64;
+        }
+        unused = saved.2 as u64;
+        accepted = Some(Quote {
+            fingerprint: if changed {
+                saved.0.clone()
+            } else {
+                quote.fingerprint.clone()
+            },
+            upper_bound_micros: saved.1 as u64,
+            price_class: if saved.1 == 0 {
+                PriceClass::Free
+            } else {
+                PriceClass::Paid
+            },
+        });
+        if !changed {
+            accepted = Some(quote.clone());
+        }
+    } else if let Some(saved) = existing.as_ref() {
+        if saved.0 == quote.fingerprint {
+            return Err(Refusal::AcceptedQuoteExhausted);
+        }
+        changed = true;
+        unused = saved.2 as u64;
+        if saved.4 == day {
+            covered = unused;
+        }
+        accepted = Some(Quote {
+            fingerprint: saved.0.clone(),
+            upper_bound_micros: saved.1 as u64,
+            price_class: if saved.1 == 0 {
+                PriceClass::Free
+            } else {
+                PriceClass::Paid
+            },
+        });
+    }
+    let remaining = run.remaining(&tx)?;
+    let daily =
+        squad_store::accounting::daily(&tx, &day).map_err(|_| Refusal::InvalidDailyState)?;
+    let limit = squad_store::accounting::effective_daily_max(
+        &tx,
+        &day,
+        i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
+    )
+    .map_err(|_| Refusal::InvalidDailyState)? as u64;
+    let choice = recorded_choice(
+        &tx,
+        &job,
+        existing.as_ref().map(|s| s.3.as_str()),
+        &paid_models,
+    )?;
+    let token_quote: Option<String> = if let Some(token) = approval.as_ref() {
+        tx.query_row("SELECT fingerprint FROM admission_approvals WHERE approval_id=? AND run_id=? AND job_id=? AND accepted=1 AND consumed=0",params![token.id,run.id,job],|r|r.get(0)).optional().map_err(storage)?
+    } else {
+        None
+    };
+    let explicit = token_quote.as_deref() == Some(quote.fingerprint());
+    let invalid_approval = approval.is_some() && token_quote.is_none();
+    let mut approval_unused = unused;
+    if let Some(old) = token_quote.filter(|old| old != quote.fingerprint()) {
+        accepted = Some(Quote {
+            fingerprint: old,
+            upper_bound_micros: quote.upper_bound_micros,
+            price_class: quote.price_class,
+        });
+        approval_unused = bound;
+    }
+    let decision = evaluate_policy(AdmissionInput {
+        upper_bound_micros: bound,
+        confirmation_threshold_micros: policy.confirmation_threshold_micros,
+        force_review: policy.force_review,
+        daily: DailyLimitState {
+            spent_micros: daily.spent_micros as u64,
+            reserved_micros: daily.reserved_micros as u64,
+            limit_micros: limit,
+            covered_reservation_micros: covered,
+        },
+        recorded_price_class: choice,
+        quote: &quote,
+        approval: if explicit {
+            Approval::CurrentQuote
+        } else if let Some(q) = accepted.as_ref() {
+            Approval::Accepted {
+                quote: q,
+                unused_micros: if dispatch.is_some() && !changed {
+                    approval_unused.min(bound)
+                } else {
+                    approval_unused
+                },
+            }
+        } else {
+            Approval::None
+        },
+        caller_ceiling_micros: remaining.map(|n| n.saturating_add(unused).min(MAX_AMOUNT)),
+    });
+    match decision {
+        PolicyDecision::Refuse(e) => Err(e),
+        PolicyDecision::NeedsApproval { quote, reason } => {
+            if invalid_approval {
+                return Err(Refusal::InvalidQuote);
+            }
+            let outcome = review(&tx, run, &job, quote, reason)?;
+            tx.commit().map_err(storage)?;
+            Ok(outcome)
+        }
+        PolicyDecision::Run(_) => {
+            if invalid_approval {
+                return Err(Refusal::InvalidQuote);
+            }
+            if let Some(token) = approval {
+                if tx.execute("UPDATE admission_approvals SET consumed=1 WHERE approval_id=? AND consumed=0",[token.id]).map_err(storage)?!=1{return Err(Refusal::InvalidQuote);}
+            }
+            let id = uuid::Uuid::new_v4().to_string();
+            if let Some(c) = dispatch.as_ref() {
+                let saved = existing.as_ref().ok_or(Refusal::InvalidQuote)?;
+                if changed {
+                    // The old unused authority is replaced, never its consumed
+                    // portion. Every other old scope needs a new contract now.
+                    squad_store::accounting::release_daily(&tx, &saved.4, saved.2)
+                        .map_err(|_| Refusal::InvalidDailyState)?;
+                    reserve(&tx, &day, bound)?;
+                    let delta = bound as i64 - saved.2;
+                    tx.execute(
+                        "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
+                        params![delta, run.id],
+                    )
+                    .map_err(storage)?;
+                    let members =
+                        serde_json::to_string(&BTreeMap::from([(c.scope(), quote.fingerprint())]))
+                            .map_err(|_| Refusal::InvalidQuote)?;
+                    let amount = saved
+                        .1
+                        .checked_sub(saved.2)
+                        .and_then(|n| n.checked_add(bound as i64))
+                        .ok_or(Refusal::AmountOverflow)?;
+                    tx.execute("UPDATE admission_jobs SET fingerprint=?,amount_micros=?,remaining_micros=?,contracts_json=?,day=?,choice=? WHERE run_id=? AND job_id=?",params![quote.fingerprint,amount,bound as i64,members,day,if bound==0{"free"}else{"paid"},run.id,job]).map_err(storage)?;
+                } else if bound > saved.2 as u64 {
+                    return Err(Refusal::AcceptedQuoteExhausted);
+                } else if saved.4 != day {
+                    squad_store::accounting::release_daily(&tx, &saved.4, bound as i64)
+                        .map_err(|_| Refusal::InvalidDailyState)?;
+                    reserve(&tx, &day, bound)?;
+                }
+                tx.execute("UPDATE admission_jobs SET remaining_micros=remaining_micros-? WHERE run_id=? AND job_id=?",params![bound as i64,run.id,job]).map_err(storage)?;
+                tx.execute("INSERT INTO admission_starts(start_id,run_id,job_id,scope,fingerprint,amount_micros,day,consumed) VALUES (?,?,?,?,?,?,?,0)",params![id,run.id,job,c.scope(),quote.fingerprint,bound as i64,day]).map_err(storage)?;
+            } else {
+                if let Some(saved) = existing.as_ref() {
+                    squad_store::accounting::release_daily(&tx, &saved.4, saved.2)
+                        .map_err(|_| Refusal::InvalidDailyState)?;
+                    tx.execute(
+                        "DELETE FROM admission_jobs WHERE run_id=? AND job_id=?",
+                        params![run.id, job],
+                    )
+                    .map_err(storage)?;
+                    tx.execute(
+                        "UPDATE admission_runs SET debited_micros=debited_micros-? WHERE run_id=?",
+                        params![saved.2, run.id],
+                    )
+                    .map_err(storage)?;
+                }
+                reserve(&tx, &day, bound)?;
+                tx.execute(
+                    "UPDATE admission_runs SET debited_micros=debited_micros+? WHERE run_id=?",
+                    params![bound as i64, run.id],
+                )
+                .map_err(storage)?;
+                tx.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,amount_micros,remaining_micros,choice,day,contracts_json) VALUES (?,?,?,?,?,?,?,?)",params![run.id,job,quote.fingerprint,bound as i64,bound as i64,if quote.price_class==PriceClass::Free{"free"}else{"paid"},day,serde_json::to_string(&contracts).map_err(|_|Refusal::InvalidQuote)?]).map_err(storage)?;
+            }
+            tx.commit().map_err(storage)?;
+            Ok(AdmissionDecision::Run(RunPermit {
+                id,
+                contract: dispatch,
+                quote,
+            }))
+        }
+    }
+}
+fn reserve(db: &Connection, day: &str, amount: u64) -> Result<(), Refusal> {
+    db.execute("INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)", [day])
+        .map_err(storage)?;
+    let current =
+        squad_store::accounting::daily(db, day).map_err(|_| Refusal::InvalidDailyState)?;
+    let next = current
+        .reserved_micros
+        .checked_add(amount as i64)
+        .ok_or(Refusal::AmountOverflow)?;
+    db.execute(
+        "UPDATE spend_daily SET reserved_micros=? WHERE day=?",
+        params![next, day],
+    )
+    .map_err(storage)?;
+    Ok(())
+}
+fn review(
+    db: &Connection,
+    run: &RunBudget,
+    job: &str,
+    quote: Quote,
+    reason: ApprovalReason,
+) -> Result<AdmissionDecision, Refusal> {
+    let id = uuid::Uuid::new_v4().to_string();
+    db.execute("INSERT INTO admission_approvals(approval_id,run_id,job_id,fingerprint,consumed,accepted) VALUES (?,?,?,?,0,0)",params![id,run.id,job,quote.fingerprint]).map_err(storage)?;
+    Ok(AdmissionDecision::NeedsApproval {
+        review: ReviewQuote { id, quote },
+        reason,
+    })
+}
+fn recorded_choice(
+    db: &Connection,
+    job: &str,
+    fallback: Option<&str>,
+    models: &[String],
+) -> Result<PriceClassChoice, Refusal> {
+    let metadata: Option<String> = db
+        .query_row(
+            "SELECT scheduling_meta FROM work WHERE work_id=?",
+            [job],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(storage)?
+        .flatten();
+    if let Some(raw) = metadata {
+        let meta: serde_json::Value =
+            serde_json::from_str(&raw).map_err(|_| Refusal::InvalidQuote)?;
+        return Ok(
+            match meta.get("selectedPriceClass").and_then(|v| v.as_str()) {
+                Some("free") => PriceClassChoice::Free,
+                Some("paid") => PriceClassChoice::Paid,
+                _ => PriceClassChoice::Unknown,
+            },
+        );
+    }
+    if let Some(choice) = fallback {
+        return Ok(match choice {
+            "free" => PriceClassChoice::Free,
+            "paid" => PriceClassChoice::Paid,
+            _ => PriceClassChoice::Unknown,
+        });
+    }
+    let has_snapshot:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='startup_resolution')",[],|r|r.get(0)).map_err(storage)?;
+    if !has_snapshot {
+        return Ok(PriceClassChoice::Unknown);
+    }
+    let raw: Option<String> = db
+        .query_row(
+            "SELECT snapshot_json FROM startup_resolution WHERE id=1",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(storage)?;
+    let Some(raw) = raw else {
+        return Ok(PriceClassChoice::Unknown);
+    };
+    let saved: serde_json::Value = serde_json::from_str(&raw).map_err(|_| Refusal::InvalidQuote)?;
+    let Some(choices) = saved.get("roomProbeChoices").and_then(|v| v.as_object()) else {
+        return Ok(PriceClassChoice::Unknown);
+    };
+    let mut all_paid = true;
+    for model in models {
+        let facts = choices
+            .values()
+            .filter_map(|v| v.get(model).and_then(|v| v.as_bool()))
+            .collect::<Vec<_>>();
+        if facts.contains(&false) {
+            return Ok(PriceClassChoice::Free);
+        }
+        if !facts.contains(&true) {
+            all_paid = false;
+        }
+    }
+    Ok(if all_paid && !models.is_empty() {
+        PriceClassChoice::Paid
+    } else {
+        PriceClassChoice::Unknown
+    })
+}

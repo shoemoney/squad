@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** The shared admission boundary retains whole-run spending ceilings across stages and reopening, binds one-use approval to the current request and prices, and prevents copied permits from starting another call.
+
 - **Fixed:** Regenerating a reply preserves its original price-class choice and accepted quote, so a free reply cannot silently become paid after a catalog refresh.
 
 - **Fixed:** Probe estimates stay distinct from receipts, unavailable receipts cannot strand holds, and late billing notices and balances reach live clients in order.

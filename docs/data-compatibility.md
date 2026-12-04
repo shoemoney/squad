@@ -23,6 +23,12 @@ than preventing access to otherwise readable data.
 
 ## Candidate format 28
 
+Unshipped migration 0028 also creates the admission run, job-hold, approval and
+provider-start tables. They contain financial identities, fingerprints and
+amounts, never prompt or output text. Run ceilings survive quitting and resuming;
+retained billing rows cannot authorize new work in a deleted session. They are
+created atomically with the migration, after the same recovery copy.
+
 The candidate writes SQLite schema **28**. Schema 27 added session lifecycle
 metadata; 28 adds `attempts.settled_cost_micros`, an integer amount used by daily,
 plan-cap and fallback accounting. It distinguishes an accounted estimate from a
