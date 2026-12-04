@@ -534,10 +534,65 @@ fn lost_id_finalization_is_bounded_conservative_and_correctable() {
             "SELECT reported_cost_micros,estimated_cost_usd,json_extract(usage_json,'$.costUsd') FROM attempts WHERE work_id=?",
             [grant.work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
         assert_eq!(evidence,(None,Some(0.5),None),"a conservative charge is not a provider receipt");
+        assert_eq!(a::budget(&tx,day,1_000_000)?.estimated_usd,0.5,"budget events disclose conservative spend estimates");
+        let mut late_id = usage(&grant,day,None,UsageOutcome::Failed);
+        late_id.provider_request_id=Some("late-generation".into());
+        late_id.ended_at=None; // A pending account snapshot must not erase the terminal state.
+        a::reconcile(&tx,&late_id)?;
+        a::reconcile(&tx,&late_id)?;
+        let resumed:(bool,Option<String>,bool)=tx.query_row("SELECT unresolved,provider_request_id,ended_at IS NOT NULL FROM attempts WHERE work_id=?",[grant.work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
+        assert_eq!(resumed,(true,Some("late-generation".into()),true),"late IDs restart the background unresolved receipt lookup");
+        let spend=a::daily(&tx,day)?;
+        assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(500_000,0,1));
         a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
         a::reconcile(&tx,&usage(&grant,day,Some(0.125),UsageOutcome::Failed))?;
         let spend=a::daily(&tx,day)?;
         assert_eq!((spend.spent_micros,spend.reserved_micros,spend.unknown_calls),(125_000,0,0));
+        assert_eq!(a::budget(&tx,day,1_000_000)?.estimated_usd,0.,"an actual receipt removes the estimate marker");
+        a::reconcile(&tx,&late_id)?;
+        assert_eq!(a::daily(&tx,day)?.unknown_calls,0,"a stale ID cannot reopen an authoritative receipt");
+        a::reconcile(&tx,&usage(&grant,day,Some(1.25),UsageOutcome::Failed))?;
+        a::reconcile(&tx,&usage(&grant,day,Some(1.25),UsageOutcome::Failed))?;
+        assert_eq!(a::daily(&tx,day)?.spent_micros,1_250_000,"higher corrections record reality, even beyond the daily limit");
+        assert!(a::admit(&tx,day,1,1_000_000).is_err());
         tx.commit()?;Ok(())
     }).unwrap();
+}
+
+#[test]
+fn conservative_settlement_retains_integer_microdollars_above_float_precision() {
+    let store = Store::open(":memory:").unwrap();
+    let grant = grant();
+    store
+        .call(move |db| {
+            let day = "2026-12-04";
+            let now = chrono::Utc::now();
+            let amount = 9_007_199_254_740_993_i64;
+            a::reserve(
+                db,
+                "large-lost-id",
+                Some(grant.work.work_id),
+                day,
+                amount,
+                amount,
+            )?;
+            a::start(db, &grant, now, day, amount)?;
+            a::reconcile(db, &usage(&grant, day, None, UsageOutcome::Failed))?;
+            assert_eq!(
+                a::finalize_lost_ids(db, now + chrono::Duration::minutes(6))?,
+                vec![(grant.work.work_id, amount)]
+            );
+            let settled: i64 = db.query_row(
+                "SELECT settled_cost_micros FROM attempts WHERE work_id=?",
+                [grant.work.work_id.to_string()],
+                |row| row.get(0),
+            )?;
+            assert_eq!(
+                settled, amount,
+                "the display float is never the accounting authority"
+            );
+            assert_eq!(a::daily(db, day)?.spent_micros, amount);
+            Ok(())
+        })
+        .unwrap();
 }
