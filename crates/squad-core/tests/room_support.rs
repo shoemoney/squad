@@ -401,8 +401,9 @@ pub async fn authorize_retirement(
         config,
         "openrouter/free",
         squad_core::retirement::RetiredProofStart {
+            run_id: squad_protocol::WorkId::new().to_string(),
             caller_ceiling_usd: 0.,
-            approval: None::<()>,
+            approval: None,
         },
     )
     .await

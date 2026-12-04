@@ -266,7 +266,7 @@ pub fn prepare(
             warning: setup.sitting_out.as_ref().map(|n| {
                 Text::new(format!("@{n} sits out to keep equal groups")).expect("nonempty")
             }),
-            settings: serde_json::json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"scriptVersion":"probe-v1","packVersion":pack.version(),"prompts":frozen_prompts,"bindings":bindings,"roomWords":config.map(|c|c.prompts.limits.room_words).unwrap_or(300),"planWords":config.map(|c|c.prompts.limits.plan_words).unwrap_or(1500)}),
+            settings: serde_json::json!({"attemptShares":priced.shares,"stepInputBounds":priced.input_bounds,"selectedPriceClasses":priced.price_classes,"scriptVersion":"probe-v1","packVersion":pack.version(),"prompts":frozen_prompts,"bindings":bindings,"roomWords":config.map(|c|c.prompts.limits.room_words).unwrap_or(300),"planWords":config.map(|c|c.prompts.limits.plan_words).unwrap_or(1500)}),
         },
         reserved_attempts: setup.attempts(),
         setup: setup.clone(),

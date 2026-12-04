@@ -78,11 +78,14 @@ pub fn check_writable(path: &Path) -> io::Result<()> {
 
 /// Check creation and writability before logging, locking or opening room state.
 pub fn check_data_dir(path: &Path) -> Result<(), RoomError> {
+    squad_store::format_guard::check(&path.join("squad.db"))
+        .map_err(|error| squad_store::StoreError::from(error).at_path(&path.join("squad.db")))
+        .map_err(|error| RoomError::new(ErrorCode::NOT_READY, error.to_string()))?;
     check_writable(path).map_err(|error| {
         RoomError::new(
             ErrorCode::DATA_DIR_NOT_WRITABLE,
             format!(
-                "Data directory is not writable: {}. Please grant write access to this directory for the intended user, or choose a writable directory with --data-dir. Cause: {error}",
+                "Data directory is not writable: {}. Please grant write access to this directory for the intended user, or choose a writable directory with --data-dir. Cause: {error}\nRetry (recommended): free space and make the directory writable.\nCancel: leave the session unchanged and choose another directory or exit.",
                 path.display()
             ),
         )
@@ -391,6 +394,12 @@ impl RoomHandle {
             .map_err(|e| RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()))?;
         let daily_max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
             .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily max"))?;
+        squad_store::session_lifecycle::ensure_resumable(&config.data_dir).map_err(|e| {
+            RoomError::new(
+                e.domain_code().unwrap_or(ErrorCode::NOT_READY),
+                e.to_string(),
+            )
+        })?;
         check_data_dir(&config.data_dir)?;
         let lock = RoomLock::acquire(&config.data_dir.join("main.lock"))
             .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
@@ -403,8 +412,10 @@ impl RoomHandle {
         }
         let path = config.data_dir.join("squad.db");
         let store = open_configured_store(&config, &path)?;
-        let mut persistence =
-            crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
+        store
+            .call(|db| Ok(crate::admission::restore_admission(db)))?
+            .map_err(|reason| RoomError::new(ErrorCode::CONFIG_INVALID, reason.message()))?;
+        let mut persistence = crate::startup_consent::ConsentStore::new(store.clone(), daily_max)?;
         let client = client.without_retired_models_for_run();
         let mut config = config;
         crate::retirement::restore_pins(&mut config, &store, &client).await?;
@@ -505,6 +516,15 @@ impl RoomHandle {
                         )
                     })?;
                 }
+            }
+        }
+        for seat in resolution
+            .members
+            .iter_mut()
+            .chain(std::iter::once(&mut resolution.judge))
+        {
+            if persistence.denied.contains(&seat.nick) {
+                seat.error = Some(crate::startup_consent::REFUSAL.into());
             }
         }
         if let Some(seat) = resolution
@@ -874,6 +894,17 @@ impl RoomHandle {
             .as_ref()
             .map(|r| r.store.clone())
             .ok_or_else(|| RoomError::new(ErrorCode::NOT_READY, "Room is shut down"))
+    }
+    /// Upgrade disclosure to present once on the first screen after room open.
+    pub fn upgrade_notice(&self) -> Result<Option<squad_store::schema::UpgradeNotice>, RoomError> {
+        let store = self.store()?;
+        Ok(store
+            .recovery_copy()
+            .zip(store.upgrade_notice())
+            .map(|(path, text)| squad_store::schema::UpgradeNotice {
+                recovery_copy: path.to_owned(),
+                text: text.to_owned(),
+            }))
     }
     pub async fn page_events(
         &self,

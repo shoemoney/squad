@@ -88,7 +88,7 @@ impl AttemptAccounting {
         let observed = ProviderUsage {
             prompt_tokens: record.usage.as_ref().map(|u| u.input_tokens),
             completion_tokens: record.usage.as_ref().map(|u| u.output_tokens),
-            cost: record.usage.as_ref().and_then(|u| u.cost_usd),
+            cost: billing::reported_cost_usd(&record),
             ..ProviderUsage::default()
         };
         Ok(Self {
@@ -146,6 +146,10 @@ impl AttemptAccounting {
         }
         if let Some(cost) = usage.cost.filter(|cost| cost.is_finite() && *cost >= 0.0) {
             self.observed.cost = Some(cost);
+            self.record.provider_metadata.insert(
+                billing::AUTHORITATIVE_COST_KEY.into(),
+                serde_json::json!(cost),
+            );
         }
         if let Some(mut incoming) = known_usage(&self.observed) {
             if incoming.cost_usd.is_none() {
@@ -164,12 +168,7 @@ impl AttemptAccounting {
         &mut self,
         client: &OpenRouterClient,
     ) -> Result<(), crate::openrouter::TransportError> {
-        if self
-            .record
-            .usage
-            .as_ref()
-            .is_some_and(|u| u.cost_usd.is_some())
-        {
+        if billing::reported_cost_usd(&self.record).is_some() {
             return Ok(());
         }
         let Some(id) = self.record.provider_request_id.as_ref() else {

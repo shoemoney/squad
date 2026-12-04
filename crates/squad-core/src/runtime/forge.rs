@@ -83,12 +83,8 @@ pub async fn execute(
     request.response_format = Some(
         serde_json::json!({"type":"json_schema","json_schema":{"name":"forge_response","strict":true,"schema":forge::output_schema(&grant.work.kind)}}),
     );
-    let reservation = u64::from(
-        request
-            .output_reservation()
-            .map_err(|_| ReaderError::NotRunnable)?,
-    );
-    if squad_agents::context::estimate(&request.messages)
+    let reservation = u64::from(request.output_reservation().map_err(|_| ReaderError::NotRunnable)?);
+    if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(u64::from(model.context_length), reservation)
     {
         return squad_agents::agents::failed(context, grant, ErrorCode::CONTEXT_TOO_LARGE)

@@ -281,6 +281,50 @@ pub fn status_line(catalog: &LoadedCatalog, base: &str) -> String {
     catalog.status.to_string()
 }
 
+/// Typed public proof failure; frontends retain the cause before rendering it.
+#[derive(Debug)]
+pub enum ProofError {
+    InvalidMaximum,
+    Other(String),
+}
+impl ProofError {
+    pub fn message(&self) -> &str {
+        match self {
+            Self::InvalidMaximum => {
+                "--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C."
+            }
+            Self::Other(message) => message,
+        }
+    }
+}
+impl std::fmt::Display for ProofError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message())
+    }
+}
+impl std::error::Error for ProofError {}
+impl std::ops::Deref for ProofError {
+    type Target = str;
+    fn deref(&self) -> &str {
+        self.message()
+    }
+}
+impl From<String> for ProofError {
+    fn from(value: String) -> Self {
+        Self::Other(value)
+    }
+}
+impl From<&str> for ProofError {
+    fn from(value: &str) -> Self {
+        Self::Other(value.into())
+    }
+}
+impl From<ProofError> for String {
+    fn from(value: ProofError) -> Self {
+        value.to_string()
+    }
+}
+
 /// Real transport is injected through the configured base URL; tests use loopback fixtures.
 pub async fn prove(
     config: &squad_protocol::config::SquadConfig,
@@ -288,7 +332,7 @@ pub async fn prove(
     cheap: bool,
     ids: &[String],
     max_usd: Option<f64>,
-) -> Result<String, String> {
+) -> Result<String, ProofError> {
     prove_with_progress(config, free, cheap, ids, max_usd, true).await
 }
 
@@ -299,10 +343,10 @@ pub async fn prove_with_progress(
     ids: &[String],
     max_usd: Option<f64>,
     progress: bool,
-) -> Result<String, String> {
+) -> Result<String, ProofError> {
     use squad_agents::readiness::{INPUT_TOKENS, Probe, TOKENS};
     if max_usd.is_some_and(|v| !v.is_finite() || v < 0.0) {
-        return Err("--max-usd must be a finite nonnegative amount. Retry with a budget, use --free, or leave with Ctrl+C.".into());
+        return Err(ProofError::InvalidMaximum);
     }
     if !free && !cheap && ids.is_empty() {
         return Err("Choose --free (recommended), --cheap --max-usd 0.25, or explicit model IDs with --max-usd. Ctrl+C leaves.".into());

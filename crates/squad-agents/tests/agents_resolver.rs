@@ -15,6 +15,21 @@ use wiremock::{
     Mock, ResponseTemplate,
     matchers::{method, path},
 };
+fn catalog() -> serde_json::Value {
+    let mut data = support::fake_openrouter::catalog();
+    for id in [
+        "~fixture/latest",
+        "~fixture/judge",
+        "~fixture/slow",
+        "~fixture/fast",
+    ] {
+        let mut alias = data["data"][0].clone();
+        alias["id"] = json!(id);
+        alias["supported_parameters"] = json!([]);
+        data["data"].as_array_mut().unwrap().push(alias);
+    }
+    data
+}
 fn config(selection: &str) -> SquadConfig {
     let root = PathBuf::from("/nonexistent/squad-resolver-fixture");
     SquadConfig::load_with_env(
@@ -34,7 +49,20 @@ fn config(selection: &str) -> SquadConfig {
     .unwrap()
 }
 fn client(fake: &FakeOpenRouter) -> OpenRouterClient {
-    OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap()
+    OpenRouterClient::new(&fake.base_url(), "fake-key")
+        .unwrap()
+        .with_price_limits(
+            normalize_catalog(catalog())
+                .unwrap()
+                .into_iter()
+                .map(|(id, model)| {
+                    (
+                        id,
+                        squad_protocol::provider_price_ceiling(&model.pricing).unwrap(),
+                    )
+                })
+                .collect(),
+        )
 }
 #[tokio::test]
 async fn concrete_identity_and_catalog_are_exact_and_shared() {
@@ -60,7 +88,7 @@ async fn unknown_concrete_names_its_environment_variable() {
     assert!(fake.captured_bodies().await.is_empty());
 }
 #[tokio::test]
-async fn alias_absent_from_catalog_probes_and_retries_only_http_400() {
+async fn priced_alias_probes_and_retries_only_http_400() {
     let fake = FakeOpenRouter::start().await;
     fake.catalog(catalog()).await;
     fake.completions(vec![ResponseTemplate::new(400), alias_probe(MODEL)])
@@ -79,7 +107,7 @@ async fn alias_absent_from_catalog_probes_and_retries_only_http_400() {
 #[tokio::test]
 async fn catalog_supported_probe_uses_lowest_effort() {
     let fake = FakeOpenRouter::start().await;
-    let mut data = catalog();
+    let mut data = support::fake_openrouter::catalog();
     let mut alias = data["data"][0].clone();
     alias["id"] = json!("~fixture/latest");
     alias["supported_reasoning_efforts"] = json!(["high", "minimal", "low"]);
@@ -611,4 +639,22 @@ fn provider_context_and_completion_limits_cannot_exceed_the_catalog_context() {
             (expected_context, expected_output)
         );
     }
+}
+
+#[tokio::test]
+async fn unpriced_alias_is_refused_without_a_billable_request() {
+    let fake = FakeOpenRouter::start().await;
+    fake.catalog(support::fake_openrouter::catalog()).await;
+    let result = resolve(&client(&fake), &config("~fixture/latest"), None, 0)
+        .await
+        .unwrap();
+    assert!(result.members[0].model.is_none());
+    assert!(
+        result.members[0]
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("no enforceable probe price")
+    );
+    assert!(fake.captured_bodies().await.is_empty());
 }

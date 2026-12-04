@@ -98,12 +98,8 @@ impl WorkExecutor for TraceExecutor {
                     content: rendered.user,
                 },
             ];
-            let reservation = u64::from(
-                request
-                    .output_reservation()
-                    .map_err(|_| ReaderError::NotRunnable)?,
-            );
-            if crate::context::estimate(&request.messages)
+            let reservation = u64::from(request.output_reservation().map_err(|_| ReaderError::NotRunnable)?);
+            if crate::context::estimate_request(&request)
                 > crate::context::input_budget(self.context_length, reservation)
             {
                 return failed(context, &grant, ErrorCode::CONTEXT_TOO_LARGE).await;

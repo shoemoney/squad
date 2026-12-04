@@ -130,8 +130,9 @@ async fn proof_limits_and_unpriced_paid_models_form_no_request() {
                 &cfg,
                 "openrouter/free",
                 squad_core::retirement::RetiredProofStart {
+                    run_id: squad_protocol::WorkId::new().to_string(),
                     caller_ceiling_usd: maximum,
-                    approval: None::<()>
+                    approval: None
                 }
             )
             .await
@@ -146,6 +147,46 @@ async fn proof_limits_and_unpriced_paid_models_form_no_request() {
                 .all(|r| r.method == "GET")
         );
     }
+}
+// This fixture represents the person explicitly accepting the exact returned review.
+async fn explicitly_approved_keep(
+    cfg: &squad_protocol::SquadConfig,
+    maximum: f64,
+) -> Result<String, squad_core::room::RoomError> {
+    let run_id = squad_protocol::WorkId::new().to_string();
+    let initial = squad_core::prove_retired(
+        cfg,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            run_id: run_id.clone(),
+            caller_ceiling_usd: maximum,
+            approval: None,
+        },
+    )
+    .await;
+    if !initial
+        .as_ref()
+        .err()
+        .is_some_and(|error| error.message.contains("Approval required"))
+    {
+        return initial;
+    }
+    let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
+    let run = run_id.clone();
+    let approval=store.call(move |db|{
+        let id:String=db.query_row("SELECT approval_id FROM admission_approvals WHERE run_id=? AND accepted=0 ORDER BY rowid DESC LIMIT 1",[run],|r|r.get(0))?;
+        Ok(squad_core::admission::lookup_review(db,&id).unwrap().accept(db).unwrap())
+    }).unwrap();
+    squad_core::prove_retired(
+        cfg,
+        "openrouter/free",
+        squad_core::retirement::RetiredProofStart {
+            run_id,
+            caller_ceiling_usd: maximum,
+            approval: Some(approval),
+        },
+    )
+    .await
 }
 struct StrictProof;
 impl wiremock::Respond for StrictProof {
@@ -184,16 +225,7 @@ async fn pending_forged_and_wrong_scope_receipts_never_authorize_but_committed_p
         .mount(&server)
         .await;
     let mut cfg = receipt_config(root.path(), &server);
-    let receipt = squad_core::prove_retired(
-        &cfg,
-        "openrouter/free",
-        squad_core::retirement::RetiredProofStart {
-            caller_ceiling_usd: 0.01,
-            approval: None::<()>,
-        },
-    )
-    .await
-    .unwrap();
+    let receipt = explicitly_approved_keep(&cfg, 0.01).await.unwrap();
     let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
     let catalog = squad_agents::resolver::normalize_catalog(raw).unwrap();
     assert!(
@@ -336,16 +368,7 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
             .await;
         let cfg = receipt_config(root.path(), &server);
         assert!(
-            squad_core::prove_retired(
-                &cfg,
-                "openrouter/free",
-                squad_core::retirement::RetiredProofStart {
-                    caller_ceiling_usd: 0.006144,
-                    approval: None::<()>
-                }
-            )
-            .await
-            .is_err(),
+            explicitly_approved_keep(&cfg, 0.006144).await.is_err(),
             "{failure}"
         );
         assert_eq!(
@@ -427,16 +450,7 @@ async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() 
             Ok(())
         })
         .unwrap();
-    let receipt = squad_core::prove_retired(
-        &cfg,
-        "openrouter/free",
-        squad_core::retirement::RetiredProofStart {
-            caller_ceiling_usd: 0.01,
-            approval: None::<()>,
-        },
-    )
-    .await
-    .unwrap();
+    let receipt = explicitly_approved_keep(&cfg, 0.01).await.unwrap();
     squad_core::retirement::commit_roster(&cfg,serde_json::json!({"members":cfg.agents.iter().map(|a|serde_json::json!({"model":a.model})).collect::<Vec<_>>(),"judge":cfg.judge.model}),Some(("openrouter/free",&receipt))).unwrap();
     let new = catalog["fixture/new-paid"].clone();
     store
@@ -648,8 +662,9 @@ async fn unapproved_keep_above_confirmation_threshold_forms_no_request() {
         &cfg,
         "openrouter/free",
         squad_core::retirement::RetiredProofStart {
+            run_id: squad_protocol::WorkId::new().to_string(),
             caller_ceiling_usd: 0.01,
-            approval: None::<()>,
+            approval: None,
         },
     )
     .await;
@@ -700,5 +715,69 @@ async fn reopen_and_refusal_loops_never_start_keep_proofs_without_choice() {
             .unwrap()
             .iter()
             .all(|r| r.method != "POST")
+    );
+}
+
+#[tokio::test]
+async fn invalid_keep_ceiling_has_public_finite_nonnegative_cause_without_requests() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    for maximum in [f64::NAN, f64::INFINITY, -1.] {
+        let error = squad_core::prove_retired(
+            &receipt_config(root.path(), &server),
+            "openrouter/free",
+            squad_core::retirement::RetiredProofStart {
+                run_id: squad_protocol::WorkId::new().to_string(),
+                caller_ceiling_usd: maximum,
+                approval: None,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.code, ErrorCode::CONFIG_INVALID);
+        assert!(error.message.contains("finite nonnegative"));
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn unknown_keep_probe_is_not_replayed_on_same_durable_run() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(inventory(
+            serde_json::json!({"prompt":"0","completion":"0"}),
+        )))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"gen-lost-receipt","model":"openrouter/free","choices":[{"message":{"content":"unreceipted"}}]}))).expect(1).mount(&server).await;
+    let cfg = receipt_config(root.path(), &server);
+    let run_id = squad_protocol::WorkId::new().to_string();
+    for _ in 0..2 {
+        assert!(
+            squad_core::prove_retired(
+                &cfg,
+                "openrouter/free",
+                squad_core::retirement::RetiredProofStart {
+                    run_id: run_id.clone(),
+                    caller_ceiling_usd: 0.,
+                    approval: None
+                }
+            )
+            .await
+            .is_err()
+        );
+    }
+    let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
+    assert_eq!(store.call(|db|Ok(db.query_row("SELECT COUNT(*) FROM admission_starts WHERE state='unknown' AND provider_request_id='gen-lost-receipt'",[],|r|r.get::<_,i64>(0))?)).unwrap(),1);
+    assert_eq!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .filter(|r| r.method == "POST")
+            .count(),
+        1
     );
 }

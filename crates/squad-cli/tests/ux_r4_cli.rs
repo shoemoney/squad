@@ -445,10 +445,12 @@ fn missing_store_is_listed_with_id_path_and_recovery() {
     assert_eq!(value["schemaVersion"], 1);
     assert_eq!(value["sessions"][0]["id"], session.id);
     assert_eq!(value["sessions"][0]["damaged"], true);
-    let diagnostic = String::from_utf8_lossy(&out.stderr);
+    assert!(out.stderr.is_empty(), "{}", text(&out));
+    let diagnostic = value["sessions"][0]["diagnostic"].as_str().unwrap();
     assert!(diagnostic.contains(&session.id));
     assert!(diagnostic.contains(session.data_dir.join("squad.db").to_str().unwrap()));
-    assert!(diagnostic.contains("Fix: restore"));
+    assert!(diagnostic.contains("Restore (recommended):"));
+    assert!(diagnostic.contains("Start fresh:"));
 }
 #[tokio::test]
 async fn fresh_mcp_completes_handshake_without_provider_io() {

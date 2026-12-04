@@ -469,7 +469,22 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
 #[tokio::test]
 async fn capped_dispatch_returns_a_funded_visible_ceiling_including_reasoning_and_fixed_fees() {
     let fixture = Fixture::new(2, 20_000_000).await;
+    // Select the paid class before allocation; this test exercises output fitting,
+    // not an unapproved free-to-paid catalog transition.
+    fixture.use_paid_prices();
     let (work_id, case) = fixture.final_case();
+    let queued_class: String = fixture
+        .store
+        .call(move |db| {
+            Ok(db.query_row(
+        "SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",
+        [work_id.to_string()], |row| row.get(0))?)
+        })
+        .unwrap();
+    assert_eq!(
+        queued_class, "paid",
+        "a fresh case without a saved plan must record its current paid choice at queue time"
+    );
     let plan = PlanId::new();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let reserve_day = day.clone();
@@ -588,4 +603,335 @@ async fn capped_fixed_round_judge_refuses_without_breaking_its_sql_ceiling() {
             Ok(())
         })
         .unwrap();
+}
+
+#[path = "support/mode_starts.rs"]
+mod native_mode_starts;
+
+#[tokio::test]
+async fn native_forge_unsized_start_uses_its_frozen_prompt_bound_at_unchanged_or_lower_prices() {
+    for lower_price in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, mut router) = native_mode_starts::room(dir.path());
+        store.call(|db| {
+            db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}'", [])?;
+            Ok(())
+        }).unwrap();
+        assert!(matches!(
+            native_mode_starts::start(&mut router, "@all $forge Write a short launch post")
+                .unwrap(),
+            RequestResult::Accepted { .. }
+        ));
+        squad_core::orchestrator::forge::drive(&mut router).unwrap();
+        let work_id: WorkId = store
+            .call(|db| {
+                Ok(db.query_row(
+                    "SELECT work_id FROM work WHERE kind='forge.draft' AND target='alice'",
+                    [],
+                    |r| r.get::<_, String>(0),
+                )?)
+            })
+            .unwrap()
+            .parse()
+            .unwrap();
+        if lower_price {
+            store.call(|db| {
+                db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.0000005\",\"completion\":\"0.000001\"}'", [])?;
+                Ok(())
+            }).unwrap();
+        }
+        let bus = squad_core::bus::InProcessBus::start(router).unwrap();
+        let submit = bus.executor_submit(ExecutorKey::Member(nick("alice")));
+        let RequestResult::Internal(InternalResult::Claimed(grant)) =
+            submit.submit(ExecutorRequest::Claim { work_id }).await
+        else {
+            panic!("claim real prepared Forge draft");
+        };
+        assert_eq!(grant.work.kind, WorkKind::ForgeDraft);
+        let result = submit
+            .submit(ExecutorRequest::StartAttempt {
+                work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                input_tokens: None,
+            })
+            .await;
+        assert!(
+            matches!(result, RequestResult::Internal(InternalResult::Started(_))),
+            "unchanged/lower native call must fit its quoted share, lower_price={lower_price}: {result:?}"
+        );
+        store
+            .call(move |db| {
+                let held: i64 = db.query_row(
+                    "SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1",
+                    [work_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert!(held > 0, "native call retains a funded paid hold");
+                let attempts: i64 = db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(attempts, 1);
+                Ok(())
+            })
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn higher_receipt_crossing_daily_limit_emits_one_explicit_billing_notice() {
+    let f = fixture(1, 1_000_000).await;
+    let id = f.send("@member0 receipt correction").await[0];
+    let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+    let submit = f.bus.executor_submit(grant.owner.clone());
+    let record = account(&grant, Some(1.25));
+    for _ in 0..2 {
+        assert!(matches!(
+            submit
+                .submit(ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: record.clone()
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+    }
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let notices: Vec<_> = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == billing::CORRECTION_NOTICE_CODE =>
+            {
+                Some(n)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        notices.len(),
+        1,
+        "an over-limit actual correction needs a visible explanation, once"
+    );
+    assert!(notices[0].text.as_str().contains("$1.250000"));
+    assert!(
+        notices[0]
+            .text
+            .as_str()
+            .contains("further paid requests are blocked")
+    );
+}
+
+#[tokio::test]
+async fn ordinary_estimate_correction_emits_one_notice_for_lower_equal_and_higher_receipts() {
+    for actual in [0.125, 0.5, 0.6] {
+        let f = fixture(1, 1_000_000).await;
+        let id = f.send("@member0 receipt correction").await[0];
+        f.store
+            .call(move |db| {
+                squad_store::accounting::reserve(
+                    db,
+                    "estimate",
+                    Some(id),
+                    &accounting_day().to_string(),
+                    500_000,
+                    1_000_000,
+                )
+            })
+            .unwrap();
+        let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+        let submit = f.bus.executor_submit(grant.owner.clone());
+        assert!(matches!(
+            submit
+                .submit(ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record: account(&grant, None)
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+        f.bus
+            .send(Request::Stop {
+                request_id: EventId::new(),
+                target: None,
+            })
+            .await;
+        f.store
+            .call(move |db| {
+                squad_store::accounting::finalize_lost_ids(
+                    db,
+                    chrono::Utc::now() + chrono::Duration::minutes(6),
+                )
+            })
+            .unwrap();
+        let mut record = account(&grant, Some(actual));
+        if actual == 0.6 {
+            record.usage = None;
+            record.provider_metadata.insert(
+                billing::AUTHORITATIVE_COST_KEY.into(),
+                serde_json::json!(actual),
+            );
+        }
+        for _ in 0..2 {
+            assert!(matches!(
+                submit
+                    .submit(ExecutorRequest::Account {
+                        fence: grant.fence,
+                        epoch: grant.epoch,
+                        record: record.clone()
+                    })
+                    .await,
+                RequestResult::Accepted { .. }
+            ));
+        }
+        let events = f
+            .store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        let notices: Vec<_> = events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SystemNotice(n) if n.code.as_str() == "BILLING_COST_CORRECTED" => {
+                    Some(n)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            notices.len(),
+            1,
+            "a first actual receipt replaces the estimate visibly once, actual={actual}"
+        );
+        assert!(notices[0].text.as_str().contains("$0.500000"));
+        assert!(
+            !notices[0]
+                .text
+                .as_str()
+                .contains("further paid requests are blocked")
+        );
+    }
+}
+
+#[tokio::test]
+async fn corrected_real_receipt_below_limit_emits_one_notice_for_each_actual_change() {
+    for corrected in [0.05, 0.2] {
+        let f = fixture(1, 1_000_000).await;
+        let id = f.send("@member0 corrected provider receipt").await[0];
+        let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+        let submit = f.bus.executor_submit(grant.owner.clone());
+        for amount in [0.1, 0.1, corrected, corrected] {
+            assert!(matches!(
+                submit
+                    .submit(ExecutorRequest::Account {
+                        fence: grant.fence,
+                        epoch: grant.epoch,
+                        record: account(&grant, Some(amount))
+                    })
+                    .await,
+                RequestResult::Accepted { .. }
+            ));
+        }
+        let events = f
+            .store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        let notices: Vec<_> = events
+            .iter()
+            .filter_map(|event| match &event.content {
+                EnvelopePayload::SystemNotice(notice)
+                    if notice.code.as_str() == "BILLING_COST_CORRECTED" =>
+                {
+                    Some(notice)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            notices.len(),
+            1,
+            "a revised real receipt gets one notice; first and duplicate receipts get none, corrected={corrected}"
+        );
+        assert!(
+            notices[0]
+                .text
+                .as_str()
+                .contains("previous provider charge")
+        );
+        assert!(notices[0].text.as_str().contains("$0.100000"));
+    }
+}
+
+#[tokio::test]
+async fn metadata_only_correction_emits_current_cost_and_rehydrated_receipt_cannot_flip_it() {
+    let f = fixture(1, 1_000_000).await;
+    let id = f.send("@member0 corrected metadata receipt").await[0];
+    let grant = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+    let submit = f.bus.executor_submit(grant.owner.clone());
+    assert!(matches!(
+        submit
+            .submit(ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record: account(&grant, Some(0.1))
+            })
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    let mut corrected = account(&grant, None);
+    corrected.usage = None;
+    corrected.provider_metadata.insert(
+        billing::AUTHORITATIVE_COST_KEY.into(),
+        serde_json::json!(0.05),
+    );
+    assert!(matches!(
+        submit
+            .submit(ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record: corrected
+            })
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let emitted = events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::UsageRecord(record) if record.work_id == id => Some(record.clone()),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(
+        billing::reported_cost_usd(&emitted),
+        Some(0.05),
+        "the emitted normalized receipt must report the newly settled cost, not old usage_json cost"
+    );
+    let repeated =
+        squad_agents::accounting::AttemptAccounting::from_record(emitted, grant.fence, grant.epoch)
+            .unwrap();
+    repeated.submit(submit.as_ref()).await.unwrap();
+    let actual = f
+        .store
+        .call(move |db| squad_store::accounting::daily(db, &accounting_day().to_string()))
+        .unwrap();
+    assert_eq!(
+        actual.spent_micros, 50_000,
+        "rehydrating and repeating the emitted receipt cannot restore the old cost"
+    );
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    assert_eq!(events.iter().filter(|event|matches!(&event.content,EnvelopePayload::SystemNotice(notice) if notice.code.as_str()==billing::COST_CORRECTION_NOTICE_CODE)).count(),1,"duplicate receipt causes no extra correction notice");
 }

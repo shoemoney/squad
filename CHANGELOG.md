@@ -8,6 +8,135 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Queued requests apply the live limit when the writer admits their actual send.
+- **Fixed:** Incomplete provider errors cannot invent zero-cost receipts; valid top-level receipts remain usable despite opaque diagnostics.
+
+- **Fixed:** Counting an unresolved charge at its reserved maximum keeps that cost counted and never authorizes an automatic retry.
+
+- **Fixed:** A receipt for another generation cannot clear an unresolved call or restore spending room.
+- **Fixed:** Replacing a job first requires cancelling its unsent prepared calls, keeping their holds recoverable.
+- **Fixed:** Every provider POST has its own admission and durable attempt history; a saved rejection is settled before a quoted retry can send.
+- **Fixed:** Startup distinguishes both published daily free allowance identifiers from similarly named upstream limits on real HTTP errors.
+
+- **Fixed:** Pending paid calls can be safely abandoned or recovered after a crash; receipt settlement releases their holds once, including after session deletion.
+- **Fixed:** Lazy provider requests recheck the current day, limit, prices and session at the actual send; a late refusal releases unsent money and offers a fresh quote.
+- **Fixed:** Replacement work preserves immutable original price choices and quotes across approval and reopening.
+- **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish both published daily identifiers from look-alike names.
+- **Fixed:** Retired billing evidence is created by the saved-data migration; deleting an older unopened store now requires an explicit upgrade first.
+
+- **Fixed:** Executor-owned provider attempts send once; parameter repair and rate-limit retries require fresh financial admission instead of reusing a paid permit.
+
+- **Fixed:** The shared admission boundary retains whole-run spending ceilings across stages and reopening, binds one-use approval to the current request and prices, and prevents copied permits from starting another call.
+
+- **Fixed:** Regenerating a reply preserves its original price-class choice and accepted quote, so a free reply cannot silently become paid after a catalog refresh.
+
+- **Fixed:** Probe estimates stay distinct from receipts, unavailable receipts cannot strand holds, and late billing notices and balances reach live clients in order.
+
+- **Fixed:** Receipt corrections explain lower and below-limit charges once; missing-counter corrections replace stale usage costs so replay cannot restore an old charge.
+
+- **Fixed:** Debate quotes identify future replies and judge prompt sizes as planning estimates; larger rendered requests stop for a fresh quote without enlarging accepted spending.
+
+- **Fixed:** Extreme legacy estimates keep consuming capped budgets with saturating arithmetic; corrections cannot add a receipt to an already-charged amount with an unknown baseline.
+
+- **Fixed:** Reopening a room cannot run paid startup or alias probes against its saved free choice; skipped checks explain how to approve a scan or choose free models.
+
+- **Fixed:** Retry and automatic replacement preserve the original price-class choice and accepted quote; missing paid consent cannot become paid consent after a catalog refresh.
+
+- **Fixed:** Unrecoverable work receipts settle at their reserved estimate after five minutes, including known IDs and crashed leases; live requests remain protected and late receipts still correct the charge.
+
+- **Fixed:** Authoritative provider costs settle charges even when token counters are missing; absent counts remain unknown, and corrections still trigger limit warnings.
+
+- **Fixed:** Startup-probe holds missed by a quick reopen are revisited by periodic receipt recovery after their existing grace period.
+
+- **Documentation:** Clarify schema-28 recovery compatibility, replacement markers, session deletion and retained billing/recovery copies.
+
+- **Fixed:** Daily free-quota errors retain their canonical allowance type in billing diagnostics even when no reset time is supplied.
+
+- **Fixed:** Schema-28 backfill leaves non-finite or unsafe historical float estimates without settled authority, preserving the original ledger instead of saturating an integer.
+
+- **Fixed:** Debate first and repair calls draw their own approved quote shares, and new quotes include rendered member prompts and framed UTF-8 history; unchanged paid plans no longer fail an averaged-share or full-context check.
+
+- **Fixed:** Debate round pricing refusals retain their true code and fresh-quote choices; they cannot advance a round as an unscored result.
+
+- **Fixed:** Session deletion scrubs user tables whose names resemble SQLite's internal prefix.
+
+- **Fixed:** Saved-data upgrade notices remain pending across restarts until explicitly acknowledged, with missing recovery copies reported.
+
+- **Fixed:** Session deletion retains receipt replay and conflicting-cost evidence alongside existing billing totals and holds.
+- **Fixed:** Session deletion also retains whole-run billing ceilings and one-use approval/start facts for late charges.
+
+- **Fixed:** Existing exports are kept under numbered names unless replacement is explicitly chosen; terminal collisions offer keep both, replace and cancel.
+- **Fixed:** Interrupted deletions block room work and offer working restore, finish and later recovery commands.
+- **Fixed:** Committed deletions durably retain file-removal intent and resume ledger archiving and file cleanup on startup.
+- **Fixed:** Deletion disclosure counts orphan recovery scratch files and includes them in removal commands.
+- **Fixed:** Newer saved formats are checked without SQLite before writability probes, chmod, locks, WAL setup or legacy conversion.
+
+
+- **Fixed:** Refuse newer saved sessions before updating interactive selection metadata.
+- **Fixed:** Report completed upgrades with the recovery path and numbered rollback instructions.
+- **Fixed:** Session deletion counts retained recovery copies and shows how to remove them; copies are retained indefinitely until explicit removal.
+
+- **Fixed:** Preserve exact closed-beta database bytes in verified recovery copies, announce completed upgrades with their recovery path, and offer labelled retry/cancel choices when storage cannot upgrade.
+
+- **Fixed:** Keep a private, WAL-complete recovery copy before upgrading an existing session schema; a failed copy leaves the original session unchanged, and deletion explains when recovery copies are retained.
+
+- **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
+
+- **Fixed:** Admission counts separately emitted response schemas as well as completed messages; previews reserve a bounded sanitized schema allowance and oversized requests stop before transport.
+
+- **Fixed:** Conservative billing estimates and corrections above the daily limit reach headless and MCP callers, including quiet output and tool errors.
+
+- **Fixed:** Fresh paid work and saved per-model debate quotes retain their actual selected price class without authorizing unknown paid upgrades.
+
+- **Fixed:** Price-filtered probe 404s explain that no provider fits the selected cap, retain that cap, and show working startup retry/back choices instead of declaring the model retired.
+
+- **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
+- **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
+- **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; SQL NULL or malformed scheduling metadata stays live in the index; a present replacedBy key, including JSON null, counts as replaced.
+
+- **Fixed:** Quota resets use the original durable receipt across replay and backward clock changes; legacy implausible resets stay ignored and produce explicit retry/resume/cancel advice.
+
+- **Fixed:** Missing or legacy price-class evidence permits only models that are free now; paid execution requires a recorded paid choice or a fresh explicit approval.
+
+- **Fixed:** Unsent transport failures release holds at zero; lost request IDs finalize after five minutes as visible conservative estimates, with live budget updates and automatic correction by late receipts.
+
+- **Fixed:** Completed Patch prompts and every repair/reminder retry must fit context and reserve their full appended messages; oversized input is refused instead of under-reserved.
+
+- **Fixed:** Native fixed plans admit their completed first and repair prompts before sending; unchanged or cheaper saved steps no longer fail an unrelated full-context price check.
+
+- **Fixed:** Later stages of older free plans retain their historical free choice across catalog refreshes instead of silently acquiring a paid class.
+
+- **Fixed:** Older queued work resumes without new price-class metadata; recoverable historical free choices remain protected and unknown choices use ordinary budget admission.
+
+- **Fixed:** Startup explains when an alias has no enforceable probe price and offers refresh, concrete-model selection and cancellation instead of reporting provider silence.
+
+- **Fixed:** Ignore daily quota reset times more than 25 hours after receipt, retain believable reset times, and show when a provider reset time was ignored.
+
+- **Fixed:** Queued and saved-plan work retain the selected free/paid class; a free-to-paid change stops for review unless an exact paid continuation was explicitly approved.
+
+- **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
+
+- **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.
+
+- **Fixed:** Interrupted calls without billing receipts stay unresolved and reserved; known-unsent calls release their hold only with explicit zero-cost evidence.
+
+- **Fixed:** Patch admission includes server-issued finding IDs and final retry instructions in its prompt bound before sending.
+
+- **Fixed:** Sync the containing directory before acknowledging settings, roster, writer-version, menu-preference and recovery-manifest replacements.
+
+- **Fixed:** Interrupted deletion receipts keep sessions discoverable and report labelled finish, restore (recommended), and decide-later recovery choices.
+
+- **Fixed:** Slash-command exports use the same private atomic writer as CLI exports, with mode 0600 and refusal of symbolic links.
+
+- **Fixed:** Session deletion retains billing attempt identities, provider receipts, model billing details and unresolved holds alongside totals, and explains what is kept.
+
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files, never expose a partial new document, and leave replaced scratch paths untouched.
+
+### CLI contracts
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
+
 ### Judging evidence
 
 - **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.

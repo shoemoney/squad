@@ -314,3 +314,42 @@ fn saved_prd_prints_path_and_emits_export_ready() {
         assert!(stderr.is_empty());
     }
 }
+
+#[test]
+fn billing_notices_reach_human_quiet_and_json_output() {
+    for code in [
+        "BILLING_CONSERVATIVE_FINALIZATION",
+        "BILLING_CORRECTION_OVER_LIMIT",
+    ] {
+        let notice = event(
+            1,
+            "system.notice",
+            json!({"code":code,"text":"Retained billing warning: estimated charge; review the saved receipt or cancel."}),
+        );
+        for quiet in [false, true] {
+            for json in [false, true] {
+                let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+                Output {
+                    quiet,
+                    json,
+                    stdout: &mut stdout,
+                    stderr: &mut stderr,
+                }
+                .event(&notice)
+                .unwrap();
+                if json {
+                    let value: serde_json::Value = serde_json::from_slice(&stdout).unwrap();
+                    assert_eq!(value["event"]["payload"]["code"], code);
+                    assert!(stderr.is_empty());
+                } else {
+                    let text = String::from_utf8(stderr).unwrap();
+                    assert!(
+                        text.contains("Retained billing warning"),
+                        "quiet={quiet}, code={code}: {text}"
+                    );
+                    assert!(!text.contains(code), "raw notice code is not human copy");
+                }
+            }
+        }
+    }
+}

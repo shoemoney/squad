@@ -88,12 +88,8 @@ pub async fn execute(
             DeadlineClass::DebateTurn
         }),
     };
-    let reservation = u64::from(
-        request
-            .output_reservation()
-            .map_err(ExecutionError::Transport)?,
-    );
-    if squad_agents::context::estimate(&request.messages)
+    let reservation = u64::from(request.output_reservation().map_err(ExecutionError::Transport)?);
+    if squad_agents::context::estimate_request(&request)
         > squad_agents::context::input_budget(
             frozen["contextLength"]
                 .as_u64()

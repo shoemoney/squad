@@ -49,28 +49,25 @@ fn fingerprint(model: &Model) -> String {
 
 /// Transport envelope for the shared admission owner's opaque approval type.
 /// Carrying evidence is not validation or a permit; shared admission must consume it.
-pub struct RetiredProofStart<A> {
+pub struct RetiredProofStart {
+    /// Persist this identity with the exact review; reuse it for approval/resume.
+    pub run_id: String,
     pub caller_ceiling_usd: f64,
-    pub approval: A,
+    pub approval: Option<crate::admission::ApprovalToken>,
 }
 
 /// Run four existing strict contracts with a caller-supplied ceiling and approval.
 /// No retries/repair; every call uses the durable budget ledger. A successful
 /// receipt is pending until roster commit. Shared admission integration is pending.
-pub async fn prove_retired<A: Send + Sync>(
+pub async fn prove_retired(
     config: &SquadConfig,
     model: &str,
-    start: RetiredProofStart<A>,
+    start: RetiredProofStart,
 ) -> Result<String, RoomError> {
-    // Keep the caller evidence alive through the start boundary. The shared
-    // decide_admission signature is pending; this is not a local policy check.
-    let _caller_approval = &start.approval;
     let max_usd = start.caller_ceiling_usd;
-    squad_store::accounting::reported_micros(max_usd)
-        .map_err(|_| refusal("Keep proof needs a finite, nonnegative maximum cost."))?;
-    // Admission ceilings round down; provider charges round up. A sub-micro
-    // maximum must not become permission to spend a whole microdollar.
-    let maximum = (max_usd * 1_000_000.).floor() as i64;
+    let maximum = crate::admission::ceiling_from_usd(max_usd)
+        .map_err(|reason| RoomError::new(ErrorCode::CONFIG_INVALID, reason.message()))?
+        as i64;
     if squad_agents::catalog::retirement::reason(model).is_none() {
         return Err(refusal("Keep proof requires a retired model ID."));
     }
@@ -85,78 +82,38 @@ pub async fn prove_retired<A: Send + Sync>(
     let metadata = inventory.get(model).ok_or_else(|| {
         refusal("Provider no longer lists this model. Pick a replacement or cancel.")
     })?;
-    let prices = squad_store::accounting::CatalogPrices::for_model(
-        model,
-        &metadata.pricing,
-        &metadata.supported_parameters,
-    )?;
-    let per_call = squad_store::accounting::reservation_micros(prices.cost(
-        u64::from(readiness::INPUT_TOKENS),
-        u64::from(readiness::TOKENS.min(metadata.output_limit)),
-    ))
-    .map_err(|_| refusal("Invalid proof cost."))?;
-    let bound = per_call
-        .checked_mul(4)
-        .ok_or_else(|| refusal("Proof cost exceeds its maximum."))?;
-    if bound > maximum {
-        return Err(refusal(format!(
-            "Keep proof for {model} needs up to ${:.6}; maximum ${max_usd:.6}. No proof sent.",
-            bound as f64 / 1_000_000.
-        )));
-    }
-    let ceiling = squad_protocol::capabilities::provider_price_ceiling(&metadata.pricing)
-        .ok_or_else(|| refusal(format!("{model} has no enforceable price. No proof sent.")))?;
     let client = client
-        .with_price_limits(std::collections::BTreeMap::from([(
-            model.to_owned(),
-            ceiling,
-        )]))
         .with_retired_model_for_run(model)
         .await
-        .map_err(|_| refusal("Provider listing changed. No proof sent."))?;
-    let mut ledger = ProofLedger::open(config, &inventory)?;
-    // Admit the whole proof before its first request, in addition to reserving
-    // each individual call below. The room lease excludes another session writer.
-    let daily_max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
-        .map_err(|_| refusal("Invalid daily limit."))?;
-    ledger.ledger.store.call(move |db| {
-        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
-        let daily = squad_store::accounting::daily(db, &day)?;
-        if bound > 0
-            && daily
-                .spent_micros
-                .saturating_add(daily.reserved_micros)
-                .saturating_add(bound)
-                > daily_max
-        {
-            return Err(squad_store::StoreError::Domain(
-                ErrorCode::DAILY_MAX_REACHED,
-                "Keep proof exceeds the daily limit. No proof sent.",
-            ));
-        }
-        Ok(())
-    })?;
+        .map_err(|e| refusal(e.to_string()))?;
+    let ledger = ProofLedger::open(config, &inventory)?;
+    let requests = Probe::ALL
+        .into_iter()
+        .map(|probe| {
+            squad_agents::openrouter::ProbeRequest::contest(
+                model,
+                probe.prompt(),
+                readiness::TOKENS.min(metadata.output_limit),
+                metadata.lowest_reasoning_effort(),
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| refusal(e.to_string()))?;
+    let mut job = crate::retirement_admission::ProbeJob::fund(
+        ledger.ledger.store.clone(),
+        config,
+        start.run_id,
+        max_usd,
+        requests,
+        start.approval,
+    )?;
     let bindings = capture_aliases(config, model, &ledger)?;
     let mut spent = 0_i64;
-    for probe in Probe::ALL {
-        if spent.saturating_add(per_call) > maximum {
-            return Err(refusal(
-                "Remaining proof maximum cannot cover another request. Charges were accounted; nothing authorized.",
-            ));
-        }
-        let response = ledger
-            .probe(&client, config, metadata, probe)
-            .await?
-            .map_err(|_| {
-                refusal(format!(
-                    "{} proof failed; charges were accounted. Nothing authorized.",
-                    probe.name()
-                ))
-            })?;
+    for (index, probe) in Probe::ALL.into_iter().enumerate() {
+        let response = job.send(index, &client).await?;
         let cost = response
             .pointer("/usage/cost")
             .and_then(serde_json::Value::as_f64)
-            .or_else(|| metadata.is_free().then_some(0.))
             .ok_or_else(|| refusal("Proof has no billing receipt. Nothing authorized."))?;
         spent = spent
             .checked_add(
@@ -181,15 +138,7 @@ pub async fn prove_retired<A: Send + Sync>(
     let model = model.to_owned();
     let scope = crate::ping::cache_scope(config);
     let metadata = fingerprint(metadata);
-    let attempts = serde_json::to_string(
-        &ledger
-            .ledger
-            .probes
-            .values()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>(),
-    )
-    .expect("IDs");
+    let attempts = serde_json::to_string(&job.starts).expect("start IDs");
     schema(&ledger.ledger.store)?;
     let bindings = serde_json::to_string(&bindings).expect("model bindings");
     ledger.ledger.store.call(move |db| {

@@ -581,16 +581,25 @@ async fn owned_run(scenario: Scenario) -> (Fixture, squad_store::Store, ContestI
                 render: Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
+            // Match the real member/judge worker: native work renders its
+            // immutable request before the common stream admits the first call.
+            // An unsized preliminary StartAttempt would freeze input=None and
+            // then discard its priced grant before rendered admission.
+            let attempt = grant.work.attempt;
+            let before: (i64,i64) = store
+                .call(move |db| {
+                    Ok(db.query_row(
+                        "SELECT (SELECT COUNT(*) FROM attempts WHERE work_id=?1 AND attempt=?2),(SELECT COUNT(*) FROM reservations WHERE work_id=?1 AND attempt=?2)",
+                        rusqlite::params![wid.to_string(), attempt],
+                        |r| Ok((r.get(0)?,r.get(1)?)),
+                    )?)
                 })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+                .unwrap();
+            assert_eq!(
+                before,
+                (0, 0),
+                "native claim must reach rendering without a premature provider start"
+            );
             squad_core::runtime::blow_it_up::execute(
                 &context,
                 &grant,
@@ -601,6 +610,22 @@ async fn owned_run(scenario: Scenario) -> (Fixture, squad_store::Store, ContestI
             )
             .await
             .unwrap();
+            let frozen_input: Option<i64> = store
+                .call(move |db| {
+                    Ok(db.query_row(
+                        "SELECT json_extract(scheduling_meta,?) FROM work WHERE work_id=?",
+                        rusqlite::params![
+                            format!("$.attemptPriceCeilings.\"{attempt}\".input"),
+                            wid.to_string()
+                        ],
+                        |r| r.get(0),
+                    )?)
+                })
+                .unwrap();
+            assert!(
+                frozen_input.is_some_and(|input| input > 0),
+                "native admission must freeze the actual rendered request bound"
+            );
         }
     }
     panic!("owned script did not terminate: {:?}", f.state())

@@ -138,6 +138,21 @@ pub trait ResolutionStore {
     ) -> Result<(), Self::Error> {
         Ok(())
     }
+    /// Admit using explicit prices and return the bound used for the hold.
+    fn before_priced_probe(
+        &mut self,
+        nick: &str,
+        configured: &str,
+        attempt: u32,
+        max_tokens: u32,
+        pricing: &Value,
+    ) -> Result<Option<Value>, Self::Error> {
+        let Some(ceiling) = squad_protocol::provider_price_ceiling(pricing) else {
+            return Ok(None);
+        };
+        self.before_probe(nick, configured, attempt, max_tokens)?;
+        Ok(Some(ceiling))
+    }
     fn after_probe(
         &mut self,
         _nick: &str,
@@ -184,6 +199,19 @@ impl<S: ResolutionStore> ResolutionStore for SharedStore<'_, S> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .before_probe(nick, alias, attempt, tokens)
+    }
+    fn before_priced_probe(
+        &mut self,
+        nick: &str,
+        alias: &str,
+        attempt: u32,
+        tokens: u32,
+        pricing: &Value,
+    ) -> Result<Option<Value>, Self::Error> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .before_priced_probe(nick, alias, attempt, tokens, pricing)
     }
     fn after_probe(
         &mut self,
@@ -379,17 +407,33 @@ async fn pin<S: ResolutionStore>(
     let effort = catalog
         .get(configured)
         .and_then(Model::lowest_reasoning_effort);
-    if store.before_probe(nick, configured, 1, 16).is_err() {
+    let ceiling = if let Some(model) = catalog.get(configured) {
+        store
+            .before_priced_probe(nick, configured, 1, 16, &model.pricing)
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
+    let Some(ceiling) = ceiling else {
         return Ok(PinnedModel {
             nick: nick.into(),
             configured: configured.into(),
             model: None,
-            error: Some("MODEL_RESOLUTION_FAILED: probe dispatch refused".into()),
+            error: Some(
+                "MODEL_RESOLUTION_FAILED: no enforceable probe price or admission refused. Refresh the catalog, choose a priced concrete model, or cancel".into(),
+            ),
             probes: vec![],
             free: false,
         });
-    }
-    let mut response = client
+    };
+    let priced_client = client
+        .clone()
+        .with_price_limits(std::collections::BTreeMap::from([(
+            configured.into(),
+            ceiling,
+        )]));
+    let mut response = priced_client
         .probe_alias_with_reasoning(configured, 16, effort)
         .await;
     let mut probes = vec![ProbeAttempt::capture(16, &response)];
@@ -397,9 +441,18 @@ async fn pin<S: ResolutionStore>(
         .after_probe(nick, configured, 1, &probes[0])
         .map_err(|_| ResolutionError::Persistence)?;
     if matches!(&response, Err(e) if e.http_status() == Some(400))
-        && store.before_probe(nick, configured, 2, 2048).is_ok()
+        && let Some(model) = catalog.get(configured)
+        && let Some(ceiling) = store
+            .before_priced_probe(nick, configured, 2, 2048, &model.pricing)
+            .ok()
+            .flatten()
     {
         response = client
+            .clone()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                configured.into(),
+                ceiling,
+            )]))
             .probe_alias_with_reasoning(configured, 2048, effort)
             .await;
         probes.push(ProbeAttempt::capture(2048, &response));

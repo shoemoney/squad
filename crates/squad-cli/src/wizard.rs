@@ -182,7 +182,8 @@ pub fn save(
         file.write_all(body.as_bytes())
             .and_then(|()| file.sync_all())
             .map_err(|_| "Cannot save configuration.")?;
-        std::fs::rename(&tmp, path).map_err(|_| "Cannot replace configuration.")?;
+        squad_store::document::replace_synced(&tmp, path)
+            .map_err(|_| "Cannot replace configuration.")?;
         Ok(())
     })();
     if result.is_err() {

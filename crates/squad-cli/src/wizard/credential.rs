@@ -67,7 +67,7 @@ pub(super) fn save(path: &Path, key: &str) -> Result<(), String> {
             .and_then(|_| file.sync_all())
             .map_err(|_| "Cannot save the validated key. Choose another file or session-only.")?;
         drop(file);
-        std::fs::rename(&temporary, path).map_err(
+        squad_store::document::replace_synced(&temporary, path).map_err(
             |_| "Cannot atomically save the validated key. Choose another file or session-only.",
         )?;
         Ok(())

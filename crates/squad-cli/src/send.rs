@@ -161,11 +161,21 @@ async fn execute<R: RoomApi>(
                     |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
                 );
                 let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                let _validated_path = output
+                    .json
+                    .then(|| crate::export::json_path(&path))
+                    .transpose()?;
+                let path = crate::export::write_private_with_prompt(
+                    &path,
+                    markdown.as_bytes(),
+                    !output.json && !output.quiet,
+                )
+                .map_err(io_error)?;
+                let filename = path.file_name().unwrap_or_default().to_string_lossy();
                 let json_path = output
                     .json
                     .then(|| crate::export::json_path(&path))
                     .transpose()?;
-                std::fs::write(&path, markdown).map_err(io_error)?;
                 if output.json {
                     let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
                     if let Some(id) = contest_id {
@@ -416,7 +426,38 @@ async fn execute<R: RoomApi>(
                     EnvelopePayload::WorkState(work) => work.error.as_ref(),
                     _ => None,
                 };
-                if let Some(reset) = event_error.and_then(squad_protocol::free_quota::reset) {
+                if let Some(error) = event_error
+                    && squad_protocol::free_quota::implausible_reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                {
+                    if output.json {
+                        output.record(serde_json::json!({
+                            "type":"system.notice", "code":"FREE_QUOTA_RESET_IGNORED",
+                            "text":squad_protocol::free_quota::IGNORED_RESET_LINE,
+                            "workId":error.work_id, "contestId":error.contest_id, "sourceCode":error.code,
+                            "options":[
+                                {"id":"retry_later","label":"Retry later with the same limits","selected":true},
+                                {"id":"review_paid_quote","label":"Resume with squad -r and review a paid quote"},
+                                {"id":"cancel","label":"Cancel and keep the saved session"}
+                            ]
+                        })).map_err(io_error)?;
+                    } else {
+                        writeln!(
+                            output.stderr,
+                            "{}",
+                            squad_protocol::free_quota::IGNORED_RESET_LINE
+                        )
+                        .map_err(io_error)?;
+                    }
+                }
+                if let Some(reset) = event_error.and_then(|error| {
+                    squad_protocol::free_quota::reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                }) {
                     writeln!(output.stderr, "{}", squad_protocol::free_quota::line(reset))
                         .map_err(io_error)?;
                     return Ok(7);
