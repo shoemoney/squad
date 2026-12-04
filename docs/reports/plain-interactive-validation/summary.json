@@ -1,0 +1,38 @@
+{
+  "source_commit": "af3e253c6c968f4cef6da93afefa47608e6e592b",
+  "production_commit": "66f1d6f2c",
+  "release_base": "fbb574f5f91cff68e6a4467a8c462c9611e15ae9",
+  "gate_exit_code": 0,
+  "harness_summaries": 443,
+  "summed_harness_counts": {
+    "passed": 4774,
+    "failed": 0,
+    "ignored": 15
+  },
+  "counts_note": "Includes nested subprocess summaries; these are harness totals, not unique test functions.",
+  "plain_suite": {
+    "passed": 33,
+    "failed": 0,
+    "ignored": 0,
+    "seconds": 67.26
+  },
+  "tournament_suite": {
+    "passed": 31,
+    "failed": 0,
+    "seconds": 19.98
+  },
+  "base_tournament_runs": [
+    {
+      "base": "c9d50f704",
+      "passed": 31,
+      "failed": 0
+    },
+    {
+      "base": "fbb574f5f",
+      "passed": 31,
+      "failed": 0
+    }
+  ],
+  "transcript_sha256": "6eaa2b7d2a1b9cccec814658729d79870d5fed6929343e4cbad71838370ab2fc",
+  "independent_acceptance_retest": "pending"
+}
