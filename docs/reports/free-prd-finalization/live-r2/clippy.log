@@ -1,0 +1,63 @@
+    Checking mio v1.2.5
+    Checking hashbrown v0.17.2
+    Checking serde v1.0.229
+    Checking zerocopy v0.8.65
+    Checking futures-util v0.3.34
+    Checking zerofrom v0.1.8
+    Checking ref-cast v1.0.27
+    Checking rustix v1.1.6
+    Checking flate2 v1.1.11
+    Checking yoke v0.8.4
+    Checking zerovec v0.11.9
+    Checking zerotrie v0.2.5
+    Checking tokio v1.54.1
+    Checking zip v0.6.6
+    Checking fluent-uri v0.4.1
+    Checking chrono v0.4.45
+    Checking email_address v0.2.10
+    Checking serde_urlencoded v0.7.1
+    Checking assert-json-diff v2.0.2
+    Checking indexmap v2.14.2
+    Checking hashlink v0.12.2
+    Checking figlet-rs v1.0.0
+    Checking tinystr v0.8.5
+    Checking potential_utf v0.1.6
+    Checking rusqlite v0.41.1
+    Checking icu_collections v2.4.0
+    Checking icu_locale_core v2.4.0
+    Checking schemars v1.2.3
+    Checking tempfile v3.27.0
+    Checking icu_provider v2.4.0
+    Checking rusty-fork v0.3.1
+    Checking insta v1.49.0
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking proptest v1.12.0
+    Checking futures-executor v0.3.34
+    Checking futures v0.3.34
+    Checking idna_adapter v1.2.2
+    Checking idna v1.1.0
+    Checking url v2.5.9
+    Checking ahash v0.8.13
+    Checking ppv-lite86 v0.2.21
+    Checking referencing v0.46.10
+    Checking rand_chacha v0.9.0
+    Checking tokio-util v0.7.20
+    Checking tokio-rustls v0.26.6
+    Checking tower v0.5.3
+    Checking deadpool v0.12.3
+    Checking squad-test-support v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-test-support)
+    Checking rand v0.9.5
+    Checking jsonschema v0.46.10
+    Checking tower-http v0.6.11
+    Checking h2 v0.4.21
+    Checking squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-protocol)
+    Checking hyper v1.13.0
+    Checking hyper-util v0.1.21
+    Checking hyper-rustls v0.27.10
+    Checking wiremock v0.6.5
+    Checking reqwest v0.12.28
+    Checking squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-agents)
+    Checking squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-store)
+    Checking squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.93s

@@ -1,0 +1,5 @@
+# Original runtime state and redundant periodic backups remain on this host.
+# Completed-stage and final checkpoints are explicitly force-added.
+state/
+checkpoints/*/
+__pycache__/

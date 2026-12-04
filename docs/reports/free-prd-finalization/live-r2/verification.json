@@ -1,0 +1,47 @@
+{
+  "pinnedSource": "31f42bc88dd7e7750ecb77e92f949b57e7424266",
+  "outcome": "final PRD saved and opened in actual 80x24 reader",
+  "forwardedFreeCompletionPosts": 83,
+  "durableAppAttempts": 81,
+  "http429Responses": 5,
+  "transparentCompletionRetries": 2,
+  "paidRequests": 0,
+  "costUsd": 0,
+  "limit": 130,
+  "unusedAllowance": 47,
+  "finalization": {
+    "attempts": 1,
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "finishReason": "stop",
+    "inputTokens": 20515,
+    "outputTokens": 2795,
+    "reasoningTokens": 1997,
+    "acceptedAdditions": 4,
+    "rejectedAdditions": 3,
+    "sparseEdits": 4
+  },
+  "ledger": [
+    {
+      "day": "2026-12-04",
+      "spent_micros": 0,
+      "reserved_micros": 0,
+      "unknown_calls": 0
+    }
+  ],
+  "databaseQuickCheck": "ok",
+  "allWireBodiesRetained": true,
+  "allCompletionResponsesReachedEOF": true,
+  "actualCredentialWritten": false,
+  "credentialPrefixMatches": 0,
+  "quotaPauseObservedLive": false,
+  "captureStopped": true,
+  "appLeftOpen": true,
+  "allStateRetained": true,
+  "goldenTest": "captured_free_finalization_accepts_real_reply_and_preserves_immutable_guards",
+  "goldenTestResult": "passed",
+  "fmt": "passed",
+  "clippy": "passed; core workflow target; warnings denied",
+  "originalExactRejectionCause": "unproven; earlier rejected bodies deleted",
+  "interpretation": "intermittent model/input-dependent finalization across observed runs; no validator or prompt relaxation justified",
+  "evidenceFilesScanned": 1280
+}

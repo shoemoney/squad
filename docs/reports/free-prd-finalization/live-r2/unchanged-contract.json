@@ -1,0 +1,10 @@
+{
+  "crates/squad-protocol/src/bass_ackwards_prd.rs": {
+    "c1d41a628747": "508fa794f27b0c02390c98c0b4ecbbcfe87bdff3",
+    "31f42bc88dd7": "508fa794f27b0c02390c98c0b4ecbbcfe87bdff3"
+  },
+  "crates/squad-core/prompts/bass_ackwards_prd.finalize.md": {
+    "c1d41a628747": "11643d4932024680668789d4efbb2470f4889203",
+    "31f42bc88dd7": "11643d4932024680668789d4efbb2470f4889203"
+  }
+}

@@ -1,0 +1,24 @@
+design-a-local-first-1-prd.md
+  Local-First Task Tracker v1 PRD
+  A PRD for “Local-First Task Tracker v1 PRD” with 2 milestones and 8
+  definition-of-done items. PRD structure checks passed: 4/4. nano, ultra
+  had excluded replies; see participation details.
+  Overview
+  Original request: design a small local-first task tracker for one person,
+  fully offline, with add, edit, complete, search, export backup, restore,
+  concrete acceptance tests, failure recovery, and implementation plan.
+  Current patched baseline keeps v1 scope, strict schema, IndexedDB two-phase
+  writes, seven-backup cap, startup recovery, localStorage fallback, quota
+  handling, cross-tab guard, safe rendering, and export/restore preview with
+  atomic swap. Surviving findings are integrated as requirements, risks, and
+  open questions; fixed changes and accepted rationales are preserved.
+  Requirements
+  • Add a new task with unique id appears in list and search results.
+  • Edit task title updates title and shows new updatedAt timestamp.
+  • Toggle complete/incomplete status persists after page reload.
+  • Search filters tasks by title and tags, displaying only matching items.
+  • Export downloads plaintext JSON file with version field and all tasks.
+  • Restore imports valid backup, shows preview of up to five tasks and diff,
+    then swaps data atomically.
+Result · 3%
+PgUp/Dn Home/End · d: technical details · Esc: menu · Enter/q: room · F1
