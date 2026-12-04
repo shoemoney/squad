@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Saved repair screens use Enter to advance only when the repair has a proven price review. Saved Patch, Ask, Debate rematch and Repeat original default to Back.
+
 - Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
 
 - Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
