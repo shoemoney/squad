@@ -47,3 +47,12 @@ effective duration and cancellation remain visible, without a stale error state.
 All Cargo commands use the shared dev4 lock, 16 jobs, nice priority 10 and the
 isolated target. The parent owns combined formatting/clippy and shared-file
 commits for `agents/mod.rs` and `router/executor.rs`.
+
+## Scope boundaries
+
+Nancy's default round count is unchanged (rank 2). Tournament retained judging
+and replay policy are unchanged (rank 4). This Nancy work does not change
+replacement policy for Patch, Tournament or Attack seats, nor add an in-flight
+switch/skip action. The existing finalization recovery belongs to the parent's
+prior/rank-1 work; the parent's report defines the rank-3 recovery scope. Cost
+receipt and participant-barrier clocks are the parent's common-renderer work.
