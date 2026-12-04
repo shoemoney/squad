@@ -1179,3 +1179,40 @@ async fn owner_handoff_partial_startup_choices_without_private_detail() {
         "{error}"
     );
 }
+
+#[tokio::test]
+async fn expired_question_reports_typed_recovery_without_resubmitting() {
+    let room = FakeRoom::default();
+    let run_id = ID.parse().unwrap();
+    room.results
+        .borrow_mut()
+        .push_back(RequestResult::Rejected {
+            request_id: EventId::new(),
+            error: serde_json::from_value(json!({
+                "code": "INVALID_STATE_TRANSITION",
+                "text": "private expired review detail",
+                "retryable": false,
+                "recovery": {
+                    "options": [],
+                    "details": { "runId": run_id, "reason": "expired", "private": "private canary" }
+                }
+            }))
+            .unwrap(),
+        });
+    let mut options = args("", true, false);
+    options.confirm_question = Some(run_id);
+    let (code, stdout, stderr) = send(&room, &options, None).await;
+    assert_eq!(code, 1);
+    assert!(stderr.is_empty());
+    assert!(!stdout.contains("private expired review detail"));
+    assert!(!stdout.contains("private canary"));
+    let record: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+    assert_eq!(
+        record["error"]["questionReview"],
+        json!({ "runId": run_id, "reason": "expired" })
+    );
+    assert_eq!(room.requests.borrow().len(), 1);
+    assert!(
+        matches!(&room.requests.borrow()[0], Request::QuestionConfirm { run_id: id, confirm: true, .. } if *id == run_id)
+    );
+}

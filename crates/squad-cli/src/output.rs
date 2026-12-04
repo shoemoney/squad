@@ -312,6 +312,37 @@ impl Output<'_> {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
     }
+    pub(crate) fn question_review_refusal(
+        &mut self,
+        request_id: EventId,
+        code: ErrorCode,
+        run_id: EventId,
+        reason: QuestionReviewReason,
+    ) -> io::Result<()> {
+        let what = match reason {
+            QuestionReviewReason::Expired => "The question quote expired.",
+            _ => "The question quote changed.",
+        };
+        let message = format!(
+            "{what}\n1. Get a fresh quote (recommended): repeat the original squad send command without --yes.\n2. Cancel this review: squad -r send --cancel-question {run_id}.\n{}",
+            crate::failure::charge_text(crate::failure::Charge::NotStarted),
+        );
+        if self.json {
+            self.record_presented(json!({
+                "type": "error",
+                "requestId": request_id,
+                "error": {
+                    "code": code,
+                    "cause": crate::explain::machine_cause(code),
+                    "message": message,
+                    "retryable": false,
+                    "questionReview": { "runId": run_id, "reason": reason }
+                }
+            }))
+        } else {
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        }
+    }
     pub fn ack(
         &mut self,
         request_id: EventId,

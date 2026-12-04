@@ -97,6 +97,13 @@ pub async fn run_until<R: RoomApi>(
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct QuestionReviewRecovery {
+    run_id: EventId,
+    reason: QuestionReviewReason,
+}
+
 async fn execute<R: RoomApi>(
     room: &R,
     args: &Send,
@@ -290,7 +297,7 @@ async fn execute<R: RoomApi>(
         crate::room_api::Admission::Stopped(code) => return Ok(code),
     };
     let mut requested_reserve = None;
-    let mut question_confirmed = args.confirm_question.is_some();
+    let mut confirmed_run = args.confirm_question;
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
@@ -299,6 +306,24 @@ async fn execute<R: RoomApi>(
                         .free_quota(request_id, &error, reset)
                         .map_err(io_error)?;
                     return Ok(7);
+                }
+                if let Some(run_id) = confirmed_run
+                    && let Some(recovery) = &error.recovery
+                    && let Ok(fact) = <QuestionReviewRecovery as serde::Deserialize>::deserialize(
+                        &recovery.details,
+                    )
+                    && fact.run_id == run_id
+                    && matches!(
+                        fact.reason,
+                        QuestionReviewReason::Expired
+                            | QuestionReviewReason::Changed
+                            | QuestionReviewReason::PriceClassChange
+                    )
+                {
+                    output
+                        .question_review_refusal(request_id, error.code, run_id, fact.reason)
+                        .map_err(io_error)?;
+                    return Ok(crate::explain::exit_code(error.code));
                 }
                 let message = if error.code == ErrorCode::DAILY_MAX_REACHED {
                     reservation_diagnostic(
@@ -354,7 +379,7 @@ async fn execute<R: RoomApi>(
                     }
                     output.preflight(pending_id, &preflight).map_err(io_error)?;
                     output.stdout.flush().map_err(io_error)?;
-                    let answer = if question_confirmed {
+                    let answer = if confirmed_run.is_some() {
                         None
                     } else if args.yes || args.yes_paid {
                         Some(true)
@@ -371,7 +396,7 @@ async fn execute<R: RoomApi>(
                     };
                     let next_id = EventId::new();
                     if answer == Some(true) {
-                        question_confirmed = true;
+                        confirmed_run = Some(review.run_id);
                         let request = Request::QuestionConfirm {
                             request_id: next_id,
                             run_id: review.run_id,
