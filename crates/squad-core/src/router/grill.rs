@@ -296,6 +296,7 @@ pub fn prepare(
             let mut settings = serde_json::to_value(&frozen)?;
             settings["attemptShares"] = serde_json::json!(priced.shares);
             settings["stepInputBounds"] = serde_json::json!(priced.input_bounds);
+            settings["selectedPriceClasses"] = serde_json::json!(priced.price_classes);
             settings
         },
     };

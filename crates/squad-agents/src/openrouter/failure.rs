@@ -39,6 +39,7 @@ pub enum ProviderFailureKind {
     InFlightBudget,
     Moderation,
     ModelUnavailable,
+    NoProviderWithinPrice,
     // Legacy routing prose: optional hints may be retried, then switch model.
     UnsupportedParameters,
     // Canonical endpoint metadata identifies an incompatible combination.
@@ -198,7 +199,9 @@ impl ProviderFailureKind {
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
-            Self::ModelUnavailable | Self::UnsupportedParameters => RecoveryClass::SwitchModel,
+            Self::ModelUnavailable | Self::UnsupportedParameters | Self::NoProviderWithinPrice => {
+                RecoveryClass::SwitchModel
+            }
             Self::InvalidPrompt
             | Self::ParameterCombinationRejected
             | Self::MaxTokens
@@ -285,6 +288,9 @@ impl ProviderFailureKind {
             }
             Self::ParameterCombinationRejected => {
                 "No endpoint supports this parameter combination. Check endpoint capabilities, use validated prompt-only output when permitted, or choose a compatible model"
+            }
+            Self::NoProviderWithinPrice => {
+                "No provider within the selected price. Retry later with the same cap, choose a cheaper model, refresh prices and review a new quote, or cancel"
             }
             Self::ModelUnavailable => "This model is missing or retired. Choose another model",
             Self::ContextLength => {

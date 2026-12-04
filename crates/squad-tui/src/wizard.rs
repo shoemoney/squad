@@ -1599,6 +1599,11 @@ impl Picker {
                 Some(FailureKind::NotChecked) => {
                     "Paid, not checked yet. Press r, then a, to include paid models.".into()
                 }
+                Some(FailureKind::Busy)
+                    if r.detail.contains("ignored an implausible daily reset") =>
+                {
+                    r.explanation()
+                }
                 Some(FailureKind::Busy) => {
                     "Busy (rate limited) right now. You can still tick it; it clears soon.".into()
                 }

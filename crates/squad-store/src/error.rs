@@ -73,6 +73,10 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     {
         return "this database came from a development build with an incompatible schema. Keep this directory as a backup; start fresh with squad --data-dir <new-directory>. Your released data in other session directories is unchanged.";
     }
+    if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-migration-recovery")
+    {
+        return "the schema upgrade was not started because its recovery copy could not be saved. The original session is unchanged.\nRetry upgrade (recommended): free disk space and make the session folder writable, then retry.\nDecide later: exit and keep the original store unchanged.";
+    }
     match error.sqlite_error_code() {
         Some(E::DiskFull) => "disk is full. Free space on the data drive, then retry.",
         Some(E::ReadOnly) => "storage is read-only. Make the data directory writable, then retry.",

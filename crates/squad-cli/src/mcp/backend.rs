@@ -222,6 +222,34 @@ impl Backend {
         Ok(slot)
     }
 
+    /// Read retained billing warnings without opening a room or dispatching probes.
+    pub async fn billing_notices(&self) -> Vec<Value> {
+        let room = {
+            let slot = self.room.lock().await;
+            match &*slot {
+                RoomSlot::Open(room) => Arc::clone(room),
+                RoomSlot::Unopened | RoomSlot::Closed => return Vec::new(),
+            }
+        };
+        RoomApi::state(room.as_ref())
+            .await
+            .events
+            .into_iter()
+            .filter_map(|event| {
+                let EnvelopePayload::SystemNotice(notice) = event.content else {
+                    return None;
+                };
+                if !squad_protocol::billing::is_notice(notice.code.as_str()) {
+                    return None;
+                }
+                let mut value = serde_json::to_value(notice).expect("system notice serializes");
+                value["eventId"] = json!(event.base.id);
+                value["acceptedAt"] = json!(event.commit.accepted_at);
+                Some(value)
+            })
+            .collect()
+    }
+
     pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
         let slot = self.room.lock().await;
         match &*slot {
@@ -919,6 +947,37 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
 #[cfg(test)]
 mod command_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn reading_billing_notices_does_not_open_an_unused_room() {
+        let root = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "unused-fixture-key".into()),
+            (
+                "OPENROUTER_BASE_URL".into(),
+                "http://127.0.0.1:1/api/v1/".into(),
+            ),
+        ]);
+        let config = SquadConfig::load_with_env(
+            &config::LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().join("data")),
+                working_dir: root.path().to_owned(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            },
+            &env,
+        )
+        .unwrap();
+        let database = config.data_dir.join("squad.db");
+        let backend = Backend::new(Ok(config), false);
+        assert!(backend.billing_notices().await.is_empty());
+        assert!(matches!(*backend.room.lock().await, RoomSlot::Unopened));
+        assert!(
+            !database.exists(),
+            "reading warnings must not initialize storage"
+        );
+    }
 
     #[tokio::test]
     async fn stalled_mode_cleanup_still_closes_the_room_on_shutdown() {

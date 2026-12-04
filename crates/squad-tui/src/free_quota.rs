@@ -41,7 +41,12 @@ fn pause(app: &App) -> Option<(DateTime, EventId)> {
     for event in &app.session.snapshot.events {
         if let EnvelopePayload::WorkState(w) = &event.content
             && !w.contest_id.is_some_and(|id| paid.contains(&id))
-            && let Some(until) = w.error.as_ref().and_then(squad_protocol::free_quota::reset)
+            && let Some(until) = w.error.as_ref().and_then(|error| {
+                squad_protocol::free_quota::reset_at(
+                    error,
+                    event.commit.accepted_at.timestamp_millis(),
+                )
+            })
             && until > now
         {
             reset = Some(reset.map_or(until, |old: DateTime| old.max(until)));

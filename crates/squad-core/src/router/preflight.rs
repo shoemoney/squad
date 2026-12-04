@@ -12,6 +12,20 @@ pub fn propose(
     threshold: f64,
 ) -> Result<RequestResult> {
     plan.validate().map_err(|_| super::debates::invalid())?;
+    // Disclose estimates in the public quote without changing the engine's
+    // judge-substitution warning, which also participates in DebateSetup.
+    let notice = crate::orchestrator::preflight::INPUT_ESTIMATE_NOTICE;
+    let previous = plan.warning.as_ref().map_or("", Text::as_str);
+    if !previous.contains(notice) {
+        plan.warning = Some(
+            Text::new(if previous.is_empty() {
+                notice.to_owned()
+            } else {
+                format!("{previous}\n{notice}")
+            })
+            .map_err(|_| StoreError::Unavailable)?,
+        );
+    }
     let mut state = squad_store::contests::debate(tx, plan.debate_id)?;
     if state.state != DebateStatus::Preparing
         || plan.debaters != state.debaters
