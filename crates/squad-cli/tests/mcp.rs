@@ -527,7 +527,7 @@ async fn stdio_requires_server_opt_in_for_self_confirmation() {
     assert_eq!(denied["code"], "INVALID_COMMAND");
     assert_eq!(
         denied["message"],
-        "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI."
+        "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. Only tournament previews can also be confirmed in the TUI; ordinary-question previews require MCP approval."
     );
     let pending = session
         .tool("squad_tournament_start", json!({"prompt": "Plan"}))
