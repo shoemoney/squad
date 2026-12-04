@@ -7,7 +7,8 @@ pub enum Rounding {
 }
 fn rounded_units(value: i128, quantum: i128, rounding: Rounding) -> i128 {
     let sign = value.signum();
-    let value = value.abs();
+    let value = value.unsigned_abs();
+    let quantum = quantum as u128;
     let rounding = if sign < 0 {
         match rounding {
             Rounding::Up => Rounding::Down,
@@ -22,12 +23,13 @@ fn rounded_units(value: i128, quantum: i128, rounding: Rounding) -> i128 {
         Rounding::Down => value / quantum,
         Rounding::Nearest => (value + quantum / 2) / quantum,
     };
-    rounded * sign
+    // For large inputs the cent quantum keeps the rounded unit count in i128.
+    (rounded as i128) * sign
 }
 /// Format exact ledger microdollars, applying direction only to display.
 pub fn micros(value: impl Into<i128>, rounding: Rounding) -> String {
     let value = value.into();
-    let absolute = value.abs();
+    let absolute = value.unsigned_abs();
     let precision = if absolute == 0 || absolute >= 10_000 {
         2
     } else {
@@ -38,11 +40,11 @@ pub fn micros(value: impl Into<i128>, rounding: Rounding) -> String {
     };
     let quantum = 10_i128.pow(6 - precision as u32);
     let units = rounded_units(value, quantum, rounding);
-    let rounded = units * quantum;
-    if precision > 2
-        && (rounded.abs() >= 10_000 || rounded.abs().to_string().len() > absolute.to_string().len())
-    {
-        return micros(rounded, rounding);
+    if precision > 2 {
+        let rounded = units * quantum;
+        if rounded.abs() >= 10_000 || rounded.abs().to_string().len() > absolute.to_string().len() {
+            return micros(rounded, rounding);
+        }
     }
     let sign = if units < 0 { "-" } else { "" };
     let scale = 10_i128.pow(precision as u32);
@@ -57,79 +59,91 @@ pub fn usd(value: f64, rounding: Rounding) -> String {
     if !value.is_finite() {
         return "unavailable".into();
     }
-    // At this magnitude every finite f64 is already an integral dollar value.
-    // Avoid overflow from multiplying a large finite value by a display scale.
+    if value == 0. {
+        return micros(0, rounding);
+    }
+    // Every finite f64 at this magnitude is already an integral dollar value.
+    // Preserve that exact integer instead of abbreviating its decimal digits.
     if value.abs() >= (1_u64 << 52) as f64 {
         return format!("${value:.2}");
     }
-    let scaled = value * 1_000_000.;
-    let stable = scaled.round();
-    if value == stable / 1_000_000.
-        && (i64::MIN as f64..i64::MAX as f64).contains(&stable)
-        && (stable != 0. || value == 0.)
-    {
-        return micros(stable as i64, rounding);
-    }
-    let absolute = value.abs();
-    let precision = if absolute == 0. || absolute >= 0.01 {
+    // Round the shortest decimal representation, rather than multiplying a
+    // binary float by a decimal scale. Exact tiny thresholds must not gain an
+    // extra significant digit from floating-point multiplication or division.
+    let scientific = format!("{:e}", value.abs());
+    let Some((mantissa, exponent)) = scientific.split_once('e') else {
+        return "unavailable".into();
+    };
+    let Ok(exponent) = exponent.parse::<i32>() else {
+        return "unavailable".into();
+    };
+    let mut precision = if exponent >= -2 {
         2
     } else {
-        (-absolute.log10().floor() + 1.) as usize
+        (1 - exponent) as usize
     };
-    // Subnormal inputs need a decimal representation without overflowing the scale.
-    if precision > 307 {
-        let scientific = format!("{value:e}");
-        let Some((mantissa, exponent)) = scientific.split_once('e') else {
-            return "unavailable".into();
-        };
-        let Ok(mantissa) = mantissa.parse::<f64>() else {
-            return "unavailable".into();
-        };
-        let scaled = mantissa * 10.;
-        let mut rounded = match rounding {
-            Rounding::Nearest => scaled.round(),
-            Rounding::Up => scaled.ceil(),
-            Rounding::Down => scaled.floor(),
-        } / 10.;
-        let Ok(mut exponent) = exponent.parse::<i32>() else {
-            return "unavailable".into();
-        };
-        if rounded.abs() >= 10. {
-            rounded /= 10.;
-            exponent += 1;
+    let Ok(keep) = usize::try_from(exponent + 1 + precision as i32) else {
+        return "unavailable".into();
+    };
+    let mut digits = mantissa.replace('.', "").into_bytes();
+    let negative = value.is_sign_negative();
+    let magnitude_rounding = match (negative, rounding) {
+        (true, Rounding::Up) => Rounding::Down,
+        (true, Rounding::Down) => Rounding::Up,
+        (_, rounding) => rounding,
+    };
+    let increment = match magnitude_rounding {
+        Rounding::Up => digits.iter().skip(keep).any(|digit| *digit != b'0'),
+        Rounding::Down => false,
+        Rounding::Nearest => digits.get(keep).is_some_and(|digit| *digit >= b'5'),
+    };
+    digits.truncate(keep);
+    digits.resize(keep, b'0');
+    if increment {
+        let mut carry = true;
+        for digit in digits.iter_mut().rev() {
+            if *digit == b'9' {
+                *digit = b'0';
+            } else {
+                *digit += 1;
+                carry = false;
+                break;
+            }
         }
-        let sign = if rounded.is_sign_negative() { "-" } else { "" };
-        let digits = format!("{:.1}", rounded.abs()).replace('.', "");
-        let leading = usize::try_from(-exponent - 1).unwrap_or_default();
-        return format!("${sign}0.{}{digits}", "0".repeat(leading));
+        if carry {
+            digits.insert(0, b'1');
+        }
     }
-    let scale = 10_f64.powi(precision as i32);
-    let scaled = value * scale;
-    let mut rounded = match rounding {
-        Rounding::Nearest => scaled.round(),
-        Rounding::Up => scaled.ceil(),
-        Rounding::Down => scaled.floor(),
-    } / scale;
-    // Multiplication/division can land on the neighboring binary float. Never
-    // let that promise less cost or more capacity than the supplied value.
-    if rounding == Rounding::Up && rounded < value {
-        rounded += scale.recip();
-    } else if rounding == Rounding::Down && rounded > value {
-        rounded -= scale.recip();
-    }
-    let final_micros = (rounded * 1_000_000.).round();
-    if rounded == final_micros / 1_000_000.
-        && (i64::MIN as f64..i64::MAX as f64).contains(&final_micros)
-        && (final_micros != 0. || value == 0.)
-    {
-        return micros(final_micros as i64, rounding);
-    }
-    let precision = if rounded.abs() >= 0.01 {
-        2
+    let mut units: String = digits.into_iter().map(char::from).collect();
+    let exact_micros = if precision <= 6 {
+        units
+            .parse::<i128>()
+            .ok()
+            .and_then(|units| units.checked_mul(10_i128.pow(6 - precision as u32)))
     } else {
-        (-rounded.abs().log10().floor() + 1.) as usize
+        let drop = precision - 6;
+        (units.len() > drop
+            && units[units.len() - drop..]
+                .bytes()
+                .all(|digit| digit == b'0'))
+        .then(|| units[..units.len() - drop].parse::<i128>().ok())
+        .flatten()
     };
-    format!("${rounded:.precision$}")
+    if let Some(amount) = exact_micros {
+        return micros(if negative { -amount } else { amount }, rounding);
+    }
+    // A carry below microdollar precision can leave a third significant zero.
+    while precision > 2 && units.len() > 2 && units.ends_with('0') {
+        units.pop();
+        precision -= 1;
+    }
+    let sign = if negative { "-" } else { "" };
+    if units.len() > precision {
+        let split = units.len() - precision;
+        format!("${sign}{}.{}", &units[..split], &units[split..])
+    } else {
+        format!("${sign}0.{}{units}", "0".repeat(precision - units.len()))
+    }
 }
 #[cfg(test)]
 mod tests {
@@ -199,8 +213,19 @@ mod tests {
         }
     }
     #[test]
+    fn tiny_exact_decimal_thresholds_do_not_round_twice() {
+        for direction in [Nearest, Up, Down] {
+            for (value, zeros) in [(1e-100, 99), (1e-120, 119)] {
+                assert_eq!(usd(value, direction), format!("$0.{}10", "0".repeat(zeros)));
+            }
+        }
+    }
+    #[test]
     fn fractional_microdollars_remain_nonzero_and_invalid_is_unavailable() {
         assert_eq!(usd(0.00000012, Nearest), "$0.00000012");
+        assert_eq!(usd(1e57, Down), format!("${:.2}", 1e57));
+        assert_eq!(micros(u64::MAX, Up), "$18446744073709.56");
+        assert_eq!(micros(u64::MAX, Down), "$18446744073709.55");
         assert!(!usd(1e300, Up).contains("inf"));
         assert!(usd(1e300, Up).ends_with(".00"));
         assert_eq!(usd(1.234e-309, Up), format!("$0.{}13", "0".repeat(308)));

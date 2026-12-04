@@ -76,4 +76,15 @@ Logs: /tmp/paid-r8-money-red.log, /tmp/paid-r8-money-unit.log,
 /tmp/paid-r8-stage-green.log and /tmp/paid-r8-store-unit-green.log.
 Goldens and remaining truth copy are not yet refreshed; this is not final.
 
+## Formatter edge correction found by the golden checks
+
+The existing advertised-size visibility test exposed binary double-rounding of
+an exact tiny confirmation threshold:1e-100 was displayed as1.1e-100. A new
+unit test fails first. The generic dollar entry now rounds decimal digits
+instead of multiplying/dividing a binary float by a decimal scale. All six
+formatter tests pass, including adjacent cent boundaries, tiny exact powers,
+subnormals, and exact u64 ledger extremes. Integral large f64 amounts retain
+all decimal integer digits; the advertised-width test again reveals the
+complete amount. All10 paid_visibility cases pass. No approval policy changed.
+
 unverified
