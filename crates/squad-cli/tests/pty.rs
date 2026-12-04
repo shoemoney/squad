@@ -4323,7 +4323,7 @@ async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
     pty.wait_for("mixed quota offers the one actually ready model", |s| {
         s.contains("Fewer than three ready models")
             && s.contains("1 models are ready for contests.")
-            && s.contains("> Enter/u Use the ones that are ready (default)")
+            && s.contains("> Enter/u Use the ones that are ready (recommended)")
     });
     assert!(!pty.contents().contains("No usable models right now"));
     // Accept only the displayed free, ready-model selection. This acknowledges
