@@ -496,7 +496,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     }
                     let rows = squad_cli::sessions::list(&root).map_err(|e| CliFailure { code: e.code, message: e.message })?;
                     let name = rows.iter().find(|r| r.id == session.id).map(|r| r.name.as_str()).unwrap_or(id);
-                    eprintln!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id));
+                    eprintln!("{}", human_text(&format!("Delete session {name} ({})? {}\n{}\nType delete to confirm; Enter keeps it:", session.id, if *with_files { "Also remove session directory files." } else { "Keep saved files." }, squad_cli::sessions::files_location(&root, &session.id))));
                     let mut answer = String::new();
                     std::io::stdin().read_line(&mut answer).map_err(|e| e.to_string())?;
                     if answer.trim() != "delete" { return Ok(0); }

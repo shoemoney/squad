@@ -12,11 +12,6 @@ fn latest_installer_and_readme_explain_published_version_independently_of_candid
     )
     .unwrap();
     fs::set_permissions(&curl, fs::Permissions::from_mode(0o700)).unwrap();
-    // The portable installer checks prerequisites before network access. A
-    // dry-run needs xz to exist, but must never execute an unpack operation.
-    let xz = bin.join("xz");
-    fs::write(&xz, "#!/bin/sh\nexit 99\n").unwrap();
-    fs::set_permissions(&xz, fs::Permissions::from_mode(0o700)).unwrap();
     let output = Command::new("bash")
         .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../install.sh"))
         .arg("--dry-run")

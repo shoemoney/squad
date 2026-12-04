@@ -237,6 +237,75 @@ fn private_dir(path: &Path) -> Result<(), RoomError> {
     Ok(())
 }
 
+// Session and retirement paths are owned children of the chosen data root.
+// Never treat a link to a different store as one of those children.
+fn managed_directory(path: &Path, create: bool) -> Result<bool, RoomError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => Ok(true),
+        Ok(_) => Err(data_error(
+            path,
+            "expected a directory, not a symbolic link or other file",
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound && !create => Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let mut builder = std::fs::DirBuilder::new();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::DirBuilderExt;
+                builder.mode(0o700);
+            }
+            match builder.create(path) {
+                Ok(()) => (),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
+                Err(error) => return Err(data_error(path, error)),
+            }
+            managed_directory(path, false)
+        }
+        Err(error) => Err(data_error(path, error)),
+    }
+}
+
+fn managed_file(path: &Path) -> Result<(), RoomError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) => {
+            if !metadata.is_file() || metadata.file_type().is_symlink() {
+                return Err(data_error(
+                    path,
+                    "expected a regular file, not a symbolic link",
+                ));
+            }
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::MetadataExt;
+                if metadata.nlink() > 1 {
+                    return Err(data_error(
+                        path,
+                        "session files must not be hard links to another store",
+                    ));
+                }
+            }
+            Ok(())
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(data_error(path, error)),
+    }
+}
+
+fn managed_session(dir: &Path) -> Result<(), RoomError> {
+    managed_directory(dir, false)?;
+    for leaf in [
+        "squad.db",
+        "squad.db-wal",
+        "squad.db-shm",
+        "squad.db-journal",
+        "main.lock",
+        ".deleted",
+    ] {
+        managed_file(&dir.join(leaf))?;
+    }
+    Ok(())
+}
+
 /// Create on first headless use, while explicit resume always requires a match.
 pub fn select_or_create(root: &Path, resume: Option<&str>) -> Result<Session, RoomError> {
     match select(root, resume, false) {
@@ -744,17 +813,39 @@ fn validate_copy(target: &Path) -> Result<(), RoomError> {
 }
 fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, RoomError> {
     let parent = root.join("sessions");
-    if !parent.exists() {
+    if !managed_directory(&parent, false)? {
         return Ok(Default::default());
     }
+    managed_directory(&root.join("deleted-sessions"), false)?;
     let mut folders = std::collections::BTreeSet::new();
     for entry in std::fs::read_dir(&parent).map_err(|error| data_error(&parent, error))? {
         let entry = entry.map_err(|error| data_error(&parent, error))?;
         let id = entry.file_name().to_string_lossy().into_owned();
         // Keep obstructing UUID paths visible so selection reports their path error.
         // Only truly missing entries should disappear from the disposable index.
-        if uuid::Uuid::parse_str(&id).is_ok() && !is_deleted(&entry.path()) {
-            folders.insert(id);
+        if uuid::Uuid::parse_str(&id).is_ok() {
+            let kind = entry
+                .file_type()
+                .map_err(|error| data_error(&entry.path(), error))?;
+            if kind.is_symlink() {
+                return Err(data_error(
+                    &entry.path(),
+                    "session directory must not be a symbolic link",
+                ));
+            }
+            if kind.is_dir() {
+                let receipt = entry.path().join(".deleted");
+                managed_file(&receipt)?;
+                // Interrupted retirement may leave the same ledger linked in
+                // both locations. Its exclusive receipt already retires it.
+                if receipt.exists() {
+                    continue;
+                }
+                managed_session(&entry.path())?;
+            }
+            if !is_deleted(&entry.path()) {
+                folders.insert(id);
+            }
         }
     }
     Ok(folders)
@@ -1030,6 +1121,8 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     }
     let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
+    managed_directory(&root.join("sessions"), false)?;
+    managed_session(&session.data_dir)?;
     if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
         return Err(RoomError::new(
             ErrorCode::SESSION_NOT_FOUND,
@@ -1046,11 +1139,23 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
     let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
+    managed_directory(&root.join("sessions"), false)?;
+    managed_session(&session.data_dir)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
-    prepare_writer(root)?;
     let archive = root.join("deleted-sessions").join(&session.id);
-    private_dir(&archive)?;
+    managed_directory(&root.join("deleted-sessions"), false)?;
+    managed_directory(&archive, false)?;
+    let ledger = archive.join("ledger.db");
+    managed_file(&ledger)?;
+    if ledger.exists() {
+        return Err(unavailable(
+            "Retained ledger already exists; it will not be replaced.",
+        ));
+    }
+    prepare_writer(root)?;
+    managed_directory(&root.join("deleted-sessions"), true)?;
+    managed_directory(&archive, true)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
@@ -1065,14 +1170,27 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     }
     drop(db);
     let receipt = session.data_dir.join(".deleted");
-    std::fs::write(&receipt, []).map_err(unavailable)?;
-    sync(&receipt)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    options
+        .open(&receipt)
+        .and_then(|file| file.sync_all())
+        .map_err(unavailable)?;
     sync(&session.data_dir)?;
     sync(&root.join("deleted-sessions"))?;
     sync(root)?;
-    std::fs::rename(session.data_dir.join("squad.db"), archive.join("ledger.db"))
-        .map_err(unavailable)?;
+    // link+unlink preserves the ledger without ever replacing an existing
+    // destination. Persist the retained link before removing the original.
+    std::fs::hard_link(session.data_dir.join("squad.db"), &ledger).map_err(|error| unavailable(format!(
+        "Session was deleted, but ledger archiving failed. Ledger and saved files remain at {}. Cause: {error}. Run squad sessions to choose another session; repair this path before cleanup.", session.data_dir.display()
+    )))?;
     sync(&archive)?;
+    std::fs::remove_file(session.data_dir.join("squad.db")).map_err(unavailable)?;
     sync(&session.data_dir)?;
     // Remove sidecars only after the final connection was closed and checkpointed.
     for name in ["squad.db-wal", "squad.db-shm"] {

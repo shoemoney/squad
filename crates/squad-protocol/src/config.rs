@@ -1278,3 +1278,28 @@ mod hostile_literal_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod property_config {
+    use super::*;
+    use proptest::prelude::*;
+    proptest! {
+        #![proptest_config(squad_test_support::property::config())]
+        #[test]
+        fn property_config_scalars(raw in ".{0,512}", number in 1u8..=20) {
+            if let Some(value) = money(&raw, true) { prop_assert!(value.is_finite() && value >= 0.0); }
+            if let Some(value) = bounded(&raw, 1, 20) { prop_assert!((1..=20).contains(&value)); }
+            prop_assert_eq!(bounded(&number.to_string(), 1, 20), Some(number));
+            if let Ok(value) = Nick::new(&raw) { prop_assert_eq!(Nick::new(value.as_str()).unwrap(), value); }
+            let _ = effort(&raw, "FIXTURE");
+            let _ = model(&raw, "FIXTURE");
+            let _ = configured_path(&raw, "FIXTURE", Path::new("/unused"));
+        }
+        #[test]
+        fn property_literal_environment_round_trip(value in "[a-zA-Z0-9 /_:-]{0,96}") {
+            let raw = format!("export SQUAD_USER_NAME=\"{value}\"\n");
+            let parsed = parse_literal_env(&raw, Path::new("synthetic-fixture")).unwrap();
+            prop_assert_eq!(parsed, vec![("SQUAD_USER_NAME".into(), value)]);
+        }
+    }
+}

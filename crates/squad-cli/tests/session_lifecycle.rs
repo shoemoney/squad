@@ -109,6 +109,25 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
         "saved result"
     );
     assert!(!first.data_dir.join("squad.db").exists());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        let receipt = std::fs::metadata(first.data_dir.join(".deleted")).unwrap();
+        assert_eq!(receipt.permissions().mode() & 0o777, 0o600);
+        let retained = std::fs::metadata(
+            root.path()
+                .join("data/deleted-sessions")
+                .join(&first.id)
+                .join("ledger.db"),
+        )
+        .unwrap();
+        assert_eq!(retained.permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            retained.nlink(),
+            1,
+            "retirement must finish unlinking the original ledger"
+        );
+    }
     let ledger = rusqlite::Connection::open(
         root.path()
             .join("data/deleted-sessions")
@@ -448,4 +467,210 @@ fn json_delete_never_prompts_on_a_terminal() {
     assert!(text.contains("--yes"), "{text:?}");
     assert!(!text.contains("Type delete to confirm"));
     assert!(session.data_dir.join("squad.db").exists());
+}
+
+#[cfg(unix)]
+mod containment {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    fn seed(session: &squad_cli::sessions::Session) {
+        let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'kept','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Keep this conversation\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
+        db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();
+    }
+
+    fn intact(session: &squad_cli::sessions::Session) {
+        let db = rusqlite::Connection::open_with_flags(
+            session.data_dir.join("squad.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .expect("the original session database must remain in place");
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM events WHERE id='kept'", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("SELECT spent_micros FROM spend_daily", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            12345
+        );
+        assert_eq!(
+            db.query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("SELECT name FROM session_lifecycle", [], |r| r
+                .get::<_, Option<String>>(0))
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn deletion_refuses_session_directory_alias() {
+        let root = tempfile::tempdir().unwrap();
+        let victim = create(root.path());
+        seed(&victim);
+        let alias = uuid::Uuid::new_v4().to_string();
+        symlink(
+            &victim.data_dir,
+            root.path().join("data/sessions").join(&alias),
+        )
+        .unwrap();
+        let result = squad_cli::sessions::delete(&root.path().join("data"), &alias, true);
+        intact(&victim);
+        assert!(
+            result.is_err(),
+            "a directory alias must not authorize deletion"
+        );
+    }
+
+    #[test]
+    fn rename_refuses_session_directory_alias() {
+        let root = tempfile::tempdir().unwrap();
+        let victim = create(root.path());
+        seed(&victim);
+        let alias = uuid::Uuid::new_v4().to_string();
+        symlink(
+            &victim.data_dir,
+            root.path().join("data/sessions").join(&alias),
+        )
+        .unwrap();
+        let result =
+            squad_cli::sessions::rename(&root.path().join("data"), &alias, "Changed through alias");
+        intact(&victim);
+        assert!(
+            result.is_err(),
+            "a directory alias must not authorize rename"
+        );
+    }
+
+    fn database_alias(hard_link: bool) {
+        let root = tempfile::tempdir().unwrap();
+        let victim = create(root.path());
+        seed(&victim);
+        let alias = create(root.path());
+        let path = alias.data_dir.join("squad.db");
+        std::fs::remove_file(&path).unwrap();
+        if hard_link {
+            std::fs::hard_link(victim.data_dir.join("squad.db"), &path).unwrap();
+        } else {
+            symlink(victim.data_dir.join("squad.db"), &path).unwrap();
+        }
+        let result = squad_cli::sessions::delete(&root.path().join("data"), &alias.id, false);
+        intact(&victim);
+        assert!(
+            result.is_err(),
+            "a database alias must not authorize deletion"
+        );
+    }
+
+    #[test]
+    fn deletion_refuses_database_symlink() {
+        database_alias(false);
+    }
+
+    #[test]
+    fn deletion_refuses_database_hard_link() {
+        database_alias(true);
+    }
+
+    #[test]
+    fn deletion_refuses_dangling_receipt_alias_before_scrubbing() {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        seed(&session);
+        let outside = root.path().join("outside-receipt");
+        symlink(&outside, session.data_dir.join(".deleted")).unwrap();
+        let result = squad_cli::sessions::delete(&root.path().join("data"), &session.id, false);
+        assert!(
+            !outside.exists(),
+            "the receipt alias created an outside file"
+        );
+        intact(&session);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn deletion_refuses_archive_directory_alias() {
+        let root = tempfile::tempdir().unwrap();
+        let session = create(root.path());
+        seed(&session);
+        let outside = root.path().join("outside-archive");
+        std::fs::create_dir(&outside).unwrap();
+        symlink(&outside, root.path().join("data/deleted-sessions")).unwrap();
+        let result = squad_cli::sessions::delete(&root.path().join("data"), &session.id, false);
+        intact(&session);
+        assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 0);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn destructive_confirmation_sanitizes_filesystem_text() {
+        use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+        use std::io::{Read, Write};
+        let root = tempfile::Builder::new()
+            .prefix("confirm-\u{1b}[2J-\u{202e}path-")
+            .tempdir()
+            .unwrap();
+        let session = create(root.path());
+        let pair = native_pty_system()
+            .openpty(PtySize {
+                rows: 24,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        command.env_clear();
+        command.env("HOME", root.path());
+        command.env("PATH", "/usr/bin:/bin");
+        command.env("TERM", "xterm-256color");
+        command.env("NO_COLOR", "1");
+        command.cwd(root.path());
+        command.args(["--env-file", "/dev/null", "--data-dir"]);
+        command.arg(root.path().join("data"));
+        command.args(["sessions", "delete", &session.id]);
+        let mut child = pair.slave.spawn_command(command).unwrap();
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        let capture = std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = reader.read_to_end(&mut bytes);
+            bytes
+        });
+        drop(pair.slave);
+        pair.master.take_writer().unwrap().write_all(b"\n").unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if std::time::Instant::now() >= deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("session confirmation did not accept its keep default");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        assert_eq!(status.exit_code(), 0);
+        let bytes = capture.join().unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        assert!(text.contains("Type delete to confirm"), "{text:?}");
+        assert!(
+            !text.contains('\u{1b}'),
+            "terminal escape from filesystem path: {text:?}"
+        );
+        assert!(
+            !text.contains('\u{202e}'),
+            "bidi control from filesystem path: {text:?}"
+        );
+        assert!(session.data_dir.join("squad.db").exists());
+    }
 }
