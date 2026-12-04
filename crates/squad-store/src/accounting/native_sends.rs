@@ -272,6 +272,20 @@ pub struct GenerationHold {
     paid_approval: Option<crate::free_quota::PaidBindingApproval>,
     prepaid: Option<NativePrepaidScope>,
 }
+fn original_generation_run(db: &Connection, work: WorkId) -> Result<Option<String>> {
+    let (first, last): (Option<String>, Option<String>) = db.query_row(
+        "SELECT MIN(run_id),MAX(run_id) FROM admission_starts WHERE generation_work_id=?",
+        [work.to_string()],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    if first != last {
+        return Err(invalid(
+            "Native generation history has conflicting spending runs",
+        ));
+    }
+    Ok(first)
+}
+
 impl GenerationHold {
     pub fn load(db: &Connection, grant: &ExecutionGrant, now: DateTime) -> Result<Self> {
         let actual = crate::work::check_fence(
@@ -311,13 +325,21 @@ impl GenerationHold {
         if let Some(scope) = prepaid.as_ref() {
             native_prepaid::validate_scope(db, grant.work.work_id, grant.work.attempt, scope)?;
         }
+        let marked_run = m.get("runId").and_then(Value::as_str);
+        let original_run = original_generation_run(db, grant.work.work_id)?;
+        if marked_run
+            .zip(original_run.as_deref())
+            .is_some_and(|(marked, original)| marked != original)
+        {
+            return Err(invalid("Native generation changed its spending run"));
+        }
         Ok(Self {
             paid_approval,
             grant: grant.clone(),
             day,
             amount,
             choice: field(&m, "choice").as_str().unwrap_or("legacy").into(),
-            run: m.get("runId").and_then(Value::as_str).map(str::to_owned),
+            run: marked_run.map(str::to_owned).or(original_run),
             prepaid,
         })
     }
@@ -475,6 +497,8 @@ pub fn prepare_generation(
         if let Some(scope) = prepaid {
             put(&mut m, "runId", json!(scope.run_id()))?;
             put(&mut m, "prepaid", serde_json::to_value(scope)?)?;
+        } else if let Some(run) = original_generation_run(db, grant.work.work_id)? {
+            put(&mut m, "runId", json!(run))?;
         }
         save_marker(db, grant.work.work_id, grant.work.attempt, &m)?;
         db.execute(
@@ -495,6 +519,9 @@ pub fn transfer_generation_cash(
     job: &str,
 ) -> Result<i64> {
     let fresh = GenerationHold::load(db, hold.grant(), chrono::Utc::now())?;
+    if fresh.run_id().is_some_and(|original| original != run) {
+        return Err(invalid("Native retry must use its original spending run"));
+    }
     let (amount,held,remaining,day):(i64,i64,i64,String)=db.query_row("SELECT amount_micros,held_micros,remaining_micros,day FROM admission_jobs WHERE run_id=? AND job_id=?",params![run,job],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
     if amount < 0
         || held != 0
@@ -1978,6 +2005,57 @@ mod tests {
                 })
                 .unwrap();
         }
+    }
+
+    #[test]
+    fn reopened_definite_failure_cannot_switch_to_another_run() -> Result<()> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("run.db");
+        crate::Store::open(&path)?.close();
+        let mut db = Connection::open(&path)?;
+        let mut grant = fixture(&mut db);
+        let day = "2026-12-04";
+        let now = chrono::Utc::now();
+        let tx = db.transaction()?;
+        let hold = prepare_generation(&tx, &mut grant, now, day, Some(20), 1_000_000)?;
+        prepare_wire(&tx, &hold, "first-run", 220)?;
+        send_wire(&tx, "first-run")?;
+        record_native_failure(&tx, "first-run", NativeFailureOutcome::Definite)?;
+        tx.execute(
+            "UPDATE admission_runs SET ceiling_micros=220 WHERE run_id='native-run'",
+            [],
+        )?;
+        tx.execute("UPDATE admission_starts SET state='unknown',outcome_status=503 WHERE start_id='first-run'", [])?;
+        finish_generation_send(&tx, "first-run", false)?;
+        tx.commit()?;
+        drop(db);
+
+        let mut db = Connection::open(path)?;
+        let tx = db.transaction()?;
+        restore_managed_generations(&tx)?;
+        crate::leases::recover(&tx, true, now)?;
+        grant = crate::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)?.unwrap();
+        assert_eq!(grant.work.attempt, 2);
+        let hold = prepare_generation(&tx, &mut grant, now, day, Some(20), 1_000_000)?;
+        assert_eq!(hold.run_id(), Some("native-run"));
+        tx.execute(
+            "INSERT INTO admission_runs VALUES ('fresh-run',1000000,0)",
+            [],
+        )?;
+        tx.execute("INSERT INTO admission_jobs(run_id,job_id,fingerprint,contracts_json,amount_micros,remaining_micros,held_micros,choice,approved,day) VALUES ('fresh-run','retry','quote','{}',220,220,0,'paid',1,?)", [day])?;
+        assert!(transfer_generation_cash(&tx, &hold, "fresh-run", "retry").is_err());
+        assert_eq!(prepaid_run_debit(&tx)?, 220);
+        assert_eq!(
+            tx.query_row(
+                "SELECT debited_micros FROM admission_runs WHERE run_id='fresh-run'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        assert_eq!(daily(&tx, day)?.unknown_calls, 1);
+        tx.commit()?;
+        Ok(())
     }
 
     #[test]
