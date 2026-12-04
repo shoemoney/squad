@@ -8,23 +8,15 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
-
-- **Fixed:** Treat the whole answer “I cannot assist with this request.” as a tournament refusal while preserving substantive answers that discuss refusal.
-
 - **Fixed:** Tournament recovery uses the schema-28 live-seat rule for guarded metadata and deterministic reply selection, and releases the current seat's unused hold when carrying a forfeit.
-
-- **Fixed:** Requests blocked by an earlier unknown result report their own identity and unsent state while retaining the earlier cause for review.
-
-- **Fixed:** Approved paid continuations publish one Running event after their durable provider start even after free-quota episode metadata is removed.
 
 - **Fixed:** Saved free work re-arms once after its originally validated allowance reset, atomically across hard kills; fallback checks remain bounded and do not invent provider resets.
 
+- **Fixed:** Approved paid continuations publish one Running event after their durable provider start even after free-quota episode metadata is removed.
+
+- **Fixed:** Requests blocked by an earlier unknown result report their own identity and unsent state while retaining the earlier cause for review.
+
 - **Changed:** Interrupted requests with a durable provider start and no committed local result remain result-unknown and are never resubmitted automatically. Saved answers and unresolved charges are retained; recovery offers an explicit Stop before a fresh reviewed request. Unstarted claims still resume, and committed rejected-output repairs keep their admitted repair path.
-
-- **Fixed:** Recognize daily free-quota markers regardless of letter case and preserve the exact HTTP reset time even without a remaining-count header.
-
-- **Fixed:** Preserve history-store outages during member context preparation and retries without inventing a failed seat or fallback result; release a known-unsent attempt at zero cost while retaining prior provider charges.
 
 ### Compatibility and scripting
 
@@ -38,6 +30,8 @@ Changes since v0.9.0-beta.1.
 - **Changed:** With `--json`, help and version output use versioned JSON records; read their `text` field.
 - **Changed:** Identify Squad with application and repository headers on OpenRouter requests, including public catalog requests. Catalog requests send no key or prompt, and the hints host receives no app headers.
 - **Fixed:** Whole English refusals forfeit only their tournament seat, distinguish a model declining from provider filtering, and retain the original response for review.
+- **Fixed:** Treat the whole answer “I cannot assist with this request.” as a tournament refusal while preserving substantive answers that discuss refusal.
+- **Documentation:** Describe Retry failed seats, Continue with existing answers and Stop, including purchases and saved-answer behavior; visibly recommend the safest Stop choice in recovery and confirmation menus.
 
 - **Fixed:** Visible answers retain an explicit provider refusal flag in their usage receipt, independently of content filtering and the finish reason.
 
@@ -140,6 +134,10 @@ Changes since v0.9.0-beta.1.
 ### Judging evidence
 
 - **Fixed:** Pause tournament non-answer reminders on daily free quota refusals instead of settling the seat with a fallback answer; retain completed entries for resume.
+
+- **Fixed:** Recognize daily free-quota markers regardless of letter case and preserve the exact HTTP reset time even without a remaining-count header.
+
+- **Fixed:** Preserve history-store outages during member context preparation and retries without inventing a failed seat or fallback result; release a known-unsent attempt at zero cost while retaining prior provider charges.
 
 - **Fixed:** Keep Blow it up rulings resumable on quota exhaustion without inventing a participant judge or replacing retained fallback material.
 

@@ -748,7 +748,7 @@ async fn member_context_outage(on_retry: bool, reject_account: bool) {
             message: "history disk unavailable".into()
         })
     );
-    let requests = h.requests.lock().unwrap();
+    let requests = h.requests.lock().unwrap().clone();
     assert!(
         !requests.iter().any(|r| matches!(
             r,
