@@ -970,6 +970,16 @@ fn retired_cleanup_is_visible_in_normal_management_and_both_commands_work() {
         assert!(shown.status.success());
         let text = String::from_utf8_lossy(&shown.stdout);
         assert!(text.contains("Recovery:") && text.contains(&session.id));
+        let warning = "Deleted conversation text cannot be recovered.";
+        assert!(text.find(warning).unwrap() < text.find("Restore (recommended)").unwrap());
+        let recovery_list = cli(root.path(), &["sessions", "recover-list"]);
+        let recovery_text = String::from_utf8_lossy(&recovery_list.stdout);
+        assert!(
+            recovery_text.find(warning).unwrap() < recovery_text.find("--action restore").unwrap()
+        );
+        let help = cli(root.path(), &["sessions", "recover", "--help"]);
+        assert!(String::from_utf8_lossy(&help.stdout).contains(warning.trim_end_matches('.')));
+
         let json = cli(root.path(), &["sessions", "--json"]);
         let rows: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
         assert_eq!(rows["recovery"][0]["id"], session.id);
@@ -1006,4 +1016,61 @@ fn retired_cleanup_is_visible_in_normal_management_and_both_commands_work() {
             );
         }
     }
+}
+
+#[test]
+fn restore_new_command_replaces_a_retired_partial_destination_without_moving_into_it() {
+    let root = tempfile::tempdir().unwrap();
+    let old = create(root.path());
+    let data = root.path().join("data");
+    let partial = squad_cli::sessions::select(&data, None, true).unwrap();
+    squad_cli::sessions::rename(
+        &data,
+        &partial.id,
+        "Recovery destination (files may be incomplete)",
+    )
+    .unwrap();
+    std::fs::write(partial.data_dir.join(".restore-origin"), &old.id).unwrap();
+    std::fs::write(partial.data_dir.join("already-moved.md"), "first file").unwrap();
+    std::fs::write(old.data_dir.join("remaining.md"), "second file").unwrap();
+    std::fs::write(old.data_dir.join(".restore-destination"), &partial.id).unwrap();
+    let mut db = squad_store::open(old.data_dir.join("squad.db")).unwrap();
+    squad_store::session_lifecycle::delete(&mut db).unwrap();
+    drop(db);
+    squad_cli::sessions::delete(&data, &partial.id, false).unwrap();
+    let refused = cli(
+        root.path(),
+        &["sessions", "recover", &old.id, "--action", "restore"],
+    );
+    assert!(!refused.status.success());
+    let error = String::from_utf8_lossy(&refused.stderr);
+    assert!(error.contains("--action restore-new") && error.contains("(recommended)"));
+    assert!(old.data_dir.join("remaining.md").exists());
+    assert!(!partial.data_dir.join("remaining.md").exists());
+    let result = cli(
+        root.path(),
+        &["sessions", "recover", &old.id, "--action", "restore-new"],
+    );
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let fresh = std::fs::read_to_string(old.data_dir.join(".restore-destination")).unwrap();
+    assert_ne!(fresh, partial.id);
+    assert_eq!(
+        std::fs::read_to_string(data.join("sessions").join(fresh).join("remaining.md")).unwrap(),
+        "second file"
+    );
+    assert_eq!(
+        std::fs::read_to_string(partial.data_dir.join("already-moved.md")).unwrap(),
+        "first file"
+    );
+    assert!(!partial.data_dir.join("remaining.md").exists());
+    assert!(
+        !squad_cli::sessions::recovery_entries(&data)
+            .unwrap()
+            .iter()
+            .any(|r| r.id == old.id)
+    );
 }

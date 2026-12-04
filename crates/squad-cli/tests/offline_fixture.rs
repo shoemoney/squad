@@ -1330,9 +1330,16 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
             "spending ledger kept"
         }));
         let rows = nav.list().unwrap();
-        assert_eq!(rows.len(), if others { 2 } else { 1 });
+        assert_eq!(
+            rows.len(),
+            (if others { 2 } else { 1 }) + usize::from(partial)
+        );
         assert!(rows.iter().any(|row| row.id == id));
-        assert!(!rows.iter().any(|row| row.id == first.id));
+        assert_eq!(rows.iter().any(|row| row.id == first.id), partial);
+        if partial {
+            let pending = rows.iter().find(|row| row.id == first.id).unwrap();
+            assert!(pending.unavailable && pending.label.contains("cleanup pending"));
+        }
         let ledger_path = if partial {
             first.data_dir.join("squad.db")
         } else {

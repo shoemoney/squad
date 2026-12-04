@@ -7,10 +7,12 @@ List, rename or delete saved sessions (files are kept unless requested)
 Usage: squad sessions [OPTIONS] [COMMAND]
 
 Commands:
-  list    List saved sessions (also the default for `squad sessions`)
-  rename  Change a display name without rewriting conversation history
-  delete  Delete conversation data, retaining daily spend and exported files
-  help    Print this message or the help of the given subcommand(s)
+  recover-list  List interrupted and retired sessions with remaining cleanup
+  recover       Restore an interrupted session, rehome retired files, or finish deletion. Deleted conversation text cannot be recovered
+  list          List saved sessions (also the default for `squad sessions`)
+  rename        Change a display name without rewriting conversation history
+  delete        Delete conversation data, retaining daily spend and exported files
+  help          Print this message or the help of the given subcommand(s)
 
 Options:
       --json                   Emit versioned JSON for programs; never prompt

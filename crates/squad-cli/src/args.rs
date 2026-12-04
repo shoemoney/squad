@@ -1055,7 +1055,10 @@ mod malformed_export_matches {
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 pub enum SessionRecoveryAction {
+    /// Restore retained conversation, or move remaining files to a new empty session. Deleted conversation text cannot be recovered.
     Restore,
+    /// Use a new destination after a partial restore; previously moved files stay put. Deleted conversation text cannot be recovered.
+    RestoreNew,
     Finish,
 }
 
@@ -1063,12 +1066,23 @@ pub enum SessionRecoveryAction {
 #[derive(Debug, clap::Subcommand)]
 pub enum SessionCommand {
     /// List interrupted and retired sessions with remaining cleanup
+    #[command(
+        after_help = "Examples:\n  squad sessions recover-list\n  squad sessions recover-list --json\nDeleted conversation text cannot be recovered. Return to shell leaves files unchanged."
+    )]
     RecoverList,
-    /// Restore an interrupted session, rehome retired files, or finish deletion
+    /// Restore an interrupted session, rehome retired files, or finish deletion.
+    /// Deleted conversation text cannot be recovered.
+    #[command(
+        after_help = "Examples:\n  squad sessions recover <full-id>\n  squad sessions recover <full-id> --action restore\n  squad sessions recover <full-id> --action restore-new\n  squad sessions recover <full-id> --action finish\nDeleted conversation text cannot be recovered. Restore-new leaves previous destinations unchanged and moves only remaining source files. The spending ledger is retained."
+    )]
     Recover {
         /// Full UUID shown by squad sessions recover-list
         id: String,
-        #[arg(long, value_enum)]
+        #[arg(
+            long,
+            value_enum,
+            help = "Choose recovery explicitly; omit for a terminal menu (Enter leaves unchanged)"
+        )]
         action: Option<SessionRecoveryAction>,
     },
     /// List saved sessions (also the default for `squad sessions`)

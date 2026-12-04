@@ -507,20 +507,28 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 if *json {
                     println!("{}",serde_json::json!({"schemaVersion":1,"type":"sessions.recovery","sessions":rows.iter().map(|r|serde_json::json!({"id":r.id,"label":r.label})).collect::<Vec<_>>()}));
                 } else {
-                    let mut text=rows.into_iter().map(|r|format!("{} {}",r.id,r.label)).collect::<Vec<_>>().join("\n");
+                    let mut text="Deleted conversation text cannot be recovered.\n".to_owned();
+                    text.push_str(&rows.into_iter().map(|r|format!("{} {}{}",r.id,r.label,if r.label.contains("Restore destination unavailable") { format!("\nRestore remaining files into a new session: squad sessions recover {} --action restore-new\nLeave files / cancel: return to shell.",r.id) } else {String::new()})).collect::<Vec<_>>().join("\n"));
                     text.push_str("\n1. Done (recommended): return to shell.\n2. squad sessions recover ID --action restore (or --action finish).\nFinish removes remaining session files; Restore after retirement creates a new empty session with remaining files.");
                     if !cli.quiet { print!("{}",human_literal(&text)); }
                 }
                 return Ok(0);
             }
             Some(SessionCommand::Recover { id, action }) => {
+                if !cli.quiet && !*json { eprintln!("Deleted conversation text cannot be recovered."); }
                 let action = if let Some(action) = action { Some(*action) }
                 else if !*json && std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
-                    eprintln!("1. Restore session (recommended; after retirement, restores files into a new empty session, NOT deleted text)\n2. Finish deleting conversation and remaining files\nEnter/ q / Esc: leave unchanged. Type 1 or 2:");
+                    let new_destination=squad_cli::sessions::restore_needs_new(&root,id);
+                    if new_destination { eprintln!("1. Restore remaining files into a new session (recommended)\n2. Leave files where they are\n3. Finish deleting remaining session files\nEnter: cancel; or type q then Enter. No changes. Only remaining source files move; previous destinations are left unchanged."); }
+                    else { eprintln!("1. Restore session (recommended; after retirement, restores files into a new empty session)\n2. Finish deleting conversation and remaining files\nEnter: leave unchanged; or type q then Enter. Type 1 or 2 then Enter:"); }
                     let mut answer = String::new(); std::io::stdin().read_line(&mut answer).map_err(|e|e.to_string())?;
-                    match answer.trim() { "1" => Some(squad_cli::args::SessionRecoveryAction::Restore), "2" => Some(squad_cli::args::SessionRecoveryAction::Finish), _ => None }
-                } else { return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Choose squad sessions recover ID --action restore or --action finish. No action was taken. Return to shell leaves data unchanged.".into() }); };
-                if let Some(action) = action { squad_cli::sessions::recover_session(&root,id,matches!(action,squad_cli::args::SessionRecoveryAction::Finish)).map_err(|error| {
+                    match answer.trim() { "1" => Some(if new_destination {squad_cli::args::SessionRecoveryAction::RestoreNew} else {squad_cli::args::SessionRecoveryAction::Restore}), "2" if !new_destination => Some(squad_cli::args::SessionRecoveryAction::Finish), "3" if new_destination => Some(squad_cli::args::SessionRecoveryAction::Finish), _ => None }
+                } else { return Err(CliFailure { code: ErrorCode::INVALID_COMMAND, message: "Choose squad sessions recover ID --action restore or --action restore-new for an unavailable destination, or --action finish. Deleted conversation text cannot be recovered. No action was taken. Return to shell leaves data unchanged.".into() }); };
+                if let Some(action) = action { (match action {
+                    squad_cli::args::SessionRecoveryAction::RestoreNew => squad_cli::sessions::recover_session_new(&root,id),
+                    _ => squad_cli::sessions::recover_session(&root,id,matches!(action,squad_cli::args::SessionRecoveryAction::Finish)),
+                }).map_err(|error| {
+                    if error.message.starts_with(squad_cli::sessions::RESTORE_DESTINATION_UNVERIFIED) { return error; }
                     let outcome=squad_cli::sessions::deletion_error_outcome(&root,id,error.message);
                     squad_core::room::RoomError::new(error.code,format!("Recovery incomplete. {}",squad_cli::sessions::cli_outcome_notice(&outcome,id,true)))
                 }) }
@@ -618,8 +626,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 text.push_str("\nRecovery: interrupted / retired sessions with remaining files\n");
                 for row in recovery {
                     text.push_str(&format!("{} {}\n", row.id, row.label));
+                    if row.label.contains("Restore destination unavailable") {
+                        text.push_str(&format!("Deleted conversation text cannot be recovered.\nRestore remaining files into a new session: squad sessions recover {} --action restore-new\nLeave files / cancel: return to shell.\n",row.id));
+                    }
                 }
-                text.push_str("Restore (recommended): squad sessions recover ID --action restore\nFinish deleting remaining files: squad sessions recover ID --action finish\nReturn to shell leaves data unchanged.\n");
+                text.push_str("Deleted conversation text cannot be recovered.\nRestore (recommended): squad sessions recover ID --action restore\nFinish deleting remaining files: squad sessions recover ID --action finish\nReturn to shell leaves data unchanged.\n");
             }
             if !cli.quiet {
                 print!("{}", human_literal(&text));

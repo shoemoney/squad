@@ -437,6 +437,9 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     // removal and index removal. The receipt lives outside the removed folder.
     let mut abandoned = std::collections::BTreeSet::new();
     for id in session_folders(root)? {
+        if managed_session(&root.join("sessions").join(&id)).is_err() {
+            continue;
+        }
         if root
             .join("sessions")
             .join(&id)
@@ -459,6 +462,9 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     for id in abandoned {
         let data_dir = root.join("sessions").join(&id);
+        if managed_session(&data_dir).is_err() {
+            continue;
+        }
         discard_failed_start_locked(
             root,
             &Session {
@@ -483,6 +489,9 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         rebuild(root, &index, &folders, &mut notices)?;
     }
     for id in &folders {
+        if managed_session(&root.join("sessions").join(id)).is_err() {
+            continue;
+        }
         if let Some(notice) = deletion_recovery_notice(&root.join("sessions").join(id), id) {
             notices.push(notice);
         }
@@ -501,6 +510,9 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             .map_err(unavailable)?
     };
     for id in unknown {
+        if managed_session(&root.join("sessions").join(&id)).is_err() {
+            continue;
+        }
         let restored =
             crate::export::open_readonly(&root.join("sessions").join(&id)).and_then(|db| {
                 db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| {
@@ -595,6 +607,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         }
     };
     let store_path = session.data_dir.join("squad.db");
+    managed_session(&session.data_dir)?;
     if session.data_dir.exists() && !session.data_dir.is_dir() {
         return Err(data_error(
             &session.data_dir,
@@ -871,10 +884,12 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
                 .file_type()
                 .map_err(|error| data_error(&entry.path(), error))?;
             if kind.is_symlink() {
-                return Err(data_error(
-                    &entry.path(),
-                    "session directory must not be a symbolic link",
-                ));
+                folders.insert(id);
+                continue;
+            }
+            if kind.is_dir() && managed_session(&entry.path()).is_err() {
+                folders.insert(id);
+                continue;
             }
             if kind.is_dir() {
                 let receipt = entry.path().join(".deleted");
@@ -917,6 +932,9 @@ fn rebuild(
         #[cfg(test)]
         SYNC_TRACE.with(|trace| trace.borrow_mut().push(PathBuf::from("store_open")));
         let opened = (|| -> rusqlite::Result<i64> {
+            if managed_session(&dir).is_err() {
+                return Err(rusqlite::Error::InvalidQuery);
+            }
             let db = crate::export::open_readonly(&dir)?;
             db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| r.get(0))
         })();
@@ -1039,6 +1057,11 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                 return Ok(Vec::new());
             }
         }
+        Err(error) if local_recovery_obstruction(root, &error) => {
+            // A damaged row is already represented by recovery discovery.
+            // Listing the guarded existing index must still work for its peers.
+            managed_file(&root.join("sessions.db"))?;
+        }
         Err(error) => return Err(error),
     }
     let index = Connection::open_with_flags(
@@ -1058,6 +1081,13 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
         .into_iter()
         .map(|(id, opened)| {
             let dir = root.join("sessions").join(&id);
+            if let Err(error) = managed_session(&dir) {
+                return Summary {
+                    short_id: short_id(&id,&ids), last_opened: String::new(), opened_millis:opened,
+                    messages:0, first_prompt:"(prompt unavailable)".into(), name:"Unavailable session".into(), mode:"unknown".into(), cost_micros:0,
+                    damaged:true, store_path:dir.join("squad.db"), diagnostic:Some(error.message), id,
+                };
+            }
             let damaged = crate::export::open_readonly(&dir)
                 .and_then(|db| {
                     db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| {
@@ -1104,7 +1134,7 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
 
 fn deletion_recovery_notice(dir: &Path, id: &str) -> Option<String> {
     squad_store::session_lifecycle::interrupted_deletion(dir).then(|| {
-        format!("Session {id}: Interrupted session deletion.\n1. Restore session (recommended): squad sessions recover ID --action restore\n2. Finish deleting conversation and remaining files: squad sessions recover ID --action finish\nFind the full ID with squad sessions recover-list. Decide later: return to the shell; no changes are made.")
+        format!("Session {id}: Interrupted session deletion.\nDeleted conversation text cannot be recovered.\n1. Restore session (recommended): squad sessions recover ID --action restore\n2. Finish deleting conversation and remaining files: squad sessions recover ID --action finish\nFind the full ID with squad sessions recover-list. Decide later: return to the shell; no changes are made.")
     })
 }
 
@@ -1456,6 +1486,7 @@ pub fn exit_hint(short_id: &str) -> String {
 }
 
 fn first_prompt(dir: &Path) -> Result<String, RoomError> {
+    managed_session(dir)?;
     if !dir.join("squad.db").exists() {
         return Ok("(no prompt)".into());
     }
@@ -1636,6 +1667,17 @@ fn managed_recovery_session(root: &Path, id: &str, dir: &Path) -> Result<(), Roo
     Ok(())
 }
 
+fn local_recovery_obstruction(root: &Path, error: &RoomError) -> bool {
+    recovery_entries(root).is_ok_and(|rows| {
+        rows.iter().any(|row| {
+            row.label.starts_with("[Recovery] Unavailable:")
+                && error
+                    .message
+                    .contains(&root.join("sessions").join(&row.id).display().to_string())
+        })
+    })
+}
+
 /// Recovery rows never open a retired conversation as a live room.
 pub fn recovery_entries(
     root: &Path,
@@ -1651,16 +1693,25 @@ pub fn recovery_entries(
         if uuid::Uuid::parse_str(&id).is_err() {
             continue;
         }
-        managed_recovery_session(root, &id, &item.path())?;
+        if let Err(error) = managed_recovery_session(root, &id, &item.path()) {
+            rows.push(squad_tui::session_picker::SessionEntry {
+                id,
+                label: format!("[Recovery] Unavailable: {}. Leave this path unchanged; repair it from backup or manage another row.", error.message),
+                unavailable: true,
+            });
+            continue;
+        }
         let interrupted = squad_store::session_lifecycle::interrupted_deletion(&item.path());
         let retired = squad_store::session_lifecycle::delete_committed(&item.path())
             .is_ok_and(|value| value)
             || deletion_error_outcome(root, &id, String::new()).retired();
         if interrupted || (retired && !item.path().join(".cleanup-complete").exists()) {
             rows.push(squad_tui::session_picker::SessionEntry {
-                id,
+                id: id.clone(),
                 label: if interrupted {
                     "[Recovery] Interrupted deletion: conversation retained"
+                } else if restore_needs_new(root, &id) {
+                    "[Recovery] Retired: Restore destination unavailable; cleanup pending"
                 } else {
                     "[Recovery] Retired: remaining files / cleanup pending"
                 }
@@ -1675,10 +1726,118 @@ pub fn recovery_entries(
 pub fn recover_session(root: &Path, prefix: &str, finish: bool) -> Result<String, RoomError> {
     recover_session_with(root, prefix, finish, &mut || Ok(()))
 }
+/// Explicitly abandon an unusable partial destination. Already moved files stay put.
+pub fn recover_session_new(root: &Path, prefix: &str) -> Result<String, RoomError> {
+    recover_session_inner(root, prefix, false, true, &mut || Ok(()))
+}
+
+pub const RESTORE_DESTINATION_UNVERIFIED: &str =
+    "Restore destination could not be verified as a live, empty session created by this restore.";
+
+fn restore_destination_error(id: &str) -> RoomError {
+    unavailable(format!(
+        "{RESTORE_DESTINATION_UNVERIFIED} Restore stopped; remaining files stay at the source. Files deleted from an earlier destination cannot be recovered. Deleted conversation text cannot be recovered. Spending ledger kept.\n1. Restore remaining files into a new session (recommended): squad sessions recover {id} --action restore-new\n2. Leave the files where they are: return to shell.\n3. Finish cleanup: squad sessions recover {id} --action finish\nCancel: no further action is taken."
+    ))
+}
+
+fn read_restore_destination(root: &Path, id: &str) -> Result<Session, RoomError> {
+    let marker = root.join("sessions").join(id).join(".restore-destination");
+    managed_file(&marker)?;
+    if std::fs::metadata(&marker).map_err(unavailable)?.len() != 36 {
+        return Err(restore_destination_error(id));
+    }
+    let target = std::fs::read_to_string(marker).map_err(unavailable)?;
+    uuid::Uuid::parse_str(&target).map_err(unavailable)?;
+    Ok(Session {
+        id: target.clone(),
+        data_dir: root.join("sessions").join(target),
+        notices: vec![],
+    })
+}
+
+// Call only under the destination's room lease, before each move and final write.
+fn validate_restore_destination(
+    root: &Path,
+    source_id: &str,
+    target: &Session,
+) -> Result<(), RoomError> {
+    let check = || -> Result<(), RoomError> {
+        if !managed_directory(&target.data_dir, false)?
+            || is_deleted(&target.data_dir)
+            || squad_store::session_lifecycle::interrupted_deletion(&target.data_dir)
+            || root.join("deleted-sessions").join(&target.id).exists()
+        {
+            return Err(restore_destination_error(source_id));
+        }
+        validate_identity(target)?;
+        let origin = target.data_dir.join(".restore-origin");
+        managed_file(&origin)?;
+        if std::fs::metadata(&origin).map_err(unavailable)?.len() != 36
+            || std::fs::read_to_string(origin).map_err(unavailable)? != source_id
+            || custom_name(&target.data_dir).as_deref()
+                != Some("Recovery destination (files may be incomplete)")
+        {
+            return Err(restore_destination_error(source_id));
+        }
+        let index = Connection::open_with_flags(
+            root.join("sessions.db"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .map_err(unavailable)?;
+        let indexed: bool = index
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sessions WHERE id=?)",
+                [&target.id],
+                |r| r.get(0),
+            )
+            .map_err(unavailable)?;
+        let db = crate::export::open_readonly(&target.data_dir).map_err(unavailable)?;
+        let empty: bool = db.query_row("SELECT NOT EXISTS(SELECT 1 FROM events) AND NOT EXISTS(SELECT 1 FROM work) AND NOT EXISTS(SELECT 1 FROM attempts) AND NOT EXISTS(SELECT 1 FROM spend_daily WHERE spent_micros > 0 OR reserved_micros > 0 OR unknown_calls > 0)", [], |r|r.get(0)).map_err(unavailable)?;
+        if !indexed || !empty {
+            return Err(restore_destination_error(source_id));
+        }
+        Ok(())
+    };
+    check().map_err(|_| restore_destination_error(source_id))
+}
+
+pub fn restore_needs_new(root: &Path, id: &str) -> bool {
+    if uuid::Uuid::parse_str(id).is_err()
+        || !root
+            .join("sessions")
+            .join(id)
+            .join(".restore-destination")
+            .exists()
+    {
+        return false;
+    }
+    let check = || -> Result<(), RoomError> {
+        let target = read_restore_destination(root, id)?;
+        managed_session(&target.data_dir)?;
+        if !target.data_dir.is_dir() {
+            return Err(restore_destination_error(id));
+        }
+        let Ok(_lease) = SessionLease::acquire(&target.data_dir.join("main.lock")) else {
+            return Ok(());
+        };
+        validate_restore_destination(root, id, &target)
+    };
+    check().is_err()
+}
+
 fn recover_session_with(
     root: &Path,
     prefix: &str,
     finish: bool,
+    checkpoint: &mut dyn FnMut() -> Result<(), RoomError>,
+) -> Result<String, RoomError> {
+    recover_session_inner(root, prefix, finish, false, checkpoint)
+}
+fn recover_session_inner(
+    root: &Path,
+    prefix: &str,
+    finish: bool,
+    restart: bool,
     checkpoint: &mut dyn FnMut() -> Result<(), RoomError>,
 ) -> Result<String, RoomError> {
     let matches: Vec<_> = recovery_entries(root)?
@@ -1690,8 +1849,9 @@ fn recover_session_with(
             "Choose one full recovery session ID from squad sessions recover-list.",
         ));
     }
-    prepare_writer(root)?;
     let id = &matches[0].id;
+    managed_recovery_session(root, id, &root.join("sessions").join(id))?;
+    prepare_writer(root)?;
     let dir = root.join("sessions").join(id);
     use squad_store::session_lifecycle::{
         DeletionRecoveryChoice, interrupted_deletion, recover_deletion,
@@ -1780,19 +1940,35 @@ fn recover_session_with(
         // explicitly empty session, never unset a tombstone or copy old billing.
         let marker = dir.join(".restore-destination");
         managed_file(&marker)?;
-        let restored = if marker.exists() {
-            if std::fs::metadata(&marker).map_err(unavailable)?.len() != 36 {
-                return Err(unavailable(
-                    "Restore destination marker is invalid; files kept.",
-                ));
+        let history = dir.join(".restore-history");
+        managed_file(&history)?;
+        if history.exists() && std::fs::metadata(&history).map_err(unavailable)?.len() > 65_536 {
+            return Err(unavailable(
+                "Restore history is too large; remaining files kept. Leave files unchanged or repair the history from backup before retrying.",
+            ));
+        }
+        let mut previous_destinations = match std::fs::read_to_string(&history) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(unavailable(error)),
+        };
+        if previous_destinations
+            .lines()
+            .any(|id| uuid::Uuid::parse_str(id).is_err())
+        {
+            return Err(unavailable(
+                "Restore history is invalid; remaining files kept. Leave files unchanged or repair the history from backup before retrying.",
+            ));
+        }
+        if restart && marker.exists() {
+            if let Ok(previous) = read_restore_destination(root, id) {
+                previous_destinations.push_str(&format!("{}\n", previous.id));
             }
-            let target = std::fs::read_to_string(&marker).map_err(unavailable)?;
-            uuid::Uuid::parse_str(&target).map_err(unavailable)?;
-            Session {
-                id: target.clone(),
-                data_dir: root.join("sessions").join(target),
-                notices: vec![],
-            }
+            squad_store::document::write_private(&history, previous_destinations.as_bytes(), true)
+                .map_err(unavailable)?;
+        }
+        let restored = if marker.exists() && !restart {
+            read_restore_destination(root, id).map_err(|_| restore_destination_error(id))?
         } else {
             let fresh = select(root, None, true)?;
             rename(
@@ -1800,14 +1976,26 @@ fn recover_session_with(
                 &fresh.id,
                 "Recovery destination (files may be incomplete)",
             )?;
-            squad_store::document::write_private(&marker, fresh.id.as_bytes(), false)
+            squad_store::document::write_private(
+                &fresh.data_dir.join(".restore-origin"),
+                id.as_bytes(),
+                false,
+            )
+            .map_err(unavailable)?;
+            sync(&fresh.data_dir)?;
+            squad_store::document::write_private(&marker, fresh.id.as_bytes(), restart)
                 .map_err(unavailable)?;
             sync(&dir)?;
             fresh
         };
-        managed_session(&restored.data_dir)?;
+        if !managed_directory(&restored.data_dir, false).unwrap_or(false) {
+            return Err(restore_destination_error(id));
+        }
+        managed_session(&restored.data_dir).map_err(|_| restore_destination_error(id))?;
         let _destination_lease =
             SessionLease::acquire(&restored.data_dir.join("main.lock")).map_err(unavailable)?;
+        validate_restore_destination(root, id, &restored)?;
+        let mut skipped = Vec::new();
         for entry in std::fs::read_dir(&dir).map_err(unavailable)? {
             let entry = entry.map_err(unavailable)?;
             let name = entry.file_name();
@@ -1819,11 +2007,18 @@ fn recover_session_with(
                     | ".cleanup-complete"
                     | ".startup.lock"
                     | ".startup-pending"
-            ) || text.starts_with("squad.db")
-                || text == "main.lock"
-            {
+                    | ".restore-origin"
+                    | ".restore-history"
+                    | "squad.db"
+                    | "squad.db-wal"
+                    | "squad.db-shm"
+                    | "squad.db-journal"
+                    | "main.lock"
+            ) {
+                skipped.push(text.into_owned());
                 continue;
             }
+            validate_restore_destination(root, id, &restored)?;
             let target = restored.data_dir.join(&name);
             match std::fs::symlink_metadata(&target) {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
@@ -1838,6 +2033,7 @@ fn recover_session_with(
             sync(&dir)?;
             checkpoint()?;
         }
+        validate_restore_destination(root, id, &restored)?;
         let db = squad_store::open(restored.data_dir.join("squad.db")).map_err(unavailable)?;
         squad_store::session_lifecycle::rename(&db, "Restored files (conversation deleted)")
             .map_err(unavailable)?;
@@ -1846,8 +2042,17 @@ fn recover_session_with(
             .map_err(unavailable)?;
         sync(&dir)?;
         return Ok(format!(
-            "Restored files into new empty session {}. Deleted conversation cannot be restored; original billing ledger kept.",
-            restored.id
+            "Restored files into new empty session {}. Deleted conversation text cannot be recovered; original billing ledger kept. Internal files kept: {}. {}",
+            restored.id,
+            skipped.join(", "),
+            if previous_destinations.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "Earlier moves used session(s) {}; those destinations were left unchanged. This action restored only files remaining at the source.",
+                    previous_destinations.lines().collect::<Vec<_>>().join(", ")
+                )
+            }
         ));
     }
     Connection::open(root.join("sessions.db"))
@@ -1896,7 +2101,7 @@ pub fn cli_outcome_notice(
         Unknown(_) => format!("Deletion status unknown. {detail}"),
     };
     format!(
-        "{summary}\n1. Done (recommended): return to the shell.\n2. Manage/recover: squad sessions recover-list; squad sessions recover ID --action restore (or --action finish).\nExit: no further action is taken."
+        "{summary}\nDeleted conversation text cannot be recovered.\n1. Done (recommended): return to the shell.\n2. Manage/recover: squad sessions recover-list; squad sessions recover ID --action restore (or --action restore-new for an unavailable destination, or --action finish).\nExit: no further action is taken."
     )
 }
 
@@ -2028,7 +2233,12 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
     }
     fn recover(&self, id: &str, finish: bool) -> Result<String, String> {
         recover_session(&self.root, id, finish)
-            .map_err(|e| deletion_error_outcome(&self.root, id, e.message).notice(id, true))
+            .map_err(|e| if e.message.starts_with(RESTORE_DESTINATION_UNVERIFIED) {
+                "Restore destination unavailable; remaining files stay at the source. Choose Manage sessions / recovery for Restore into a new session, Leave files, or Esc to cancel. Deleted conversation text cannot be recovered; spending ledger kept.".into()
+            } else { deletion_error_outcome(&self.root, id, e.message).notice(id, true) })
+    }
+    fn recover_new(&self, id: &str) -> Result<String, String> {
+        recover_session_new(&self.root, id).map_err(|e| e.message)
     }
     fn title(&self, id: &str) -> Option<String> {
         custom_name(&self.root.join("sessions").join(id))
@@ -2193,6 +2403,440 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn retired_recovery_fixture(root: &Path) -> Session {
+        let session = select(root, None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        db.execute_batch("CREATE TABLE conversation(text TEXT); INSERT INTO conversation VALUES ('erased'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+        squad_store::session_lifecycle::delete(&mut db).unwrap();
+        session
+    }
+
+    #[test]
+    fn recovery_retry_refuses_retired_or_missing_destination_after_one_move() {
+        for disruption in 0..6 {
+            let root = tempfile::tempdir().unwrap();
+            let old = retired_recovery_fixture(root.path());
+            for name in ["a.md", "b.md"] {
+                std::fs::write(old.data_dir.join(name), name).unwrap();
+            }
+            let mut calls = 0;
+            assert!(
+                recover_session_with(root.path(), &old.id, false, &mut || {
+                    calls += 1;
+                    if calls == 2 {
+                        Err(unavailable("fault after first move"))
+                    } else {
+                        Ok(())
+                    }
+                })
+                .is_err()
+            );
+            let target =
+                std::fs::read_to_string(old.data_dir.join(".restore-destination")).unwrap();
+            let target_dir = root.path().join("sessions").join(&target);
+            match disruption {
+                0 | 1 => {
+                    delete(root.path(), &target, disruption == 1).unwrap();
+                }
+                2 => {
+                    std::fs::remove_file(target_dir.join(".restore-origin")).unwrap();
+                }
+                3 => {
+                    rename(root.path(), &target, "Now used for other work").unwrap();
+                }
+                4 => {
+                    let mut db = squad_store::open(target_dir.join("squad.db")).unwrap();
+                    squad_store::session_lifecycle::delete(&mut db).unwrap();
+                }
+                _ => {
+                    std::fs::write(
+                        target_dir.join(".deleted"),
+                        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT,
+                    )
+                    .unwrap();
+                }
+            }
+            let remaining: Vec<_> = ["a.md", "b.md"]
+                .into_iter()
+                .filter(|n| old.data_dir.join(n).exists())
+                .collect();
+            assert_eq!(remaining.len(), 1);
+            let error = recover_session(root.path(), &old.id, false).unwrap_err();
+            assert!(
+                error.message.contains("new session (recommended)"),
+                "{}",
+                error.message
+            );
+            assert!(old.data_dir.join(remaining[0]).exists());
+            assert!(!target_dir.join(remaining[0]).exists());
+            if disruption <= 1 {
+                assert!(!target_dir.join("squad.db").exists());
+            }
+
+            assert!(!old.data_dir.join(".cleanup-complete").exists());
+            let notice = if disruption == 0 {
+                let mut steps = 0;
+                assert!(
+                    recover_session_inner(root.path(), &old.id, false, true, &mut || {
+                        steps += 1;
+                        if steps == 2 {
+                            Err(unavailable(
+                                "fault after moving into replacement destination",
+                            ))
+                        } else {
+                            Ok(())
+                        }
+                    })
+                    .is_err()
+                );
+                recover_session(root.path(), &old.id, false).unwrap()
+            } else {
+                recover_session_new(root.path(), &old.id).unwrap()
+            };
+            let fresh = std::fs::read_to_string(old.data_dir.join(".restore-destination")).unwrap();
+            assert_ne!(fresh, target);
+            let fresh_dir = root.path().join("sessions").join(&fresh);
+            assert_eq!(
+                std::fs::read_to_string(fresh_dir.join(remaining[0])).unwrap(),
+                remaining[0]
+            );
+            assert!(!is_deleted(&fresh_dir));
+            let fresh_db = crate::export::open_readonly(&fresh_dir).unwrap();
+            assert_eq!(
+                fresh_db
+                    .query_row(
+                        "SELECT (SELECT count(*) FROM events)+(SELECT count(*) FROM work)",
+                        [],
+                        |r| r.get::<_, i64>(0)
+                    )
+                    .unwrap(),
+                0
+            );
+
+            assert!(
+                list_json(root.path())
+                    .unwrap()
+                    .iter()
+                    .any(|r| r.id == fresh)
+            );
+            assert!(notice.contains(&target));
+            assert!(
+                !recovery_entries(root.path())
+                    .unwrap()
+                    .iter()
+                    .any(|r| r.id == old.id)
+            );
+            let ledger = squad_store::open(
+                root.path()
+                    .join("deleted-sessions")
+                    .join(&old.id)
+                    .join("ledger.db"),
+            )
+            .unwrap();
+            assert_eq!(
+                ledger
+                    .query_row("SELECT count(*) FROM conversation", [], |r| r
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                0
+            );
+            assert_eq!(
+                squad_store::accounting::daily(&ledger, "2026-12-04")
+                    .unwrap()
+                    .spent_micros,
+                42
+            );
+        }
+    }
+
+    #[test]
+    fn recovery_new_destination_choice_and_leave_work_at_both_sizes() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+        use squad_tui::{
+            app::App,
+            fx::TerminalCaps,
+            session_picker::{PickerEdit, render},
+        };
+        for (w, h) in [(80, 24), (120, 36)] {
+            for choice in 0..4 {
+                let root = tempfile::tempdir().unwrap();
+                let old = retired_recovery_fixture(root.path());
+                for name in ["a.md", "b.md"] {
+                    std::fs::write(old.data_dir.join(name), name).unwrap();
+                }
+                let mut calls = 0;
+                assert!(
+                    recover_session_with(root.path(), &old.id, false, &mut || {
+                        calls += 1;
+                        if calls == 2 {
+                            Err(unavailable("fault after first move"))
+                        } else {
+                            Ok(())
+                        }
+                    })
+                    .is_err()
+                );
+                let previous = read_restore_destination(root.path(), &old.id).unwrap();
+                delete(root.path(), &previous.id, false).unwrap();
+                let remaining = ["a.md", "b.md"]
+                    .into_iter()
+                    .find(|n| old.data_dir.join(n).exists())
+                    .unwrap();
+                let config = squad_protocol::SquadConfig::load_with_env(
+                    &squad_protocol::config::LoadOptions {
+                        env_file: None,
+                        data_dir: Some(root.path().into()),
+                        working_dir: root.path().into(),
+                        config_dir: None,
+                        default_data_dir: root.path().into(),
+                    },
+                    &std::collections::BTreeMap::from([(
+                        "OPENROUTER_API_KEY".into(),
+                        "synthetic".into(),
+                    )]),
+                )
+                .unwrap();
+                let mut app =
+                    App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+                app.session_navigation = Some(std::sync::Arc::new(Navigation {
+                    root: root.path().into(),
+                    config,
+                }));
+                app.open_sessions();
+                let picker = app.session_picker.as_mut().unwrap();
+                picker.selected = picker.entries.iter().position(|r| r.id == old.id).unwrap();
+                let key = |app: &mut App, code| {
+                    app.handle(
+                        crossterm::event::Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                        std::time::Duration::ZERO,
+                    )
+                };
+                key(&mut app, KeyCode::Enter);
+                let area = ratatui::layout::Rect::new(0, 0, w, h);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                render(app.session_picker.as_ref().unwrap(), area, &mut buffer);
+                let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+                assert!(
+                    screen.contains("new session (recommended)")
+                        && screen.contains("Leave the files")
+                        && screen.contains("Esc: cancel")
+                );
+                if choice == 1 {
+                    key(&mut app, KeyCode::Down);
+                    key(&mut app, KeyCode::Down);
+                }
+                if choice == 3 {
+                    key(&mut app, KeyCode::Down);
+                }
+                key(
+                    &mut app,
+                    if choice == 2 {
+                        KeyCode::Esc
+                    } else {
+                        KeyCode::Enter
+                    },
+                );
+                if choice == 0 {
+                    assert!(matches!(
+                        app.session_picker.as_ref().unwrap().edit,
+                        PickerEdit::Outcome { choice: 0, .. }
+                    ));
+                    let fresh = read_restore_destination(root.path(), &old.id).unwrap();
+                    assert_ne!(fresh.id, previous.id);
+                    assert!(fresh.data_dir.join(remaining).exists());
+                    assert!(!old.data_dir.join(remaining).exists());
+                } else if choice == 3 {
+                    assert!(!old.data_dir.exists());
+                    assert!(
+                        root.path()
+                            .join("deleted-sessions")
+                            .join(&old.id)
+                            .join("ledger.db")
+                            .exists()
+                    );
+                } else {
+                    assert!(old.data_dir.join(remaining).exists());
+                    assert_eq!(
+                        read_restore_destination(root.path(), &old.id).unwrap().id,
+                        previous.id
+                    );
+                    assert!(!old.data_dir.join(".cleanup-complete").exists());
+                }
+                assert!(!previous.data_dir.join(remaining).exists());
+            }
+        }
+    }
+
+    #[test]
+    fn recovery_rechecks_destination_between_file_moves() {
+        let root = tempfile::tempdir().unwrap();
+        let old = retired_recovery_fixture(root.path());
+        for name in ["a.md", "b.md"] {
+            std::fs::write(old.data_dir.join(name), name).unwrap();
+        }
+        let mut calls = 0;
+        let error = recover_session_with(root.path(), &old.id, false, &mut || {
+            calls += 1;
+            if calls == 2 {
+                let target = read_restore_destination(root.path(), &old.id)?;
+                let mut db =
+                    squad_store::open(target.data_dir.join("squad.db")).map_err(unavailable)?;
+                squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
+            }
+            Ok(())
+        })
+        .unwrap_err();
+        assert!(error.message.contains("new session (recommended)"));
+        assert_eq!(
+            ["a.md", "b.md"]
+                .iter()
+                .filter(|n| old.data_dir.join(n).exists())
+                .count(),
+            1
+        );
+        assert!(!old.data_dir.join(".cleanup-complete").exists());
+        recover_session_new(root.path(), &old.id).unwrap();
+        assert!(
+            !recovery_entries(root.path())
+                .unwrap()
+                .iter()
+                .any(|r| r.id == old.id)
+        );
+    }
+
+    #[test]
+    fn recovery_obstructed_row_does_not_hide_healthy_or_other_recovery() {
+        for obstruction in 0..3 {
+            let root = tempfile::tempdir().unwrap();
+            let healthy = select(root.path(), None, true).unwrap();
+            let bad = retired_recovery_fixture(root.path());
+            let other = retired_recovery_fixture(root.path());
+            std::fs::write(other.data_dir.join("saved.md"), "kept").unwrap();
+            let mut calls = 0;
+            assert!(
+                recover_session_with(root.path(), &other.id, false, &mut || {
+                    calls += 1;
+                    if calls == 2 {
+                        Err(unavailable("fault after file move"))
+                    } else {
+                        Ok(())
+                    }
+                })
+                .is_err()
+            );
+            match obstruction {
+                0 => {
+                    std::fs::remove_file(bad.data_dir.join("squad.db")).unwrap();
+                    std::fs::create_dir(bad.data_dir.join("squad.db")).unwrap();
+                }
+                1 => {
+                    std::fs::remove_dir_all(&bad.data_dir).unwrap();
+                    std::fs::write(&bad.data_dir, "obstructed UUID path").unwrap();
+                }
+                _ => {
+                    std::fs::remove_dir_all(&bad.data_dir).unwrap();
+                    #[cfg(unix)]
+                    std::os::unix::fs::symlink(&healthy.data_dir, &bad.data_dir).unwrap();
+                    #[cfg(not(unix))]
+                    std::fs::write(&bad.data_dir, "obstructed UUID path").unwrap();
+                }
+            }
+            Connection::open(root.path().join("sessions.db"))
+                .unwrap()
+                .execute(
+                    "UPDATE sessions SET opened=9223372036854775806 WHERE id=?",
+                    [&bad.id],
+                )
+                .unwrap();
+            let rows = recovery_entries(root.path()).unwrap();
+            assert!(
+                rows.iter()
+                    .any(|r| r.id == bad.id && r.label.contains("Unavailable"))
+            );
+            assert!(rows.iter().any(|r| r.id == other.id));
+            assert!(
+                list_json(root.path())
+                    .unwrap()
+                    .iter()
+                    .any(|r| r.id == healthy.id)
+            );
+            recover_session(root.path(), &other.id, false).unwrap();
+            assert!(
+                !recovery_entries(root.path())
+                    .unwrap()
+                    .iter()
+                    .any(|r| r.id == other.id)
+            );
+            assert!(recover_session(root.path(), &bad.id, false).is_err());
+            assert!(healthy.data_dir.join("squad.db").is_file());
+        }
+    }
+
+    #[test]
+    fn recovery_moves_database_prefixed_user_files_and_lists_internal_skips() {
+        let root = tempfile::tempdir().unwrap();
+        let old = retired_recovery_fixture(root.path());
+        for name in ["squad.db-notes.md", "squad.db.backup", "ordinary.md"] {
+            std::fs::write(old.data_dir.join(name), name).unwrap();
+        }
+        std::fs::create_dir(old.data_dir.join("squad.db-reports")).unwrap();
+        std::fs::write(
+            old.data_dir.join("squad.db-reports/nested.md"),
+            "nested document",
+        )
+        .unwrap();
+        let mut calls = 0;
+        assert!(
+            recover_session_with(root.path(), &old.id, false, &mut || {
+                calls += 1;
+                if calls == 2 {
+                    Err(unavailable("fault after first move"))
+                } else {
+                    Ok(())
+                }
+            })
+            .is_err()
+        );
+        let message = recover_session(root.path(), &old.id, false).unwrap();
+        let target = std::fs::read_to_string(old.data_dir.join(".restore-destination")).unwrap();
+        let target_dir = root.path().join("sessions").join(target);
+        for name in ["squad.db-notes.md", "squad.db.backup", "ordinary.md"] {
+            assert_eq!(
+                std::fs::read_to_string(target_dir.join(name)).unwrap(),
+                name
+            );
+            assert!(!old.data_dir.join(name).exists());
+        }
+        assert_eq!(
+            std::fs::read_to_string(target_dir.join("squad.db-reports/nested.md")).unwrap(),
+            "nested document"
+        );
+        assert!(!old.data_dir.join("squad.db-reports").exists());
+        assert!(message.contains("Internal files kept:") && message.contains("main.lock"));
+        assert!(recovery_entries(root.path()).unwrap().is_empty());
+        let ledger = squad_store::open(
+            root.path()
+                .join("deleted-sessions")
+                .join(&old.id)
+                .join("ledger.db"),
+        )
+        .unwrap();
+        assert_eq!(
+            ledger
+                .query_row("SELECT count(*) FROM conversation", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            squad_store::accounting::daily(&ledger, "2026-12-04")
+                .unwrap()
+                .spent_micros,
+            42
+        );
     }
 
     #[test]
