@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Changed:** Upgrade-notice replay tests now construct the real numbered version-27 schema and verify durable replay through the production version-28 migration.
+
 - **Added:** A shared one-line upgrade-disclosure adapter with explicit acknowledgment, retryable output, and recovery-path validation; durable store wiring remains pending.
 
 - **Fixed:** Do not consume an upgrade presentation before an action; validate recovery paths, retain version facts when a copy is missing, and show copy failures before long paths. Durable unread-notice replay remains blocked on the store contract.

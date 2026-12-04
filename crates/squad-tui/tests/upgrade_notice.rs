@@ -3,12 +3,24 @@ use ratatui::{buffer::Buffer, layout::Rect};
 use squad_tui::upgrade_notice::{Action, Notice, Presentations, Screen};
 fn legacy_fixture(root: &std::path::Path) -> std::path::PathBuf {
     let path = root.join("squad.db");
-    let mut db = squad_store::open(&path).unwrap();
-    squad_store::schema::migrate(&mut db).unwrap();
-    db.execute_batch(
-        "ALTER TABLE attempts DROP COLUMN settled_cost_micros; PRAGMA user_version=27;",
-    )
-    .unwrap();
+    let db = squad_store::open(&path).unwrap();
+    // Build the real numbered version-27 catalog, without leaving version-28
+    // tables behind by lowering user_version on a current database.
+    let migrations =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../squad-store/migrations");
+    let mut files = std::fs::read_dir(migrations)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect::<Vec<_>>();
+    files.sort();
+    for file in files {
+        let name = file.file_name().unwrap().to_str().unwrap();
+        if name.ends_with(".sql") && name[..4].parse::<i64>().unwrap() <= 27 {
+            db.execute_batch(&std::fs::read_to_string(&file).unwrap())
+                .unwrap();
+        }
+    }
+    db.pragma_update(None, "user_version", 27).unwrap();
     drop(db);
     path
 }
