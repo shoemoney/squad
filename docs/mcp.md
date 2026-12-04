@@ -428,3 +428,22 @@ saved local answer/report, or re-read a durable legacy result by run ID; doing s
 can create a fresh snapshot. Save direct answers and all chunks promptly.
 A report larger than the 1 MiB input limit cannot be chained whole: fetch it,
 select or shorten the relevant material, then submit that material explicitly.
+
+### Preserve direct review results
+
+Full direct review results **cannot be fetched through MCP after task expiry,
+eviction or server restart**. Every completed direct answer includes
+`result_recovery: {durable_mcp: false, task_retention_seconds: 300, report_path,
+instructions}`. Save the complete answer (and every continuation chunk) in the
+caller before that happens. `report_path` points to a saved Markdown report under
+`squad-mcp-reports` in the server working directory. An operator with separate
+filesystem access can recover that report; an MCP-only client has no report-read
+tool and needs its own saved copy. The report is not the full structured answer.
+
+Task IDs and oversized-answer snapshot IDs are temporary delivery handles, not
+durable review IDs. Ordinary question/tournament run IDs remain fetchable with
+`squad_contest_result`. Direct tournament events also allow a legacy tournament
+projection using the contest UUID from its report filename; this does not restore
+the original direct envelope. Other direct modes have no such MCP projection.
+Retrying a direct review generates new work and may incur new charges; it is not
+a read operation and requires fresh spending authorization.

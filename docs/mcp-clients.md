@@ -171,6 +171,7 @@ Python and TypeScript stdio/HTTP adapters.
   `_meta["io.modelcontextprotocol/clientCapabilities"]`, not merely at initialize.
   Explicit tasks use `tasks/get` and `tasks/cancel` and survive a POST ending.
   Legacy ask/start runs are durable and use `squad_contest_cancel`.
+- Save full direct answers and all `squad_result_read` chunks promptly. Task results and oversized-answer snapshots expire after five minutes or capacity eviction and disappear on restart. Direct answers include `result_recovery` and a server-local `report_path`; MCP-only callers cannot fetch those report files after delivery expires. An operator with filesystem access can read the saved Markdown report. Repeating a review starts new potentially paid work; it does not recover the old answer. Legacy run IDs remain readable with `squad_contest_result`.
 - Direct paid calls require their own `max_usd`. Suggested follow-ups omit it so
   every paid follow-up needs fresh authorization. The daily limit still applies.
 

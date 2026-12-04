@@ -124,7 +124,7 @@ impl Tasks {
         entries
             .get(id)
             .cloned()
-            .ok_or_else(|| rejection("Unknown or expired task", "Use a task identifier returned in this session. If the result expired, submit a new review request; polling the old identifier cannot recover it."))
+            .ok_or_else(|| rejection("Unknown or expired task", "Use a task identifier returned in this session. Full direct results cannot be recovered through MCP after expiry or restart. Use your saved answer or ask the server operator for the report under squad-mcp-reports. A legacy tournament projection can be read by run ID. Repeating a review starts new potentially paid work and needs fresh authorization."))
     }
     pub fn get_task(&self, id: &str) -> Result<DetailedTask, ErrorData> {
         self.manager(id)?.get_task(id)

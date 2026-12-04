@@ -170,7 +170,10 @@ impl SquadMcp {
             .await
         {
             Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => CallToolResult::structured_error(value),
-            Ok(Ok(value)) => CallToolResult::structured(value),
+            Ok(Ok(mut value)) => {
+                direct_recovery_notice(&mut value);
+                CallToolResult::structured(value)
+            },
             Ok(Err(error)) => {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
@@ -199,7 +202,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "List reasons a plan will fail, revise it in full, then attack again. Default 3 attack rounds per half, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "List reasons a plan will fail, revise it in full, then attack again. Default 3 attack rounds per half, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -215,7 +218,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Attack a plan, challenge the attacks and return ranked surviving findings. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Attack a plan, challenge the attacks and return ranked surviving findings. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -231,7 +234,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Run a peer-voted elimination tournament on a brief or plan. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Run a peer-voted elimination tournament on a brief or plan. Entrants vote each round; rounds follow entrant count; the configured judge can break ties. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -247,7 +250,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -263,7 +266,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Use a supplied plan as a design brief: independent drafts, peer critique, fusion and selection of a champion plan. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Use a supplied plan as a design brief: independent drafts, peer critique, fusion and selection of a champion plan. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews. Full direct results cannot be recovered through MCP after task expiry or restart; save the answer and report_path now. Repeating this tool starts new work.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -678,4 +681,24 @@ mod boundary_tests {
             assert!(wire.contains("[REDACTED]"));
         }
     }
+}
+
+#[cfg(test)]
+mod recovery_limit_tests {
+    use super::*;
+    #[test]
+    fn direct_answer_discloses_recovery_limits_and_preservation() {
+        let mut answer = json!({"summary":"Done", "report_path":"/tmp/synthetic-report.md"});
+        direct_recovery_notice(&mut answer);
+        assert_eq!(answer["result_recovery"]["durable_mcp"], false);
+        assert_eq!(answer["result_recovery"]["task_retention_seconds"], 300);
+        assert!(answer["result_recovery"]["instructions"].as_str().unwrap().contains("Save"));
+        assert_eq!(answer["result_recovery"]["report_path"], "/tmp/synthetic-report.md");
+    }
+}
+fn direct_recovery_notice(answer: &mut Value) {
+    answer["result_recovery"] = json!({
+        "durable_mcp":false,"task_retention_seconds":300,"report_path":answer["report_path"],
+        "instructions":"Save this complete answer and report_path now. Full direct results cannot be fetched through MCP after task expiry, eviction or server restart. A server operator with filesystem access can read the saved report under squad-mcp-reports; MCP-only clients need their own saved copy. Repeating a review starts new potentially paid work and needs fresh authorization."
+    });
 }
