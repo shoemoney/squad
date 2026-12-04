@@ -125,7 +125,7 @@ async fn wait_for_daily_limit_checkpoint(
                   'daily', (SELECT json_group_array(json_array(day,spent_micros,reserved_micros,unknown_calls)) FROM spend_daily),
                   'attempts', (SELECT json_group_array(json_array(a.attempt,a.day,a.outcome,a.reported_cost_micros,a.unresolved)) FROM attempts a),
                   'physical', (SELECT json_group_array(json_array(generation_attempt,day,state,amount_micros,settled_cost_micros)) FROM admission_starts),
-                  'work', (SELECT json_group_array(json_array(attempt,status,json_extract(error_json,'$.code'))) FROM work))",
+                  'work', (SELECT json_group_array(json_array(attempt,status,json_extract(error_json,'$.code'),json_extract(error_json,'$.text'))) FROM work))",
                 [],
                 |row| row.get(0),
             )?)

@@ -147,6 +147,9 @@ pub(crate) fn process(
         } | Request::QuestionStart {
             parsed: ParsedInput::Message { .. },
             ..
+        } | Request::FreshMessage {
+            parsed: ParsedInput::Message { .. },
+            ..
         } | Request::Retry { .. }
             | Request::Regen { .. }
     );

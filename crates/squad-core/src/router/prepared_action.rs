@@ -83,7 +83,9 @@ impl PreparedAction {
             && matches!(self.native_result, RequestResult::Accepted { .. })
             && matches!(
                 self.action,
-                Request::UserMessage { .. } | Request::QuestionStart { .. }
+                Request::UserMessage { .. }
+                    | Request::QuestionStart { .. }
+                    | Request::FreshMessage { .. }
             )
     }
     pub fn canonical_planning_result(&self) -> &RequestResult {

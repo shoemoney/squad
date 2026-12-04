@@ -101,6 +101,19 @@ impl PreparedAction {
                 let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
                 super::super::ordinary_message(tx, group, id, input, parsed, &roster, &bindings)
             }
+            Request::FreshMessage { input, parsed } => {
+                if input.quote.is_some() || input.reply_to.is_some() {
+                    return Err(StoreError::Domain(
+                        ErrorCode::INVALID_COMMAND,
+                        "Fresh follow-ups cannot reference room history",
+                    ));
+                }
+                let bindings = bindings(tx, config)?;
+                let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
+                super::super::ordinary_message_context(
+                    tx, group, id, input, parsed, &roster, &bindings, true,
+                )
+            }
             Request::Retry { work_id, .. } => super::super::retry::apply(tx, group, id, work_id),
             Request::Regen { message_id, .. } => {
                 super::super::regen::apply(tx, group, id, message_id)

@@ -29,11 +29,7 @@ pub(crate) fn render(
     let Target::Member(nick) = &work.target else {
         return Err(failure(Refusal::InvalidQuote));
     };
-    if work.kind != WorkKind::Reply
-        || work.contest_id.is_some()
-        || work.prompt_ref.is_some()
-        || work.context_id.0.starts_with("followup:")
-    {
+    if work.kind != WorkKind::Reply || work.contest_id.is_some() || work.prompt_ref.is_some() {
         return Err(failure(Refusal::InvalidQuote));
     }
     let member = config
