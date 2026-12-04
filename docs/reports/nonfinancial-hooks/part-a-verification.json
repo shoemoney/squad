@@ -1,0 +1,1646 @@
+{
+  "source_head": "5e5e9e3f30e47920dfa0caf8ea4f85eecccc08e4",
+  "base": "920c14846",
+  "part_b": "paused; no admission wiring or replacement comparison",
+  "environment": {
+    "cargo_target_dir": "/Users/shoemoney/squad-build-internal/tui-blind-c-r2",
+    "unset": [
+      "NO_COLOR",
+      "COLORTERM",
+      "SQUAD_THEME",
+      "COLORFGBG"
+    ],
+    "timeout_multiplier": "unchanged (1 in failure output)"
+  },
+  "format": {
+    "command": "cargo fmt --all --check",
+    "exit_code": 0
+  },
+  "clippy": {
+    "command": "cargo clippy --workspace --all-targets -- -D warnings",
+    "exit_code": 0
+  },
+  "help_truth_guards": {
+    "passed": 21,
+    "failed": 0
+  },
+  "focused_final_recovery_targets": {
+    "passed": 75,
+    "failed": 0
+  },
+  "suites": {
+    "squad-tui": {
+      "command": "cargo test -p squad-tui --no-fail-fast",
+      "exit_code": 101,
+      "parent_targets": 203,
+      "passed": 1790,
+      "failed": 6,
+      "ignored": 13,
+      "failure_names": [
+        "admission_row5_selected_keep_models_above_threshold_cannot_approve_on_enter",
+        "ceiling_above_threshold_defaults_back_even_when_likely_cost_is_small",
+        "guided_footer_120x36",
+        "guided_footer_80x24",
+        "guided_safe_highlight_120x36",
+        "guided_safe_highlight_80x24"
+      ],
+      "targets": [
+        {
+          "target": "unittests src/lib.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ba3fa289a714a84b/out/squad_tui-ba3fa289a714a84b)",
+          "passed": 84,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/accessibility.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/24ed11b352dfc6d2/out/accessibility-24ed11b352dfc6d2)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/actions_retry_stop.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e158b7c615ac8007/out/actions_retry_stop-e158b7c615ac8007)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/actions_shell.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/15bfa28931b7b96e/out/actions_shell-15bfa28931b7b96e)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/app_shell.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/1644834f61b83a86/out/app_shell-1644834f61b83a86)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/banners.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/21dac8fe1e2cf74b/out/banners-21dac8fe1e2cf74b)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/bass_ackwards_prd_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e5401bc560e8a2b9/out/bass_ackwards_prd_view-e5401bc560e8a2b9)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/blind_c.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d28f5227d2c4704a/out/blind_c-d28f5227d2c4704a)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/blind_c_r2.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/458129c4bb3b5ed8/out/blind_c_r2-458129c4bb3b5ed8)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/blow_it_up_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3f20e5b37a95ff12/out/blow_it_up_view-3f20e5b37a95ff12)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/budget.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e2f4d151a0fa26a6/out/budget-e2f4d151a0fa26a6)",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/budget_limit_truth.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e57a7d44a7b87f65/out/budget_limit_truth-e57a7d44a7b87f65)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/cap_help_truth.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9f7dbf2a7c2e3dc8/out/cap_help_truth-9f7dbf2a7c2e3dc8)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/census.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7ab66b865de16596/out/census-7ab66b865de16596)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/chain_b.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8c49123562937ef0/out/chain_b-8c49123562937ef0)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/chain_d.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/a4fdcba0509355c9/out/chain_d-a4fdcba0509355c9)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/clipboard.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/a66b9fd3f23d5070/out/clipboard-a66b9fd3f23d5070)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/composer_editor.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5997233cffe789df/out/composer_editor-5997233cffe789df)",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/composer_grow.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/27108b2f4e67b8b9/out/composer_grow-27108b2f4e67b8b9)",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/contest_actions.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/27984a3cfa37d439/out/contest_actions-27984a3cfa37d439)",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/contest_completion_runtime.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3bf77c9f7909ec6c/out/contest_completion_runtime-3bf77c9f7909ec6c)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/context_recovery.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/68a3682235fef170/out/context_recovery-68a3682235fef170)",
+          "passed": 32,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/crosscheck.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/a376ca3a3bd243c6/out/crosscheck-a376ca3a3bd243c6)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/dead_end.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8b4c8273b05c2c77/out/dead_end-8b4c8273b05c2c77)",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/debugging_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d988d1cf8eb6fc18/out/debugging_view-d988d1cf8eb6fc18)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/decide_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/395cddebf4ec7050/out/decide_view-395cddebf4ec7050)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/dirty_cards.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/0b7de614c18dd423/out/dirty_cards-0b7de614c18dd423)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/e2e_inventory.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/476e299c9696ac70/out/e2e_inventory-476e299c9696ac70)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/event_loop_shell.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/fbf783ae1d6453e0/out/event_loop_shell-fbf783ae1d6453e0)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 2
+        },
+        {
+          "target": "tests/failed_work.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8369eb129669ba67/out/failed_work-8369eb129669ba67)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/forecast_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9047d907bb6c7217/out/forecast_view-9047d907bb6c7217)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/forge_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3cb053597a2ecadb/out/forge_view-3cb053597a2ecadb)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/frame_scheduling.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/576d30e219c17cde/out/frame_scheduling-576d30e219c17cde)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/free_quota.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ec68c3441e4c9b62/out/free_quota-ec68c3441e4c9b62)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/free_room_wording.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9cec1feec05d21ac/out/free_room_wording-9cec1feec05d21ac)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_banner.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5278f6056d755f7c/out/fx_banner-5278f6056d755f7c)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_bubble.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9f08f7e2f8565317/out/fx_bubble-9f08f7e2f8565317)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_caps.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/44fa94ca996a98b9/out/fx_caps-44fa94ca996a98b9)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_census.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/c575d66ae8601101/out/fx_census-c575d66ae8601101)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_chrome.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/564524deaca1e930/out/fx_chrome-564524deaca1e930)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_command.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/a585d42988f04aff/out/fx_command-a585d42988f04aff)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_crosscheck.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/54d00d5dbb5d5aa2/out/fx_crosscheck-54d00d5dbb5d5aa2)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_debate.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3e82e5d33dffad3d/out/fx_debate-3e82e5d33dffad3d)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_dispatch.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/19ac7fecff321772/out/fx_dispatch-19ac7fecff321772)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_filter.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/172bfeb06759d406/out/fx_filter-172bfeb06759d406)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_governor.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9b934aece09db43d/out/fx_governor-9b934aece09db43d)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_grill.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/03f556c0c45dd751/out/fx_grill-03f556c0c45dd751)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_invariants.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f5a9d28b917f4b0c/out/fx_invariants-f5a9d28b917f4b0c)",
+          "passed": 30,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_meter.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/69cc49a83da610ab/out/fx_meter-69cc49a83da610ab)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_palette.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/425d50f4b7b5ade2/out/fx_palette-425d50f4b7b5ade2)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_particles.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/2730af31362607d8/out/fx_particles-2730af31362607d8)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_pick.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/392f9408c45848ac/out/fx_pick-392f9408c45848ac)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_probe.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f9a79994697e1fee/out/fx_probe-f9a79994697e1fee)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_status.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/54016e974ae26da5/out/fx_status-54016e974ae26da5)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_survey.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3913bb99e734a42f/out/fx_survey-3913bb99e734a42f)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_tournament.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7549809b88c938a0/out/fx_tournament-7549809b88c938a0)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/fx_verdict.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3e2f7b75803c1374/out/fx_verdict-3e2f7b75803c1374)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/grill_runtime.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b5dea5df23f4de50/out/grill_runtime-b5dea5df23f4de50)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_chain_forecast.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/593b711f5f8368a4/out/guided_chain_forecast-593b711f5f8368a4)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_confirmation_limit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/93cf3189644c0ebf/out/guided_confirmation_limit-93cf3189644c0ebf)",
+          "passed": 9,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_footer.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8aad37eaabd3d163/out/guided_footer-8aad37eaabd3d163)",
+          "passed": 2,
+          "failed": 2,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_menus.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/967c8dfdd21dbf13/out/guided_menus-967c8dfdd21dbf13)",
+          "passed": 43,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_safe_highlight.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5d7f0fa8f267f1c2/out/guided_safe_highlight-5d7f0fa8f267f1c2)",
+          "passed": 0,
+          "failed": 2,
+          "ignored": 0
+        },
+        {
+          "target": "tests/guided_visibility.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/77e3786ef49228b6/out/guided_visibility-77e3786ef49228b6)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/help_coverage.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/67d8c74eeddfa559/out/help_coverage-67d8c74eeddfa559)",
+          "passed": 94,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/help_live_review.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/2f0bb858aa8cf730/out/help_live_review-2f0bb858aa8cf730)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/help_paid_words.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/1901add186e86f11/out/help_paid_words-1901add186e86f11)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/help_truth_guard.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/62164d65a4b9bd68/out/help_truth_guard-62164d65a4b9bd68)",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/human_money_frames.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/34c7029d23521192/out/human_money_frames-34c7029d23521192)",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/input.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3bd90f8a1fb4c14d/out/input-3bd90f8a1fb4c14d)",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/layout.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/56a0c9d05f98eabb/out/layout-56a0c9d05f98eabb)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/legacy_theme_snapshot.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/09bcebd33837f281/out/legacy_theme_snapshot-09bcebd33837f281)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/live_review_navigation.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/dcdb6cfe39566bf5/out/live_review_navigation-dcdb6cfe39566bf5)",
+          "passed": 20,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4_expansion.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/699c94dc72068aba/out/m4_expansion-699c94dc72068aba)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4_incomplete.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/eff912998bfa0ddf/out/m4_incomplete-eff912998bfa0ddf)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4_paging.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/4c0e6e3f5821eeb5/out/m4_paging-4c0e6e3f5821eeb5)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4_reply_keys.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/29f20b8d09b894e8/out/m4_reply_keys-29f20b8d09b894e8)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4_search_copy.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d4ca7644ccd4e588/out/m4_search_copy-d4ca7644ccd4e588)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4a_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/72731d336a82d13c/out/m4a_audit-72731d336a82d13c)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4a_conversation_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/eaddf7e9beec5764/out/m4a_conversation_audit-eaddf7e9beec5764)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_conversation_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f06a976e21a7259c/out/m4b_conversation_audit-f06a976e21a7259c)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_debate_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/604b1c76d2437fe0/out/m4b_debate_audit-604b1c76d2437fe0)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_export_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e26c86f36527217d/out/m4b_export_audit-e26c86f36527217d)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_fx_input_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/895dbca354aacc39/out/m4b_fx_input_audit-895dbca354aacc39)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_fx_integration_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/71faf591035cbf82/out/m4b_fx_integration_audit-71faf591035cbf82)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_pty_e2e_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f6907355286cf71d/out/m4b_pty_e2e_audit-f6907355286cf71d)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/m4b_recovery_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/aeeb69e7614ee8bb/out/m4b_recovery_audit-aeeb69e7614ee8bb)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_session_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/870c1e1cc9f5e432/out/m4b_session_audit-870c1e1cc9f5e432)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m4b_tournament_runtime_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/79fc1bdb1a15362b/out/m4b_tournament_runtime_audit-79fc1bdb1a15362b)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_effects.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9d70aac919554c9e/out/m6_effects-9d70aac919554c9e)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_terminal_safety.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/87dba7d3768503f7/out/m6_terminal_safety-87dba7d3768503f7)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/markdown.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3bae5e756a914805/out/markdown-3bae5e756a914805)",
+          "passed": 21,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/memory_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ff918cae01eecca3/out/memory_audit-ff918cae01eecca3)",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/mode_summaries.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/67fa3aa31f30f598/out/mode_summaries-67fa3aa31f30f598)",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/negative_nancy_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/33fa88fd5606a22b/out/negative_nancy_view-33fa88fd5606a22b)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/negotiate_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7d2a91c3533d0944/out/negotiate_view-7d2a91c3533d0944)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/no_debug_leaks.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/71d811152f227805/out/no_debug_leaks-71d811152f227805)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/nonfinancial_hooks.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d4b725119fad7515/out/nonfinancial_hooks-d4b725119fad7515)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/now_what.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/4731de5e2039ddd7/out/now_what-4731de5e2039ddd7)",
+          "passed": 86,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/now_what_workflows.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ceffdf2d97564a81/out/now_what_workflows-ceffdf2d97564a81)",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ordinary_failure_choices.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9d9144969b6795f2/out/ordinary_failure_choices-9d9144969b6795f2)",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ordinary_replacement.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/4d384a2a2317677d/out/ordinary_replacement-4d384a2a2317677d)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ordinary_replacement_restore.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ad986ca6a3f819fe/out/ordinary_replacement_restore-ad986ca6a3f819fe)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/owned_limit_scope.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/63aed2c960bad412/out/owned_limit_scope-63aed2c960bad412)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/paid_dispatch.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ee3164304710df2d/out/paid_dispatch-ee3164304710df2d)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/paid_key_intent.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/85e69b7a0b593b5f/out/paid_key_intent-85e69b7a0b593b5f)",
+          "passed": 28,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/paid_visibility.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ddfba4cc9ccf9d63/out/paid_visibility-ddfba4cc9ccf9d63)",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/palette.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/4ed55017a01cdcdf/out/palette-4ed55017a01cdcdf)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/palette_safety.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/c609d096beae82a3/out/palette_safety-c609d096beae82a3)",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/participants.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/92cf8c78e05bf598/out/participants-92cf8c78e05bf598)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/peer_display.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8f0c5bfe3fc09e89/out/peer_display-8f0c5bfe3fc09e89)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/pick_live_roster.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/08d55dfb9c11abe4/out/pick_live_roster-08d55dfb9c11abe4)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/picker_current_status.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5cb7b6e5246f76f0/out/picker_current_status-5cb7b6e5246f76f0)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/picker_footer_count.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b43e2fad57242d28/out/picker_footer_count-b43e2fad57242d28)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/plan_chains.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/bf6384a80f6a99be/out/plan_chains-bf6384a80f6a99be)",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/polish_d.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/48b5401943c39fd3/out/polish_d-48b5401943c39fd3)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/polish_e.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b52d8dcc74616691/out/polish_e-b52d8dcc74616691)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/polish_f.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d219803d1524889d/out/polish_f-d219803d1524889d)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/polish_g.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3c2e4fffe750f07f/out/polish_g-3c2e4fffe750f07f)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/prd_stage_retirement.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/50c3a4a5bf675d1a/out/prd_stage_retirement-50c3a4a5bf675d1a)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/preflight.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9f238c8592846bc0/out/preflight-9f238c8592846bc0)",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/preflight_cancel.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9c45de8a7cdb1d3d/out/preflight_cancel-9c45de8a7cdb1d3d)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/preflight_warning_words.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/058cfef7125a3a9c/out/preflight_warning_words-058cfef7125a3a9c)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/probe.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/6d308ff7ef9beaa2/out/probe-6d308ff7ef9beaa2)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/property_markdown.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7aa7e9edc88d6c18/out/property_markdown-7aa7e9edc88d6c18)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/property_theme.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/67cf608d8a9827ef/out/property_theme-67cf608d8a9827ef)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/proven_models.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/270737ae6198df8b/out/proven_models-270737ae6198df8b)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/quota_completed_preflight.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/60c6e82b3efe4796/out/quota_completed_preflight-60c6e82b3efe4796)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/quota_help_contract.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/2e084028b7d0145a/out/quota_help_contract-2e084028b7d0145a)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/quota_quote_visibility.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/52d03888d30dbf2a/out/quota_quote_visibility-52d03888d30dbf2a)",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/quota_readthrough.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/0f609f1a00226403/out/quota_readthrough-0f609f1a00226403)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/quoted_followup_visibility.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/0d4f706c24dfef53/out/quoted_followup_visibility-0d4f706c24dfef53)",
+          "passed": 26,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/rank_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/958d0e0f2a50de9d/out/rank_view-958d0e0f2a50de9d)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/readback_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/6fd90c6ffba183a8/out/readback_view-6fd90c6ffba183a8)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/recovery_paid_intent.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/558e10ae941147c3/out/recovery_paid_intent-558e10ae941147c3)",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/recovery_precision.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/131d514ff7210542/out/recovery_precision-131d514ff7210542)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/recovery_review_navigation.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7b5bae8c2ebbc8ef/out/recovery_review_navigation-7b5bae8c2ebbc8ef)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/refusal_precision.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b470f50655f5e5f5/out/refusal_precision-b470f50655f5e5f5)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/render_budget.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/c735d9e966fc8d03/out/render_budget-c735d9e966fc8d03)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/render_path.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/285339c491688238/out/render_path-285339c491688238)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/replacement_identity.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/bffd62fe1c177fac/out/replacement_identity-bffd62fe1c177fac)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/resize_modal_redraw.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/e5707d122b258731/out/resize_modal_redraw-e5707d122b258731)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/review_chain_recovery.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/82550e82b24fc98e/out/review_chain_recovery-82550e82b24fc98e)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/review_help_views.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/04f356fd96f8f2ac/out/review_help_views-04f356fd96f8f2ac)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/review_r2.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/244a9719b099e698/out/review_r2-244a9719b099e698)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/room_adapter.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ccce37006ccc4f4e/out/room_adapter-ccce37006ccc4f4e)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/room_limit_scope.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9de84be60238301d/out/room_limit_scope-9de84be60238301d)",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/room_ux.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/69809fdea0efd755/out/room_ux-69809fdea0efd755)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/round6_status.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b1d8ce75c6bb657a/out/round6_status-b1d8ce75c6bb657a)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/sample_price_meaning.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/42b4c53e6132b24a/out/sample_price_meaning-42b4c53e6132b24a)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/save.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5669f3936b69645b/out/save-5669f3936b69645b)",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/screens.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/2cf0ab67233ef9c1/out/screens-2cf0ab67233ef9c1)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/search.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5f56fb6489e4b9ea/out/search-5f56fb6489e4b9ea)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/selection.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9861b4b4c2853cb3/out/selection-9861b4b4c2853cb3)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/session_lifecycle.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/697e6b87515318c8/out/session_lifecycle-697e6b87515318c8)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/session_limit_words.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f9184555e930e6d3/out/session_limit_words-f9184555e930e6d3)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/session_shell.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/db15c323b84576ad/out/session_shell-db15c323b84576ad)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/setup_small_terminals.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/6c6c127b727234c9/out/setup_small_terminals-6c6c127b727234c9)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/setup_vocabulary.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9ab2ad8b90f0549b/out/setup_vocabulary-9ab2ad8b90f0549b)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/setup_words.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/ccb6e1724a639ece/out/setup_words-ccb6e1724a639ece)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/shutdown_signal.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d897f7263c117bfd/out/shutdown_signal-d897f7263c117bfd)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/snapshots.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/c89f7c2587c9e2d6/out/snapshots-c89f7c2587c9e2d6)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/stage_bound_meaning.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8c3544aa7e49427b/out/stage_bound_meaning-8c3544aa7e49427b)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/stale_preflight.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/44e2b070e84ac790/out/stale_preflight-44e2b070e84ac790)",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/startup_cleanup.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/49a661d74bec5ed9/out/startup_cleanup-49a661d74bec5ed9)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/survey.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/09642996c5da4892/out/survey-09642996c5da4892)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/terminal.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/24ed4c183f489ef1/out/terminal-24ed4c183f489ef1)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/terminal_states.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5050a9d8eba5c396/out/terminal_states-5050a9d8eba5c396)",
+          "passed": 33,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/text_cell_columns.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/501401c138450c44/out/text_cell_columns-501401c138450c44)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/text_menu_handoff.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/209045b32503597d/out/text_menu_handoff-209045b32503597d)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/text_safety.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/fba1e9c228492c40/out/text_safety-fba1e9c228492c40)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/text_surfaces.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d2c1cadd903a5968/out/text_surfaces-d2c1cadd903a5968)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/theme_contrast.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/362dc245223fb206/out/theme_contrast-362dc245223fb206)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/theme_detection.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/79d72d5e6c05fad2/out/theme_detection-79d72d5e6c05fad2)",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/theme_render.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/880afefff5e0c661/out/theme_render-880afefff5e0c661)",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/tournament.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/257c24d51d27dfb9/out/tournament-257c24d51d27dfb9)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/trace_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/9c9ac0ae73312cdf/out/trace_view-9c9ac0ae73312cdf)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/transcript.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/778088efc04fd8ee/out/transcript-778088efc04fd8ee)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/tui_expected_failures.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/31c1f689f9e93a99/out/tui_expected_failures-31c1f689f9e93a99)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/tune_view.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/de8bfe2ce747f28d/out/tune_view-de8bfe2ce747f28d)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/typeahead.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/60bff9b2dd90c11e/out/typeahead-60bff9b2dd90c11e)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ui_composed.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/99708376d38911ca/out/ui_composed-99708376d38911ca)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/untrusted_render_paths.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/b96fb59db7768616/out/untrusted_render_paths-b96fb59db7768616)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_c_layout.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/5d2135c4226069e5/out/ux_c_layout-5d2135c4226069e5)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r10_flow.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/520f0a40d2daa43a/out/ux_r10_flow-520f0a40d2daa43a)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_help.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/68f7e0d143df7e2f/out/ux_r4_help-68f7e0d143df7e2f)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_interactions.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/8958d1632393aeb6/out/ux_r4_interactions-8958d1632393aeb6)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_modes.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/dbd1ff7477cb1ef4/out/ux_r4_modes-dbd1ff7477cb1ef4)",
+          "passed": 36,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_outcomes.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d008a0782bd4e979/out/ux_r4_outcomes-d008a0782bd4e979)",
+          "passed": 19,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_speed.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/78d85bcafb6e7baf/out/ux_r4_speed-78d85bcafb6e7baf)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 4
+        },
+        {
+          "target": "tests/ux_r4_terminal.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7b5df2cc7125baaf/out/ux_r4_terminal-7b5df2cc7125baaf)",
+          "passed": 37,
+          "failed": 0,
+          "ignored": 4
+        },
+        {
+          "target": "tests/ux_r5_findings.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/92b8cb2c2dc9394f/out/ux_r5_findings-92b8cb2c2dc9394f)",
+          "passed": 13,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r5_polish.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/15452b2bbc46f165/out/ux_r5_polish-15452b2bbc46f165)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/validation_shell.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/3afe64bc6113007d/out/validation_shell-3afe64bc6113007d)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/way_out_owned.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/cb1b9d07490e56b7/out/way_out_owned-cb1b9d07490e56b7)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_banner.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/7c30c9bc69d39ac9/out/widget_banner-7c30c9bc69d39ac9)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_case.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/a61c7b83be7d5911/out/widget_case-a61c7b83be7d5911)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_debate.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/805f3c87218f6586/out/widget_debate-805f3c87218f6586)",
+          "passed": 11,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_grill.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/520eeb712e430162/out/widget_grill-520eeb712e430162)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_pick.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/d4a6a4f32d00d413/out/widget_pick-d4a6a4f32d00d413)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_tournament.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/f3f634e4bca15bd8/out/widget_tournament-f3f634e4bca15bd8)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/widget_verdict.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-tui/1b32bd9c24ba5dec/out/widget_verdict-1b32bd9c24ba5dec)",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "squad_tui",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    },
+    "squad-cli": {
+      "command": "cargo test -p squad-cli --no-fail-fast",
+      "exit_code": 101,
+      "parent_targets": 53,
+      "passed": 794,
+      "failed": 38,
+      "ignored": 2,
+      "failure_names": [
+        "canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery",
+        "d_shaped_nancy_quote_continue_is_the_only_stage_approval",
+        "every_stage_second_review_is_forward_only_with_correlated_prior_approval",
+        "failed_reply_401_changes_key_returns_to_same_work_and_retries_at_both_sizes",
+        "failed_reply_500_retry_model_picker_and_leave_are_real_host_choices_at_both_sizes",
+        "guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_explicit_steps",
+        "guided_pty::captured_b_markdown_evidence_completes_saved_prd_explicit_steps",
+        "guided_pty::captured_partial_findings_continue_through_patch_to_saved_prd_explicit_steps",
+        "guided_pty::exhausted_attack_two_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps",
+        "guided_pty::exhausted_attack_zero_fresh_models_returns_to_saved_fallback_and_finishes_prd_explicit_steps",
+        "guided_pty::explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves_prd",
+        "guided_pty::explicit_steps_chaos_chain_is_the_v090_release_bar",
+        "guided_pty::explicit_steps_guided_chain_saves_prd_reads_and_leaves",
+        "guided_pty::explicit_steps_paid_small_context_chaos_chain_saves_prd",
+        "guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_explicit_steps",
+        "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+        "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+        "guided_pty::guided_pty_each_door_starts_a_real_offline_contest",
+        "guided_pty::native_paid_preflight_control_enter_never_starts_work",
+        "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+        "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+        "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+        "help_coverage_live_results_and_reader_roundtrip",
+        "help_coverage_live_topics_and_origin_roundtrip",
+        "human_preflight_is_printed_and_not_confirmed_when_noninteractive",
+        "native_modified_enter_preserves_quote_and_zero_attempts_120x36",
+        "native_modified_enter_preserves_quote_and_zero_attempts_80x24",
+        "raw_shorter_plan_enter_only_reviews_120x36",
+        "raw_shorter_plan_enter_only_reviews_80x24",
+        "saved_paid_scan_rejects_modified_and_repeat_enter_120x36",
+        "saved_paid_scan_rejects_modified_and_repeat_enter_80x24",
+        "session_picker_rename_delete_at_both_terminal_sizes",
+        "session_switch_then_models_keeps_destination_and_scan_ledger",
+        "startup_picker_back_returns_to_recovery_instead_of_exiting",
+        "wizard::session_c_judge_tests::judge_paging_legend_describes_selected_action",
+        "wizard::session_c_judge_tests::judge_recovery_vocabulary_120x36",
+        "wizard::session_c_judge_tests::judge_recovery_vocabulary_80x24",
+        "wizard_free_path_and_room_picker_work_at_both_sizes"
+      ],
+      "targets": [
+        {
+          "target": "unittests src/lib.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/0f24ebf607e9cb47/out/squad_cli-0f24ebf607e9cb47)",
+          "passed": 157,
+          "failed": 3,
+          "ignored": 1
+        },
+        {
+          "target": "unittests src/main.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/05754653d1f69699/out/squad-05754653d1f69699)",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/accessibility_scripting.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/31dc9cae9408fe60/out/accessibility_scripting-31dc9cae9408fe60)",
+          "passed": 60,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/admission_recovery.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/005bb688d08a92c1/out/admission_recovery-005bb688d08a92c1)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/alias_cache_offline.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/65883ed3c2e35f6e/out/alias_cache_offline-65883ed3c2e35f6e)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/attack_chain.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/8edb224c1a661e0a/out/attack_chain-8edb224c1a661e0a)",
+          "passed": 25,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/catalog.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/f0bb7e105e1df188/out/catalog-f0bb7e105e1df188)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/cli_errors.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/8adca887776f8840/out/cli_errors-8adca887776f8840)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/cli_surface.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/9c814786df1c2cea/out/cli_surface-9c814786df1c2cea)",
+          "passed": 8,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/commands.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/0fd73737bbbb55c6/out/commands-0fd73737bbbb55c6)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/configuration.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/60a7b6bd1932162c/out/configuration-60a7b6bd1932162c)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/doctor.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/a97699a0ab35e26b/out/doctor-a97699a0ab35e26b)",
+          "passed": 14,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/e2e_inventory.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/855b24919cd1e779/out/e2e_inventory-855b24919cd1e779)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/e2e_mcp_data_inventory.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/2b11f2cb4e6d90d8/out/e2e_mcp_data_inventory-2b11f2cb4e6d90d8)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/export.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/d16464fd141aabc3/out/export-d16464fd141aabc3)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/foundations_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/b7b89489d638d7ed/out/foundations_audit-b7b89489d638d7ed)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/free_judge.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/47fe266d8ff6d67e/out/free_judge-47fe266d8ff6d67e)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/lifecycle.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/81aa0891073c26e0/out/lifecycle-81aa0891073c26e0)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m3_diagnostics_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/724474a2c2ac60d6/out/m3_diagnostics_audit-724474a2c2ac60d6)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m3_output_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/3832d90829fb5b6e/out/m3_output_audit-3832d90829fb5b6e)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_credential_safety.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/37fec9ca75ed9353/out/m6_credential_safety-37fec9ca75ed9353)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_observability.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/589612d3d0b57a37/out/m6_observability-589612d3d0b57a37)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_output_safety.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/405faa1480f1b062/out/m6_output_safety-405faa1480f1b062)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/m6_performance.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/cd60b3ada3d5a06b/out/m6_performance-cd60b3ada3d5a06b)",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        {
+          "target": "tests/m6_setup.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/15b6fd44f388265f/out/m6_setup-15b6fd44f388265f)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/mcp.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/7d87b58e151dad40/out/mcp-7d87b58e151dad40)",
+          "passed": 42,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/mcp_shutdown.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/806e2b38edc5db12/out/mcp_shutdown-806e2b38edc5db12)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/models.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/e401f9787ee17d6f/out/models-e401f9787ee17d6f)",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/offline_fixture.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/68a245ab4b89c5d4/out/offline_fixture-68a245ab4b89c5d4)",
+          "passed": 68,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/offline_launcher.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/8df2c307f8d90c63/out/offline_launcher-8df2c307f8d90c63)",
+          "passed": 5,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/onboarding.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/9743ab9c8557cc2c/out/onboarding-9743ab9c8557cc2c)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/onramp.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/f60a50febedadb18/out/onramp-f60a50febedadb18)",
+          "passed": 54,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/output.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/3d32ca6d73c6d189/out/output-3d32ca6d73c6d189)",
+          "passed": 10,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/paid_scan_intent.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/9cbf05cd0dfa5957/out/paid_scan_intent-9cbf05cd0dfa5957)",
+          "passed": 7,
+          "failed": 6,
+          "ignored": 0
+        },
+        {
+          "target": "tests/property_arguments.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/35567265da929f13/out/property_arguments-35567265da929f13)",
+          "passed": 4,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/pty.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/7d92b9d7a03c53ca/out/pty-7d92b9d7a03c53ca)",
+          "passed": 61,
+          "failed": 26,
+          "ignored": 0
+        },
+        {
+          "target": "tests/real_room.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/a8ca1157ac70ed1b/out/real_room-a8ca1157ac70ed1b)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/release.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/78b75e82de0ce770/out/release-78b75e82de0ce770)",
+          "passed": 20,
+          "failed": 1,
+          "ignored": 0
+        },
+        {
+          "target": "tests/retired_proof.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/6a689b33f6eb7192/out/retired_proof-6a689b33f6eb7192)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/save_artifacts.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/a568e212ddedf510/out/save_artifacts-a568e212ddedf510)",
+          "passed": 26,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/send.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/8e34aa29b70d1b4a/out/send-8e34aa29b70d1b4a)",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/send_commands.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/1a23fbe2940ab636/out/send_commands-1a23fbe2940ab636)",
+          "passed": 7,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/send_no_wait.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/759150dac6164e59/out/send_no_wait-759150dac6164e59)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/session_lifecycle.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/e00ad4e1d8b12973/out/session_lifecycle-e00ad4e1d8b12973)",
+          "passed": 22,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/sessions.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/c21f4d229f17eac2/out/sessions-c21f4d229f17eac2)",
+          "passed": 18,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/stage_admission.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/cb7dc20504e7b66d/out/stage_admission-cb7dc20504e7b66d)",
+          "passed": 5,
+          "failed": 2,
+          "ignored": 0
+        },
+        {
+          "target": "tests/streaming_memory_audit.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/f518ec7a681df10a/out/streaming_memory_audit-f518ec7a681df10a)",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/themes.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/ff75a60494e4764d/out/themes-ff75a60494e4764d)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_cli.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/0594490a476eb906/out/ux_r4_cli-0594490a476eb906)",
+          "passed": 31,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_recovery.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/a362f560dcb9327a/out/ux_r4_recovery-a362f560dcb9327a)",
+          "passed": 12,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r4_setup.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/a3b93e27b8729bc2/out/ux_r4_setup-a3b93e27b8729bc2)",
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "tests/ux_r5_install.rs (/Users/shoemoney/squad-build-internal/tui-blind-c-r2/debug/build/squad-cli/21bffed752774f47/out/ux_r5_install-21bffed752774f47)",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        {
+          "target": "squad_cli",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      ]
+    }
+  },
+  "inventories": {
+    "tui_rows": 823,
+    "tui_gaps": 49,
+    "cli_features": 844,
+    "help_sites": 779,
+    "help_contracts": 722,
+    "palette_entries_added": 0
+  },
+  "status": "unverified"
+}

@@ -51,3 +51,17 @@ Deferred TUI red-test distinctions: `admission_row5_selected_keep_models_above_t
 Computed-index precedence: `stored_recovery_recommendation_wins_over_disabled_legacy_label` failed in all four combinations (plain/shared × 80×24/120×36) before correction. The older disabled option's embedded marker overrode the enabled stored index in the shared renderer and was echoed into the unavailable-reason body in both presentations. `recovery::recovery_menu` now supplies clean labels and lets its explicit index drive the shared Menu; `recovery::render` cleans the same obsolete marker from the unavailable label. Receipt disclosure and producer recovery metadata are not changed. Final affected targets pass 75/75 (`/tmp/part-a-stored-index-green.log`): context recovery 32, Help guards 21, nonfinancial hooks 4, ordinary failures 14, mandatory-review navigation 4. Additional locally touched functions are `recovery::recovery_menu` and `recovery::render`; App's newly edited function remains `App::acknowledge` only.
 
 The full TUI run before this last presentation-only correction completed 203 parent targets: 1,789 passed / 6 failed / 13 ignored. Only the four deferred targets listed above fail; there are no remaining Part A failures in that complete run. A final full run follows the corrected index precedence.
+
+## Final checks and remaining work
+
+Source head `5e5e9e3f30e47920dfa0caf8ea4f85eecccc08e4`. Final complete TUI run (`INSTA_UPDATE=always cargo test -p squad-tui --no-fail-fast`) completed 203 parent targets: 1,790 passed / 6 failed / 13 ignored, exit 101. No snapshots changed in this last run. The six failures are exactly the deferred four targets; names are in `part-a-tui-failures.txt` and detailed reasons above. All Part A hooks and all 21 help-truth guards pass without exceptions. Both previously noted large/all-menu workflow cases pass in this run; their deadlines remain unchanged.
+
+Full CLI completed 53 parent targets: 794 passed / 38 failed / 2 ignored, exit 101. It was run before the final recovery-label presentation cleanup; no CLI source changed afterward. All CLI failures are preserved by name and are not treated as a green release gate. Counts use the last summary per parent Cargo target, so child PTY summaries are not double counted.
+
+Final `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` pass. Project inventory and help checks pass with unchanged 823 TUI rows / 49 gaps, 844 CLI features, 779 Help sites / 722 contracts; no palette entries added. There are no new Help exceptions, weakened assertions, or changed deadlines. `part-a-verification.json` records commands, environment, per-target counts, and every failed name.
+
+Part A is finished. Part B remains paused: admission rows 1/2/3/5/6, the ceiling-based default, and G1/G5 money-dependent rows need the billing owner's final protocol and exact caller recipe. No typed bounds or ledger state are added to recovery transport, no recorded Paid class is inferred, and no alternative admission comparison is introduced.
+
+The lane's internal build folder is removed after these checks. No services or settings are changed; no trunk/main push, force push, tag, real provider request, key read or .env read is performed.
+
+unverified
