@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/retired_chooser.rs
+expression: "screen(&c, width, height)"
+---
+┌Roster retirement review──────────────────────────────────────────────────────────────────────────────────────────────┐
+│Retired model · 2 of 3                                                                                                │
+│scaledown/toolcall:free [Free]                                                                                        │
+│Saved binding: scaledown/toolcall:free                                                                                │
+│Affected seats: fable                                                                                                 │
+│no operational provider endpoints                                                                                     │
+│                                                                                                                      │
+│> selected 1. Swap to current/replacement:free [Free] [recommended]                                                   │
+│           2. Pick another model (type to filter)                                                                     │
+│           3. Continue without 1 seat (fable)                                                                         │
+│           4. Keep — review explicit proof first                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│1 confirmed choice(s) already saved. Esc leaves remaining bindings unchanged; room stays closed.                      │
+│Up/Down selects · Enter confirms selected row · Esc goes back · Ctrl+C leaves                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,46 @@
+---
+source: crates/squad-tui/tests/retired_chooser.rs
+expression: "screen(&c, width, height)"
+---
+┌Roster retirement review──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│Retired model · 1 of 1                                                                                                                    │
+│recursive/flint-v1.0:free [Free]                                                                                                          │
+│Saved binding: recursive/flint-v1.0:free                                                                                                  │
+│Affected seats: claude                                                                                                                    │
+│gone                                                                                                                                      │
+│                                                                                                                                          │
+│           1. Swap to current/premium [Premium]                                                                                           │
+│> selected 2. Pick another model (type to filter) [recommended]                                                                           │
+│           3. Continue without 1 seat (claude)                                                                                            │
+│           4. Keep — review explicit proof first                                                                                          │
+│Not recommended: Premium is costlier than Free. The default keeps your price class.                                                       │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│0 confirmed choice(s) already saved. Esc leaves remaining bindings unchanged; room stays closed.                                          │
+│Up/Down selects · Enter confirms selected row · Esc goes back · Ctrl+C leaves                                                             │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
