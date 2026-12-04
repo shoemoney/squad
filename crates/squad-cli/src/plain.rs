@@ -12,7 +12,7 @@ use std::{
 };
 
 pub const HELP: &str = "Plain mode uses numbered choices and one line of input at a time.
-Press Enter for the option marked default.
+Press Enter for the option marked default and recommended.
 Type a number or the option name, then Enter.
 Type back to return to the previous step.
 Type quit to leave. Committed session work is kept.
@@ -235,7 +235,7 @@ impl Input {
                 preview_text(default, 1000)?;
             }
         }
-        say("Text prompt. Enter uses the displayed default.
+        say("Text prompt. Enter uses the displayed recommended default.
 Type back to return or quit to leave.
 Prefix a literal answer with a backslash to enter command words literally.")?;
         loop {
@@ -302,13 +302,19 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                 "{}. {}{}\n",
                 ids[index],
                 narration(option),
-                if index == default { " (default)" } else { "" }
+                if index == default {
+                    " (default) (recommended)"
+                } else {
+                    ""
+                }
             ));
         }
         self.help_context
             .push_str(&format!("{back}. Back\n{quit}. Quit"));
         loop {
-            say("Choice prompt. Enter chooses the marked default.")?;
+            say(
+                "Choose one of the following options. Enter chooses the option marked default and recommended.",
+            )?;
             say(&narration(title))?;
             let mut order = (0..options.len()).collect::<Vec<_>>();
             if stable {
@@ -320,7 +326,11 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
                     "{}. {}{}",
                     ids[index],
                     narration(option),
-                    if index == default { " (default)" } else { "" }
+                    if index == default {
+                        " (default) (recommended)"
+                    } else {
+                        ""
+                    }
                 ))?;
             }
             say(&format!("{back}. Back"))?;
@@ -384,6 +394,67 @@ Prefix a literal answer with a backslash to enter command words literally.")?;
 }
 fn choices(labels: &[&str]) -> Vec<String> {
     labels.iter().map(|s| (*s).into()).collect()
+}
+
+// Apply the same row gates as the terminal picker, then commit the selection
+// atomically. A rejected line must not change the displayed default or band.
+fn select_roster(picker: &mut crate::wizard::Picker, text: &str) -> Result<Vec<bool>, String> {
+    let mut requested = vec![false; picker.candidates.len()];
+    if text == "all" {
+        requested.fill(true);
+    } else {
+        for token in text.split_whitespace() {
+            let index = token
+                .parse::<usize>()
+                .ok()
+                .and_then(|n| n.checked_sub(1))
+                .filter(|n| *n < requested.len())
+                .ok_or_else(|| {
+                    "Choose only listed model numbers separated by spaces, or type back or quit."
+                        .to_owned()
+                })?;
+            requested[index] = true;
+        }
+    }
+    let previous = picker.checked.clone();
+    let selected = picker.selected;
+    let class = picker.paid_price_class;
+    let range = picker.paid_price_range;
+    picker.checked.fill(false);
+    let mut rejected = None;
+    for (index, requested) in requested.iter().enumerate() {
+        if *requested {
+            picker.selected = index;
+            picker.toggle();
+            if !picker.checked[index] {
+                rejected = Some(format!(
+                    "Cannot select model {}. {} In plain mode, use retry to rescan, expert for expert choices, back to return, or quit to leave.",
+                    index + 1,
+                    picker.message
+                ));
+                break;
+            }
+        }
+    }
+    picker.selected = selected;
+    if rejected.is_none() && !picker.valid() {
+        rejected = Some(format!(
+            "Choose {} to {} eligible models. Type back to return or quit to leave.",
+            constants::MIN_MEMBERS,
+            constants::MAX_MEMBERS
+        ));
+    }
+    if let Some(reason) = rejected {
+        picker.checked = previous;
+        picker.paid_price_class = class;
+        picker.paid_price_range = range;
+        return Err(reason);
+    }
+    if picker.checked == previous {
+        picker.paid_price_class = class;
+        picker.paid_price_range = range;
+    }
+    Ok(picker.checked.clone())
 }
 
 #[cfg(unix)]
@@ -493,6 +564,9 @@ pub async fn run(
     let interrupt = tokio::signal::ctrl_c();
     #[cfg(unix)]
     let _input_terminal = Echo::line_mode()?;
+    say(
+        "Plain mode uses line input and separate approval and document steps.\nFull-screen multiline editing, mouse controls, live layout and model-repair overlays\nrequire the terminal interface.\nTo use them, type quit, then run squad without --plain in a capable terminal.\nFor scripts, use squad send, squad run plan, or MCP.",
+    )?;
     say(
         "Input limit: 65536 bytes per line.\nTask and content prompts accept file: followed by a regular UTF-8 file path.\nFile limit: one mebibyte.\nText is confirmed after Enter.\nBackspace edits the current line.",
     )?;
@@ -992,25 +1066,10 @@ async fn setup_plain(
                         }
                         _ => {}
                     }
-                    let checked = candidates
-                        .iter()
-                        .enumerate()
-                        .map(|(i, _)| {
-                            chosen == "all"
-                                || chosen
-                                    .split_whitespace()
-                                    .any(|n| n.parse::<usize>().ok() == Some(i + 1))
-                        })
-                        .collect::<Vec<_>>();
-                    picker.checked.clone_from(&checked);
-                    if picker.valid() {
-                        break checked;
+                    match select_roster(&mut picker, &chosen) {
+                        Ok(checked) => break checked,
+                        Err(reason) => say(&reason)?,
                     }
-                    say(&format!(
-                        "Choose {} to {} models.",
-                        constants::MIN_MEMBERS,
-                        constants::MAX_MEMBERS
-                    ))?;
                 };
                 let judge = crate::wizard::debate_judge(&picker)
                     .map(|(judge, _)| judge.to_owned())
@@ -1610,78 +1669,85 @@ async fn session_loop(
             } else {
                 ("@all", task.as_str())
             };
-            say(&format!("Who takes part in {}?", mode_name(&mode)))?;
-            for (i, agent) in config.agents.iter().enumerate() {
-                say(&format!(
-                    "{}. {}. Model {}.",
-                    i + 1,
-                    agent.nick,
-                    agent.model
-                ))?;
-            }
-            say("Type model numbers separated by spaces, or @names. Everyone is the default.")?;
-            let targets = loop {
-                match input.text("Participants:", targets, false).await? {
-                    Answer::Text(answer) if answer == "all" || answer == "everyone" => {
-                        break "@all".to_owned();
-                    }
-                    Answer::Text(answer) if answer.starts_with('@') => break answer,
-                    Answer::Text(answer) => {
-                        let selected = answer
-                            .split_whitespace()
-                            .map(|n| {
-                                n.parse::<usize>()
-                                    .ok()
-                                    .and_then(|n| n.checked_sub(1))
-                                    .and_then(|n| config.agents.get(n))
-                                    .map(|agent| format!("@{}", agent.nick))
-                            })
-                            .collect::<Option<Vec<_>>>();
-                        if let Some(selected) = selected
-                            && !selected.is_empty()
-                        {
-                            break selected.join(" ");
-                        }
-                        say("Choose listed model numbers or names.")?;
-                    }
-                    Answer::Back => continue 'task,
-                    Answer::Quit => return Ok(0),
+            let mut targets_default = targets.to_owned();
+            'participants: loop {
+                say(&format!("Who takes part in {}?", mode_name(&mode)))?;
+                for (i, agent) in config.agents.iter().enumerate() {
+                    say(&format!(
+                        "{}. {}. Model {}.",
+                        i + 1,
+                        agent.nick,
+                        agent.model
+                    ))?;
                 }
-            };
-            let state = RoomApi::state(room).await;
-            let message = if matches!(mode.as_str(), "crosscheck" | "rank" | "trace" | "tune") {
-                let default = if mode == "rank" {
-                    "Repair data loss; Improve search; Refresh icons"
-                } else {
-                    "Keep the service reliable."
-                };
                 say(
-                    "Provide source material on one line.\nFor rank, separate items with semicolons.\nEnter uses the example material.",
+                    "Type model numbers separated by spaces, or @names. Enter keeps the displayed participants.",
                 )?;
-                say(&format!("Default material: {default}"))?;
-                let material = match input.text("Material:", default, false).await? {
-                    Answer::Text(s) => s,
-                    Answer::Back => continue 'task,
-                    Answer::Quit => return Ok(0),
+                let targets = loop {
+                    match input.text("Participants:", &targets_default, false).await? {
+                        Answer::Text(answer) if answer == "all" || answer == "everyone" => {
+                            break "@all".to_owned();
+                        }
+                        Answer::Text(answer) if answer.starts_with('@') => break answer,
+                        Answer::Text(answer) => {
+                            let selected = answer
+                                .split_whitespace()
+                                .map(|n| {
+                                    n.parse::<usize>()
+                                        .ok()
+                                        .and_then(|n| n.checked_sub(1))
+                                        .and_then(|n| config.agents.get(n))
+                                        .map(|agent| format!("@{}", agent.nick))
+                                })
+                                .collect::<Option<Vec<_>>>();
+                            if let Some(selected) = selected
+                                && !selected.is_empty()
+                            {
+                                break selected.join(" ");
+                            }
+                            say("Choose listed model numbers or names.")?;
+                        }
+                        Answer::Back => continue 'task,
+                        Answer::Quit => return Ok(0),
+                    }
                 };
-                let material = if mode == "rank" {
-                    material.replace(';', "\n")
+                targets_default.clone_from(&targets);
+                let state = RoomApi::state(room).await;
+                let message = if matches!(mode.as_str(), "crosscheck" | "rank" | "trace" | "tune") {
+                    let default = if mode == "rank" {
+                        "Repair data loss; Improve search; Refresh icons"
+                    } else {
+                        "Keep the service reliable."
+                    };
+                    say(
+                        "Provide source material on one line.\nFor rank, separate items with semicolons.\nEnter uses the example material.",
+                    )?;
+                    say(&format!("Default material: {default}"))?;
+                    let material = match input.text("Material:", default, false).await? {
+                        Answer::Text(s) => s,
+                        Answer::Back => continue 'participants,
+                        Answer::Quit => return Ok(0),
+                    };
+                    let material = if mode == "rank" {
+                        material.replace(';', "\n")
+                    } else {
+                        material
+                    };
+                    let task = if mode == "tune" {
+                        format!("PROMPT {task}")
+                    } else {
+                        task.to_owned()
+                    };
+                    format!("{targets} ${mode} {task}\n--\n{material}")
                 } else {
-                    material
+                    format!("{targets} ${mode} {task}")
                 };
-                let task = if mode == "tune" {
-                    format!("PROMPT {task}")
-                } else {
-                    task.to_owned()
-                };
-                format!("{targets} ${mode} {task}\n--\n{material}")
-            } else {
-                format!("{targets} ${mode} {task}")
-            };
-            draft = Some(message.clone());
-            match parse_request(&state, &message) {
-                Ok(request) => next = Some(request),
-                Err(message) => say(&message.message)?,
+                draft = Some(message.clone());
+                match parse_request(&state, &message) {
+                    Ok(request) => next = Some(request),
+                    Err(message) => say(&message.message)?,
+                }
+                break;
             }
             break;
         }
@@ -2176,6 +2242,7 @@ async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> 
     let mut offset = 0;
     loop {
         let lines = &rendered.lines;
+        let page_start = offset;
         let end = (offset + 10).min(lines.len());
         say(&lines[offset..end].join("\n"))?;
         offset = end;
@@ -2227,7 +2294,7 @@ async fn document(input: &mut Input, markdown: &str) -> Result<bool, RoomError> 
                         .0
                     }
                     Answer::Quit => return Ok(false),
-                    _ => return Ok(true),
+                    Answer::Back => offset = page_start,
                 }
             }
             _ => {}

@@ -35,8 +35,8 @@ impl Plain {
     ) -> Self {
         let pair = native_pty_system()
             .openpty(PtySize {
-                rows: 4,
-                cols: 12,
+                rows: 24,
+                cols: 80,
                 pixel_width: 0,
                 pixel_height: 0,
             })
@@ -103,6 +103,17 @@ impl Plain {
             offset: 0,
         }
     }
+    fn resize(&self, rows: u16, cols: u16) {
+        self.master
+            .resize(PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+    }
+
     fn text(&self) -> String {
         String::from_utf8_lossy(&self.output.lock().unwrap()).into_owned()
     }
@@ -129,7 +140,7 @@ impl Plain {
         let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let text = self.text();
-            let needles = ["Choice:", "Answer:"];
+            let needles = ["Choice:", "Answer:", "Models (default shown):"];
             if let Some(needle) = needles
                 .iter()
                 .filter_map(|needle| {
@@ -166,6 +177,14 @@ impl Plain {
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(!self.text().contains('\x1b'));
+        let output = self.output.lock().unwrap();
+        for (index, byte) in output.iter().enumerate() {
+            assert!(
+                *byte != b'\r' || output.get(index + 1) == Some(&b'\n'),
+                "Carriage return outside a line ending"
+            );
+        }
+        drop(output);
         assert!(
             self.output
                 .lock()
@@ -182,6 +201,47 @@ impl Drop for Plain {
             let _ = self.child.kill();
             let _ = self.child.wait();
         }
+    }
+}
+
+// Inspect the delivered document, rather than treating a save notification as
+// evidence that the requested mode produced its promised outcome.
+fn saved_documents(root: &Path) -> String {
+    let documents = std::fs::read_dir(root)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "md"))
+        .map(|entry| std::fs::read_to_string(entry.path()).unwrap())
+        .collect::<Vec<_>>();
+    assert!(!documents.is_empty(), "No Markdown deliverable saved");
+    documents.join("\n")
+}
+
+fn assert_mode_outcome(root: &Path, mode: &str) {
+    let document = saved_documents(root);
+    let expected: &[&str] = match mode {
+        "forge" => &["Fused deliverable with the best opening."],
+        "forecast" => &["55", "Public production release"],
+        "decide" => &["Build", "Validate cost estimates"],
+        "negotiate" => &["Ask about priorities", "Cash pressure is inferred"],
+        "survey" => &["Testing catches regressions.", "Models share blind spots"],
+        "blow_it_up" => &["Any outsider submits requests.", "Mitigation:"],
+        "tune" => &["PROMPT improved and concise", "Held-out case"],
+        "trace" => &["Keep the service reliable.", "Source findings"],
+        "rank" => &[
+            "Supported by the pairwise comparisons",
+            "Close gaps are uncertain",
+        ],
+        "crosscheck" => &["Missing handling", "Add a concrete control"],
+        "probe" => &["No checks performed", "Read the light"],
+        "grill" => &["A complete revised plan with bounded queues and backpressure."],
+        _ => panic!("No content contract for {mode}"),
+    };
+    for expected in expected {
+        assert!(
+            document.to_lowercase().contains(&expected.to_lowercase()),
+            "{mode} deliverable is missing {expected:?}: {document}"
+        );
     }
 }
 
@@ -298,6 +358,7 @@ async fn twelve_modes_have_saved_results_without_escape_sequences() {
             }
             assert!(p.text().contains("Saved file:"), "{mode}: {}", p.text());
             p.finish(0);
+            assert_mode_outcome(root.path(), mode);
         }
     })
     .await
@@ -490,7 +551,11 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
             p.until("Choice:");
             p.send(&format!("{mode}\n"));
             p.until("Task:");
-            p.send("The resolver returned no address. The operator checks DNS.\n");
+            p.send(if mode == "readback" {
+                "The service retains records. The operator deletes backups. The client retries requests.\n"
+            } else {
+                "The resolver returned no address. The operator checks DNS.\n"
+            });
             p.until("Participants:");
             p.send("\n");
             for _ in 0..60 {
@@ -509,6 +574,14 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
                 }
             }
             assert!(p.text().contains("Saved file:"), "{mode}: {}", p.text());
+            let delivered = saved_documents(root.path());
+            match mode {
+                "readback" => assert!(delivered.contains("3 open items"), "{delivered}"),
+                "debug" => assert!(delivered.to_lowercase().contains("isolated"), "{delivered}"),
+                "census" => assert!(delivered.contains("pass 2") && delivered.contains("No backup process"), "{delivered}"),
+                "debate" => assert!(delivered.contains("member0") && delivered.contains("member1"), "{delivered}"),
+                _ => unreachable!(),
+            }
             if mode == "debate" {
                 assert!(p.text().contains("Choose answers"));
                 assert!(
@@ -986,6 +1059,7 @@ async fn long_lines_and_file_tasks_do_not_lock_navigation_or_ring_a_bell() {
         let root = tempfile::tempdir().unwrap();
         let mut p = Plain::start(root.path(), &base, false, "200");
         p.until("Choice:");
+        p.resize(4, 12);
         for line in [
             "999".to_owned(),
             "not-an-option".to_owned(),
@@ -1060,9 +1134,24 @@ async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
         let more = p.until("Choice:");
         assert!(more.len() < 2000, "Page has {} bytes", more.len());
         p.send("2\n");
+        let sections = p.until("Choice:");
+        assert!(sections.contains("Choose a section"), "{sections}");
+        p.send("back\n");
+        let reader = p.until("Choice:");
+        assert!(
+            reader.contains("Read document"),
+            "Back left the reader: {reader}"
+        );
+        p.send("2\n");
         p.until("Choice:");
         p.send("3\n");
         p.until("Choice:");
+        p.send("3\n");
+        let result = p.until("Choice:");
+        assert!(
+            result.contains("Next step"),
+            "Done did not return to results: {result}"
+        );
         p.send("quit\n");
         p.finish(0);
     })
@@ -1132,6 +1221,12 @@ async fn paid_roster_numbers_and_setup_back_steps_are_unambiguous() {
             !roster.contains("2. Back") && !roster.contains("3. Quit"),
             "{roster}"
         );
+        p.send("2 nonsense\n");
+        let invalid = p.until_question();
+        assert!(
+            invalid.contains("Models (default shown):"),
+            "Invalid roster reached save: {invalid}"
+        );
         p.send("2\n");
         p.until("Choice:");
         p.send("back\n");
@@ -1168,9 +1263,12 @@ async fn material_back_returns_to_the_retained_task() {
         p.until("Task:");
         p.send("Build a database service\n");
         p.until("Participants:");
-        p.send("\n");
+        p.send("1 2\n");
         let material = p.until("Material:");
         assert!(material.contains("Keep the service reliable."));
+        p.send("back\n");
+        let participants = p.until("Participants:");
+        assert!(participants.contains("@member0 @member1"), "{participants}");
         p.send("back\n");
         let task = p.until("Task:");
         assert!(task.contains("Build a database service"));
@@ -1485,6 +1583,591 @@ async fn paid_setup_does_not_start_additional_paid_checks_after_save() {
             before,
             "Opening the room repeated paid checks without another quote"
         );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+// R2 acceptance: a listener hears the recommendation and navigation before
+// responding, rather than inferring a default from visual selection.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_start_prompt_names_recommended_default_and_exit() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        let prompt = p.until("Choice:");
+        assert!(prompt.contains("(default) (recommended)"), "{prompt}");
+        assert!(
+            prompt.contains("Choose one of the following options."),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("Back") && prompt.contains("Quit"),
+            "{prompt}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+// Independent review journey 1: an empty key is an exit, not an empty credential.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_no_key_enter_leaves_setup_without_provider_work() {
+    let server = offline::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        let key = p.until("Key:");
+        assert!(key.contains("Enter without a key leaves setup."), "{key}");
+        assert!(key.contains("https://openrouter.ai/keys"), "{key}");
+        assert!(key.contains("quit") && key.contains("back"), "{key}");
+        p.send("\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+    })
+    .await
+    .unwrap();
+    assert!(server.ping_requests().is_empty());
+    assert!(server.probe_requests().is_empty());
+    assert!(server.chat_bodies().is_empty());
+}
+
+// Compare the line interface with the shared full-screen Picker using real
+// fixture checks. No golden roster hides a change in the Picker's defaults.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_free_setup_defaults_and_judge_match_shared_picker() {
+    use squad_protocol::config::{AgentConfig, LoadOptions, SquadConfig};
+    let server = offline::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let reference = tempfile::tempdir().unwrap();
+    let options = LoadOptions {
+        env_file: Some("/dev/null".into()),
+        data_dir: Some(reference.path().join("data")),
+        working_dir: reference.path().into(),
+        config_dir: None,
+        default_data_dir: reference.path().join("data"),
+    };
+    let mut environment = server
+        .environment()
+        .lines()
+        .filter_map(|line| line.strip_prefix("export ")?.split_once('='))
+        .map(|(key, value)| (key.to_owned(), value.trim_matches('\'').to_owned()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    environment.insert("SQUAD_CATALOG".into(), "off".into());
+    let catalog = squad_cli::catalog::for_setup(&options, &environment, &server.base_url).await;
+    let candidates = squad_cli::catalog::picker_candidates(&catalog)
+        .into_iter()
+        .filter(|candidate| candidate.free)
+        .collect::<Vec<_>>();
+    let mut config = SquadConfig::load_with_env(&options, &environment).unwrap();
+    config.agents = candidates
+        .iter()
+        .filter(|candidate| !candidate.hidden)
+        .map(|candidate| AgentConfig {
+            nick: candidate.nick.parse().unwrap(),
+            model: candidate.id.clone(),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    config.judge.model = squad_protocol::roster::DEFAULT_FREE_JUDGE.into();
+    config.ping.enabled = true;
+    config.budget.daily_max_usd = 0.0;
+    let report = squad_core::ping::diagnose(&config).await.unwrap();
+    let mut picker = squad_tui::wizard::Picker::new(candidates, report, true);
+    picker.preferred_judge = catalog
+        .candidates
+        .iter()
+        .find(|candidate| candidate.recommended_judge && candidate.free)
+        .map(|candidate| candidate.model_id.clone());
+    picker.apply_proven(catalog.proven);
+    assert!(
+        picker.valid(),
+        "Reference fixture must offer a valid free roster"
+    );
+    let defaults = picker
+        .checked
+        .iter()
+        .enumerate()
+        .filter_map(|(index, checked)| checked.then_some((index + 1).to_string()))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let judge = squad_cli::wizard::debate_judge(&picker)
+        .unwrap()
+        .0
+        .to_owned();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let roster = p.until("Models (default shown):");
+        assert!(
+            roster.contains(&format!("Default models: {defaults}.")),
+            "{roster}"
+        );
+        assert!(roster.contains("Zero dollars per reply"), "{roster}");
+        assert!(
+            !roster.contains("2. Back") && !roster.contains("3. Quit"),
+            "{roster}"
+        );
+        p.send("\n");
+        let save = p.until("Choice:");
+        assert!(save.contains(&format!("Judge: {judge}.")), "{save}");
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_slow_survey_interrupt_resumes_to_complete_content() {
+    let server = offline::OfflineServer::start("slow", 0, 1000)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        p.until("Participants:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models are working.");
+        p.send("\x03");
+        p.finish(130);
+        assert!(p.text().contains("squad --plain -r"));
+        assert!(!p.text().contains("Saved file:"));
+        let mut resumed = Plain::start(root.path(), &base, true, "200");
+        for _ in 0..40 {
+            let menu = resumed.until("Choice:");
+            if resumed.text().contains("Saved file:") {
+                resumed.send("quit\n");
+                break;
+            }
+            assert!(
+                !menu.contains("Choose a mode"),
+                "Resume lost the Survey: {menu}"
+            );
+            resumed.send("\n");
+        }
+        assert!(resumed.text().contains("Saved file:"), "{}", resumed.text());
+        resumed.finish(0);
+        assert_mode_outcome(root.path(), "survey");
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_direct_prd_human_steps_needs_no_forced_intervention() {
+    let server = offline::OfflineServer::start("human-steps", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        // Deliberately do not set SQUAD_PRD_HUMAN_REVIEW for review journey 35.
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("bass_ackwards_prd\n");
+        p.until("Task:");
+        p.send("Build a public status page and alerts.\n");
+        p.until("Participants:");
+        p.send("\n");
+        for _ in 0..80 {
+            let menu = p.until("Choice:");
+            assert!(
+                !menu.contains("Human input"),
+                "Unexpected forced intervention: {menu}"
+            );
+            if p.text().contains("Saved file:") {
+                p.send("quit\n");
+                break;
+            }
+            p.send("\n");
+        }
+        assert!(p.text().contains("Saved file:"), "{}", p.text());
+        p.finish(0);
+        let document = saved_documents(root.path());
+        for expected in [
+            "PRD",
+            "Deploy the public status page",
+            "HTTP request",
+            "Restart test",
+        ] {
+            assert!(
+                document.contains(expected),
+                "Missing {expected}: {document}"
+            );
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_paid_setup_retains_the_selected_roster_when_opening_room() {
+    let server = offline::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("2\n");
+        let consent = p.until("Choice:");
+        assert!(
+            consent.contains("dollars") && consent.contains("limit"),
+            "{consent}"
+        );
+        p.send("\n");
+        let roster = p.until("Models (default shown):");
+        assert!(
+            roster.contains("dollars per reply")
+                && roster.contains("500 input and 500 output tokens"),
+            "{roster}"
+        );
+        let selected = roster
+            .lines()
+            .find_map(|line| line.strip_prefix("2. "))
+            .expect("Second model must be offered")
+            .split(". Model ")
+            .next()
+            .unwrap()
+            .to_owned();
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("back\n");
+        let retained = p.until("Models (default shown):");
+        assert!(retained.contains("Default models: 2."), "{retained}");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        let participants = p.until("Participants:");
+        assert!(
+            participants.contains(&format!("1. {selected}. Model ")),
+            "{participants}"
+        );
+        assert!(
+            !participants
+                .lines()
+                .any(|line| line.starts_with("2. ") && line.contains(". Model ")),
+            "Roster changed on room opening: {participants}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+        assert!(p.text().contains("Setup saved"));
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_back_returns_one_step_and_human_defaults_name_the_consequence() {
+    let server = offline::OfflineServer::start("human-steps", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        for (mode, consequence) in [
+            ("debug", "unknown test result"),
+            ("readback", "questions unresolved"),
+        ] {
+            let retained_task = if mode == "readback" {
+                "The service retains records. The operator deletes backups. The client retries requests."
+            } else {
+                "The resolver returned no address. The operator checks DNS."
+            };
+            let root = tempfile::tempdir().unwrap();
+            let mut p = Plain::start(root.path(), &base, false, "200");
+            p.until("Choice:");
+            p.send("\n");
+            p.until("Choice:");
+            p.send(&format!("{mode}\n"));
+            p.until("Task:");
+            p.send(&format!("{retained_task}\n"));
+            p.until("Participants:");
+            p.send("back\n");
+            let task = p.until("Task:");
+            assert!(task.contains(retained_task), "{task}");
+            p.send("\n");
+            p.until("Participants:");
+            p.send("\n");
+            loop {
+                let menu = p.until("Choice:");
+                if menu.contains("Human input") {
+                    let default = menu
+                        .lines()
+                        .find(|line| line.contains("(default)"))
+                        .unwrap();
+                    assert!(
+                        default.contains(consequence) && default.contains("(recommended)"),
+                        "{menu}"
+                    );
+                    break;
+                }
+                assert!(!menu.contains("Saved file:"), "Missing human pause: {menu}");
+                p.send("\n");
+            }
+            p.send("2\n");
+            let answer = p.until("Answer:");
+            assert!(answer.contains(consequence), "{answer}");
+            p.send("back\n");
+            let human = p.until("Choice:");
+            assert!(
+                human.contains("Human input")
+                    && !human.contains("Choose a mode")
+                    && !human.contains("Start\r\n"),
+                "{human}"
+            );
+            p.send("back\n");
+            let paused = p.until("Choice:");
+            assert!(
+                paused.contains("Human input") && paused.contains(consequence),
+                "{paused}"
+            );
+            p.send("quit\n");
+            p.finish(0);
+        }
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("forge\n");
+        p.until("Task:");
+        p.send("back\n");
+        let modes = p.until("Choice:");
+        assert!(modes.contains("Choose a mode"), "{modes}");
+        p.send("back\n");
+        let start = p.until("Choice:");
+        assert!(
+            start.contains("Start") && start.contains("New session"),
+            "{start}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_enter_at_budget_refusal_never_dispatches_or_raises_the_limit() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "0.000001");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        p.until("Participants:");
+        p.send("\n");
+        let refusal = p.until("Choice:");
+        assert!(refusal.contains("Recovery"), "{refusal}");
+        assert!(
+            refusal.contains("not started") || refusal.contains("Work stopped"),
+            "{refusal}"
+        );
+        p.send("\n");
+        let next = p.until("Choice:");
+        assert!(!next.contains("Models are working."), "{next}");
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!p.text().contains("Work completed."));
+    })
+    .await
+    .unwrap();
+    assert!(
+        server.chat_bodies().is_empty(),
+        "Refused work reached the provider"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_roster_rejects_failed_rows_even_when_another_model_works() {
+    let server = offline::OfflineServer::start("wizard-one-unavailable", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Choice:");
+        p.send("\n");
+        let roster = p.until("Models (default shown):");
+        let defaults = roster
+            .lines()
+            .find_map(|line| line.strip_prefix("Default models: "))
+            .expect("A healthy default must exist")
+            .trim()
+            .trim_end_matches('.')
+            .split_whitespace()
+            .map(|id| id.parse::<usize>().unwrap())
+            .collect::<Vec<_>>();
+        let disabled = roster
+            .lines()
+            .filter(|line| line.contains(". Model nvidia/nemotron-3.5-super-vl:free."))
+            .filter_map(|line| {
+                line.split_once(". ")
+                    .and_then(|(id, _)| id.parse::<usize>().ok())
+            })
+            .find(|id| !defaults.contains(id))
+            .expect("Fixture must contain a failed row");
+        p.send(&format!("{disabled}\n"));
+        let rejected = p.until_question();
+        assert!(
+            rejected.contains("Models (default shown):"),
+            "Failed row reached Save: {rejected}"
+        );
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_enter_preserves_each_explicit_paid_price_class() {
+    let server = offline::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
+        p.until("Key:");
+        p.send("fixture-key\n");
+        p.until("Choice:");
+        p.send("2\n");
+        p.until("Choice:");
+        p.send("\n");
+        p.until("Models (default shown):");
+        for class in ["cheap", "mid", "premium"] {
+            p.send(&format!("{class}\n"));
+            let roster = p.until("Models (default shown):");
+            let default = roster
+                .lines()
+                .find(|line| line.starts_with("Default models: "))
+                .unwrap()
+                .to_owned();
+            p.send("\n");
+            let save = p.until("Choice:");
+            assert!(save.contains("Save key and roster"), "{save}");
+            p.send("back\n");
+            let retained = p.until("Models (default shown):");
+            assert!(
+                retained.lines().any(|line| line == default),
+                "Enter changed {class}: {retained}"
+            );
+        }
+        p.send("quit\n");
+        p.finish(0);
+        assert!(!root.path().join("setup.env").exists());
+    })
+    .await
+    .unwrap();
+}
+
+fn reject_invalid_menu_lines(p: &mut Plain, title: &str) {
+    for invalid in [
+        "999".to_owned(),
+        "not-an-option".to_owned(),
+        "X".repeat(600),
+    ] {
+        p.send(&format!("{invalid}\n"));
+        let repeated = p.until("Choice:");
+        assert!(
+            repeated.contains(title),
+            "Invalid input lost {title}: {repeated}"
+        );
+        assert!(
+            repeated.contains("(default) (recommended)") && repeated.contains("Quit"),
+            "{repeated}"
+        );
+        assert!(
+            repeated.contains("Choose a listed number or name."),
+            "{repeated}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn r2_invalid_menu_matrix_keeps_choices_defaults_and_exit() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let base = server.base_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let root = tempfile::tempdir().unwrap();
+        let mut p = Plain::start(root.path(), &base, false, "200");
+        p.until("Choice:");
+        reject_invalid_menu_lines(&mut p, "Start");
+        p.send("\n");
+        p.until("Choice:");
+        reject_invalid_menu_lines(&mut p, "Choose a mode");
+        p.send("survey\n");
+        p.until("Task:");
+        p.send("Why test software?\n");
+        p.until("Participants:");
+        p.send("\n");
+        p.until("Choice:");
+        reject_invalid_menu_lines(&mut p, "Approve work");
+        p.send("\n");
+        let reader = p.until("Choice:");
+        assert!(reader.contains("Read document"), "{reader}");
+        reject_invalid_menu_lines(&mut p, "Read document");
+        p.send("2\n");
+        p.until("Choice:");
+        reject_invalid_menu_lines(&mut p, "Choose a section");
+        p.send("back\n");
+        p.until("Choice:");
+        p.send("3\n");
+        let result = p.until("Choice:");
+        assert!(result.contains("Next step"), "{result}");
+        reject_invalid_menu_lines(&mut p, "Next step");
         p.send("quit\n");
         p.finish(0);
     })

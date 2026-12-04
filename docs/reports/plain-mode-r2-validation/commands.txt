@@ -1,0 +1,17 @@
+Host: dev2. One Cargo invocation at a time; CARGO_BUILD_JOBS=4.
+Target directory: worktree/target-plain-r2 (removed after verification).
+Every test command runs with NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset;
+individual environment-specific cases set their own explicit overrides.
+
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test -p squad-cli -p squad-agents -- --test-threads=4
+cargo test -p squad-tui --test e2e_inventory
+python3 scripts/e2e/tui_inventory.py --check
+
+Ten consecutive invocations, stopping immediately on any failure:
+cargo test -p squad-cli --test plain_interactive --test plain_pipes_r2 -- --test-threads=4
+
+The real squad binary runs with isolated temporary HOME/data directories and
+loopback offline fixtures. It receives no real provider credentials or .env input.
+The TERM=dumb pipe pairs use plain pipes rather than pseudo-terminals.

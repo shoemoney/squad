@@ -121,7 +121,7 @@ termios; on non-Unix systems configure the key with `squad setup` first.
 Plain mode never enters an alternate screen or
 uses cursor movement, colour, box drawing, terminal probes or a pager.
 
-Each menu prints numbered options and marks its Enter default. Type a number or
+Each menu prints numbered options and marks its Enter default as recommended. Type a number or
 an option name, `back`, `quit`, or `?` followed by Enter. Task and answer prompts
 accept text. Blank task input uses the displayed example. `squad --plain --help`
 explains the commands. Cost previews state estimated cost, reserved cost and the
@@ -184,3 +184,25 @@ saved preference as the full-screen app. Setup uses the shared picker defaults,
 readiness, judge selection and paid-price presets. It states per-reply prices with
 their token assumptions. Saving a key for later after a quota refusal saves only
 the key and preserves the existing roster.
+
+### Plain mode scope after 1.0
+
+This interactive frontend is for the first release after 1.0. It shares the room
+engine, setup picker rules and result actions, but does not reproduce every
+full-screen interaction. It adds an explicit quote before each stage and a
+separate document reader; it does not provide full-screen editing, live layout,
+mouse navigation, or the full preferences and model-repair overlays. Use a normal
+terminal without `--plain` for those controls. For automation and pipes, use
+`squad send`, `squad run plan`, `squad sessions`, `squad modes`, or MCP. Piped
+input never becomes an approval script for the interactive wizard.
+
+The offline acceptance ledger is [plain-mode r2](reports/plain-mode-r2.md).
+Its PTY and pipe checks verify emitted text and engine outcomes, not actual
+screen-reader or braille-device behavior. No human assistive-technology
+qualification is claimed.
+
+Roster lines accept listed model numbers only; a typo or an unavailable row
+repeats the question without changing the current selection or price band.
+Enter preserves the displayed cheap, mid, premium or manually selected roster.
+Back from Material returns to Participants with its selected subset retained;
+Back from section selection returns to the current reader page.

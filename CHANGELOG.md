@@ -4,7 +4,16 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## Unreleased — first release after 1.0
+
+### Plain mode
+
+- Merge the interactive plain lane with the 1.0 release trunk while preserving piped headless commands.
+- Provide numbered, recommended defaults, private setup with model prices, participant and answer selection, addressed chat, bounded spoken documents, recoverable invalid answers, and fresh-input approvals.
+- **Fixed:** Keep Participants when returning from Material, return section selection to the reader, and reject invalid or ineligible model selections without changing the chosen price class.
+- Automate the independent 35-scenario review with offline binary journeys; see `docs/reports/plain-mode-r2.md` for measured coverage and limitations.
+
+## 1.0 release trunk (unreleased on this branch)
 
 Changes since v0.9.0-beta.1.
 

@@ -80,6 +80,7 @@ pub const SCENARIOS: &[&str] = &[
     "session-c-picker",
     "wizard-bad-key",
     "wizard-all-fail",
+    "wizard-one-unavailable",
     "ping-free",
     "ping-mixed",
     "slow",
@@ -1264,7 +1265,10 @@ async fn serve(
                         .set_body_json(json!({"error":{"code":429,
                         "message":"Rate limit exceeded: free-models-per-day."}}))
                 }
-            } else if scenario == "wizard-all-fail" || (target && scenario == "ping-member-failed")
+            } else if scenario == "wizard-all-fail"
+                || (target && scenario == "ping-member-failed")
+                || (scenario == "wizard-one-unavailable"
+                    && model == "nvidia/nemotron-3.5-super-vl:free")
             {
                 provider_error(404)
             } else if target && scenario == "ping-rate-limited" {

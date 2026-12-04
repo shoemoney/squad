@@ -3029,9 +3029,9 @@ async fn c_locale_tui_draws_only_ascii_glyphs() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster() {
+async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster_lane_frame() {
     if pty_deadline::run_test(
-        "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+        "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster_lane_frame",
     ) {
         return;
     }
@@ -3176,9 +3176,10 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config() {
+async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config_lane_frame()
+{
     if pty_deadline::run_test(
-        "session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config",
+        "session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config_lane_frame",
     ) {
         return;
     }
