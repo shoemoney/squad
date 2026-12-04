@@ -1,5 +1,6 @@
 //! A pre-start refusal owns an explicit choice surface; headless clients receive
 //! the same options in ErrorPayload and never enter this input loop.
+mod ordinary;
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -16,6 +17,7 @@ use squad_protocol::{
 /// Keep computed options intact. Ordinary work failures use their reply actions;
 /// only unscoped notices need this safe choice surface.
 pub fn ensure_decision(app: &mut App) {
+    ordinary::ensure(app);
     if let Some(error) = &mut app.session.error_payload
         && error.work_id.is_none()
         && (error.contest_id.is_none()
@@ -44,7 +46,11 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     {
         return None;
     }
-    if error.work_id.is_some()
+    if (error.work_id.is_some()
+        && error
+            .recovery
+            .as_ref()
+            .is_none_or(|r| r.details["ordinaryWork"].is_null()))
         || (error.contest_id.is_some()
             && error
                 .recovery
@@ -58,7 +64,7 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
 
 pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     ensure_decision(app);
-    let Some(recovery) = decision(app) else {
+    let Some(recovery) = decision(app).cloned() else {
         return false;
     };
     if key.kind != KeyEventKind::Press {
@@ -117,8 +123,8 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         && !app.recovery_dispatching
         && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown)
     {
-        let signature = presentation_signature(app, recovery);
-        let mut menu = presentation_menu(app, recovery);
+        let signature = presentation_signature(app, &recovery);
+        let mut menu = presentation_menu(app, &recovery);
         match menu.key(*key) {
             crate::widgets::menu::Choice::Pending => {
                 let selected = menu.selected;
@@ -212,6 +218,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 .get(index.to_string())
                 .is_some()
             {
+                return true;
+            }
+            if ordinary::choose(app, &option) {
                 return true;
             }
             let prd_refusal = recovery.details["prdProgression"].is_object()
@@ -562,7 +571,10 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     let text_rows = inner.height.saturating_sub(rows + 4);
     let error = app.session.error_payload.as_ref().unwrap();
     let display_only = recovery.details["displayOnly"] == true;
-    Paragraph::new(if display_only {
+    let ordinary = recovery.details["ordinaryWork"].is_string();
+    Paragraph::new(if ordinary {
+        "Reply failed · choose what to do"
+    } else if display_only {
         "This request needs attention"
     } else {
         "Request cannot start as configured"
@@ -571,7 +583,15 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     .render(Rect { height: 1, ..inner }, frame.buffer_mut());
     let cause = error.text.as_str();
     let repair = crate::help::recovery::repair(error.code);
-    let text = if !cause.contains(repair) {
+    let text = if ordinary {
+        std::borrow::Cow::Owned(format!(
+            "{}\n\n{}",
+            recovery.details["accounting"]
+                .as_str()
+                .unwrap_or("charged: unknown"),
+            cause
+        ))
+    } else if !cause.contains(repair) {
         std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
     } else {
         std::borrow::Cow::Borrowed(cause)
