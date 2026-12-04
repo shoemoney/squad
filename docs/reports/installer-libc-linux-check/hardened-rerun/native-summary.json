@@ -1,0 +1,10 @@
+{
+  "input": "526feedc9efa8ff60d2583fcd03aeac5698b2661",
+  "installer_contracts": 113,
+  "recovery_probes": 3,
+  "setup_pass": true,
+  "shellcheck_exit": 0,
+  "path_musl_seconds": 0.026892,
+  "path_sleeper_seconds": 0.028375,
+  "fake_invoked": false
+}
