@@ -323,6 +323,7 @@ The sets can overlap; their prices are shown before you pick.
 ### 📏 Measured on real models, 2026-12-03
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2da44e"}}}}%%
 xychart-beta
     title "Full guided chain to a saved PRD, cost in US dollars"
     x-axis ["Cheap class", "Mid class"]
