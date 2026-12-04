@@ -68,6 +68,22 @@ class ContractRows(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError,'changed store'):
             asyncio.run(mcp.newer_schema(self.schema_module(True)))
 
+    def test_only_named_pid_leases_may_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'sessions/id').mkdir(parents=True)
+            leases=['sessions.lock','sessions/id/main.lock']
+            for name in leases:(root/name).write_bytes(b'123')
+            (root/'saved').write_bytes(b'payload')
+            before=mcp.saved_data_snapshot(root,leases)
+            for name in leases:(root/name).write_bytes(b'456')
+            self.assertEqual(before,mcp.saved_data_snapshot(root,leases))
+            (root/'sessions.lock').write_bytes(b'456 secret')
+            with self.assertRaises(AssertionError):mcp.saved_data_snapshot(root,leases)
+            (root/'sessions.lock').write_bytes(b'456');(root/'sessions.lock').chmod(0o400)
+            self.assertNotEqual(before,mcp.saved_data_snapshot(root,leases))
+            (root/'sessions.lock').chmod(0o644);(root/'other.lock').write_bytes(b'456')
+            self.assertNotEqual(before,mcp.saved_data_snapshot(root,leases))
+
     def test_presence_is_gap_not_waiver_even_if_none_omission_passes(self):
         m=types.SimpleNamespace(RELEASE_EVIDENCE={'candidatePlusOne':{'unchanged':True}},RESULTS={'data-newer-schema-diagnostic':dict(status='PASS'),'mcp-stdio-startup-no-probes':dict(status='PASS'),'mcp-http-startup-no-probes':dict(status='PASS')},inventory_results=lambda:None,write_report=lambda:0)
         mcp.install(m);m.write_report()

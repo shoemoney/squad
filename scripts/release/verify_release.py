@@ -822,6 +822,9 @@ class Verification:
             old = self.data['suites'][name]
             started = time.monotonic()
             try:
+                if name == 'tui':
+                    privacy_rc=self.run([sys.executable,self.release_script(tree,'journal_privacy.py'),self.bin], 'journal-privacy.log',suiteenv,cwd=tree,timeout=60)
+                    self.check('journal-privacy','FAIL' if privacy_rc else 'PASS','supplied shipping binary; prompt/key absent, unset journal disabled')
                 if name == 'mcp-data':
                     self.migration_fixture(suiteenv)
                 if digest(self.bin) != self.data['binary_sha256']:

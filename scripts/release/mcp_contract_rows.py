@@ -6,12 +6,26 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import stat
 import sys
 import tempfile
 
 
 def store_bytes(root):
     return {str(p.relative_to(root)):p.read_bytes() for p in sorted(root.rglob('*')) if p.is_file()}
+
+def saved_data_snapshot(root, leases):
+    result={}
+    for path in sorted(root.rglob('*')):
+        if not path.is_file():continue
+        name=str(path.relative_to(root));data=path.read_bytes();mode=path.stat().st_mode & 0o777
+        if name in leases:
+            metadata=path.lstat()
+            assert stat.S_ISREG(metadata.st_mode), 'lease is not regular: '+name
+            assert data.isdigit() and int(data)>0, 'lease contains more than a process id: '+name
+            result[name]=('lease',mode,metadata.st_uid,metadata.st_gid,metadata.st_dev,metadata.st_ino,metadata.st_nlink)
+        else:result[name]=('saved',mode,data)
+    return result
 
 async def newer_schema(m):
     with tempfile.TemporaryDirectory(prefix='squad-schema-plus-one-') as directory:
@@ -26,7 +40,8 @@ async def newer_schema(m):
                     current=db.execute('PRAGMA user_version').fetchone()[0]
                     assert current==m.CURRENT_SCHEMA, 'seed binary schema differs from selected candidate source'
                     db.execute('PRAGMA user_version='+str(current+1))
-            before=store_bytes(home/'room')
+            leases=['sessions.lock',str(files[0].parent.relative_to(home/'room')/'main.lock')]
+            before=saved_data_snapshot(home/'room',leases)
             server=m.Server(directory,provider,binary=m.BINARY)
             refusal='tool-error'
             try:
@@ -48,10 +63,10 @@ async def newer_schema(m):
                 refusal='startup-exit-'+str(process.returncode)
                 log=getattr(server,'error_log',None)
                 if log is not None:log.close()
-            assert store_bytes(home/'room')==before, 'newer-schema refusal changed store bytes or file set (including session index)'
+            assert saved_data_snapshot(home/'room',leases)==before, 'newer-schema refusal changed store bytes, file set or lease permissions'
             message=error.get('message','').lower()
             assert 'newer' in message and 'upgrade' in message, 'newer schema did not produce upgrade refusal'
-            m.RELEASE_EVIDENCE['candidatePlusOne']=dict(binary=str(m.BINARY),candidateSchema=current,dataSchema=current+1,refusal=refusal,storeHashes={k:hashlib.sha256(v).hexdigest() for k,v in before.items()},unchanged=True)
+            m.RELEASE_EVIDENCE['candidatePlusOne']=dict(binary=str(m.BINARY),candidateSchema=current,dataSchema=current+1,refusal=refusal,leaseFiles=leases,storeHashes={k:hashlib.sha256(v[2]).hexdigest() for k,v in before.items() if v[0]=='saved'},unchanged=True)
 
 
 def install(m):

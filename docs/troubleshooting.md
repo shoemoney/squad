@@ -32,3 +32,5 @@ Peer ballots remain attached to their original voter; substituting another voter
 Close Squad and back up the entire data directory before upgrading. Migrations move forward. Older binaries reject databases with a newer schema; rollback requires the pre-upgrade backup. A successful migration does not create a downgrade path.
 
 [Terminal support](terminal-support.md) · [Accessibility and headless operation](accessibility-and-scripting.md) · [Report a bug](https://github.com/shoemoney/squad/issues).
+
+Set `SQUAD_REVIEW_STATE=/path/to/private-journal.jsonl` to record opt-in structural screen identifiers, selections and input lengths; prompt text and credentials are not recorded. Leave it unset to disable journal writes.
