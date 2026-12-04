@@ -154,7 +154,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-help-guided-start | Help topic guided-start opens and returns to origin | crates/squad-tui/src/help/content/guided.rs:8 | mode:tournament |
 | tui-help-humanstep | Help topic humanstep opens and returns to origin | crates/squad-tui/src/help/content/room.rs:144 | slice-c:human-step |
 | tui-help-key-check | Help topic key-check opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:140 | slice-c:setup-key-check |
-| tui-help-key-reference-unique | Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions | crates/squad-tui/src/widgets/help.rs:915 | slice-d:key-reference-unique |
+| tui-help-key-reference-unique | Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions | crates/squad-tui/src/widgets/help.rs:910 | slice-d:key-reference-unique |
 | tui-help-missingkey | Help topic missingkey opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:17 | slice-d:reference-help |
 | tui-help-model-scan | Help topic model-scan opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:125 | slice-c:setup-scan-free |
 | tui-help-models | Help topic models opens and returns to origin | crates/squad-tui/src/help/content/startup.rs:71 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
@@ -576,14 +576,14 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-overlay-action-menu | Interactive overlay action_menu | crates/squad-tui/src/app.rs:105 | slice-c:actions |
 | tui-overlay-completion-open | Interactive overlay completion_open | crates/squad-tui/src/app.rs:94 | slice-d:overlays |
 | tui-overlay-debug-open | Interactive overlay debug_open | crates/squad-tui/src/app.rs:131 | slice-d:overlays |
-| tui-overlay-debug-palette-help | debug-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:840 | slice-d:overlay-help-debug-palette |
-| tui-overlay-debug-quit-help | debug-quit: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:840 | slice-d:overlay-help-debug-quit |
+| tui-overlay-debug-palette-help | debug-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:827 | slice-d:overlay-help-debug-palette |
+| tui-overlay-debug-quit-help | debug-quit: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:827 | slice-d:overlay-help-debug-quit |
 | tui-overlay-export-path | Interactive overlay export_path | crates/squad-tui/src/app.rs:115 | mode:tournament |
 | tui-overlay-help | Interactive overlay help | crates/squad-tui/src/app.rs:86 | mode:tournament |
 | tui-overlay-palette | Interactive overlay palette | crates/squad-tui/src/app.rs:79 | navigation |
 | tui-overlay-participant-details | Interactive overlay participant_details | crates/squad-tui/src/app.rs:106 | slice-d:palette-actions |
 | tui-overlay-quit-confirmation | Interactive overlay quit_confirmation | crates/squad-tui/src/app.rs:108 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-overlay-reader-palette-help | reader-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:840 | slice-d:overlay-help-reader-palette |
+| tui-overlay-reader-palette-help | reader-palette: help belongs to the upper overlay and closes to the preserved underlying state | crates/squad-tui/src/help/mod.rs:827 | slice-d:overlay-help-reader-palette |
 | tui-overlay-recovery-menu-view | Interactive overlay recovery_menu_view | crates/squad-tui/src/app.rs:58 | slice-d:model-price |
 | tui-overlay-search-open | Interactive overlay search_open | crates/squad-tui/src/app.rs:134 | slice-d:overlays |
 | tui-overlay-session-picker | Interactive overlay session_picker | crates/squad-tui/src/app.rs:81 | navigation |

@@ -44,6 +44,10 @@ Changes since v0.9.0-beta.1.
 
 ### The guided chain
 
+- **Fixed:** Identify Census plan review, Readback readings, Debug test results and PRD review as waiting for you even before their review details arrive. Screen, F1 and Enter defaults agree; missing details default to cancellation.
+- **Fixed:** Show committed reading choices and Debug outcome labels on human review cards, with the same recommended continuation and explanation as help.
+- **Fixed:** Preserve guided participant text, caret, selection and attachments after preview cancellation, including numeric selections and the empty everyone default; acknowledge free model selection in the existing picker rows.
+
 - **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
 - **Fixed:** Wait for a complete committed replacement before declaring Patch failed.
 - **Fixed:** Resume checked follow-up recovery with its admission and cancellation choices intact, clear completed PRD recovery prompts and keep current recovery ahead of older replacement notices.

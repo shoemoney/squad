@@ -234,6 +234,9 @@ impl ContestView {
         {
             return "Waiting for your plan · /continue keeps this plan · /continue \"replacement plan\" revises it · /stop cancels".into();
         }
+        if self.state.as_ref().is_some_and(crate::pause::is_human_wait) {
+            return "Waiting for you · review the pending question · /stop cancels".into();
+        }
         crate::widgets::contest_status::report_header(
             self.outcome()
                 .unwrap_or(crate::widgets::contest_status::RunOutcome::Running),
@@ -286,6 +289,8 @@ impl ContestLifecycle {
             "{}: {} · {}",
             if self.status.is_terminal() {
                 "Latest result"
+            } else if self.status == LifecycleStatus::HumanWaiting {
+                "Waiting for you"
             } else {
                 "Now running"
             },
@@ -862,6 +867,68 @@ impl Session {
             _ => {}
         }
     }
+    /// Resolve pause actions against canonical contest state after a resync. Most
+    /// calls borrow the snapshot; only a stale projection requires a copy.
+    pub fn command_context(&self) -> std::borrow::Cow<'_, ParseContext> {
+        let context = &self.snapshot.context;
+        let canonical = context.active_contest.as_ref().and_then(|state| {
+            self.contests
+                .get(&crate::widgets::contest_status::identity(state).0)
+                .and_then(|view| view.state.as_ref())
+        });
+        let stale_active = canonical.is_some_and(|state| {
+            Some(state) != context.active_contest.as_ref()
+                || crate::widgets::contest_status::outcome(state)
+                    != crate::widgets::contest_status::RunOutcome::Running
+        });
+        let stale_human = context.pending_human.is_some() && self.pending_human().is_none();
+        let stale_pick = context.pending_pick.as_ref().is_some_and(|pick| {
+            self.contest_lifecycle(pick.contest_id)
+                .is_some_and(|l| l.status.is_terminal())
+        });
+        if !stale_active && !stale_human && !stale_pick {
+            return std::borrow::Cow::Borrowed(context);
+        }
+        let mut current = context.clone();
+        if let Some(state) = canonical {
+            current.active_contest = (crate::widgets::contest_status::outcome(state)
+                == crate::widgets::contest_status::RunOutcome::Running)
+                .then(|| state.clone());
+        }
+        if stale_human {
+            current.pending_human = None;
+        }
+        if stale_pick {
+            current.pending_pick = None;
+        }
+        std::borrow::Cow::Owned(current)
+    }
+
+    /// Terminal committed state fences a stale pending-human projection.
+    pub fn pending_human(&self) -> Option<&squad_protocol::parser::PendingHuman> {
+        let pending = self.snapshot.context.pending_human.as_ref()?;
+        let state = self
+            .contests
+            .get(&pending.contest_id)
+            .and_then(|view| view.state.as_ref())
+            .or_else(|| {
+                self.snapshot
+                    .context
+                    .active_contest
+                    .as_ref()
+                    .filter(|state| {
+                        crate::widgets::contest_status::identity(state).0 == pending.contest_id
+                    })
+            });
+        if state.is_some_and(|state| {
+            crate::widgets::contest_status::outcome(state)
+                != crate::widgets::contest_status::RunOutcome::Running
+        }) {
+            return None;
+        }
+        Some(pending)
+    }
+
     pub fn contest_lifecycle(&self, id: ContestId) -> Option<ContestLifecycle> {
         use crate::widgets::contest_status::{self, RunOutcome};
         let view = self.contests.get(&id)?;
@@ -944,6 +1011,9 @@ impl Session {
                 ),
                 _ => format!("{answer} <your note> · {continue_command}"),
             }
+        } else if crate::pause::is_human_wait(state) {
+            status = LifecycleStatus::HumanWaiting;
+            crate::pause::UNAVAILABLE_ROW.into()
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
             format!(

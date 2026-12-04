@@ -603,7 +603,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
             crate::markdown::sanitize(feedback)
         ));
     }
-    if let Some(row) = crate::pause::default_row(&app.session.snapshot.context) {
+    if let Some(row) = crate::pause::default_row(&app.session.command_context()) {
         lines.insert(0, row);
     }
     Some(lines.join("\n"))

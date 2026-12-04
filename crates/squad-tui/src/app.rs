@@ -593,7 +593,7 @@ impl App {
             return;
         }
         let meta = self.quotes.metadata();
-        match validation::validate(self.input.text(), &meta, &self.session.snapshot.context) {
+        match validation::validate(self.input.text(), &meta, &self.session.command_context()) {
             Err(e) => {
                 let error = squad_core::router::error(e.code, e.message.clone());
                 if error.recovery.is_some() {
@@ -608,7 +608,7 @@ impl App {
                     id,
                     valid.parsed,
                     &meta,
-                    &self.session.snapshot.context,
+                    &self.session.command_context(),
                     false,
                 ) {
                     Err(e) => self.notice = Some(e.message),
@@ -2723,7 +2723,7 @@ impl App {
         {
             if action == EditorAction::Submit {
                 if self.input.text().trim().is_empty()
-                    && crate::pause::continuation(&self.session.snapshot.context).is_none()
+                    && crate::pause::continuation(&self.session.command_context()).is_none()
                     && (self.session.execution_in_flight() || self.open_followup_details())
                 {
                     return;
@@ -2775,7 +2775,7 @@ impl App {
         self.preview = validation::validate(
             source,
             &self.quotes.metadata(),
-            &self.session.snapshot.context,
+            &self.session.command_context(),
         );
     }
     fn edit(&mut self, action: EditorAction) {

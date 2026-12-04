@@ -1601,6 +1601,72 @@ fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
 }
 
 #[test]
+fn human_waiting_without_typed_continuation_agrees_on_screen_help_and_default() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let mut checked = Vec::new();
+    for phase in help::states::mode_phases() {
+        if !matches!(
+            phase.wire.replace('_', "").to_ascii_lowercase().as_str(),
+            "waitingforplan" | "awaitinghuman" | "waitingforhuman" | "humanreview"
+        ) {
+            continue;
+        }
+        checked.push(help::topic(phase.context).id);
+        let mut a = app();
+        a.guided.screen = None;
+        a.focus_input = true;
+        let id = squad_protocol::ContestId::new();
+        let state = squad_protocol::ContestState::Generic(squad_protocol::GenericContestState {
+            contest_id: id,
+            kind: serde_json::from_value(serde_json::json!(help::topic(phase.context).id)).unwrap(),
+            state_version: 1,
+            status: squad_protocol::Text::new(&phase.wire).unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        });
+        a.session.snapshot.context.active_contest = Some(state.clone());
+        a.session.contests.insert(
+            id,
+            ContestView {
+                state: Some(state),
+                ..Default::default()
+            },
+        );
+        let lifecycle = a.session.latest_lifecycle().unwrap();
+        assert_eq!(lifecycle.status, LifecycleStatus::HumanWaiting, "{phase:?}");
+        assert!(lifecycle.context_line().starts_with("Waiting for you:"));
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let frame = text(&terminal);
+        assert!(frame.contains("waiting for you"), "{phase:?}: {frame}");
+        assert!(
+            frame.contains("recommended") && frame.contains("/stop"),
+            "{phase:?}: {frame}"
+        );
+        assert!(!frame.contains("Choose participants"), "{phase:?}: {frame}");
+        press(&mut a, KeyCode::F(1));
+        let notice = a.help.as_ref().unwrap().notice.as_deref().unwrap();
+        assert!(
+            notice.starts_with("Waiting for you:"),
+            "{phase:?}: {notice}"
+        );
+        assert!(notice.contains(phase.answer));
+        assert!(!notice.contains("Enter waits"));
+        press(&mut a, KeyCode::Esc);
+        // Missing review data cannot silently accept a plan or authorize more work.
+        let default = squad_tui::pause::continuation(&a.session.snapshot.context).unwrap();
+        assert_eq!(default.command, "/stop");
+    }
+    assert_eq!(
+        checked,
+        ["census", "readback", "debug", "bass_ackwards_prd"]
+    );
+}
+
+#[test]
 fn every_refusal_has_a_specific_repair() {
     let source = include_str!("../../squad-protocol/src/errors.rs");
     let variants: Vec<_> = source
