@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: frame
+---
+┌ Squad setup · 3 of 3 · No models answered ───────────────────────────────────┐
+│   [r] Retry scan                                                             │
+│   [k] Change key                                                             │
+│ > [f] Use free models ($0)                                                   │
+│   [b] Back (recommended)                                                     │
+│                                                                              │
+│ ✗ None of the 5 models Squad checked answered, so the room cannot open yet.  │
+│                                                                              │
+│ 5 models: no reason given. OpenRouter gave no reason. Retry or choose        │
+│ another model.                                                               │
+│                                                                              │
+│ Press r to try again. If it keeps happening, press Esc to check your key.    │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Select recovery · ↑/↓ Choose · r Retry scan · Esc Back to change key   │
+│ q Back · ? Help                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘

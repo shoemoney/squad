@@ -1,0 +1,28 @@
+---
+source: crates/squad-cli/src/wizard.rs
+expression: rows
+---
+[q] Back to the failed PRD (recommended)                                        
+Change the judge                                                                
+Current judge: anthropic/claude-haiku-5.5                                       
+All 5 room members and saved PRD trees are kept. Same price class first.        
+                                                                                
+  1. [a] fixture/model8 (FREE $0)                                               
+  2. [b] fixture/model9 (FREE $0)                                               
+> 3. [p] Previous judges                                                        
+  4. [r] Rescan judges                                                          
+  5. [q] Back to the failed PRD                                                 
+                                                                                
+    Keep the current room unchanged                                             
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back

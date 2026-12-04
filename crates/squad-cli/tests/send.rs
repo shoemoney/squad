@@ -851,10 +851,11 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
 
 #[tokio::test]
 async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
+    let reset = reply(1, "").commit.accepted_at.timestamp_millis() + 24 * 60 * 60 * 1000;
     for (json_output, quiet) in [(false, false), (true, false), (false, true), (true, true)] {
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
-        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"4102444800000"}}}}).to_string();
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
         room.emitted.borrow_mut().extend([
             reply(2, "Accepted matrix is retained."),
             event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
@@ -898,7 +899,7 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                 )
                 .unwrap()
                 .timestamp_millis(),
-                4102444800000
+                reset
             );
             assert!(output.contains("Accepted matrix is retained."));
         } else if quiet {

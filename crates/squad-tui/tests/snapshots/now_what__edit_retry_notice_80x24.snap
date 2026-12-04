@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/now_what.rs
+expression: drawn
+---
+ SQUAD / Design an offline marketplace                                          
+Free · paid requests disabled · request limits apply                            
+Members · member0 · member1 · member2 · member3                                 
+╭ Start here ──────────────────────────────────────────────────────────────╮    
+│ Ask everyone: @all <question>                                            │    
+│ Ask one: @member0 …                                                      │    
+│ Run a contest: type $ to see 19 modes                                    │    
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │    
+╰──────────────────────────────────────────────────────────────────────────╯    
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Edit the request below · Enter send · Esc dismiss noti… · F7 details · Esc close
+─ Input · To squad ────────────────────────────────────────────────── line 9/9 ─
+  Current best version:                                                        ▲
+  Use a bounded queue                                                           
+                                                                                
+  Finding ledger (fixed, surviving and deliberately accepted):                  
+  Preserve fixed changes and accepted-risk rationales. Retain unresolved risks ↩
+  as open requirements with verification steps.                                 
+                                                                                
+INPUT · Enter send · Esc dismiss notice · Ctrl+C quit options · F1 help

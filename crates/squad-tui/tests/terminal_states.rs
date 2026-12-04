@@ -165,7 +165,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "Run it again"
+            "New request (recommended)"
         }),
         "missing action: {text}"
     );
@@ -579,17 +579,50 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     let failed: ContestState = serde_json::from_value(value).unwrap();
     let lines = squad_tui::widgets::contest_status::terminal_lines(&failed).unwrap();
     assert_eq!(lines[0], "Failed");
+    for (width, height) in [(80, 24), (160, 50)] {
+        use ratatui::{
+            buffer::Buffer,
+            layout::Rect,
+            widgets::{Paragraph, Widget, Wrap},
+        };
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        Paragraph::new(lines.join("\n"))
+            .wrap(Wrap { trim: false })
+            .render(area, &mut buffer);
+        let screen = buffer
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        if width == 80 {
+            let rows = buffer
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            insta::assert_snapshot!("retained_failure_card_80x24", rows);
+        }
+        assert!(
+            !screen.contains("Enter: send"),
+            "retained card cannot claim input ownership: {screen}"
+        );
+    }
     // Keep the cause, then offer recovery that works with this small roster.
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\n> New chat (recommended): in input, type @all and your edited question. F6 switches focus.\n\nModels: /models opens setup and scan choices.\n\nCredits: open openrouter.ai/credits.\n\nExit: Ctrl+C quit options."
     );
-    assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
+    assert!(
+        !lines.join(" ").contains("MODEL UNAVAILABLE")
+            && !lines[2].contains("New request (recommended)")
+    );
     // Another reason on the same kind of card is unchanged.
     let other = state("debate", ContestId::new(), "FAILED", 2);
     let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
-    assert!(other[2].starts_with("Run it again"));
+    assert!(other[2].starts_with("> New request (recommended)"));
 }
 
 #[tokio::test]
@@ -1690,9 +1723,11 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
                     "{mode}/{status}: missing material must disable the suggested action"
                 );
             }
-            assert_eq!(
-                menu.options[menu.selected].action,
-                squad_tui::now_what::Action::Leave,
+            assert!(
+                matches!(
+                    menu.options[menu.selected].action,
+                    squad_tui::now_what::Action::Leave | squad_tui::now_what::Action::Back
+                ),
                 "{mode}/{status}: no material has been admitted"
             );
             assert!(!menu.unavailable.contains_key(&menu.selected));
@@ -1907,4 +1942,33 @@ fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
         session.latest_lifecycle().unwrap().status,
         LifecycleStatus::Complete
     );
+}
+
+#[test]
+fn retained_failure_cards_name_controls_without_claiming_menu_focus() {
+    use ratatui::{
+        buffer::Buffer,
+        layout::Rect,
+        widgets::{Paragraph, Widget, Wrap},
+    };
+    for (width, height) in [(80, 24), (160, 50)] {
+        for status in ["FAILED", "STOPPED", "CANCELLED"] {
+            let state = state("debate", ContestId::new(), status, 1);
+            let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            Paragraph::new(lines.join("\n"))
+                .wrap(Wrap { trim: false })
+                .render(area, &mut buffer);
+            let screen = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(!screen.contains("m: change models"), "{screen}");
+            assert!(!screen.contains("Enter for Retry"), "{screen}");
+            assert!(screen.contains("/models"), "{screen}");
+            assert!(screen.contains("Ctrl+C"), "{screen}");
+        }
+    }
 }

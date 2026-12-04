@@ -78,3 +78,4 @@ pub mod document;
 mod test_crash;
 #[cfg(feature = "crash-tests")]
 pub use test_crash::checkpoint as crash_checkpoint;
+mod migration_recovery;

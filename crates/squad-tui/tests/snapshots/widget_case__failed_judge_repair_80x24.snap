@@ -1,0 +1,10 @@
+---
+source: crates/squad-tui/tests/widget_case.rs
+expression: text
+---
+▾ Judging failed · @judge · Judge: judge
+Question: Which proposal is safer?
+claude: Use a reversible migration.
+Judging failed: Timed out
+> Retry (recommended): quote the source and ask @judge again
+Debate: /judge · New debate: $debate · Exit: Ctrl+C quit options

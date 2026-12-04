@@ -604,6 +604,7 @@ impl OpenRouterClient {
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
+        let received_ms = chrono::Utc::now().timestamp_millis();
         let retry_after = retry_delay(response.headers(), status);
         let quota_reset = response
             .headers()
@@ -632,17 +633,36 @@ impl OpenRouterClient {
                     .pointer("/error/metadata/limit_source")
                     .and_then(Value::as_str)
                     == Some("openrouter_free_tier_daily"))
-            // Preserve both validated sources before writing the canonical field.
-            && let Some(reset) = value.pointer("/error/metadata")
-                .and_then(squad_protocol::free_quota::metadata_reset)
-                .into_iter().chain(quota_reset).max()
         {
             if !value["error"]["metadata"].is_object() {
                 value["error"]["metadata"] = json!({});
             }
-            value["error"]["metadata"]["quota_reset_ms"] = json!(reset);
+            let meta = &mut value["error"]["metadata"];
+            let ignored = squad_protocol::free_quota::has_implausible_reset(meta, received_ms)
+                || quota_reset.is_some_and(|reset| {
+                    reset
+                        > received_ms
+                            .saturating_add(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)
+                });
+            let reset = squad_protocol::free_quota::metadata_reset_at(meta, received_ms)
+                .into_iter()
+                .chain(quota_reset.filter(|reset| {
+                    *reset
+                        <= received_ms
+                            .saturating_add(squad_protocol::free_quota::DAILY_RESET_HORIZON_MS)
+                }))
+                .max();
+            meta["quota_received_ms"] = json!(received_ms);
+            meta["quota_reset_ignored"] = json!(ignored);
+            // Remove a rejected canonical value; recorded headers remain bounded by the receipt anchor.
+            if let Some(fields) = meta.as_object_mut() {
+                fields.remove("quota_reset_ms");
+            }
+            if let Some(reset) = reset {
+                meta["quota_reset_ms"] = json!(reset);
+            }
         }
-        let mut error = self.provider_error(&value, Some(status), &raw);
+        let mut error = self.provider_error_at(&value, Some(status), &raw, received_ms);
         if status == 402
             && retry_after.is_some()
             && value
@@ -703,6 +723,7 @@ impl OpenRouterClient {
             self.json_model_call(
                 self.http.post(self.endpoint.clone()).json(&body),
                 Some(alias),
+                body.pointer("/provider/max_price").is_some(),
             ),
         )
         .await
@@ -753,7 +774,7 @@ impl OpenRouterClient {
             _ = cancel.cancelled() => Err(TransportError::Cancelled),
             response = tokio::time::timeout(
                 timeout,
-                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model)),
+                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model), body.pointer("/provider/max_price").is_some()),
             ) => response.unwrap_or(Err(TransportError::Deadline)),
         }
     }
@@ -787,6 +808,7 @@ impl OpenRouterClient {
             self.json_model_call(
                 self.http.post(self.endpoint.clone()).json(&body),
                 Some(&model.id),
+                body.pointer("/provider/max_price").is_some(),
             )
             .await
         })
@@ -868,13 +890,14 @@ impl OpenRouterClient {
     }
 
     async fn json_call(&self, request: reqwest::RequestBuilder) -> Result<Value, TransportError> {
-        self.json_model_call(request, None).await
+        self.json_model_call(request, None, false).await
     }
 
     async fn json_model_call(
         &self,
         request: reqwest::RequestBuilder,
         model: Option<&str>,
+        price_filtered: bool,
     ) -> Result<Value, TransportError> {
         let key = (
             self.endpoint.to_string(),
@@ -898,7 +921,7 @@ impl OpenRouterClient {
                 }
             })?;
         let header = retry_delay(response.headers(), response.status().as_u16());
-        let result = if !response.status().is_success() {
+        let mut result = if !response.status().is_success() {
             Err(self.http_error(response).await)
         } else {
             let value = bounded_json(response).await?;
@@ -908,6 +931,9 @@ impl OpenRouterClient {
                 Ok(value)
             }
         };
+        if let Err(error) = &mut result {
+            error.classify_price_filter(price_filtered);
+        }
         if let Err(error) = &result
             && (error.rate_limited() || error.retryable() && header.is_some())
         {
@@ -1043,13 +1069,8 @@ impl OpenRouterClient {
                 drop(call);
                 // With a hard price filter, no eligible endpoint does not prove
                 // that the model itself disappeared. Never retire it on that basis.
-                if body.pointer("/provider/max_price").is_some()
-                    && !generation_started && error.http_status() == Some(404)
-                    && error.provider_reason().is_some_and(|reason| reason.to_ascii_lowercase().contains("no endpoints found"))
-                    && let TransportError::Failure { kind, .. } = &mut error
-                    && *kind == ProviderFailureKind::ModelUnavailable
-                {
-                    *kind = ProviderFailureKind::UnsupportedParameters;
+                if !generation_started {
+                    error.classify_price_filter(body.pointer("/provider/max_price").is_some());
                 }
                 if matches!(error.failure_kind(), Some(ProviderFailureKind::UnsupportedParameters | ProviderFailureKind::ParameterCombinationRejected))
                     && !generation_started && !optional_parameters_removed
@@ -1660,7 +1681,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             error.failure_kind(),
-            Some(ProviderFailureKind::UnsupportedParameters)
+            Some(ProviderFailureKind::NoProviderWithinPrice)
         );
         assert!(!error.missing_model());
         server.verify().await;

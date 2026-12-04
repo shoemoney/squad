@@ -4,7 +4,12 @@ use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
-use squad_tui::{app::App, fx::TerminalCaps, now_what::Action, session::RoomPort};
+use squad_tui::{
+    app::App,
+    fx::{FeedOrigin, FxQueue, TerminalCaps},
+    now_what::Action,
+    session::RoomPort,
+};
 use std::{collections::BTreeMap, time::Duration};
 fn key(app: &mut App, c: char) {
     app.handle(
@@ -85,18 +90,14 @@ async fn send(app: &mut App, room: &RoomHandle, text: &str) {
 }
 async fn settle(app: &mut App, room: &RoomHandle) {
     squad_test_support::timeout(Duration::from_secs(45), "menu follow-up terminal", async {
-    // Subscribe before inspecting state so the terminal check cannot miss a
-    // committed change. Large saved plans make repeated full snapshot copies
-    // expensive; delta chunks do not require a snapshot refresh.
+    // Subscribe before the initial snapshot, then use the same incremental
+    // reducer as the live UI. Replaying the entire growing saved history after
+    // every commit made this observer compete with the workflow it measured.
     let mut feed = room.subscribe();
-    let guard = squad_test_support::Deadline::new(
-        Duration::from_secs(45),
-        "menu follow-up committed progress",
-    );
-    let budget = guard.error().budget;
-    let mut idle_until = tokio::time::Instant::now() + budget;
+    let mut queue = FxQueue::new();
+    refresh(app, room).await;
+    let mut authoritative = true;
     loop {
-        refresh(app, room).await;
         if let Some(pick) = app.session.pick.as_ref() {
             let request = Request::ContestPick {
                 request_id: EventId::new(),
@@ -109,6 +110,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
                     .cloned()
                     .collect(),
             };
+            authoritative = false;
             let result = room.submit(request).await;
             assert!(
                 matches!(result, RequestResult::Accepted { .. }),
@@ -116,6 +118,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
             );
         }
         if let Some(pending) = app.session.snapshot.context.pending_human.as_ref() {
+            authoritative = false;
             let result = room
                 .submit(Request::HumanAnswer {
                     request_id: EventId::new(),
@@ -161,40 +164,34 @@ async fn settle(app: &mut App, room: &RoomHandle) {
                 .iter()
                 .all(|p| p.queue_depth == 0)
         {
-            return;
-        }
-        let committed = tokio::time::timeout_at(idle_until, async {
-            let mut committed = loop {
-                match feed.recv().await {
-                    Ok(FeedItem::Committed(_)) => break true,
-                    Ok(FeedItem::Presence(_)) => break false,
-                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break true,
-                    Ok(_) => {}
-                    Err(error) => panic!("menu follow-up feed closed: {error}"),
-                }
-            };
-            // Presence can make the room idle, but heartbeat timestamps cannot
-            // extend the guard. Only durable commits renew its existing budget.
-            while let Ok(item) = feed.try_recv() {
-                committed |= matches!(item, FeedItem::Committed(_));
+            if authoritative {
+                return;
             }
-            committed
-        })
-        .await
-        .unwrap_or_else(|_| {
-            panic!(
-                "{}; lifecycle={:?}; pending human={:?}; pick={:?}",
-                guard.error(),
-                app.session.latest_lifecycle(),
-                app.session.snapshot.context.pending_human,
-                app.session.snapshot.context.pending_pick
-            )
-        });
-        if committed {
-            idle_until = tokio::time::Instant::now() + budget;
+            // The final decision still checks an authoritative full snapshot
+            // inside the original total limit, including every readiness guard.
+            refresh(app, room).await;
+            authoritative = true;
+            continue;
         }
+        match feed.recv().await {
+            Ok(item) => { app.session.reduce(item, FeedOrigin::Live, Duration::ZERO, &mut queue); }
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                refresh(app, room).await;
+                authoritative = true;
+                continue;
+            }
+            Err(error) => panic!("menu follow-up feed closed: {error}"),
+        }
+        loop {
+            match feed.try_recv() {
+                Ok(item) => { app.session.reduce(item, FeedOrigin::Live, Duration::ZERO, &mut queue); }
+                Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => refresh(app, room).await,
+                Err(tokio::sync::broadcast::error::TryRecvError::Empty | tokio::sync::broadcast::error::TryRecvError::Closed) => break,
+            }
+        }
+        authoritative = false;
     }
-    }).await.unwrap();
+    }).await.unwrap_or_else(|error| panic!("menu follow-up exceeded its total completion limit: {error}; lifecycle={:?}; pick={}; pending_human={}; replies={}; events={}",app.session.latest_lifecycle(),app.session.pick.is_some(),app.session.snapshot.context.pending_human.is_some(),app.replies_in_progress(),app.session.snapshot.events.len()));
 }
 
 async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
@@ -791,9 +788,10 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
         "the real event loop must open the menu"
     );
     assert_eq!(
-        app.now_what.menu.as_ref().unwrap().selected,
-        1,
-        "Down must navigate the automatically opened result menu"
+        app.now_what.menu.as_ref().unwrap().options[app.now_what.menu.as_ref().unwrap().selected]
+            .action,
+        Action::BlowUp,
+        "Down must navigate from Read to the explicit next stage"
     );
     assert_eq!(
         app.now_what
@@ -909,8 +907,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 app.now_what.menu.as_ref().unwrap().options
                     [app.now_what.menu.as_ref().unwrap().selected]
                     .action,
-                Action::Prd,
-                "Nancy already ran; retain open findings and advance to the PRD"
+                Action::Read,
+                "Keep the saved result selected; PRD remains an explicit next step"
             );
         }
         if full {
@@ -1697,11 +1695,13 @@ async fn saved_budget_refusal_offers_a_computed_roster_raise_and_back() {
         "a duplicate approval returns its original receipt"
     );
     assert_eq!(room.state().await.daily_spend.limit_usd, limit as f64 / 1e6);
+    // Approval belongs to the room's writer connection; this separate writer
+    // still honors its lower configured cap rather than a persisted higher one.
     assert_eq!(
         store
             .call(move |db| squad_store::accounting::effective_daily_max(db, &day, 200_000_000))
             .unwrap(),
-        limit
+        200_000_000
     );
     assert_eq!(
         store

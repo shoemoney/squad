@@ -1773,6 +1773,25 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
+        if saving {
+            menu.options.push(OptionRow {
+                key: '.',
+                label: "Wait".into(),
+                compact_label: Some("Wait".into()),
+                description: "Saving result… Enter waits; Esc leaves while saving continues."
+                    .into(),
+                price: None,
+                action: Action::Back,
+            });
+            menu.selected = menu.options.len() - 1;
+        } else if good && !save_failed {
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|row| row.action == Action::Read)
+                .unwrap_or(menu.exit);
+        }
+        menu.recommended = Some(menu.selected);
         menu.folded_primary = Some(menu.selected);
         menu.hint =
             "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
@@ -1796,6 +1815,21 @@ impl App {
             return false;
         };
         if key.kind == KeyEventKind::Release {
+            return true;
+        }
+        if self.now_what.quote_pending
+            && key.modifiers.is_empty()
+            && (key.code == KeyCode::Char('y')
+                || key.code == KeyCode::Enter
+                    && self
+                        .now_what
+                        .menu
+                        .as_ref()
+                        .is_some_and(|menu| menu.selected == 0))
+        {
+            self.notice =
+                Some("Waiting for the price quote · Esc/q returns to the saved result".into());
+            self.dirty = true;
             return true;
         }
         if crate::help::bindings::matches(key, crate::help::bindings::Action::Focus) {
@@ -1979,6 +2013,11 @@ impl App {
     }
 
     pub(crate) fn choose_now_what(&mut self, action: Action) {
+        if (self.now_what.saving || self.now_what.retry_save_requested) && action != Action::Leave {
+            self.notice = Some("Saving result… Wait (recommended) · Esc back to room".into());
+            self.dirty = true;
+            return;
+        }
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
             return;
@@ -2051,7 +2090,7 @@ impl App {
             self.now_what.menu = None;
             self.guided.screen = None;
             self.focus_input = true;
-            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit. Saved work is kept.".into());
+            self.notice = Some("Edit the request below · Enter send · Esc dismiss notice · Ctrl+C quit options. Saved work is kept.".into());
             self.dirty = true;
             return;
         }
@@ -2131,13 +2170,6 @@ impl App {
                 self.focus_input = true;
             }
             self.track_completed_contests();
-            self.dirty = true;
-            return;
-        }
-        if self.now_what.saving {
-            self.notice = Some(
-                "Saving result… wait for the saved files · Esc: back to the room · $ prompt".into(),
-            );
             self.dirty = true;
             return;
         }
@@ -2384,7 +2416,7 @@ impl App {
                         })
                         .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     if self.now_what.quote_pending { "Calculating likely and maximum cost…".into() } else { format!("Follow-up worst case: {estimate}") },
-                    "The daily spending limit still applies.".into(),
+                    "The session spending limit still applies.".into(),
                 ],
                 vec![
                     row(
@@ -2431,14 +2463,17 @@ impl App {
                 Some("Run this step".into());
             if self.now_what.quote_pending {
                 let menu = self.now_what.menu.as_mut().unwrap();
-                menu.options[0].label = "Calculating price".into();
-                menu.options[0].compact_label = Some("Calculating price".into());
+                menu.options[0].label = "Wait".into();
+                menu.options[0].compact_label = Some("Wait".into());
                 menu.unavailable.insert(
                     0,
                     "Wait for the price quote, or choose Back to keep your result.".into(),
                 );
+                menu.unavailable.remove(&0);
+                menu.selected = 0;
+                menu.recommended = Some(0);
                 menu.hint =
-                    "Calculating price · q/Esc: back to the result · Ctrl+C: cancel work / quit if idle".into();
+                    "Calculating price · Enter Wait · Esc/q Back · Ctrl+C cancel · F1 help".into();
             }
             self.dirty = true;
             return;

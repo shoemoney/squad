@@ -1,0 +1,12 @@
+---
+source: crates/squad-tui/tests/widget_case.rs
+expression: frame
+---
+▾ Judging ended · @judge · Judge: judge
+Question: Which proposal is safer?
+claude: Use a reversible migration.
+Follow-up
+Retained follow-up
+Follow-up ended without a ruling · resend your @judge question
+> Retry (recommended): quote the source and ask @judge again
+Exit: Ctrl+C quit options

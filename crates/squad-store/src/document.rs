@@ -47,6 +47,37 @@ fn check_destination(path: &Path) -> io::Result<()> {
         Err(e) => Err(e),
     }
 }
+fn owns_scratch(file: &fs::File, path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let (Ok(owned), Ok(current)) = (file.metadata(), fs::symlink_metadata(path)) else {
+            return false;
+        };
+        current.is_file()
+            && !current.file_type().is_symlink()
+            && current.dev() == owned.dev()
+            && current.ino() == owned.ino()
+    }
+    #[cfg(not(unix))]
+    {
+        // Conservatively leave scratch files when identity cannot be checked.
+        let _ = (file, path);
+        false
+    }
+}
+fn verify_scratch(file: &fs::File, path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    if !owns_scratch(file, path) {
+        return Err(io::Error::other(
+            "Temporary document path changed; the replacement was left untouched.",
+        ));
+    }
+    #[cfg(not(unix))]
+    let _ = (file, path);
+    Ok(())
+}
+
 fn write_with(
     path: &Path,
     bytes: &[u8],
@@ -75,6 +106,7 @@ fn write_with(
             Err(e) => return Err(e),
         }
     };
+    let mut scratch_owned = true;
     let result = (|| {
         checkpoint("created")?;
         let split = bytes.len() / 2;
@@ -86,21 +118,28 @@ fn write_with(
         checkpoint("flushed")?;
         file.sync_all()?;
         checkpoint("file_synced")?;
+        verify_scratch(&file, &scratch)?;
         check_destination(path)?;
         if replace {
             fs::rename(&scratch, path)?;
+            scratch_owned = false;
         } else {
             // link is an atomic no-replace publication on Linux and macOS.
             fs::hard_link(&scratch, path)?;
             checkpoint("linked")?;
+            verify_scratch(&file, &scratch)?;
             fs::remove_file(&scratch)?;
+            scratch_owned = false;
         }
         checkpoint("published")?;
         sync_parent(path)?;
         checkpoint("directory_synced")
     })();
-    // The scratch name is ours only after the exclusive open above succeeds.
-    let _ = fs::remove_file(&scratch);
+    // Publication relinquishes the scratch name. On failure, remove it only
+    // while it still identifies the descriptor we exclusively created.
+    if scratch_owned && owns_scratch(&file, &scratch) {
+        let _ = fs::remove_file(&scratch);
+    }
     result
 }
 
@@ -155,6 +194,53 @@ mod tests {
             }
         }
     }
+    #[cfg(unix)]
+    #[test]
+    fn scratch_replacement_cannot_publish_or_remove_an_unowned_file() {
+        for (replace, stop) in [(true, "created"), (false, "linked"), (true, "published")] {
+            let root = tempfile::tempdir().unwrap();
+            let path = root.path().join("report.md");
+            if replace {
+                fs::write(&path, b"old sentinel").unwrap();
+            }
+            let mut scratch = std::path::PathBuf::new();
+            let result = write_with(&path, b"complete replacement", replace, |step| {
+                if step == "created" {
+                    scratch = fs::read_dir(root.path())?
+                        .map(|entry| entry.unwrap().path())
+                        .find(|path| {
+                            path.file_name()
+                                .unwrap()
+                                .to_string_lossy()
+                                .starts_with(".squad-write-")
+                        })
+                        .unwrap();
+                }
+                if step == stop {
+                    if scratch.exists() {
+                        fs::remove_file(&scratch)?;
+                    }
+                    fs::write(&scratch, b"unowned sentinel")?;
+                    if step == "published" {
+                        return Err(io::Error::other("injected post-publication failure"));
+                    }
+                }
+                Ok(())
+            });
+            assert!(result.is_err(), "changed scratch path must fail at {stop}");
+            assert_eq!(fs::read(&scratch).unwrap(), b"unowned sentinel", "{stop}");
+            assert_eq!(
+                fs::read(&path).unwrap(),
+                if stop == "created" {
+                    b"old sentinel".as_slice()
+                } else {
+                    b"complete replacement".as_slice()
+                },
+                "{stop}"
+            );
+        }
+    }
+
     #[test]
     fn publication_orders_syncs_and_refuses_existing_no_replace() {
         let root = tempfile::tempdir().unwrap();

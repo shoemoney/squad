@@ -163,12 +163,12 @@ fn empty_enter_accepts_census_plan_and_labels_the_pause_correctly() {
         .map(|c| c.symbol())
         .collect::<String>();
     assert!(
-        text.contains("Review the plan") && text.contains("[Enter] Accept the current plan"),
+        text.contains("Review the plan") && text.contains("[Enter] Accept plan"),
         "{text}"
     );
     assert!(!text.contains("Choose participants"), "{text}");
     let label = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
-    assert!(label.contains("Accept the current plan"));
+    assert!(label.contains("Accept plan"));
     key(&mut a, KeyCode::Enter);
     assert!(
         matches!(a.pending, Some(Request::CensusContinue { .. })),
@@ -198,7 +198,7 @@ fn every_committed_human_prompt_has_an_explicit_parser_checked_default() {
         });
         let row = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
         assert!(
-            row.contains("[Enter]") && row.contains("/continue"),
+            row.contains("[Enter]") && row.contains("(recommended)") && row.contains("/stop"),
             "{kind:?}"
         );
         let parsed = squad_tui::validation::validate(
@@ -263,7 +263,7 @@ fn insufficient_live_participants_preselects_an_explicit_cancel() {
         eligible: vec![],
     });
     let row = squad_tui::pause::default_row(&a.session.snapshot.context).unwrap();
-    assert!(row.contains("[Enter] Cancel selection") && row.contains("not enough eligible"));
+    assert!(row.contains("[Enter] Cancel:") && row.contains("too few participants"));
     key(&mut a, KeyCode::Enter);
     assert!(
         matches!(a.pending, Some(Request::Stop { .. })),

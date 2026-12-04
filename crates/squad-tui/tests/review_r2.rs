@@ -155,7 +155,7 @@ fn participant_shortage_keeps_its_specific_cancellation_reason() {
         ..Default::default()
     };
     let row = pause::default_row(&context).unwrap();
-    assert!(row.contains("not enough eligible participants"), "{row}");
+    assert!(row.contains("too few participants"), "{row}");
     assert!(
         row.contains("recommended") && row.contains("/stop"),
         "{row}"

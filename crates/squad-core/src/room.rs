@@ -443,8 +443,7 @@ impl RoomHandle {
         }
         let path = config.data_dir.join("squad.db");
         let store = open_configured_store(&config, &path)?;
-        let mut persistence =
-            crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
+        let mut persistence = crate::startup_consent::ConsentStore::new(store.clone(), daily_max)?;
         let client =
             client.with_model_recovery(std::sync::Arc::new(crate::resolution::AliasRecovery {
                 store: store.clone(),
@@ -517,6 +516,15 @@ impl RoomHandle {
                     resolution.catalog.models.contains_key(&model.id),
                 ),
             ));
+        }
+        for seat in resolution
+            .members
+            .iter_mut()
+            .chain(std::iter::once(&mut resolution.judge))
+        {
+            if persistence.denied.contains(&seat.nick) {
+                seat.error = Some(crate::startup_consent::REFUSAL.into());
+            }
         }
         if let Some(seat) = resolution
             .members

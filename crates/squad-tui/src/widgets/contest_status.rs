@@ -200,17 +200,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): in input, type $ and choose a mode. F6 switches focus. Models: /models. Exit: Ctrl+C quit options.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): in input, type $ and choose a mode. F6 switches focus. Models: /models. Exit: Ctrl+C quit options.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: Enter for Retry in the result menu · m: change models · q: back to room.",
+            "> New request (recommended): in input, type $ and choose a mode. F6 switches focus. Models: /models. Exit: Ctrl+C quit options.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -251,7 +251,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type {}, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit",
+            "Draft kept for editing.\n\n> New chat (recommended): in input, type @all and your edited question. F6 switches focus.\n\nModels: {} opens setup and scan choices.\n\nCredits: open openrouter.ai/credits.\n\nExit: Ctrl+C quit options.",
             command("/models")
         )
     } else {

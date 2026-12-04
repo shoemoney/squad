@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: text(&buffer)
+---
+┌ Squad setup · 2 of 3 · Checking which models answer ─────────────────────────┐
+│ > Wait (recommended) · Esc Back                                              │
+│ Asking each model for a one-word reply…  2 of 8 · 3.0s                       │
+│                                                                              │
+│   [ ] claude         FREE ✓ ready                                            │
+│   [ ] fable          FREE ✗ no reason given                                  │
+│   [ ] openai              · waiting for an answer                            │
+│   [ ] gemini              · waiting for an answer                            │
+│   [ ] grok                · waiting for an answer                            │
+│   [ ] muse                · waiting for an answer                            │
+│   [ ] perplexity          · waiting for an answer                            │
+│   [ ] judge (ernie)       · waiting for an answer                            │
+│ Free models cost nothing. They may be busy or unavailable.                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Esc Back · ? Help                                                            │
+└──────────────────────────────────────────────────────────────────────────────┘

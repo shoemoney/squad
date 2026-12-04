@@ -480,6 +480,11 @@ impl Composed {
                     } else {
                         "— Output stopped: this reply did not finish."
                     }));
+                    model.after_body.push(Line::raw(if cancelled {
+                        "In input: edit and resend (recommended). F6 switches focus."
+                    } else {
+                        "In transcript: select reply, t retry (recommended). F6 switches focus."
+                    }));
                 }
                 _ => {}
             }

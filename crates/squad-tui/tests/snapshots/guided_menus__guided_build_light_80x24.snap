@@ -5,8 +5,9 @@ expression: text
  SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
+│ [a] Tournament (recommended)                                                 │
 │ Build a plan                                                                 │
-│ > 1. [a] Tournament (recommended)                                            │
+│ > 1. [a] Tournament                                                          │
 │   2. [b] Forge                                                               │
 │   3. [c] Debate                                                              │
 │   4. [d] Decide                                                              │
@@ -20,7 +21,6 @@ Free · paid requests disabled · request limits apply
 │     Compete to choose the best plan                                          │
 │     You provide: Enter the question or goal, paste a plan, or file:<path>.   │
 │     You get: a winning plan and the comparison behind it.                    │
-│     Cost: priced when you start.                                             │
 │ ↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad ─────────────────────────────────────────────────────────────

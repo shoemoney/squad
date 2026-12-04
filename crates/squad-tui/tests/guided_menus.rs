@@ -1676,9 +1676,7 @@ fn every_guided_default_is_marked_recommended_with_an_exit() {
         }
         if matches!(screen, Screen::Start | Screen::Modes(_) | Screen::Offer) {
             assert!(
-                shown
-                    .lines()
-                    .any(|line| line.contains('>') && line.contains("recommended")),
+                shown.matches("(recommended)").count() == 1,
                 "{screen:?}: {shown}"
             );
         }

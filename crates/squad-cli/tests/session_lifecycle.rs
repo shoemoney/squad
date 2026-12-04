@@ -206,7 +206,7 @@ fn headless_rename_delete_keep_files_and_spend_without_touching_other_sessions()
     let first = create(root.path());
     let second = create(root.path());
     let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
-    db.execute_batch("DROP TABLE session_lifecycle; PRAGMA user_version=26;")
+    db.execute_batch("ALTER TABLE attempts DROP COLUMN settled_cost_micros; DROP TABLE session_lifecycle; PRAGMA user_version=26;")
         .unwrap();
     db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(1,'original','main',1,1,'user.message','request','me','[\"me\"]','{\"text\":\"Original question\"}','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z',1,0,1)", []).unwrap();
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',12345,0,0)", []).unwrap();

@@ -422,12 +422,44 @@ async fn execute<R: RoomApi>(
                     EnvelopePayload::WorkState(work) => work.error.as_ref(),
                     _ => None,
                 };
-                if let Some(reset) = event_error.and_then(squad_protocol::free_quota::reset) {
+                if let Some(error) = event_error
+                    && squad_protocol::free_quota::implausible_reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                {
+                    if output.json {
+                        output.record(serde_json::json!({
+                            "type":"system.notice", "code":"FREE_QUOTA_RESET_IGNORED",
+                            "text":squad_protocol::free_quota::IGNORED_RESET_LINE,
+                            "workId":error.work_id, "contestId":error.contest_id, "sourceCode":error.code,
+                            "options":[
+                                {"id":"retry_later","label":"Retry later with the same limits","selected":true},
+                                {"id":"review_paid_quote","label":"Resume with squad -r and review a paid quote"},
+                                {"id":"cancel","label":"Cancel and keep the saved session"}
+                            ]
+                        })).map_err(io_error)?;
+                    } else {
+                        writeln!(
+                            output.stderr,
+                            "{}",
+                            squad_protocol::free_quota::IGNORED_RESET_LINE
+                        )
+                        .map_err(io_error)?;
+                    }
+                }
+                if let Some(reset) = event_error.and_then(|error| {
+                    squad_protocol::free_quota::reset_at(
+                        error,
+                        event.commit.accepted_at.timestamp_millis(),
+                    )
+                }) {
                     if let Some(error) = event_error {
                         output
                             .free_quota(request_id, error, reset)
                             .map_err(io_error)?;
                     }
+
                     return Ok(7);
                 }
                 if let Some(error) = event_error
