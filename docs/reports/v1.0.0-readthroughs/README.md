@@ -117,3 +117,7 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-f6-6.md | deleting the only session: modified keys | c6f5482b9..c7c85b67c (own commits) |
 | fix-check-linux-tests.md | Linux artifact and installer test branches | 61b162084, 13907609e |
 | fix-check-never-guess-4.md | setup wizard on the shared admission function | 7cac09580..19f912656 |
+| fix-check-words-10.md | terminal money words: saved-repair Enter and visible-layer guard | b7a87a690..d4a22c4e6 (own commits) |
+| fix-check-core-unit-4.md | core unit: admission merge, counts, PRD sizing, privacy | e0fcb039e..2dd15b7d7 |
+| fix-check-free-quality-3.md | free-model quality edits, third read | 4c575571b..aa6bf7b04 |
+| fix-check-f6-7.md | deleting the only session: unprinted keys removed | c7c85b67c..316a8f055 |
