@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "ee86c2464b05d3a44eb56117fd5c2676cd3fe45b",
+  "workspace_revision": "66d19f3a32557cac50f85c8363792e509925fd15",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261204T010404Z",
-  "seconds": 578.16,
+  "started_utc": "20261204T011423Z",
+  "seconds": 386.213,
   "exit_code": -15,
-  "log": "/tmp/squad-tui-workspace-gate-20261204T010404Z.log",
-  "log_sha256": "399bc0f7103e2f0e34fa0d117ecb7b0d1f0b7ffde350e35e0c90ae545760cca0",
+  "log": "/tmp/squad-tui-workspace-gate-20261204T011423Z.log",
+  "log_sha256": "46c80154fcc61f7f90965aaa131b4d79d04521331819ffee915e4e97251c11c6",
   "attempts": [
     {
       "command": [
@@ -171,7 +171,39 @@
       "log": "/tmp/squad-tui-workspace-gate-20261204T010404Z.log",
       "log_sha256": "399bc0f7103e2f0e34fa0d117ecb7b0d1f0b7ffde350e35e0c90ae545760cca0",
       "verification_note": "Stopped the diagnostic gate after two concrete PTY readiness failures so their tests could be repaired before a fresh complete gate. No test is waived; the final command will run every workspace target."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "66d19f3a32557cac50f85c8363792e509925fd15",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T011423Z",
+      "seconds": 386.213,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T011423Z.log",
+      "log_sha256": "46c80154fcc61f7f90965aaa131b4d79d04521331819ffee915e4e97251c11c6",
+      "verification_note": "Stopped the concurrent diagnostic gate after an MCP subprocess finish timeout. The exact MCP test is rerun unmodified in isolation, then the complete required gate is run without concurrent TUI journeys. No timeout or assertion was changed."
     }
   ],
-  "verification_note": "Stopped the diagnostic gate after two concrete PTY readiness failures so their tests could be repaired before a fresh complete gate. No test is waived; the final command will run every workspace target."
+  "verification_note": "Stopped the concurrent diagnostic gate after an MCP subprocess finish timeout. The exact MCP test is rerun unmodified in isolation, then the complete required gate is run without concurrent TUI journeys. No timeout or assertion was changed."
 }
