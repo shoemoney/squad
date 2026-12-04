@@ -424,6 +424,31 @@ pub struct StartupSession {
     started: Instant,
 }
 impl StartupSession {
+    /// Review saved bindings before constructing/polling the room-opening future.
+    /// Cancelled means the caller must leave startup without opening the room.
+    pub async fn review_retired(
+        &mut self,
+        config: &mut SquadConfig,
+        backend: &dyn crate::retired_chooser::RetirementBackend,
+        minimum_seats: usize,
+    ) -> Result<crate::retired_chooser::Outcome, String> {
+        let result = crate::retired_chooser::review_startup(
+            config,
+            backend,
+            minimum_seats,
+            &mut self.terminal,
+            &mut self.guard,
+        )
+        .await?;
+        if result == crate::retired_chooser::Outcome::Ready {
+            self.screen.seats = StartupScreen::new(config).seats;
+            self.screen.judge_model = config.judge.model.clone();
+            self.screen.free.clear();
+            self.screen.input_refused = false;
+            self.redraw().map_err(|e| e.to_string())?;
+        }
+        Ok(result)
+    }
     /// Optional catalog status, supplied before handing the session to `wait`.
     pub fn set_catalog_status(&mut self, status: Option<String>) {
         self.screen.set_catalog_status(status);
