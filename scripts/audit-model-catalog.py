@@ -160,6 +160,11 @@ def audit(raw, write=False, skip_unpriced=()):
                     # Keep tracking an invalid pre-existing entry without
                     # publishing its invalid numeric metadata again.
                     observed[mid] = {"metadata": None, "conditions": ["price unavailable"]}
+        if not write and mid not in unpriced and mid in previous and not valid_prices(previous[mid]):
+            # The shipped numeric data must be usable independently of the
+            # provider/baseline. Only a write from valid live data repairs it.
+            changed = [*changed, f"UNPRICED_MODEL: {mid}: shipped snapshot price unavailable"]
+            verdict.append("shipped snapshot price unavailable")
         if not changed:
             counts["unchanged"] += 1
         else:

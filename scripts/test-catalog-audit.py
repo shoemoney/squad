@@ -60,6 +60,31 @@ class AuditTests(unittest.TestCase):
                 metadata["supported_parameters"]=sorted(metadata["supported_parameters"])
                 baseline.write_text(json.dumps({"vendor/paid":{"metadata":metadata,"conditions":[]}}))
                 self.assertTrue(AUDIT.audit(raw))
+    def test_unpriced_shipped_paid_entry_fails_even_with_valid_live_baseline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            old_root = AUDIT.ROOT
+            self.addCleanup(setattr, AUDIT, "ROOT", old_root)
+            AUDIT.ROOT = Path(directory)
+            packaged = AUDIT.ROOT / "crates/squad-agents/src/catalog"
+            packaged.mkdir(parents=True)
+            (AUDIT.ROOT / "catalog.json").write_text('{"models":{}}')
+            snapshot = packaged / "builtin-models.json"
+            snapshot.write_text('{"data":[{"id":"v/paid","pricing":null}]}')
+            live = {"id":"v/paid","pricing":{"prompt":"1","completion":"2"},"supported_parameters":[]}
+            metadata = {key:live.get(key) for key in (*AUDIT.FIELDS,"expiration_date")}
+            (AUDIT.ROOT / "catalog-baseline.json").write_text(json.dumps({"v/paid":{"metadata":metadata,"conditions":[]}}))
+            raw = AUDIT.ROOT / "raw"
+            raw.mkdir()
+            (raw / "capture.json").write_text(json.dumps({"captured_utc":datetime.now(timezone.utc).isoformat()}))
+            (raw / "models.json").write_text(json.dumps({"data":[live]}))
+            (raw / "v__paid.json").write_text('{"data":{"endpoints":[{"status":0}]}}')
+            problems = AUDIT.audit(raw)
+            self.assertTrue(any("UNPRICED_MODEL" in problem for problem in problems), problems)
+            # A fresh, valid provider price can repair the corrupted snapshot.
+            AUDIT.audit(raw, True)
+            self.assertEqual(json.loads(snapshot.read_text())["data"], [live])
+            self.assertEqual(AUDIT.audit(raw), [])
+
     def test_packaged_retirements_cover_hidden_hints_and_give_reasons(self):
         hints = json.loads((AUDIT.ROOT / "catalog.json").read_text())["models"]
         reasons = json.loads((AUDIT.ROOT / "crates/squad-agents/src/catalog/builtin-retired.json").read_text())
