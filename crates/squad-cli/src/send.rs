@@ -651,7 +651,7 @@ async fn execute<R: RoomApi>(
             _ = tokio::time::sleep(Duration::from_millis(500)) => {},
             received = feed.recv() => {
                 if matches!(received, Err(tokio::sync::broadcast::error::RecvError::Closed)) {
-                    return Err(RoomError { code: ErrorCode::NOT_READY, message: "Room feed closed before request completion.".into(), retryable: true });
+                    return Err(RoomError { code: ErrorCode::NOT_READY, message: "The room feed closed before completion; accepted work may still have run and its final charge may be unknown. Inspect saved history and usage (recommended): squad -r export room --json with the same --data-dir and session selection before retrying. Retry only after reviewing that record; a new request may cost more. Cancel: exit and keep the saved session.".into(), retryable: false });
                 }
                 tokio::time::sleep(Duration::from_millis(50)).await;
                 while let Ok(_item) = feed.try_recv() {}

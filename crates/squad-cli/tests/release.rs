@@ -800,11 +800,17 @@ async fn every_contest_requires_pre_confirmation_without_yes_and_admits_with_yes
             records[0]["estimate"]["estimatedUsd"].as_f64().unwrap() > 0.0,
             "{kind}"
         );
-        assert_eq!(
-            records.last().unwrap()["error"]["message"],
-            "Confirmation required. Re-run with --yes in noninteractive mode.",
-            "{kind}"
-        );
+        let error = &records.last().unwrap()["error"];
+        assert_eq!(error["code"], "INVALID_COMMAND", "{kind}");
+        let guidance = error["message"].as_str().unwrap();
+        for choice in [
+            "Run with a ceiling (recommended): --max-usd ",
+            "Explicit paid approval: --yes-paid",
+            "Use free models: squad setup",
+            "Cancel: no work was approved",
+        ] {
+            assert!(guidance.contains(choice), "{kind}: {guidance}");
+        }
         assert!(
             !records.iter().any(|r| r["type"] == "ack"),
             "{kind} admitted without --yes"
@@ -872,14 +878,19 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
     .0;
     assert_eq!(output.status.code(), Some(2));
     let out = text(&output);
-    assert!(
-        stderr(&output).contains("Confirmation required. Re-run with --yes"),
-        "{}",
-        stderr(&output)
-    );
+    let guidance = stderr(&output);
+    for choice in [
+        "Run with a ceiling (recommended): --max-usd ",
+        "Explicit paid approval: --yes-paid",
+        "Use free models: squad setup",
+        "Cancel: no work was approved",
+    ] {
+        assert!(guidance.contains(choice), "{guidance}");
+    }
+    assert!(guidance.contains("--max-usd 2.823085"), "{guidance}");
     assert!(out.starts_with("census preflight:"), "{out}");
     assert!(
-        out.contains("28 model calls") && out.contains("reserved $2.66"),
+        out.contains("28 model calls") && out.contains("reserved $2.82"),
         "{out}"
     );
     assert!(!out.contains("Accepted"));

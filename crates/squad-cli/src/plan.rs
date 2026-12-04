@@ -435,6 +435,22 @@ async fn execute(
             .map(|v| v[stage + 1..].iter().sum::<f64>());
         let complete = previous + usd + future.unwrap_or(0.0);
         let p = cost::pending(&room.room, id).await;
+        if !output.json
+            && !output.quiet
+            && let Some(PendingPreflight::Contest(preflight)) = &p
+        {
+            writeln!(
+                output.stderr,
+                "Participants: {}",
+                preflight
+                    .participants
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+            .map_err(io_error)?;
+        }
         let mut limit = args.max_usd.or(job.max_usd);
         let decision = if future.is_none()
             && usd > 0.0

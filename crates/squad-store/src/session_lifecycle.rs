@@ -355,9 +355,31 @@ mod tests {
     fn migration_from_26_and_delete_preserve_spend() {
         let mut db = Connection::open_in_memory().unwrap();
         crate::schema::migrate(&mut db).unwrap();
-        db.execute_batch("DROP TABLE session_lifecycle; PRAGMA user_version=26;")
-            .unwrap();
+        // Reconstruct format 26 physically; relabelling format 28 leaves its
+        // added column in place and is not a valid old-store migration test.
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            28
+        );
+        db.execute_batch(
+            "ALTER TABLE attempts DROP COLUMN settled_cost_micros;
+            DROP INDEX tournament_work_slot;
+            CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
+                WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;
+            DROP TABLE session_lifecycle; PRAGMA user_version=26;",
+        )
+        .unwrap();
         crate::schema::migrate(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            28
+        );
+        assert!(
+            db.prepare("SELECT settled_cost_micros FROM attempts")
+                .is_ok()
+        );
         super::rename(&db, "Renamed room").unwrap();
         assert!(super::rename(&db, "  ").is_err());
         assert!(super::rename(&db, &"界".repeat(257)).is_err());

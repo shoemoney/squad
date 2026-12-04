@@ -854,30 +854,42 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
     for (json_output, quiet) in [(false, false), (true, false), (false, true), (true, true)] {
         let room = FakeRoom::default();
         room.progress.set(Progress::Running);
-        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":"4102444800000"}}}}).to_string();
-        room.emitted.borrow_mut().extend([
-            reply(2, "Accepted matrix is retained."),
-            event(3, "work.state", json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}})),
-        ]);
+        let accepted = chrono::Utc::now();
+        let reset = (accepted + chrono::Duration::hours(1)).timestamp_millis();
+        let raw = json!({"error":{"code":429,"message":"Rate limit exceeded: free-models-per-day-high-balance.","metadata":{"limit_source":"openrouter_free_tier_daily","headers":{"X-RateLimit-Remaining":"0","X-RateLimit-Reset":reset.to_string()}}}}).to_string();
+        let mut quota = event(
+            3,
+            "work.state",
+            json!({"workId":ID,"triggerEventId":ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"RATE_LIMITED","text":"Account quota exhausted","retryable":false,"providerStatus":429,"providerMessage":raw}}),
+        );
+        // Legacy receipts are validated against event acceptance, not replay time.
+        quota.commit.accepted_at = accepted;
+        room.emitted
+            .borrow_mut()
+            .extend([reply(2, "Accepted matrix is retained."), quota]);
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
         let options = args("@all hello", json_output, false);
         let mut sink = std::io::sink();
-        let code = squad_cli::send::run(
-            &room,
-            &options,
-            &mut squad_cli::output::Output {
-                quiet,
-                json: json_output,
-                stdout: if quiet && !json_output {
-                    &mut sink
-                } else {
-                    &mut stdout
+        let code = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            squad_cli::send::run(
+                &room,
+                &options,
+                &mut squad_cli::output::Output {
+                    quiet,
+                    json: json_output,
+                    stdout: if quiet && !json_output {
+                        &mut sink
+                    } else {
+                        &mut stdout
+                    },
+                    stderr: &mut stderr,
                 },
-                stderr: &mut stderr,
-            },
-            || None,
+                || None,
+            ),
         )
         .await
+        .expect("quota refusal must terminate the running room")
         .unwrap();
         let output = String::from_utf8(stdout).unwrap();
         let errors = String::from_utf8(stderr).unwrap();
@@ -898,7 +910,7 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
                 )
                 .unwrap()
                 .timestamp_millis(),
-                4102444800000
+                reset
             );
             assert!(output.contains("Accepted matrix is retained."));
         } else if quiet {
@@ -1082,4 +1094,37 @@ fn second_interrupt_exits_even_if_durable_stop_is_stalled() {
     };
     reading.join().unwrap();
     assert_eq!(status.code(), Some(130));
+}
+
+#[tokio::test]
+async fn closed_feed_names_billing_uncertainty_and_readback_before_retry() {
+    let room = FakeRoom::default();
+    room.progress.set(Progress::Running);
+    room.close_feed.set(true);
+    let error = squad_cli::send::run(
+        &room,
+        &args("@all hello", true, false),
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut Vec::new(),
+            stderr: &mut Vec::new(),
+        },
+        || None,
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error.code, ErrorCode::NOT_READY);
+    for text in [
+        "accepted work may still have run",
+        "charge",
+        "recommended",
+        "squad -r export room --json",
+        "same --data-dir",
+        "Cancel",
+    ] {
+        assert!(error.message.contains(text), "{}", error.message);
+    }
+    assert!(!error.retryable);
+    assert_eq!(room.shutdowns.get(), 1);
 }

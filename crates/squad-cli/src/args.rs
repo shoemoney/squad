@@ -1015,7 +1015,7 @@ fn parse_budget(value: &str) -> Result<f64, String> {
         .parse::<f64>()
         .ok()
         .filter(|v| v.is_finite() && *v >= 0.0)
-        .ok_or_else(|| "must be a finite nonnegative amount in USD".into())
+        .ok_or_else(|| "The spending ceiling must be a finite nonnegative amount in USD. Choose a reviewed ceiling (recommended): --max-usd 1. For free-only work use --max-usd 0. Cancel: leave without submitting work.".into())
 }
 
 #[derive(Debug, Subcommand)]
@@ -1098,4 +1098,15 @@ pub enum SessionCommand {
         #[arg(long)]
         with_files: bool,
     },
+}
+
+#[cfg(test)]
+#[test]
+fn invalid_budget_names_a_valid_repair_and_a_way_out() {
+    for value in ["NaN", "-1", "infinity", "oops"] {
+        let error = parse_budget(value).unwrap_err();
+        for text in ["USD", "recommended", "--max-usd 0", "Cancel"] {
+            assert!(error.contains(text), "{error}");
+        }
+    }
 }

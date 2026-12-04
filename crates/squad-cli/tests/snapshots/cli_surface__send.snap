@@ -12,30 +12,34 @@ Arguments:
 Options:
       --json
           Emit versioned JSON for programs; never prompt
+      --max-usd <MAX_USD>
+          Hard complete job ceiling in USD; conservative reply bounds; no startup model checks
+      --plain
+          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --yes-paid
+          Explicitly approve paid headless work above the confirmation threshold; ceilings still apply
+      --quiet
+          Suppress human command output and progress (JSON results remain available)
       --tournament-entry-tokens <TOURNAMENT_ENTRY_TOKENS>
           Limit tokens per tournament entry (default: configured limit; range: 256..8192)
       --file <path>
           Read the message from a UTF-8 file; - reads stdin (default: message argument)
-      --plain
-          Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
-      --quiet
-          Suppress human command output and progress (JSON results remain available)
-      --quote <seq>
-          Quote up to 12 saved messages by sequence number
       --theme <THEME>
           Colour theme (default: configured theme or automatic; see squad theme list)
-      --yes
-          Approve the proposed run without prompting
       --expert
           Use compact decision menus (default: saved preference)
-      --verbose
-          Include additional progress; internal event payloads require --json
+      --quote <seq>
+          Quote up to 12 saved messages by sequence number
       --guided
           Show guided decision menus (default: saved preference)
-      --no-wait
-          Save the message and exit before replies finish (default: wait for replies)
+      --yes
+          Approve the proposed run without prompting
       --no-ping
           Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
+      --verbose
+          Include additional progress; internal event payloads require --json
+      --no-wait
+          Save the message and exit before replies finish (default: wait for replies)
       --ping
           Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
   -r, --resume [<session-id>]

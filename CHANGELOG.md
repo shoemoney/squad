@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Explain saved-work and charge uncertainty after a closed CLI feed; show labelled budget-argument repairs.
+
+- Show the selected participants before human planning-stage approval. JSON and quiet output retain their structured contracts.
+
 - Keep `run plan --json` stderr clean when stdin and stderr are terminals.
 
 - Add hard `--max-usd` ceilings to sends and planning chains, explicit headless `--yes-paid` approval, and terminal whole-chain price review with repeated approval above the confirmation threshold. Budgeted jobs hold dispatch while checking complete retry bounds and fail closed when prices cannot be bounded.

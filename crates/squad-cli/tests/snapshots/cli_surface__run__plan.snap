@@ -7,16 +7,19 @@ Draft, critique and revise a plan, then save a product requirements document
 Usage: squad run plan [OPTIONS] [GOAL]
 
 Arguments:
-  [GOAL]  Goal to plan, or - for stdin
+  [GOAL]  Goal to plan, or - for stdin; omit to resume the saved chain
 
 Options:
-      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --json                   Emit versioned JSON for programs; never prompt
-  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
+      --max-usd <MAX_USD>      Hard complete-chain ceiling in USD, retained when resuming
       --plain                  Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
+      --yes-paid               Explicitly approve paid headless stages above the threshold; ceilings still apply
       --quiet                  Suppress human command output and progress (JSON results remain available)
+      --start-over             Start a new chain in a new session, retaining the previous job and its results
+      --file <FILE>            Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
       --theme <THEME>          Colour theme (default: configured theme or automatic; see squad theme list)
       --expert                 Use compact decision menus (default: saved preference)
+  -o, --output <OUTPUT>        Output file ending in -prd.md (default: saved result path)
       --guided                 Show guided decision menus (default: saved preference)
       --no-ping                Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
       --ping                   Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
