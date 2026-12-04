@@ -235,6 +235,7 @@ pub async fn run_started(
         terminal,
         session_id,
         None,
+        false,
         None,
     )
     .await
@@ -243,6 +244,7 @@ pub async fn run_started(
 
 /// Transient editor state carried through a model-picker restart.
 pub struct RoomDraft {
+    pub ordinary_repair: Option<crate::recovery::OrdinaryRepair>,
     pub input: crate::widgets::input::InputState,
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
@@ -266,6 +268,7 @@ impl RoomDraft {
             input.save_for_replacement();
         }
         Self {
+            ordinary_repair: app.ordinary_repair.clone(),
             input,
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
@@ -367,6 +370,10 @@ impl RoomDraft {
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
+        if let Some(repair) = &self.ordinary_repair {
+            app.restored_ordinary = Some(repair.clone());
+            app.guided.screen = None;
+        }
         if self.accepted_explicit_prd_judge {
             // The old free-roster overlay chooses its own judge. An explicit
             // accepted judge must survive into the next checked quote instead.
@@ -400,6 +407,7 @@ impl RoomDraft {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn run_started_navigable(
     mut config: SquadConfig,
     mut room: Arc<dyn RoomPort>,
@@ -407,6 +415,7 @@ pub async fn run_started_navigable(
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
     navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
+    ordinary_repair_available: bool,
     draft: Option<RoomDraft>,
 ) -> Result<(bool, Option<String>, SquadConfig, RoomDraft), Box<dyn std::error::Error>> {
     guard.detect_background();
@@ -427,6 +436,7 @@ pub async fn run_started_navigable(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    app.key_repair_available = ordinary_repair_available;
     app.confirmation_limit_usd = config.budget.debate_confirm_usd;
     app.configure_readiness(&config);
     app.session_navigation = navigation.clone();
@@ -526,6 +536,7 @@ pub async fn run_started_navigable(
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
                 next.confirmation_limit_usd = config.budget.debate_confirm_usd;
+                next.key_repair_available = ordinary_repair_available;
                 next.configure_readiness(&config);
                 next.theme = app.theme.clone();
                 next.theme_manual = app.theme_manual;

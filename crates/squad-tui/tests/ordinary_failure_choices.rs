@@ -112,6 +112,7 @@ fn ordinary_failures_have_work_bound_choices_without_sending() {
     for size in [(80, 24), (120, 36)] {
         for http in [401, 500] {
             let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            a.key_repair_available = true;
             let g = generation();
             status(&mut a.session, &g, WorkStatus::Failed);
             let mut e = error(g.work_id, g.trigger_event_id);
@@ -225,6 +226,8 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
                     "Choose another model",
                     "Leave",
                     "charged:",
+                    "F7 details",
+                    "Esc leave",
                 ] {
                     assert!(visible.contains(label), "{visible}");
                 }
@@ -369,6 +372,13 @@ fn debate_count_refusal_requires_two_explicit_existing_members() {
         press(&mut a, KeyCode::Enter);
         assert!(a.debate_repair.is_some(), "open exactly-two picker");
         assert!(a.debate_repair.as_ref().unwrap().selected.is_empty());
+        press(&mut a, KeyCode::F(1));
+        assert_eq!(
+            a.help.as_ref().unwrap().display_context(),
+            squad_tui::help::HelpContext::DebateMembers
+        );
+        press(&mut a, KeyCode::Esc);
+        assert!(a.debate_repair.as_ref().unwrap().selected.is_empty());
         press(&mut a, KeyCode::Down);
         press(&mut a, KeyCode::Char(' '));
         press(&mut a, KeyCode::Down);
@@ -396,5 +406,356 @@ fn debate_count_refusal_requires_two_explicit_existing_members() {
         )
         .unwrap();
         assert!(matches!(parsed, parser::ParsedInput::Debate { .. }));
+    }
+}
+
+#[test]
+fn unavailable_key_repair_is_never_recommended() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        let g = generation();
+        status(&mut a.session, &g, WorkStatus::Failed);
+        a.session.error_payload.as_mut().unwrap().retryable = false;
+        a.expire(Duration::ZERO);
+        let decision = squad_tui::recovery::decision(&a).unwrap();
+        assert!(decision.options[3].selected);
+        for (i, option) in decision.options.iter().enumerate() {
+            if option.label.contains("recommended") {
+                assert!(decision.details["disabled"].get(i.to_string()).is_none());
+            }
+        }
+    }
+}
+
+async fn drive_loop(
+    a: &mut App,
+    room: std::sync::Arc<squad_tui::session::FakeRoom>,
+    size: (u16, u16),
+    key: crossterm::event::KeyCode,
+) {
+    use crossterm::event::{Event, KeyEvent, KeyModifiers};
+    use squad_tui::session::RoomPort;
+    let state = room
+        .state()
+        .await
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::WorkState(s) => Some(s.clone()),
+            _ => None,
+        });
+    let feed = room.clone();
+    let (tx, mut rx) = tokio::sync::mpsc::channel(8);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        if let Some(state) = state {
+            feed.commit(Actor::System, EnvelopePayload::WorkState(state));
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        tx.send(Ok(Event::Key(KeyEvent::new(key, KeyModifiers::NONE))))
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(700)).await;
+    });
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "ordinary recovery app loop",
+        squad_tui::event_loop::run_with(
+            a,
+            room,
+            &mut terminal,
+            &mut rx,
+            &mut Vec::new(),
+            None,
+            std::future::pending(),
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+}
+fn failed_room(g: &GenerationIdentity, http: u16) -> std::sync::Arc<squad_tui::session::FakeRoom> {
+    let room = std::sync::Arc::new(squad_tui::session::FakeRoom::new());
+    let mut session = Session::default();
+    let input=serde_json::from_value(serde_json::json!({"messageId":MessageId::new(),"text":"@claude question","body":"question","resolvedQuotes":[]})).unwrap();
+    commit(&mut session, g, EnvelopePayload::UserMessage(input));
+    complete(&mut session, g, "saved partial reply");
+    status(&mut session, g, WorkStatus::Failed);
+    if let EnvelopePayload::WorkState(state) =
+        &mut session.snapshot.events.last_mut().unwrap().content
+    {
+        state.error.as_mut().unwrap().provider_status = Some(http);
+        state.error.as_mut().unwrap().retryable = http == 500;
+    }
+    for event in session.snapshot.events {
+        room.emit(FeedItem::Committed(event));
+    }
+    room
+}
+#[tokio::test]
+async fn real_app_loop_500_retry_succeeds_and_escape_keeps_work() {
+    use crossterm::event::KeyCode;
+    for size in [(80, 24), (120, 36)] {
+        for key in [KeyCode::Enter, KeyCode::Esc] {
+            let g = generation();
+            let room = failed_room(&g, 500);
+            let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+            drive_loop(&mut a, room, size, key).await;
+            assert!(a.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.completed.generation.work_id==g.work_id && m.content=="saved partial reply")));
+            let succeeded=a.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Regenerated local demo reply.")));
+            assert_eq!(
+                succeeded,
+                key == KeyCode::Enter,
+                "{size:?} {key:?}, error {:?}, notice {:?}, guided {:?}, pending {:?}",
+                a.session.error_payload,
+                a.notice,
+                a.guided.screen,
+                a.pending
+            );
+        }
+    }
+}
+#[tokio::test]
+async fn real_app_loop_401_key_handoff_returns_to_same_work_then_retry_succeeds() {
+    use crossterm::event::KeyCode;
+    for size in [(80, 24), (120, 36)] {
+        let g = generation();
+        let room = failed_room(&g, 401);
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.key_repair_available = true;
+        drive_loop(&mut a, room.clone(), size, KeyCode::Enter).await;
+        let mut draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+        assert!(
+            draft.ordinary_repair.is_some(),
+            "host receives key repair: error {:?}, notice {:?}, guided {:?}, pending {:?}",
+            a.session.error_payload,
+            a.notice,
+            a.guided.screen,
+            a.pending
+        );
+        let repair = draft.ordinary_repair.as_ref().unwrap();
+        assert_eq!(repair.error.work_id, Some(g.work_id));
+        assert!(repair.change_key);
+        assert_eq!(repair.member.as_str(), "claude");
+        assert!(a.pending.is_none(), "opening the host sends no generation");
+        // The host's checked-key authorization is a new durable state for this work.
+        let mut state = a
+            .session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|e| match &e.content {
+                EnvelopePayload::WorkState(s) if s.work_id == g.work_id => Some(s.clone()),
+                _ => None,
+            })
+            .unwrap();
+        state.error.as_mut().unwrap().retryable = true;
+        state.error.as_mut().unwrap().recovery = Some(RecoveryDecision {
+            options: Vec::new(),
+            details: serde_json::json!({"keyRepaired":true}),
+        });
+        room.commit(Actor::System, EnvelopePayload::WorkState(state));
+        let mut resumed = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        draft.ordinary_repair.as_mut().unwrap().applied = true;
+        resumed.key_repair_available = true;
+        draft.restore(&mut resumed);
+        drive_loop(&mut resumed, room, size, KeyCode::Enter).await;
+        assert!(resumed.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Regenerated local demo reply."))));
+    }
+}
+
+#[tokio::test]
+async fn real_app_loop_model_choice_is_bound_to_the_failed_seat_and_sends_nothing() {
+    use crossterm::event::KeyCode;
+    for size in [(80, 24), (120, 36)] {
+        let g = generation();
+        let room = failed_room(&g, 500);
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.key_repair_available = true;
+        drive_loop(&mut a, room, size, KeyCode::Char('m')).await;
+        let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+        let repair = draft.ordinary_repair.unwrap();
+        assert_eq!(repair.member.as_str(), "claude");
+        assert_eq!(repair.error.work_id, Some(g.work_id));
+        assert!(!repair.change_key);
+        assert!(!repair.applied);
+        assert!(a.pending.is_none());
+        assert!(!a.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Regenerated local demo reply."))));
+    }
+}
+
+#[test]
+fn replacement_key_screen_has_its_own_actions_and_help_at_both_sizes() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        let theme = squad_tui::theme::Theme::with_mode(
+            squad_tui::fx::ColorTier::NoColor,
+            squad_tui::fx::ThemeMode::Mono,
+        );
+        squad_tui::recovery::key_repair::render(
+            &theme,
+            area,
+            &mut buffer,
+            8,
+            "Input and partial output kept; charged: unknown",
+            false,
+        );
+        let visible = buffer
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        for label in [
+            "Check key (recommended)",
+            "Back to the failed reply",
+            "charged: unknown",
+            "no key file is written",
+        ] {
+            assert!(visible.contains(label), "{visible}");
+        }
+        assert!(!visible.contains("Quit setup"));
+        let topic = squad_tui::help::topic(squad_tui::help::HelpContext::ReplyKey);
+        assert!(
+            topic
+                .keys
+                .iter()
+                .any(|(key, action)| *key == "Esc" && action.contains("failed reply"))
+        );
+    }
+}
+
+#[test]
+fn patch_recovery_stays_with_its_saved_result_instead_of_ordinary_reply_choices() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        let g = generation();
+        let mut failure = error(g.work_id, g.trigger_event_id);
+        failure.recovery = Some(RecoveryDecision {
+            options: Vec::new(),
+            details: serde_json::json!({"patchFailedModel":"test/model"}),
+        });
+        commit(
+            &mut a.session,
+            &g,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: g.work_id,
+                trigger_event_id: g.trigger_event_id,
+                target: Target::Member(Nick::new("claude").unwrap()),
+                context_id: ContextId("followup:saved-plan:claude".into()),
+                attempt: 1,
+                status: WorkStatus::Failed,
+                error: Some(failure),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        a.expire(Duration::ZERO);
+        assert!(squad_tui::recovery::decision(&a).is_none());
+        assert_eq!(
+            a.session
+                .error_payload
+                .as_ref()
+                .unwrap()
+                .recovery
+                .as_ref()
+                .unwrap()
+                .details["patchFailedModel"],
+            "test/model"
+        );
+    }
+}
+
+#[test]
+fn transient_partial_reply_survives_the_host_handoff_without_claiming_it_was_saved() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.key_repair_available = true;
+        let g = generation();
+        delta(&mut a.session, &g, 0, "unsaved partial tokens");
+        a.session.transcript.flush(Duration::from_secs(1));
+        status(&mut a.session, &g, WorkStatus::Failed);
+        let snapshot = a.session.snapshot.clone();
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('k'), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
+        assert!(
+            draft
+                .ordinary_repair
+                .as_ref()
+                .unwrap()
+                .visible_reply
+                .as_ref()
+                .unwrap()
+                .contains("unsaved partial tokens")
+        );
+        let mut resumed = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        draft.restore(&mut resumed);
+        resumed.session.restore(snapshot);
+        resumed.expire(Duration::ZERO);
+        assert!(
+            resumed
+                .session
+                .transcript
+                .cards
+                .values()
+                .any(|c| c.text.contains("unsaved partial tokens"))
+        );
+        let receipt = squad_tui::recovery::decision(&resumed).unwrap().details["accounting"]
+            .as_str()
+            .unwrap();
+        assert!(receipt.contains("Partial output saved: no"), "{receipt}");
+    }
+}
+
+#[test]
+fn large_debate_picker_keeps_back_review_and_exit_visible_at_both_sizes() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    for size in [(80, 24), (120, 36)] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        a.session.snapshot.context.roster = (0..30)
+            .map(|i| Nick::new(&format!("member{i}")).unwrap())
+            .collect();
+        a.input.restore_submission("$debate compare options");
+        a.session.error_payload=Some(serde_json::from_value(serde_json::json!({"code":"INVALID_COMMAND","text":"$debate requires exactly two distinct debaters.","retryable":false})).unwrap());
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        for _ in 0..31 {
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        }
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::recovery::render(&a, frame))
+            .unwrap();
+        let visible = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        for label in [
+            "Back (recommended)",
+            "Use selected two",
+            "F1 help",
+            "Esc back",
+        ] {
+            assert!(visible.contains(label), "{visible}");
+        }
+        assert!(a.pending.is_none());
     }
 }

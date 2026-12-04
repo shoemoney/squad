@@ -962,7 +962,14 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             }
         }
     }
-    lines.push(Line::raw(t.summary));
+    let detailed_preflight = state.display_context() == HelpContext::Confirm
+        && state
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("Review ") && n.contains("Run (recommended)"));
+    if !detailed_preflight {
+        lines.push(Line::raw(t.summary));
+    }
     if !t.keys.is_empty()
         || !t.commands.is_empty()
         || (state.context == HelpContext::GuidedMenus

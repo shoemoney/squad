@@ -66,7 +66,8 @@ pub struct App {
     retired_prd_requests: std::collections::BTreeSet<EventId>,
     pub picker_requested: bool,
     pub debate_repair: Option<crate::recovery::debate::Picker>,
-    pub key_repair_requested: bool,
+    pub restored_ordinary: Option<crate::recovery::OrdinaryRepair>,
+    pub ordinary_repair: Option<crate::recovery::OrdinaryRepair>,
     pub key_repair_available: bool,
     pub prd_free_scan_requested: bool,
     pub prd_judge_repair: Option<Vec<String>>,
@@ -162,7 +163,12 @@ impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
         if matches!(
             help.display_context(),
-            crate::help::HelpContext::Sessions | crate::help::HelpContext::Search
+            crate::help::HelpContext::Sessions
+                | crate::help::HelpContext::SessionRename
+                | crate::help::HelpContext::SessionDelete
+                | crate::help::HelpContext::Search
+                | crate::help::HelpContext::StatusDetails
+                | crate::help::HelpContext::DebateMembers
         ) {
             return;
         }
@@ -488,7 +494,8 @@ impl App {
             readiness_admission: Default::default(),
             picker_requested: false,
             debate_repair: None,
-            key_repair_requested: false,
+            restored_ordinary: None,
+            ordinary_repair: None,
             key_repair_available: false,
             prd_free_scan_requested: false,
             prd_judge_repair: None,
@@ -2161,6 +2168,28 @@ impl App {
         } else {
             None
         };
+        if self.help.is_none()
+            && self.palette.is_none()
+            && let Event::Key(key) = &event
+        {
+            if self.help.is_none() && crate::recovery::key(self, key) {
+                return;
+            }
+            if self.help.is_none() && key.code == KeyCode::F(7) && self.open_error_details() {
+                return;
+            }
+            if self.help.is_none()
+                && key.code == KeyCode::Esc
+                && self
+                    .transient
+                    .as_ref()
+                    .is_some_and(|t| t.starts_with("Status details\n"))
+            {
+                self.transient = None;
+                self.dirty = true;
+                return;
+            }
+        }
         if self.help.is_none() && self.palette.is_none() && self.guided_event(&event) {
             self.dirty = true;
             return;
@@ -2288,23 +2317,6 @@ impl App {
         }
         if let Event::Key(key) = &event {
             if key.kind == KeyEventKind::Release {
-                return;
-            }
-            if self.help.is_none() && crate::recovery::key(self, key) {
-                return;
-            }
-            if self.help.is_none() && key.code == KeyCode::F(7) && self.open_error_details() {
-                return;
-            }
-            if self.help.is_none()
-                && key.code == KeyCode::Esc
-                && self
-                    .transient
-                    .as_ref()
-                    .is_some_and(|t| t.starts_with("Status details\n"))
-            {
-                self.transient = None;
-                self.dirty = true;
                 return;
             }
             if bindings::matches(key, Action::Redraw) {

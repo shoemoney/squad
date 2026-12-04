@@ -4636,3 +4636,205 @@ async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failed_reply_401_changes_key_returns_to_same_work_and_retries_at_both_sizes() {
+    if pty_deadline::run_test(
+        "failed_reply_401_changes_key_returns_to_same_work_and_retries_at_both_sizes",
+    ) {
+        return;
+    }
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{header, method, path},
+    };
+    for (cols, rows) in [(80, 24), (120, 36)] {
+        let server = provider(vec![
+            ResponseTemplate::new(401).set_body_json(
+                serde_json::json!({"error":{"message":"fixture rejected credential"}}),
+            ),
+            fake_openrouter::streaming("Recovered ordinary reply after checked key", "stop"),
+        ])
+        .await;
+        Mock::given(method("GET"))
+            .and(path("/api/v1/key"))
+            .and(header(
+                "authorization",
+                "Bearer fixture-replacement-credential",
+            ))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"data":{"is_free_tier":false}})),
+            )
+            .expect(1)
+            .mount(&server.server)
+            .await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            Some(&server),
+            &[("SQUAD_FX", "off")],
+            cols,
+            rows,
+        );
+        pty.wait_for("initial room", ready_screen);
+        pty.send(b"@a preserve this failed question\r");
+        pty.wait_for("work-bound 401 choices", |s| {
+            s.contains("Change key (recommended)")
+                && s.contains("charged: unknown")
+                && s.contains("Leave")
+        });
+        assert_eq!(
+            server.captured_bodies().await.len(),
+            1,
+            "opening choices sends nothing"
+        );
+        pty.send(b"\r");
+        pty.wait_for("replacement key screen", |s| {
+            s.contains("Change key")
+                && s.contains("Check key (recommended)")
+                && s.contains("Back to the failed reply")
+        });
+        assert_eq!(server.captured_bodies().await.len(), 1);
+        pty.send(b"\x1bOP");
+        pty.wait_for("replacement key help", |s| {
+            s.contains("Change key for this failed reply") && s.contains("Help")
+        });
+        pty.send(b"\x1b");
+        pty.wait_for("replacement key help returns", |s| {
+            s.contains("Check key (recommended)") && !s.contains("What can I do here?")
+        });
+        pty.send(b"\x1b[200~fixture-replacement-credential\x1b[201~\r");
+        pty.wait_for("same work offers explicit retry", |s| {
+            s.contains("Retry (recommended)") && s.contains("charged: unknown")
+        });
+        assert_eq!(
+            server.captured_bodies().await.len(),
+            1,
+            "checking and applying a key never sends work"
+        );
+        pty.send(b"\r");
+        pty.wait_for("retried ordinary reply completes", |s| {
+            s.contains("Recovered ordinary reply after checked key")
+                && work_statuses(root.path())
+                    .iter()
+                    .any(|(_, state)| state == "completed")
+        });
+        assert_eq!(server.captured_bodies().await.len(), 2);
+        let requests = server.server.received_requests().await.unwrap();
+        let retried = requests
+            .iter()
+            .rev()
+            .find(|r| r.method == "POST" && r.url.path() == "/api/v1/chat/completions")
+            .unwrap();
+        assert_eq!(
+            retried.headers.get("authorization").unwrap(),
+            "Bearer fixture-replacement-credential",
+            "the reopened executor must use the checked replacement"
+        );
+
+        assert!(
+            work_statuses(root.path())
+                .iter()
+                .any(|(_, state)| state == "failed"),
+            "original failed work is retained"
+        );
+        assert!(
+            !String::from_utf8_lossy(&pty.raw()).contains("fixture-replacement-credential"),
+            "key stays masked"
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn failed_reply_500_retry_model_picker_and_leave_are_real_host_choices_at_both_sizes() {
+    if pty_deadline::run_test(
+        "failed_reply_500_retry_model_picker_and_leave_are_real_host_choices_at_both_sizes",
+    ) {
+        return;
+    }
+    use wiremock::ResponseTemplate;
+    for (cols, rows) in [(80, 24), (120, 36)] {
+        for choice in [b'r', b'm', b'q'] {
+            let failure = ResponseTemplate::new(500).set_body_json(
+                serde_json::json!({"error":{"message":"retryable fixture failure"}}),
+            );
+            let server = provider(vec![
+                failure.clone(),
+                failure,
+                fake_openrouter::streaming("Recovered ordinary reply after explicit Retry", "stop"),
+            ])
+            .await;
+            let root = tempfile::tempdir().unwrap();
+            let mut pty = Pty::spawn_sized(
+                root.path(),
+                Some(&server),
+                &[("SQUAD_FX", "off")],
+                cols,
+                rows,
+            );
+            pty.wait_for("initial room", ready_screen);
+            pty.send(b"@a preserve this failed question\r");
+            pty.wait_for("500 choices", |s| {
+                s.contains("Retry (recommended)") && s.contains("Leave")
+            });
+            assert_eq!(
+                server.captured_bodies().await.len(),
+                2,
+                "the ordinary work exhausted its existing automatic retry before the menu"
+            );
+            match choice {
+                b'r' => {
+                    pty.send(b"\r");
+                    pty.wait_for("explicit retry completes", |s| {
+                        s.contains("Recovered ordinary reply after explicit Retry")
+                            && work_statuses(root.path())
+                                .iter()
+                                .any(|(_, state)| state == "completed")
+                    });
+                    assert_eq!(server.captured_bodies().await.len(), 3);
+                }
+                b'm' => {
+                    pty.send(b"m");
+                    pty.wait_for("picker belongs to failed seat", |s| {
+                        s.contains("Choose another model for @a")
+                            && s.contains("Back (recommended)")
+                    });
+                    assert_eq!(
+                        server.captured_bodies().await.len(),
+                        2,
+                        "opening the seat picker sends no generation"
+                    );
+                    pty.send(b"\x1b");
+                    pty.wait_for("same failure after cancelled picker", |s| {
+                        s.contains("Retry (recommended)")
+                    });
+                    pty.send(b"\x1b");
+                    pty.wait_for("leave after cancelled model choice", |s| {
+                        ready_screen(s) && !s.contains("Reply failed · choose")
+                    });
+                    assert_eq!(server.captured_bodies().await.len(), 2);
+                }
+                _ => {
+                    pty.send(b"\x1b");
+                    pty.wait_for("Esc leaves the work", |s| {
+                        ready_screen(s) && !s.contains("Reply failed · choose")
+                    });
+                    assert_eq!(server.captured_bodies().await.len(), 2);
+                }
+            }
+            assert!(
+                work_statuses(root.path())
+                    .iter()
+                    .any(|(_, state)| state == "failed"),
+                "the failed work is retained"
+            );
+            pty.send(b"\x03");
+            assert_eq!(pty.wait_exit().exit_code(), 0);
+            assert_restored(&pty);
+        }
+    }
+}

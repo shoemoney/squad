@@ -86,6 +86,14 @@ fn advertised_details_survive_old_material_and_failure_choices() {
             HelpContext::Error
         );
         app.help = None;
+        app.transient = Some("Saved material\nolder unrelated result".into());
+        app.session_picker = Some(SessionPicker {
+            edit: PickerEdit::Rename {
+                text: "session underneath".into(),
+                cursor: 0,
+            },
+            ..Default::default()
+        });
         app.handle(
             Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
             std::time::Duration::ZERO,
@@ -96,6 +104,31 @@ fn advertised_details_survive_old_material_and_failure_choices() {
                 && text.contains(&event.to_string())
                 && text.contains(&work.to_string())
         );
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, std::time::Duration::ZERO))
+            .unwrap();
+        let visible = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            visible.contains("new 500 failure") && !visible.contains("session underneath"),
+            "{visible}"
+        );
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        assert_eq!(
+            app.help.as_ref().unwrap().display_context(),
+            HelpContext::StatusDetails
+        );
+        app.help = None;
         app.handle(
             Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
             std::time::Duration::ZERO,

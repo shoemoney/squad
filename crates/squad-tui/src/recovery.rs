@@ -1,9 +1,11 @@
 //! A pre-start refusal owns an explicit choice surface; headless clients receive
 //! the same options in ErrorPayload and never enter this input loop.
 pub mod debate;
+pub mod key_repair;
 mod ordinary;
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+pub use ordinary::Repair as OrdinaryRepair;
 use ratatui::{
     Frame,
     layout::Rect,
@@ -90,7 +92,10 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.kind != KeyEventKind::Press {
         return true;
     }
-    if app.transient.is_some() || matches!(key.code, KeyCode::F(1) | KeyCode::F(7)) {
+    if showing_details(app)
+        || matches!(key.code, KeyCode::F(1) | KeyCode::F(7))
+        || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
+    {
         return false;
     }
     if let KeyCode::Char(marker @ ('$' | '@')) = key.code
@@ -550,7 +555,17 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
     menu
 }
 pub fn render(app: &App, frame: &mut Frame<'_>) {
-    if app.help.is_some() || app.palette.is_some() || app.transient.is_some() {
+    if app.help.is_some() || app.palette.is_some() {
+        return;
+    }
+    if showing_details(app) {
+        Clear.render(frame.area(), frame.buffer_mut());
+        if let Some(text) = &app.transient {
+            Paragraph::new(text.as_str())
+                .wrap(Wrap { trim: false })
+                .scroll((app.status_scroll, 0))
+                .render(frame.area(), frame.buffer_mut());
+        }
         return;
     }
     if debate::render(app, frame) {
@@ -687,7 +702,11 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new(footer(recovery.options.len())).render(
+    Paragraph::new(if recovery.details["ordinaryWork"].is_string() {
+        "↑/↓ move · Enter choose · F7 details · F1 help · Esc leave · Ctrl+C cancels first"
+    } else {
+        footer(recovery.options.len())
+    }).render(
         Rect {
             y: inner.bottom() - 2,
             height: 2,
@@ -755,4 +774,21 @@ mod presentation_tests {
         ));
         assert!(app.session.error_payload.is_none());
     }
+}
+
+/// Only the current failure's details may cover its choice list.
+pub fn showing_details(app: &App) -> bool {
+    app.transient
+        .as_ref()
+        .zip(app.session.error_payload.as_ref())
+        .is_some_and(|(text, error)| {
+            text.starts_with("Status details\n")
+                && text.contains(error.text.as_str())
+                && error
+                    .work_id
+                    .is_none_or(|id| text.contains(&id.to_string()))
+                && error
+                    .related_event_id
+                    .is_none_or(|id| text.contains(&id.to_string()))
+        })
 }
