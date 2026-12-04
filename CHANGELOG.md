@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Legacy and targeted paid-continuation requests both require the selected contest’s own current held work; an unrelated account pause cannot quote or convert unheld free work.
+
 - **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
 
 - **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.

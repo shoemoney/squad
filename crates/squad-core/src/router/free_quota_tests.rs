@@ -4,7 +4,7 @@ fn native_quote(
     grill: bool,
     rounds: u32,
     judge_only: bool,
-    held: bool,
+    approve: bool,
     reset_expired: bool,
     start_after_approval: bool,
 ) {
@@ -102,7 +102,9 @@ fn native_quote(
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![slug, serde_json::json!({"prompt":price,"completion":price}).to_string(), group.accepted_at.to_rfc3339()])?;
         }
         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.planId',?) WHERE work_id=?",params![plan_id.to_string(),work.work_id.to_string()])?;
-        if held {
+        // Every positive paid quote requires the selected work's own durable
+        // hold, even when the account is also paused by another job.
+        {
             let pool = format!("plan:{plan_id}");
             let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
             squad_store::accounting::reserve(tx, &pool, None, &day, 0, 100_000_000)?;
@@ -117,7 +119,7 @@ fn native_quote(
         assert_eq!(unit, 20_000);
         assert_eq!(amount, unit * i64::try_from(calls).unwrap());
         assert!(squad_store::free_quota::paid_binding(tx, Some(contest), "fixture/model:free")?.is_none());
-        if held {
+        if approve {
             assert!(!squad_store::work::record(tx, work.work_id)?.unwrap().runnable, "a quote does not authorize dispatch");
             let quote_id: String = tx.query_row("SELECT json_extract(map_json,'$.quoteId') FROM contest_private_maps WHERE scope_key LIKE 'quota.paid.quote:%'", [], |r|r.get(0))?;
             let quote_id = quote_id.parse().unwrap();
