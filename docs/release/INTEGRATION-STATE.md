@@ -1,6 +1,6 @@
 # Integration state — 2026-12-04
 
-## Latest authoritative checkpoint — expanded batch 13 preparation
+## Latest authoritative checkpoint — expanded batch 14 preparation
 
 **1.0 is not ready.** The published v0.9.0-beta.1 remains dated 2026-12-03 at frozen beta integration `a8dfd631`. No 1.0 version bump has been applied. This expanded candidate requires a fresh exact-source Linux gate and full script checks; macOS qualification remains red. This section supersedes all older running/pending descriptions below.
 
@@ -17,7 +17,11 @@ Earlier union reds are retained, not promoted: batch 11 at `d3eb93da6` completed
 
 Release-trunk CI run `47249127618` on `c09afb3f1` is complete: Linux Rust passed; macOS reported 4748 passed / 2 failed / 15 skipped. The exact macOS log is `/data/cache/targets/rc09/integration-logs/c09-ci-macos-job144760137690-failed.log`. Hueb worker `fix/v1.0.0-macos-whole-path-review` owns the repair and is the next integration after its report. Linux evidence alone cannot qualify macOS or release readiness.
 
-This documentation freeze precedes batch 13's exact standard gate. Record its eventual source and results in cache receipts; do not substitute earlier owner passes or add a receipt-only commit to a green candidate. Preserve all original caps, property domains and assertions. DEV3 uses the shared Cargo lock and one build at a time. Wick is available again, but no build writes may use `/Volumes/storage`; this batch runs only on DEV3. No provider calls, credential reads, release push or tag are authorized by this validation task.
+- Mac whole-path draw repair `7b0dc76f1` is now included. The shared PTY helper waits for the complete review choices and absence of the prior Preflight screen before applying all original assertions. A captured ANSI split-draw regression and native forecast control assertions cover it. The original unscaled 45-second guided-chain guard remains intact. Owner macOS evidence is source-bound: fail-then-pass, 20 repeated passes and all 82 PTYs passing; this expanded union still needs exact Linux and macOS qualification.
+
+Batch 13 on `dc36568d0` was deliberately interrupted after 4m53s during test compilation, before any test summaries, to include that repair under the coordinator's new order. Formatting and strict all-target Clippy had passed; exit -15 is an interrupted receipt, not a test result. No script checks ran for that interrupted batch.
+
+This documentation freeze precedes batch 14's exact standard gate. Record its eventual source and results in cache receipts; do not substitute earlier owner passes or add a receipt-only commit to a green candidate. Preserve all original caps, property domains and assertions. DEV3 uses the shared Cargo lock and one build at a time. Wick is available again, but no build writes may use `/Volumes/storage`; this batch runs only on DEV3. No provider calls, credential reads, release push or tag are authorized by this validation task.
 
 ## Earlier checkpoint history (superseded where the latest section differs)
 
