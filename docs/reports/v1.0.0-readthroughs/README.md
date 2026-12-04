@@ -36,3 +36,5 @@ Third wave: checks of the fixes themselves, and four more areas.
 | `cli-contract-audit.md` | `fix/v1.0.0-cli-contract-reconcile`: which side was changed for each of the 100 verifier rows |
 | `free-chain-budget.md` | Request and time budget of the guided chain on free models |
 | `upgrade-path.md` | Upgrade from the beta: migration, recovery copy, the way back |
+
+Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2), `fix-check-installer.md` (259521c64), `fix-check-verifier.md` (the development-build rule, 68a3cb306), `help-truth.md` (1,120 in-app help claims against key dispatch on 4e592970e).
