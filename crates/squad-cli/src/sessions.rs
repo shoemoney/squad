@@ -1050,13 +1050,23 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
         .into_iter()
         .map(|(id, opened)| {
             let dir = root.join("sessions").join(&id);
-            let damaged = crate::export::open_readonly(&dir)
-                .and_then(|db| {
+            // Each field keeps its own fallback, but shares the read-only
+            // connection so a catalog row does not reopen/reparse the schema.
+            let db = crate::export::open_readonly(&dir).ok();
+            let damaged = db.as_ref().is_none_or(|db| {
                     db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| {
                         r.get::<_, i64>(0)
                     })
-                })
-                .is_err();
+                    .is_err()
+            });
+            let prompt = if !dir.join("squad.db").exists() {
+                "(no prompt)".into()
+            } else {
+                db.as_ref()
+                    .and_then(|db| first_prompt_db(db).ok())
+                    .unwrap_or_else(|| "(prompt unavailable)".into())
+            };
+            let name = db.as_ref().and_then(custom_name_db).unwrap_or_else(|| prompt.clone());
             if damaged && diagnostics {
                 eprintln!(
                     "{}",
@@ -1083,11 +1093,11 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                     dir.join("squad.db").display()
                 )),
                 store_path: dir.join("squad.db"),
-                messages: message_count(&dir),
-                first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
-                name: session_name(&dir),
-                mode: session_mode(&dir),
-                cost_micros: session_cost(&dir),
+                messages: message_count(db.as_ref()),
+                first_prompt: prompt,
+                name,
+                mode: session_mode(db.as_ref()),
+                cost_micros: session_cost(db.as_ref()),
                 id,
             }
         })
@@ -1099,35 +1109,37 @@ fn is_deleted(dir: &Path) -> bool {
 }
 fn custom_name(dir: &Path) -> Option<String> {
     crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT name FROM session_lifecycle WHERE singleton=1",
-                [],
-                |r| r.get::<_, Option<String>>(0),
-            )
-        })
         .ok()
-        .flatten()
+        .and_then(|db| custom_name_db(&db))
+}
+fn custom_name_db(db: &Connection) -> Option<String> {
+    db.query_row(
+        "SELECT name FROM session_lifecycle WHERE singleton=1",
+        [],
+        |r| r.get::<_, Option<String>>(0),
+    )
+    .ok()
+    .flatten()
 }
 fn session_name(dir: &Path) -> String {
     custom_name(dir)
         .unwrap_or_else(|| first_prompt(dir).unwrap_or_else(|_| "(prompt unavailable)".into()))
 }
-fn session_mode(dir: &Path) -> String {
-    crate::export::open_readonly(dir).and_then(|db| db.query_row(
+fn session_mode(db: Option<&Connection>) -> String {
+    db.and_then(|db| db.query_row(
         "SELECT CASE kind WHEN 'contest.setup' THEN json_extract(payload,'$.kind') WHEN 'debate.setup' THEN 'debate' WHEN 'tournament.setup' THEN 'tournament' ELSE 'chat' END FROM events WHERE kind IN ('contest.setup','debate.setup','tournament.setup','user.message') ORDER BY seq DESC LIMIT 1", [], |r| r.get::<_, String>(0)
-    )).unwrap_or_else(|_| "chat".into())
+    ).ok()).unwrap_or_else(|| "chat".into())
 }
-fn session_cost(dir: &Path) -> i64 {
-    crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
-                [],
-                |r| r.get(0),
-            )
-        })
-        .unwrap_or(0)
+fn session_cost(db: Option<&Connection>) -> i64 {
+    db.and_then(|db| {
+        db.query_row(
+            "SELECT COALESCE(SUM(spent_micros),0) FROM spend_daily",
+            [],
+            |r| r.get(0),
+        )
+        .ok()
+    })
+    .unwrap_or(0)
 }
 pub fn files_location(root: &Path, id: &str) -> String {
     format!(
@@ -1337,19 +1349,16 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     ))
 }
 
-fn message_count(dir: &Path) -> u64 {
-    if !dir.join("squad.db").exists() {
-        return 0;
-    }
-    crate::export::open_readonly(dir)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT COUNT(*) FROM events WHERE kind IN ('user.message','message.final')",
-                [],
-                |r| r.get::<_, i64>(0),
-            )
-        })
-        .map_or(0, |n| n.max(0) as u64)
+fn message_count(db: Option<&Connection>) -> u64 {
+    db.and_then(|db| {
+        db.query_row(
+            "SELECT COUNT(*) FROM events WHERE kind IN ('user.message','message.final')",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .ok()
+    })
+    .map_or(0, |n| n.max(0) as u64)
 }
 
 /// `<short-id>  <last opened>  <N messages>  <first prompt…>`, one line per session.
@@ -1401,6 +1410,9 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
         return Ok("(no prompt)".into());
     }
     let db = crate::export::open_readonly(dir).map_err(unavailable)?;
+    first_prompt_db(&db)
+}
+fn first_prompt_db(db: &Connection) -> Result<String, RoomError> {
     let prompt: Option<String> = db.query_row("SELECT json_extract(payload, '$.text') FROM events WHERE kind='user.message' AND json_extract(payload, '$.text') IS NOT NULL ORDER BY seq LIMIT 1", [], |r| r.get(0)).optional().map_err(unavailable)?;
     Ok(prompt
         .unwrap_or_else(|| "(no prompt)".into())
@@ -1611,6 +1623,27 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn listing_bounds_database_opens_per_session() {
+        let root = tempfile::tempdir().unwrap();
+        for _ in 0..8 {
+            let session = select(root.path(), None, true).unwrap();
+            let store = squad_store::Store::open(session.data_dir.join("squad.db")).unwrap();
+            store.close();
+        }
+        // Keep selection/index maintenance in the budget as well as row summaries.
+        crate::export::READONLY_OPENS.with(|count| count.set(0));
+        let rows = list_json(root.path()).unwrap();
+        assert_eq!(rows.len(), 8);
+        assert!(rows.iter().all(|row| !row.damaged && row.messages == 0));
+        let opens = crate::export::READONLY_OPENS.with(|count| count.get());
+        println!("eight-session listing: {opens} read-only opens (budget 26)");
+        assert!(
+            opens <= 26,
+            "listing eight sessions opened {opens} databases; share the summary connection"
+        );
+    }
 
     #[test]
     fn picker_preserves_microdollars_and_separate_session_ledgers() {

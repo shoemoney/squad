@@ -3,7 +3,14 @@ use crate::args::Export;
 use rusqlite::{Connection, OpenFlags};
 use std::{io::Write, path::Path};
 
+#[cfg(test)]
+thread_local! {
+    pub(crate) static READONLY_OPENS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 pub fn open_readonly(data_dir: &Path) -> rusqlite::Result<Connection> {
+    #[cfg(test)]
+    READONLY_OPENS.with(|count| count.set(count.get() + 1));
     let db = Connection::open_with_flags(
         data_dir.join("squad.db"),
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
