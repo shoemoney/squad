@@ -660,6 +660,68 @@ async fn enter_only_paid_small_context_chaos_chain_saves_prd() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn native_paid_preflight_control_enter_never_starts_work() {
+    if pty_deadline::run_test("guided_pty::native_paid_preflight_control_enter_never_starts_work") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DEBATE_CONFIRM_USD")
+        .unwrap()
+        .1 = "0.000001";
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\x07");
+    pty.wait_for("expert start", |s| s.contains("[p]lan"));
+    pty.send(b"$tournament @all Design an offline guard test\r");
+    let native_review =
+        |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
+    pty.wait_for("complete native paid preflight", native_review);
+    let db = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+    let receipts: i64 = db
+        .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
+        .unwrap();
+    let attempts: i64 = db
+        .query_row("SELECT COUNT(*) FROM attempts", [], |row| row.get(0))
+        .unwrap();
+    pty.send(b"\x1b[13;5u"); // CSI-u Ctrl+Enter, not plain carriage return.
+    pty.send(b"\x1bOP");
+    pty.wait_for("help after Ctrl+Enter", |s| {
+        s.contains("Help") && s.contains("Tab index")
+    });
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        receipts
+    );
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM attempts", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        attempts
+    );
+    assert_eq!(
+        attempts, 0,
+        "an unapproved native preflight must not start provider work"
+    );
+    pty.send(b"\x1b");
+    pty.wait_for("same native preflight after help", native_review);
+    pty.send(b"n");
+    pty.wait_for("native preview cancelled", |s| !s.contains("Preflight"));
+    pty.send(b"\x03");
+    if pty.contents().contains("Quit") {
+        pty.send(b"y");
+    }
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop() {
     if pty_deadline::run_test(
         "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
@@ -945,21 +1007,27 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         let receipts_before: i64 = approval_db
             .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
             .unwrap();
-        repair.send(b"\x19"); // Ctrl+Y must not approve the visible quote.
-        repair.send(b"\x1bOP"); // F1 provides an ordered input-processing barrier.
-        repair.wait_for("help after ignored control approval", |s| {
-            s.contains("Help") && s.contains("Tab index")
-        });
-        assert_eq!(
-            approval_db
-                .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
-                    .get::<_, i64>(0))
-                .unwrap(),
-            receipts_before,
-            "Ctrl+Y must not submit any request"
-        );
-        repair.send(b"\x1b");
-        repair.wait_for("same unfunded quote after help", drawn_followup_back);
+        for (label, input) in [
+            ("digit 1", b"1".as_slice()),
+            ("Ctrl+Y", b"\x19".as_slice()),
+            ("Repeat Y", b"\x1b[89;2:2u".as_slice()),
+        ] {
+            repair.send(input);
+            repair.send(b"\x1bOP"); // F1 is an ordered input-processing barrier.
+            repair.wait_for("help after ignored approval shortcut", |s| {
+                s.contains("Help") && s.contains("Tab index")
+            });
+            assert_eq!(
+                approval_db
+                    .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                receipts_before,
+                "{label} must not submit any request"
+            );
+            repair.send(b"\x1b");
+            repair.wait_for("same unfunded quote after help", drawn_followup_back);
+        }
         // Both lowercase y and Shift+Y must submit this exact drawn quote once.
         // Enter remains Back and cannot approve an unfunded reservation.
         repair.send(approval_key);
