@@ -29,7 +29,7 @@ Setup keeps the masked entry, selected models and scan choices while help is ope
 
 ## 🗂️ Session picker in 1.0
 
-Session management from `origin/feat/v1.0.0-session-rename-delete` adds these
+Session management provides these
 controls to `/sessions` and the palette's **Sessions** picker:
 
 | Key | Action |

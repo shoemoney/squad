@@ -47,10 +47,9 @@ session. It retains the legacy source as `squad.db.pre-sessions`. Use `squad ses
 and `squad -r <ID>` after migration. Back up the complete data directory, including
 SQLite sidecars when present; copying only the rebuildable index is insufficient.
 
-## ♻️ Rename and deletion in 1.0
+## ♻️ Rename and deletion
 
-This section describes `origin/feat/v1.0.0-session-rename-delete`, read without
-merging. That branch migrates session stores to SQLite schema **27**, adding session lifecycle metadata. Schema-26 executables cannot open a schema-27 store. Rename changes the display name and preserves history. Deletion removes
+Current builds migrate session stores to SQLite schema **27**, adding session lifecycle metadata. Schema-26 executables cannot open a schema-27 store. Rename changes the display name and preserves history. Deletion removes
 the session from discovery and retains its database as
 `deleted-sessions/<UUID>/ledger.db` for spend history. The retained database is
 private storage, not a promise to erase all conversation bytes. Deleting a session
@@ -64,19 +63,15 @@ is not a daily-budget reset.
 The CLI requires `--yes` for JSON or nonterminal deletion. In the picker, **Keep**
 is the default. An open room cannot be deleted; switch away or close its process.
 Tombstones prevent index rebuilding or stale selections from recreating a deleted
-session. See [commands and picker controls](cli.md#session-management-10).
+session. See [commands and picker controls](session-management.md).
 
 ```mermaid
 flowchart TD
-    A[Legacy root database] --> B[Validated session migration]
-    B --> C[Session UUID directory and index]
-    B --> D[Retained pre-sessions backup]
-    C --> E[Rename display metadata]
-    E --> C
-    C --> F[Delete and tombstone]
-    F --> G[Retired ledger retains spend]
-    F --> H{Remove session files?}
-    H -->|No| I[Keep session files]
-    H -->|Yes| J[Remove session directory]
-    F --> K[External exports remain]
+    Legacy[Legacy root database] --> Migration[Validate and retain backup]
+    Migration --> Session[Session UUID directory]
+    Session --> Rename[Rename display metadata]
+    Rename --> Session
+    Session --> Retire[Delete conversation and tombstone]
+    Retire --> Ledger[Retired ledger retains spend]
+    Retire --> Files[Keep or remove session files; external exports remain]
 ```
