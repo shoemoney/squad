@@ -185,3 +185,17 @@ cleanliness if it needs that additional provenance.
 The two added seeded checks weaken an assertion in a copied `observations.py`
 after recording, and add a new registry feature mapped to an already passing
 case. Both collectors must reject the run and write no accepted result.
+
+## Session listing output contract
+
+`squad sessions --json` returns a versioned `sessions` record on stdout and no
+human text on stderr. A damaged session remains listed with `damaged: true`, its
+`storePath`, and a `diagnostic` containing its ID, the failure, and labelled
+Restore (recommended) and Start fresh choices. Healthy rows omit `diagnostic`.
+Listing succeeds with exit 0 even when an individual store is damaged; command
+failures retain the documented error exit codes. Human listing retains stderr
+recovery instructions; `--quiet` suppresses them.
+
+The CLI harness resolves temporary roots and executable paths before comparing
+filesystem locations, including macOS `/var` and `/private/var` aliases. Binary
+content is still pinned and checked by SHA-256.

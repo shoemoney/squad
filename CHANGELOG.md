@@ -8,6 +8,11 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+### CLI contracts
+
+- **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
+- **Verified:** Session deletion reserves its receipt exclusively before scrubbing data; existing receipts are never overwritten, including concurrent collisions.
+
 ### Judging evidence
 
 - **Fixed:** Keep substantive numbers and software versions intact when hiding tournament model identities, including resumed runs with older identity maps.

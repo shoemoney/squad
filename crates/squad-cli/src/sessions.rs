@@ -986,6 +986,8 @@ pub struct Summary {
     pub cost_micros: i64,
     pub damaged: bool,
     pub store_path: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub diagnostic: Option<String>,
 }
 
 /// Shortest prefix of at least 8 characters that no other id shares, so that
@@ -1004,9 +1006,9 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
     list_impl(root, true, true)
 }
-/// JSON omits progress but retains actionable damaged-store diagnostics.
+/// JSON carries actionable damaged-store diagnostics in each row, never stderr.
 pub fn list_json(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true, false)
+    list_impl(root, false, false)
 }
 /// Quiet callers receive the same data without human messages.
 pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
@@ -1076,6 +1078,10 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                     .unwrap_or_default(),
                 opened_millis: opened,
                 damaged,
+                diagnostic: damaged.then(|| format!(
+                    "Session {id} store is damaged or missing: {}. Cause: store could not be read.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session.",
+                    dir.join("squad.db").display()
+                )),
                 store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),

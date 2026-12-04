@@ -70,6 +70,8 @@ def case(name):
 
 class Room:
     def __init__(self, binary, root, env, artifact):
+        # Product working-directory paths are canonical (notably /var on macOS).
+        root = root.resolve()
         self.binary, self.root = binary, root
         self.artifact = artifact
         self.data = root / 'data'
@@ -308,10 +310,13 @@ def sessions(room):
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
     Path(entry['storePath']).unlink()
-    out = room.invoke('sessions', '--json')
-    damaged = json.loads(out.stdout)['sessions']
+    damaged = room.invoke('sessions', '--json', json_output=True)[0]['sessions']
     assert len(damaged) == 1 and damaged[0]['id'] == entry['id'] and damaged[0]['damaged'] is True
-    assert entry['id'] in out.stderr and entry['storePath'] in out.stderr and 'Fix: restore' in out.stderr
+    diagnostic = damaged[0]['diagnostic']
+    assert entry['id'] in diagnostic and entry['storePath'] in diagnostic
+    assert 'Restore (recommended):' in diagnostic and 'Start fresh:' in diagnostic
+    out = room.invoke('sessions')
+    assert entry['id'] in out.stderr and 'Fix: restore' in out.stderr
     out = room.invoke('--quiet', 'sessions')
     assert not out.stdout and not out.stderr
 

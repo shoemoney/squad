@@ -29,11 +29,30 @@ class InstalledRunner(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='squad runner with spaces ')
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.binary = self.root / 'installed squad'
         self.binary.write_text('#!/bin/sh\nprintf "squad 1.0.0 (commit ' + '0' * 40 + '; built seeded; target fixture)\\n"\n')
         self.binary.chmod(0o700)
         self.env = dict(PATH=os.defpath, HOME=str(self.root), TERM='dumb', SQUAD_BIN=str(self.binary))
+
+    def test_room_paths_use_real_directory_before_comparing_product_output(self):
+        alias = self.root / 'temporary alias'
+        target = self.root / 'real temporary directory'
+        target.mkdir()
+        alias.symlink_to(target, target_is_directory=True)
+        room = Room(str(self.binary), alias, {}, SimpleNamespace())
+        self.assertEqual(room.root, target.resolve())
+        self.assertEqual(room.data, target.resolve() / 'data')
+        self.assertEqual(room.home, target.resolve() / 'home')
+
+    def test_pinned_artifact_accepts_an_alias_for_the_same_executable(self):
+        alias = self.root / 'binary alias'
+        alias.symlink_to(self.binary)
+        identity = self.identity()
+        identity['executionBinary'] = str(alias)
+        artifact = Artifact(str(self.binary), supplied=identity)
+        artifact.verify()
+        self.assertEqual(artifact.identity['executionBinary'], str(alias))
 
     def owner(self, name, status, mutation=None):
         script = self.root / name
