@@ -142,8 +142,7 @@ pub(crate) fn terminal(
             }
         }
     }
-    if squad_protocol::bass_ackwards_prd::judge(&work.kind)
-        && work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd)
+    if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd)
         && (failure.provider_status.is_some()
             || matches!(
                 failure.code,

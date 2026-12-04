@@ -806,7 +806,7 @@ async fn invalid_member_output_repairs_once_then_fails_quorum_without_file() {
     h.pump().await;
     let s = h.state();
     assert_eq!(s.state, BassAckwardsPrdStatus::Failed);
-    assert_eq!(s.terminal_reason.unwrap().as_str(), "insufficient_done");
+    assert_eq!(s.terminal_reason.unwrap().as_str(), "retained_step_failed");
     let bodies = f.fake.captured_bodies().await;
     assert_eq!(bodies.len(), 12);
     assert!(bodies.iter().any(|b| {
@@ -1292,7 +1292,7 @@ fn startup_repairs_historical_prd_admissions_without_dispatch_or_mutating_histor
 }
 
 #[tokio::test]
-async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_them() {
+async fn captured_c_merge_exhaustion_retains_failed_step_without_regenerating_trees() {
     let mut f = Fixture::new().await;
     f.config.agents.truncate(3);
     let h = Harness::new(&f);
@@ -1314,8 +1314,8 @@ async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_t
     h.pump().await;
     assert_eq!(
         h.state().state,
-        BassAckwardsPrdStatus::Complete,
-        "all successful earlier stages must survive exhausted merge judges"
+        BassAckwardsPrdStatus::Failed,
+        "exhausted merge judges must stop at a labelled retained checkpoint"
     );
     let retained: Value = h
         .store
@@ -1325,24 +1325,20 @@ async fn captured_c_merge_exhaustion_assembles_kept_trees_without_regenerating_t
         retained, trees,
         "judge recovery must never rebuild or replace successful trees"
     );
-    let report: squad_protocol::bass_ackwards_prd::BassAckwardsPrdReport = h
+    let checkpoint: Value = h
         .store
-        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "report"))
+        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "stage_recovery"))
         .unwrap();
-    assert!(report.markdown.contains("assembled without a judge merge"));
+    assert_eq!(checkpoint["stage"], "MERGING");
+    assert_eq!(checkpoint["seats"].as_array().unwrap().len(), 1);
     assert!(
-        report.markdown.contains("Public page")
-            && report.markdown.contains("Container deployment")
-            && report.markdown.contains("Source control")
-    );
-    let saved: squad_protocol::bass_ackwards_prd::BassAckwardsPrdSaved = h
-        .store
-        .call(move |db| squad_store::bass_ackwards_prd::get(db, contest, "saved"))
-        .unwrap();
-    assert!(!saved.path.contains("partial"));
-    assert_eq!(
-        std::fs::read_to_string(saved.path).unwrap(),
-        report.markdown
+        h.store
+            .call(move |db| squad_store::bass_ackwards_prd::optional::<Value>(
+                db, contest, "document"
+            ))
+            .unwrap()
+            .is_none(),
+        "no completed specification is claimed without a usable merge"
     );
     let requests = f.fake.captured_bodies().await;
     let tree_calls = requests
@@ -1502,7 +1498,11 @@ async fn captured_c_changed_judge_reuses_admitted_material_and_trees_after_legac
     h.pump().await;
     let current = h.state();
     assert_ne!(current.contest_id, old);
-    assert_eq!(current.state, BassAckwardsPrdStatus::Complete);
+    assert_eq!(
+        current.state,
+        BassAckwardsPrdStatus::Failed,
+        "an unusable replacement merge stays recoverable rather than silently assembling a final file"
+    );
     let setup = h
         .store
         .call(move |db| squad_store::bass_ackwards_prd::setup(db, current.contest_id))
@@ -1977,7 +1977,7 @@ async fn captured_task_tracker_merge_replays_offline_through_quality_repair() {
 }
 
 #[tokio::test]
-async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
+async fn captured_prd_quality_exhaustion_keeps_diagnostics_and_retained_step() {
     let f = Fixture::with_answers(QualityReplay {
         repair_succeeds: false,
         editorial_defect: false,
@@ -1998,23 +1998,17 @@ async fn captured_prd_quality_exhaustion_discloses_remaining_request_gaps() {
     assert!(matches!(result, RequestResult::Accepted { .. }));
     h.pump().await;
     let state = h.state();
-    assert_eq!(state.state, BassAckwardsPrdStatus::Complete);
-    assert_eq!(
-        state.terminal_reason.as_ref().unwrap().as_str(),
-        "saved_with_findings"
-    );
-    let report: bass_ackwards_prd::BassAckwardsPrdReport = h
-        .store
-        .call(move |db| squad_store::bass_ackwards_prd::get(db, state.contest_id, "report"))
-        .unwrap();
-    assert!(!report.checks.covered);
-    let coverage = report
-        .markdown
-        .lines()
-        .find(|line| line.starts_with("Coverage incomplete:"))
-        .expect("explicit residual coverage finding");
-    assert!(coverage.contains("offline"), "{coverage}");
-    assert!(!report.markdown.contains("PRD structure checks passed: 4/4"));
+    assert_eq!(state.state, BassAckwardsPrdStatus::Failed);
+    h.store.call(move |db| {
+        let checkpoint:Value=squad_store::bass_ackwards_prd::get(db,state.contest_id,"stage_recovery")?;
+        assert_eq!(checkpoint["stage"],"MERGING");
+        assert!(squad_store::bass_ackwards_prd::optional::<Value>(db,state.contest_id,"document")?.is_none(),"a rejected merge cannot become a final build specification");
+        let cause:String=db.query_row("SELECT error_json FROM work WHERE contest_id=? AND status='failed' ORDER BY rowid DESC LIMIT 1",[state.contest_id.to_string()],|r|r.get(0))?;
+        assert!(cause.contains("offline"),"the real rejected-output finding must remain visible: {cause}");
+        let notice:String=db.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STAGE_STOPPED' AND json_extract(payload,'$.contestId')=?",[state.contest_id.to_string()],|r|r.get(0))?;
+        assert!(notice.contains("merged PRD is missing"));
+        Ok(())
+    }).unwrap();
     f.assert_ledger();
 }
 
@@ -2357,6 +2351,13 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
         notices, 3,
         "each repair and the one replacement retain their precise cause and purpose"
     );
+    h.store.call(move|db| {
+        let raw:String=db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.recovery' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.contest_id.to_string()],|r|r.get(0))?;
+        let metadata:Value=serde_json::from_str(&raw)?;
+        assert_eq!(metadata["seats"][0]["failedModels"].as_array().unwrap().len(),2);
+        assert!(squad_store::bass_ackwards_prd::optional::<Value>(db,old.contest_id,"stage_recovery")?.is_none(),"legacy Finalize retains its own lifecycle");
+        Ok(())
+    }).unwrap();
     assert_eq!(
         replacement_before_queue, 1,
         "a replacement cause must precede its queued timer"
@@ -2705,4 +2706,415 @@ async fn nancy_participant_gate_wakes_to_name_blocker_without_polling_or_dispatc
             .call(move |db| squad_core::router::negative_nancy::needs_advance(db, id))
             .unwrap()
     );
+}
+
+#[derive(Clone)]
+struct RetainedSeatAnswers {
+    kind: WorkKind,
+    weak_freeze: bool,
+    fail: Arc<std::sync::atomic::AtomicBool>,
+    counts: Arc<Mutex<BTreeMap<String, usize>>>,
+}
+impl Respond for RetainedSeatAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        use std::sync::atomic::Ordering;
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        let data = extract_data(body["messages"][1]["content"].as_str().unwrap());
+        let matching = match self.kind {
+            WorkKind::BassAckwardsPrdDone => schema.get("items").is_some(),
+            WorkKind::BassAckwardsPrdFreeze => schema.get("groups").is_some(),
+            WorkKind::BassAckwardsPrdTree => schema.get("nodes").is_some(),
+            WorkKind::BassAckwardsPrdMerge => schema.get("milestones").is_some(),
+            WorkKind::BassAckwardsPrdReview => schema.get("comments").is_some(),
+            WorkKind::BassAckwardsPrdRevise => {
+                schema.get("decisions").is_some() && data.get("comments").is_some()
+            }
+            WorkKind::BassAckwardsPrdMustHave => schema.get("additions").is_some(),
+            WorkKind::BassAckwardsPrdApply => schema.get("applied").is_some(),
+            _ => false,
+        };
+        if matching && self.fail.load(Ordering::SeqCst) {
+            let model = body["model"].as_str().unwrap();
+            let mut counts = self.counts.lock().unwrap();
+            let count = counts.entry(model.into()).or_default();
+            *count += 1;
+            let failed = self.kind.new_mode_judge()
+                || model == "fixture/member0"
+                || (model == "fixture/member1" && *count > 1);
+            if failed {
+                return streaming("{}", "stop");
+            }
+        }
+        if matching
+            && self.kind == WorkKind::BassAckwardsPrdFreeze
+            && self.weak_freeze
+            && !self.fail.load(Ordering::SeqCst)
+        {
+            return streaming(&json!({"groups":[{"text":data["items"][0]["test"],"sourceRefs":data["items"].as_array().unwrap().iter().map(|item|item["ref"].clone()).collect::<Vec<_>>()}]}).to_string(),"stop");
+        }
+        Answers.respond(request)
+    }
+}
+
+#[tokio::test]
+async fn every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_keeps_siblings() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    for failed_kind in [
+        WorkKind::BassAckwardsPrdDone,
+        WorkKind::BassAckwardsPrdFreeze,
+        WorkKind::BassAckwardsPrdTree,
+        WorkKind::BassAckwardsPrdMerge,
+        WorkKind::BassAckwardsPrdRevise,
+        WorkKind::BassAckwardsPrdApply,
+    ] {
+        let fail = Arc::new(AtomicBool::new(true));
+        let mut f = Fixture::with_answers(RetainedSeatAnswers {
+            kind: failed_kind.clone(),
+            weak_freeze: false,
+            fail: fail.clone(),
+            counts: Arc::default(),
+        })
+        .await;
+        f.config.agents.truncate(4);
+        let h = Harness::new(&f);
+        h.store.call(|db| {
+            db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}'",[])?;
+            for i in 0..4 {db.execute("INSERT INTO models(nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at) SELECT ?,'member',?,slug,slug,context_length,pricing_json,fetched_at FROM catalog WHERE slug=?",rusqlite::params![format!("member{i}"),i,format!("fixture/member{i}")])?;}
+            Ok(())
+        }).unwrap();
+        if failed_kind == WorkKind::BassAckwardsPrdApply {
+            h.send("/set PRD_HUMAN_REVIEW 1");
+        }
+        h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page");
+        h.pump().await;
+        if failed_kind == WorkKind::BassAckwardsPrdApply {
+            assert_eq!(h.state().state, BassAckwardsPrdStatus::AwaitingHuman);
+            h.send("/answer Include the operator's deployment constraints");
+            h.send("/continue");
+            h.pump().await;
+        }
+        let old = h.state();
+        assert_eq!(
+            old.state,
+            BassAckwardsPrdStatus::Failed,
+            "{failed_kind:?}: {old:?}"
+        );
+        let (question,checkpoint):(EventId,Value)=h.store.call(move|db| {
+            let id:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=?",[old.contest_id.to_string()],|r|r.get(0))?;
+            Ok((id.parse().unwrap(),squad_store::bass_ackwards_prd::get(db,old.contest_id,"stage_recovery")?))
+        }).unwrap();
+        assert_eq!(
+            checkpoint["seats"].as_array().unwrap().len(),
+            1,
+            "only one logical seat should fail: {failed_kind:?} {checkpoint}"
+        );
+        let failed_models = checkpoint["seats"][0]["failed_models"].as_array().unwrap();
+        assert_eq!(
+            failed_models.len(),
+            2,
+            "{failed_kind:?}: exactly one alternate physical binding"
+        );
+        if !failed_kind.new_mode_judge() {
+            assert_eq!(
+                checkpoint["accepted"].as_array().unwrap().len(),
+                3,
+                "accepted siblings must remain available"
+            );
+        }
+        let before = f.fake.captured_bodies().await.len();
+        fail.store(false, Ordering::SeqCst);
+        if failed_kind == WorkKind::BassAckwardsPrdApply {
+            h.send("/set PRD_HUMAN_REVIEW 0");
+        }
+        let source = SavedFollowup {
+            mode: FollowupMode::Prd,
+            question,
+            plan: None,
+            final_entries: vec![],
+            findings: vec![],
+            participants: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+            leader: None,
+            summary: false,
+            prd_staged: false,
+            prd_free_roster: true,
+        };
+        drop(h);
+        let original_judge = f.config.judge.model.clone();
+        f.config.judge.model = "fixture/member3".into();
+        f.db().execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug='fixture/member3'",[]).unwrap();
+        let paid = Harness::new(&f);
+        let mut paid_source = source.clone();
+        paid_source.prd_free_roster = false;
+        let paid_quote = paid
+            .router
+            .lock()
+            .unwrap()
+            .process(
+                Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source: paid_source,
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::FollowupQuote {
+            estimate: paid_estimate,
+            approval: Some(_),
+        }) = paid_quote
+        else {
+            panic!("{failed_kind:?} exact paid quote: {paid_quote:?}")
+        };
+        assert!(paid_estimate.estimated_usd > 0. && paid_estimate.reserved_usd > 0.);
+        assert_eq!(
+            f.fake.captured_bodies().await.len(),
+            before,
+            "paid quote cannot dispatch"
+        );
+        let held: i64 = f
+            .db()
+            .query_row(
+                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(held, 0, "read-only quote cannot reserve or spend");
+        drop(paid);
+        if failed_kind == WorkKind::BassAckwardsPrdApply {
+            f.config.judge.model = original_judge.clone();
+            f.db().execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}' WHERE slug='fixture/judge'",[]).unwrap();
+            let retry_paid = Harness::new(&f);
+            let mut paid_source = source.clone();
+            paid_source.prd_free_roster = false;
+            let quote = retry_paid
+                .router
+                .lock()
+                .unwrap()
+                .process(
+                    Request::FollowupQuote {
+                        request_id: EventId::new(),
+                        source: paid_source,
+                    },
+                    None,
+                )
+                .unwrap()
+                .result;
+            let RequestResult::Internal(InternalResult::FollowupQuote {
+                estimate,
+                approval: Some(_),
+            }) = quote
+            else {
+                panic!("paid-only replacement quote: {quote:?}")
+            };
+            assert!(
+                estimate.estimated_usd > 0.,
+                "a failed paid selection may choose another paid binding, never silently change to a free binding"
+            );
+            assert_eq!(f.fake.captured_bodies().await.len(), before);
+            drop(retry_paid);
+            f.db().execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug='fixture/judge'",[]).unwrap();
+        }
+        f.config.judge.model = original_judge;
+        f.db().execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}' WHERE slug='fixture/member3'",[]).unwrap();
+        let h = Harness::new(&f);
+        let quote = h
+            .router
+            .lock()
+            .unwrap()
+            .process(
+                Request::FollowupQuote {
+                    request_id: EventId::new(),
+                    source: source.clone(),
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        let RequestResult::Internal(InternalResult::FollowupQuote { estimate, .. }) = quote else {
+            panic!("{failed_kind:?} quote: {quote:?}")
+        };
+        assert_eq!(estimate.reserved_usd, 0.);
+        assert_eq!(
+            f.fake.captured_bodies().await.len(),
+            before,
+            "quote is read-only"
+        );
+        let started = h
+            .router
+            .lock()
+            .unwrap()
+            .process(
+                Request::FollowupStart {
+                    request_id: EventId::new(),
+                    source,
+                },
+                None,
+            )
+            .unwrap()
+            .result;
+        assert!(
+            !matches!(started, RequestResult::Rejected { .. }),
+            "{failed_kind:?}: {started:?}"
+        );
+        h.pump().await;
+        let current = h.state();
+        assert_eq!(
+            current.state,
+            BassAckwardsPrdStatus::Complete,
+            "{failed_kind:?}: {current:?}"
+        );
+        let checkpoint_after = checkpoint.clone();
+        h.store.call(move|db| {
+            let setup=squad_store::bass_ackwards_prd::setup(db,current.contest_id)?;
+            assert_eq!(setup.participants.len(),4,"original participant/quorum semantics are frozen");
+            assert_eq!(setup.human_review,failed_kind==WorkKind::BassAckwardsPrdApply,"human policy is frozen even if room setting changed");
+            let copied:Value=squad_store::bass_ackwards_prd::get(db,current.contest_id,"retained_stage_checkpoint")?;
+            assert_eq!(copied,checkpoint_after,"body/author/failed-history retention");
+            let raw:String=db.query_row("SELECT json_extract(payload,'$.body') FROM events WHERE kind='contest.artifact' AND json_extract(payload,'$.artifactKind')='bass_ackwards_prd.recovery' AND json_extract(payload,'$.contestId')=? ORDER BY seq DESC LIMIT 1",[old.contest_id.to_string()],|r|r.get(0))?;
+            let metadata:Value=serde_json::from_str(&raw)?;
+            assert_eq!(metadata["seats"][0]["failedModels"],copied["seats"][0]["failed_models"],"UI receives only the current logical seat's binding history");
+            assert!(metadata["missing"].as_str().unwrap().contains("missing") || metadata["missing"].as_str().unwrap().contains("not applied"));
+            let mut q=db.prepare("SELECT work_id FROM work WHERE contest_id=? AND kind=?")?;
+            let ids=q.query_map(rusqlite::params![current.contest_id.to_string(),serde_json::to_value(&failed_kind)?.as_str().unwrap()],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            assert_eq!(ids.len(),1,"completed siblings must never dispatch again");
+            let plan:String=db.query_row("SELECT plan_json FROM contests WHERE contest_id=?",[current.contest_id.to_string()],|r|r.get(0))?;
+            let plan:Value=serde_json::from_str(&plan)?;
+            let exact_input=copied["seats"][0]["material"]["system"].as_str().unwrap().len()+copied["seats"][0]["material"]["user"].as_str().unwrap().len()+bass_ackwards_prd::output_schema(&failed_kind).unwrap().to_string().len()+160; // the existing two-message framing allowance
+            assert_eq!(plan["settings"]["stepInputBounds"][serde_json::to_value(&failed_kind)?.as_str().unwrap()],json!(exact_input),"rendered projection bytes must be quoted exactly once");
+            let first_ordinal:i64=db.query_row("SELECT MIN(s.ordinal) FROM contest_steps s JOIN work w ON w.step_id=s.step_id WHERE w.contest_id=?",[current.contest_id.to_string()],|r|r.get(0))?;
+            let expected_ordinal=match failed_kind {WorkKind::BassAckwardsPrdDone=>1,WorkKind::BassAckwardsPrdFreeze=>2,WorkKind::BassAckwardsPrdTree=>3,WorkKind::BassAckwardsPrdMerge=>4,WorkKind::BassAckwardsPrdRevise=>6,WorkKind::BassAckwardsPrdApply=>10,_=>unreachable!()};
+            assert_eq!(first_ordinal,expected_ordinal,"no earlier PRD stage may dispatch again");
+            let material:Value=squad_store::bass_ackwards_prd::get(db,current.contest_id,&format!("work:{}",ids[0]))?;
+            for field in ["system","user","data","words","visible"] {assert_eq!(material[field],copied["seats"][0]["material"][field],"exact retained {field}");}
+            let recovered:ContestId=squad_store::bass_ackwards_prd::get(db,old.contest_id,"stage_recovered_by")?;
+            assert_eq!(recovered,current.contest_id);
+            Ok(())
+        }).unwrap();
+        f.assert_ledger();
+    }
+}
+
+#[tokio::test]
+async fn optional_prd_review_and_must_have_failures_keep_existing_skip_policy() {
+    for failed_kind in [
+        WorkKind::BassAckwardsPrdReview,
+        WorkKind::BassAckwardsPrdMustHave,
+    ] {
+        let mut f = Fixture::with_answers(RetainedSeatAnswers {
+            kind: failed_kind.clone(),
+            weak_freeze: false,
+            fail: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+            counts: Arc::default(),
+        })
+        .await;
+        f.config.agents.truncate(4);
+        let h = Harness::new(&f);
+        h.send("@all $bass_ackwards_prd status page");
+        h.pump().await;
+        let state = h.state();
+        assert_eq!(
+            state.state,
+            BassAckwardsPrdStatus::Complete,
+            "{failed_kind:?}: {state:?}"
+        );
+        h.store
+            .call(move |db| {
+                assert!(
+                    squad_store::bass_ackwards_prd::optional::<Value>(
+                        db,
+                        state.contest_id,
+                        "stage_recovery"
+                    )?
+                    .is_none()
+                );
+                let count: i64 = db.query_row(
+                    "SELECT count(*) FROM work WHERE contest_id=? AND kind=? AND status='failed'",
+                    rusqlite::params![
+                        state.contest_id.to_string(),
+                        serde_json::to_value(&failed_kind)?.as_str().unwrap()
+                    ],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(
+                    count, 1,
+                    "optional member remains skipped after its own repair"
+                );
+                Ok(())
+            })
+            .unwrap();
+        f.assert_ledger();
+    }
+}
+
+#[tokio::test]
+async fn unusable_retained_grouping_keeps_both_checkpoints_and_current_recovery_visible() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let fail = Arc::new(AtomicBool::new(true));
+    let mut f = Fixture::with_answers(RetainedSeatAnswers {
+        kind: WorkKind::BassAckwardsPrdFreeze,
+        weak_freeze: true,
+        fail: fail.clone(),
+        counts: Arc::default(),
+    })
+    .await;
+    f.config.agents.truncate(3);
+    let h = Harness::new(&f);
+    h.store.call(|db| {
+        db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}'",[])?;
+        for i in 0..3 {db.execute("INSERT INTO models(nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at) SELECT ?,'member',?,slug,slug,context_length,pricing_json,fetched_at FROM catalog WHERE slug=?",rusqlite::params![format!("member{i}"),i,format!("fixture/member{i}")])?;}
+        Ok(())
+    }).unwrap();
+    h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page");
+    h.pump().await;
+    let old = h.state();
+    assert_eq!(old.state, BassAckwardsPrdStatus::Failed);
+    let question:EventId=h.store.call(move|db| {let id:String=db.query_row("SELECT id FROM events WHERE kind='bass_ackwards_prd.setup' AND json_extract(payload,'$.contestId')=?",[old.contest_id.to_string()],|r|r.get(0))?;Ok(id.parse().unwrap())}).unwrap();
+    let source = SavedFollowup {
+        mode: FollowupMode::Prd,
+        question,
+        plan: None,
+        final_entries: vec![],
+        findings: vec![],
+        participants: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+        leader: None,
+        summary: false,
+        prd_staged: false,
+        prd_free_roster: true,
+    };
+    fail.store(false, Ordering::SeqCst);
+    let result = h
+        .router
+        .lock()
+        .unwrap()
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+    h.pump().await;
+    let current = h.state();
+    assert_eq!(current.state, BassAckwardsPrdStatus::Failed);
+    assert_eq!(
+        current.terminal_reason.as_ref().unwrap().as_str(),
+        "no_shared_done"
+    );
+    h.store.call(move|db| {
+        assert!(squad_store::bass_ackwards_prd::optional::<ContestId>(db,old.contest_id,"stage_recovered_by")?.is_none(),"schema success must not retire an unusable stage");
+        let checkpoint:Value=squad_store::bass_ackwards_prd::get(db,current.contest_id,"stage_recovery")?;
+        assert_eq!(checkpoint["seats"].as_array().unwrap().len(),1);
+        let notices:i64=db.query_row("SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PRD_STAGE_STOPPED' AND json_extract(payload,'$.contestId')=?",[current.contest_id.to_string()],|r|r.get(0))?;
+        assert_eq!(notices,1,"the current result must expose its recovery choices");
+        assert_eq!(squad_core::router::bass_ackwards_prd::retained_stage_for_source(db,Some(&source),"unused",None)?,Some(current.contest_id));
+        Ok(())
+    }).unwrap();
 }

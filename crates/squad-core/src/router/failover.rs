@@ -97,10 +97,11 @@ pub(crate) fn try_next(
         }
     }
     tried.push(binding.model.to_string());
-    // Finalization is an optional addition pass over a saved valid document.
-    // One diagnostic repair per model, then one alternate model, is enough for
-    // automatic recovery. Further attempts require an explicit retained retry.
-    if !quota && work.kind == WorkKind::BassAckwardsPrdFinalize && tried.len() >= 2 {
+    // A PRD logical seat gets one alternate physical binding. Further
+    // attempts require an explicit retained-step retry; its accepted siblings
+    // and frozen inputs survive the decision. Existing per-binding repairs remain.
+    if !quota && work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) && tried.len() >= 2
+    {
         return Ok(false);
     }
 
@@ -167,7 +168,7 @@ pub(crate) fn try_next(
         });
         // Automatic Patch recovery stays in the admitted pricing class. An
         // explicit model change starts a newly checked request on that roster.
-        if patch || work.kind == WorkKind::BassAckwardsPrdFinalize {
+        if patch || work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
             let original_pricing: Option<String> = tx
                 .query_row(
                     "SELECT pricing_json FROM catalog WHERE slug=?",
@@ -407,9 +408,9 @@ pub(crate) fn try_next(
         }
         replacement_meta["failedModels"] = serde_json::json!(tried);
         if quota {
-            if work.kind == WorkKind::BassAckwardsPrdFinalize {
+            if work.kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
                 // Waiting for the daily reset does not make earlier invalid
-                // finalizers fresh again. Do not count the paused binding as
+                // PRD bindings fresh again. Do not count the paused binding as
                 // failed, but retain its already-consumed predecessor budget.
                 replacement_meta["failedModels"] = meta
                     .get("failedModels")

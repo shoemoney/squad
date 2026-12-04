@@ -8,6 +8,9 @@ use squad_protocol::*;
 use squad_store::{Result, StoreError, bass_ackwards_prd as store, commit::CommitGroup};
 use std::collections::BTreeMap;
 use store::invalid;
+#[path = "prd_seat_recovery.rs"]
+mod seat_recovery;
+pub use seat_recovery::retained_stage_for_source;
 pub fn load_state(db: &Connection, id: ContestId) -> Result<BassAckwardsPrdState> {
     store::state(db, id)
 }
@@ -434,12 +437,20 @@ pub fn prepare(
         &setup.end_result,
         setup.today.as_deref(),
     )?;
-    let retained = retained_finalization.or(retained_merge_for_source(
+    let retained_stage = retained_stage_for_source(
         tx,
         source.as_ref(),
         &setup.end_result,
         setup.today.as_deref(),
-    )?);
+    )?;
+    let retained = retained_stage
+        .or(retained_finalization)
+        .or(retained_merge_for_source(
+            tx,
+            source.as_ref(),
+            &setup.end_result,
+            setup.today.as_deref(),
+        )?);
     let binding_is_free = |binding: &ExecutorBinding| -> bool {
         let row: rusqlite::Result<(String, String)> = tx.query_row(
             "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
@@ -463,14 +474,38 @@ pub fn prepare(
     // picker cleared the automatic free-roster overlay to retain that choice.
     let free_only = source.as_ref().is_some_and(|source| source.prd_free_roster)
         || setup.models.get("judge").is_some_and(binding_is_free);
-    let eligible_binding = |binding: &ExecutorBinding| !free_only || binding_is_free(binding);
+    let eligible_binding = |binding: &ExecutorBinding| binding_is_free(binding) == free_only;
     let mut assemble_only = false;
     if let Some(previous) = retained {
         let prior = store::setup(tx, previous)?;
         // Retention reuses the exact authorized bytes, independent of a new judge's context.
         setup.end_result = prior.end_result;
         setup.today = prior.today;
-        if retained_finalization.is_some() {
+        if retained_stage.is_some() {
+            setup.human_review = prior.human_review;
+            setup.participants = prior.participants.clone();
+            setup.rotation = prior.rotation.clone();
+            let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
+            let name =
+                composition(&kind(checkpoint.stage).ok_or_else(invalid)?).ok_or_else(invalid)?;
+            setup.prompt_refs.insert(
+                name.into(),
+                prior.prompt_refs.get(name).ok_or_else(invalid)?.clone(),
+            );
+            for participant in &prior.participants {
+                if !setup.models.contains_key(participant.as_str()) {
+                    setup.models.insert(
+                        participant.to_string(),
+                        prior
+                            .models
+                            .get(participant.as_str())
+                            .ok_or_else(invalid)?
+                            .clone(),
+                    );
+                }
+            }
+        }
+        if retained_finalization.is_some() || retained_stage.is_some() {
             setup.prd_words = prior.prd_words;
             setup.plan_words = prior.plan_words;
             setup.room_words = prior.room_words;
@@ -480,11 +515,39 @@ pub fn prepare(
                 setup.redaction_tokens.push(token);
             }
         }
+        if retained_stage.is_some() {
+            let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
+            for seat in &checkpoint.seats {
+                let chosen = setup
+                    .models
+                    .get("judge")
+                    .filter(|binding| {
+                        !seat.failed_models.contains(binding.model.as_str())
+                            && eligible_binding(binding)
+                    })
+                    .cloned();
+                let mut candidates: Vec<_> = setup
+                    .models
+                    .values()
+                    .filter(|binding| {
+                        !seat.failed_models.contains(binding.model.as_str())
+                            && eligible_binding(binding)
+                    })
+                    .cloned()
+                    .collect();
+                candidates.sort_by_key(|binding| {
+                    std::cmp::Reverse(binding_context(tx, &binding.model).unwrap_or(0))
+                });
+                let binding = chosen.or_else(|| candidates.into_iter().next()).ok_or(StoreError::Domain(ErrorCode::MODEL_UNAVAILABLE,
+                    "No untried model in the selected price class can retry this saved PRD step. Choose another free model, explicitly review a paid quote, or keep the saved checkpoint and leave."))?;
+                setup.models.insert(seat.target.to_string(), binding);
+            }
+        }
         let failed = retained_merge_failed_models(tx, previous)?;
-        if setup
-            .models
-            .get("judge")
-            .is_some_and(|judge| failed.contains(judge.model.as_str()) || !eligible_binding(judge))
+        if retained_stage.is_none()
+            && setup.models.get("judge").is_some_and(|judge| {
+                failed.contains(judge.model.as_str()) || !eligible_binding(judge)
+            })
         {
             let mut fresh: Vec<_> = setup
                 .models
@@ -520,7 +583,8 @@ pub fn prepare(
                 "No untried judge in the selected price class can finish this saved PRD. Choose another free judge, explicitly review a paid quote, or keep the partial PRD and leave.",
             ));
         }
-        assemble_only = retained_finalization.is_none()
+        assemble_only = retained_stage.is_none()
+            && retained_finalization.is_none()
             && (!retained_merge_needs_provider(tx, previous, &setup)?
                 || (free_only
                     && !setup.models.values().any(|binding| {
@@ -529,7 +593,37 @@ pub fn prepare(
     }
     let mut admission_steps = steps(&setup, &pack)?;
     if let Some(previous) = retained {
-        if retained_finalization.is_some() {
+        if retained_stage.is_some() {
+            let checkpoint: seat_recovery::Checkpoint = store::get(tx, previous, "stage_recovery")?;
+            let current_kind = kind(checkpoint.stage).ok_or_else(invalid)?;
+            let first = admission_steps
+                .iter()
+                .position(|step| step.kind == current_kind)
+                .ok_or_else(invalid)?;
+            admission_steps.drain(..first);
+            admission_steps.retain(|step| {
+                step.kind != current_kind
+                    || checkpoint
+                        .seats
+                        .iter()
+                        .any(|seat| seat.target.to_string() == step.target)
+            });
+            for step in &mut admission_steps {
+                if step.kind == current_kind {
+                    let seat = checkpoint
+                        .seats
+                        .iter()
+                        .find(|seat| seat.target.to_string() == step.target)
+                        .ok_or_else(invalid)?;
+                    // Both saved templates are already fully rendered, including data.
+                    step.data = 0;
+                    step.visible = seat.material["visible"].as_u64().ok_or_else(invalid)? as u32;
+                    step.template = seat.material["system"].as_str().ok_or_else(invalid)?.len()
+                        as u64
+                        + seat.material["user"].as_str().ok_or_else(invalid)?.len() as u64;
+                }
+            }
+        } else if retained_finalization.is_some() {
             admission_steps.retain(|step| {
                 matches!(
                     step.kind,
@@ -584,7 +678,7 @@ pub fn prepare(
                 price.reserved_micros <= remaining && (!free_only || price.reserved_micros == 0)
             })
         };
-        if !fits(&pricing) && !assemble_only {
+        if retained_stage.is_none() && !fits(&pricing) && !assemble_only {
             let failed = retained_merge_failed_models(tx, previous)?;
             let candidates: Vec<_> = setup
                 .models
@@ -615,7 +709,7 @@ pub fn prepare(
                 }
             }
         }
-        if !fits(&pricing) && retained_finalization.is_none() {
+        if !fits(&pricing) && retained_finalization.is_none() && retained_stage.is_none() {
             // Saved trees remain usable even when no paid remainder fits.
             // This path performs local assembly/check/save, with no provider calls.
             assemble_only = true;
@@ -623,6 +717,17 @@ pub fn prepare(
             pricing =
                 super::bounds::price_admission(tx, &setup.models, &admission_steps, a.daily_max);
         }
+    }
+    if retained_stage.is_some()
+        && free_only
+        && pricing
+            .as_ref()
+            .is_ok_and(|priced| priced.reserved_micros > 0)
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "The retained PRD remainder includes paid work. Choose a free roster for the remaining seats, explicitly review a paid remainder quote, or keep the checkpoint and leave.",
+        ));
     }
     let priced = match pricing {
         Ok(priced) => priced,
@@ -702,7 +807,7 @@ pub fn prepare(
                 / 1e6,
             model_calls: calls,
         },
-        participants: participants.clone(),
+        participants: setup.participants.clone(),
         confirmation_required: priced.remaining_budget_cap_micros.is_some()
             || priced.estimated_usd > a.confirmation_threshold,
         warning: priced.cap_warning(),
@@ -720,7 +825,9 @@ pub fn prepare(
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
     if let Some(previous) = retained {
-        if retained_finalization.is_some() {
+        if retained_stage.is_some() {
+            seat_recovery::copy(tx, previous, contest)?;
+        } else if retained_finalization.is_some() {
             copy_retained_finalization(tx, previous, contest, &setup)?;
         } else {
             copy_retained_merge(tx, previous, contest, &setup)?;
@@ -1041,7 +1148,16 @@ fn allocate(
     let j = judge(&kind);
     let name = composition(&kind).expect("kind");
     let step = StepId::new();
-    let targets = if j {
+    let targets = if let Some(checkpoint) =
+        store::optional::<seat_recovery::Checkpoint>(tx, s.contest_id, "retained_stage_checkpoint")?
+            .filter(|checkpoint| checkpoint.stage == s.state)
+    {
+        checkpoint
+            .seats
+            .into_iter()
+            .map(|seat| seat.target)
+            .collect()
+    } else if j {
         vec![Target::Judge]
     } else {
         setup
@@ -1127,7 +1243,14 @@ fn allocate(
         if kind == WorkKind::BassAckwardsPrdMerge {
             user.push_str(&format!("\nFrozen execution limits override generic maxima: at most {words} prose words and {visible} visible tokens. Use two compact milestones and few concise source-backed line items; group related source nodes. Every milestone requires provenance (sourceLabels and note), and overviewProvenance is required. Keep every field short; return a complete object within these limits."));
         }
-        let material = json!({"data":data,"system":rendered("system")?,"user":user,"words":words,"visible":visible,"contextLength":binding_context(tx,&binding.model)?,"model":binding_model(tx,&binding.model)?});
+        let mut material = json!({"data":data,"system":rendered("system")?,"user":user,"words":words,"visible":visible,"contextLength":binding_context(tx,&binding.model)?,"model":binding_model(tx,&binding.model)?});
+        let mut work = work;
+        if let Some(seat) = seat_recovery::original_seat(tx, s.contest_id, s.state, &target)? {
+            material = seat.material;
+            material["contextLength"] = binding_context(tx, &binding.model)?.into();
+            material["model"] = binding_model(tx, &binding.model)?;
+            work.max_output_tokens = Some(material["visible"].as_u64().ok_or_else(invalid)? as u32);
+        }
         jobs.push((work, binding, material));
     }
     let spec = ContestStep {
@@ -1199,6 +1322,9 @@ fn allocate(
             },
         )? {
             tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json(?)) WHERE work_id=?",params![failed.to_string(),w.work_id.to_string()])?;
+        }
+        if let Some(seat) = seat_recovery::original_seat(tx, s.contest_id, s.state, &w.target)? {
+            tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json(?)) WHERE work_id=?", params![serde_json::to_string(&seat.failed_models)?, w.work_id.to_string()])?;
         }
         squad_store::contest_steps::attach_work(tx, step, &w)?;
         store::put(tx, s.contest_id, &format!("work:{}", w.work_id), &material)?;
@@ -1373,7 +1499,10 @@ pub fn drive_move(
             store::optional::<bool>(tx, s.contest_id, "resume_merge")?.unwrap_or(false);
         let resuming_finalization =
             store::optional::<bool>(tx, s.contest_id, "resume_finalization")?.unwrap_or(false);
-        if !resuming_merge
+        let resuming_stage =
+            store::optional::<BassAckwardsPrdStatus>(tx, s.contest_id, "resume_stage")?;
+        if resuming_stage.is_none()
+            && !resuming_merge
             && !resuming_finalization
             && super::owned_waits::participants(
                 tx,
@@ -1386,7 +1515,9 @@ pub fn drive_move(
         {
             return Ok(g.accepted(id));
         }
-        let next = if resuming_finalization {
+        let next = if let Some(stage) = resuming_stage {
+            stage
+        } else if resuming_finalization {
             Finalizing
         } else if resuming_merge {
             Merging
@@ -1512,6 +1643,12 @@ pub fn drive_move(
             )?;
         }
     }
+    if let Some(checkpoint) =
+        store::optional::<seat_recovery::Checkpoint>(tx, s.contest_id, "retained_stage_checkpoint")?
+            .filter(|checkpoint| checkpoint.stage == s.state)
+    {
+        accepted.extend(checkpoint.accepted);
+    }
     let seq = g.push(
         tx,
         super::envelope(
@@ -1539,11 +1676,23 @@ pub fn drive_move(
     }
     store::put(tx, s.contest_id, "skipped", &history)?;
     s.artifact_event_ids.extend(accepted.iter().map(|a| a.2));
+    if !skipped.is_empty() && !matches!(s.state, Finalizing | Reviewing | MustHaves) {
+        seat_recovery::checkpoint(tx, g, id, &s, &skipped, &accepted)?;
+        if store::optional::<Value>(tx, s.contest_id, "document")?.is_some() {
+            store::put(tx, s.contest_id, "judge_failed", &true)?;
+            store::put(tx, s.contest_id, "unfinished_stage", &s.state)?;
+            advance(tx, g, id, &mut s, Checking, None)?;
+        } else {
+            advance(tx, g, id, &mut s, Failed, Some("retained_step_failed"))?;
+        }
+        return Ok(g.accepted(id));
+    }
     if judge(&kind(s.state).ok_or_else(invalid)?) && accepted.is_empty() {
         if s.state == Merging {
             assemble_retained_merge(tx, g, id, &mut s)?;
         } else if matches!(s.state, Revising | Finalizing | Applying) {
             if s.state == Finalizing {
+                seat_recovery::finalization_metadata(tx, g, id, &s, &skipped)?;
                 g.push(tx, super::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
                     code: Text::new("PRD_FINALIZATION_STOPPED").expect("notice code"),
                     text: Text::new("Finalization stopped after bounded attempts. The last validated PRD is kept; final must-have decisions are missing. Retry only finalization with another free judge, review an explicitly chosen paid quote, or keep the saved partial PRD and stop.").expect("notice"),
@@ -1610,6 +1759,7 @@ pub fn drive_move(
             store::put(tx, s.contest_id, "done", &frozen)?;
             artifact(tx, g, id, &s, "definition", serde_json::to_value(&frozen)?)?;
             if frozen.items.len() < 2 {
+                seat_recovery::checkpoint(tx, g, id, &s, &[accepted[0].0.work_id], &[])?;
                 advance(tx, g, id, &mut s, Failed, Some("no_shared_done"))?;
                 return Ok(g.accepted(id));
             }
@@ -1766,6 +1916,7 @@ pub fn drive_move(
         }
         _ => return Err(invalid()),
     };
+    seat_recovery::recovered(tx, g, id, &s)?;
     advance(tx, g, id, &mut s, next, None)?;
     Ok(g.accepted(id))
 }

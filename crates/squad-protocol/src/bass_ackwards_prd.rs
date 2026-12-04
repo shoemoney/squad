@@ -121,6 +121,20 @@ pub struct BassAckwardsPrdGroup {
 pub struct BassAckwardsPrdGrouping {
     pub groups: Vec<BassAckwardsPrdGroup>,
 }
+/// Router-authored recovery metadata, separate from model output schemas.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BassAckwardsPrdRecovery {
+    pub stage: BassAckwardsPrdStatus,
+    pub seats: Vec<BassAckwardsPrdRecoverySeat>,
+    pub missing: String,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BassAckwardsPrdRecoverySeat {
+    pub target: crate::Target,
+    pub failed_models: Vec<String>,
+}
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BassAckwardsPrdDoneEntry {
@@ -658,6 +672,26 @@ pub fn validate_artifact(kind: &str, body: &serde_json::Value) -> ValidationResu
         "checks" => {
             decode::<BassAckwardsPrdChecks>(body)?;
             Ok(())
+        }
+        "recovery" => {
+            let v = decode::<BassAckwardsPrdRecovery>(body)?;
+            ensure(
+                matches!(
+                    v.stage,
+                    BassAckwardsPrdStatus::DefiningDone
+                        | BassAckwardsPrdStatus::FreezingDone
+                        | BassAckwardsPrdStatus::BuildingTrees
+                        | BassAckwardsPrdStatus::Merging
+                        | BassAckwardsPrdStatus::Revising
+                        | BassAckwardsPrdStatus::Finalizing
+                        | BassAckwardsPrdStatus::Applying
+                ) && !v.seats.is_empty()
+                    && !v.missing.trim().is_empty()
+                    && v.seats.iter().all(|seat| {
+                        !seat.failed_models.is_empty() && valid_ids(&seat.failed_models)
+                    }),
+                "invalid PRD recovery metadata",
+            )
         }
         "saved" => {
             decode::<BassAckwardsPrdSaved>(body)?;

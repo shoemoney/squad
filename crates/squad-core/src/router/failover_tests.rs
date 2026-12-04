@@ -56,7 +56,7 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                 squad_store::contest_steps::attach_work(&tx,step,&work)?;
                 tx.execute("INSERT INTO models VALUES ('bob','member',0,'fixture/alternate','fixture/alternate',1000000,'{\"prompt\":\"0\",\"completion\":\"0\"}',?)",[chrono::Utc::now().to_rfc3339()])?;
                 tx.execute("INSERT INTO catalog VALUES ('fixture/alternate',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
-                if kind == WorkKind::BassAckwardsPrdFinalize {
+                if kind.new_mode_kind() == Some(ContestKind::BassAckwardsPrd) {
                     // Finalization replacements must prove the original and
                     // replacement binding belong to the same price class.
                     tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[chrono::Utc::now().to_rfc3339()])?;
@@ -1006,17 +1006,26 @@ fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
 }
 
 #[test]
-fn prd_finalization_quota_wait_preserves_consumed_binding_budget_after_reset() {
-    let store = squad_store::Store::open(":memory:").unwrap();
-    store.call(|db| {
+fn prd_seat_quota_wait_preserves_consumed_binding_budget_after_reset() {
+    for kind in [
+        WorkKind::BassAckwardsPrdDone,
+        WorkKind::BassAckwardsPrdFreeze,
+        WorkKind::BassAckwardsPrdTree,
+        WorkKind::BassAckwardsPrdMerge,
+        WorkKind::BassAckwardsPrdRevise,
+        WorkKind::BassAckwardsPrdFinalize,
+        WorkKind::BassAckwardsPrdApply,
+    ] {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        store.call(move |db| {
         let tx = db.transaction()?;
         let mut group = squad_store::commit::CommitGroup::speculative(&tx)?;
-        let (id, work) = review_work(&tx, &mut group, WorkKind::BassAckwardsPrdFinalize)?;
+        let (id, work) = review_work(&tx, &mut group, kind)?;
         let contest = work.contest_id.unwrap();
         let step = work.step_id.unwrap();
         review_candidate(&tx, "bob", 0, "fixture/third")?;
         tx.execute("INSERT INTO catalog VALUES ('fixture/failed',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)", [group.accepted_at.to_rfc3339()])?;
-        squad_store::bass_ackwards_prd::put(&tx, contest, &format!("work:{}",work.work_id), &serde_json::json!({"data":"EXACT_RETAINED_FINALIZATION"}))?;
+        squad_store::bass_ackwards_prd::put(&tx, contest, &format!("work:{}",work.work_id), &serde_json::json!({"data":"EXACT_RETAINED_PRD_SEAT"}))?;
         tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.failedModels',json('[\"fixture/first\"]')) WHERE work_id=?", [work.work_id.to_string()])?;
         let reset = group.accepted_at + chrono::Duration::hours(12);
         let mut quota = super::super::error(ErrorCode::RATE_LIMITED, "Daily free quota exhausted");
@@ -1036,11 +1045,12 @@ fn prd_finalization_quota_wait_preserves_consumed_binding_budget_after_reset() {
         group.accepted_at = reset + chrono::Duration::seconds(1);
         let grant = squad_store::leases::claim(&tx,next,&squad_store::work::owner(&replacement)?,group.accepted_at,None)?.expect("same retained work resumes after reset");
         assert_eq!(grant.binding.model, binding.model);
-        let mut invalid = super::super::error(ErrorCode::JUDGE_INVALID_MODE_OUTPUT, "Second finalizer exhausted its repair after reset");
+        let mut invalid = super::super::error(ErrorCode::JUDGE_INVALID_MODE_OUTPUT, "Second PRD binding exhausted its repair after reset");
         invalid.work_id=Some(next); invalid.contest_id=Some(contest); invalid.case_id=work.case_id;
-        assert!(!try_next(&tx,&mut group,EventId::new(),&replacement,&invalid)?, "an account quota pause must not permit a third automatic finalizer");
+        assert!(!try_next(&tx,&mut group,EventId::new(),&replacement,&invalid)?, "an account quota pause must not permit a third automatic PRD binding");
         let count:i64=tx.query_row("SELECT count(*) FROM work WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
         assert_eq!(count,2, "the original and its paused continuation are the only work rows");
         Ok(())
     }).unwrap();
+    }
 }
