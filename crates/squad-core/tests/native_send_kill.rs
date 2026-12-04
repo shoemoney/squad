@@ -344,7 +344,7 @@ impl WireResponse {
     fn response(self) -> wiremock::ResponseTemplate {
         use wiremock::ResponseTemplate;
         match self {
-            Self::Unavailable => ResponseTemplate::new(503),
+            Self::Unavailable => ResponseTemplate::new(503).insert_header("retry-after", "30"),
             Self::IdThenEof => ResponseTemplate::new(200)
                 .insert_header("content-type", "text/event-stream")
                 .set_body_string(format!(
@@ -512,6 +512,37 @@ async fn native_send_writer_kill_child() {
     let path = std::path::PathBuf::from(path);
     let operation = std::env::var("SQUAD_NATIVE_KILL_OP").unwrap();
     let (store, mut grant) = fixture(&path);
+    if operation == "mapped_claim" {
+        let work = grant.work.work_id;
+        let owner = grant.owner;
+        store.call(move |db| {
+            let contest = ContestId::new();
+            let receipt = EventId::new();
+            let mapping = json!({"fixture/native:free":"fixture/native"});
+            db.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active) VALUES (?,'tournament',1,1,'{}',1)",[contest.to_string()])?;
+            db.execute("INSERT INTO contest_private_maps VALUES (?,'quota.paid',?)",rusqlite::params![contest.to_string(),mapping.to_string()])?;
+            db.execute("INSERT INTO contest_private_maps VALUES (?,?,?)",rusqlite::params![contest.to_string(),format!("quota.paid.quote:{receipt}"),
+                json!({"quoteId":receipt,"contestId":contest,"epoch":1,"mapping":mapping,"amountMicros":1000,"unitMicros":250,"used":true}).to_string()])?;
+            db.execute("UPDATE work SET status='queued',attempt=0,lease_until=NULL,lease_owner=NULL,contest_id=?,
+                scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?,'$.binding.model','fixture/native:free','$.selectedPriceClass','free') WHERE work_id=?",
+                rusqlite::params![contest.to_string(),contest.to_string(),work.to_string()])?;
+            Ok(())
+        }).unwrap();
+        install_trace(&store, &path);
+        store
+            .call(move |db| {
+                let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                let grant =
+                    squad_store::leases::claim(&tx, work, &owner, chrono::Utc::now(), None)?
+                        .unwrap();
+                assert_eq!(grant.binding.model.as_str(), "fixture/native");
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+        assert!(std::env::var("SQUAD_NATIVE_KILL_TX").is_err());
+        return;
+    }
     let mut send = None;
     if operation != "prepare" {
         grant = prepare(&store, grant);
@@ -560,6 +591,19 @@ async fn native_send_writer_kill_child() {
     };
     let pending_review =
         (operation == "review_accept").then(|| create_review(&store, grant.clone()));
+    if operation == "fourth_zero_recover" {
+        run_wire_script(
+            &store,
+            send.take().unwrap(),
+            vec![
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+                WireResponse::ZeroRejection,
+            ],
+        )
+        .await;
+    }
     let older = match operation.as_str() {
         "account_delayed" => {
             run_wire_script(&store, send.take().unwrap(), vec![WireResponse::IdThenEof]).await;
@@ -590,6 +634,16 @@ async fn native_send_writer_kill_child() {
     match operation.as_str() {
         "prepare" => {
             prepare(&store, grant);
+        }
+        "fourth_zero_recover" => {
+            store
+                .call(|db| {
+                    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    squad_store::leases::recover(&tx, true, chrono::Utc::now())?;
+                    tx.commit()?;
+                    Ok(())
+                })
+                .unwrap();
         }
         "review_save" => {
             create_review(&store, grant);
@@ -849,6 +903,13 @@ fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool)
                     [], |r| r.get(0),
                 ).unwrap();
                 assert_eq!(failure, "definite");
+            }
+            if operation == "terminal_503" {
+                let pacing: Option<i64> = db.query_row(
+                    r#"SELECT json_extract(scheduling_meta,'$.nativeRetryNotBeforeMs."1"') FROM work"#,
+                    [], |r| r.get(0),
+                ).unwrap();
+                assert_eq!(pacing.is_some(), committed);
             }
             assert!(daily().1 >= bound);
             assert_eq!((daily().0, daily().2, debit()), (0, 1, bound));
@@ -1309,6 +1370,122 @@ fn every_native_send_write_is_atomic_across_real_process_termination() {
         );
     }
     println!("NATIVE_SEND_KILL_TOTAL checkpoints={total}");
+}
+
+#[test]
+fn mapped_lease_and_definite_retry_after_commit_atomically() {
+    for (operation, needle) in [
+        ("mapped_claim", "'$.quotaPaidApproval'"),
+        (
+            "terminal_503",
+            "UPDATE admission_starts SET state='unknown'",
+        ),
+    ] {
+        let base = tempfile::tempdir().unwrap();
+        let path = base.path().join("operation.sqlite");
+        let result = launch(&path, operation, None);
+        assert!(result.status.success(), "{operation}: {result:?}");
+        let trace: Vec<Vec<String>> =
+            serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap())
+                .unwrap();
+        let target = trace
+            .iter()
+            .position(|writes| writes.iter().any(|sql| sql.contains(needle)))
+            .unwrap();
+        for cut in (1..=trace[target].len())
+            .map(|n| format!("write:{n}"))
+            .chain(["before_commit".into(), "after_commit".into()])
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("operation.sqlite");
+            let result = launch(&path, operation, Some((target, &cut)));
+            assert_eq!(
+                result.status.code(),
+                Some(73),
+                "{operation}/{cut}: {result:?}"
+            );
+            if operation == "terminal_503" {
+                verify_recovery(&path, operation, &cut);
+                continue;
+            }
+            for _ in 0..2 {
+                let db = Connection::open(&path).unwrap();
+                let (status, model, class, receipt): (String, String, String, Option<String>) = db
+                    .query_row(
+                        "SELECT status,json_extract(scheduling_meta,'$.binding.model'),
+                     json_extract(scheduling_meta,'$.selectedPriceClass'),
+                     json_extract(scheduling_meta,'$.quotaPaidApproval.receiptId') FROM work",
+                        [],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                    )
+                    .unwrap();
+                if cut == "after_commit" {
+                    assert_eq!(
+                        (status.as_str(), model.as_str(), class.as_str()),
+                        ("running", "fixture/native", "paid")
+                    );
+                    let saved: String = db.query_row(
+                        "SELECT json_extract(map_json,'$.quoteId') FROM contest_private_maps WHERE scope_key GLOB 'quota.paid.quote:*'",
+                        [], |r|r.get(0),
+                    ).unwrap();
+                    assert_eq!(receipt.as_deref(), Some(saved.as_str()));
+                } else {
+                    assert_eq!(
+                        (status.as_str(), model.as_str(), class.as_str(), receipt),
+                        ("queued", "fixture/native:free", "free", None)
+                    );
+                }
+                assert_hold_invariant(&db);
+            }
+        }
+    }
+}
+
+#[test]
+fn fourth_zero_terminal_recovery_is_atomic_across_writer_cuts() {
+    let base = tempfile::tempdir().unwrap();
+    let path = base.path().join("recover.sqlite");
+    let operation = "fourth_zero_recover";
+    let baseline = launch(&path, operation, None);
+    assert!(baseline.status.success(), "{baseline:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = trace
+        .iter()
+        .position(|writes| {
+            writes
+                .iter()
+                .any(|sql| sql.contains("UPDATE work SET attempt=attempt-1,status='failed'"))
+        })
+        .unwrap();
+    for cut in (1..=trace[target].len())
+        .map(|n| format!("write:{n}"))
+        .chain(["before_commit".into(), "after_commit".into()])
+    {
+        let isolated = tempfile::tempdir().unwrap();
+        let path = isolated.path().join("recover.sqlite");
+        let result = launch(&path, operation, Some((target, &cut)));
+        assert_eq!(result.status.code(), Some(73), "{cut}: {result:?}");
+        let mut db = Connection::open(&path).unwrap();
+        if cut != "after_commit" {
+            let status: String = db
+                .query_row("SELECT status FROM work", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(status, "running");
+        }
+        for _ in 0..2 {
+            let tx = db.transaction().unwrap();
+            squad_store::leases::recover(&tx, true, chrono::Utc::now()).unwrap();
+            tx.commit().unwrap();
+            assert_hold_invariant(&db);
+            let state: (String, i64, i64, i64) = db.query_row(
+                "SELECT status,attempt,(SELECT COUNT(*) FROM admission_starts WHERE generation_no_charge=1),
+                 (SELECT SUM(reserved_micros) FROM spend_daily) FROM work",
+                [], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)),
+            ).unwrap();
+            assert_eq!(state, ("failed".into(), 0, 4, 0));
+        }
+    }
 }
 
 #[test]
