@@ -77,3 +77,9 @@ The new PTY journey covers the key-entry and open-key-help interrupt paths, but 
 ## Resume after account limit
 
 Pushed base was still `0b48db51b`; the previous round's work was uncommitted. Clean `ui_composed` verification completed: **4 passed**, using the reviewed snapshots without update mode. The queued note naming two exact literals for `help/content/panels.rs` was not present in the available thread messages. The sending environment is no longer linked, so its history could not be read. Those exact replacements are **not applied or claimed complete**; panels.rs remains unchanged.
+
+## Delivered money-copy literals
+
+The queued note was subsequently delivered. Both requested literals in panels.rs are applied exactly: `FREE models cost $0.00.` and the default-limit tip with `$150.00`. Verified against `squad-protocol/src/constants.rs:162` (default 150.0), `config.rs:786` (environment override), `squad-core/src/room.rs:1021` (chrono::Local calendar day), `room.rs:392` (session data directory's squad.db), and `squad-store/src/accounting.rs:123` (day-keyed spend ledger). No difference from supplied wording was necessary. The help declaration census is updated for these two presentation changes.
+
+Money-copy validation: `cargo test -p squad-tui --test help_truth_guard`: 34 passed, 1 existing owner-file regression ignored; rustfmt check and git diff whitespace check passed.

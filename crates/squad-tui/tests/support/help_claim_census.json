@@ -1932,7 +1932,7 @@
   {
     "context": "Participants",
     "kind": "summary",
-    "text": "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily spending limit is per session, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known."
+    "text": "FREE models cost $0.00. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily spending limit is per session, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known."
   },
   {
     "context": "Participants",
@@ -1942,7 +1942,7 @@
   {
     "context": "Participants",
     "kind": "tip",
-    "text": "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here."
+    "text": "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150.00 per local day in each session. Other tools using your OpenRouter key are not counted here."
   },
   {
     "context": "Participants",
