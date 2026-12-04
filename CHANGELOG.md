@@ -26,6 +26,9 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Clean historical failures at the terminal presentation boundary, remove duplicate diagnostic fields and paid retry remedies from shared error records, and retain charge disclosures in exports and judge failures. Keep sibling live output intact while cleaning replayed failures.
+- **Fixed:** Review complete source files across product crates for diagnostic bypasses, retain numeric refusal facts and command-specific argument help, and use the shared human money formatter for failure amounts.
+
 - **Fixed:** Preserve specific CLI failure causes, route diagnostic and session notices through labelled recovery, and recommend inspection before any new paid work. Mask nested errors, verbose diagnostics and shared exports; retain safe quota-reset facts and failure references without provider bodies.
 - **Fixed:** Make startup, input, catalog fallback and saved-output recovery actionable; distinguish requests never sent, reconciled proof charges and calls awaiting final receipts. Guard new CLI output/error return sites for presentation review.
 

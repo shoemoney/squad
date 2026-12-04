@@ -6,6 +6,13 @@ pub const UNKNOWN_CHARGE: &str = "Cost unknown: unknown counts calls without a f
 use crate::ErrorCode;
 use serde_json::Value;
 
+pub const NO_MODEL_CHARGE: &str = "No model call was started for this operation; no new provider charge is possible for it. Earlier work may have charges; inspect its usage separately.";
+
+pub const PATCH_CUT_OFF: &str = "The answer was cut off after its shorter-patch repair allowance.";
+pub const PATCH_INVALID: &str = "The patch did not include a usable revised plan and finding dispositions after its repair allowance.";
+pub const RATE_LIMIT_DEADLINE: &str =
+    "The provider asked to wait longer than this call's remaining time.";
+
 pub const NOT_SENT: &str =
     "The connection failed before a request was sent; no provider call started.";
 
@@ -24,6 +31,9 @@ pub fn cause(code: ErrorCode, status: Option<u16>, hint: &str) -> &'static str {
     // These are exact locally authored transport classifications, never substrings.
     if hint == NOT_SENT {
         return NOT_SENT;
+    }
+    if hint == RATE_LIMIT_DEADLINE {
+        return RATE_LIMIT_DEADLINE;
     }
     for (prefix, sentence) in [
         (
@@ -329,17 +339,8 @@ pub fn unwrap_error(code: ErrorCode, text: &str) -> (ErrorCode, Option<u16>) {
 pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str) -> String {
     let cost = if hint == NOT_SENT {
         "No request was sent; no provider charge is possible for this attempt."
-    } else if matches!(
-        code,
-        ErrorCode::PROVIDER_ERROR
-            | ErrorCode::PROVIDER_TIMEOUT
-            | ErrorCode::PROVIDER_NETWORK_ERROR
-            | ErrorCode::MODE_INVALID_OUTPUT
-            | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
-    ) {
-        UNKNOWN_CHARGE
     } else {
-        ""
+        UNKNOWN_CHARGE
     };
     format!(
         "{}\n1. Recommended: inspect retained evidence and account settings before starting more work.\n2. Edit the request or model settings without submitting new work.\n3. Exit; keep saved work.\nReference: {reference}\n{cost}\ndetails: {code:?}",
@@ -431,8 +432,7 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .or(inherited_reference.as_deref())
                     .unwrap_or("saved event; use its event or run identifier");
                 let quota_hint = crate::free_quota::public_metadata(status, hint);
-                let keep_hint =
-                    trusted_hints().contains(&hint) || hint == NOT_SENT || quota_hint.is_some();
+                let keep_hint = hint == NOT_SENT || quota_hint.is_some();
                 let mut safe = message(code, status, hint, reference);
                 let specific = if code == ErrorCode::COST_UNKNOWN {
                     Some(cost_cause(raw).to_owned())
@@ -441,12 +441,21 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                 } else if code == ErrorCode::INTERNAL_ERROR && raw == "Invalid stored contract" {
                     Some("The saved result does not match its expected data format; existing files are kept.".into())
                 } else {
-                    None
+                    raw.lines()
+                        .next()
+                        .and_then(recognized_cause)
+                        .map(str::to_owned)
                 };
                 if let Some(specific) = specific {
                     safe = safe.replacen(cause(code, status, hint), &specific, 1);
                 }
-                map.insert(key.into(), Value::String(safe));
+                // Generic legacy errors may carry both fields. Neither field
+                // is a safe diagnostic side channel.
+                for field in ["text", "message"] {
+                    if map.contains_key(field) {
+                        map.insert(field.into(), Value::String(safe.clone()));
+                    }
+                }
                 map.insert(
                     "code".into(),
                     serde_json::to_value(code).unwrap_or(Value::Null),
@@ -507,7 +516,30 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
 }
 
 /// Recognize only complete locally authored public causes, never provider prose.
+pub fn empty_response_cause(kind: u8) -> &'static str {
+    match kind {
+        0 => "The provider returned no visible answer.",
+        1 => "The provider returned reasoning without a visible answer.",
+        2 => "The provider reached its output limit before completing a visible answer.",
+        3 => "The provider exhausted its output limit on reasoning without a visible answer.",
+        4 => "The model declined the request without a usable answer.",
+        5 => "The provider returned a tool call instead of the required visible answer.",
+        _ => "The provider returned an error instead of a visible answer.",
+    }
+}
+
 pub fn recognized_cause(text: &str) -> Option<&'static str> {
+    for known in [PATCH_CUT_OFF, PATCH_INVALID, RATE_LIMIT_DEADLINE] {
+        if text == known {
+            return Some(known);
+        }
+    }
+    for kind in 0..=6 {
+        let sentence = empty_response_cause(kind);
+        if text == sentence {
+            return Some(sentence);
+        }
+    }
     for status in [
         None,
         Some(400),
@@ -806,7 +838,12 @@ pub fn shareable_report(text: &str) -> String {
             } else {
                 format!("{} Public call failure", "#".repeat(level))
             };
-            out.push_str(&format!("{heading}\n\n{safe_cause}\n1. Recommended: inspect retained evidence before starting more work.\n2. Edit the request or settings without submitting.\n3. Stop; keep saved work.\nReference: {reference}\ndetails: {code:?}\n\n"));
+            let charge = if safe_cause == NOT_SENT {
+                "No request was sent; no provider charge is possible for this attempt."
+            } else {
+                UNKNOWN_CHARGE
+            };
+            out.push_str(&format!("{heading}\n\n{safe_cause}\n1. Recommended: inspect retained evidence before starting more work.\n2. Edit the request or settings without submitting.\n3. Stop; keep saved work.\nReference: {reference}\n{charge}\ndetails: {code:?}\n\n"));
             index = end;
             continue;
         }
@@ -865,9 +902,52 @@ pub fn budget_cause(text: &str) -> Option<String> {
         .collect::<Vec<_>>();
     if let [needed, left, limit] = amounts.as_slice() {
         Some(format!(
-            "This step may cost up to ${needed:.2}; ${left:.2} remains of today's ${limit:.2} limit."
+            "This step may cost up to {}; {} remains of today's {} limit.",
+            crate::human_money::usd(*needed, crate::human_money::Rounding::Up),
+            crate::human_money::usd(*left, crate::human_money::Rounding::Down),
+            crate::human_money::usd(*limit, crate::human_money::Rounding::Down)
         ))
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod round_three_regressions {
+    use super::*;
+    #[test]
+    fn both_legacy_error_fields_and_retry_remedies_are_cleaned() {
+        let mut value = serde_json::json!({"error":{"code":"PROVIDER_TIMEOUT","text":"OLD_INTERNAL_TEXT","message":"OLD_INTERNAL_MESSAGE","providerMessage":"The provider timed out. Retry the request","retryable":false}});
+        sanitize_value(&mut value);
+        let text = value.to_string();
+        for private in [
+            "OLD_INTERNAL_TEXT",
+            "OLD_INTERNAL_MESSAGE",
+            "Retry the request",
+        ] {
+            assert!(!text.contains(private), "{text}");
+        }
+    }
+    #[test]
+    fn every_dispatched_judge_failure_discloses_charge_uncertainty() {
+        for code in [
+            ErrorCode::JUDGE_INVALID_VERDICT,
+            ErrorCode::JUDGE_INVALID_RANKING,
+        ] {
+            assert!(message(code, None, "", "saved work").contains(UNKNOWN_CHARGE));
+        }
+    }
+    #[test]
+    fn shareable_cleanup_preserves_the_charge_disclosure() {
+        let text = format!(
+            "### Call failure details · 01900000-0000-7000-8000-000000000001\n\n{}\n",
+            message(
+                ErrorCode::PROVIDER_TIMEOUT,
+                None,
+                "",
+                "01900000-0000-7000-8000-000000000001"
+            )
+        );
+        assert!(shareable_report(&text).contains(UNKNOWN_CHARGE));
     }
 }

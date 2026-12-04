@@ -192,7 +192,10 @@ impl PingResult {
     pub fn line(&self) -> String {
         let nick = squad_protocol::public_failure::redact_text(&self.nick);
         if self.ok {
-            return format!("{nick}: the model check answered.");
+            let cache = self.cached_age_seconds.map_or_else(String::new, |age| {
+                format!(" (checked {} min ago)", age / 60)
+            });
+            return format!("{nick}: the model check answered.{cache}");
         }
         let cause = if self
             .detail
@@ -229,7 +232,7 @@ impl PingResult {
         ) {
             squad_protocol::public_failure::UNKNOWN_CHARGE
         } else {
-            ""
+            squad_protocol::public_failure::UNKNOWN_CHARGE
         };
         format!(
             "{nick}: {cause}\n1. Recommended: {recommended}\n2. Edit model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings.\n{cost}"
@@ -243,6 +246,19 @@ pub struct PingReport {
     pub notice: Option<String>,
 }
 impl PingReport {
+    pub fn charge_message(&self) -> &'static str {
+        if self.models.iter().all(|model| {
+            !model.ok
+                && (model.failure() == Some(FailureKind::NotChecked)
+                    || model
+                        .detail
+                        .starts_with("connection failed before a request was sent"))
+        }) {
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        } else {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        }
+    }
     pub fn can_continue(&self) -> bool {
         self.models.iter().any(|m| m.nick != "judge" && m.ok)
             && self.models.iter().any(|m| m.nick == "judge" && m.ok)

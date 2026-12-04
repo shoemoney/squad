@@ -550,6 +550,8 @@ pub async fn failed_detail(
                 .provider_raw()
                 .and_then(|raw| squad_protocol::free_quota::public_metadata(provider_status, raw))
                 .or_else(|| error.failure_kind().map(|kind| kind.message().to_owned()))
+        } else if matches!(error, TransportError::RateLimitDeadline { .. }) {
+            Some(squad_protocol::public_failure::RATE_LIMIT_DEADLINE.to_owned())
         } else if matches!(error, TransportError::RequestNotSent) {
             Some(squad_protocol::public_failure::NOT_SENT.to_owned())
         } else {
@@ -570,17 +572,18 @@ pub async fn failed_detail(
         ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
         _ => "The model could not finish this step",
     };
-    let text = if transport.is_some() {
-        squad_protocol::public_failure::cause(
-            code,
-            provider_status,
-            provider_message.as_deref().unwrap_or(""),
+    let text = if let Some(transport) = transport {
+        transport.to_string()
+    } else if detail
+        == Some(
+            "The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.",
         )
-        .to_owned()
+    {
+        squad_protocol::public_failure::PATCH_CUT_OFF.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
     {
-        "The patch did not include a usable revised plan and finding dispositions after its repair allowance.".to_owned()
+        squad_protocol::public_failure::PATCH_INVALID.to_owned()
     } else {
         // Model-produced validation details can contain the complete request.
         let _ = detail;

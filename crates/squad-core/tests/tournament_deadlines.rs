@@ -534,8 +534,9 @@ async fn exhausted_entrant_is_published_before_siblings_finish_and_only_once() {
         squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
     assert!(
         saved.contains("Call failure details")
-            && saved.contains("HTTP 429")
-            && saved.contains("43.632")
+            && saved.contains("rate limiting")
+            && saved.contains("Cost unknown:")
+            && !saved.contains("43.632")
     );
     router.drive_contests().unwrap();
     f.store
@@ -596,9 +597,13 @@ async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_r
             panic!("forfeit")
         };
         assert!(text.as_str().contains("is out of this round"), "{text}");
+        let cause = match status {
+            404 => "could not find the model",
+            _ => "rejected the request",
+        };
+        assert!(text.as_str().contains(cause), "{text}");
         assert!(
-            text.as_str()
-                .contains("its provider rejected the request: unsupported message role"),
+            !text.as_str().contains("unsupported message role"),
             "{text}"
         );
         assert!(!text.as_str().contains("PROVIDER_ERROR"), "{text}");

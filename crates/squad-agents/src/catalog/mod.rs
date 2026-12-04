@@ -107,8 +107,8 @@ pub enum Status {
         count: usize,
     },
 }
-impl fmt::Display for Status {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Status {
+    fn format_status(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Updated {
                 models_fetched,
@@ -828,5 +828,19 @@ mod public_fallback_tests {
                 );
             }
         }
+    }
+}
+
+impl fmt::Display for Status {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.format_status(f)?;
+        if matches!(self, Self::Fallback { .. } | Self::NotesFallback { .. }) {
+            write!(
+                f,
+                "\nCatalog operation: {}",
+                squad_protocol::public_failure::NO_MODEL_CHARGE
+            )?;
+        }
+        Ok(())
     }
 }

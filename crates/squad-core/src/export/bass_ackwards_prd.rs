@@ -488,7 +488,8 @@ pub fn render(
         if let Some(_error) = r.save_error {
             let _ = writeln!(
                 out,
-                "The PRD was generated, but its output file was not saved.\n1. Recommended: recover this existing result without another model call: /export bass_ackwards_prd {id}\n2. Choose a writable destination before copying the retained result.\n3. Exit; keep the saved run.\nReference: contest {id}\n"
+                "The PRD was generated, but its output file was not saved.\n1. Recommended: recover this existing result without another model call: /export bass_ackwards_prd {id}\n2. Choose a writable destination before copying the retained result.\n3. Exit; keep the saved run.\nReference: contest {id}\n{}\n",
+                squad_protocol::public_failure::UNKNOWN_CHARGE
             );
         }
         out.push_str(&r.markdown);

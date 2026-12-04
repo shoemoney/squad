@@ -333,9 +333,26 @@ pub enum EmptyResponseKind {
     ProviderError,
 }
 
+impl EmptyResponseKind {
+    pub fn public_message(self) -> &'static str {
+        squad_protocol::public_failure::empty_response_cause(match self {
+            Self::NoContent => 0,
+            Self::ReasoningOnly => 1,
+            Self::Truncated => 2,
+            Self::ReasoningTruncated => 3,
+            Self::Refusal => 4,
+            Self::ToolCall => 5,
+            Self::ProviderError => 6,
+        })
+    }
+}
+
 /// Carries sanitized provider messages without attaching request URLs or headers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransportError {
+    RateLimitDeadline {
+        seconds: u64,
+    },
     /// Classified HTTP, JSON or SSE rejection with credential-redacted diagnostics.
     Failure {
         kind: ProviderFailureKind,
@@ -376,6 +393,12 @@ impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         use squad_protocol::{ErrorCode, public_failure};
         let sentence = match self {
+            Self::RateLimitDeadline { seconds } => {
+                return write!(
+                    f,
+                    "The provider asked for {seconds} s of waiting; that retry exceeds this call's deadline.\ndetails: HTTP 429"
+                );
+            }
             Self::Failure { kind, status, .. } => {
                 public_failure::cause(ErrorCode::PROVIDER_ERROR, *status, kind.message())
             }
@@ -422,7 +445,7 @@ impl fmt::Display for TransportError {
             }
             Self::OutputLimit => "The requested output allowance is invalid.",
             Self::MalformedEvent => "The provider returned an unreadable stream event.",
-            Self::EmptyResponse(_) => "The provider returned no usable visible answer.",
+            Self::EmptyResponse(kind) => kind.public_message(),
             Self::Cancelled => {
                 "The provider operation was cancelled; already started calls may remain billable."
             }
@@ -451,6 +474,7 @@ impl TransportError {
             Self::Http(status) | Self::HttpMessage { status, .. } => Some(*status),
             Self::ProviderResponse { status, .. } | Self::Provider(status) => *status,
             Self::ModelNotFound => Some(404),
+            Self::RateLimitDeadline { .. } => Some(429),
             _ => None,
         }
     }

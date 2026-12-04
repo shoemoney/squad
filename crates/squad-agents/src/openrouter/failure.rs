@@ -309,6 +309,7 @@ impl TransportError {
     pub fn failure_kind(&self) -> Option<ProviderFailureKind> {
         match self {
             Self::Failure { kind, .. } => Some(*kind),
+            Self::RateLimitDeadline { .. } => Some(ProviderFailureKind::RateLimited),
             Self::ModelNotFound => Some(ProviderFailureKind::ModelUnavailable),
             _ => None,
         }
