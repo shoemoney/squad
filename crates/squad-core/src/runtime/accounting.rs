@@ -162,13 +162,7 @@ async fn reconcile_row(
             matches!(result, Ok(Ok(())))
         }
     };
-    if resolved
-        && account
-            .record
-            .usage
-            .as_ref()
-            .is_some_and(|u| u.cost_usd.is_some())
-    {
+    if resolved && billing::reported_cost_usd(&account.record).is_some() {
         account.submit(bus.executor_submit(owner).as_ref()).await?;
         return Ok(true);
     }

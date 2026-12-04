@@ -1,5 +1,24 @@
 //! Stable accounting notice codes shared by terminal and machine clients.
-use crate::WorkId;
+use crate::{UsageRecord, WorkId};
+/// Normalized full provider charge when token counters are incomplete. This is
+/// receipt evidence, never an estimate or an upstream inference subtotal.
+pub const AUTHORITATIVE_COST_KEY: &str = "authoritative_cost_usd";
+/// Read the same authoritative cost for settlement and receipt recovery. Token
+/// counts need not exist; absent counters must never become fabricated zeroes.
+pub fn reported_cost_usd(record: &UsageRecord) -> Option<f64> {
+    record
+        .usage
+        .as_ref()
+        .and_then(|usage| usage.cost_usd)
+        .or_else(|| {
+            record
+                .provider_metadata
+                .get(AUTHORITATIVE_COST_KEY)
+                .and_then(serde_json::Value::as_f64)
+        })
+        .filter(|cost| cost.is_finite() && *cost >= 0.0)
+}
+
 pub const ESTIMATE_NOTICE_CODE: &str = "BILLING_CONSERVATIVE_FINALIZATION";
 pub const CORRECTION_NOTICE_CODE: &str = "BILLING_CORRECTION_OVER_LIMIT";
 pub fn is_notice(code: &str) -> bool {

@@ -873,10 +873,7 @@ pub fn reconcile(db: &Connection, record: &UsageRecord) -> Result<()> {
             usage.cost_usd = prior.cost_usd;
         }
     }
-    let cost = record
-        .usage
-        .as_ref()
-        .and_then(|usage| usage.cost_usd)
+    let cost = billing::reported_cost_usd(record)
         .map(reported_micros)
         .transpose()
         .map_err(|_| invalid("Invalid reported cost"))?;
