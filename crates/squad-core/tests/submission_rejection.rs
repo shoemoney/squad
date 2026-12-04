@@ -196,7 +196,7 @@ async fn domain_rejection_reaches_durable_work_state_and_next_job() {
     );
     let unresolved_charge: (i64, i64) = f.store.call(move |db| {
         Ok(db.query_row(
-            "SELECT COUNT(*),COALESCE(SUM(reserved_micros),0) FROM attempts WHERE work_id=? AND unresolved=1",
+            "SELECT COUNT(*),COALESCE(SUM((SELECT SUM(r.amount_micros) FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt)),0) FROM attempts a WHERE a.work_id=? AND a.unresolved=1",
             [first.to_string()], |r| Ok((r.get(0)?,r.get(1)?))
         )?)
     }).unwrap();
