@@ -277,7 +277,11 @@ async fn three_authenticated_429s_then_success_have_four_start_ids_and_one_logic
             ResponseTemplate::new(200).insert_header("content-type","text/event-stream").set_body_string("data: {\"id\":\"native-final\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"native-final\",\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":18,\"completion_tokens\":1,\"cost\":0.000001}}\n\ndata: [DONE]\n\n")
         }
     }).mount(&server).await;
-    let client = OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+    let client = OpenRouterClient::new(
+        &format!("{}/late-older-receipt/api/v1/", server.uri()),
+        "fixture",
+    )
+    .unwrap();
     let owner = AdmissionOwner::new(store, policy);
     let events = tokio::time::timeout(
         std::time::Duration::from_secs(15),
@@ -357,6 +361,39 @@ async fn three_authenticated_429s_then_success_have_four_start_ids_and_one_logic
             .spent_micros,
         1
     );
+
+    let late_receipt = ProviderReceipt::from_usage(
+        Some("native-earlier"),
+        &squad_agents::openrouter::Usage {
+            cost: Some(0.000007),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    settle(&mut db, &rows[0].0, &late_receipt).unwrap();
+    assert_eq!(
+        squad_store::accounting::daily(&db, &day)
+            .unwrap()
+            .spent_micros,
+        8
+    );
+    let projected: (i64, String) = db
+        .query_row(
+            "SELECT reported_cost_micros,provider_request_id FROM attempts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(projected, (8, "native-final".into()));
+    assert_eq!(
+        db.query_row("SELECT debited_micros FROM admission_runs", [], |row| row
+            .get::<_, i64>(
+            0
+        ))
+        .unwrap(),
+        8
+    );
 }
 
 #[tokio::test]
@@ -422,7 +459,7 @@ async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_n
             .mount(&server)
             .await;
         let client =
-            OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture").unwrap();
+            OpenRouterClient::new(&format!("{}/{name}/api/v1/", server.uri()), "fixture").unwrap();
         let owner = AdmissionOwner::new(store, policy);
         let events = tokio::time::timeout(
             std::time::Duration::from_secs(5),
@@ -464,4 +501,138 @@ async fn zero_receipt_daily_quota_and_unknown_failures_never_mint_an_automatic_n
             if name == "unknown" { 1 } else { 0 }
         );
     }
+}
+
+#[path = "native_wait_credit_tests.rs"]
+mod wait_credit_tests;
+
+#[test]
+fn public_unknown_retains_resend_barrier_after_receipt() {
+    let (_dir, _store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&request())),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "public-unknown", None).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None)
+    else {
+        panic!("first send must be admitted")
+    };
+    let contract = DispatchContract::build(
+        &tx,
+        DispatchSpec {
+            job_id: format!("native:{}:attempt:1", grant.work.work_id),
+            scope: "native-generation".into(),
+            request: request(),
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        gate_start_in(&tx, send.start_id(), &contract, &policy, None, true),
+        Ok(GateDecision::Allowed)
+    ));
+    tx.commit().unwrap();
+    mark_unknown(&mut db, send.start_id(), Some("unknown-first")).unwrap();
+    let receipt = ProviderReceipt::from_usage(
+        Some("unknown-first"),
+        &squad_agents::openrouter::Usage {
+            cost: Some(0.000007),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .unwrap();
+    settle(&mut db, send.start_id(), &receipt).unwrap();
+    let tx = db.transaction().unwrap();
+    squad_store::leases::recover(&tx, true, now).unwrap();
+    let mut next = squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)
+        .unwrap()
+        .unwrap();
+    assert_eq!(next.work.attempt, 2);
+    assert!(
+        prepare_native_generation_in(
+            &tx,
+            &mut next,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&request())),
+            1_000_000
+        )
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn owned_native_review_can_resume_after_cleanup() {
+    use futures::StreamExt;
+    use squad_agents::{
+        accounting::NativeGenerationSender,
+        openrouter::{OpenRouterClient, StreamEvent, TransportError},
+    };
+    use tokio_util::sync::CancellationToken;
+    let (_dir, store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 0,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&request())),
+        1_000_000,
+    )
+    .unwrap();
+    let run = RunBudget::open_in(&tx, "owned-review", None).unwrap();
+    tx.commit().unwrap();
+    let owner = AdmissionOwner::new(store, policy.clone());
+    let sender: std::sync::Arc<dyn NativeGenerationSender> = owner.native_generation_sender(run);
+    let mock = wiremock::MockServer::start().await;
+    let client = OpenRouterClient::new(&mock.uri(), "fixture").unwrap();
+    let events = sender
+        .stream(
+            client,
+            request(),
+            grant.clone(),
+            CancellationToken::new(),
+            None,
+        )
+        .collect::<Vec<_>>()
+        .await;
+    owner.flush_cleanup().unwrap();
+    assert!(mock.received_requests().await.unwrap().is_empty());
+    let id = events
+        .iter()
+        .find_map(|event| match event {
+            StreamEvent::AttemptFailed {
+                error: TransportError::AdmissionRefused { receipt_id, .. },
+                ..
+            } => receipt_id.as_deref(),
+            _ => None,
+        })
+        .expect("review locator");
+    let approval = lookup_review(&db, id).unwrap().accept(&db).unwrap();
+    let tx = db.transaction().unwrap();
+    let mut run = RunBudget::open_in(&tx, "owned-review", None).unwrap();
+    let result = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, Some(approval));
+    assert!(matches!(result, NativeSendDecision::Run(_)), "{result:?}");
 }

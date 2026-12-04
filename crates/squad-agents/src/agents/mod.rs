@@ -280,23 +280,12 @@ pub async fn stream_attempt(
         account.attribution(grant, pass);
     }
     account.submit(context.submit.as_ref()).await?;
-    let authorized_deadline = grant.deadline.map(|deadline| {
-        let now = tokio::time::Instant::now();
-        // An unrepresentable saved deadline expires immediately, through the timeout path.
-        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
-            .unwrap_or(now)
-    });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
     let limits_text = class.footer(request.supports_reasoning);
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client.stream_native_generation(
-        request,
-        grant.clone(),
-        cancel.clone(),
-        authorized_deadline,
-    );
+    let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;

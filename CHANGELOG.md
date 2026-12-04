@@ -91,6 +91,8 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Fixed:** Native recovery preserves unsent attempts and valid approvals, counts late earlier receipts, and carries bounded cooldown credit and fallback pacing across sends.
+
 - **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
 
 - **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.

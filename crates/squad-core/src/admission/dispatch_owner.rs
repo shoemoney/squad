@@ -195,6 +195,24 @@ impl AdmissionOwner {
         client: &OpenRouterClient,
         cancel: CancellationToken,
     ) -> EventStream {
+        self.stream_owned(permit, client, cancel, None)
+    }
+    pub(super) fn stream_with_native_pacing(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: NativeStreamPacing,
+    ) -> EventStream {
+        self.stream_owned(permit, client, cancel, Some(pacing))
+    }
+    fn stream_owned(
+        &self,
+        permit: RunPermit,
+        client: &OpenRouterClient,
+        cancel: CancellationToken,
+        pacing: Option<NativeStreamPacing>,
+    ) -> EventStream {
         let deadline = permit
             .native
             .as_ref()
@@ -233,11 +251,22 @@ impl AdmissionOwner {
                 }));
             }
         };
-        let inner = client
+        let client = client
             .clone()
             .with_price_limits(limits)
-            .with_admission_gate(gate)
-            .stream_prepared_until(request, cancel, deadline);
+            .with_admission_gate(gate);
+        let inner = if let Some(pacing) = pacing {
+            client.stream_prepared_with_pacing(
+                request,
+                cancel,
+                Some(pacing.deadline),
+                pacing.strict_deadline,
+                pacing.wait_credit_ms,
+                pacing.send_ordinal,
+            )
+        } else {
+            client.stream_prepared_until(request, cancel, deadline)
+        };
         Box::pin(ObservedStream {
             inner,
             guard,
@@ -286,6 +315,13 @@ impl AdmissionOwner {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct NativeStreamPacing {
+    pub(super) deadline: tokio::time::Instant,
+    pub(super) strict_deadline: Option<tokio::time::Instant>,
+    pub(super) wait_credit_ms: u64,
+    pub(super) send_ordinal: u32,
+}
 #[derive(Default)]
 struct Observation {
     sending: bool,
