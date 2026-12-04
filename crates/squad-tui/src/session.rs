@@ -1918,12 +1918,13 @@ impl Session {
             EnvelopePayload::BudgetState(b)
                 if b.day == local_day() || self.snapshot.daily_spend.day != local_day() =>
             {
+                let today = local_day();
                 let correction_day = self
                     .snapshot
                     .daily_spend
                     .correction_day
                     .clone()
-                    .filter(|day| day == &b.day && b.spent_usd > b.limit_usd);
+                    .filter(|day| day == &today && (day != &b.day || b.spent_usd > b.limit_usd));
                 if self
                     .error_payload
                     .as_ref()

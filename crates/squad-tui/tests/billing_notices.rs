@@ -322,4 +322,57 @@ fn correction_warning_retires_after_limit_raise_and_ignores_prior_day() {
             .unwrap()
             .contains("Paid work blocked")
     );
+    // The same day scoping applies before the first post-midnight render,
+    // when the internal money projection can still belong to yesterday.
+    let mut before_render = Session::default();
+    reduce(&mut before_render, event(1, budget(&yesterday, 0.25, 0.)));
+    reduce(
+        &mut before_render,
+        event(
+            2,
+            notice(
+                billing::CORRECTION_NOTICE_CODE,
+                &format!("spend for {today} is now above its limit"),
+            ),
+        ),
+    );
+    reduce(
+        &mut before_render,
+        event(
+            3,
+            notice(
+                billing::CORRECTION_NOTICE_CODE,
+                &format!("spend for {yesterday} is now above its limit"),
+            ),
+        ),
+    );
+    reduce(&mut before_render, event(4, budget(&yesterday, 2.42, 0.)));
+    assert_eq!(
+        before_render.snapshot.daily_spend.correction_day.as_deref(),
+        Some(today.as_str())
+    );
+    let mut before_replay = reopened_session(&before_render);
+    for state in [&mut before_render, &mut before_replay] {
+        for (w, h) in [(80, 24), (120, 40)] {
+            assert!(
+                screen_state(state, w, h)
+                    .lines()
+                    .nth(1)
+                    .unwrap()
+                    .contains("Paid work blocked")
+            );
+        }
+        let mut raised = budget(&today, 1.42, 0.);
+        if let EnvelopePayload::BudgetState(ref mut b) = raised {
+            b.limit_usd = 2.;
+        }
+        reduce(state, event(5, raised));
+        assert!(
+            !screen_state(state, 80, 24)
+                .lines()
+                .nth(1)
+                .unwrap()
+                .contains("Paid work blocked")
+        );
+    }
 }
