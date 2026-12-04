@@ -1774,9 +1774,14 @@ impl App {
                 .unwrap_or(menu.exit);
         }
         menu.folded_primary = Some(menu.selected);
-        menu.hint =
-            "Ctrl+C cancels work or plan; otherwise quits (draft: confirm)\n↓ Enter · Tab more · [q]/Esc · F1 · $/@ normal prompt; result kept"
-                .into();
+        menu.hint = format!(
+            "Ctrl+C cancels work or plan; otherwise quits (draft: confirm)\n↓ Enter · {}[q]/Esc · F1 · $/@ normal prompt; result kept",
+            if menu.folded_primary.is_some() && menu.options.len() > 4 {
+                "Tab more · "
+            } else {
+                ""
+            }
+        );
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -2426,6 +2431,7 @@ impl App {
                     .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
             }
             self.now_what.menu.as_mut().unwrap().hint =
+                // PENDING_ADMISSION_CEILING_POLICY: docs/reports/help-truth/pending-admission-ceiling.md
                 "Enter: within limit, selected choice; above limit, back · y run ready quote\nq/Esc result · F1 help · Ctrl+C cancels work or plan; idle quit (draft asks)".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Run this step".into());

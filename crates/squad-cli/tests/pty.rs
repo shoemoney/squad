@@ -4636,3 +4636,48 @@ async fn blocked_free_setup_explicit_key_save_preserves_all_model_settings() {
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn help_truth_key_entry_interrupt_with_and_without_open_help() {
+    if pty_deadline::run_test("help_truth_key_entry_interrupt_with_and_without_open_help") {
+        return;
+    }
+    for help_open in [false, true] {
+        let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_FX", "off"),
+            ],
+            100,
+            36,
+        );
+        pty.wait_for("key entry", |s| s.contains("Creating a key is free"));
+        pty.send(b"fixture-");
+        pty.wait_for("nonempty masked entry", |s| s.contains('•'));
+        if help_open {
+            pty.send(b"\x1bOP");
+            pty.wait_for("key help condition", |s| s.contains("help open: exit"));
+        }
+        pty.send(b"\x03");
+        if !help_open {
+            pty.wait_for("quit choices preserve nonempty field", |s| {
+                s.contains("Continue setup") && s.contains("Quit")
+            });
+            pty.send(b"\x1b");
+            pty.wait_for("continued key entry", |s| {
+                s.contains("Creating a key is free") && s.contains('•')
+            });
+            pty.send(b"\x1bOP");
+            pty.wait_for("key help before exit", |s| s.contains("help open: exit"));
+            pty.send(b"\x03");
+        }
+        assert_eq!(pty.wait_exit().exit_code(), 130);
+        assert_restored(&pty);
+    }
+}

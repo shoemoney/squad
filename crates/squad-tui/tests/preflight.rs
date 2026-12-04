@@ -338,7 +338,8 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
     assert!(view.text().contains("Enter: Back to edit the request"));
     let ordinary = squad_tui::help::topic(squad_tui::help::HelpContext::Confirm).summary;
     assert!(ordinary.contains("Ordinary plan: Enter goes back to edit"));
-    assert!(ordinary.contains("Recovery review: Enter approves"));
+    assert!(ordinary.contains("Recovery review: do not use Enter above your confirmation limit"));
+    assert!(ordinary.contains("it currently approves even above that limit"));
     let followup = squad_tui::help::topic(squad_tui::help::HelpContext::FollowupConfirm).summary;
     assert!(followup.contains("within the confirmation limit"));
     assert!(followup.contains("Enter returns to the result even with Run highlighted"));

@@ -1,0 +1,3611 @@
+[
+  {
+    "context": "GuidedMenus",
+    "kind": "summary",
+    "text": "Choose Build a plan, Break something or Just chat. Arrows and Enter select; numbers and displayed letters choose directly. Enter the requested material, then choose everyone or type member names. Normal cost approval still applies. Esc goes back at each step, and opens plain chat at the first screen. After every contest, Now what? saves the result and offers follow-ups in fresh context. Its leave option returns to the start menu (guided) or prompt (expert). Ctrl+G controls both menu forms."
+  },
+  {
+    "context": "GuidedMenus",
+    "kind": "tip",
+    "text": "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains."
+  },
+  {
+    "context": "GuidedMenus",
+    "kind": "tip",
+    "text": "$, @ and / switch to the normal prompt. Ctrl+P opens commands; F1 and ? open help and return to the same menu. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently."
+  },
+  {
+    "context": "GuidedMenus",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Choose / next / start"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Back / plain chat"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "Ctrl+G",
+    "kind": "key",
+    "text": "Toggle expert mode"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "F1",
+    "kind": "key",
+    "text": "Open help"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "?",
+    "kind": "key",
+    "text": "Help outside text fields"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "Tab",
+    "kind": "key",
+    "text": "When More actions is shown: expand compact result options"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "q",
+    "kind": "key",
+    "text": "Root: quit (draft: confirm); submenu: back"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "$",
+    "kind": "command",
+    "text": "Every mode, grouped by purpose"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "normal prompt",
+    "kind": "command",
+    "text": "Type @ for recipients"
+  },
+  {
+    "context": "GuidedMenus",
+    "key": "--expert / --guided",
+    "kind": "command",
+    "text": "Override the saved menu preference"
+  },
+  {
+    "context": "GuidedStart",
+    "kind": "summary",
+    "text": "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. A PRD is a product requirements document: a build spec saved as a file. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt."
+  },
+  {
+    "context": "GuidedStart",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedStart",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedStart",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "GuidedStart",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "GuidedStart",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedStart",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedStart",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedBuild",
+    "kind": "summary",
+    "text": "Choose a planning mode from the displayed list. Arrows move the preselected choice; Enter selects it. Choose Tournament for competing plans, Forge for one combined artifact, or the other mode descriptions for a narrower task. Esc returns to the task menu."
+  },
+  {
+    "context": "GuidedBuild",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedBuild",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedBuild",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "GuidedBuild",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "GuidedBuild",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedBuild",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedBuild",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedBreak",
+    "kind": "summary",
+    "text": "Choose a review mode from the displayed list. Arrows move the preselected choice; Enter selects it. Negative Nancy repeats objections with a revision; Blow It Up also challenges the objections. Esc returns to the task menu."
+  },
+  {
+    "context": "GuidedBreak",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedBreak",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedBreak",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "GuidedBreak",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "GuidedBreak",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedBreak",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedBreak",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedMaterial",
+    "kind": "summary",
+    "text": "Write the requested question or material in the prompt, then press Enter to choose participants. Your chosen mode explains any extra sections it needs. Esc returns to mode selection."
+  },
+  {
+    "context": "GuidedMaterial",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedMaterial",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedMaterial",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedMaterial",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedMaterial",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedParticipants",
+    "kind": "summary",
+    "text": "Leave the field empty for everyone, or enter space-separated model numbers or names shown on screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing."
+  },
+  {
+    "context": "GuidedParticipants",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedParticipants",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedParticipants",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedParticipants",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedParticipants",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "GuidedOffer",
+    "kind": "summary",
+    "text": "Keep guided menus is preselected. Choose expert mode if you prefer compact options and commands. Arrows move; Enter keeps the highlighted style. Ctrl+G changes it later. Esc keeps guidance."
+  },
+  {
+    "context": "GuidedOffer",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "GuidedOffer",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "GuidedOffer",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "GuidedOffer",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "GuidedOffer",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "GuidedOffer",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "GuidedOffer",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ResultMenu",
+    "kind": "summary",
+    "text": "The contest has ended. When More actions is shown, Enter expands that row; Tab expands or folds the additional actions. Hidden action keys still work directly and are listed below. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back."
+  },
+  {
+    "context": "ResultMenu",
+    "kind": "tip",
+    "text": "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept."
+  },
+  {
+    "context": "ResultMenu",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ResultMenu",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "ResultMenu",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "ResultMenu",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "ResultMenu",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "ResultMenu",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "FollowupConfirm",
+    "kind": "summary",
+    "text": "Decide whether to run this follow-up. Once the price is ready, Enter runs only with Run highlighted and within the confirmation limit. Above that limit, Enter returns to the result even with Run highlighted; y explicitly approves a ready quote. Review the highlighted option; explicit y approves the step and may start paid work. The daily spending limit still applies. q or Esc returns to your result. Arrows change the choice. The selection stays in place while help is open. Ctrl+C cancels work or plan first; otherwise quits (draft: confirm)."
+  },
+  {
+    "context": "FollowupConfirm",
+    "kind": "tip",
+    "text": "Review the source and maximum cost above. To change the material or participants, return to the result first; help never approves the follow-up."
+  },
+  {
+    "context": "FollowupConfirm",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous choice"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next choice"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Ready quote within limit: highlighted choice; above limit: back"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "y",
+    "kind": "key",
+    "text": "Run only after the price is ready"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "q",
+    "kind": "key",
+    "text": "Back to the result"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Back to the result"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "FollowupConfirm",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ResultReader",
+    "kind": "summary",
+    "text": "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PgUp/PgDn move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation."
+  },
+  {
+    "context": "ResultReader",
+    "kind": "tip",
+    "text": "The saved file and exports retain the complete result and technical details. The details toggle only changes this reader and never starts provider work."
+  },
+  {
+    "context": "ResultReader",
+    "kind": "tip",
+    "text": "If no readable result is retained, return with Esc and inspect its failure or save/export options. Reading and opening help never starts another contest."
+  },
+  {
+    "context": "ResultReader",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ResultReader",
+    "key": "d",
+    "kind": "key",
+    "text": "Toggle technical run details / return to result"
+  },
+  {
+    "context": "ResultReader",
+    "key": "Up",
+    "kind": "key",
+    "text": "Read earlier lines"
+  },
+  {
+    "context": "ResultReader",
+    "key": "Down",
+    "kind": "key",
+    "text": "Read later lines"
+  },
+  {
+    "context": "ResultReader",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Read the previous page"
+  },
+  {
+    "context": "ResultReader",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Read the next page"
+  },
+  {
+    "context": "ResultReader",
+    "key": "Home",
+    "kind": "key",
+    "text": "Start of document (also g)"
+  },
+  {
+    "context": "ResultReader",
+    "key": "g",
+    "kind": "key",
+    "text": "Start of document"
+  },
+  {
+    "context": "ResultReader",
+    "key": "End",
+    "kind": "key",
+    "text": "End of document (also G)"
+  },
+  {
+    "context": "ResultReader",
+    "key": "G",
+    "kind": "key",
+    "text": "End of document"
+  },
+  {
+    "context": "ResultReader",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Details: back to result; result: back to options"
+  },
+  {
+    "context": "ResultReader",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ResultReader",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ThemePicker",
+    "kind": "summary",
+    "text": "Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc or q restores the previous theme. Close help to return to the same preview and selection. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation."
+  },
+  {
+    "context": "ThemePicker",
+    "kind": "tip",
+    "text": "If a custom theme cannot load, choose a built-in theme or Esc to restore the previous one. Repair the custom theme file before trying it again."
+  },
+  {
+    "context": "ThemePicker",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ThemePicker",
+    "key": "Up",
+    "kind": "key",
+    "text": "Preview the previous theme"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "Down",
+    "kind": "key",
+    "text": "Preview the next theme"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Keep the previewed theme"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Restore the previous theme (also q)"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "q",
+    "kind": "key",
+    "text": "Restore the previous theme"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ThemePicker",
+    "key": "/theme",
+    "kind": "command",
+    "text": "Open theme selection"
+  },
+  {
+    "context": "Palette",
+    "kind": "summary",
+    "text": "Ctrl+P opens commands from the room when no modal owns input. Up/Down selects a row; PgUp/PgDn moves ten rows. Type or paste to filter; Backspace removes the last filter character. Rows say runs or inserts; inserted drafts are never sent. Dimmed rows explain why they are unavailable."
+  },
+  {
+    "context": "Palette",
+    "kind": "tip",
+    "text": "Enter activates the selected available row: runs executes an action; inserts puts an unsent draft at the composer cursor and saves your previous draft to history. Disabled rows explain why they cannot activate; Enter repeats that reason. With no matches, Enter clears the filter."
+  },
+  {
+    "context": "Palette",
+    "kind": "tip",
+    "text": "Prefix matches rank before word starts, then subsequences. Provider-starting shortcuts require their original controls."
+  },
+  {
+    "context": "Palette",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Palette",
+    "key": "Backspace",
+    "kind": "key",
+    "text": "Remove the last filter character"
+  },
+  {
+    "context": "Palette",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "Palette",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "Palette",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Palette",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Palette",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Selected row: activate or explain unavailable; no matches: clear filter"
+  },
+  {
+    "context": "Palette",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Close palette; return to previous surface"
+  },
+  {
+    "context": "Startup",
+    "kind": "summary",
+    "text": "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits can be temporary: follow the provider retry time before trying again. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits."
+  },
+  {
+    "context": "Startup",
+    "kind": "tip",
+    "text": "After quitting, run squad setup to change unavailable models or replace the key."
+  },
+  {
+    "context": "Startup",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Startup",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "Startup",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ModelCheck",
+    "kind": "summary",
+    "text": "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily spending limit. Esc closes the table."
+  },
+  {
+    "context": "ModelCheck",
+    "kind": "tip",
+    "text": "squad doctor checks configuration offline. squad doctor --online reads catalog and key status without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks and --ping forces fresh startup requests."
+  },
+  {
+    "context": "ModelCheck",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ModelCheck",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ModelCheck",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ModelCheck",
+    "key": "/ping",
+    "kind": "command",
+    "text": "Check the room models"
+  },
+  {
+    "context": "ModelScan",
+    "kind": "summary",
+    "text": "Squad is checking which models can answer and follow the contest format. Keep waiting is the default. Results lead to model selection or the room. Ctrl+C stops the check. Help never approves paid checks or starts another scan."
+  },
+  {
+    "context": "ModelScan",
+    "kind": "tip",
+    "text": "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and returns to the prior step without saving."
+  },
+  {
+    "context": "ModelScan",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ModelScan",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ModelScan",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Setup: cancel to key entry; opening room: quit"
+  },
+  {
+    "context": "KeyCheck",
+    "kind": "summary",
+    "text": "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels the check and returns to key entry without saving."
+  },
+  {
+    "context": "KeyCheck",
+    "kind": "tip",
+    "text": "Close help with Esc to return to the check. If the provider is unreachable, check connectivity with squad doctor --online after quitting, then retry setup."
+  },
+  {
+    "context": "KeyCheck",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "KeyCheck",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "KeyCheck",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel this check or lookup; follow the displayed return or exit"
+  },
+  {
+    "context": "CatalogWait",
+    "kind": "summary",
+    "text": "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Cancelling initial catalog discovery may exit setup; cancelling model-price lookup keeps the model picker. No settings are saved."
+  },
+  {
+    "context": "CatalogWait",
+    "kind": "tip",
+    "text": "If the catalog is unreachable, the next step explains whether an included list or missing price estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model free."
+  },
+  {
+    "context": "CatalogWait",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "CatalogWait",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "CatalogWait",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel this check or lookup; follow the displayed return or exit"
+  },
+  {
+    "context": "CreditsLink",
+    "kind": "summary",
+    "text": "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q also returns to the recovery options; Ctrl+C exits when no work is running."
+  },
+  {
+    "context": "CreditsLink",
+    "kind": "tip",
+    "text": "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits."
+  },
+  {
+    "context": "CreditsLink",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "CreditsLink",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Back to recovery options"
+  },
+  {
+    "context": "CreditsLink",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Back to recovery options"
+  },
+  {
+    "context": "CreditsLink",
+    "key": "q",
+    "kind": "key",
+    "text": "Back to recovery options"
+  },
+  {
+    "context": "CreditsLink",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "CreditsLink",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Exit"
+  },
+  {
+    "context": "WizardKey",
+    "kind": "summary",
+    "text": "One OpenRouter key runs free and paid models. Creating a key is free. In key entry, paste your key privately; Enter validates and Alt+o opens the key page. All unmodified printable characters enter text. Outside key help, Esc opens Quit setup choices with Continue setup recommended. In key help: Ctrl+C exits directly, even with nonempty key text. In destination choices, use the labelled options; Esc or q exits setup directly. F1 opens help; ? is typed literally."
+  },
+  {
+    "context": "WizardKey",
+    "kind": "tip",
+    "text": "A key is saved when you confirm the roster, or explicitly choose Save key only after no usable models. It is saved in your settings file, readable only by you."
+  },
+  {
+    "context": "WizardKey",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "WizardKey",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Key entry: quit choices (empty or help open: exit); destination: exit"
+  },
+  {
+    "context": "WizardKey",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "WizardKey",
+    "key": "squad setup",
+    "kind": "command",
+    "text": "Open guided setup"
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "summary",
+    "text": "In the member list, /models chooses 1–12 members. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. Arrows or j and k move; Space ticks; f selects working free models; Enter saves a valid roster; r retries; Esc or q goes back. FREE costs $0; PAID uses OpenRouter credits and paid scans need approval. In low-ready, judge, exhausted or no-usable menus, only the labelled options apply; Enter chooses the highlighted option or displayed default."
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "tip",
+    "text": "Judge letters choose one judge; f can be a judge letter. Space does not tick members in judge, exhausted, low-ready or no-usable choices. Low-ready uses labelled letters rather than arrows; Enter uses its displayed default. Exhausted or no-usable menus choose the highlighted action rather than saving a roster. The member list highlighted row shows its full OpenRouter ID and failure."
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "tip",
+    "text": "A rate limit means busy, not broken. Wait and retry."
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "tip",
+    "text": "If no model answers, r tries again. Esc returns to the key during setup or to the saved session during model repair."
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "tip",
+    "text": "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list."
+  },
+  {
+    "context": "ModelPicker",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ModelPicker",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Member picker: quit choices (Continue recommended); no-usable recovery: quit directly"
+  },
+  {
+    "context": "ModelPicker",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ModelPicker",
+    "key": "/models",
+    "kind": "command",
+    "text": "Choose models"
+  },
+  {
+    "context": "ModelPicker",
+    "key": "/ping",
+    "kind": "command",
+    "text": "Check model reachability"
+  },
+  {
+    "context": "ReadinessGate",
+    "kind": "summary",
+    "text": "Some chosen models did not pass the contest checks. s swaps them for ready models and is the initial default; r runs anyway; c, q or Esc cancels. Arrows change the choice and Enter chooses it. Running anyway can stall or end early. Normal budget checks still apply. Ctrl+C cancels work or a plan first; otherwise quits (unsaved draft asks)."
+  },
+  {
+    "context": "ReadinessGate",
+    "kind": "tip",
+    "text": "If there are too few ready replacements, Swap opens model selection. Cancel keeps the request from being sent. Recheck or replace the affected models before starting again. Opening help never chooses Run anyway."
+  },
+  {
+    "context": "ReadinessGate",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous choice"
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next choice"
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Choose the highlighted option"
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Cancel this contest request"
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ReadinessGate",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "ScanConsent",
+    "kind": "summary",
+    "text": "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily spending limit. No paid model is called before approval. Esc and q return to the key; ? closes help."
+  },
+  {
+    "context": "ScanConsent",
+    "kind": "tip",
+    "text": "Free-tier keys skip this choice and check only free candidates."
+  },
+  {
+    "context": "ScanConsent",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ScanConsent",
+    "key": "f",
+    "kind": "key",
+    "text": "Scan free models"
+  },
+  {
+    "context": "ScanConsent",
+    "key": "a",
+    "kind": "key",
+    "text": "Approve paid checks"
+  },
+  {
+    "context": "ScanConsent",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Back to key"
+  },
+  {
+    "context": "ScanConsent",
+    "key": "q",
+    "kind": "key",
+    "text": "Back to key"
+  },
+  {
+    "context": "ScanConsent",
+    "key": "?",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "RoomLocked",
+    "kind": "summary",
+    "text": "A second process owns this room. Close that process before reopening; do not delete its lock while it runs."
+  },
+  {
+    "context": "RoomLocked",
+    "kind": "tip",
+    "text": "Run squad doctor to inspect room configuration."
+  },
+  {
+    "context": "RoomLocked",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "RoomLocked",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "Case",
+    "kind": "summary",
+    "text": "Review the case material, rulings and followups in the shared transcript. Page to inspect the complete record."
+  },
+  {
+    "context": "Case",
+    "kind": "tip",
+    "text": "Ctrl+F searches loaded report text; End returns to live activity."
+  },
+  {
+    "context": "Case",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Case",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Case",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Case",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Case",
+    "key": "/export room",
+    "kind": "command",
+    "text": "Export transcript and evidence"
+  },
+  {
+    "context": "CensusReport",
+    "kind": "summary",
+    "text": "The ledger records findings and the plan review across passes. Scroll the transcript or search for a finding."
+  },
+  {
+    "context": "CensusReport",
+    "kind": "tip",
+    "text": "Ctrl+F searches loaded report text; End returns to live activity."
+  },
+  {
+    "context": "CensusReport",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "CensusReport",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "CensusReport",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "CensusReport",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "CensusReport",
+    "key": "/export census",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "CrosscheckReport",
+    "kind": "summary",
+    "text": "The grid records audited gaps, rulings and accepted risks. F5 expands cells; search the transcript to locate a cell."
+  },
+  {
+    "context": "CrosscheckReport",
+    "kind": "tip",
+    "text": "Ctrl+F searches loaded report text; End returns to live activity."
+  },
+  {
+    "context": "CrosscheckReport",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "CrosscheckReport",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "CrosscheckReport",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "CrosscheckReport",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "CrosscheckReport",
+    "key": "/export crosscheck",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "SurveyReport",
+    "kind": "summary",
+    "text": "The map compares claims and votes from independent answers. F7 expands detail; the report includes skipped work."
+  },
+  {
+    "context": "SurveyReport",
+    "kind": "tip",
+    "text": "Ctrl+F searches loaded report text; End returns to live activity."
+  },
+  {
+    "context": "SurveyReport",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "SurveyReport",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "SurveyReport",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "SurveyReport",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "SurveyReport",
+    "key": "/export survey",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "ProbeReport",
+    "kind": "summary",
+    "text": "Compare hypothesis predictions in the matrix and follow the decision tree. F7 toggles the matrix; scroll to inspect tree branches."
+  },
+  {
+    "context": "ProbeReport",
+    "kind": "tip",
+    "text": "Ctrl+F searches loaded report text; End returns to live activity."
+  },
+  {
+    "context": "ProbeReport",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ProbeReport",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "ProbeReport",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "ProbeReport",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "ProbeReport",
+    "key": "/export probe",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "MissingKey",
+    "kind": "summary",
+    "text": "Set OPENROUTER_API_KEY in the selected environment file or process environment, then restart. Run squad doctor to check configuration."
+  },
+  {
+    "context": "MissingKey",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "MissingKey",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "MissingKey",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "TooSmall",
+    "kind": "summary",
+    "text": "Help needs at least 60 columns and 16 rows to display; below that, resize or Esc closes the hidden reader. Resize to at least 80 columns and 24 rows. Your draft and room activity are preserved."
+  },
+  {
+    "context": "TooSmall",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "TooSmall",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or pending plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "Composer",
+    "kind": "summary",
+    "text": "Address members with @nick or @all, then write your message. Tab offers recipients, modes and commands."
+  },
+  {
+    "context": "Composer",
+    "kind": "tip",
+    "text": "Esc dismisses the outcome bar after overlays and active stop actions."
+  },
+  {
+    "context": "Composer",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Composer",
+    "key": "Ctrl+U",
+    "kind": "key",
+    "text": "Clear to line start"
+  },
+  {
+    "context": "Composer",
+    "key": "F6",
+    "kind": "key",
+    "text": "Focus"
+  },
+  {
+    "context": "Composer",
+    "key": "Tab",
+    "kind": "key",
+    "text": "Complete"
+  },
+  {
+    "context": "Composer",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "Composer",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Composer",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "PatchRunning",
+    "kind": "summary",
+    "text": "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu."
+  },
+  {
+    "context": "PatchRunning",
+    "kind": "tip",
+    "text": "You can read earlier replies while the patch runs. Completed evidence remains saved if you stop."
+  },
+  {
+    "context": "PatchRunning",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "PatchRunning",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Empty composer: keep waiting; text: submit"
+  },
+  {
+    "context": "PatchRunning",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first, then stop active reply"
+  },
+  {
+    "context": "PatchRunning",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "PatchRunning",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel active work"
+  },
+  {
+    "context": "PatchRunning",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop the patch"
+  },
+  {
+    "context": "Commands",
+    "kind": "summary",
+    "text": "Supported room commands and their syntax"
+  },
+  {
+    "context": "Commands",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Commands",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Commands",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "Settings",
+    "kind": "summary",
+    "text": "Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest."
+  },
+  {
+    "context": "Settings",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Settings",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Settings",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "StatusDetails",
+    "kind": "summary",
+    "text": "Read the current session, saved material and call status. Up/Down and PgUp/PgDn scroll the details. Esc closes the details and returns to the room; help closes back to the same status and scroll position. No work starts here."
+  },
+  {
+    "context": "StatusDetails",
+    "kind": "tip",
+    "text": "If work failed, read its cause and use the offered recovery choices after closing this view. For a missing result, return to the room and select its saved result. Opening these details never retries a call."
+  },
+  {
+    "context": "StatusDetails",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "StatusDetails",
+    "key": "Up",
+    "kind": "key",
+    "text": "Scroll up"
+  },
+  {
+    "context": "StatusDetails",
+    "key": "Down",
+    "kind": "key",
+    "text": "Scroll down"
+  },
+  {
+    "context": "StatusDetails",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Previous page"
+  },
+  {
+    "context": "StatusDetails",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Next page"
+  },
+  {
+    "context": "StatusDetails",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Close details"
+  },
+  {
+    "context": "StatusDetails",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Sessions",
+    "kind": "summary",
+    "text": "From the room, list saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming."
+  },
+  {
+    "context": "Sessions",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Sessions",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Sessions",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Cancel work or plan; otherwise quit (draft: confirm)"
+  },
+  {
+    "context": "Sessions",
+    "key": "/sessions",
+    "kind": "command",
+    "text": "List and switch sessions"
+  },
+  {
+    "context": "Transcript",
+    "kind": "summary",
+    "text": "F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts at the latest and Down at the first. On a focused eligible ordinary reply: Space selects a finished reply; t retries an unretried failure, r regenerates an eligible reply, x stops a running reply. End returns live."
+  },
+  {
+    "context": "Transcript",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Transcript",
+    "key": "F6",
+    "kind": "key",
+    "text": "Focus"
+  },
+  {
+    "context": "Transcript",
+    "key": "Space",
+    "kind": "key",
+    "text": "Select reply"
+  },
+  {
+    "context": "Transcript",
+    "key": "t",
+    "kind": "key",
+    "text": "Retry reply"
+  },
+  {
+    "context": "Transcript",
+    "key": "r",
+    "kind": "key",
+    "text": "Regenerate reply"
+  },
+  {
+    "context": "Transcript",
+    "key": "x",
+    "kind": "key",
+    "text": "Stop reply"
+  },
+  {
+    "context": "Transcript",
+    "key": "Ctrl+Y",
+    "kind": "key",
+    "text": "Copy"
+  },
+  {
+    "context": "Transcript",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Search",
+    "kind": "summary",
+    "text": "Ctrl+F searches loaded transcript text. Enter and Down advance; Up and Shift+Enter move to the previous match."
+  },
+  {
+    "context": "Search",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Search",
+    "key": "Ctrl+F",
+    "kind": "key",
+    "text": "Search"
+  },
+  {
+    "context": "Search",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "Search",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "Search",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "Search",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Search",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Typeahead",
+    "kind": "summary",
+    "text": "Type @, $ or / to find recipients, modes or commands. Tab opens the starter menu; Enter accepts only when the suggestion is eligible for Enter completion; otherwise it submits the input. First Tab opens and selects; the next Tab accepts."
+  },
+  {
+    "context": "Typeahead",
+    "kind": "tip",
+    "text": "Shift+Tab selects the previous suggestion."
+  },
+  {
+    "context": "Typeahead",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Typeahead",
+    "key": "Tab",
+    "kind": "key",
+    "text": "Complete"
+  },
+  {
+    "context": "Typeahead",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "Typeahead",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "Typeahead",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "Typeahead",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Typeahead",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Confirm",
+    "kind": "summary",
+    "text": "Review members, work, estimated cost and upper bound. With composer focus: Ordinary plan: Enter goes back to edit. Recovery review: do not use Enter above your confirmation limit; it currently approves even above that limit. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft."
+  },
+  {
+    "context": "Confirm",
+    "kind": "tip",
+    "text": "Approval cannot override the daily spending limit. While awaiting acknowledgement, approval is paused."
+  },
+  {
+    "context": "Confirm",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Confirm",
+    "key": "y",
+    "kind": "key",
+    "text": "Confirm plan"
+  },
+  {
+    "context": "Confirm",
+    "key": "n",
+    "kind": "key",
+    "text": "Cancel plan"
+  },
+  {
+    "context": "Confirm",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Keep draft; cancel plan"
+  },
+  {
+    "context": "Confirm",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "QuitConfirm",
+    "kind": "summary",
+    "text": "Keep editing is selected. In the room, Enter, Esc or n closes this choice and retains your text. In the room, only y discards the unsaved draft and quits Squad. During setup, Enter chooses the highlighted row (Keep editing initially); the labelled q option discards setup and y has no effect. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk."
+  },
+  {
+    "context": "QuitConfirm",
+    "kind": "tip",
+    "text": "Opening help never approves discarding a draft."
+  },
+  {
+    "context": "QuitConfirm",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "QuitConfirm",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Room: keep editing; setup: highlighted choice (Keep initially)"
+  },
+  {
+    "context": "QuitConfirm",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Keep editing"
+  },
+  {
+    "context": "QuitConfirm",
+    "key": "n",
+    "kind": "key",
+    "text": "Keep editing"
+  },
+  {
+    "context": "QuitConfirm",
+    "key": "y",
+    "kind": "key",
+    "text": "Room draft: discard and quit (setup uses q)"
+  },
+  {
+    "context": "QuitConfirm",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help and return"
+  },
+  {
+    "context": "FreeQuota",
+    "kind": "summary",
+    "text": "The account free quota is exhausted until the displayed reset. Your saved session and any paid quote are kept while you read help. Close help before choosing an action."
+  },
+  {
+    "context": "FreeQuota",
+    "kind": "tip",
+    "text": "If work is still active, Enter also cancels it first and keeps the room open. Unsaved text uses the normal discard confirmation."
+  },
+  {
+    "context": "FreeQuota",
+    "kind": "tip",
+    "text": "Reviewing a quote does not spend money. Paid approval is checked against that exact quote and the daily spending limit."
+  },
+  {
+    "context": "FreeQuota",
+    "kind": "tip",
+    "text": "Esc never quits, changes the saved session, or approves paid switching."
+  },
+  {
+    "context": "FreeQuota",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "FreeQuota",
+    "key": "Enter",
+    "kind": "key",
+    "text": "When idle: exit now; wait and resume the saved session later"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "p",
+    "kind": "key",
+    "text": "Review paid switching; requests a quote without approval"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "c",
+    "kind": "key",
+    "text": "Approve only the exact displayed paid quote, when available"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Close help; on the quota screen stay without quitting"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "q",
+    "kind": "key",
+    "text": "Quit when idle; cancel active work first and keep the room open"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Quit when idle; cancel active work first and keep the room open"
+  },
+  {
+    "context": "FreeQuota",
+    "key": "F1",
+    "kind": "key",
+    "text": "Open or close quota help"
+  },
+  {
+    "context": "AdmissionWaiting",
+    "kind": "summary",
+    "text": "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Submission is paused so the request cannot be sent twice. In the ordinary composer you can still edit your next draft; a pending plan dialog blocks editing. Ctrl+C cancels an ordinary pending request and keeps this room open. An idle price-quote request instead follows the normal quit and discard-confirmation path."
+  },
+  {
+    "context": "AdmissionWaiting",
+    "kind": "tip",
+    "text": "If the room stops responding, quit and reopen the same session with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled."
+  },
+  {
+    "context": "AdmissionWaiting",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "AdmissionWaiting",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "AdmissionWaiting",
+    "key": "Ctrl+C",
+    "kind": "key",
+    "text": "Ordinary request: cancel; idle quote: quit (draft: confirm)"
+  },
+  {
+    "context": "ExportPath",
+    "kind": "summary",
+    "text": "For an export, Tab offers a new filename after a collision; edit an unwritable path to a writable directory. When no request acknowledgement is pending, Enter writes the export; Esc cancels. In setup destination entry, Enter only accepts the destination and returns to setup; it saves neither an export nor the key, and Tab has no action."
+  },
+  {
+    "context": "ExportPath",
+    "kind": "tip",
+    "text": "Target problem: no such contest or wrong mode? Esc to the composer, run the intended mode or correct its target, then retry. Targets are checked before the destination opens."
+  },
+  {
+    "context": "ExportPath",
+    "kind": "tip",
+    "text": "Bare /export debate targets the latest debate in this room; an explicit ID after the mode still works. No such contest means no destination editor."
+  },
+  {
+    "context": "ExportPath",
+    "kind": "tip",
+    "text": "Destination problem: path exists or not writable? Keep this editor open and change the path; Tab offers an unused filename after a collision. Existing files are never overwritten."
+  },
+  {
+    "context": "ExportPath",
+    "kind": "tip",
+    "text": "/export room exports the room transcript and evidence; /save saves a result artifact."
+  },
+  {
+    "context": "ExportPath",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "ExportPath",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "ExportPath",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "ExportPath",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Pick",
+    "kind": "summary",
+    "text": "Enter uses the suggested eligible participants shown on screen. To choose others, type the required @names and press Enter. Other room messages remain available while selection waits."
+  },
+  {
+    "context": "Pick",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Pick",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Pick",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "HumanStep",
+    "kind": "summary",
+    "text": "The contest is waiting for your observation or decision. Read your pending question, answer example and the effect of /continue below."
+  },
+  {
+    "context": "HumanStep",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "HumanStep",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "HumanStep",
+    "key": "/answer <your observation or decision>",
+    "kind": "command",
+    "text": "Respond to the pending step using its example above"
+  },
+  {
+    "context": "HumanStep",
+    "key": "/continue",
+    "kind": "command",
+    "text": "Advance the pending step; read its consequence above"
+  },
+  {
+    "context": "HumanStep",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Participants",
+    "kind": "summary",
+    "text": "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily spending limit is per session, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known."
+  },
+  {
+    "context": "Participants",
+    "kind": "tip",
+    "text": "F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; Esc / q / F8 close."
+  },
+  {
+    "context": "Participants",
+    "kind": "tip",
+    "text": "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here."
+  },
+  {
+    "context": "Participants",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Participants",
+    "key": "F8",
+    "kind": "key",
+    "text": "Models: identity and usage"
+  },
+  {
+    "context": "Participants",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "Participants",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "Participants",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Debug",
+    "kind": "summary",
+    "text": "F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts received feed events; max_feed_batch is the largest event batch. Error codes and provider status help diagnose failures. Esc / q / F12 close and return to the room."
+  },
+  {
+    "context": "Debug",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Debug",
+    "key": "F12",
+    "kind": "key",
+    "text": "Diagnostics"
+  },
+  {
+    "context": "Debug",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Grid",
+    "kind": "summary",
+    "text": "F5 collapses or expands cells in the latest crosscheck grid. On a completed grid it collapses the ledger to a summary or restores all cells. Page through the shared transcript."
+  },
+  {
+    "context": "Grid",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Grid",
+    "key": "F5",
+    "kind": "key",
+    "text": "Grid"
+  },
+  {
+    "context": "Grid",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Detail",
+    "kind": "summary",
+    "text": "F7 expands verdict reasons, probe matrices, decision scoring and survey details. These cards share transcript scrolling."
+  },
+  {
+    "context": "Detail",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Detail",
+    "key": "F7",
+    "kind": "key",
+    "text": "Details"
+  },
+  {
+    "context": "Detail",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "TraceClaim",
+    "kind": "summary",
+    "text": "F9 advances the selected trace claim. Inspect its quoted sources in the transcript."
+  },
+  {
+    "context": "TraceClaim",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "TraceClaim",
+    "key": "F9",
+    "kind": "key",
+    "text": "Trace claim"
+  },
+  {
+    "context": "TraceClaim",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Verdict",
+    "kind": "summary",
+    "text": "Read the ruling, weighted scores and reasoning. F7 expands detail; /judge requests a ruling where supported."
+  },
+  {
+    "context": "Verdict",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Verdict",
+    "key": "F7",
+    "kind": "key",
+    "text": "Details"
+  },
+  {
+    "context": "Verdict",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Reports",
+    "kind": "summary",
+    "text": "Reports remain in the transcript and use its paging and search. /save saves the latest finished or picked contest first, otherwise the focused message or latest member reply; Space selections do not choose the saved result; /export writes a core-rendered Markdown report."
+  },
+  {
+    "context": "Reports",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Reports",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Reports",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Reports",
+    "key": "Ctrl+F",
+    "kind": "key",
+    "text": "Search"
+  },
+  {
+    "context": "Reports",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Actions",
+    "kind": "summary",
+    "text": "Enter on a focused message opens its action menu. Space selects messages; Ctrl+Y copies selected content."
+  },
+  {
+    "context": "Actions",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Actions",
+    "key": "Enter",
+    "kind": "key",
+    "text": "Open / submit"
+  },
+  {
+    "context": "Actions",
+    "key": "Space",
+    "kind": "key",
+    "text": "Select reply"
+  },
+  {
+    "context": "Actions",
+    "key": "Ctrl+Y",
+    "kind": "key",
+    "text": "Copy"
+  },
+  {
+    "context": "Actions",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Error",
+    "kind": "summary",
+    "text": "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (with composer focus, at the top line and suggestions closed, Up recalls it); contest work: wait while it runs, or rerun after it ends; /help lists recovery topics."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected --env-file (default .env) or environment."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "429: rate limited; wait for any provider retry-after detail before retrying."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "5xx or network: temporary provider problem; retry or ask another member."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "Daily spending limit: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "Malformed contest output: wait while remaining work runs; rerun the contest command after it ends."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays."
+  },
+  {
+    "context": "Error",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Error",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Error",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Error",
+    "key": "F6",
+    "kind": "key",
+    "text": "Outside recovery choices: focus transcript"
+  },
+  {
+    "context": "Error",
+    "key": "/help",
+    "kind": "command",
+    "text": "Open contextual help"
+  },
+  {
+    "context": "Retry",
+    "kind": "summary",
+    "text": "Press F6, then Up/Down to the failed ordinary reply, then t to retry it once. A cancelled reply must be sent again; a failed contest must be rerun from its mode example."
+  },
+  {
+    "context": "Retry",
+    "kind": "tip",
+    "text": "Only a failed, ordinary, non-superseded reply is retryable. A retry that already replaced the reply cannot be repeated on that original."
+  },
+  {
+    "context": "Retry",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Retry",
+    "key": "F6",
+    "kind": "key",
+    "text": "Focus"
+  },
+  {
+    "context": "Retry",
+    "key": "Up",
+    "kind": "key",
+    "text": "Previous"
+  },
+  {
+    "context": "Retry",
+    "key": "Down",
+    "kind": "key",
+    "text": "Next"
+  },
+  {
+    "context": "Retry",
+    "key": "t",
+    "kind": "key",
+    "text": "Retry reply"
+  },
+  {
+    "context": "Retry",
+    "key": "/help error",
+    "kind": "command",
+    "text": "Find the cause and fix before retrying"
+  },
+  {
+    "context": "Debate",
+    "kind": "summary",
+    "text": "Head-to-head arguments followed by a judge. Choose it for two opposing positions; choose Survey for independent views. Follow arguments in the room, then read the ruling."
+  },
+  {
+    "context": "Debate",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Debate",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Debate",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Debate",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Debate",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Debate",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Debate",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Debate",
+    "key": "@all $debate tabs or spaces",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Debate",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Debate",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Debate",
+    "key": "/export debate",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Grill",
+    "kind": "summary",
+    "text": "Question and improve a plan through rounds. Choose it to improve one plan through questions; choose Crosscheck for an audit. Answer any participant selection, then review the revised plan."
+  },
+  {
+    "context": "Grill",
+    "kind": "tip",
+    "text": "With @all and a brief, models draft answers first. At Choose who gets grilled, type one listed @name and press Enter. That model answers the others, then produces a revised plan."
+  },
+  {
+    "context": "Grill",
+    "kind": "tip",
+    "text": "Use Grill the plan from a finished result to question the saved plan. Ctrl+C cancels active work and keeps the room."
+  },
+  {
+    "context": "Grill",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Grill",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Grill",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Grill",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Grill",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Grill",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Grill",
+    "key": "@all $grill Design a backup plan",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Grill",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Grill",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Grill",
+    "key": "/export grill",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Tournament",
+    "kind": "summary",
+    "text": "Elimination rounds choose a winner. Choose it to create competing plans and pick a winner; choose Rank for items you already have. Read the winning plan and choose a follow-up."
+  },
+  {
+    "context": "Tournament",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Tournament",
+    "kind": "tip",
+    "text": "With @peers, the round block counts received ballots. Outside saved-result or status notices, F7 toggles ballot progress, entries and critiques. Voter numbers follow the original entrant order, including eliminated entrants."
+  },
+  {
+    "context": "Tournament",
+    "kind": "tip",
+    "text": "Entrants vote blind on other entries, never their own. Five or more valid voters use the mean; fewer use the median. The round result explains any tie or judge fallback."
+  },
+  {
+    "context": "Tournament",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Tournament",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Tournament",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Tournament",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Tournament",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Tournament",
+    "key": "@all $tournament Design a puzzle game @peers",
+    "kind": "command",
+    "text": "Start with all entrants voting; omit @peers for one judge"
+  },
+  {
+    "context": "Tournament",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Tournament",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Tournament",
+    "key": "/export tournament",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Census",
+    "kind": "summary",
+    "text": "Collect independent findings and refine a plan. Choose it to refine a plan across passes; choose Survey for a single comparison. At the plan pause, supply a revision or use /continue."
+  },
+  {
+    "context": "Census",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Census",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Census",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Census",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Census",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Census",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Census",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Census",
+    "key": "@all $census Launch one region first",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Census",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Census",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Census",
+    "key": "/export census",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Crosscheck",
+    "kind": "summary",
+    "text": "Audit a plan for gaps and risks. Choose it to find gaps in an existing plan; choose Census to revise through passes. Review findings and their supporting evidence."
+  },
+  {
+    "context": "Crosscheck",
+    "kind": "tip",
+    "text": "Paste the plan first, then -- on its own line, then the goal and constraints. Without the separator, the whole input is treated as a plan and the goal is inferred. Review the resulting gaps and supporting evidence."
+  },
+  {
+    "context": "Crosscheck",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Crosscheck",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Crosscheck",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Crosscheck",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "@all $crosscheck Launch one region first\n--\nRecover safely from outages",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Crosscheck",
+    "key": "/export crosscheck",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Survey",
+    "kind": "summary",
+    "text": "Compare independent answers and claim votes. Choose it for independent answers and agreement; choose Debate for opposing arguments. Review the claim votes and combined answer."
+  },
+  {
+    "context": "Survey",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Survey",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Survey",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Survey",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Survey",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Survey",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Survey",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Survey",
+    "key": "@all $survey Which database fits a small CLI?",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Survey",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Survey",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Survey",
+    "key": "/export survey",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Probe",
+    "kind": "summary",
+    "text": "Investigate hypotheses against evidence. Choose it to compare explanations from supplied evidence; choose Debug when you can run tests. Review the hypotheses and evidence report."
+  },
+  {
+    "context": "Probe",
+    "kind": "tip",
+    "text": "Describe the unexplained observation and any safety limits. The squad proposes explanations and checks, predicts outcomes and writes an investigation report; no physical test is run for you."
+  },
+  {
+    "context": "Probe",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Probe",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Probe",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Probe",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Probe",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Probe",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Probe",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Probe",
+    "key": "@all $probe Requests stall; logs can be inspected locally",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Probe",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Probe",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Probe",
+    "key": "/export probe",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Forge",
+    "kind": "summary",
+    "text": "Fuse blind drafts into one artifact. Choose it to combine competing drafts; choose Tournament to retain a single winner. Compare the combined artifact with the originals."
+  },
+  {
+    "context": "Forge",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Forge",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Forge",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Forge",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Forge",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Forge",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Forge",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Forge",
+    "key": "@all $forge Write a launch post",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Forge",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Forge",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Forge",
+    "key": "/export forge",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Forecast",
+    "kind": "summary",
+    "text": "Pool probabilities with cruxes and signposts. Choose it for a future event with a deadline; choose Decide for a choice you control. Review pooled probabilities, cruxes and signposts."
+  },
+  {
+    "context": "Forecast",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Forecast",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Forecast",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Forecast",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Forecast",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Forecast",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Forecast",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Forecast",
+    "key": "@all $forecast Will we ship by June 30?",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Forecast",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Forecast",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Forecast",
+    "key": "/export forecast",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Decide",
+    "kind": "summary",
+    "text": "Score options on a frozen rubric. Choose it to score explicit options against criteria; choose Rank for pairwise ordering. Review scores, tradeoffs and the recommendation."
+  },
+  {
+    "context": "Decide",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Decide",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Decide",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Decide",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Decide",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Decide",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Decide",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Decide",
+    "key": "@all $decide Choose a database\n--\nSQLite\nPostgreSQL",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Decide",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Decide",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Decide",
+    "key": "/export decide",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Negotiate",
+    "kind": "summary",
+    "text": "Rehearse a negotiation with private roles. Choose it to rehearse both sides of a deal; choose Debate to test an argument. Review deals and unfinished tables before using the advice."
+  },
+  {
+    "context": "Negotiate",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Negotiate",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Negotiate",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Negotiate",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Negotiate",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Negotiate",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Negotiate",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Negotiate",
+    "key": "@all $negotiate Agree a support contract\n--\nThe vendor wants predictable scope.",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Negotiate",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Negotiate",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Negotiate",
+    "key": "/export negotiate",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "BlowItUp",
+    "kind": "summary",
+    "text": "Red-team a plan and retain surviving attacks. Choose it to challenge attacks as well as the plan; choose Negative Nancy for repeated objections. Review surviving findings, then patch the plan."
+  },
+  {
+    "context": "BlowItUp",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "BlowItUp",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "BlowItUp",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "BlowItUp",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "@all $blow_it_up All requests are accepted without authentication.",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "BlowItUp",
+    "key": "/export blow_it_up",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "summary",
+    "text": "Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter. Blow It Up attacks once then challenges the attacks. Choose it for repeated objections with a revision midway; Blow It Up also challenges attacks. Review the revised plan and remaining reasons it could fail."
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "tip",
+    "text": "$why_it_fails is an alias for $negative_nancy. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter."
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "tip",
+    "text": "Blow It Up attacks once then challenges the attacks. Negative Nancy only attacks, with one revision in the middle."
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "NegativeNancy",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "@all $why_it_fails --rounds 3 All requests are accepted without authentication.",
+    "kind": "command",
+    "text": "Start the same mode using its plain alias"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "@all $negative_nancy --rounds 3 All requests are accepted without authentication.",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "NegativeNancy",
+    "key": "/export negative_nancy",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Readback",
+    "kind": "summary",
+    "text": "Find ambiguous readings and propose repairs. Choose it to expose ambiguous wording; choose Trace to check quotations against sources. Answer the requested reading or use /continue to leave entries open."
+  },
+  {
+    "context": "Readback",
+    "kind": "tip",
+    "text": "Paste the specification to review. The squad compares independent readings; choose readings with 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and reads it back again."
+  },
+  {
+    "context": "Readback",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Readback",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Readback",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Readback",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Readback",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Readback",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Readback",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Readback",
+    "key": "@all $readback The service retains records.",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Readback",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Readback",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Readback",
+    "key": "/export readback",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Debugging",
+    "kind": "summary",
+    "text": "Narrow a failure with tests you run. Choose it when you can run a proposed test; choose Probe for an evidence-only investigation. Run the proposed test yourself, then report observations with /answer."
+  },
+  {
+    "context": "Debugging",
+    "kind": "tip",
+    "text": "Type the failure, then -- on its own line, then any limits on investigation. Run the proposed test yourself and submit /answer O1 followed by what you observed; /answer unknown records an inconclusive test."
+  },
+  {
+    "context": "Debugging",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Debugging",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Debugging",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Debugging",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Debugging",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Debugging",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Debugging",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Debugging",
+    "key": "@all $debug Requests stall after deployment\n--\nInspect local logs only",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Debugging",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Debugging",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Debugging",
+    "key": "/export debug",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Trace",
+    "kind": "summary",
+    "text": "Build claims backed by source quotations. Choose it when you have source text to quote; choose Survey for independent opinions. Review each claim and its supporting quotations."
+  },
+  {
+    "context": "Trace",
+    "kind": "tip",
+    "text": "Type your question, then -- on its own line, then the source text. Add another -- line between sources. The squad extracts claims, checks exact quotations and assembles a source-backed brief."
+  },
+  {
+    "context": "Trace",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Trace",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Trace",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Trace",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Trace",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Trace",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Trace",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Trace",
+    "key": "@all $trace When is support available?\n--\nSupport is available Monday through Friday.",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Trace",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Trace",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Trace",
+    "key": "/export trace",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Rank",
+    "kind": "summary",
+    "text": "Order items through pairwise comparisons. Choose it to order existing items pairwise; choose Decide for an explicit scoring rubric. Review the order and explanations."
+  },
+  {
+    "context": "Rank",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Rank",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Rank",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Rank",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Rank",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Rank",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Rank",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Rank",
+    "key": "@all $rank impact for effort\n--\nfeature A\nfeature B\nfeature C",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Rank",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Rank",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Rank",
+    "key": "/export rank",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "Tune",
+    "kind": "summary",
+    "text": "Evolve a prompt against a hidden test set. Choose it to improve a reusable prompt against cases; choose Forge to improve one artifact. Review held-out results before keeping the prompt."
+  },
+  {
+    "context": "Tune",
+    "kind": "tip",
+    "text": "Type the reusable prompt, then -- on its own line, then the task to test. The squad builds test cases, tries prompt variants and checks held-out cases before selecting a prompt."
+  },
+  {
+    "context": "Tune",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "Tune",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "Tune",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "Tune",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "Tune",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "Tune",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "Tune",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "Tune",
+    "key": "@all $tune Answer in one concise sentence\n--\nSummarize a support ticket",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "Tune",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "Tune",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "Tune",
+    "key": "/export tune",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "kind": "summary",
+    "text": "Plan backward from a desired result into a PRD. Choose it to work backward from an outcome into requirements; choose Tournament to explore competing plans. Review the requirements and saved document; answer review prompts if enabled."
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "kind": "tip",
+    "text": "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest."
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "kind": "tip",
+    "text": "Availability and participant requirements are checked before admission."
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "kind": "tip",
+    "text": "Esc or F1 closes help and returns to the same screen."
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "F1",
+    "kind": "key",
+    "text": "Help"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "Esc",
+    "kind": "key",
+    "text": "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "PgUp",
+    "kind": "key",
+    "text": "Page up"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "PgDn",
+    "kind": "key",
+    "text": "Page down"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "@all $bass_ackwards_prd Our CLI is installed by 1000 teams",
+    "kind": "command",
+    "text": "Start (use your configured roster)"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "/stop",
+    "kind": "command",
+    "text": "Stop active work"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "/save",
+    "kind": "command",
+    "text": "Save latest finished or picked contest; otherwise focused message or latest member reply"
+  },
+  {
+    "context": "BassAckwardsPrd",
+    "key": "/export bass_ackwards_prd",
+    "kind": "command",
+    "text": "Export latest contest transcript and evidence for this mode"
+  }
+]

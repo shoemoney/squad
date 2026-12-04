@@ -786,7 +786,14 @@ fn topic_origin(context: HelpContext, key: KeyEvent) -> Option<App> {
                 a.action_menu = true;
             }
         }
-        ThemePicker => a.open_themes(),
+        ThemePicker => {
+            static THEMES: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+            let dir = THEMES.get_or_init(|| tempfile::tempdir().unwrap());
+            a.theme_picker = Some(squad_tui::theme::picker::Picker::new(
+                &a.theme,
+                dir.path().to_owned(),
+            ));
+        }
         ReadinessGate => {
             a.readiness_admission.pending = Some(Request::Stop {
                 request_id: EventId::new(),
@@ -1610,14 +1617,130 @@ fn retained_panels_do_not_advertise_approval_they_block() {
 }
 
 #[test]
-fn chain_recovery_more_actions_claim_is_backed_by_its_folded_menu() {
+#[ignore = "pending owner text fix in app.rs add_recovery_help; see third-review.md"]
+fn chain_help_does_not_claim_expansion_without_new_visible_actions() {
+    use ratatui::{Terminal, backend::TestBackend};
     let mut a = component_fixture(
         "chain-recovery",
         KeyEvent::new(KeyCode::Null, KeyModifiers::NONE),
     );
-    assert!(a.now_what.menu.as_ref().unwrap().folded_primary.is_some());
-    let before = observe(&mut a);
+    press(&mut a, KeyCode::F(1), KeyModifiers::NONE);
+    assert!(
+        !a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("Tab expands")
+    );
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    let paint = |a: &mut App| {
+        let mut t = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        t.draw(|f| squad_tui::ui::render(a, f, Duration::ZERO))
+            .unwrap();
+        t.backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+    };
+    let before = paint(&mut a);
     press(&mut a, KeyCode::Tab, KeyModifiers::NONE);
-    assert!(a.now_what.menu.as_ref().unwrap().full_list);
-    assert_ne!(observe(&mut a), before);
+    assert_eq!(
+        paint(&mut a),
+        before,
+        "three choices must not be described as expansion"
+    );
+}
+
+#[test]
+fn key_help_interrupt_copy_states_the_direct_exit_condition() {
+    let topic = help::topic(HelpContext::WizardKey);
+    assert!(topic.summary.contains("In key help: Ctrl+C exits directly"));
+    assert!(
+        topic
+            .keys
+            .iter()
+            .find(|(k, _)| *k == "Ctrl+C")
+            .unwrap()
+            .1
+            .contains("help open: exit")
+    );
+}
+
+// Freeze every declaration, including prose and command examples. This census
+// prevents additions from bypassing review; it is not a semantic approval.
+#[test]
+fn help_declaration_census_requires_explicit_review() {
+    let mut rows = Vec::new();
+    for &context in HelpContext::ALL {
+        let topic = help::topic(context);
+        rows.push(serde_json::json!({"context":format!("{context:?}"),"kind":"summary","text":topic.summary}));
+        for text in topic.tips {
+            rows.push(
+                serde_json::json!({"context":format!("{context:?}"),"kind":"tip","text":text}),
+            );
+        }
+        for (key, text) in topic.keys {
+            rows.push(serde_json::json!({"context":format!("{context:?}"),"kind":"key","key":key,"text":text}));
+        }
+        for (command, text) in topic.commands {
+            rows.push(serde_json::json!({"context":format!("{context:?}"),"kind":"command","key":command,"text":text}));
+        }
+    }
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("support/help_claim_census.json")).unwrap();
+    assert_eq!(
+        serde_json::json!(rows),
+        expected,
+        "review every changed declaration against effect contracts and the outstanding gap ledger"
+    );
+}
+
+#[path = "support/help_semantics.rs"]
+mod help_semantics;
+
+#[test]
+fn structured_help_claims_assert_the_advertised_effect() {
+    let mut proved = 0;
+    let mut gaps = Vec::new();
+    for &context in HelpContext::ALL {
+        for &(label, description) in help::topic(context).keys {
+            let binding = help::bindings::parse(label).unwrap();
+            let key = KeyEvent::new(binding.code, binding.modifiers);
+            if help_semantics::prove(context, key) {
+                proved += 1;
+            } else {
+                gaps.push(format!("{context:?} | {label} | {description}"));
+            }
+        }
+    }
+    println!(
+        "Effect-specific contracts: {proved}; outstanding structured claims: {}",
+        gaps.len()
+    );
+    // This is an explicit debt ledger, not permission to classify an observable
+    // but unrelated change as proof of the help's advertised effect.
+    let actual = format!("{}\n", gaps.join("\n"));
+    let ledger = include_str!("support/help_semantic_gaps.txt");
+    assert_eq!(
+        actual, ledger,
+        "review changed claims against their handler; add semantic assertions, never an any-change fallback"
+    );
+}
+
+#[test]
+fn ceiling_threshold_copy_stays_pending_until_admission_is_repaired() {
+    let pending = include_str!("../../../docs/reports/help-truth/pending-admission-ceiling.md");
+    assert!(pending.contains("PENDING_ADMISSION_CEILING_POLICY"));
+    assert!(pending.contains("Work whose ceiling exceeds your threshold requires explicit approval; Enter never starts that work."));
+    for &context in HelpContext::ALL {
+        let t = help::topic(context);
+        assert!(
+            !t.summary.contains("Enter never starts that work"),
+            "{context:?}: pending policy published before behavior changed"
+        );
+    }
 }

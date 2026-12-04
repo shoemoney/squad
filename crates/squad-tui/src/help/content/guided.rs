@@ -123,7 +123,7 @@ pub static GuidedOffer: HelpTopic = HelpTopic {
 pub static ResultMenu: HelpTopic = HelpTopic {
     id: "result-menu",
     title: "Choose the next step",
-    summary: "The contest has ended. More actions expands in place with Enter; Tab expands or folds it. Hidden action keys still work directly and are listed below. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back.",
+    summary: "The contest has ended. When More actions is shown, Enter expands that row; Tab expands or folds the additional actions. Hidden action keys still work directly and are listed below. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back.",
     keys: &[
         bindings::hint(Action::Up),
         bindings::hint(Action::Down),
@@ -145,6 +145,8 @@ pub static ResultMenu: HelpTopic = HelpTopic {
 };
 
 #[allow(non_upper_case_globals)]
+// PENDING_ADMISSION_CEILING_POLICY: docs/reports/help-truth/pending-admission-ceiling.md
+// Publish the ceiling rule only after the admission batch lands.
 pub static FollowupConfirm: HelpTopic = HelpTopic {
     id: "followup-approval",
     title: "Approve the follow-up",

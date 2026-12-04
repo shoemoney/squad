@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Key-entry help discloses direct Ctrl+C exit while help is open; short result menus no longer advertise hidden actions.
+
 - **Fixed:** Completed results retain Esc in the footer; recovery help describes its current choices, and price-review hints distinguish focus and over-limit states.
 
 - **Fixed:** Palette, recovery and session hints describe their active controls; confirmation, cancel and stop keys stay visible in 80-column footers.

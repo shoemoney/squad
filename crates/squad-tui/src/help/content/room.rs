@@ -71,6 +71,8 @@ pub static Typeahead: HelpTopic = HelpTopic {
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
+// PENDING_ADMISSION_CEILING_POLICY: docs/reports/help-truth/pending-admission-ceiling.md
+// Publish the ceiling rule only after the admission batch lands.
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
@@ -222,7 +224,10 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("Ctrl+G", "Toggle expert mode"),
         ("F1", "Open help"),
         ("?", "Help outside text fields"),
-        ("Tab", "Result action menu: expand compact options"),
+        (
+            "Tab",
+            "When More actions is shown: expand compact result options",
+        ),
         ("q", "Root: quit (draft: confirm); submenu: back"),
         (
             "Ctrl+C",

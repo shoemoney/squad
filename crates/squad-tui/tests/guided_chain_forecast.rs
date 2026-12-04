@@ -294,7 +294,7 @@ fn cheap_mid_and_premium_keep_the_chosen_paid_roster_stage_by_stage_above_or_bel
                     "1/f Free models · $0; keep the brief",
                     "2/c Choose cheaper paid models; keep the brief",
                     "4/q Cancel · keep the brief",
-                    "Enter Use selected",
+                    "Enter Choose highlighted",
                 ] {
                     assert!(
                         screen.contains(choice),

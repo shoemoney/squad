@@ -1,0 +1,25 @@
+Startup | Ctrl+C | Cancel work or pending plan; otherwise quit (draft: confirm)
+Startup | F1 | Help
+ModelScan | F1 | Help
+ModelScan | Ctrl+C | Setup: cancel to key entry; opening room: quit
+KeyCheck | F1 | Help
+KeyCheck | Ctrl+C | Cancel this check or lookup; follow the displayed return or exit
+CatalogWait | F1 | Help
+CatalogWait | Ctrl+C | Cancel this check or lookup; follow the displayed return or exit
+CreditsLink | Enter | Back to recovery options
+CreditsLink | Esc | Back to recovery options
+CreditsLink | q | Back to recovery options
+CreditsLink | F1 | Help
+CreditsLink | Ctrl+C | Exit
+WizardKey | Ctrl+C | Key entry: quit choices (empty or help open: exit); destination: exit
+WizardKey | F1 | Help
+ModelPicker | Ctrl+C | Member picker: quit choices (Continue recommended); no-usable recovery: quit directly
+ModelPicker | F1 | Help
+ScanConsent | f | Scan free models
+ScanConsent | a | Approve paid checks
+ScanConsent | Esc | Back to key
+ScanConsent | q | Back to key
+ScanConsent | ? | Help
+RoomLocked | Ctrl+C | Cancel work or pending plan; otherwise quit (draft: confirm)
+MissingKey | Ctrl+C | Cancel work or pending plan; otherwise quit (draft: confirm)
+MissingKey | F1 | Help
