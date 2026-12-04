@@ -22,8 +22,7 @@ impl TransportError {
     pub fn free_quota_reset_ms(&self) -> Option<i64> {
         let reason = self.provider_reason()?;
         let named_daily = self.failure_kind() == Some(ProviderFailureKind::FreeQuotaExhausted)
-            || self.http_status() == Some(429)
-                && reason.to_ascii_lowercase().contains("free-models-per-day");
+            || self.http_status() == Some(429) && super::daily_resource_in_message(reason);
         if !named_daily {
             return None;
         }
