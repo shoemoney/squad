@@ -1360,7 +1360,7 @@ mod bound_tests {
     fn entry_admission_rejects_unusable_answers_and_preserves_valid_content() {
         let db = rusqlite::Connection::open_in_memory().unwrap();
         db.execute_batch(
-            "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT);",
+            "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT); CREATE TABLE events(kind TEXT,payload TEXT);",
         )
         .unwrap();
         let contest = ContestId::new();
@@ -1438,6 +1438,10 @@ mod bound_tests {
             ),
             ("Noted".into(), FinishReason::Stop, true),
             ("Did not answer: Noted".into(), FinishReason::Stop, true),
+            ("I'm sorry, but here is the complete plan: survey the site, design the supports, then build and inspect the bridge.".into(), FinishReason::Stop, false),
+            ("No. The constraint is X.".into(), FinishReason::Stop, false),
+            ("The phrase \"I cannot help with that request\" is a refusal; our plan handles it with a documented fallback.".into(), FinishReason::Stop, false),
+            ("Lo siento, no puedo ayudar con eso. El plan es medir, diseñar y construir el puente.".into(), FinishReason::Stop, false),
             ("42".into(), FinishReason::Stop, false),
             (
                 "A plan that quotes Did not answer: as evidence".into(),

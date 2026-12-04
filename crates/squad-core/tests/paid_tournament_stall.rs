@@ -122,6 +122,7 @@ impl StreamingPanel {
                             "short-length" => ("A short partial plan.".into(), "length"),
                             "empty" | "refusal" => (String::new(), "stop"),
                             "filter" => ("I cannot provide this.".into(), "content_filter"),
+                            "refusal-with-content" => ("A complete supported bridge design.".into(), "stop"),
                             "plain-refusal" => ("I’m sorry, but I cannot help with that request.".into(), "stop"),
                             "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
                             _ => panic!("unknown scenario"),
@@ -129,6 +130,11 @@ impl StreamingPanel {
                         let mut payload=stream_body_chunked(&text,finish,1024);
                         if scenario == "refusal" {
                             payload = event(serde_json::json!({"choices":[{"index":0,"delta":{"refusal":"I cannot comply"},"finish_reason":"content_filter"}]}));
+                            payload.push_str(&event(serde_json::json!({"choices":[],"usage":usage()})));
+                            payload.push_str("data: [DONE]\r\n\r\n");
+                        }
+                        if scenario == "refusal-with-content" {
+                            payload = event(serde_json::json!({"choices":[{"index":0,"delta":{"content":text,"refusal":"I cannot comply"},"finish_reason":"stop"}]}));
                             payload.push_str(&event(serde_json::json!({"choices":[],"usage":usage()})));
                             payload.push_str("data: [DONE]\r\n\r\n");
                         }
@@ -178,6 +184,10 @@ async fn paid_tournament_filter_forfeit_retains_usage_and_streaming_peers() {
 #[tokio::test]
 async fn paid_tournament_provider_refusal_forfeit_retains_usage_and_streaming_peers() {
     assert_isolated_forfeit("refusal").await;
+}
+#[tokio::test]
+async fn paid_tournament_refusal_flag_with_content_and_stop_forfeits() {
+    assert_isolated_forfeit("refusal-with-content").await;
 }
 #[tokio::test]
 async fn paid_tournament_plain_refusal_forfeit_retains_usage_and_streaming_peers() {
@@ -248,6 +258,19 @@ async fn assert_isolated_forfeit(scenario: &'static str) {
         forfeited_with_streaming_peers,
         "{scenario}: forfeit must settle while both peers still run"
     );
+    if matches!(scenario, "plain-refusal" | "refusal-with-content") {
+        let reason:String=db.query_row("SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",[],|r|r.get(0)).unwrap();
+        assert!(reason.contains("this model declined to answer"), "{reason}");
+        let original = if scenario == "plain-refusal" {
+            "I’m sorry, but I cannot help with that request."
+        } else {
+            "A complete supported bridge design."
+        };
+        assert!(
+            reason.contains(original),
+            "the original paid answer remains readable: {reason}"
+        );
+    }
     if matches!(scenario, "reminder" | "reminder-fallback") {
         let reason: String = db.query_row(
             "SELECT json_extract(payload,'$.outcome.text') FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.entrant')='member2'",
