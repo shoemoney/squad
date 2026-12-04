@@ -240,7 +240,7 @@ fn ready_defaults_shaky_warning_expert_fold_and_low_ready_choices() {
     );
 }
 #[test]
-fn admission_defaults_to_swap_and_chat_stays_open() {
+fn admission_defaults_to_cancel_and_explicit_swap_keeps_chat_open() {
     let mut busy = make_app();
     busy.awaiting_ack = true;
     busy.queue(request(FollowupMode::Patch));
@@ -260,8 +260,8 @@ fn admission_defaults_to_swap_and_chat_stays_open() {
         app.queue(request(mode));
         assert!(app.pending.is_none());
         assert_eq!(app.readiness_admission.members, ["bad"]);
-        assert_eq!(app.readiness_admission.selected, 0);
-        press(&mut app, KeyCode::Enter);
+        assert_eq!(app.readiness_admission.selected, 2);
+        press(&mut app, KeyCode::Char('s'));
         let Some(Request::FollowupStart { source, .. }) = app.pending else {
             panic!("swap must queue the contest");
         };
@@ -330,12 +330,7 @@ fn captures_every_requested_screen_at_both_sizes() {
             &mut buf,
         );
         let t = text(&buf);
-        for label in [
-            "bad",
-            "Swap them for ready models (default)",
-            "Run anyway",
-            "Cancel",
-        ] {
+        for label in ["bad", "Swap them for ready models", "Run anyway", "Cancel"] {
             assert!(t.contains(label), "{t}");
         }
         assert!(
@@ -343,6 +338,9 @@ fn captures_every_requested_screen_at_both_sizes() {
             "confirmation must hide underlying controls"
         );
         capture("admission-confirmation", &buf);
+        if w == 80 && h == 24 {
+            insta::assert_snapshot!("refused_model_recovery_80x24", t);
+        }
     }
 }
 
@@ -369,7 +367,7 @@ fn typed_contest_commands_warn_and_swap_but_typed_chat_does_not() {
         app.queue(request);
         assert!(app.pending.is_none(), "{raw}");
         assert!(app.readiness_admission.pending.is_some(), "{raw}");
-        press(&mut app, KeyCode::Enter);
+        press(&mut app, KeyCode::Char('s'));
         assert!(app.pending.is_some(), "{raw}");
         let Request::UserMessage { parsed, .. } = app.pending.unwrap() else {
             panic!("typed contest request");
@@ -429,5 +427,202 @@ fn expert_model_list_change_is_visible_even_when_every_model_is_ready() {
         assert!(!text(&p).contains("Expert ON"));
         assert!(p.message.contains("Expert model list off"));
         assert_eq!(p.checked, chosen);
+    }
+}
+
+#[test]
+fn picker_and_scan_decisions_name_one_recommendation() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        for (paid, ready, expert, empty, failed) in [
+            (false, 3, false, false, false),
+            (false, 3, true, false, false),
+            (true, 3, false, false, false),
+            (false, 1, false, false, false),
+            (false, 0, false, false, true),
+            (false, 0, false, true, false),
+        ] {
+            let mut picker = picker(paid, ready);
+            picker.expert = expert;
+            if failed {
+                for result in &mut picker.results {
+                    result.ok = false;
+                }
+            }
+            if empty {
+                picker.candidates.clear();
+                picker.results.clear();
+                picker.checked.clear();
+            }
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            picker.render(area, &mut buffer);
+            let screen = text(&buffer);
+            assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+            assert!(screen.contains("Back"), "{screen}");
+            if width == 80 {
+                insta::assert_snapshot!(
+                    format!(
+                        "model_picker_paid{paid}_ready{ready}_expert{expert}_empty{empty}_failed{failed}_80x24"
+                    ),
+                    screen
+                );
+            }
+        }
+        for paid in [false, true] {
+            let area = Rect::new(0, 0, width, height);
+            let mut buffer = Buffer::empty(area);
+            squad_tui::wizard::render_scan_consent_with_default(
+                &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+                area,
+                &mut buffer,
+                "At most $0.02",
+                paid,
+            );
+            let screen = text(&buffer);
+            assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+            assert!(screen.contains("Back"));
+            if width == 80 {
+                insta::assert_snapshot!(format!("scan_consent_paid{paid}_80x24"), screen);
+            }
+        }
+    }
+}
+
+#[test]
+fn working_key_check_names_only_live_controls() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::wizard::render_key_at_destination(
+            &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+            area,
+            &mut buffer,
+            12,
+            "Checking saved key…",
+            squad_tui::wizard::Tone::Working,
+            None,
+        );
+        let screen = text(&buffer);
+        assert!(screen.contains("Back to key entry"), "{screen}");
+        assert!(screen.contains("Wait (recommended)"), "{screen}");
+        assert!(!screen.contains("Enter Check key"));
+        assert!(!screen.contains("Quit setup options"));
+    }
+}
+
+#[test]
+fn rejected_saved_and_new_key_full_frames() {
+    for (name, status, tone) in [
+        (
+            "rejected_key",
+            "Key rejected. Paste another key and retry.",
+            squad_tui::wizard::Tone::Problem,
+        ),
+        (
+            "saved_key_check",
+            "Checking your key with OpenRouter… Ctrl+C cancels",
+            squad_tui::wizard::Tone::Working,
+        ),
+        (
+            "new_key_check",
+            "Checking your key with OpenRouter… Ctrl+C cancels",
+            squad_tui::wizard::Tone::Working,
+        ),
+    ] {
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::wizard::render_key_at_destination(
+            &squad_tui::theme::Theme::new(squad_tui::fx::ColorTier::NoColor),
+            area,
+            &mut buffer,
+            if tone == squad_tui::wizard::Tone::Problem {
+                0
+            } else {
+                12
+            },
+            status,
+            tone,
+            None,
+        );
+        let screen = text(&buffer);
+        assert_eq!(
+            screen.contains("••••"),
+            tone != squad_tui::wizard::Tone::Problem
+        );
+        insta::assert_snapshot!(format!("{name}_80x24"), screen);
+    }
+}
+
+#[test]
+fn model_scan_progress_full_frame() {
+    use squad_protocol::config::{LoadOptions, SquadConfig};
+    let root = tempfile::tempdir().unwrap();
+    let config = SquadConfig::load_with_env(
+        &LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        },
+        &std::collections::BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_MEMBERS".into(), "a,b,c".into()),
+        ]),
+    )
+    .unwrap();
+    let mut startup = squad_tui::startup::StartupScreen::for_setup(&config);
+    startup.update(squad_tui::startup::SeatProgress {
+        free: true,
+        nick: config.agents[0].nick.to_string(),
+        result: Ok("ready".into()),
+    });
+    startup.update(squad_tui::startup::SeatProgress {
+        free: true,
+        nick: config.agents[1].nick.to_string(),
+        result: Err("Timed out; retry scan".into()),
+    });
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buffer = Buffer::empty(area);
+    startup.render(area, &mut buffer, Duration::from_secs(3));
+    assert!(text(&buffer).contains("> Wait (recommended)"));
+    insta::assert_snapshot!("model_scan_progress_80x24", text(&buffer));
+}
+
+#[test]
+fn accepted_one_model_picker_has_a_recommended_save() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut picker = picker(false, 1);
+        picker.use_ready();
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        picker.render(area, &mut buffer);
+        let screen = text(&buffer);
+        assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
+        assert!(screen.contains("Save and open (recommended)"), "{screen}");
+        if width == 80 {
+            insta::assert_snapshot!("one_model_picker_80x24", screen);
+        }
+    }
+}
+
+#[test]
+fn context_repair_recommendation_stays_on_safe_back() {
+    let mut picker = picker(false, 0);
+    for result in &mut picker.results {
+        result.ok = false;
+    }
+    picker.recovery_recommended = 3;
+    picker.selected = 2;
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        picker.render(area, &mut buffer);
+        let frame = text(&buffer);
+        assert!(frame.contains("[b] Back (recommended)"), "{frame}");
+        assert_eq!(frame.matches("(recommended)").count(), 1);
+        if width == 80 {
+            insta::assert_snapshot!("context_repair_back_80x24", frame);
+        }
     }
 }

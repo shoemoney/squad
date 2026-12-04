@@ -159,6 +159,7 @@ pub struct App {
     pub feed_items: u64,
     pub max_feed_batch: usize,
     pub(crate) submitted_draft: Option<String>,
+    pub(crate) submitted_editor: Option<crate::widgets::input::InputState>,
     submitted_recipients: Vec<String>,
     pub(crate) preflight_cancel_pending: bool,
     pub(crate) preflight_restore_pending: bool,
@@ -531,6 +532,7 @@ impl App {
             feed_items: 0,
             max_feed_batch: 0,
             submitted_draft: None,
+            submitted_editor: None,
             preflight_cancel_pending: false,
             preflight_restore_pending: false,
             submitted_recipients: vec![],
@@ -648,7 +650,7 @@ impl App {
             return;
         }
         let meta = self.quotes.metadata();
-        match validation::validate(self.input.text(), &meta, &self.session.snapshot.context) {
+        match validation::validate(self.input.text(), &meta, &self.session.command_context()) {
             Err(e) => {
                 let error = squad_core::router::error(e.code, e.message.clone());
                 if error.recovery.is_some() {
@@ -663,7 +665,7 @@ impl App {
                     id,
                     valid.parsed,
                     &meta,
-                    &self.session.snapshot.context,
+                    &self.session.command_context(),
                     false,
                 ) {
                     Err(e) => self.notice = Some(e.message),
@@ -714,6 +716,9 @@ impl App {
                             self.export_path = Some(path);
                             self.export_scope = Some((scope, id));
                         } else {
+                            if self.submitted_editor.is_none() {
+                                self.submitted_editor = Some(self.input.clone());
+                            }
                             self.queue(request);
                             self.clear_submitted_input();
                             self.working = Some(self.sending_label());
@@ -1044,6 +1049,7 @@ impl App {
         }
         self.export_inflight = false;
         self.submitted_draft = None;
+        self.submitted_editor = None;
         self.refresh_preview();
         self.dirty = true;
         if std::mem::take(&mut self.interrupt_pending) {
@@ -1056,6 +1062,7 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        let editor_snapshot = self.submitted_editor.take();
         if let Some((result, _)) = self.now_what.lineage.take() {
             self.now_what.result = Some(result);
             self.now_what.pending_reply = None;
@@ -1066,11 +1073,22 @@ impl App {
             self.dirty = true;
             return;
         }
-        if self.input.text().is_empty() {
+        if self.input.text().is_empty()
+            && !matches!(
+                self.guided.screen,
+                Some(crate::guided::Screen::Participants(..))
+            )
+        {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
-                self.input.restore_submission(&recipients);
+                if let Some(editor) = editor_snapshot {
+                    self.input = editor;
+                } else {
+                    self.input.restore_submission(&recipients);
+                }
                 self.guided.screen =
                     Some(crate::guided::Screen::Participants(door, mode, material));
+            } else if let Some(editor) = editor_snapshot {
+                self.input = editor;
             } else if let Some(draft) = draft {
                 self.input.restore_submission(draft);
             }
@@ -3155,7 +3173,7 @@ impl App {
         {
             if action == EditorAction::Submit {
                 if self.input.text().trim().is_empty()
-                    && crate::pause::continuation(&self.session.snapshot.context).is_none()
+                    && crate::pause::continuation(&self.session.command_context()).is_none()
                     && (self.session.execution_in_flight() || self.open_followup_details())
                 {
                     return;
@@ -3207,7 +3225,7 @@ impl App {
         self.preview = validation::validate(
             source,
             &self.quotes.metadata(),
-            &self.session.snapshot.context,
+            &self.session.command_context(),
         );
     }
     fn edit(&mut self, action: EditorAction) {
@@ -3292,5 +3310,28 @@ impl App {
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }
+    }
+}
+
+#[cfg(test)]
+mod cancelled_editor_tests {
+    #[test]
+    fn repeated_feed_recovery_keeps_the_empty_everyone_participant_field() {
+        let mut app = super::App::new(
+            crate::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+        );
+        app.guided.screen = Some(crate::guided::Screen::Participants(
+            crate::guided::Door::Build,
+            "$tournament".into(),
+            "Original plan".into(),
+        ));
+        app.restore_cancelled_admission(Some("@all $tournament Original plan"));
+        assert!(app.input.text().is_empty());
+        assert_eq!(app.input.cursor(), 0);
+        assert!(matches!(
+            app.guided.screen,
+            Some(crate::guided::Screen::Participants(..))
+        ));
+        assert!(app.now_what.menu.is_none());
     }
 }

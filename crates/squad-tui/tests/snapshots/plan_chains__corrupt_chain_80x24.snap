@@ -2,16 +2,16 @@
 source: crates/squad-tui/tests/plan_chains.rs
 expression: screen
 ---
+[q] Leave (recommended)                                                         
 Saved plan chain could not be loaded                                            
 Cannot parse the plan-chain manifest. Choose a fresh chain, inspect the folder, 
 or leave.                                                                       
                                                                                 
-> 1. [f] Start a fresh chain from this result · free                            
+  1. [f] Start a fresh chain from this result · free                            
   2. [o] Open the file's folder path · free                                     
-  3. [q] Leave · free                                                           
+> 3. [q] Leave · free                                                           
                                                                                 
-    Preserve the bad file and enable follow-ups again.                          
-                                                                                
+    Return to the room without changing the file.                               
                                                                                 
                                                                                 
                                                                                 

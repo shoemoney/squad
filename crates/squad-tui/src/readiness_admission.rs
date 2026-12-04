@@ -17,13 +17,23 @@ pub const CHOICES: &[(&str, &str)] = &[
     ("c", "Cancel"),
 ];
 
-#[derive(Default)]
 pub struct Admission {
     pub checks: BTreeMap<String, Check>,
     pub pending: Option<Request>,
     pub members: Vec<String>,
     pub selected: usize,
     bypass_once: bool,
+}
+impl Default for Admission {
+    fn default() -> Self {
+        Self {
+            checks: Default::default(),
+            pending: None,
+            members: vec![],
+            selected: 2,
+            bypass_once: false,
+        }
+    }
 }
 fn parsed(request: &Request) -> Option<&ParsedInput> {
     match request {
@@ -105,7 +115,7 @@ impl App {
         }
         self.readiness_admission.pending = Some(request.clone());
         self.readiness_admission.members = bad;
-        self.readiness_admission.selected = 0;
+        self.readiness_admission.selected = 2;
         self.dirty = true;
         true
     }
@@ -304,7 +314,7 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
         lines.push(Line::raw(format!(
             "{} {key}  {label}{}",
             if i == admission.selected { ">" } else { " " },
-            if i == 0 { " (default)" } else { "" }
+            if i == 2 { " (recommended)" } else { "" }
         )));
     }
     Paragraph::new(lines)

@@ -587,7 +587,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
         let wire = serde_json::to_value(&state.state).ok()?;
         let phase = phase_help(HelpContext::Pick, wire.as_str()?)?;
         vec![
-            format!("{}: {} Ctrl+C exits.", phase.label, phase.answer),
+            format!("{}: {} Ctrl+C cancels work.", phase.label, phase.answer),
             format!(
                 "{} of {} addressed members have supplied answers. The room will name eligible participants when selection opens.",
                 state.answers.len(),
@@ -603,7 +603,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
             crate::markdown::sanitize(feedback)
         ));
     }
-    if let Some(row) = crate::pause::default_row(&app.session.snapshot.context) {
+    if let Some(row) = crate::pause::default_row(&app.session.command_context()) {
         lines.insert(0, row);
     }
     Some(lines.join("\n"))

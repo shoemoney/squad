@@ -80,6 +80,20 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Help qualifies focus, quote readiness, confirmation limits and draft-discard prompts; Sessions, theme and command-palette help include overlooked editing and navigation controls.
 - **Fixed:** Help now distinguishes plan approval, cancellation and application exit; participant selection names the reliable stop command and setup scans describe returning to key entry.
 
+- **Fixed:** Keep menu recommendations pinned while scrolling, prefer keeping or reading retained work over new paid steps, and use a distinct Wait action while saving diagnostics. Recovery, scanning and accounting screens name their safe default; reply guidance names the required focus.
+
+- **Fixed:** Retained no-judge cards also avoid claiming input keys; real terminal fixtures prove saved-key Esc cancels a pending check at narrow and large sizes.
+
+- **Tests:** Add full 80×24 setup, model recovery, quote waiting, accounting, save-failure and unsaved-quit fixtures; retain an explicitly ignored red test for paid setup pending the shared admission signature.
+
+- **Fixed:** Narrow setup and human-pause controls retain exits; incomplete replies and failed judging show next steps; saving results explicitly recommends Wait.
+
+- **Fixed:** Retained failed-contest cards name prompt commands and exit controls instead of claiming result-menu shortcuts own input.
+
+- **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.
+
+- **Fixed:** Decision menus, setup choices and draft exit keep a visible recommended action when the cursor moves.
+
 ### Compatibility and scripting
 
 - **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.
@@ -174,6 +188,12 @@ Changes since v0.9.0-beta.1.
 
 ### CLI contracts
 
+- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
+- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
+- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
+
+- **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
+
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.
 - **Fixed:** Refuse every existing session-deletion receipt, including pending receipts from interrupted attempts, and preserve it and session data. New receipts are reserved exclusively before scrubbing, including concurrent collisions.
 
@@ -237,6 +257,12 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Approve the exact quoted follow-up and receive a fresh review if its material or price changes.
 
 ### The guided chain
+
+- **Fixed:** Mark guided defaults as recommended, keep compact Start controls intact, and describe Enter using the participant selection you entered.
+
+- **Fixed:** Identify Census plan review, Readback readings, Debug test results and PRD review as waiting for you even before their review details arrive. Screen, F1 and Enter defaults agree; missing details default to cancellation.
+- **Fixed:** Show committed reading choices and Debug outcome labels on human review cards, with the same recommended continuation and explanation as help.
+- **Fixed:** Preserve guided participant text, caret, selection and attachments after preview cancellation, including numeric selections and the empty everyone default; acknowledge free model selection in the existing picker rows.
 
 - **Fixed:** Try eligible untried Patch authors without cycling through authors that already failed on the retained material.
 - **Fixed:** Wait for a complete committed replacement before declaring Patch failed.

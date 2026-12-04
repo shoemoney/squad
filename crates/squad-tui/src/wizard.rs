@@ -198,8 +198,8 @@ pub fn render_key_at_destination(
         ("F1", "Help"),
     ];
     let checking_keys = &[
-        ("Esc", "Back to key"),
-        ("Ctrl+C", "Back to key"),
+        ("Esc", "Back to key entry"),
+        ("Ctrl+C", "Cancel check"),
         ("F1", "Help"),
     ];
     let body = frame(
@@ -248,7 +248,9 @@ pub fn render_key_at_destination(
     if action_y < body.bottom() {
         Paragraph::new(format!(
             "{:<width$}",
-            if body.width < 38 {
+            if checking {
+                "> Wait (recommended)"
+            } else if body.width < 38 {
                 "> [Enter] Check key (recommended)"
             } else {
                 "> [Enter] Check this key (recommended)"
@@ -316,7 +318,7 @@ pub fn render_scan_consent_with_default(
                 if include_paid { "Enter/a" } else { "a" },
                 "Include paid models",
             ),
-            ("Esc", "Back to key"),
+            ("Esc", "Back to key entry"),
             ("q", "Back"),
             ("?", "Help"),
         ],
@@ -332,7 +334,7 @@ pub fn render_scan_consent_with_default(
                 if include_paid {
                     "  Free scan: $0.00 (f Check free models) (no charge)"
                 } else {
-                    "> Free scan: $0.00 (Enter/f Check free models) (recommended; no charge)"
+                    "> Enter/f Free scan: $0.00 (recommended)"
                 },
                 width = body.width as usize
             ),
@@ -353,7 +355,7 @@ pub fn render_scan_consent_with_default(
                 },
             ),
             ratatui::text::Span::raw(if include_paid {
-                "Include paid models for this saved room (recommended) "
+                "Include paid models (recommended) "
             } else {
                 "Optional paid scan "
             }),
@@ -464,6 +466,7 @@ impl Picker {
     }
     /// Presets never elevate a ping into proof or silently spill into another tier.
     pub fn apply_paid_price_class(&mut self, class: PaidPriceClass) {
+        self.free_selection_ack = false;
         self.paid_price_class = Some(class);
         self.paid_price_range = None;
         let mut eligible = self
@@ -552,8 +555,10 @@ pub struct Picker {
     pub preferred_judge: Option<String>,
     pub checked: Vec<bool>,
     pub selected: usize,
+    pub recovery_recommended: usize,
     pub message: String,
     pub no_selection_reason: Option<String>,
+    free_selection_ack: bool,
     pub free_only: bool,
     pub paid_price_class: Option<PaidPriceClass>,
     pub paid_price_range: Option<(f64, f64)>,
@@ -623,7 +628,7 @@ impl Picker {
             } else {
                 "working"
             };
-            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (default) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
+            lines.push(format!("Relative paid presets among {qualification} models: 1 Cheap selects the cheapest three, 2 Mid-price (recommended) the centered three, 3 Premium the highest-priced three. Presets overlap when the pool is small. Prices include fees for a 500+500-token reply. f Free; Space customises."));
         }
         if self.nothing_works() {
             let action = [
@@ -756,8 +761,10 @@ impl Picker {
             results,
             checked,
             selected,
+            recovery_recommended: 0,
             message: String::new(),
             no_selection_reason: None,
+            free_selection_ack: false,
             free_only,
             reply_prices: Default::default(),
             paid_price_class: None,
@@ -775,6 +782,8 @@ impl Picker {
             && result.contest_readiness() != squad_core::ping::readiness::Readiness::NotReady
     }
     pub fn apply_proven(&mut self, proven: std::collections::BTreeSet<String>) {
+        self.free_selection_ack = false;
+        self.message.clear();
         self.proven = proven
             .into_iter()
             .filter(|id| self.candidates.iter().any(|c| &c.id == id))
@@ -904,6 +913,7 @@ impl Picker {
             && self.ready_count() < 3
     }
     pub fn use_ready(&mut self) {
+        self.free_selection_ack = false;
         self.low_ready_ack = true;
         self.message.clear();
         let mut remaining = DEFAULT_ROSTER_SIZE;
@@ -920,6 +930,8 @@ impl Picker {
         }
     }
     pub fn include_shaky(&mut self) {
+        self.free_selection_ack = false;
+        self.message.clear();
         self.low_ready_ack = true;
         let mut remaining = DEFAULT_ROSTER_SIZE.saturating_sub(self.count());
         for (tick, r) in self.checked.iter_mut().zip(&self.results) {
@@ -936,6 +948,7 @@ impl Picker {
         }
     }
     pub fn toggle_expert(&mut self) {
+        self.free_selection_ack = false;
         self.expert = !self.expert;
         self.message = if self.expert {
             "Expert model list on: all readiness levels are visible. Ctrl+G changes room guidance after saving.".into()
@@ -1001,6 +1014,7 @@ impl Picker {
     pub fn toggle(&mut self) {
         self.paid_price_class = None;
         self.paid_price_range = None;
+        self.free_selection_ack = false;
         if let Some(result) = self.results.get(self.selected) {
             if result.contest_readiness() == squad_core::ping::readiness::Readiness::NotReady
                 && !self.expert
@@ -1033,6 +1047,7 @@ impl Picker {
         self.paid_price_range = None;
         self.no_selection_reason = None;
         self.message.clear();
+        self.free_selection_ack = true;
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
             *checked = remaining > 0
@@ -1173,6 +1188,11 @@ impl Picker {
             judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
         );
         let mut bottom = detail;
+        bottom.push(Line::raw(if count > 0 {
+            "> Enter Save and open (recommended)"
+        } else {
+            "> r Retry scan (recommended)"
+        }));
         if self.paid_scanned() {
             bottom.push(Line::styled(
                 format!(
@@ -1655,7 +1675,17 @@ impl Picker {
                 theme.warning(),
             )
         } else if free_n > 0 {
-            Line::styled(FREE_NOTICE, theme.quiet_chrome())
+            Line::styled(
+                if self.free_selection_ack {
+                    format!(
+                        "Selected {} free models; limited and unreliable. No reply cost.",
+                        self.count()
+                    )
+                } else {
+                    FREE_NOTICE.into()
+                },
+                theme.quiet_chrome(),
+            )
         } else {
             Line::raw("")
         }
@@ -1689,8 +1719,13 @@ impl Picker {
         ];
         for (i, label) in actions.iter().enumerate().take(usize::from(body.height)) {
             Paragraph::new(format!(
-                "{} {label}",
-                if i == self.selected { ">" } else { " " }
+                "{} {label}{}",
+                if i == self.selected { ">" } else { " " },
+                if i == self.recovery_recommended {
+                    " (recommended)"
+                } else {
+                    ""
+                }
             ))
             .style(if i == self.selected {
                 theme.selected()

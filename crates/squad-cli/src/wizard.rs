@@ -219,12 +219,8 @@ fn setup_quit(event: &Event) -> bool {
     stopped(event)
         || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == bindings::QUIT_LETTER)
 }
-async fn confirm_quit_setup(
-    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
-    guard: &mut squad_tui::terminal::TerminalGuard,
-    pending: &mut std::collections::VecDeque<Event>,
-) -> Result<bool, String> {
-    use squad_tui::widgets::menu::{Choice, Menu, OptionRow};
+fn quit_setup_menu() -> squad_tui::widgets::menu::Menu<bool> {
+    use squad_tui::widgets::menu::{Menu, OptionRow};
     let mut menu = Menu::new(
         vec!["Quit setup? Unsaved changes will be lost.".into()],
         vec![
@@ -248,6 +244,15 @@ async fn confirm_quit_setup(
         0,
     );
     menu.hint = "↑/↓ choose · Enter selects · Esc / n continue · q Quit setup · F1 help".into();
+    menu
+}
+async fn confirm_quit_setup(
+    terminal: &mut Terminal<squad_tui::terminal::FrameBackend<squad_tui::terminal::TerminalOutput>>,
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> Result<bool, String> {
+    use squad_tui::widgets::menu::Choice;
+    let mut menu = quit_setup_menu();
     let mut help: Option<squad_tui::widgets::help::HelpState> = None;
     loop {
         #[cfg(feature = "review-state")]
@@ -333,6 +338,49 @@ async fn catalog_until_quit<T>(
     }
 }
 
+fn render_catalog_wait(
+    theme: &squad_tui::theme::Theme,
+    area: ratatui::layout::Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+    operation: &str,
+) {
+    let body = squad_tui::wizard::frame(
+        theme,
+        area,
+        buffer,
+        operation,
+        &[
+            ("F1/?", "Help"),
+            ("Esc/q", "Back"),
+            ("Ctrl+C", "Cancel lookup"),
+        ],
+    );
+    Paragraph::new("> Wait (recommended)\nReading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, buffer);
+}
+
+#[cfg(test)]
+mod viewport_tests {
+    use super::*;
+    #[test]
+    fn catalog_lookup_full_frame() {
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        render_catalog_wait(
+            &setup_theme(None),
+            area,
+            &mut buffer,
+            "Getting the model list",
+        );
+        let screen = buffer
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        insta::assert_snapshot!("catalog_lookup_80x24", screen);
+    }
+}
+
 async fn catalog_with_help<T>(
     load: impl std::future::Future<Output = T>,
     guard: &mut squad_tui::terminal::TerminalGuard,
@@ -350,9 +398,15 @@ async fn catalog_with_help<T>(
         }
         let theme = setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            let body = squad_tui::wizard::frame(&theme, frame.area(), frame.buffer_mut(), operation, &[("F1/?", "Help"), ("Esc/q", "Back"), ("Ctrl+C", "Cancel lookup")]);
-            Paragraph::new("Reading model information. No model reply is being generated. Keep waiting, or use the labelled exit controls.").wrap(Wrap { trim: false }).render(body, frame.buffer_mut());
-            if let Some(help) = &help { squad_tui::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme); }
+            render_catalog_wait(&theme, frame.area(), frame.buffer_mut(), operation);
+            if let Some(help) = &help {
+                squad_tui::widgets::help::render_themed(
+                    help,
+                    frame.area(),
+                    frame.buffer_mut(),
+                    &theme,
+                );
+            }
         })?;
         tokio::select! {
             result=&mut load, if completed.is_none() => {
@@ -679,32 +733,12 @@ async fn run_inner(
     let mut free_only = prd_free_recovery;
     let mut validated = false;
     if existing.is_some() {
-        let theme = setup_theme(guard.capabilities().background);
-        terminal
-            .draw(|f| {
-                render_key_at(
-                    &theme,
-                    f.area(),
-                    f.buffer_mut(),
-                    0,
-                    "Checking saved key…",
-                    Tone::Working,
-                    key_destination.as_deref(),
-                )
-            })
-            .map_err(|_| "Cannot draw setup.")?;
-        guard.detect_background();
-        match validate_key(&base, &key).await {
-            Ok(free) => {
-                free_only = prd_free_recovery || free;
-                validated = true;
-            }
-            Err(message) => {
-                status = message;
-                tone = Tone::Problem;
-                key.clear();
-            }
-        }
+        // Reuse the interactive cancellable validation loop for saved keys too.
+        // In particular, never await provider validation while advertising input.
+        pending.push_front(Event::Key(crossterm::event::KeyEvent::new(
+            KeyCode::Enter,
+            KeyModifiers::NONE,
+        )));
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
     let mut force_scan = false;
@@ -1305,9 +1339,10 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
         if picker.nothing_works() && minimum_context.is_some() {
-            picker.selected = if include_paid { 2 } else { 3 };
+            picker.selected = 3;
+            picker.recovery_recommended = picker.selected;
             picker.message = if include_paid {
-                "No checked replacement fits this step. Use free models ($0) is selected; the paid roster will be replaced only after confirmation.".into()
+                "No checked replacement fits this step. Back is selected; keep the paid roster and edit the brief, or explicitly choose free models.".into()
             } else {
                 "No proven free replacement fits this step. Back is selected: return to edit the brief; the original material is kept.".into()
             };
@@ -1806,7 +1841,7 @@ fn judge_recovery_menu(
     menu.hint = if choices.is_empty() {
         "Enter/r rescan (selected) · Esc/q back with saved trees"
     } else {
-        "↑/↓ j/k choose · Enter save judge and review PRD · r rescan · Esc/q back"
+        "↑/↓ choose · Enter selected action (model: save; paging: page) · Esc/q back"
     }
     .into();
     menu
@@ -4070,6 +4105,141 @@ mod patch_recovery_tests {
 #[cfg(test)]
 mod session_c_judge_tests {
     #[test]
+    fn all_menu_callers_cli_draw_one_persistent_recommendation() {
+        fn check<A: Clone>(menu: squad_tui::widgets::menu::Menu<A>) {
+            assert!(menu.recommended.is_some());
+            let mut menu = menu;
+            for row in &mut menu.options {
+                row.label.push_str(&" Long identity 界".repeat(30));
+            }
+            menu.full_list = true;
+            for cursor in 0..menu.options.len() {
+                menu.selected = cursor;
+                let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                menu.render(area, &mut buffer, &setup_theme(None), false);
+                let frame = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+            }
+        }
+        check(quit_setup_menu());
+        check(setup_destination::destination_menu(
+            Path::new("/unwritable/settings"),
+            "Not writable",
+        ));
+        check(unavailable::menu(None, false));
+        check(member_recovery_exhausted_menu("Patch", 0, 3));
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        check(judge_recovery_menu(&picker, &config, &[], 0));
+        let results = (0..12)
+            .map(|i| ready(&format!("j{i}"), &format!("fixture/j{i}"), false))
+            .collect::<Vec<_>>();
+        for page in [0, 1] {
+            check(judge_recovery_menu(
+                &picker,
+                &config,
+                &results.iter().collect::<Vec<_>>(),
+                page,
+            ));
+        }
+    }
+    #[test]
+    #[ignore = "Row 21: red regression; waiting for revised shared admission signature"]
+    fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, mut config) = room(root.path());
+        config.budget.debate_confirm_usd = 0.01;
+        std::fs::write(config.data_dir.join("session-roster.json"),serde_json::to_vec(&serde_json::json!({"members":[],"judge":config.judge.model,"judge_effort":config.judge.reasoning_effort,"paid":true})).unwrap()).unwrap();
+        let paid_default = session_scan_includes_paid(Some(&config), false);
+        assert!(paid_default, "fixture must reopen a paid room");
+        for (width, height) in [(80, 24), (160, 50)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::wizard::render_scan_consent_with_default(
+                &setup_theme(None),
+                area,
+                &mut buffer,
+                "Fresh scan: at most $0.50; confirmation threshold $0.01",
+                paid_default,
+            );
+            let screen = buffer
+                .content
+                .iter()
+                .map(|cell| cell.symbol())
+                .collect::<String>();
+            assert!(
+                screen.contains("> Enter/f Free scan: $0.00 (recommended)"),
+                "Enter must not approve the paid scan above threshold: {screen}"
+            );
+        }
+    }
+    #[test]
+    fn judge_paging_legend_describes_selected_action() {
+        let root = tempfile::tempdir().unwrap();
+        let (_, config) = room(root.path());
+        let results = (0..10)
+            .map(|i| ready(&format!("model{i}"), &format!("fixture/model{i}"), true))
+            .collect::<Vec<_>>();
+        let picker = Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            false,
+        );
+        let choices = results.iter().collect::<Vec<_>>();
+        for (width, height) in [(80, 24), (160, 50)] {
+            for page in [0, 1] {
+                let mut menu = judge_recovery_menu(&picker, &config, &choices, page);
+                menu.selected = menu
+                    .options
+                    .iter()
+                    .position(|o| matches!(o.action, JudgeSelection::Page(_)))
+                    .unwrap();
+                let area = ratatui::layout::Rect::new(0, 0, width, height);
+                let mut buffer = ratatui::buffer::Buffer::empty(area);
+                menu.render(area, &mut buffer, &setup_theme(None), false);
+                let screen = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                if width == 80 {
+                    let rows = buffer
+                        .content
+                        .chunks(80)
+                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    insta::assert_snapshot!(format!("judge_page{page}_80x24"), rows);
+                }
+                assert!(!screen.contains("Enter save judge"), "{screen}");
+                assert!(screen.contains("Enter selected action"), "{screen}");
+                assert!(matches!(
+                    menu.key(crossterm::event::KeyEvent::new(
+                        KeyCode::Enter,
+                        KeyModifiers::NONE
+                    )),
+                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Page(_))
+                ));
+            }
+        }
+    }
+    #[test]
     fn judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices() {
         let root = tempfile::tempdir().unwrap();
         let (_, config) = room(root.path());
@@ -4112,7 +4282,7 @@ mod session_c_judge_tests {
                 assert!(notice.contains("No judge, member or saved tree changes"));
                 assert!(notice.contains(&format!(
                     "Enter chooses {} (preselected)",
-                    menu.options[0].label
+                    menu.options[menu.selected].label
                 )));
                 assert!(member_recovery_help_event(
                     &mut help,
@@ -4121,22 +4291,15 @@ mod session_c_judge_tests {
                     &picker
                 ));
                 assert!(help.is_none());
-                assert_eq!(menu.selected, 0);
+                assert_eq!(menu.selected, menu.exit);
                 let chosen = menu.key(crossterm::event::KeyEvent::new(
                     KeyCode::Enter,
                     KeyModifiers::NONE,
                 ));
-                if empty {
-                    assert!(matches!(
-                        chosen,
-                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Rescan)
-                    ));
-                } else {
-                    assert!(matches!(
-                        chosen,
-                        squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Model(0))
-                    ));
-                }
+                assert!(matches!(
+                    chosen,
+                    squad_tui::widgets::menu::Choice::Selected(JudgeSelection::Back)
+                ));
             }
         }
     }
@@ -4244,7 +4407,7 @@ mod session_c_judge_tests {
             "free fallback is offered only when the paid bindings are exhausted"
         );
         let menu = judge_recovery_menu(&picker, &config, &free, 0);
-        assert_eq!(menu.selected, 0);
+        assert_eq!(menu.selected, menu.exit);
         assert!(
             menu.title
                 .iter()

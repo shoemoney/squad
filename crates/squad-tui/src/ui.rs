@@ -880,7 +880,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let footer = fit_room_footer(app, &footer, usize::from(geometry.help.width));
     // Full menus paint their own controls. The compact resumed Start strip
     // paints choices only, so it still needs the room's idle quit/active stop row.
-    let footer = if (app.theme_picker.is_some()
+    let footer = if app
+        .transient
+        .as_ref()
+        .is_some_and(|text| text.contains("Cost unknown: pending is a held reserve"))
+    {
+        "PANEL · Esc/q/F7 close · ↑/↓ scroll · F1 help · Ctrl+C stop/quit options".into()
+    } else if app
+        .notice
+        .as_ref()
+        .is_some_and(|text| text.starts_with("Edit the request below"))
+    {
+        "INPUT · Enter send · Esc dismiss notice · Ctrl+C quit options · F1 help".into()
+    } else if (app.theme_picker.is_some()
         || app.now_what.menu.is_some()
         || (app.guided.screen.is_some() && compact_start_area.is_none()))
         && !app.quit_confirmation
@@ -1034,6 +1046,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
+        } else if text.contains("Cost unknown: pending is a held reserve") {
+            format!("{text}\n\n> Wait (recommended) · Esc closes this explanation")
         } else {
             text.clone()
         };
@@ -1403,7 +1417,7 @@ fn paint_quit_confirmation(
         );
         clear_overlay_rows(rect, area, frame.buffer_mut());
         theme.dim_outside(frame.buffer_mut(), area, rect);
-        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing\n  [y] Discard and quit · F1 / ? Help")
+        Paragraph::new("Unsaved text will be lost.\n\n▶ [Enter / Esc / n] Keep editing (recommended)\n  [y] Discard and quit · F1 / ? Help")
             .block(theme.overlay("Discard unsaved draft?"))
             .wrap(Wrap { trim: false })
             .render(rect, frame.buffer_mut());

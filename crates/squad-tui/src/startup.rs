@@ -264,7 +264,7 @@ impl StartupScreen {
             .sum();
         let free_line = usize::from(!self.free.is_empty());
         // The frame title is the header throughout setup, regardless of list height.
-        let mut lines: Vec<Line<'_>> = Vec::new();
+        let mut lines: Vec<Line<'_>> = vec![Line::raw("> Wait (recommended) · Esc Back")];
         let done = self.answered();
         lines.push(Line::from(vec![
             Span::styled(

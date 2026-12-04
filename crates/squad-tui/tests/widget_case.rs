@@ -197,3 +197,47 @@ fn leftover_debate_case_describes_committed_phase() {
         );
     }
 }
+
+#[test]
+fn failed_judging_names_repair_and_exit() {
+    let mut view = CaseView::from(&opened());
+    view.failure = Some("Timed out".into());
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        render(&view, area, &mut buffer, &Palette::new(ColorTier::NoColor));
+        let text = screen(&buffer);
+        assert!(text.contains("/judge"), "{text}");
+        assert!(text.contains("Ctrl+C"), "{text}");
+        if width == 80 {
+            insta::assert_snapshot!("failed_judge_repair_80x24", text);
+        }
+    }
+}
+
+#[test]
+fn ended_followup_has_recommended_retry_and_host_exit() {
+    let mut view = CaseView::from(&opened());
+    view.settled = true;
+    view.add_followup(
+        &CaseFollowup {
+            case_id: view.opened.case_id,
+            user_event_id: EventId::new(),
+            judge_invocation_id: EventId::new(),
+            work_id: WorkId::new(),
+        },
+        "Retained follow-up",
+    );
+    for (width, height) in [(80, 24), (160, 50)] {
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        render(&view, area, &mut buffer, &Palette::new(ColorTier::NoColor));
+        let frame = screen(&buffer);
+        assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+        assert!(frame.contains("Retry (recommended)"), "{frame}");
+        assert!(frame.contains("Ctrl+C"));
+        if width == 80 {
+            insta::assert_snapshot!("ended_followup_repair_80x24", frame);
+        }
+    }
+}

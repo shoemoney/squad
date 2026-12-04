@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/proven_models.rs
+expression: screen
+---
+┌ Fewer than three ready models ───────────────────────────────────────────────┐
+│ 1 models are ready for contests.                                             │
+│ Tournaments need three entrants. Chat works with one.                        │
+│                                                                              │
+│ > Enter/u Use the ones that are ready (recommended)                          │
+│   s       Include shaky ones; they may fumble contests                       │
+│   a       Add a key for paid models                                          │
+│   e       Expert: choose not-ready models                                    │
+│   Esc/q  Back                                                                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter Use default · e Expert picker · s Include shaky · a Add paid key       │
+│ Esc/q Back                                                                   │
+└──────────────────────────────────────────────────────────────────────────────┘

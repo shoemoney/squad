@@ -212,3 +212,35 @@ cannot be reserved refuses with exit 5 and labelled Keep data (recommended) and
 Recover choices. An already retired session retains SESSION_NOT_FOUND exit 4. New reservations use
 exclusive creation before any conversation data is scrubbed. Cleanup may remove
 only the current failed operation's own uncommitted reservation.
+
+
+## CLI consumer assertions
+
+The selected semantic cases use an owned loopback recording proxy in front of
+our offline provider. It records request bodies and response status, never
+headers. Tests check actual quote context, tournament token limits, reasoning
+budgets, prompt settings, judge selection, ping requests, catalog fetches and
+paid-proof accounting. Verbose JSON delivers usage records in event sequence;
+ordinary JSON defers them until other events have been printed. Quota cases
+inject a real provider 429 after a successful saved reply and check exit 7,
+resume guidance and all text/JSON/quiet combinations.
+
+`prove_semantics.py --fixture PATH --output DIRECTORY` temporarily ignores each
+covered input in committed CLI source, builds that mutant, and requires its
+consumer assertion to fail. It restores exact source bytes in `finally` and
+rebuilds the healthy binary. Do not run other builds or edit those source files
+during this campaign. Backups remain under the owned Cargo target while it
+runs. The campaign checks CI activity before every Cargo invocation and uses
+`nice -n 15`; CI always takes priority. Mutation evidence includes the patch,
+source hashes, assertion failure and restored-source verification. These
+mutations must never be committed.
+
+
+The 1.0 completion gate pins Bash, Zsh, Fish, PowerShell and Elvish from the
+frozen release reference (`97b1a2184:docs/cli.md`, `squad completions`). Each must
+be advertised and generate a nonempty script with the session lifecycle commands,
+exit 0 and empty stderr. Candidate help cannot select a smaller required set.
+A future additional shell needs an explicit contract decision and its own
+inventory value row. Packaged Bash/Zsh/Fish assets are a separate distribution
+subset. Historical three-shell candidates fail this current-release gate; they
+are not given a candidate-selected compatibility exemption.

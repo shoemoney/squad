@@ -354,3 +354,93 @@ fn captured_c_superseded_refusal_replaces_a_previously_cached_failed_history_car
     );
     assert!(app.composed.terminal_exports > before.unwrap());
 }
+
+#[test]
+fn unsaved_quit_recommends_keep_editing() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut app =
+            App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "An unsaved draft\nwith another line".into(),
+            ))
+            .unwrap();
+        app.handle(
+            crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Char('c'),
+                crossterm::event::KeyModifiers::CONTROL,
+            )),
+            Duration::ZERO,
+        );
+        assert!(app.quit_confirmation);
+        let output = screen(&mut app, width, height);
+        assert!(output.contains("Keep editing (recommended)"), "{output}");
+        assert!(output.contains("Discard and quit"));
+        assert!(output.contains("Esc"));
+        if width == 80 {
+            insta::assert_snapshot!("unsaved_quit_80x24", output);
+        }
+    }
+}
+
+#[test]
+fn human_pause_default_fits_with_exit_at_eighty_columns() {
+    for (width, height) in [(80, 24), (160, 50)] {
+        let mut app =
+            App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.session.snapshot.context.pending_human = Some(parser::PendingHuman {
+            contest_id: ContestId::new(),
+            kind: ContestKind::Readback,
+            state_version: 1,
+            step_id: StepId::new(),
+            prompt: "A long review question ".repeat(12),
+            items: vec![],
+            choices: vec![],
+            outcome_labels: vec![],
+            answers: Default::default(),
+        });
+        let output = screen(&mut app, width, height);
+        if width == 80 {
+            insta::assert_snapshot!("human_pause_readback_80x24", output);
+        }
+
+        assert!(
+            output
+                .lines()
+                .any(|line| line.contains("(recommended)") && line.contains("/stop")),
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn held_unknown_accounting_full_frame() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.snapshot.daily_spend = squad_tui::session::DailySpendView {
+        day: "2026-12-04".into(),
+        spent_usd: 0.5,
+        reserved_usd: 1.25,
+        limit_usd: 5.,
+        unknown_calls: 1,
+    };
+    app.notice = Some(squad_tui::help::recovery_message(
+        &app,
+        squad_tui::help::DeadEnd::Accounting,
+    ));
+    let _ = screen(&mut app, 80, 24);
+    app.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            crossterm::event::KeyCode::F(7),
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+    let output = screen(&mut app, 80, 24);
+    assert_eq!(output.matches("(recommended)").count(), 1, "{output}");
+    assert!(
+        output.contains("PANEL · Esc/q/F7 close") && output.contains("F1 help"),
+        "{output}"
+    );
+    assert!(!output.contains("Ctrl+F search"), "{output}");
+    insta::assert_snapshot!("unknown_accounting_80x24", output);
+}

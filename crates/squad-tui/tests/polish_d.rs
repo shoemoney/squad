@@ -476,7 +476,9 @@ fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details(
             for (index, option) in menu.options.iter().enumerate() {
                 let row = rows
                     .iter()
-                    .find(|row| row.contains(&format!("[{}]", option.key)))
+                    .find(|row| {
+                        row.contains(&format!("[{}]", option.key)) && !row.contains("(recommended)")
+                    })
                     .unwrap_or_else(|| {
                         panic!(
                             "missing {} at width {width}, selected {selected}: {}",

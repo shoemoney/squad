@@ -62,6 +62,7 @@ impl Picker {
             .iter()
             .position(|o| o.action == theme.name())
             .unwrap_or(0);
+        menu.recommended = Some(menu.selected);
         menu.hint =
             "Ctrl+C cancels work or plan; otherwise quits (draft: confirm)\n↑/↓ preview · Enter keep · Esc/q restore previous · F1 help".into();
         Self {
