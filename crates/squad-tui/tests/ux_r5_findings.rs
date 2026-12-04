@@ -289,7 +289,7 @@ fn finding_11_picker_has_forward_back_help_and_keeps_draft() {
     a.run_palette_entry(&entry, Duration::ZERO).unwrap();
     assert_eq!(a.input.text(), "draft stays here");
     let text = frame(&mut a);
-    assert!(text.contains("Enter switch") && text.contains("Esc / q close"));
+    assert!(text.contains("Enter select") && text.contains("Esc / q close"));
     press(&mut a, KeyCode::F(1));
     assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Sessions);
     press(&mut a, KeyCode::Esc);
@@ -297,6 +297,7 @@ fn finding_11_picker_has_forward_back_help_and_keeps_draft() {
     assert!(a.session_picker.is_none());
     assert_eq!(a.input.text(), "draft stays here");
     a.open_sessions();
+    press(&mut a, KeyCode::Down);
     a.awaiting_ack = true;
     press(&mut a, KeyCode::Enter);
     assert!(!a.quit && a.switch_session.is_none());

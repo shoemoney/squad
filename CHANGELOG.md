@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Make session-file cleanup observable between individual removals and verify deletion and restore recovery with real process-kill tests.
+
 - **Fixed:** Count deleted spending against replacement-session daily limits, resume interrupted restore publication/completion without duplicate management rows, and label the safe session-browser return.
 
 - **Fixed:** Validate partial restore destinations before every file move, preserve obstructed and pending recovery rows, restore database-prefixed documents, and disclose that deleted text cannot return.

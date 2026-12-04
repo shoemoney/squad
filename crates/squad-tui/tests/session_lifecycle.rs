@@ -689,7 +689,7 @@ fn session_browser_recommendation_stays_when_cursor_moves() {
         for _ in 0..2 {
             let screen = full_session_frame(&mut app);
             assert_eq!(screen.matches("(recommended)").count(), 1);
-            assert!(screen.contains("Esc: return without switching (recommended)"));
+            assert!(screen.contains("Keep current room (recommended)"));
             press(&mut app, KeyCode::Down);
         }
         press(&mut app, KeyCode::Esc);
@@ -734,4 +734,20 @@ fn delete_decision_full_80x24_snapshot() {
         app.session_picker.as_ref().unwrap().edit,
         PickerEdit::Browse
     ));
+}
+
+#[test]
+fn session_browser_enter_keeps_current_room_without_navigation() {
+    for current in [None, Some("current".to_owned())] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session_id = current;
+        app.session_navigation = Some(Arc::new(Navigation(
+            Mutex::new(vec![("other".into(), "Other room".into())]),
+            Mutex::default(),
+        )));
+        app.open_sessions();
+        assert!(full_session_frame(&mut app).contains("> Keep current room (recommended)"));
+        press(&mut app, KeyCode::Enter);
+        assert!(app.session_picker.is_none() && !app.quit && app.switch_session.is_none());
+    }
 }

@@ -128,6 +128,7 @@ pub enum PickerEdit {
 }
 #[derive(Default)]
 pub struct SessionPicker {
+    pub keep_current: bool,
     pub entries: Vec<SessionEntry>,
     pub selected: usize,
     pub notice: Option<String>,
@@ -169,6 +170,7 @@ impl App {
             .and_then(|n| n.list());
         self.session_picker = Some(match result {
             Ok(entries) => SessionPicker {
+                keep_current: true,
                 entries,
                 ..Default::default()
             },
@@ -480,8 +482,13 @@ impl App {
         let Some(picker) = &mut self.session_picker else {
             return;
         };
+        if picker.keep_current && key.code == KeyCode::Enter {
+            self.session_picker = None;
+            return;
+        }
         match key.code {
             KeyCode::Char('r') => {
+                picker.keep_current = false;
                 if let Some(entry) = picker.entries.get(picker.selected) {
                     if self
                         .session_navigation
@@ -502,6 +509,7 @@ impl App {
                 }
             }
             KeyCode::Char('d') | KeyCode::Delete => {
+                picker.keep_current = false;
                 if let Some(entry) = picker.entries.get(picker.selected) {
                     if self
                         .session_navigation
@@ -520,12 +528,23 @@ impl App {
                     picker.notice = None;
                 }
             }
-            KeyCode::Up => picker.selected = picker.selected.saturating_sub(1),
+            KeyCode::Up => {
+                if picker.selected == 0 {
+                    picker.keep_current = true;
+                } else {
+                    picker.selected -= 1;
+                }
+            }
+            KeyCode::Down if picker.keep_current => picker.keep_current = false,
             KeyCode::Down => {
                 picker.selected = (picker.selected + 1).min(picker.entries.len().saturating_sub(1))
             }
-            KeyCode::PageUp => picker.selected = picker.selected.saturating_sub(8),
+            KeyCode::PageUp => {
+                picker.keep_current = false;
+                picker.selected = picker.selected.saturating_sub(8);
+            }
             KeyCode::PageDown => {
+                picker.keep_current = false;
                 picker.selected = (picker.selected + 8).min(picker.entries.len().saturating_sub(1))
             }
             KeyCode::Enter => {
@@ -585,7 +604,7 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         ),
         PickerEdit::Browse => (
             "Sessions · Esc / q close",
-            "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
+            "↑/↓ choose · Enter select · r rename · d delete · F1 help · Ctrl+C exit",
         ),
         PickerEdit::Busy { .. } => (
             "Work must stop before deletion",
@@ -714,10 +733,14 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
             .render(inner, buffer);
         return;
     }
-    let count = usize::from(inner.height.saturating_sub(12)).max(1);
+    let count = usize::from(inner.height.saturating_sub(13)).max(1);
     let top = picker.selected.saturating_sub(count - 1);
     let mut lines = vec![
-        "Esc: return without switching (recommended)".to_owned(),
+        format!(
+            "{} Keep current room (recommended)",
+            if picker.keep_current { ">" } else { " " }
+        ),
+        "Enter: selected action · Esc: return without switching".to_owned(),
         "Drafts stay with their sessions while this app is open.".to_owned(),
     ];
     let mut recovery_header = false;
@@ -729,7 +752,11 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         lines.push(crate::text::help_prefix(
             &format!(
                 "{} {}{}",
-                if i == picker.selected { ">" } else { " " },
+                if i == picker.selected && !picker.keep_current {
+                    ">"
+                } else {
+                    " "
+                },
                 if entry.unavailable && !entry.label.starts_with("[Recovery]") {
                     "[damaged] "
                 } else {
@@ -748,16 +775,16 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
         );
     }
     if let Some(entry) = picker.entries.get(picker.selected) {
-        lines.push(format!("Selected: {}", entry.label));
-    }
-    if let Some(notice) = &picker.notice {
-        lines.push(notice.clone());
-    }
-    if let Some(entry) = picker.entries.get(picker.selected) {
         lines.push(format!(
             "Session ID: {}",
             crate::markdown::sanitize(&entry.id)
         ));
+    }
+    if let Some(entry) = picker.entries.get(picker.selected) {
+        lines.push(format!("Selected: {}", entry.label));
+    }
+    if let Some(notice) = &picker.notice {
+        lines.push(notice.clone());
     }
     Paragraph::new(lines.join("\n"))
         .wrap(Wrap { trim: false })
