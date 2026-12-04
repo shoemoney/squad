@@ -29,18 +29,32 @@ report_unconfirmed() {
         '  3 Exit: stop the measurement with its failed result.' >&2
 }
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+prove_scratch_dead() {
+    # Reading every process's cwd/root/fds and job marker requires privilege.
+    # Missing permissions or an unreadable record means retain, never guess.
+    # Keep cancellation cleanup inside Actions' 2.5-second TERM grace. A
+    # timed-out proof is unconfirmed, so retain the mount with the same choices.
+    timeout --kill-after=0.1s 1s sudo -n python3 "$script_dir/ci-scratch-owner.py" "$1"
+}
+
 cleanup_stale() {
     local stale
     shopt -s nullglob
     for stale in "$RUNNER_TEMP"/squad-nextest-tmpfs.*; do
         [[ ! -L "$stale" && -d "$stale" ]] || continue
+        if ! prove_scratch_dead "$stale"; then
+            report_unconfirmed "$stale"
+            return 1
+        fi
         if mountpoint -q "$stale"; then
-            if [[ -L $stale.reaped || ! -f $stale.reaped ]] || ! grep -Fxq reaped "$stale.reaped"; then
+            # A normal unmount also rejects a new owner racing the proof. Never
+            # lazy-detach a live fixture, even when an old .reaped file exists.
+            if ! sudo -n umount "$stale"; then
                 report_unconfirmed "$stale"
                 return 1
             fi
-            printf 'Detaching stale fixture mount: %s\n' "$stale"
-            sudo umount -l "$stale" || return
+            printf 'Reclaimed stale fixture mount: %s\n' "$stale"
         fi
         # Only empty mountpoint directories are removed; never recursively delete.
         rmdir "$stale" || return
@@ -57,28 +71,30 @@ fi
 
 fixture_tmp=$(mktemp -d "$RUNNER_TEMP/squad-nextest-tmpfs.XXXXXX")
 command_reaped="$fixture_tmp.reaped"
+# Protect the preparation phase too, before the Python supervisor replaces this
+# record. A second cleanup must not remove a fixture while it is being mounted.
+printf -v preparing_record '{"supervisor_pid": %s, "state": "preparing"}' "$$"
+printf '%s\n' "$preparing_record" > "$fixture_tmp.supervisor.json"
 # No wrapped command exists yet. Remove this attestation immediately before launch.
 printf 'reaped\n' > "$command_reaped"
 previous_tmpdir_set=${TMPDIR+x}
 previous_tmpdir=${TMPDIR-}
 sampler_pid=''
 command_pid=''
+probe_pid=''
 sampler_ready=$(mktemp "$RUNNER_TEMP/squad-sampler-ready.XXXXXX")
 evidence_dir=${SQUAD_CI_EVIDENCE_DIR:-ci-evidence}
 mkdir -p "$evidence_dir"
-# Executable snapshots live in tempfile::tempdir(), so this must permit exec.
-if ! sudo mount -t tmpfs -o "size=4G,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)" tmpfs "$fixture_tmp"; then
-    rmdir "$fixture_tmp"
-    rm -f -- "$command_reaped" "$sampler_ready"
-    report_failure
-    exit 1
-fi
 cleanup() {
     local status=$?
     local child_status
     trap - EXIT
     # Let the bounded supervisor finish even if cancellation sends another signal.
     trap '' INT TERM
+    if [[ -n "$probe_pid" ]]; then
+        kill -TERM "$probe_pid" 2>/dev/null || true
+        wait "$probe_pid" 2>/dev/null || true
+    fi
     if [[ -n "$command_pid" ]]; then
         kill -TERM "$command_pid" 2>/dev/null || true
         if wait "$command_pid"; then :; else
@@ -96,11 +112,17 @@ cleanup() {
         if wait "$sampler_pid"; then :; elif (( status == 0 )); then status=1; fi
     fi
     rm -f -- "$sampler_ready"
-    if [[ -f "$command_reaped" ]] && grep -Fxq reaped "$command_reaped"; then
-        if sudo umount -l "$fixture_tmp" && rmdir "$fixture_tmp"; then
+    if cmp -s "$fixture_tmp.supervisor.json" <(printf '%s\n' "$preparing_record"); then
+        # Only our exact preparation record can name this still-live wrapper.
+        # All probe/sampler/supervisor children have been waited for above.
+        rm -f -- "$fixture_tmp.supervisor.json"
+    fi
+    if prove_scratch_dead "$fixture_tmp"; then
+        if { ! mountpoint -q "$fixture_tmp" || sudo -n umount "$fixture_tmp"; } && rmdir "$fixture_tmp"; then
             rm -f -- "$command_reaped" "$fixture_tmp.supervisor.json"
-        elif (( status == 0 )); then
-            status=1
+        else
+            report_unconfirmed "$fixture_tmp"
+            if (( status == 0 )); then status=1; fi
         fi
     else
         report_unconfirmed "$fixture_tmp"
@@ -113,10 +135,15 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+# Install cancellation cleanup before mounting, including the storage probe.
+# Executable snapshots live in tempfile::tempdir(), so this must permit exec.
+if ! sudo -n mount -t tmpfs -o "size=4G,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)" tmpfs "$fixture_tmp"; then
+    exit 1
+fi
 export TMPDIR="$fixture_tmp"
 
 # Compare identical FULL-sync SQLite commit loops on disk and this mount.
-python3 - "$fixture_tmp" "$evidence_dir/fixture-storage.json" <<'PY'
+python3 - "$fixture_tmp" "$evidence_dir/fixture-storage.json" <<'PY' &
 import json
 import os
 from pathlib import Path
@@ -155,22 +182,28 @@ info = {'commits': 100, 'disk_seconds': commits(os.environ['RUNNER_TEMP']),
 output.write_text(json.dumps(info, indent=2) + '\n')
 print(json.dumps(info, indent=2))
 PY
+probe_pid=$!
+wait "$probe_pid"
+probe_pid=''
 
 # Sample rather than resetting the runner's lifetime cgroup counters.
-python3 - "$fixture_tmp" "$evidence_dir/fixture-resources.json" "$sampler_ready" <<'PY' &
+SQUAD_CI_SCRATCH_JOB="$fixture_tmp" python3 - "$fixture_tmp" "$evidence_dir/fixture-resources.json" "$sampler_ready" <<'PY' &
 import json
 import os
 from pathlib import Path
 import signal
 import sys
 import time
+import threading
 
 fixture, output, ready = map(Path, sys.argv[1:])
 running = True
+stopped = threading.Event()
 
 def stop(_signal, _frame):
     global running
     running = False
+    stopped.set()
 
 signal.signal(signal.SIGTERM, stop)
 signal.signal(signal.SIGINT, stop)
@@ -215,7 +248,7 @@ try:
         save()  # Retain the last complete sample even if the job is later killed.
         if info['samples'] == 1:
             ready.write_text('ready\n')
-        time.sleep(0.5)
+        stopped.wait(0.5)
 finally:
     save()
     print(json.dumps(info, indent=2))
@@ -239,7 +272,7 @@ launch_cancelled=0
 trap 'launch_cancelled=130' INT
 trap 'launch_cancelled=143' TERM
 rm -f -- "$command_reaped"
-python3 - "$command_reaped" "$@" <<'PY' &
+SQUAD_CI_SCRATCH_JOB="$fixture_tmp" python3 - "$command_reaped" "$@" <<'PY' &
 import ctypes
 import json
 import os
@@ -302,8 +335,9 @@ while child.returncode is None and not cancelled:
     reap()
     time.sleep(0.05)
 
-# Two seconds for cooperative shutdown, then one second to kill/reap stragglers.
-for signum, budget in ((signal.SIGTERM, 2), (signal.SIGKILL, 1)):
+# Actions allows 7.5s after INT, but only 2.5s after TERM before tree-kill.
+# Spend at most 0.8s reaping; leave the rest for the ownership proof and unmount.
+for signum, budget in ((signal.SIGTERM, 0.4), (signal.SIGKILL, 0.4)):
     deadline = time.monotonic() + budget
     notified = set()
     while True:

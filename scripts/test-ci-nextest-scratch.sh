@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise destructive cleanup boundaries without mounting or requiring sudo.
+# Fake mount operations; sudo is used only for the read-only /proc ownership proof.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 fixture=$(mktemp -d)
@@ -42,14 +42,19 @@ RUNNER_TEMP="$fixture/symlinks" SCRATCH_TEST_CALLS="$fixture/calls" PATH="$fixtu
 python3 - "$helper" "$fixture" <<'PY'
 import json
 import ctypes
+import importlib.util
 import os
 from pathlib import Path
 import signal
+import shutil
 import subprocess
 import sys
 import time
+from unittest.mock import patch
 
 helper, fixture = map(Path, sys.argv[1:])
+real_sudo = shutil.which('sudo')
+assert real_sudo, 'The read-only full /proc proof requires passwordless sudo, as on CI runners'
 # Reap the intentionally orphaned child in the supervisor-crash regression too.
 assert ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) == 0
 mock = fixture / 'runtime-bin'
@@ -60,6 +65,10 @@ mock.mkdir()
 import json, os
 from pathlib import Path
 import sys
+if sys.argv[1:3] == ['-n', 'python3']:
+    # Preserve the real ownership scanner: fake only mount/unmount syscalls.
+    os.execv(os.environ['SCRATCH_REAL_SUDO'], [os.environ['SCRATCH_REAL_SUDO'], *sys.argv[1:]])
+if sys.argv[1] == '-n': sys.argv.pop(1)
 events = Path(os.environ['SCRATCH_EVENTS'])
 mounted = Path(os.environ['RUNNER_TEMP']) / 'mounted'
 if sys.argv[1] == 'mount': mounted.write_text(sys.argv[-1])
@@ -113,14 +122,20 @@ while True:
     time.sleep(0.01)
 '''
 
-def run(name, argv, cancel=None, supervisor_failure=False):
+def run(name, argv, cancel=None, supervisor_failure=False, pipeline=False):
     job = fixture / name
     job.mkdir()
     events, ready, evidence = job / 'events', job / 'ready', job / 'evidence'
     environment = {'PATH': str(mock) + ':' + os.environ['PATH'], 'RUNNER_TEMP': str(job),
                    'NEXTEST_TEST_THREADS': '2', 'SQUAD_CI_EVIDENCE_DIR': str(evidence),
                    'SCRATCH_EVENTS': str(events), 'SCRATCH_READY': str(ready)}
-    process = subprocess.Popen([str(helper), *argv], env=environment,
+    environment['SCRATCH_REAL_SUDO'] = real_sudo
+    launch = [str(helper), *argv]
+    if pipeline:
+        environment['SCRATCH_PIPE_LOG'] = str(job / 'nextest.log')
+        launch = ['bash', '-c', 'exec "$@"', 'bash', str(helper), 'bash', '-o', 'pipefail',
+                  '-c', '"$@" 2>&1 | tee "$SCRATCH_PIPE_LOG"', 'bash', *argv]
+    process = subprocess.Popen(launch, env=environment,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         if cancel:
@@ -147,7 +162,9 @@ def run(name, argv, cancel=None, supervisor_failure=False):
             return
         assert rows[-1] == 'umount', rows
         if cancel:
-            assert time.monotonic() - started < 6, 'Cancellation cleanup exceeded its budget'
+            elapsed = time.monotonic() - started
+            assert elapsed < 2.5, f'Cancellation cleanup exceeded runner SIGTERM grace: {elapsed}s'
+            print(f'{name}: descendants reaped and scratch removed in {elapsed:.3f}s')
             assert 'command-stop-temp-present' in rows, rows
             if name == 'cancel-int': assert 'descendant-stop-temp-present' in rows, rows
         assert not list(job.glob('squad-nextest-tmpfs.*')), 'Scratch mountpoint was retained'
@@ -169,15 +186,149 @@ def run(name, argv, cancel=None, supervisor_failure=False):
                 process.communicate(timeout=3)
         if supervisor_failure and (job / 'mounted').exists():
             # Only after this test has positively reaped its orphan can cleanup proceed.
-            retained = Path((job / 'mounted').read_text())
-            Path(str(retained) + '.reaped').write_text('reaped\n')
             subprocess.run([str(helper), '--cleanup-stale'], env=environment,
                            check=True, capture_output=True, text=True, timeout=2)
+
+
+def stale_without_record():
+    job = fixture / 'stale-empty-no-record'
+    scratch = job / 'squad-nextest-tmpfs.abandoned'
+    scratch.mkdir(parents=True)
+    (job / 'mounted').write_text(str(scratch))
+    events, ready = job / 'events', job / 'ready'
+    events.touch()
+    environment = dict(PATH=str(mock) + ':' + os.environ['PATH'], RUNNER_TEMP=str(job),
+                       SCRATCH_EVENTS=str(events), SCRATCH_READY=str(ready), SCRATCH_REAL_SUDO=real_sudo)
+    result = subprocess.run([str(helper), '--cleanup-stale'], env=environment,
+                            capture_output=True, text=True, timeout=3)
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    assert not scratch.exists() and not (job / 'mounted').exists()
+    assert 'Proved scratch dead' in result.stdout and 'Reclaimed stale fixture mount' in result.stdout
+    assert events.read_text().splitlines() == ['umount']
+
+
+stale_without_record()
+
+
+def stale_with_live_owner(kind):
+    job = fixture / ('stale-live-' + kind)
+    scratch = job / 'squad-nextest-tmpfs.abandoned'
+    scratch.mkdir(parents=True)
+    (job / 'mounted').write_text(str(scratch))
+    # Even a reaped attestation must not override a live owner with no record.
+    Path(str(scratch) + '.reaped').write_text('reaped\n')
+    events, ready = job / 'events', job / 'ready'
+    events.touch()
+    environment = dict(PATH=str(mock) + ':' + os.environ['PATH'], RUNNER_TEMP=str(job),
+                       SCRATCH_EVENTS=str(events), SCRATCH_READY=str(ready), SCRATCH_REAL_SUDO=real_sudo)
+    child_env = dict(os.environ, SCRATCH_PATH=str(scratch), SCRATCH_READY=str(ready))
+    child_env.pop('SQUAD_CI_SCRATCH_JOB', None)
+    child_env.pop('TMPDIR', None)
+    if kind == 'marker': child_env['SQUAD_CI_SCRATCH_JOB'] = str(scratch)
+    code = '''
+import json, os, sys, time
+from pathlib import Path
+scratch = Path(os.environ['SCRATCH_PATH'])
+if sys.argv[1] == 'cwd': os.chdir(scratch)
+if sys.argv[1] == 'fd': held = (scratch / 'held-file').open('w')
+Path(os.environ['SCRATCH_READY']).write_text(json.dumps({'pids': [os.getpid()]}))
+while True: time.sleep(0.1)
+'''
+    child = subprocess.Popen([sys.executable, '-c', code, kind], env=child_env,
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 5
+        while not ready.exists():
+            assert child.poll() is None and time.monotonic() < deadline
+            time.sleep(0.01)
+        result = subprocess.run([str(helper), '--cleanup-stale'], env=environment,
+                                capture_output=True, text=True, timeout=3)
+        assert result.returncode != 0 and 'cleanup is unconfirmed' in result.stderr, result
+        assert all(label in result.stderr for label in ('1 (default)', '2 Preserve', '3 Exit'))
+        assert (job / 'mounted').exists() and not events.read_text()
+    finally:
+        child.terminate()
+        child.wait(timeout=2)
+        (scratch / 'held-file').unlink(missing_ok=True)
+    result = subprocess.run([str(helper), '--cleanup-stale'], env=environment,
+                            capture_output=True, text=True, timeout=3)
+    assert result.returncode == 0 and not scratch.exists(), result.stderr
+
+
+for kind in ('marker', 'cwd', 'fd'):
+    stale_with_live_owner(kind)
+
+# Exercise uninspectable and stale-record paths without creating real processes.
+spec = importlib.util.spec_from_file_location('scratch_owner', helper.with_name('ci-scratch-owner.py'))
+ownership = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ownership)
+sandbox = fixture / 'proc-proof'
+scratch = sandbox / 'scratch'
+scratch.mkdir(parents=True)
+proc = sandbox / 'proc'
+process = proc / '900001'
+process.mkdir(parents=True)
+(process / 'stat').write_text('900001 (fixture) S 1 1 1 0 0 0\n')
+(process / 'environ').write_bytes(b'OTHER=fixture\0')
+(process / 'fd').mkdir()
+for name in ('cwd', 'root'): (process / name).symlink_to('/proc')
+owner = Path(str(scratch) + '.supervisor.json')
+
+def refused():
+    try: ownership.prove_dead(scratch, proc)
+    except (ownership.Unconfirmed, OSError): return
+    raise AssertionError('Ownership proof accepted ambiguous or live state')
+
+owner.write_text('{incomplete')
+refused()
+owner.unlink()
+os.mkfifo(owner)
+refused()
+owner.unlink()
+owner.symlink_to(sandbox / 'other-record')
+refused()
+owner.unlink()
+owner.write_text(json.dumps({'supervisor_pid': 900001}))
+refused()
+owner.write_text(json.dumps({'supervisor_pid': 999999}))
+ownership.prove_dead(scratch, proc)
+late = proc / '900002'
+late.mkdir()
+(late / 'stat').write_text('900002 (born-mid-scan) S 1 1 1 0 0 0\n')
+(late / 'environ').write_bytes(os.fsencode('SQUAD_CI_SCRATCH_JOB=' + str(scratch)) + b'\0')
+(late / 'fd').mkdir()
+for name in ('cwd', 'root'): (late / name).symlink_to('/proc')
+
+class BirthDuringScan:
+    calls = 0
+    def iterdir(self):
+        self.calls += 1
+        return iter([process] if self.calls == 1 else [process, late])
+
+try: ownership.prove_dead(scratch, BirthDuringScan())
+except ownership.Unconfirmed: pass
+else: raise AssertionError('Ownership proof missed a descendant born during the scan')
+shutil.rmtree(late)
+owner.unlink()
+with patch.object(ownership.os, 'readlink', side_effect=PermissionError('denied')):
+    refused()
+# A different spelling of an open file on the same mounted tmpfs is an owner too.
+alias = sandbox / 'aliased-file'
+alias.touch()
+(process / 'fd' / '3').symlink_to(alias)
+with patch.object(ownership.os.path, 'ismount', return_value=True): refused()
+(process / 'fd' / '3').unlink()
+(process / 'root').unlink()
+(process / 'root').symlink_to(scratch)
+refused()
+(process / 'stat').write_text('900001 (fixture) Z 1 1 1 0 0 0\n')
+ownership.prove_dead(scratch, proc)
 
 run('normal-zero', [sys.executable, '-c', 'import sys; sys.exit(int(sys.argv[1]))', '0'])
 run('normal-nonzero', [sys.executable, '-c', 'import sys; sys.exit(int(sys.argv[1]))', '7'])
 run('cancel-int', [sys.executable, '-c', command, 'graceful'], signal.SIGINT)
 run('cancel-term', [sys.executable, '-c', command, 'force'], signal.SIGTERM)
+run('workflow-cancel-term', [sys.executable, '-c', command, 'force'], signal.SIGTERM, pipeline=True)
 crash = '''
 import json, os, signal, time
 from pathlib import Path

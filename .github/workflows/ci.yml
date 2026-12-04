@@ -97,7 +97,8 @@ jobs:
         run: python3 scripts/ci-disk-space.py --phase before --output ci-evidence/disk-before.json
       - name: Clean stale fixture scratch mounts
         if: ${{ matrix.os == 'ubuntu-latest' && !inputs.baseline }}
-        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
+        timeout-minutes: 1
+        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
       - name: Install pinned toolchain and development tools
         run: |
           ./setup.sh --yes --no-build
@@ -133,13 +134,17 @@ jobs:
             partition_args=(--partition "count:$PARTITION/2")
           fi
           if [[ "$USE_TMPFS" == true ]]; then
-            ./scripts/ci-nextest-with-tmpfs.sh cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
+            # Make the supervisor wrapper the runner's signal recipient. Keep
+            # tee inside its descendant tree, rather than outside in a pipeline.
+            exec ./scripts/ci-nextest-with-tmpfs.sh bash -o pipefail -c '"$@" 2>&1 | tee ci-evidence/nextest.log' bash \
+              cargo nextest run --workspace --locked --profile ci "${partition_args[@]}"
           else
             cargo nextest run --workspace --locked --profile ci "${partition_args[@]}" 2>&1 | tee ci-evidence/nextest.log
           fi
       - name: Clean fixture scratch mounts
         if: ${{ always() && matrix.os == 'ubuntu-latest' && !inputs.baseline }}
-        run: ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
+        timeout-minutes: 1
+        run: exec ./scripts/ci-nextest-with-tmpfs.sh --cleanup-stale
       - name: Documentation tests
         if: ${{ matrix.partition != 2 }}
         run: cargo test --workspace --doc --locked
