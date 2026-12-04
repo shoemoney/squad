@@ -185,7 +185,7 @@ fn preflight_focus_after_draw(limit: f64, runs: bool, completion: bool) {
             .split_whitespace()
             .filter_map(|word| word.strip_prefix('$')?.parse::<f64>().ok())
             .collect::<Vec<_>>();
-        for amount in [0.1234, 0.5, 20.0] {
+        for amount in [0.12, 0.5, 20.0] {
             assert!(
                 money.contains(&amount),
                 "complete quote amount {amount} absent at {size:?}: {visible}"
@@ -345,7 +345,7 @@ fn admission_row3_native_review_above_threshold_owns_both_focus_positions() {
                 .map(|c| c.symbol())
                 .collect::<String>();
             assert!(
-                visible.contains("$3.000000") && visible.contains("$4.000000"),
+                visible.contains("$3.00") && visible.contains("$4.00"),
                 "{visible}"
             );
             a.handle(

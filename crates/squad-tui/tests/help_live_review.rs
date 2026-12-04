@@ -1,4 +1,6 @@
 //! Help must describe the exact live price review selected by the app.
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
 use squad_tui::{
@@ -131,9 +133,12 @@ fn live_second(size: (u16, u16)) {
         !notice.contains("alpha, beta, gamma"),
         "retired roster leaked into help: {notice}"
     );
-    assert!(notice.contains("$0.2345"), "help uses live cost: {notice}");
     assert!(
-        !notice.contains("$0.1234"),
+        human_price::contains(notice, "$0.23"),
+        "help uses live cost: {notice}"
+    );
+    assert!(
+        !human_price::contains(notice, "$0.12"),
         "retired cost leaked into help: {notice}"
     );
     let visible = render(&help, size);

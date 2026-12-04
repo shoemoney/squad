@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, layout::Size};
 use squad_protocol::*;
@@ -70,7 +72,8 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     ));
     assert!(models.picker_requested && models.quit);
     let mut nav = app();
-    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    recovery::ensure_decision(&mut nav);
+    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
     assert!(nav.picker_requested && nav.quit);
 }
@@ -409,6 +412,7 @@ fn keyboard_contract_refusal_menu_owns_focus_and_back_keys() {
         KeyCode::F(1),
     ] {
         let mut a = app();
+        recovery::ensure_decision(&mut a);
         assert!(!a.composer_active());
         let selected = recovery::decision(&a)
             .unwrap()
@@ -641,7 +645,8 @@ fn repaired_roster_review_preselects_confirm_and_enter_submits_the_displayed_pla
         .map(|c| c.symbol())
         .collect();
     assert!(
-        text.contains("▶ [Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
+        text.contains("▶ [Enter/Y: Run (recommended)]")
+            && human_price::contains(&text, "reserve $2.00"),
         "{text}"
     );
     a.handle(
@@ -723,7 +728,8 @@ fn matching_checked_paid_prd_confirmation_preselects_approve_and_enter_confirms(
         .map(|cell| cell.symbol())
         .collect();
     assert!(
-        text.contains("[Enter/Y: Run (recommended)]") && text.contains("reserve $2.0000"),
+        text.contains("[Enter/Y: Run (recommended)]")
+            && human_price::contains(&text, "reserve $2.00"),
         "{text}"
     );
     a.handle(
@@ -911,14 +917,17 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
             .map(|c| c.symbol())
             .collect::<String>();
         assert!(
-            text.contains("selected configuration exceeds the remaining funds"),
+            text.contains("The selected step cannot fit the available session funds."),
             "{text}"
         );
         assert!(!text.contains("budget is exhausted"), "{text}");
-        assert!(text.contains("$4.37") && text.contains("$2.67"), "{text}");
+        assert!(
+            human_price::contains(&text, "$4.37") && human_price::contains(&text, "$2.67"),
+            "{text}"
+        );
         assert!(recovery::key(
             &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE)
         ));
         assert!(app.pending.is_some(), "{:?}", app.notice);
     }

@@ -8,6 +8,7 @@ use ratatui::{
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_core::router::guided_chain::Forecast;
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 #[derive(Clone, Copy)]
 enum Change {
@@ -153,11 +154,18 @@ impl App {
         let Event::Key(key) = event else {
             return true;
         };
-        if key.kind == KeyEventKind::Release {
+        if key.kind != KeyEventKind::Press {
             return true;
         }
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             return false;
+        }
+        // Only the named letter approval/help forms accept Shift. No other
+        // modified key carries a paid choice or confirmation intent.
+        let shifted_letter = key.modifiers == KeyModifiers::SHIFT
+            && matches!(key.code, KeyCode::Char('t' | 'T' | '?'));
+        if !key.modifiers.is_empty() && !shifted_letter {
+            return true;
         }
         let review = self.guided_chain_review.as_mut().expect("checked review");
         if review.changing.is_some() {
@@ -177,11 +185,19 @@ impl App {
         .enter_runs(self.confirmation_limit_usd);
         let action = match key.code {
             KeyCode::Up => {
-                review.selected = review.selected.saturating_sub(1);
+                review.selected = if review.enter_runs {
+                    review.selected.saturating_sub(1)
+                } else {
+                    3
+                };
                 None
             }
             KeyCode::Down => {
-                review.selected = (review.selected + 1).min(3);
+                review.selected = if review.enter_runs {
+                    (review.selected + 1).min(3)
+                } else {
+                    3
+                };
                 None
             }
             KeyCode::Enter => Some(if review.enter_runs {
@@ -191,7 +207,7 @@ impl App {
             }),
             KeyCode::Char('f') | KeyCode::Char('1') => Some(0),
             KeyCode::Char('c') | KeyCode::Char('2') => Some(1),
-            KeyCode::Char('t') | KeyCode::Char('3') => Some(2),
+            KeyCode::Char('t' | 'T') | KeyCode::Char('3') => Some(2),
             KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('4') => Some(3),
             KeyCode::F(1) | KeyCode::Char('?') => {
                 let mut help = crate::widgets::help::HelpState::read_only(
@@ -211,7 +227,7 @@ impl App {
                     })
                     .collect::<String>();
                 help.notice = Some(format!(
-                    "{}{details}\n1/f Choose free models ($0); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t to approve.\n4/q/Esc Cancel and keep the brief",
+                    "{}{details}\n1/f Choose free models ($0.00); explicitly replace the chosen roster\n2/c Choose cheaper paid models\n3/t/T Keep chosen models; explicitly approve this tournament, then quote each later stage\nAbove your confirmation limit or without one: Enter cancels; use 3/t/T to approve.\n4/q/Esc Cancel and keep the brief",
                     review.forecast.method
                 ));
                 self.help = Some(help);
@@ -299,35 +315,87 @@ pub fn render(
         return false;
     }
     let footer = [
-        ("↑/↓", "Highlight"),
+        if review.enter_runs {
+            ("↑/↓", "Highlight")
+        } else {
+            ("1/2", "Choose models")
+        },
         (
             "Enter",
             if review.enter_runs {
                 "Use selected"
             } else {
-                "Back; 3/t approves"
+                "Back"
             },
         ),
+        ("3/t/T", "Run"),
         ("Esc/q", "Cancel"),
         ("F1", "Help"),
     ];
     let body = crate::wizard::frame_body(theme, area, &footer);
+    let raw_parts: Vec<_> = review
+        .forecast
+        .stages
+        .iter()
+        .filter_map(|stage| stage.reserved_usd.map(|n| (n, MoneyRounding::Up)))
+        .collect();
+    let linked = review
+        .forecast
+        .reserved_usd
+        .filter(|_| raw_parts.len() == review.forecast.stages.len())
+        .map(|total| {
+            squad_protocol::human_money::sum_compare_usd(
+                &raw_parts,
+                (total, MoneyRounding::Up),
+                (review.forecast.remaining_usd, MoneyRounding::Down),
+            )
+        });
+    let full_prices = if let Some(group) = &linked {
+        [group.1.clone(), group.2.clone()]
+    } else if let Some(total) = review.forecast.reserved_usd {
+        squad_protocol::human_money::compare_usd(
+            (total, MoneyRounding::Up),
+            (review.forecast.remaining_usd, MoneyRounding::Down),
+        )
+    } else {
+        [
+            "unavailable".into(),
+            human_usd(review.forecast.remaining_usd, MoneyRounding::Down),
+        ]
+    };
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
-        Some(reserve) => format!(
-            "Session remaining ${:.6} · full path at most ${reserve:.6}.",
-            review.forecast.remaining_usd
+        Some(_) => format!(
+            "Session remaining {} · full path at most {}.",
+            full_prices[1], full_prices[0]
         ),
         None => format!(
-            "Session remaining ${:.6}. This roster cannot quote the full path.",
-            review.forecast.remaining_usd
+            "Session remaining {}. This roster cannot quote the full path.",
+            human_usd(review.forecast.remaining_usd, MoneyRounding::Down)
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
+        let prices = squad_protocol::human_money::quote_usd(
+            plan.estimate.estimated_usd,
+            plan.estimate.reserved_usd,
+            plan.estimate.remaining_usd,
+        );
+        // Reuse a repeated ceiling only when it belongs to this exact frozen
+        // tournament amount, not a different projected roster or stage.
+        let ceiling = review
+            .forecast
+            .stages
+            .iter()
+            .position(|stage| {
+                stage.stage == "tournament"
+                    && stage.reserved_usd == Some(plan.estimate.reserved_usd)
+            })
+            .and_then(|index| linked.as_ref()?.0.get(index))
+            .unwrap_or(&prices[1]);
         lines.insert(
             0,
             Line::raw(format!(
-                "Tournament: Likely ${:.6}; at most ${:.6}",
-                plan.estimate.estimated_usd, plan.estimate.reserved_usd
+                "Tournament: Likely {}; at most {}",
+                prices[0], ceiling
             )),
         );
     }
@@ -338,10 +406,8 @@ pub fn render(
     if !review.forecast.affordable {
         lines.push(Line::styled(
             match review.forecast.reserved_usd {
-                Some(bound) => format!(
-                    "Whole path worst case ${bound:.6} exceeds available session funds ${:.6}; quote stages separately.",
-                    review.forecast.remaining_usd
-                ),
+                Some(bound) if bound > review.forecast.remaining_usd => format!("Whole path worst case {} exceeds available session funds {}; quote stages separately.",full_prices[0],full_prices[1]),
+                Some(_) => "The full path is not ready for approval; quote stages separately.".into(),
                 None => "Future stages could not be priced; keeping your models and quoting each stage. F1 shows the reason.".into(),
             },
             theme.warning(),
@@ -360,16 +426,16 @@ pub fn render(
     }
     if !review.enter_runs {
         lines.push(Line::raw(
-            "Explicit paid approval required: Enter goes back; 3/t approves this plan.",
+            "Explicit paid approval required: Enter goes back; 3/t/T approves this plan.",
         ));
     }
     let labels = [
-        "1/f Free models · $0; keep the brief",
+        "1/f Free models · $0.00; keep the brief",
         "2/c Choose cheaper paid models; keep the brief",
         if review.forecast.affordable {
-            "3/t Continue to the paid tournament"
+            "3/t/T Run the paid tournament"
         } else {
-            "3/t Keep chosen models · run stage by stage"
+            "3/t/T Keep chosen models · Run stage by stage"
         },
         "4/q Cancel · keep the brief",
     ];
@@ -391,13 +457,32 @@ pub fn render(
             },
         ));
     }
-    for stage in &review.forecast.stages {
+    lines.push(Line::raw(
+        "Planned full-attempt bounds: upper limits, not charges.",
+    ));
+    for (stage_index, stage) in review.forecast.stages.iter().enumerate() {
         lines.push(Line::raw(
             match (stage.first_pass_bound_usd, stage.reserved_usd) {
-                (Some(first), Some(all)) => format!(
-                    "{}: first-pass ${first:.6}; all attempts ${all:.6}",
-                    stage.stage
-                ),
+                (Some(first), Some(all)) => {
+                    let all_display = linked
+                        .as_ref()
+                        .and_then(|group| group.0.get(stage_index))
+                        .cloned()
+                        .unwrap_or_else(|| human_usd(all, MoneyRounding::Up));
+                    let first_display = if first == all {
+                        all_display.clone()
+                    } else {
+                        squad_protocol::human_money::compare_usd(
+                            (first, MoneyRounding::Up),
+                            (all, MoneyRounding::Up),
+                        )[0]
+                        .clone()
+                    };
+                    format!(
+                        "{}: first-pass bound {}; all attempts {}",
+                        stage.stage, first_display, all_display
+                    )
+                }
                 _ => format!(
                     "{}: cannot quote with this roster; choose models",
                     stage.stage

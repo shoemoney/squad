@@ -3,13 +3,13 @@ source: crates/squad-tui/tests/owned_limit_scope.rs
 expression: text
 ---
  SQUAD / New room                                                               
-Free · paid requests disabled · request limits apply                            
+Free · Session limit $0.00 · paid requests disabled · request limits apply      
 No members · /models to choose                                                  
                                                                                 
                                                                                 
 ┌ Preflight ───────────────────────────────────────────────────────────────────┐
-│ Cost           9 calls · estimate $2.349800 · reserve $3.524600 ·            │
-│                session remaining $4.000000                                   │
+│ Cost           9 calls · estimate $2.35 · reserve $3.53 ·                    │
+│                session remaining $4.00                                       │
 │ Session limit  Applies to this session only; resets each local calendar      │
 │                day. New sessions have separate ledgers.                      │
 │ Members        a vs b vs c                                                   │

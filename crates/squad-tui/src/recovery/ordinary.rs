@@ -11,6 +11,7 @@ pub struct Repair {
     pub change_key: bool,
     pub applied: bool,
 }
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::{
     EnvelopePayload, RecoveryAction, RecoveryDecision, RecoveryOption, UsageOutcome, WorkId,
 };
@@ -83,6 +84,19 @@ pub(super) fn ensure(app: &mut App) {
         .as_ref()
         .is_some_and(|r| r.details["keyRepaired"] == true);
     let hosted = app.key_repair_available && app.session.can_retry(work) && !app.awaiting_ack;
+    if crate::widgets::participants::replacement_work(&app.session.snapshot.events, work).is_some()
+    {
+        app.session.dismiss_error();
+        return;
+    }
+    // The Patch producer owns its saved-material recovery inventory.
+    if error
+        .recovery
+        .as_ref()
+        .is_some_and(|r| r.details["patchFailedModel"].is_string())
+    {
+        return;
+    }
     let eligible = error.retryable && app.session.can_retry(work) && !app.awaiting_ack;
     let recommended = if error.provider_status == Some(401) && hosted && !key_repaired {
         1
@@ -98,7 +112,7 @@ pub(super) fn ensure(app: &mut App) {
         .and_then(|r| r.options.iter().position(|o| o.selected))
         .filter(|i| (*i != 0 || eligible) && (*i != 1 || hosted) && (*i != 2 || hosted))
         .unwrap_or(recommended);
-    let options = [
+    let mut options: Vec<RecoveryOption> = [
         ("r", "Retry", RecoveryAction::Submit),
         ("k", "Change key", RecoveryAction::Edit),
         ("m", "Choose another model", RecoveryAction::Models),
@@ -122,6 +136,21 @@ pub(super) fn ensure(app: &mut App) {
         draft: None,
     })
     .collect();
+    // An unquoted retry needs its printed key. Keep its safe recommendation
+    // independent of both the cursor and how often this overlay is rebuilt.
+    let recommended = if options[recommended].action == RecoveryAction::Submit
+        && !super::submit_enter_allowed(app, &options[recommended])
+    {
+        3
+    } else {
+        recommended
+    };
+    for (index, option) in options.iter_mut().enumerate() {
+        option.label = option.label.replace(" (recommended)", "");
+        if index == recommended {
+            option.label.push_str(" (recommended)");
+        }
+    }
     let mut disabled = serde_json::Map::new();
     if !eligible {
         disabled.insert(
@@ -141,7 +170,7 @@ pub(super) fn ensure(app: &mut App) {
     let accounting = accounting(app, work);
     let decision = RecoveryDecision {
         options,
-        details: serde_json::json!({"ordinaryWork":work,"disabled":disabled,"accounting":accounting,"keyRepaired":key_repaired}),
+        details: serde_json::json!({"ordinaryWork":work,"disabled":disabled,"accounting":accounting,"keyRepaired":key_repaired,"recommendedIndex":recommended}),
     };
     if let Some(error) = app.session.error_payload.as_mut() {
         error.recovery = Some(decision);
@@ -182,13 +211,7 @@ pub fn accounting(app: &App, work: WorkId) -> String {
         .filter(|n| n.is_finite() && *n >= 0.0)
         .map_or_else(
             || "unknown".into(),
-            |n| {
-                if n > 0.0 && n < 0.000001 {
-                    "under $0.000001".into()
-                } else {
-                    format!("${n:.6}")
-                }
-            },
+            |n| human_usd(n, MoneyRounding::Nearest),
         );
     let events = &app.session.snapshot.events;
     let complete_prefix = events.first().is_some_and(|e| e.commit.seq.get() == 1)

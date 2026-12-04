@@ -1,0 +1,5 @@
+---
+source: crates/squad-tui/tests/room_limit_scope.rs
+expression: header
+---
+Session limit reached ~$20.00/$20.00 pending $1.50 left $0.00; 1 unknown ▰▰▰▰▰▰▰

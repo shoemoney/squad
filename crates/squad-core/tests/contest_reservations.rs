@@ -855,7 +855,13 @@ async fn run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_bu
         .unwrap_err()
         .to_string();
     assert!(
-        refusal.contains("This step may cost up to $5.46; $5.45 is left of today's $6.00 limit"),
+        refusal.contains(
+            "This step may cost up to $5.46; $5.45 is left of this session limit of $6.00"
+        ),
+        "{refusal}"
+    );
+    assert!(
+        refusal.contains("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),
         "{refusal}"
     );
     assert!(!refusal.contains("Daily max"));

@@ -101,7 +101,7 @@ fn guided_no_limit_120x36() {
     contract((120, 36), 0.0, false);
 }
 #[test]
-fn moving_to_run_does_not_let_enter_bypass_confirmation_limit() {
+fn arrow_attempt_keeps_enter_on_safe_cancel_above_confirmation_limit() {
     for size in [(80, 24), (120, 36)] {
         let mut a = app();
         a.viewport_size = size.into();

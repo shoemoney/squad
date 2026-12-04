@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/way_out_owned.rs
 expression: screen
 ---
  SQUAD / New room
-$0.00 ▱▱▱▱▱▱▱▱ $4.00 · pending $0.00 · remaining $4.00
+Session limit: $0.00 / $4.00 · pending $0.00 · remaining $4.00 ▱▱▱▱▱▱▱▱
 long_member_alice ·… ╭ Start here ──────────────────────────────────────────────────────────────╮
 ready                │ Ask everyone: @all <question>                                            │
 long_member_beatric… │ Ask one: @long_member_alice …                                            │
@@ -13,7 +13,7 @@ ready                ╰──────────────────�
 
 
           ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐
-          │ Cost           9 calls · estimate $2.349800 · reserve $3.524600 · session remaining $4.000000    │
+          │ Cost           9 calls · estimate $2.35 · reserve $3.53 · session remaining $4.00                │
           │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │
           │                separate ledgers.                                                                 │
           │ Members        long_member_alice vs long_member_beatrice vs long_member_charlie                  │
@@ -24,7 +24,7 @@ ready                ╰──────────────────�
           │                Keep the original marketplace design, its bounded queue and the retained          │
           │                requirements while reviewing this paid stage.                                     │
           │                                                                                                  │
-          │ Y approval needed: above your $0.1 confirmation limit.                                           │
+          │ Y approval needed: above your $0.10 confirmation limit.                                          │
           │ ▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back                                             │
           └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 

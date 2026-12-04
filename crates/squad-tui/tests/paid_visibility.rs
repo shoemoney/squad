@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps, widgets::preflight::PreflightView};
@@ -131,9 +133,9 @@ fn supported_preflight_keeps_all_price_fields_before_long_roster_and_draft() {
             settings: serde_json::json!({"passes":2,"reservedCalls":20}),
         })];
         let visible = draw(&mut a, size);
-        for field in ["estimate $0.1234", "reserve $0.5000", "remaining $20.0000"] {
+        for field in ["estimate $0.12", "reserve $0.50", "remaining $20.00"] {
             assert!(
-                visible.contains(field),
+                human_price::contains(&visible, field),
                 "{size:?} missing {field}: {visible}"
             );
         }
@@ -170,10 +172,7 @@ fn dismissing_a_covering_recovery_still_needs_the_price_redrawn() {
             "A covering refusal",
         ));
         let visible = draw(&mut a, size);
-        assert!(
-            !visible.contains("estimate $0.123400"),
-            "fixture must cover price"
-        );
+        assert!(!visible.contains("estimate $"), "fixture must cover price");
         key(&mut a, KeyCode::Esc);
         key(&mut a, KeyCode::Char('y'));
         assert!(
@@ -203,7 +202,13 @@ fn hidden_preflight_enter_chooses_safe_back() {
 fn a_long_confirmation_limit_is_not_split_mid_number() {
     for size in [(80, 24), (120, 36)] {
         let mut a = paid(size);
-        a.confirmation_limit_usd = 1e-120;
+        a.confirmation_limit_usd = 1e120;
+        let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = 1e121;
+        plan.estimate.reserved_usd = 1e122;
+        plan.estimate.remaining_usd = 1e123;
         let visible = draw(&mut a, size);
         assert!(
             visible.contains("needs"),
@@ -222,10 +227,11 @@ fn preflight_uses_its_actual_padded_width_for_money_tokens() {
     plan.estimate.estimated_usd = 1e55;
     plan.estimate.reserved_usd = 1e56;
     plan.estimate.remaining_usd = 1e57;
-    let amount = format!("${:.6}", plan.estimate.remaining_usd);
+    // This huge fixture is an integral dollar value; its canonical token has two decimals.
+    let amount = format!("${:.2}", plan.estimate.remaining_usd);
     let visible = draw(&mut a, (80, 24));
     assert!(
-        visible.contains("needs") || visible.contains(&amount),
+        visible.contains("needs") || human_price::contains(&visible, &amount),
         "money split inside padded value column: {visible}"
     );
     if visible.contains("needs") {
@@ -241,7 +247,7 @@ fn preflight_uses_its_actual_padded_width_for_money_tokens() {
         a.handle(Event::Resize(width, 24), std::time::Duration::ZERO);
         let visible = draw(&mut a, (width, 24));
         assert!(
-            visible.contains(&amount),
+            human_price::contains(&visible, &amount),
             "advertised width must show full token: {visible}"
         );
         key(&mut a, KeyCode::Char('y'));
@@ -265,7 +271,13 @@ fn covered_preflight_leaves_export_filename_keys_to_visible_editor() {
 fn advertised_size_recovers_a_long_actual_confirmation_limit() {
     for size in [(80, 24), (120, 36)] {
         let mut a = paid(size);
-        a.confirmation_limit_usd = 1e-100;
+        a.confirmation_limit_usd = 1e100;
+        let PendingPreflight::Debate(plan) = &mut a.session.snapshot.preflights[0] else {
+            unreachable!()
+        };
+        plan.estimate.estimated_usd = 1e101;
+        plan.estimate.reserved_usd = 1e102;
+        plan.estimate.remaining_usd = 1e103;
         let mut visible = draw(&mut a, size);
         if visible.contains("needs ") {
             let dimensions = visible
@@ -283,13 +295,33 @@ fn advertised_size_recovers_a_long_actual_confirmation_limit() {
             visible = draw(&mut a, (width, height));
         }
         assert!(
-            visible.contains(&format!("${}", a.confirmation_limit_usd)),
+            human_price::contains(&visible, &format!("${:.2}", 1e100)),
             "advertised size cannot recover actual-limit disclosure: {visible}"
         );
         key(&mut a, KeyCode::Char('y'));
         assert!(
             matches!(a.pending, Some(Request::DebateConfirm { .. })),
             "{visible}"
+        );
+    }
+}
+
+#[test]
+fn submicro_confirmation_limit_uses_complete_bounded_text() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = paid(size);
+        a.confirmation_limit_usd = 1e-100;
+        let shown = draw(&mut a, size);
+        assert!(shown.contains("<$0.000001"), "{shown}");
+        assert!(
+            shown.contains("recommended") && !shown.contains("needs "),
+            "{shown}"
+        );
+        assert_eq!(a.confirmation_limit_usd, 1e-100);
+        key(&mut a, KeyCode::Char('y'));
+        assert!(
+            matches!(a.pending, Some(Request::DebateConfirm { .. })),
+            "{shown}"
         );
     }
 }

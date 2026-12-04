@@ -6,6 +6,7 @@ use crate::{
 };
 use serde_json::json;
 use squad_core::room::RoomHandle;
+use squad_protocol::human_money::{Rounding, usd};
 use squad_protocol::*;
 
 fn failure(code: ErrorCode, message: &str) -> RoomError {
@@ -82,8 +83,9 @@ pub async fn run_until(
         }
         writeln!(
             output.stdout,
-            "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-            usage.len()
+            "Usage: {} calls; known cost {}; unknown-cost calls: {unknown}",
+            usage.len(),
+            usd(total, Rounding::Nearest)
         )
         .map_err(io_error)
     } else {

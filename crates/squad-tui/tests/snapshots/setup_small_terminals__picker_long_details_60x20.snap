@@ -4,9 +4,9 @@ expression: visible
 ---
 ┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All fr┐
 │ > [x] m3             PAID ✓ ready            about…      │
-│ 3 ticked. You can tick up to 12. Enter saves             │
-│ (recommended). 2 more models below ↓                     │
-│ Ticked replies: about $0.003; 500 input + 500 output     │
+│ 3 ticked. Max 12. 2 more models below ↓ Enter            │
+│ (recommended).                                           │
+│ Ticked replies: about $0.0030; 500 input + 500 output    │
 │ tokens each.                                             │
 │ F1 Read full model details and prices                    │
 │ m3  OpenRouter ID: vendor/model-3                        │

@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/paid_visibility.rs
 expression: visible
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
                      ╭ Start here ──────────────────────────────────────────────────────────────╮
                      │ Ask everyone: @all <question>                                            │
                      │ Ask one: @all …                                                          │
@@ -12,7 +12,7 @@ Free · paid requests disabled · request limits apply
                      ╰──────────────────────────────────────────────────────────────────────────╯
 
           ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐
-          │ Cost           10 calls · estimate $0.123400 · reserve $0.500000 · session remaining $20.000000  │
+          │ Cost           10 calls · estimate $0.12 · reserve $0.50 · session remaining $20.00              │
           │ Session limit  Applies to this session only; resets each local calendar day. New sessions have   │
           │                separate ledgers.                                                                 │
           │ Members        m0000000000000000000000000000000 vs m0000000000000000000000000000001 vs           │

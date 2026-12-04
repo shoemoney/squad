@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use squad_protocol::*;
 use squad_tui::{
     app::App,
@@ -121,7 +123,16 @@ fn ordinary_failures_have_work_bound_choices_without_sending() {
             a.expire(Duration::ZERO);
             let d = squad_tui::recovery::decision(&a).expect("failure choices");
             assert_eq!(d.options.len(), 4);
-            assert!(d.options[if http == 401 { 1 } else { 0 }].selected);
+            if http == 401 {
+                assert!(d.options[1].selected);
+            } else {
+                assert!(
+                    d.options
+                        .iter()
+                        .any(|option| option.selected && option.action == RecoveryAction::Cancel),
+                    "an unquoted retry needs its printed key"
+                );
+            }
             assert!(
                 d.options
                     .iter()
@@ -192,10 +203,17 @@ fn ledger_receipts_and_saved_partial_output_are_explicit_at_both_sizes() {
                 let d = squad_tui::recovery::decision(&a).unwrap();
                 let text = d.details["accounting"].as_str().unwrap();
                 assert!(
-                    text.contains(&cost.map_or_else(
-                        || "charged: unknown".into(),
-                        |c| format!("charged: ${c:.6}")
-                    )),
+                    human_price::contains(
+                        text,
+                        &cost.map_or_else(
+                            || "charged: unknown".to_owned(),
+                            |c| if c == 0. {
+                                "charged: $0.00".to_owned()
+                            } else {
+                                "charged: $0.01".to_owned()
+                            }
+                        )
+                    ),
                     "{text}"
                 );
                 assert!(text.contains("Input saved: yes"), "{text}");
@@ -289,7 +307,7 @@ fn selected_retry_still_requires_provider_start_admission() {
         a.session.error_payload.as_mut().unwrap().provider_status = Some(500);
         a.handle(
             crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Enter,
+                crossterm::event::KeyCode::Char('r'),
                 crossterm::event::KeyModifiers::NONE,
             )),
             Duration::ZERO,
@@ -499,7 +517,7 @@ fn failed_room(g: &GenerationIdentity, http: u16) -> std::sync::Arc<squad_tui::s
 async fn real_app_loop_500_retry_succeeds_and_escape_keeps_work() {
     use crossterm::event::KeyCode;
     for size in [(80, 24), (120, 36)] {
-        for key in [KeyCode::Enter, KeyCode::Esc] {
+        for key in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('r')] {
             let g = generation();
             let room = failed_room(&g, 500);
             let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
@@ -508,7 +526,7 @@ async fn real_app_loop_500_retry_succeeds_and_escape_keeps_work() {
             let succeeded=a.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Regenerated local demo reply.")));
             assert_eq!(
                 succeeded,
-                key == KeyCode::Enter,
+                key == KeyCode::Char('r'),
                 "{size:?} {key:?}, error {:?}, notice {:?}, guided {:?}, pending {:?}",
                 a.session.error_payload,
                 a.notice,
@@ -563,7 +581,7 @@ async fn real_app_loop_401_key_handoff_returns_to_same_work_then_retry_succeeds(
         draft.ordinary_repair.as_mut().unwrap().applied = true;
         resumed.key_repair_available = true;
         draft.restore(&mut resumed);
-        drive_loop(&mut resumed, room, size, KeyCode::Enter).await;
+        drive_loop(&mut resumed, room, size, KeyCode::Char('r')).await;
         assert!(resumed.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Regenerated local demo reply."))));
     }
 }
@@ -783,5 +801,39 @@ fn replacement_key_help_never_accepts_private_paste_at_both_sizes() {
             .map(|c| c.symbol())
             .collect::<String>();
         assert!(!text.contains("fixture-private-credential"));
+    }
+}
+
+#[test]
+fn ordinary_overlay_ignores_unprinted_transcript_retry_key() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use ratatui::{Terminal, backend::TestBackend};
+    for size in [(80, 24), (120, 36)] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
+        app.guided.screen = None;
+        let g = generation();
+        status(&mut app.session, &g, WorkStatus::Failed);
+        app.expire(Duration::ZERO);
+        app.focus_input = false;
+        let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        let frame = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect::<String>();
+        assert!(frame.contains("Retry"), "{frame}");
+        assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+        let before = squad_tui::recovery::decision(&app).unwrap().clone();
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        assert_eq!(squad_tui::recovery::decision(&app), Some(&before));
+        assert!(app.pending.is_none());
     }
 }

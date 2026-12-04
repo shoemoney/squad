@@ -250,8 +250,8 @@ impl App {
         let Event::Key(key) = event else {
             return false;
         };
-        if key.kind == KeyEventKind::Release {
-            return false;
+        if key.kind != KeyEventKind::Press {
+            return true;
         }
         let Some(menu) = self.now_what.menu.as_ref() else {
             return false;
@@ -259,6 +259,10 @@ impl App {
         let selected = menu.clone().key(*key);
         if !matches!(selected,Choice::Selected(selected) if selected==action) {
             return false;
+        }
+        // Generic numbered menu shortcuts never carry paid approval intent.
+        if key.code != KeyCode::Enter && !matches!(key.code, KeyCode::Char('y' | 'Y')) {
+            return true;
         }
         let drawn = self
             .followup_disclosure_id()
@@ -306,20 +310,34 @@ pub(crate) fn render_followup(
         .options
         .iter()
         .find(|o| Some(o.action) == app.now_what.confirmation)
-        .map(|o| o.key.to_string())
-        .unwrap_or_else(|| "y".into());
+        .map(|o| if o.key == 'y' { 'Y' } else { o.key }.to_string())
+        .unwrap_or_else(|| "Y".into());
     let footer = [
         ("↑/↓", "Choose"),
-        ("Enter", if allowed { "selected choice" } else { "Back" }),
-        (approve.as_str(), "Approve"),
-        ("q/Esc", "back"),
+        ("Enter", if allowed { "Use selected" } else { "Back" }),
+        (approve.as_str(), "Run"),
+        ("Esc/q", "Back"),
         ("F1", "Help"),
         ("Ctrl+C", "stops work or quits (draft asks)"),
     ];
     let body = crate::wizard::frame_body(theme, area, &footer);
     let mut lines = vec![Line::raw(format!(
-        "Likely ${:.6}; at most ${:.6}; session remaining ${:.6}.",
-        cost.estimated_usd, cost.reserved_usd, cost.remaining_usd
+        "Likely {}; at most {}; session remaining {}.",
+        squad_protocol::human_money::quote_usd(
+            cost.estimated_usd,
+            cost.reserved_usd,
+            cost.remaining_usd
+        )[0],
+        squad_protocol::human_money::quote_usd(
+            cost.estimated_usd,
+            cost.reserved_usd,
+            cost.remaining_usd
+        )[1],
+        squad_protocol::human_money::quote_usd(
+            cost.estimated_usd,
+            cost.reserved_usd,
+            cost.remaining_usd
+        )[2]
     ))];
     lines.extend(menu.title.iter().map(|s| Line::raw(s.clone())));
     for (index, option) in menu.options.iter().enumerate() {
@@ -327,7 +345,11 @@ pub(crate) fn render_followup(
             format!(
                 "{} [{}] {}{}{}",
                 if index == menu.selected { ">" } else { " " },
-                option.key,
+                if option.key == 'y' && Some(option.action) == app.now_what.confirmation {
+                    'Y'
+                } else {
+                    option.key
+                },
                 option.label,
                 option
                     .price

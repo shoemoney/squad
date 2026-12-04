@@ -1,4 +1,6 @@
 //! Saved-result prices must be visible and intentional before FollowupApprove.
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "support/saved_followups.rs"]
 mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
@@ -149,7 +151,7 @@ fn check_tiny(width: u16, height: u16) {
     let (mut app, _) = quoted(width, height, 2., 0.5);
     let visible = draw(&mut app, width, height);
     assert!(
-        !visible.contains("$1.25"),
+        !human_price::contains(&visible, "$1.25"),
         "fixture must hide the price: {visible}"
     );
     key(&mut app, KeyCode::Char('y'));
@@ -174,7 +176,10 @@ fn check_positive(width: u16, height: u16) {
     let (mut app, authority) = quoted(width, height, 2., 0.5);
     let visible = draw(&mut app, width, height);
     for amount in ["$0.50", "$1.25", "$6.00"] {
-        assert!(visible.contains(amount), "missing {amount}: {visible}");
+        assert!(
+            human_price::contains(&visible, amount),
+            "missing {amount}: {visible}"
+        );
     }
     insta::assert_snapshot!(format!("saved_quote_{width}x{height}"), visible);
     assert!(
@@ -240,7 +245,7 @@ fn check_long_title(width: u16, height: u16) {
     let visible = draw(&mut app, width, height);
     let full_price = ["$0.50", "$1.25", "$6.00"]
         .iter()
-        .all(|amount| visible.contains(amount));
+        .all(|amount| human_price::contains(&visible, amount));
     key(&mut app, KeyCode::Char('y'));
     assert!(
         !is_approval(&app) || full_price,
@@ -279,7 +284,10 @@ fn check_explicit_quote_choice(width: u16, height: u16, limit: f64, estimated: f
     let (mut app, authority) = quoted(width, height, limit, estimated);
     let visible = draw(&mut app, width, height);
     for amount in [format!("${estimated:.2}"), "$1.25".into(), "$6.00".into()] {
-        assert!(visible.contains(&amount), "missing {amount}: {visible}");
+        assert!(
+            human_price::contains(&visible, &amount),
+            "missing {amount}: {visible}"
+        );
     }
     key(&mut app, KeyCode::Char('y'));
     assert!(
@@ -309,7 +317,7 @@ fn paid_followup_owns_screen_and_keys_over_retained_start_screen() {
         let (mut app, _) = quoted(width, height, 2., 0.5);
         app.guided.screen = Some(squad_tui::guided::Screen::Start);
         let visible = draw(&mut app, width, height);
-        assert!(visible.contains("$1.250000"), "{visible}");
+        assert!(human_price::contains(&visible, "$1.25"), "{visible}");
         key(&mut app, KeyCode::Char('y'));
         assert!(
             is_approval(&app),
@@ -375,14 +383,119 @@ fn capped_scope_120x36() {
     capped_scope(120, 36);
 }
 
+fn modified_key(app: &mut App, code: KeyCode, modifiers: KeyModifiers) {
+    app.handle(Event::Key(KeyEvent::new(code, modifiers)), Duration::ZERO);
+}
+fn saved_quote_explicit_y_forms(width: u16, height: u16) {
+    for (code, modifiers) in [
+        (KeyCode::Char('y'), KeyModifiers::NONE),
+        (KeyCode::Char('Y'), KeyModifiers::NONE),
+        (KeyCode::Char('Y'), KeyModifiers::SHIFT),
+    ] {
+        let (mut app, authority) = quoted(width, height, 0.01, 0.5);
+        let screen = draw(&mut app, width, height);
+        assert!(
+            screen.contains("[Y] Run this step"),
+            "explicit row must name advertised capital Y: {screen}"
+        );
+        assert!(
+            screen.contains("Y Run"),
+            "footer must retain explicit approval: {screen}"
+        );
+        assert!(screen.contains("Enter Back"), "{screen}");
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(
+            menu.selected, menu.exit,
+            "above-limit Enter must start on safe Back"
+        );
+        modified_key(&mut app, code, modifiers);
+        let approval = app
+            .pending
+            .take()
+            .expect("advertised explicit Y/y must approve after draw");
+        assert!(
+            matches!(&approval, Request::FollowupApprove { quote_request_id, fingerprint, .. }
+            if *quote_request_id == authority.quote_request_id && *fingerprint == authority.fingerprint),
+            "explicit key changed frozen authority: {approval:?}"
+        );
+        // The first request is now owned by the dispatcher; another physical
+        // key before acknowledgement must not create a second paid request.
+        modified_key(&mut app, code, modifiers);
+        assert!(
+            app.pending.is_none(),
+            "repeated approval dispatched a duplicate quote"
+        );
+    }
+}
+fn saved_quote_modified_y_rejected(width: u16, height: u16) {
+    for (code, modifiers) in [
+        (KeyCode::Char('y'), KeyModifiers::CONTROL),
+        (KeyCode::Char('y'), KeyModifiers::ALT),
+        (
+            KeyCode::Char('Y'),
+            KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+        ),
+        (KeyCode::Char('Y'), KeyModifiers::ALT | KeyModifiers::SHIFT),
+        (KeyCode::Char('q'), KeyModifiers::SHIFT),
+        (KeyCode::Char('t'), KeyModifiers::SHIFT),
+        (KeyCode::Enter, KeyModifiers::SHIFT),
+    ] {
+        let (mut app, _) = quoted(width, height, 0.01, 0.5);
+        draw(&mut app, width, height);
+        modified_key(&mut app, code, modifiers);
+        assert!(
+            !is_approval(&app),
+            "{code:?}/{modifiers:?} unexpectedly approved: {:?}",
+            app.pending
+        );
+        assert!(
+            app.now_what.confirmation.is_some(),
+            "modified unrelated key changed the paid decision"
+        );
+    }
+    let (mut unseen, _) = quoted(width, height, 0.01, 0.5);
+    modified_key(&mut unseen, KeyCode::Char('Y'), KeyModifiers::SHIFT);
+    assert!(
+        !is_approval(&unseen),
+        "undrawn Shift+Y cannot authorize a price"
+    );
+    let (mut safe, _) = quoted(width, height, 0.01, 0.5);
+    draw(&mut safe, width, height);
+    key(&mut safe, KeyCode::Enter);
+    assert!(
+        !is_approval(&safe),
+        "Enter remains Back above the confirmation limit"
+    );
+    assert!(
+        safe.now_what.confirmation.is_none(),
+        "Enter must leave the quote decision"
+    );
+}
+#[test]
+fn saved_quote_explicit_y_forms_80x24() {
+    saved_quote_explicit_y_forms(80, 24);
+}
+#[test]
+fn saved_quote_explicit_y_forms_120x36() {
+    saved_quote_explicit_y_forms(120, 36);
+}
+#[test]
+fn saved_quote_modified_y_rejected_80x24() {
+    saved_quote_modified_y_rejected(80, 24);
+}
+#[test]
+fn saved_quote_modified_y_rejected_120x36() {
+    saved_quote_modified_y_rejected(120, 36);
+}
+
 #[test]
 fn ceiling_above_threshold_defaults_back_even_when_likely_cost_is_small() {
     let mut failures = Vec::new();
     for (width, height) in [(80, 24), (120, 36)] {
         let (mut app, _) = quoted_contract(width, height, 2., 0.69, None, 6.19, 150.);
         let visible = draw(&mut app, width, height);
-        for amount in ["$0.690000", "$6.190000", "$150.000000"] {
-            assert!(visible.contains(amount), "{visible}");
+        for amount in ["$0.69", "$6.19", "$150.00"] {
+            assert!(human_price::contains(&visible, amount), "{visible}");
         }
         let selected = app.now_what.menu.as_ref().unwrap().selected;
         if app.now_what.menu.as_ref().unwrap().options[selected].action != Action::Back {
@@ -410,4 +523,25 @@ fn ceiling_above_threshold_defaults_back_even_when_likely_cost_is_small() {
         );
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn quote_acknowledgement_recomputes_one_stable_recommendation() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        for (limit, expected) in [(2., 0), (0.01, 1)] {
+            let (mut app, _) = quoted(width, height, limit, 0.5);
+            assert_eq!(
+                app.now_what.menu.as_ref().unwrap().recommended,
+                Some(expected)
+            );
+            let frame = draw(&mut app, width, height);
+            assert_eq!(frame.matches("(recommended)").count(), 1, "{frame}");
+            key(&mut app, KeyCode::Down);
+            assert_eq!(
+                app.now_what.menu.as_ref().unwrap().recommended,
+                Some(expected)
+            );
+            assert!(app.pending.is_none());
+        }
+    }
 }

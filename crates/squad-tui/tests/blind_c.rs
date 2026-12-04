@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_tui::{
@@ -127,21 +129,25 @@ fn exact_topic_title_beats_command_mentions() {
 #[test]
 fn budget_header_never_turns_recorded_microdollars_into_zero() {
     use squad_tui::widgets::budget::{DailySpendView, render};
-    for amount in [1, 100, 1_200, 9_999] {
+    for (amount, expected) in [
+        (1, "$0.000001"),
+        (100, "$0.00010"),
+        (1_200, "$0.0012"),
+        (9_999, "$0.01"),
+    ] {
         let view = DailySpendView {
             actual: Some(amount),
             pending: Some(0),
             max: Some(amount),
             ..Default::default()
         };
-        let expected = format!("$0.{amount:06}");
-        assert!(view.labels().contains(&expected));
+        assert!(human_price::contains(&view.labels(), expected));
         let snapshot = squad_tui::session::DailySpendView {
             spent_usd: amount as f64 / 1_000_000.0,
             limit_usd: amount as f64 / 1_000_000.0,
             ..Default::default()
         };
-        assert_eq!(snapshot.label().matches(&expected).count(), 2);
+        assert_eq!(human_price::count(&snapshot.label(), expected), 2);
         for width in [80, 120] {
             let area = Rect::new(0, 0, width, 1);
             let mut buffer = Buffer::empty(area);
@@ -151,7 +157,7 @@ fn budget_header_never_turns_recorded_microdollars_into_zero() {
                 &mut buffer,
                 &squad_tui::theme::Theme::new(ColorTier::TrueColor).palette,
             );
-            assert_eq!(screen(&buffer).matches(&expected).count(), 2);
+            assert_eq!(human_price::count(&screen(&buffer), expected), 2);
         }
     }
 }

@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_core::ping::{
     PingReport, PingResult,
@@ -87,7 +89,10 @@ fn picker_at(width: u16, height: u16) {
     for key in ["Space Tick", "Esc Back", "? Help"] {
         assert!(visible.contains(key), "lost {key}: {visible}");
     }
-    assert!(visible.contains("$0.003"), "paid total missing: {visible}");
+    assert!(
+        human_price::contains(&visible, "$0.0030"),
+        "paid total missing: {visible}"
+    );
     let mut help = picker.help();
     let details = help.notice.as_ref().unwrap();
     for expected in [
@@ -95,8 +100,8 @@ fn picker_at(width: u16, height: u16) {
         "END_SELECTED_DETAILS",
         "vendor/model-3",
         "Selected model note remains readable",
-        "$0.003",
-        "$0.001",
+        "$0.0030",
+        "$0.0010",
     ] {
         assert!(details.contains(expected), "full details lost {expected}");
     }

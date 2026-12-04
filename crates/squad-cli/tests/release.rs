@@ -869,9 +869,9 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
         stderr(&output)
     );
     assert!(out.starts_with("census preflight:"), "{out}");
-    assert!(
-        out.contains("28 model calls") && out.contains("reserved $2.82"),
-        "{out}"
+    assert_eq!(
+        out.lines().next().unwrap(),
+        "census preflight: 28 model calls; estimate $0.85; reserved $2.67; remaining $150.00"
     );
     assert!(!out.contains("Accepted"));
     assert!(server.captured_bodies().await.is_empty());

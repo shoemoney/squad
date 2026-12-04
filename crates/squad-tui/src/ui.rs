@@ -477,9 +477,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
-        actual: Some((spend.spent_usd * 1_000_000.) as u64),
-        pending: Some((spend.reserved_usd * 1_000_000.) as u64),
-        max: Some((spend.limit_usd * 1_000_000.) as u64),
+        actual: crate::widgets::budget::micros(spend.spent_usd),
+        pending: crate::widgets::budget::micros(spend.reserved_usd),
+        max: crate::widgets::budget::micros(spend.limit_usd),
         unknown_calls: spend.unknown_calls,
         refusal: None,
     };
@@ -558,7 +558,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 "Members · {}",
                 members
                     .iter()
-                    .map(|m| m.nick.as_str())
+                    .map(|m| if m.replaced_by.is_some() {
+                        format!("{} (replaced)", m.nick)
+                    } else {
+                        m.nick.clone()
+                    })
                     .collect::<Vec<_>>()
                     .join(" · ")
             )
@@ -1473,6 +1477,63 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 .participants
                 .iter()
                 .find(|p| &p.nick == nick);
+            let durable_work = crate::widgets::participants::latest_started_member_work(
+                &app.session.snapshot.events,
+                nick,
+            );
+            // Core snapshots intentionally clear terminal Presence.work_id.
+            // Read the committed work lineage instead; an unrelated current
+            // call on this physical seat takes precedence over old history.
+            let other_active_work = presence.and_then(|p| p.work_id).is_some_and(|id| {
+                app.session.work_in_flight(id) && durable_work.is_none_or(|work| work.work_id != id)
+            });
+            let replaced_by = if other_active_work {
+                None
+            } else {
+                durable_work
+                    .and_then(|work| {
+                        crate::widgets::participants::replacement_work(
+                            &app.session.snapshot.events,
+                            work.work_id,
+                        )
+                    })
+                    .map(|work| work.target.to_string())
+            };
+            let durable_presence = if other_active_work {
+                None
+            } else {
+                durable_work.and_then(|work| match work.status {
+                    squad_protocol::WorkStatus::Running
+                        if presence.is_some_and(|p| p.work_id == Some(work.work_id))
+                            && app.session.work_in_flight(work.work_id) =>
+                    {
+                        Some(
+                            if presence.is_some_and(|p| {
+                                p.work_id == Some(work.work_id)
+                                    && p.status == squad_protocol::PresenceStatus::Streaming
+                            }) {
+                                squad_protocol::PresenceStatus::Streaming
+                            } else {
+                                squad_protocol::PresenceStatus::Thinking
+                            },
+                        )
+                    }
+                    squad_protocol::WorkStatus::Failed
+                        if app
+                            .session
+                            .error_payload
+                            .as_ref()
+                            .is_some_and(|e| e.work_id == Some(work.work_id)) =>
+                    {
+                        Some(squad_protocol::PresenceStatus::Error)
+                    }
+                    squad_protocol::WorkStatus::Completed
+                    | squad_protocol::WorkStatus::Cancelled => {
+                        Some(squad_protocol::PresenceStatus::Idle)
+                    }
+                    _ => None,
+                })
+            };
             let score = app
                 .session
                 .snapshot
@@ -1555,19 +1616,26 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
-                    if matches!(
-                        p.status,
-                        squad_protocol::PresenceStatus::Thinking
-                            | squad_protocol::PresenceStatus::Streaming
-                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
-                    {
-                        squad_protocol::PresenceStatus::Idle
-                    } else {
-                        p.status.clone()
-                    }
-                }),
+                presence: if replaced_by.is_some() {
+                    squad_protocol::PresenceStatus::Idle
+                } else if let Some(status) = durable_presence {
+                    status
+                } else {
+                    presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                        if matches!(
+                            p.status,
+                            squad_protocol::PresenceStatus::Thinking
+                                | squad_protocol::PresenceStatus::Streaming
+                        ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                        {
+                            squad_protocol::PresenceStatus::Idle
+                        } else {
+                            p.status.clone()
+                        }
+                    })
+                },
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
+                replaced_by,
                 contest: app.session.probe_participant_status(nick),
                 tokens,
                 cost_usd,

@@ -1,5 +1,6 @@
 //! Plain terminal output for credential-free discovery; no interactive screen.
 use squad_agents::catalog::LoadedCatalog;
+use squad_protocol::human_money::{Rounding, usd};
 use std::fmt::Write;
 
 pub fn render(catalog: &LoadedCatalog) -> String {
@@ -339,7 +340,8 @@ pub async fn prove_with_progress(
     let mut ledger = squad_core::ping::ProofLedger::open(config, &inventory).map_err(|e| format!("Proof accounting unavailable: {e}. Run squad doctor, choose a different data directory, or leave."))?;
     let mut remaining = max_usd.unwrap_or(0.0).min(config.budget.daily_max_usd);
     let mut output = format!(
-        "Proof budget: at most ${remaining:.6}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n"
+        "Proof budget: at most {}; no automatic repair calls.\nMODEL  BALLOT  ATTACK  RULING  REVISE\n",
+        usd(remaining, Rounding::Up)
     );
     let mut calls = 0usize;
     let mut known_cost = 0.0;
@@ -441,7 +443,8 @@ pub async fn prove_with_progress(
     }
     let _ = writeln!(
         output,
-        "\nUsage: {calls} calls; known cost ${known_cost:.6}; unknown-cost calls: {unknown_cost_calls}"
+        "\nUsage: {calls} calls; known cost {}; unknown-cost calls: {unknown_cost_calls}",
+        usd(known_cost, Rounding::Nearest)
     );
     output.push_str("\nRFC 7396 JSON merge patch for catalog.json:\n");
     output.push_str(

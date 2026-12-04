@@ -550,8 +550,12 @@ async fn execute<R: RoomApi>(
                 } else {
                     writeln!(
                         output.stdout,
-                        "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-                        usage.len()
+                        "Usage: {} calls; known cost {}; unknown-cost calls: {unknown}",
+                        usage.len(),
+                        squad_protocol::human_money::usd(
+                            total,
+                            squad_protocol::human_money::Rounding::Nearest
+                        )
                     )
                     .map_err(io_error)?;
                 }
@@ -644,13 +648,19 @@ fn reservation_diagnostic(
     requested: Option<f64>,
     fallback: &str,
 ) -> String {
-    // Core admission rejections already carry spent, cap and required reservation.
-    if fallback.starts_with("Daily max of $") && fallback.contains("(Spent $") {
-        return fallback.to_owned();
-    }
+    // Recompute from the fresh ledger; older refusal text can omit active holds.
     let spend = &state["dailySpend"];
     let (Some(spent), Some(limit)) = (spend["spentUsd"].as_f64(), spend["limitUsd"].as_f64())
     else {
+        return fallback.to_owned();
+    };
+    // Older snapshots omitted reservedUsd; retain their zero-hold compatibility.
+    // A present damaged value cannot be treated as an empty reservation ledger.
+    let held = match spend.get("reservedUsd") {
+        None => Some(0.0),
+        Some(value) => value.as_f64(),
+    };
+    let Some(held_micros) = held.and_then(diagnostic_micros) else {
         return fallback.to_owned();
     };
     let (Some(max_micros), Some(spent_micros)) =
@@ -666,12 +676,15 @@ fn reservation_diagnostic(
         None => None,
     };
     match requested {
-        Some(amount) => {
-            squad_store::accounting::daily_max_text(max_micros, Some((spent_micros, amount)))
-        }
+        Some(amount) => squad_store::accounting::daily_max_text_with_held(
+            max_micros,
+            Some((spent_micros, amount)),
+            held_micros,
+        ),
         None => format!(
-            "{} (Spent ${spent:.6} today; this request's conservative reservation will not fit.)",
-            squad_store::accounting::daily_max_text(max_micros, None)
+            "{} (Spent {} today; this request's conservative reservation will not fit.)",
+            squad_store::accounting::daily_max_text_with_held(max_micros, None, held_micros,),
+            squad_protocol::human_money::usd(spent, squad_protocol::human_money::Rounding::Nearest)
         ),
     }
 }
@@ -684,6 +697,88 @@ fn diagnostic_micros(usd: f64) -> Option<i64> {
         Some(micros as i64)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod held_diagnostic_tests {
+    fn state() -> serde_json::Value {
+        serde_json::json!({"dailySpend":{
+            "spentUsd":0.18,"reservedUsd":2.0,"limitUsd":2.5,"unknownCalls":0
+        }})
+    }
+    fn assert_truth(text: &str) {
+        assert!(text.contains("$0.32") && text.contains("left"), "{text}");
+        assert!(
+            text.contains("$2.00") && text.to_ascii_lowercase().contains("held"),
+            "{text}"
+        );
+        assert!(
+            !text.contains("$2.32"),
+            "pre-hold balance must not be called left: {text}"
+        );
+        let lower = text.to_ascii_lowercase();
+        for misleading in [
+            "exhausted",
+            "limit reached",
+            "limit has been reached",
+            "daily cap was spent",
+            "daily_max_reached",
+        ] {
+            assert!(
+                !lower.contains(misleading),
+                "reservation refusal is not spent-cap exhaustion: {text}"
+            );
+        }
+    }
+    #[test]
+    fn current_holds_are_subtracted_from_cli_left_without_mutating_state() {
+        let state = state();
+        let before = state.clone();
+        let text = super::reservation_diagnostic(&state, Some(0.5), "DAILY_MAX_REACHED");
+        assert_truth(&text);
+        assert!(text.contains("$0.50"), "{text}");
+        assert_eq!(state, before);
+    }
+    #[test]
+    fn fresh_ledger_replaces_legacy_refusal_that_omits_other_holds() {
+        let legacy = "Daily max of $2.50 reached. (Spent $0.18 today; this request needs up to $0.50 reserved.)";
+        let text = super::reservation_diagnostic(&state(), Some(0.5), legacy);
+        assert_ne!(text, legacy);
+        assert_truth(&text);
+    }
+    #[test]
+    fn explicit_zero_holds_preserve_existing_no_hold_diagnostic() {
+        let absent = serde_json::json!({"dailySpend":{"spentUsd":0.18,"limitUsd":2.5}});
+        let explicit =
+            serde_json::json!({"dailySpend":{"spentUsd":0.18,"reservedUsd":0.0,"limitUsd":2.5}});
+        for requested in [Some(3.0), None] {
+            assert_eq!(
+                super::reservation_diagnostic(&absent, requested, "DAILY_MAX_REACHED"),
+                super::reservation_diagnostic(&explicit, requested, "DAILY_MAX_REACHED")
+            );
+        }
+    }
+    #[test]
+    fn damaged_hold_does_not_silently_become_zero() {
+        for reserved in [
+            serde_json::json!(-1),
+            serde_json::Value::Null,
+            serde_json::json!("damaged"),
+        ] {
+            let mut state = state();
+            state["dailySpend"]["reservedUsd"] = reserved;
+            let before = state.clone();
+            assert_eq!(
+                super::reservation_diagnostic(
+                    &state,
+                    Some(0.5),
+                    "Cannot read current reservations."
+                ),
+                "Cannot read current reservations."
+            );
+            assert_eq!(state, before);
+        }
     }
 }
 
@@ -713,5 +808,18 @@ mod diagnostic_tests {
             "DAILY_MAX_REACHED",
         );
         insta::assert_snapshot!(text, @"This step may cost up to $3.00; $2.32 is left of this session limit of $2.50. Applies to this session only; resets each local calendar day. New sessions have separate ledgers. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.");
+        let lower = text.to_ascii_lowercase();
+        for false_claim in [
+            "exhausted",
+            "limit reached",
+            "limit has been reached",
+            "daily cap was spent",
+            "daily_max_reached",
+        ] {
+            assert!(
+                !lower.contains(false_claim),
+                "a reservation refusal must not claim the cap was spent: {text}"
+            );
+        }
     }
 }

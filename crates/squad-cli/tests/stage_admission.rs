@@ -10,6 +10,43 @@ use squad_tui::{
 };
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
+// Paid consent requires the production UI to paint the complete current quote.
+// A buffer rendered directly from a menu does not create that display receipt.
+fn draw_review(app: &mut App, size: (u16, u16)) -> String {
+    app.handle(Event::Resize(size.0, size.1), Duration::ZERO);
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(usize::from(size.0))
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn assert_prices_drawn(app: &mut App, size: (u16, u16), prices: [&str; 3]) -> String {
+    let visible = draw_review(app, size);
+    for price in prices {
+        // Literal human expectations must match a complete amount, not the
+        // prefix of an over-precise amount such as $4.680000.
+        assert!(
+            visible.match_indices(price).any(|(index, _)| {
+                visible[index + price.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|next| !next.is_ascii_digit())
+            }),
+            "{size:?}: missing complete {price}: {visible}"
+        );
+    }
+    visible
+}
+
 fn counts(store: &squad_store::Store) -> (i64, i64, i64, i64) {
     store
         .call(|db| {
@@ -29,6 +66,12 @@ fn counts(store: &squad_store::Store) -> (i64, i64, i64, i64) {
 
 #[test]
 fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
+    for size in [(80, 24), (120, 36)] {
+        d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size);
+    }
+}
+
+fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, u16)) {
     let root = tempfile::tempdir().unwrap();
     let physical = [
         "anthropic/claude-haiku-5.5",
@@ -87,7 +130,7 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
         )))
         .collect();
     let store = squad_store::Store::open(":memory:").unwrap();
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.session.snapshot.context.roster = roster.clone();
     app.session.snapshot.models = roster
         .iter()
@@ -202,11 +245,51 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
         estimate.reserved_usd > 0.5 && estimate.reserved_usd < estimate.remaining_usd,
         "synthetic paid quote must require and fit a real approval: {estimate:?}"
     );
+    let prices = [
+        estimate.estimated_usd,
+        estimate.reserved_usd,
+        estimate.remaining_usd,
+    ];
     app.acknowledge(quoted.result);
     assert!(
         app.pending.is_none(),
         "displaying the quote must not start work"
     );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.pending.is_none(),
+        "an undrawn quote cannot authorize Nancy"
+    );
+    // These raw figures come from the real, read-only native quote, never
+    // reconstructed from the rounded frame. Check each rounding direction
+    // independently of the product formatter before checking literal text.
+    let [estimate_micros, reserve_micros, remaining_micros] =
+        prices.map(|amount| (amount * 1_000_000.0).round() as i64);
+    assert_eq!((estimate_micros + 5_000) / 10_000, 69);
+    assert_eq!((reserve_micros + 9_999) / 10_000, 619);
+    assert_eq!(remaining_micros / 10_000, 1_884);
+    let frame = assert_prices_drawn(&mut app, size, ["$0.69", "$6.19", "$18.84"]);
+    assert!(
+        frame.lines().any(|line| {
+            line.contains("Likely $0.69; at most $6.19") && line.contains("$18.84")
+        }),
+        "estimate, ceiling and remainder must retain their meanings: {frame}"
+    );
+    assert_eq!(app.confirmation_limit_usd, 2.0);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, 0);
+    assert!(
+        frame.lines().any(|line| {
+            line.contains("Run this step")
+                && line.contains("at most $6.19")
+                && line.contains("(recommended)")
+        }),
+        "the inherited estimate-based policy currently recommends Run: {frame}"
+    );
+    // This inherited default follows the estimate, not the ceiling. The
+    // one-admission batch will intentionally change it to Back for this quote.
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -275,8 +358,19 @@ fn inventory() -> [ContestKind; 19] {
     ]
 }
 
+// Keep the historical regression name: correlated review still preserves the
+// exact forward stage, while words 1ee7c8516/affbb73d2/96eea3328/012a3fe3a
+// require fresh explicit approval above the configured allowance.
 #[test]
 fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
+    for size in [(80, 24), (120, 36)] {
+        every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_size(size);
+    }
+}
+
+fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_size(
+    size: (u16, u16),
+) {
     for kind in inventory() {
         for resumed in [false, true] {
             for prior_review in [false, true] {
@@ -324,9 +418,18 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                         settings: serde_json::json!({}),
                     })
                 };
-                for cancel in [false, true] {
+                // A prior review preserves the forward stage, but cannot grant
+                // allowance above the unchanged $2 confirmation limit. Keep both
+                // original Enter/Esc negatives and add explicit Y for that stage.
+                let keys = if prior_review {
+                    vec![KeyCode::Enter, KeyCode::Esc, KeyCode::Char('y')]
+                } else {
+                    vec![KeyCode::Enter, KeyCode::Esc]
+                };
+                for key in keys {
+                    let cancel = key == KeyCode::Esc;
                     let mut app =
-                        App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+                        App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
                     app.guided.enabled = false;
                     // Forward fixtures have an explicitly sufficient prior allowance.
                     // Above/no allowance remains Back even with a recovery-origin flag.
@@ -445,17 +548,23 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                         "{kind:?} resumed={resumed}: presenting a bounded plan is read-only"
                     );
                     app.handle(
-                        Event::Key(KeyEvent::new(
-                            if cancel { KeyCode::Esc } else { KeyCode::Enter },
-                            KeyModifiers::NONE,
-                        )),
+                        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                        Duration::ZERO,
+                    );
+                    assert!(
+                        app.pending.is_none(),
+                        "{kind:?}: an undrawn preflight cannot approve"
+                    );
+                    assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
+                    app.handle(
+                        Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
                         Duration::ZERO,
                     );
                     let request = app
                         .pending
                         .take()
                         .expect("a stage review must expose forward and cancel actions");
-                    let approve = prior_review && !cancel;
+                    let approve = prior_review && key == KeyCode::Char('y');
                     match (&plan, request) {
                         (
                             PendingPreflight::Debate(_),
@@ -502,7 +611,7 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                             assert_eq!(actual_plan, plan_id);
                         }
                         (_, other) => panic!(
-                            "{kind:?} resumed={resumed} prior_review={prior_review} cancel={cancel}: only a correlated second review defaults forward; native/unrelated No and explicit Esc are preserved: {other:?}"
+                            "{kind:?} resumed={resumed} prior_review={prior_review} cancel={cancel} key={key:?}: above-limit Enter and Esc cancel; only explicit Y approves the exact forward stage: {other:?}"
                         ),
                     }
                 }
@@ -513,8 +622,21 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
 
 #[test]
 fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    for size in [(80, 24), (120, 36)] {
+        for key in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('t')] {
+            guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size, key);
+        }
+    }
+}
+
+fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(
+    size: (u16, u16),
+    key: KeyCode,
+) {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.guided.enabled = true;
+    assert_eq!(app.confirmation_limit_usd, 2.0);
+    assert!(4.68 > app.confirmation_limit_usd);
     let contest_id = ContestId::new();
     let plan_id = PlanId::new();
     app.acknowledge(RequestResult::PendingConfirmation {
@@ -531,26 +653,60 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
     assert!(app.guided_chain_review.is_some());
     assert!(app.pending.is_none());
     app.handle(
-        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
-    let Some(Request::ContestConfirm {
-        contest_id: actual,
-        plan_id: actual_plan,
-        ..
-    }) = app.pending.take()
-    else {
-        panic!(
-            "the existing guided approval must confirm directly, without another start/quote panel"
-        )
-    };
-    assert_eq!(actual, contest_id);
-    assert_eq!(actual_plan, plan_id);
+    assert!(
+        app.pending.is_none(),
+        "an undrawn guided quote cannot approve"
+    );
+    assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
+    // The guided panel labels 3/t as explicit approval; Y belongs to the
+    // native/saved-quote panels. Above $2, its Enter default remains Cancel.
+    app.handle(
+        Event::Key(KeyEvent::new(key, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    match app.pending.take() {
+        Some(Request::ContestConfirm {
+            contest_id: actual,
+            plan_id: actual_plan,
+            ..
+        }) if key == KeyCode::Char('t') => {
+            assert_eq!(actual, contest_id);
+            assert_eq!(actual_plan, plan_id);
+        }
+        Some(Request::ContestCancel {
+            contest_id: actual,
+            plan_id: actual_plan,
+            ..
+        }) if matches!(key, KeyCode::Enter | KeyCode::Esc) => {
+            assert_eq!(actual, contest_id);
+            assert_eq!(actual_plan, plan_id);
+        }
+        other => panic!(
+            "{size:?} {key:?}: the guided review must directly confirm its exact plan once or cancel, without another start/quote panel: {other:?}"
+        ),
+    }
     assert!(app.guided_chain_review.is_none());
+    assert!(
+        app.pending.is_none(),
+        "the single decision has been consumed"
+    );
 }
 
 #[test]
 fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices() {
+    for size in [(80, 24), (120, 36)] {
+        every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices_at_size(
+            size,
+        );
+    }
+}
+
+fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices_at_size(
+    size: (u16, u16),
+) {
     use squad_tui::now_what::Action;
     let cases = [
         (
@@ -622,7 +778,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             | FollowupMode::RepeatOriginal => true,
             FollowupMode::Patch | FollowupMode::Ask | FollowupMode::DebateRematch => false,
         };
-        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         app.guided.enabled = false;
         app.session.snapshot.context.roster = (0..4)
             .map(|i| format!("member{i}").parse().unwrap())
@@ -714,16 +870,26 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 panic!("{mode:?}: an actual quote must precede its first approval")
             };
             assert_eq!(source.mode, mode);
+            assert_eq!(app.confirmation_limit_usd, 2.0);
+            assert!(4.68 > app.confirmation_limit_usd);
             let proof = "ab".repeat(32);
-            // JSON permits this RED test to compile before the new optional
-            // authority field exists; current code discards it and fails the
-            // exact request-link assertion below at runtime.
+            // The synthetic router response retains exact request/fingerprint
+            // authority; human consent still requires the actual priced frame.
             let quote:RequestResult=serde_json::from_value(serde_json::json!({"Internal":{"FollowupQuote":{"estimate":{"estimatedUsd":4.68,"reservedUsd":10.38,"remainingUsd":18.84,"modelCalls":31},"approval":{"quoteRequestId":request_id,"fingerprint":proof}}}})).unwrap();
             app.acknowledge(quote);
             assert!(
                 app.pending.is_none(),
                 "{mode:?}: quoted work must still await human approval"
             );
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                app.pending.is_none(),
+                "{mode:?}: an undrawn quote cannot approve"
+            );
+            assert_prices_drawn(&mut app, size, ["$4.68", "$10.38", "$18.84"]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,
@@ -782,6 +948,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                     .iter()
                     .any(|line| line.contains("Likely $0.34; at most $1.25"))
             );
+            assert_prices_drawn(&mut app, size, ["$0.34", "$1.25", "$18.84"]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,
@@ -803,6 +970,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 app.pending.is_none(),
                 "{mode:?}: sample-price review cannot dispatch work before approval"
             );
+            draw_review(&mut app, size);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,

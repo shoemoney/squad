@@ -1410,17 +1410,24 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &["Saved only when you finish setup or choose Save my key and try again later:"],
             );
         }
-        for estimate in [
-            "Scan: about $0.82 at most for 5 models; 2 could not be priced. Session limit: $150.00.",
-            "Scan price unavailable right now; session limit limits it to $150.00.",
+        for (estimate, displayed) in [
+            (
+                "Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00.",
+                "Scan: about $0.82 at most for 5 models; 2 could not be priced. Session limit: $150.00.",
+            ),
+            (
+                "Scan price unavailable right now; daily budget limits it to $150.00.",
+                "Scan price unavailable right now; session limit limits it to $150.00.",
+            ),
         ] {
             let mut buf = Buffer::empty(area);
             squad_tui::wizard::render_scan_consent(&theme, area, &mut buf, estimate);
             check(
                 &buf,
                 &[
-                    estimate,
+                    displayed,
                     "No paid model is called unless you choose a.",
+                    "Applies to this session only; resets each local calendar day. New sessions have separate ledgers.",
                     "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
                     "Enter/f Free scan: $0.00 (recommended)",
                     "Optional paid scan (billed)",
@@ -2094,9 +2101,28 @@ fn tiny_paid_prices_never_look_like_a_zero_charge() {
     let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
     picker.render(buf.area, &mut buf);
     let frame = text(&buf);
-    assert!(frame.contains("under $0.001 per reply"), "{frame}");
-    assert!(frame.contains("Ticked replies: under $0.001;"), "{frame}");
-    assert!(!frame.contains("$0.000"), "{frame}");
+    assert!(frame.contains("about $0.000010 per reply"), "{frame}");
+    assert!(
+        frame.contains("Ticked replies: about $0.000010;"),
+        "{frame}"
+    );
+    assert_eq!(picker.reply_prices["paid"], 0.00001);
+    let amounts: Vec<_> = frame
+        .split('$')
+        .skip(1)
+        .map(|tail| {
+            tail.chars()
+                .take_while(|ch| ch.is_ascii_digit() || *ch == '.')
+                .collect::<String>()
+        })
+        .collect();
+    assert!(!amounts.is_empty(), "{frame}");
+    for amount in amounts {
+        assert!(
+            amount.chars().any(|ch| matches!(ch, '1'..='9')),
+            "a paid model must never display a zero-valued money token ${amount}: {frame}"
+        );
+    }
 }
 
 #[test]

@@ -1,4 +1,6 @@
 //! Paid help must use the same allowance, funds and scope policy as the footer.
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{Terminal, backend::TestBackend};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps, help::HelpContext, widgets::help::HelpState};
@@ -44,11 +46,11 @@ fn render(state: &HelpState, size: (u16, u16)) -> String {
         .collect()
 }
 fn paid_words(size: (u16, u16)) {
-    for (limit, estimate, reserve, remaining, runs) in [
-        (2., 0.000001, 0.000009, 10., true),
-        (0.1, 0.5, 0.75, 10., false),
-        (0., 0., 0.75, 10., false),
-        (2., 0.5, 0.75, 0.1, false),
+    for (limit, estimate, reserve, remaining, runs, shown_estimate) in [
+        (2., 0.000001, 0.000009, 10., true, "$0.000001"),
+        (0.1, 0.5, 0.75, 10., false, "$0.50"),
+        (0., 0., 0.75, 10., false, "$0.00"),
+        (2., 0.5, 0.75, 0.1, false, "$0.50"),
     ] {
         let mut app = app(size);
         app.confirmation_limit_usd = limit;
@@ -59,7 +61,7 @@ fn paid_words(size: (u16, u16)) {
         let help = HelpState::from_app(&app, HelpContext::Confirm);
         let notice = help.notice.as_deref().unwrap();
         assert!(
-            notice.contains(&format!("Expected cost: ${estimate:.6}")),
+            human_price::contains(notice, &format!("Expected cost: {shown_estimate}")),
             "precise cost: {notice}"
         );
         assert!(

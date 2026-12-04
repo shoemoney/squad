@@ -1,4 +1,6 @@
 //! The M5 room fixture uses SQLite and a loopback catalogue, never OpenRouter.
+#[path = "support/human_price.rs"]
+mod human_price;
 #[path = "../../squad-core/tests/room_support.rs"]
 mod support;
 use ratatui::{Terminal, backend::TestBackend};
@@ -51,11 +53,17 @@ async fn new_mode_preflights_display_the_actual_m5_plan_and_enforce_one_claim() 
             "{text}"
         );
         assert!(
-            text.contains(&format!("estimate ${:.6}", plan.estimate.estimated_usd)),
+            human_price::contains(
+                &text,
+                &format!("estimate ${:.2}", plan.estimate.estimated_usd)
+            ),
             "{text}"
         );
         assert!(
-            text.contains(&format!("remaining ${:.6}", plan.estimate.remaining_usd)),
+            human_price::contains(
+                &text,
+                &format!("remaining ${:.2}", plan.estimate.remaining_usd)
+            ),
             "{text}"
         );
         match kind {

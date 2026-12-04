@@ -214,11 +214,23 @@ impl Output<'_> {
             };
             writeln!(
                 self.stdout,
-                "{kind} preflight: {} model calls; estimate ${:.2}; reserved ${:.2}; remaining ${:.2}",
+                "{kind} preflight: {} model calls; estimate {}; reserved {}; remaining {}",
                 estimate.model_calls,
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[0],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[1],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[2]
             )?;
             writeln!(
                 self.stdout,

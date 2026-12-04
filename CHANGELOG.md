@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Refresh the saved-result quote recommendation after its price arrives, preserve one stable failure-recovery recommendation, and consume unprinted transcript retry keys while the failure choices own input.
+
 - **Fixed:** Awaited participant selection accepts one Escape after upper panels close. Plain and shared recovery retain the same computed recommendation while browsing, and completion footers describe Enter/Tab acceptance versus sending from the composer's own predicate.
 
 - **Clarified:** Confirmation approval is required when work can cost more than the threshold, based on its ceiling rather than its expected cost. The ceiling/default-row regression remains red until the revised shared admission interface is supplied; no interim policy comparison is added.
@@ -32,6 +34,47 @@ All notable changes to Squad will be documented in this file, following
 - **Fixed:** Wire failed-reply recovery to checked key replacement and a picker for the failed seat, preserve its price class and saved work, recommend only enabled actions, and keep retries behind ordinary spending admission. Key replacement applies only to the current run.
 - **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
 
+
+- Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
+
+- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
+
+- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
+- Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
+- Budget details reuse their header prices and give complete resize instructions.
+
+- **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
+
+- **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
+
+- **Fixed:** Round model-picker workload sample prices to nearest and keep their stated token assumptions visible.
+
+- **Fixed:** Name session-limit scope in room accounting and F1; distinguish a blocked step from spent funds, hide raw refusal identifiers, and keep complete ledger amounts visible.
+
+- **Fixed:** Describe an unaffordable step without falsely claiming the limit is spent, and explain each session’s local-day ledger scope.
+
+- **Fixed:** Preserve nonzero sub-cent quotes in followup and PRD recovery, explain session scope, and identify the recommended repair.
+
+- **Fixed:** Use setup’s model-check vocabulary for judge replacement, mark its recommended choice, and describe Enter’s selected action.
+
+- **Fixed:** Subtract active holds from displayed session funds in Core and CLI refusals; preserve unknown accounting instead of inventing available funds.
+
+- **Fixed:** Keep exact tiny thresholds and huge whole-dollar figures intact when rounding human prices.
+
+- **Fixed:** Format human prices consistently: cents normally, conservative ceilings and remaining funds, and readable nonzero sub-cent amounts; keep machine numbers exact.
+
+- **Fixed:** Keep replaced reply seats labelled after reopening or resync, including replacement chains and failed successors, while preserving queued work.
+
+- **Fixed:** Retain other queued work counts on a replaced reply seat.
+
+- **Fixed:** Preserve Patch recovery choices and show superseded reply seats as replaced after automatic failover, without retaining an obsolete failure modal.
+
+- **Fixed:** Keep hidden-model counts and the selected-free summary visible at 80 columns while retaining the recommended Save cue.
+
+- **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
+
+- **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
+Changes since v0.9.0-beta.1.
 
 - **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
 
@@ -70,7 +113,6 @@ All notable changes to Squad will be documented in this file, following
 - **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
 - **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
 
-
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 
 Changes since v0.9.0-beta.1.
@@ -95,6 +137,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.
 
 - **Fixed:** Decision menus, setup choices and draft exit keep a visible recommended action when the cursor moves.
+
 
 ### Compatibility and scripting
 

@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_protocol::*;
 use squad_tui::{
@@ -55,8 +57,8 @@ fn contract(size: (u16, u16)) {
         normalized.contains("tournament can stop at the session limit"),
         "{visible}"
     );
-    for amount in ["$0.003000", "$0.006000", "$0.009000"] {
-        assert!(visible.contains(amount), "{visible}");
+    for amount in ["$0.0030", "$0.0060", "$0.0090"] {
+        assert!(human_price::contains(&visible, amount), "{visible}");
     }
     let PendingPreflight::Contest(plan) = &view.plan else {
         unreachable!()

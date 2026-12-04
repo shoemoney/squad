@@ -14,7 +14,7 @@ fn key_screen(width: u16, height: u16) {
     let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
     for expected in [
         "Squad compares model answers, has models review them, and saves the result.",
-        "Your first contest with free models costs $0. An OpenRouter key is required.",
+        "Your first contest with free models: $0.00. An OpenRouter key is required.",
         "Without a key: read help and quit setup; no offline demo is included.",
         "Check this key (recommended)",
         "Saved only when you finish setup",

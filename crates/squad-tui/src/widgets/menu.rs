@@ -8,6 +8,11 @@ use ratatui::{
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 
+/// A deliberate physical key press without terminal modifier shortcuts.
+pub fn is_plain_press(key: &KeyEvent) -> bool {
+    key.kind == crossterm::event::KeyEventKind::Press && key.modifiers.is_empty()
+}
+
 #[derive(Clone, Debug)]
 pub struct OptionRow<A> {
     pub key: char,
@@ -67,6 +72,19 @@ impl<A: Clone> Menu<A> {
             recommended: Some(exit),
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
+        }
+    }
+    /// Record the decision's computed default after its choices change.
+    /// Cursor movement deliberately does not recompute the recommendation.
+    pub fn recompute_recommendation(&mut self) {
+        self.recommended = (self.selected < self.options.len()
+            && !self.unavailable.contains_key(&self.selected))
+        .then_some(self.selected);
+        for row in &mut self.options {
+            row.label = row.label.replace(" (recommended)", "");
+            if let Some(label) = &mut row.compact_label {
+                *label = label.replace(" (recommended)", "");
+            }
         }
     }
     fn visible_indices(&self) -> Vec<usize> {

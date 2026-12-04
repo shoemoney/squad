@@ -1,0 +1,34 @@
+{
+  "source": "0eda4458524182a271e66dfb0c075119a69f779c",
+  "words": "21191b11b",
+  "scope": "two protected CLI harness corrections; not qualification",
+  "tests": [
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "human_preflight_is_printed_and_not_confirmed_when_noninteractive"
+  ],
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "squad-cli",
+    "--test",
+    "release",
+    "--test",
+    "pty",
+    "--no-fail-fast",
+    "--",
+    "--exact",
+    "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+    "human_preflight_is_printed_and_not_confirmed_when_noninteractive"
+  ],
+  "started_utc": "2026-12-04T16:57:27.235186+00:00",
+  "exit_code": 0,
+  "finished_utc": "2026-12-04T16:58:06.280923+00:00",
+  "counts": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+  },
+  "log_sha256": "edb8e0cf26afa28e0f350e22857c531377b7978b7458ca7c7ff830949d601480"
+}

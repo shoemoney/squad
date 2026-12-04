@@ -1107,7 +1107,7 @@ fn refreshed_quote_footer_says_selected_choice_and_back_does_not_run() {
     let mut a = topic_origin(HelpContext::FollowupConfirm, key).unwrap();
     let hint = &a.now_what.menu.as_ref().unwrap().hint;
     assert!(
-        hint.contains("Enter selected choice") && hint.contains("draft asks"),
+        hint.contains("Enter Use selected") && hint.contains("draft asks"),
         "{hint}"
     );
     for line in hint.lines() {

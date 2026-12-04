@@ -2,6 +2,7 @@
 use super::{envelope, error};
 use crate::prompts::PromptPack;
 use rusqlite::{OptionalExtension, Transaction, params};
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -547,7 +548,22 @@ pub fn prepare(
                         let recovery = error.recovery.as_mut().expect("context choices");
                         recovery.options[0].selected = false;
                         recovery.options[0].key = "2".into();
-                        recovery.options.insert(0, RecoveryOption { entry_tokens: Some(entry_tokens), key: "1".into(), label: format!("Run with {} fitting entrants (forecast ${forecast:.4}, reserve ${:.4})", survivors.len(), reserve as f64 / 1e6), selected: true, action: RecoveryAction::Submit, draft: Some(draft) });
+                        recovery.options.insert(
+                            0,
+                            RecoveryOption {
+                                entry_tokens: Some(entry_tokens),
+                                key: "1".into(),
+                                label: format!(
+                                    "Run with {} fitting entrants (forecast {}, reserve {})",
+                                    survivors.len(),
+                                    human_money::usd(forecast, Rounding::Nearest),
+                                    human_money::micros(reserve, Rounding::Up)
+                                ),
+                                selected: true,
+                                action: RecoveryAction::Submit,
+                                draft: Some(draft),
+                            },
+                        );
                     }
                 }
             }
@@ -569,7 +585,7 @@ pub fn prepare(
                             .iter()
                             .position(|o| o.action == RecoveryAction::Models)
                             .unwrap_or(0);
-                        recovery.options.insert(index, RecoveryOption { entry_tokens: Some(shorter), key: String::new(), label: format!("Shorter plans for all {} entrants ({} tokens, about {} words; forecast ${forecast:.4})", entrants.len(), shorter, shorter / 2), selected: false, action: RecoveryAction::Submit, draft: Some(conversation.raw.clone()) });
+                        recovery.options.insert(index, RecoveryOption { entry_tokens: Some(shorter), key: String::new(), label: format!("Shorter plans for all {} entrants ({} tokens, about {} words; forecast {})", entrants.len(), shorter, shorter / 2, human_money::usd(forecast, Rounding::Nearest)), selected: false, action: RecoveryAction::Submit, draft: Some(conversation.raw.clone()) });
                         recovery.details["shorterEntryTokens"] = shorter.into();
                         break;
                     }

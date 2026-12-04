@@ -13,6 +13,7 @@ use crate::{
     },
 };
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+use squad_protocol::human_money::{Rounding as MoneyRounding, usd as human_usd};
 use squad_protocol::*;
 use std::time::Duration;
 
@@ -953,15 +954,31 @@ impl App {
                         capped.to_owned()
                     } else if estimate.reserved_usd == 0.0 {
                         format!(
-                            "Free with free models. Session remaining: ${:.6}.",
-                            estimate.remaining_usd
+                            "Free with free models. Session remaining: {}.",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2]
                         )
                     } else {
                         format!(
-                            "Likely ${:.6}; at most ${:.6}. Session remaining: ${:.6}.{}",
-                            estimate.estimated_usd,
-                            estimate.reserved_usd,
-                            estimate.remaining_usd,
+                            "Likely {}; at most {}. Session remaining: {}.{}",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[0],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1],
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[2],
                             if estimate.reserved_usd > estimate.remaining_usd {
                                 " This exceeds available session funds; choose a smaller version at admission."
                             } else {
@@ -1004,7 +1021,14 @@ impl App {
                     menu.options[0].price = Some(if estimate.reserved_usd == 0.0 {
                         "free".into()
                     } else {
-                        format!("at most ${:.6}", estimate.reserved_usd)
+                        format!(
+                            "at most {}",
+                            squad_protocol::human_money::quote_usd(
+                                estimate.estimated_usd,
+                                estimate.reserved_usd,
+                                estimate.remaining_usd
+                            )[1]
+                        )
                     });
                     menu.unavailable.remove(&0);
                     menu.selected = 0;
@@ -1012,22 +1036,26 @@ impl App {
                         menu.title.push(if !self.confirmation_limit_usd.is_finite() || self.confirmation_limit_usd <= 0. {
                             "No confirmation limit is set. Enter goes back; Y explicitly approves.".into()
                         } else if estimate.estimated_usd > self.confirmation_limit_usd {
-                            format!("Approval needs Y: above your ${} confirmation limit.", self.confirmation_limit_usd)
+                            {
+                                let [estimate_display,limit_display]=squad_protocol::human_money::compare_usd((estimate.estimated_usd,MoneyRounding::Nearest),(self.confirmation_limit_usd,MoneyRounding::Up));
+                                if estimate_display != human_usd(estimate.estimated_usd,MoneyRounding::Nearest) || limit_display != human_usd(self.confirmation_limit_usd,MoneyRounding::Up) {
+                                    format!("Approval needs Y: estimate {estimate_display} is above your {limit_display} confirmation limit.")
+                                } else { format!("Approval needs Y: above your {limit_display} confirmation limit.") }
+                            }
                         } else {
                             "Reservation exceeds available session funds. Enter goes back; Y explicitly approves.".into()
                         });
                         menu.selected = 1;
                         menu.options[1].label = "Back to the result".into();
                         menu.options[1].compact_label = Some("Back to the result".into());
-                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].label = "Run this step".into();
                         menu.options[0].compact_label = Some(menu.options[0].label.clone());
                     }
-                    menu.hint = if over_limit {
-                        "Enter back to result · Y approve · Esc back · F1 help"
-                    } else {
-                        "Enter selected choice · q/Esc back · F1 help\nCtrl+C stops work or quits (draft asks)"
-                    }
-                    .into();
+                    menu.hint = format!(
+                        "↑/↓ Choose · Enter {} · Y Run · Esc/q Back · F1 Help\nCtrl+C stops work or quits (draft asks)",
+                        if over_limit { "Back" } else { "Use selected" }
+                    );
+                    menu.recompute_recommendation();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -2196,6 +2224,42 @@ impl App {
             .frame_shown_with_pending(surface, pending);
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if matches!(&event, Event::Key(key)
+            if key.code == KeyCode::Enter && !key.modifiers.is_empty())
+        {
+            // Follow the renderer's modal priority before any handler mutates
+            // a quote, recovery default, editor, or navigation state.
+            let global_owner = self.help.is_some() || self.quit_confirmation;
+            let quota_owner = crate::free_quota::reset(self).is_some();
+            let common_higher = self.palette.is_some()
+                || self.transient.is_some()
+                || self.theme_picker.is_some()
+                || self.readiness_admission.pending.is_some()
+                || self.debate_repair.is_some();
+            let recovery_paid_owner = crate::recovery::decision(self).is_some_and(|recovery| {
+                recovery
+                    .options
+                    .iter()
+                    .any(|option| option.action == RecoveryAction::Submit)
+            });
+            let room_modal =
+                self.session_picker.is_some() || self.debug_open || self.export_path.is_some();
+            let native_owner =
+                !room_modal && (self.cost_review().is_some() || self.guided_chain_review.is_some());
+            let saved_owner = !room_modal
+                && !self.participant_details
+                && !self.action_menu
+                && !self.search_open
+                && !self.now_what.reading
+                && self.now_what.confirmation.is_some()
+                && self.now_what.menu.is_some();
+            if !global_owner
+                && (quota_owner
+                    || (!common_higher && (recovery_paid_owner || native_owner || saved_owner)))
+            {
+                return;
+            }
+        }
         if let Event::Resize(width, height) = &event {
             self.viewport_size = (*width, *height).into();
             self.paid_disclosure = None;
@@ -3106,7 +3170,7 @@ impl App {
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                         || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
-                        || key.code == KeyCode::Enter)
+                        || (key.code == KeyCode::Enter && key.modifiers.is_empty()))
                         && self.cost_review().is_some()
                         && !self.awaiting_ack =>
                     {

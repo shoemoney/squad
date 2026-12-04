@@ -1,3 +1,5 @@
+#[path = "support/human_price.rs"]
+mod human_price;
 use ratatui::{Terminal, backend::TestBackend};
 use squad_tui::{app::App, fx::TerminalCaps};
 
@@ -5,11 +7,11 @@ fn check_refusal(width: u16, height: u16) {
     for (text, expected) in [
         (
             squad_store::accounting::daily_max_text(100, Some((99, 101))),
-            vec!["$0.000101", "$0.000001"],
+            vec!["$0.00011", "$0.000001"],
         ),
         (
             squad_store::accounting::daily_max_text(100, None),
-            vec!["$0.000100"],
+            vec!["$0.00010"],
         ),
     ] {
         let mut app =
@@ -29,7 +31,7 @@ fn check_refusal(width: u16, height: u16) {
             .collect();
         for amount in expected {
             assert!(
-                visible.contains(amount),
+                human_price::contains(&visible, amount),
                 "missing {amount} at {width}x{height}: {visible}"
             );
         }

@@ -371,21 +371,16 @@ fn full_price_decision_snapshots() {
             assert_eq!(screen.lines().count(), usize::from(size.1));
             let expected: &[&str] = match name {
                 "native_preflight" => &[
-                    "$2.349800",
-                    "$3.524600",
+                    "$2.35",
+                    "$3.53",
                     "long_member_alice",
                     "long_member_charlie",
                     "Back (recommended)",
                     "Y Run",
                 ],
-                "guided_path" => &[
-                    "1/f Free models",
-                    "4/q Cancel",
-                    "(recommended)",
-                    "$3.524600",
-                ],
+                "guided_path" => &["1/f Free models", "4/q Cancel", "(recommended)", "$3.53"],
                 "followup_calculating" => &["Calculating price", "Back", "F1"],
-                "followup_above_limit" => &["$0.500000", "$1.250000", "Back", "Y"],
+                "followup_above_limit" => &["$0.50", "$1.25", "Back", "Y"],
                 _ => unreachable!(),
             };
             for expected in expected {
