@@ -2,6 +2,8 @@
 
 [Back to Squad](../README.md) · [First saved result](getting-started.md) · [Install checks](install-proof/README.md)
 
+> 💾 **Planned saved-data upgrade for unreleased 1.0:** versions 26 or 27 become 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 --> Follow the [numbered upgrade and recovery-copy rollback walkthrough](release/notes-v1.0.0.md#-upgrade-from-v090-beta1) and [data compatibility guidance](data-compatibility.md) before opening existing sessions.
+
 ## 🧰 Before you start
 
 | Platform | Download | Prerequisites |

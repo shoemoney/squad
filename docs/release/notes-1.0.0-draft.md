@@ -36,12 +36,22 @@ Expect the version prepared by the [tag-day checklist](RELEASING.md). Close Squa
 
 ## 💾 Upgrade from v0.9.0-beta.1
 
-1. **Before opening the candidate, close every Squad process and copy the complete data directory to a separate backup folder you choose**, such as `~/squad-beta-backup`. The default is `~/Library/Application Support/squad` on macOS or `~/.local/share/squad` on Linux; use your actual directory if you set `--data-dir`, `SQUAD_DATA_DIR` or `XDG_DATA_HOME`. Keep the whole directory, not just its session index.
-2. **Opening a beta session upgrades its database from schema 26 to 27. The beta cannot reopen that upgraded database.** Squad does not create a complete pre-upgrade backup for you. If it converts an older single-database layout, it retains `squad.db.pre-sessions` in the data root and puts the working copy under `sessions/<UUID>/squad.db`; that retained file is not a full-directory rollback copy.
-3. **Explicit model settings and saved session rosters stay in use.** With no explicit judge setting, the default judge is now the free Ernie model. Default Claude, Fable, OpenAI and Grok models use pinned IDs. Paid setup starts with Mid-price and offers Cheap and Premium. Existing settings and keys need no format change or move; session-only keys must be supplied again after exit.
-4. **To go back, close the candidate and restore your complete pre-upgrade directory copy, then reopen it with the beta.** Keep any newer results separately first: restoring the backup loses changes made since that copy. The `writer-version.json` warning is advisory and cannot make schema 27 readable by the beta.
+**Planned for the unreleased 1.0 candidate: saved-data versions 26 or 27 become 28.** <!-- pending: schema-28 -->
+Each call’s settled charge is stored as one whole-number amount in millionths of a dollar, with provider receipts kept separately from estimates. <!-- pending: schema-28 -->
+A replaced tournament seat no longer blocks its replacement. <!-- pending: schema-28 -->
 
-[Data compatibility and paths](../data-compatibility.md) · [Session controls](../session-management.md)
+1. **Close every Squad process before upgrading.** Keep an extra copy of the complete data directory if possible; the automatic recovery copy covers a session database, not settings or exported files. <!-- pending: schema-28 -->
+2. **Open the session with the updated candidate.** Before its first incompatible database write, Squad saves a private recovery copy beside that session’s `squad.db`, then upgrades from 26 or 27 to 28. <!-- pending: schema-28 --> The migration runner discovers numbered migration files automatically rather than requiring a separate hand-maintained list. <!-- pending: schema-28 -->
+3. **Locate the recovery copy before attempting a rollback.** Its path is `<data-dir>/sessions/<UUID>/squad.db.recovery-v26-before-v28-<nonce>.db` or `<data-dir>/sessions/<UUID>/squad.db.recovery-v27-before-v28-<nonce>.db`, matching the session’s version before upgrade. <!-- pending: schema-28 --> An ordinary reopen after a successful upgrade does not make another migration copy. <!-- pending: schema-28 -->
+4. **To go back, close every Squad process again.** Keep any results created after the upgrade separately; restoring the recovery copy restores the earlier session state. <!-- pending: schema-28 -->
+5. **In that session’s directory, move the upgraded `squad.db` and any `squad.db-wal` / `squad.db-shm` files into a separate safety folder.** Copy the matching recovery file back as `squad.db`, preserving its private permissions and keeping the original recovery file. <!-- pending: schema-28 --> Repeat for each upgraded session you need to restore. <!-- pending: schema-28 -->
+6. **Reopen with the build that supports the recovered version, using the same data root and session ID**, for example `squad --data-dir /absolute/path/to/data -r <session-id>`. A version-26 recovery copy can be reopened with v0.9.0-beta.1; a version-27 copy needs a version-27-compatible build, not the beta. <!-- pending: schema-28 --> Neither the beta nor a build limited to version 27 can open the upgraded version-28 database. <!-- pending: schema-28 -->
+
+Explicit model settings and saved rosters stay in use; existing settings and keys need no format change or move. Session-only keys must be supplied again after exit. With no explicit judge setting, the default judge is the free Ernie model; paid setup starts with Mid-price and offers Cheap and Premium. The writer-version warning is advisory and cannot reverse a database upgrade.
+
+The default data root is `~/Library/Application Support/squad` on macOS or `~/.local/share/squad` on Linux; use your actual root if overridden by `--data-dir`, `SQUAD_DATA_DIR` or `XDG_DATA_HOME`.
+Use the updated build to continue new tournament recovery actions; an older schema-27 build can omit mapped round feedback or reject saved recovery choices. <!-- pending: schema-28 -->
+See [data compatibility](../data-compatibility.md) and [session controls](../session-management.md) for the shared upgrade and recovery guidance.
 
 ## Known limitations
 

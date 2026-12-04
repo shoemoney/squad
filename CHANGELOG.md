@@ -86,7 +86,10 @@ Changes since v0.9.0-beta.1.
 
 ### Sessions
 
-- **Changed:** Opening a beta session upgrades its database from schema 26 to 27; close Squad and back up the complete data directory first, then restore that backup to return to the beta.
+- **Planned for 1.0:** Opening saved-data version 26 or 27 upgrades it to 28 after a private recovery copy is saved beside the session database. <!-- pending: schema-28 -->
+- **Planned for 1.0:** Store each call’s settled charge as one whole-number amount in millionths of a dollar, keeping provider receipts separate from estimates. <!-- pending: schema-28 -->
+- **Planned for 1.0:** A replaced tournament seat no longer blocks its replacement. <!-- pending: schema-28 -->
+- Follow the [upgrade and recovery-copy rollback walkthrough](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1); the beta cannot open upgraded version-28 data. <!-- pending: schema-28 -->
 - **Added:** Record the newest Squad version that writes a data directory and warn older updated builds about newer data; this warning does not make database upgrades reversible.
 
 - **Fixed:** Keep quit and stop controls visible alongside the compact start choices in resumed sessions.

@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ## 🚀 Quick start
 
-💾 **Upgrading from the beta?** Read the [backup, first-start changes and rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.
+💾 **Upgrading from the beta or an unreleased build?** The unreleased 1.0 plan upgrades saved-data versions 26 or 27 to 28 after saving a recovery copy beside each session database. <!-- pending: schema-28 --> Read the [numbered upgrade and recovery-copy rollback steps](docs/release/notes-v1.0.0.md#-upgrade-from-v090-beta1) before opening your saved sessions.
 
 **Today, with the latest stable release (v0.8.0).** You need:
 

@@ -18,7 +18,7 @@ Ordinary lifecycle proofs use real send-created sessions. Rename preserves event
 
 The terminal reader initially clipped wrapped CLI output: the real output contained the UUID, but its simulated screen did not. Deferred wrapping, scrolling and logical soft wraps are now handled. The original prompt function and UUID/Keep assertions are unchanged; all three confirmation/file-policy/clean-text cases pass. The [before/after receipt](validation-mcp-data-terminal-wrap.json) records this harness correction.
 
-The checksum-verified released v0.8.0 executable creates real offline sessions at schema 26; the candidate migrates to 27 and resumes without losing prior rows. Historical SQL layouts are separate proofs. Four deterministic money-property seeds mix admit, complete, fail, cancel, retry, fail-over and process resume, checking the durable ledger after every action. Every action appears in every seed, with later ordering randomized.
+In the recorded run, the checksum-verified released v0.8.0 executable created real offline sessions at schema 26; that earlier candidate migrated them to 27 and resumed without losing prior rows. The planned 1.0 upgrade from 26 or 27 to 28 still needs its own qualification; this historical run is not that proof. <!-- pending: schema-28 --> Historical SQL layouts are separate proofs. Four deterministic money-property seeds mix admit, complete, fail, cancel, retry, fail-over and process resume, checking the durable ledger after every action. Every action appears in every seed, with later ordering randomized.
 
 The seven former GAP rows have real proofs or the explicit unsupported N/A:
 

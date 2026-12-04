@@ -1,5 +1,8 @@
 The public-installer v0.9.0-beta.1 run contains all 483 feature IDs: **389 PASS, 90 FAIL, 2 NEEDS_DEV_BUILD, 2 NOT_APPLICABLE**, zero GAP and zero XFAIL. It exits 1 and completeInventory is true. No row is silently skipped.
 
+> 📚 Historical installed-artifact results below tested the earlier schema-27 target. The approved, unreleased 1.0 plan upgrades 26 or 27 to 28 and requires fresh installed-artifact evidence; these older results do not qualify that upgrade. <!-- pending: schema-28 -->
+
+
 The [installer receipt](installed-mcp-data-receipt.json), [full JSON](results-mcp-data-installed.json), [complete console table](results-mcp-data-installed.table.txt) and [companion failure log](installed-mcp-companion.log) retain the evidence. The helper source commit and whole-tracked-tree fingerprint are pinned in the JSON header; the beta source identity is explicitly release-tag evidence because that artifact has no embedded commit.
 
 Command: `SQUAD_BIN=/tmp/squad-round3-installed/bin/squad SQUAD_E2E_V080=... SQUAD_E2E_RESULT=... bash scripts/e2e/run-mcp-data.sh`.
