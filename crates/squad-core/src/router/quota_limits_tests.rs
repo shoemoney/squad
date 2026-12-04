@@ -149,3 +149,43 @@ fn quota_limits_far_future_reset_never_becomes_valid_on_replay() {
         })
         .unwrap();
 }
+
+#[test]
+fn quota_limits_explicit_reopen_emits_running_only_after_provider_start() {
+    let store = Store::open(":memory:").unwrap();
+    let origin = chrono::Utc::now() - chrono::Duration::hours(7);
+    let mut next = fixture(&store, origin);
+    for cycle in 0..3 {
+        let at = origin + chrono::Duration::hours(cycle * 2);
+        next = reject(&store, next, at, at - chrono::Duration::seconds(1));
+    }
+    let now = chrono::Utc::now();
+    super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, now).unwrap();
+    let grant = store.call(move |db| {
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running'", [next.to_string()], |r|r.get::<_,i64>(0))?,0,"reopening does not invent a provider start");
+        squad_store::leases::claim(db,next,&ExecutorKey::Member("alice".parse().unwrap()),now,None)
+    }).unwrap().unwrap();
+    let out = super::super::executor::start(
+        &store,
+        grant.owner,
+        next,
+        grant.work.attempt,
+        grant.fence,
+        Some(32),
+        1_000_000,
+    )
+    .unwrap();
+    assert!(matches!(
+        out.result,
+        RequestResult::Internal(InternalResult::Started(_))
+    ));
+    store.call(move |db| {
+        let raw:String=db.query_row("SELECT payload FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running' ORDER BY seq DESC LIMIT 1",[next.to_string()],|r|r.get(0))?;
+        let running:WorkStateEvent=serde_json::from_str(&raw)?;
+        assert_eq!(running.work_id,next);
+        assert_eq!(running.status,WorkStatus::Running);
+        assert_eq!(running.attempt,1,"held replacement uses its fresh physical call ordinal");
+        assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[next.to_string()],|r|r.get::<_,i64>(0))?,1);
+        Ok(())
+    }).unwrap();
+}
