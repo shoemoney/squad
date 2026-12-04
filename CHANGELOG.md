@@ -113,6 +113,10 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Failed paid tournament recovery requires a separate one-use approval above the configured forecast threshold, with Stop selected and fresh price and daily-cap checks before work starts.
 - **Fixed:** Tournament cutoffs, empty or filtered answers, and exhausted non-answer reminders forfeit only their seat while retaining actual provider usage.
 - **Fixed:** Unclaimed ordinary replies stop blocking tournaments after two minutes, pause their dispatch clock during free-account quota waits, and offer safe dismissal or editing the original question.
+- **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
+
+- **Fixed:** Native provider sends use the confirmation already granted for their logical quote while continuing to enforce the current spending limits.
+
 - **Added:** Exact ordinary Question reviews carry the full reply and retry quote, recover after reopening and move the same hold to the provider call.
 
 - **Fixed:** A provider charge above its request bound immediately reduces the contest’s unused approval. When it uses all remaining funds, the contest stops paid sends and offers a fresh quote.

@@ -194,13 +194,13 @@ The saved document leads with the result. Supporting evidence and Run details st
 |:--|:--|
 | **Expected cost** | A forecast based on the selected models and work; not a fixed price |
 | **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
+| **Confirmation** | By default, prepared ordinary quotes above **$2** and contest expected costs above **$2** require approval |
 | **Session limit** | Default **$150** per session, resetting each local calendar day; each attempt must fit its reservation before dispatch. Separate sessions do not share this ceiling |
 | **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
 
 </details>
 
-Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the session limit. The setting keeps its existing name for compatibility. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
+Settings include `SQUAD_CONFIRM_USD` for ordinary confirmation (default $2), `SQUAD_DEBATE_CONFIRM_USD` for contest confirmation, and `SQUAD_DAILY_MAX_USD` for the session limit. This is not an account-wide daily ceiling: starting a new session starts a separate ledger. [Full settings and explanations](docs/pricing-and-limits.md).
 
 Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the session limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
