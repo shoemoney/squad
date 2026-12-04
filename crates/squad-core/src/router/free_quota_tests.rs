@@ -1,6 +1,6 @@
 use super::*;
 
-fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool) {
+fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool, reset_expired: bool) {
     let store = squad_store::Store::open(":memory:").unwrap();
     store.call(move |db| {
         let tx = db.transaction()?;
@@ -87,7 +87,7 @@ fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool) {
             params![contest.to_string(), if grill { "grill" } else { "debate" }, plan_id.to_string(), plan.to_string()])?;
         let mut failure = super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
         failure.provider_status = Some(429);
-        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at + chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+        failure.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_received_ms":group.accepted_at.timestamp_millis(),"quota_reset_ms":(group.accepted_at + if reset_expired { chrono::Duration::seconds(-1) } else { chrono::Duration::hours(12) }).timestamp_millis()}}}).to_string());
         tx.execute("UPDATE work SET contest_id=?,error_json=? WHERE work_id=?", params![contest.to_string(), serde_json::to_string(&failure)?, work.work_id.to_string()])?;
         for (slug, price) in [("fixture/model:free", "0"), ("fixture/model", "0.000001")] {
             tx.execute("INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)", params![slug, serde_json::json!({"prompt":price,"completion":price}).to_string(), group.accepted_at.to_rfc3339()])?;
@@ -120,18 +120,23 @@ fn native_quote(grill: bool, rounds: u32, judge_only: bool, held: bool) {
 
 #[test]
 fn native_debate_paid_quote_uses_full_attempt_bound() {
-    native_quote(false, 2, false, false);
+    native_quote(false, 2, false, false, false);
 }
 #[test]
 fn native_judge_only_paid_quote_uses_final_judge_bound() {
-    native_quote(false, 2, true, false);
+    native_quote(false, 2, true, false, false);
 }
 #[test]
 fn native_grill_paid_quote_uses_full_attempt_bound() {
-    native_quote(true, 2, false, false);
+    native_quote(true, 2, false, false, false);
 }
 
 #[test]
 fn quota_limits_paid_confirmation_releases_hold_only_after_quote_and_cap_check() {
-    native_quote(false, 2, false, true);
+    native_quote(false, 2, false, true, false);
+}
+
+#[test]
+fn quota_limits_held_quote_remains_available_after_account_reset() {
+    native_quote(false, 2, false, true, true);
 }
