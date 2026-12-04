@@ -655,7 +655,9 @@ impl OpenRouterClient {
             meta["quota_received_ms"] = json!(received_ms);
             meta["quota_reset_ignored"] = json!(ignored);
             // Remove a rejected canonical value; recorded headers remain bounded by the receipt anchor.
-            meta.as_object_mut().unwrap().remove("quota_reset_ms");
+            if let Some(fields) = meta.as_object_mut() {
+                fields.remove("quota_reset_ms");
+            }
             if let Some(reset) = reset {
                 meta["quota_reset_ms"] = json!(reset);
             }
