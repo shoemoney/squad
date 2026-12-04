@@ -1,0 +1,27 @@
+---
+source: crates/squad-tui/tests/session_lifecycle.rs
+expression: screen
+---
+
+  ┌Delete session────────────────────────────────────────────────────────────┐
+  │Delete session: Project notes and pending decisions Project notes and     │
+  │pending decisions Project notes and pending decisions Project notes and   │
+  │pending decisions Project notes and pending decisions Project notes and   │
+  │pending decisions Proje…                                                  │
+  │ID: 01a240e2-1234-7000-8000-000000000001                                  │
+  │                                                                          │
+  │Saved files: ~/Library/Application                                        │
+  │Support/Squad/sessions/01a240e2-1234-7000-8000-000000000001/reports/quarte│
+  │rly-planning-and-review-material/exports/retained-project-notes.md        │
+  │If open: start a new empty session before deletion. Unsent input is       │
+  │deleted too.                                                              │
+  │                                                                          │
+  │> Keep (recommended)                                                      │
+  │  Delete conversation; keep files                                         │
+  │  Delete conversation and session files                                   │
+  │                                                                          │
+  │↑/↓ choose · Enter confirms · Esc keeps                                   │
+  │Spending ledger is kept.                                                  │
+  │                                                                          │
+  │                                                                          │
+  └↑/↓ choose · Enter confirms · Esc keeps · F1 help · Ctrl+C exit───────────┘

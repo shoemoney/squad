@@ -1227,6 +1227,7 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
         (true, false, false),
         (true, true, false),
         (true, true, true),
+        (false, true, true),
     ] {
         let root = tempfile::tempdir().unwrap();
         let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
@@ -1258,7 +1259,10 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
             .await
             .unwrap();
         let db = squad_store::open(first.data_dir.join("squad.db")).unwrap();
-        db.execute_batch("INSERT OR REPLACE INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',42,0,0);").unwrap();
+        let day = current.state().await.daily_spend.day.clone();
+        let limit = squad_store::accounting::reported_micros(config.budget.daily_max_usd).unwrap();
+        assert!(limit > 0);
+        db.execute("INSERT OR REPLACE INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?,?,0,0)",rusqlite::params![day,limit]).unwrap();
         drop(db);
         std::fs::write(first.data_dir.join("saved.md"), "keep only when requested").unwrap();
         let nav = squad_cli::sessions::Navigation {
@@ -1324,7 +1328,39 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
         assert_ne!(id, first.id);
         assert_eq!(next_config.agents, config.agents);
         assert_eq!(next_config.budget, config.budget);
-        assert!(notice.unwrap().contains(if partial {
+        let notice = notice.unwrap();
+        for (w, h) in [(80, 24), (120, 36)] {
+            let mut app = squad_tui::app::App::new(
+                squad_tui::fx::TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap(),
+            );
+            app.session_navigation = Some(std::sync::Arc::new(squad_cli::sessions::Navigation {
+                config: next_config.clone(),
+                root: root.path().into(),
+            }));
+            app.show_session_outcome(notice.clone());
+            let area = ratatui::layout::Rect::new(0, 0, w, h);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::session_picker::render(
+                app.session_picker.as_ref().unwrap(),
+                area,
+                &mut buffer,
+            );
+            let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+            assert!(
+                screen.contains("Return to room (recommended)")
+                    && screen.contains("Manage sessions / recovery")
+                    && screen.contains("Esc: return")
+            );
+            app.handle(
+                crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+                    crossterm::event::KeyCode::Esc,
+                    crossterm::event::KeyModifiers::NONE,
+                )),
+                std::time::Duration::ZERO,
+            );
+            assert!(app.session_picker.is_none() && !app.quit);
+        }
+        assert!(notice.contains(if partial {
             "Conversation deleted"
         } else {
             "spending ledger kept"
@@ -1350,13 +1386,28 @@ async fn delete_only_open_session_lands_in_new_room_and_archives_ledger() {
         };
         let ledger = squad_store::open(ledger_path).unwrap();
         assert_eq!(
-            squad_store::accounting::daily(&ledger, "2026-12-04")
+            squad_store::accounting::daily(&ledger, &day)
                 .unwrap()
                 .spent_micros,
-            42
+            limit
         );
         let state = room.state().await;
-        assert_eq!(state.daily_spend.spent_usd, 0.0);
+        assert_eq!(state.daily_spend.spent_usd, limit as f64 / 1_000_000.0);
+        let replacement = squad_store::open(next_config.data_dir.join("squad.db")).unwrap();
+        let refusal =
+            squad_store::accounting::reserve(&replacement, "after-delete", None, &day, 1, limit)
+                .unwrap_err();
+        assert_eq!(refusal.domain_code(), Some(ErrorCode::DAILY_MAX_REACHED));
+        assert_eq!(
+            replacement
+                .query_row(
+                    "SELECT count(*) FROM reservations WHERE reservation_id='after-delete'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            0
+        );
         assert!(
             state
                 .events

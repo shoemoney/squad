@@ -655,3 +655,83 @@ fn unavailable_path_actions_never_read_or_mutate_the_store_at_both_sizes() {
         assert!(app.session_picker.is_none());
     }
 }
+
+fn full_session_frame(app: &mut App) -> String {
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    (0..24)
+        .map(|y| {
+            (0..80)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+#[test]
+fn session_browser_recommendation_stays_when_cursor_moves() {
+    for current in [None, Some("current".to_owned())] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session_id = current;
+        app.session_navigation = Some(Arc::new(Navigation(
+            Mutex::new(vec![
+                ("current".into(), "Current room".into()),
+                ("other".into(), "Other room".into()),
+            ]),
+            Mutex::default(),
+        )));
+        app.open_sessions();
+        for _ in 0..2 {
+            let screen = full_session_frame(&mut app);
+            assert_eq!(screen.matches("(recommended)").count(), 1);
+            assert!(screen.contains("Esc: return without switching (recommended)"));
+            press(&mut app, KeyCode::Down);
+        }
+        press(&mut app, KeyCode::Esc);
+        assert!(app.session_picker.is_none() && !app.quit && app.switch_session.is_none());
+    }
+}
+#[test]
+fn delete_decision_full_80x24_snapshot() {
+    struct SnapshotNavigation;
+    impl SessionNavigation for SnapshotNavigation {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(vec![SessionEntry {
+                id: "01a240e2-1234-7000-8000-000000000001".into(),
+                label: "Project notes and pending decisions ".repeat(7),
+                unavailable: false,
+            }])
+        }
+        fn files_location(&self, _: &str) -> String {
+            "Saved files: ~/Library/Application Support/Squad/sessions/01a240e2-1234-7000-8000-000000000001/reports/quarterly-planning-and-review-material/exports/retained-project-notes.md".into()
+        }
+        fn delete(&self, _: &str, _: bool) -> Result<(), String> {
+            panic!("Esc must keep the session")
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            panic!("decision must not open another room")
+        }
+    }
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session_navigation = Some(Arc::new(SnapshotNavigation));
+    app.open_sessions();
+    press(&mut app, KeyCode::Char('d'));
+    let screen = full_session_frame(&mut app);
+    assert!(
+        screen.contains("Keep (recommended)")
+            && screen.contains("Delete conversation; keep files")
+            && screen.contains("Delete conversation and session files")
+            && screen.contains("Esc keeps")
+    );
+    insta::assert_snapshot!("session_delete_decision_full_80x24", screen);
+    press(&mut app, KeyCode::Esc);
+    assert!(matches!(
+        app.session_picker.as_ref().unwrap().edit,
+        PickerEdit::Browse
+    ));
+}

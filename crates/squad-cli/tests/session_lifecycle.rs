@@ -1074,3 +1074,40 @@ fn restore_new_command_replaces_a_retired_partial_destination_without_moving_int
             .any(|r| r.id == old.id)
     );
 }
+
+#[test]
+fn interrupted_session_is_displayed_once() {
+    let root = tempfile::tempdir().unwrap();
+    let session = create(root.path());
+    std::fs::write(
+        session.data_dir.join(".deleted"),
+        squad_store::session_lifecycle::PENDING_DELETE_RECEIPT,
+    )
+    .unwrap();
+    let output = cli(root.path(), &["sessions", "--json"]);
+    assert!(output.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        !value["sessions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == session.id)
+    );
+    assert_eq!(
+        value["recovery"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["id"] == session.id)
+            .count(),
+        1
+    );
+    let human = cli(root.path(), &["sessions"]);
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&human.stdout),
+        String::from_utf8_lossy(&human.stderr)
+    );
+    assert_eq!(text.matches(&session.id).count(), 1, "{text}");
+}

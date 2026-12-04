@@ -716,7 +716,10 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     }
     let count = usize::from(inner.height.saturating_sub(12)).max(1);
     let top = picker.selected.saturating_sub(count - 1);
-    let mut lines = vec!["Drafts stay with their sessions while this app is open.".to_owned()];
+    let mut lines = vec![
+        "Esc: return without switching (recommended)".to_owned(),
+        "Drafts stay with their sessions while this app is open.".to_owned(),
+    ];
     let mut recovery_header = false;
     for (i, entry) in picker.entries.iter().enumerate().skip(top).take(count) {
         if entry.unavailable && entry.label.starts_with("[Recovery]") && !recovery_header {
