@@ -1,0 +1,52 @@
+I need to analyze each vector against the target specification and provide verdicts. Let me examine each one carefully.
+
+Target: Local-first task tracker spec with IndexedDB storage, atomic writes, validation, export/restore.
+
+Vector 1: b99d6e20-bb82-459b-a5e4-2bbac29ff62a - "Atomic write interruption leading to data loss"
+Exploit: If write interrupted after creating .tmp but before atomic swap, .tmp remains and live doc may be truncated, causing loss of recent edits when app deletes .tmp and loads oldest backup.
+
+Target says: "Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups." And recovery: "Write interrupted | `.tmp` exists on next boot, or live doc is truncated | Delete `.tmp`; load newest `.bak`"
+
+The vector claims it loads the *oldest* backup, but target says "load newest `.bak`". Also the target has a backup rotation keeping last 3 backups. The exploit says "loads the oldest backup" which contradicts the spec. The spec says "load newest `.bak`". So this is a false positive because the target explicitly says to load the newest backup, not oldest. Let me find a defeating quote.
+
+Defeating quote: "load newest `.bak`" from the failure recovery table. Or "keep only the last 3 backups" and "load the newest `.bak.<timestamp>`" from read protocol.
+
+Actually read protocol step 3: "If invalid or missing, load the newest `.bak.<timestamp>`." And failure recovery: "Delete `.tmp`; load newest `.bak`". So the vector's claim of loading oldest backup is wrong. This is false_positive.
+
+Vector 2: 94561c38-65e5-4d5e-aeb6-d8a996320901 - "Invalid backup version causing restore abort"
+Exploit: Malicious insider supplies backup with invalid version field, causing restore validation to reject and abort, preventing data recovery.
+
+Target: "Parse and validate before touching live data. Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." And "On cancel or validation failure, current data is untouched; show specific error."
+
+The vector claims this prevents data recovery and leaves user unable to retrieve tasks. But the current data is untouched - the user still has their current tasks. The restore aborts, but existing data remains. The vector says "preventing data recovery and potentially leaving the user unable to retrieve their tasks" - but they can still access their current tasks. The restore is for importing a backup, not for recovering current data. This seems like a weak or false_positive. The validation rejecting wrong version is a feature, not a vulnerability. The user's current data is untouched. So this is false_positive? Let me check: "preventing data recovery" - if the user is trying to restore from a backup because their current data is corrupted, but the backup has wrong version, then they can't restore. But the spec says current data is untouched on validation failure. If current data is already corrupted, that's a different issue. The vector assumes the user is trying to recover from a bad state. But the exploit says "malicious insider could supply a backup file with an invalid version field" - this is about a malicious backup, not a legitimate recovery scenario. The validation correctly rejects it. This seems like a false_positive because the behavior is correct - reject invalid backups, keep current data intact. Defeating quote: "On cancel or validation failure, current data is untouched; show specific error."
+
+Vector 3: 8dc2b280-8d4d-450c-baec-5256ef75960c - "Read validation admits malformed tasks that crash search and edit"
+Exploit: Validation only checks version, tasks array, id and title. Doesn't verify status is todo/done, tags is array, timestamps valid ISO-8601. A task with tags as string "groceries" passes validation but crashes when UI calls .map on tags.
+
+Target: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)." That's it. The exploit is valid - the spec only validates those minimal fields. If tags is a string, search might still work (substring match on tags - but tags is supposed to be array, search matches on tags array elements). If UI does tags.map, it crashes. This is a real vulnerability in the spec - insufficient validation. The target quote is "Validate shape (`version`, `tasks` array, each item has `id` and `title`)." This seems to hold. Verdict: holds.
+
+Vector 4: 1832782b-0743-4817-bf07-1ecf7c46da17 - "Outside attacker imports a malicious backup with duplicate ids"
+Exploit: Restore validation only checks bad JSON, wrong version, missing tasks/id/title. Attacker can send backup with duplicate ids. After confirm, edit/complete select by id, so duplicate id flips/edits multiple tasks.
+
+Target: "Parse and validate before touching live data. Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." It doesn't mention checking for duplicate ids. This is a valid exploit - the spec doesn't require unique id validation on restore. The target quote matches. Verdict: holds.
+
+Now I need to add up to two new vectors with localId, verbatim targetQuote, etc.
+
+Potential new vectors:
+1. No validation of dueAt format - could be invalid ISO string causing issues.
+2. No validation of status enum - could be "deleted" or other values.
+3. Search on tags when tags is not array - but that's covered by vector 3.
+4. Export doesn't include validation that data is valid before export.
+5. Atomic swap not truly atomic on all browsers? But spec says "atomically swap".
+6. No handling of storage quota exceeded during backup rotation - but failure recovery mentions it.
+7. Backup rotation keeps only 3 backups - could lose older backups if multiple corruptions.
+
+Let me create two new vectors:
+
+Vector A: Missing validation of `status` enum allows invalid statuses that break UI filtering.
+Target quote: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)."
+
+Vector B: Backup rotation keeps only 3 backups; multiple corruption events can exhaust all recovery points.
+Target quote: "keep only the last 3 backups"
+
+Now format the JSON.

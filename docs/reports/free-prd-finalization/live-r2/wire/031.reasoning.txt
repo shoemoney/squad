@@ -1,0 +1,97 @@
+We need answer only JSON object matching schema. Need produce blind evidence-based ruling over target, anonymous vectors, application challenge tallies and reasons. Need deduplicate surviving vectors into findings unique findingId, cite at least one supplied vector, never cite killed vector. May write killedNotes for killed vector if kill appears wrong. Contested sources use weakened, or supply challengeRejection explaining why challenges fail; otherwise challengeRejection=null. rebuttalStatus unruled_kept if no challenge verdicts; survived/weakened when ruling on supplied challenge evidence. Need preserve additions/uncertainty. Fewer than two verdicts means false-positive filter did not run. Need not compute counts. Need within wordLimit 1200 prose words and 4096 visible tokens. JSON only.
+
+We need analyze input.
+
+Target: design local-first task tracker. Vectors list 12. Tallies:
+- b99d... contested accepted2 falsePositive1 weak1. Challenges: one false_positive with quote load newest .bak, reason spec says load newest backup not oldest; recovery uses newest .bak. one weak: live doc untouched until swap; recovery deletes .tmp and loads newest backup. So vector originally claims atomic write interruption leading to data loss, exploit says deletes .tmp and loads oldest backup. But spec says newest .bak. Challenge false_positive says load newest not oldest. Tally contested. We can either weaken or challengeRejection. Since there is a valid correction: oldest is wrong, but possible interruption? Spec write protocol maybe atomic swap? It says atomically swap, but vector d30 challenges atomicity. For b99, if we keep, must weakened due contested? Instruction: For contested sources use weakened, or supply challengeRejection explaining why challenges fail; otherwise null. So if include b99 in finding, rebuttalStatus weakened and challengeRejection maybe null? It says use weakened, or supply challengeRejection explaining why challenges fail; otherwise set challengeRejection=null. I think if weakened, challengeRejection null. Could also reject challenges? But false_positive seems correct about oldest. So weakened. But maybe we can exclude b99? Surviving vectors? It is contested not killed. We probably include dedup with d30? b99 and d30 both write interruption/data loss. d30 standing accepted2 weak1. Challenge weak says crash leaves live doc or backup intact; recovery deletes tmp loads newest. Tally standing with weak1. For standing with weak? rebuttalStatus? Use survived or weakened when ruling on supplied challenge evidence. Since d30 has weak challenge, maybe weakened? But tally standing accepted2 weak1. Could be survived? The weak reason says crash leaves live doc or backup intact; but vector claims lack true atomicity. We need judge. Maybe combine b99+d30 into finding "Write protocol crash atomicity" weakened due challenges? But d30 standing, b99 contested. If combine, source includes contested b99, so weakened. challengeRejection null. Need not cite killed 945.
+
+- c0f7 standing accepted2 weak1. Challenge weak: current data backed up before restore, wrong restore recoverable; count-only dialog limited gap. So weakened? It has weak verdict. Use weakened. Could combine? standalone.
+- 945 killed falsePositive2. Cannot cite. killedNote if kill appears wrong? Kill seems correct: rejecting invalid backup intentional, current untouched. No note.
+- 8dc2 standing accepted2 holds2. survived.
+- 1832 standing accepted2 holds2. survived.
+- d30 standing accepted2 weak1. weakened or survived? Use weakened due weak challenge. But if combine with b99 contested, weakened.
+- unchallenged: 487a, 0869, 59d1, 7c35, ee4b, 2f4e. rebuttalStatus unruled_kept. Need deduplicate. 0869 and 2f4e duplicate backup rotation exhaust. 7c35 also backup rotation limit risks recent data loss, similar but maybe distinct? 0869: repeated silent corruptions exhaust all recovery points. 2f4e: rotation deletes good generations before corruption noticed. Duplicate. 7c35: retaining only three backups may overwrite recent data during restore, irreversible loss. Similar but maybe restore-specific. Could combine all three? They are additions. Need deduplicate surviving vectors into findings. We can combine 0869,2f4e,7c35 into one finding backup rotation exhaustion. But 7c35 says during restore; still rotation limit. Use unruled_kept. No challenge verdicts. challengeRejection null.
+- 487a missing status enum validation. Similar to 8dc2 malformed tasks but addition. Could combine with 8dc2? 8dc2 includes status/tags/types. 487a specifically status enum. Dedup maybe combine into validation admits malformed tasks. But 8dc2 has challenge holds, 487a unchallenged. If combine, has verdicts so survived? But includes unchallenged addition. Could keep separate to preserve addition. Better separate: 8dc2 survived, 487a unruled_kept. But dedup? It's overlapping. Maybe combine with challengeRejection? Hmm.
+- 59d1 XSS unescaped UI. unruled_kept.
+- ee4b unencrypted backups. unruled_kept.
+
+Need ensure every finding cites at least one supplied vector. No killed vector. killedNotes empty or maybe none.
+
+Need output valid JSON. Need word limit 1200 prose words. JSON strings count? We can be concise. Need visible tokens <4096. Fine.
+
+Need decide findings. Let's enumerate possible findings:
+1. write interruption/atomicity: sources b99,d30. severity high? b99 high, d30 high. likelihood possible. weakened. exploit: crash between temp write/backup/swap can lose recent edits; spec's newest backup and possible atomic transaction reduce but not eliminate. mitigation: single IndexedDB transaction, verify backup before swap, recovery newest valid backup. residual: power loss/quota edge remains. challengeRejection null.
+But b99 false_positive challenge says oldest wrong. We can mention corrected to newest. Since weakened. Good.
+2. restore count-only: c0f7. severity medium, likelihood likely? vector says likely. weak challenge says backup before restore recoverable. weakened. mitigation show titles/dates/diff, undo. residual wrong confirm may still lose if backup rotated.
+3. malformed task validation: 8dc2. severity medium, possible, survived. exploit tags string crashes .map. mitigation validate status enum, tags array, timestamps. residual legacy corrupt docs need repair.
+4. duplicate ids restore: 1832. high possible survived. mitigation enforce unique ids, status enum. residual malicious file with other malformed fields.
+5. backup rotation exhaustion: 0869,2f4e,7c35. high unlikely? 0869 unlikely, 2f4e unlikely, 7c35 possible. Need choose likelihood? Since combined maybe possible? But preserve uncertainty. Could set unlikely due two unlikely and one possible? Application ranks severity*likelihood. Use unlikely? But 7c35 possible. Maybe separate 7c35? Let's think. Dedup: 0869 and 2f4e exact duplicate. 7c35 similar but restore. Could combine all with likelihood possible? But two say unlikely. We shouldn't inflate. Maybe finding with likelihood unlikely, mention one vector says possible. But schema only one likelihood. Use unlikely. severity high. unruled_kept. mitigation keep more backups, known-good snapshot, validate before rotation. residual if corruption unnoticed.
+6. missing status enum: 487a. medium possible unruled_kept. Could be duplicate of 8dc2 but addition. Keep separate maybe. But if we already have malformed validation, might be redundant. But instruction preserve additions. Keep.
+7. XSS: 59d1 medium possible unruled_kept. mitigation escape render. residual if raw HTML allowed.
+8. unencrypted export: ee4b medium possible unruled_kept. mitigation optional encryption, warn. residual device access.
+
+Could also include 7c35 separate? If combine all rotation, sourceVectorIds includes 7c35. Good.
+
+Need ensure no killed vector cited. OK.
+
+Need challengeRejection: For contested b99 we use weakened and null. For c0f7 weak challenge, weakened null. For d30 weak, if combined weakened null. For standing holds survived null. For unruled null. If we wanted challengeRejection for contested? Not needed.
+
+Need killedNotes: maybe empty. If kill appears wrong? 945 kill correct. empty.
+
+Need JSON only. Ensure no additional props. Use findingId strings.
+
+Need check schema: findings items required all fields. challengeRejection type string/null. OK.
+
+Potential issue: "For contested sources use weakened, or supply challengeRejection explaining why the challenges fail; otherwise set challengeRejection=null." We use weakened for b99. Good.
+
+Potential issue: "Use unruled_kept when a finding has no challenge verdicts". For combined rotation includes unchallenged only. OK. For 487 etc.
+
+Potential issue: "Do not invent a finding, compute counts, supply finder identities, or change application tallies." OK.
+
+Need maybe include all surviving vectors? It says deduplicate surviving vectors into findings. Does every surviving vector need included? likely yes. We include all except killed. Check all: b99, c0f7, 8dc2, 1832, d30, 487a, 0869, 59d1, 7c35, ee4b, 2f4e. Yes.
+
+Need maybe combine 487a with 8dc2? If separate, not dedup? It is overlapping but distinct addition. Accept.
+
+Need keep within 1200 words. JSON maybe ~800 words.
+
+Let's craft concise strings.
+
+Finding 1:
+findingId f1
+title "Write interruption and non-atomic swap can lose recent data"
+sourceVectorIds ["b99d6e20-bb82-459b-a5e4-2bbac29ff62a","d30fa36c-114f-48ec-81fc-e14877ca693e"]
+severity high
+likelihood possible
+exploit "A crash or power loss after writing the temp key but before backup copy and swap can leave live data stale or recent edits lost; the spec's multi-step protocol is not clearly transactional."
+blastRadius "Single user's task database; possible loss of recent edits."
+mitigation "Use one IndexedDB transaction for backup, temp write, and swap; verify newest valid backup before deleting temp; test crash points."
+rebuttalStatus weakened
+residual "Quota errors or browser crashes may still interrupt recovery."
+challengeRejection null
+Need mention newest backup? Could in residual? Not necessary. But challenge false positive says oldest wrong. We can avoid oldest. Good.
+
+Finding 2 c0f7:
+title restore dialog counts only
+severity medium likelihood likely? The vector says likely. Weak challenge says recoverable. Use weakened. exploit etc.
+
+Finding 3 8dc2 survived.
+
+Finding 4 1832 survived.
+
+Finding 5 rotation:
+sources 08690884-ddc7-498d-9325-b77bb78d0db4, 7c357496-6f5d-4d54-a72f-a8760b766805, 2f4e022e-058d-4263-9fbd-43df1db491d1
+severity high likelihood unlikely (or possible?). Let's use unlikely to reflect two. But 7c35 possible. Could be challenged? no. Maybe use possible to preserve addition? The application ranks; but we shouldn't overstate. The vector 7c35 says possible. Combined has at least one possible. But two unlikely. I'd choose unlikely? The instruction preserve uncertainty. Maybe title includes repeated corruption. Use unlikely. residual. unruled_kept.
+
+Finding 6 487a status enum. medium possible unruled.
+
+Finding 7 59d1 XSS. medium possible unruled.
+
+Finding 8 ee4b unencrypted. medium possible unruled.
+
+Need ensure JSON valid no trailing commas.
+
+Double-check killed vector not cited. Good.
+
+Could there be requirement "Every finding must cite at least one supplied vector." yes.
+
+Now final only JSON. Ensure no markdown.

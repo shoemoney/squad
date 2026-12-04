@@ -1,0 +1,93 @@
+The user wants me to attack the supplied target as a plan/specification. I need to return only a strict JSON object with vectors. Requirements:
+
+- ONE ordinary vector (diversity=false) and exactly ONE further vector with diversity=true; all others have diversity=false. So likely exactly two vectors? The schema allows 1-6 items. The instructions say "Give ONE ordinary vector and exactly ONE further vector with diversity=true; all others have diversity=false." This could mean exactly two vectors total, or more where only one has diversity=true. To be safe, exactly two vectors: one ordinary, one diversity=true. That satisfies "one ordinary vector and exactly one further vector with diversity=true; all others have diversity=false" (no others). But "all others have diversity=false" implies there could be others. However to keep concise and fit, exactly 2 vectors is safest and clearly satisfies: one ordinary, one diversity true, no others. Actually wait: "Give ONE ordinary vector and exactly ONE further vector with diversity=true" — this means total of 2 vectors? One ordinary + one further = 2. "all others have diversity=false" — there are no others. Fine.
+
+- The diversity vector must use the privately supplied lens: "outside attacker". The lens constrains only that slot. So the diversity=true vector should reflect an outside attacker perspective. The target is a local-first task tracker, offline, no server, no sync, single device. An "outside attacker" lens for a local-first offline app... Since there's no server, no network, no accounts, the outside attacker would need physical access to the device or malicious code running locally. The finding no other attacker will report: perhaps the backup/restore rotates current file to `.bak` but doesn't rotate properly, or the export includes version 1 and restore validates wrong version — but that's ordinary.
+
+Let's think about unique concrete failures in the spec:
+
+1. Atomic swap claim is false in IndexedDB: IndexedDB does not support atomic rename/swap of keys. Writing to temp key then "atomically swap the temp over the live key" cannot be done atomically in IndexedDB — there's no transaction that renames/deletes two keys atomically? Actually IndexedDB transactions are atomic across multiple object store operations within the same store. You can do in one transaction: delete live key, add temp as live? Wait temp key is `tasks.db.json.tmp`, live key is `db`. Same object store `tasks`. A transaction can `delete("db")` and `add(tempContent, "db")` and `delete("tasks.db.json.tmp")` atomically. But between step 2 (write temp) and step 3 (swap), there's a gap. If crash after writing temp but before swap, .tmp exists — recovery handles that. But the "atomic swap" itself: delete + add in same transaction is atomic. However if crash after delete live before add temp, data lost. But recovery loads newest .bak. Hmm.
+
+But a concrete failure: The backup rotation keeps only last 3 backups. Before swapping, copy previous good document to `tasks.db.json.bak.<timestamp>`; keep only last 3 backups. If a write is interrupted after corrupting live but the .tmp exists, recovery deletes .tmp and loads newest .bak. Fine.
+
+2. `dueAt` is ISO-8601 or null, but validation only checks `id` and `title` presence on read. So a malformed dueAt or tags not array could be stored and cause UI crashes. But read validation is minimal. However acceptance test doesn't cover malformed dueAt. That's an ordinary vector.
+
+3. Restore: "On confirm, rotate the current file to `.bak`, atomically write the imported document". But the write protocol says before swapping copy previous good to `.bak.<timestamp>` keep last 3. Restore rotates current file to `.bak` (no timestamp? `.bak` fixed name). This could collide with backup naming `.bak.<timestamp>`. Also if restore rotates current to `.bak` and then write fails (quota), current data is lost because it was moved to `.bak` but not restored. Actually "rotate the current file to `.bak`" means rename live `db` to `.bak`, then write imported. If write fails, current is in `.bak` — recoverable? The failure recovery table says missing live file -> load newest backup. But `.bak` (no timestamp) may not be picked up by "newest `.bak.<timestamp>`". So restore failure could lose data. That's concrete.
+
+4. Outside attacker lens: Since no server, no sync, no accounts, the "outside attacker" is someone with physical access to the device or who can get the user to import a malicious backup. The diversity finding: An outside attacker can craft a malicious backup file with `version: 1` and tasks containing extremely long titles/descriptions or many tasks to exhaust storage quota, or with `updatedAt` far in the future, causing sort issues. But more specific: Restore validates `version`, `tasks` array, each item has `id` and `title`. It does NOT validate that `id`s are unique. A malicious backup could contain duplicate `id`s. Then the UI/data model assumes unique ids; edit/complete by `id` would be ambiguous. Also does not validate `status` is `todo`/`done`, so a malicious backup could set status to arbitrary value, breaking UI that expects boolean-ish. Or `createdAt` in future.
+
+The lens: outside attacker — no server to attack, so attack vector is via the restore/import path: user imports a file (perhaps sent by attacker). The finding no other attacker will report: backup file can include a task with `id` collision or with `__proto__` pollution? JSON.parse doesn't create prototype pollution unless merged. But if they store the document and later clone/merge, possible. Too speculative.
+
+Better outside attacker finding: The spec says "No localStorage for task data; no file-system fallback in v1." Export downloads a JSON file. Restore lets user pick a JSON file. An outside attacker who can get the victim to open a malicious backup (e.g., via email, messenger) can cause a denial of service by including a huge number of tasks or extremely large strings, exceeding IndexedDB quota; but the spec handles quota error by surfacing message and previous valid file stays intact — for write quota during normal writes. For restore, it rotates current to `.bak` then atomically writes imported; if import exceeds quota, current is in `.bak` and write fails -> data loss unless recovery loads `.bak`. But restore's `.bak` (no timestamp) is not in the recovery table which only loads `.bak.<timestamp>`. So an attacker-supplied backup that is valid enough to pass validation but too large to write (quota) results in live data moved to `.bak` and unrecoverable by the documented recovery (which looks for `.bak.<timestamp>`). That's concrete and lens-specific: outside attacker delivers malicious backup via import. But is quota exceeded likely? The doc must be under ~150KB single HTML file but data could be large. IndexedDB quota is usually large (hundreds of MB). Unlikely.
+
+Alternative outside attacker finding specific to lens: Since it's one person, one device, fully offline, no server, there is no authentication. Any other application or script running on the same device (or physical access) can read the IndexedDB database directly. The data is stored unencrypted in IndexedDB under key `db`. An outside attacker with access to the device (or a malicious extension/webpage same-origin?) can read all tasks. But same-origin restrictions: IndexedDB is same-origin. If it's a single HTML file opened file://, origin is null. Hmm.
+
+The phrase "outside attacker" likely means threat model where attacker is external to the system — for a local app, the outside attacker is someone who is not the legitimate user. They could exploit the restore feature: import is the only input that crosses the trust boundary from outside (a file from outside). So the diversity vector should focus on import/restore accepting untrusted external file.
+
+Concrete exploit: Restore validates presence of `id` and `title` but not uniqueness of `id` nor type constraints. A malicious imported backup can contain two tasks with the same `id`. After restore, edit/complete operations target `id` and will match multiple tasks; the spec says "Rejects unknown id" but doesn't define behavior for duplicate ids. Search results would show duplicate entries, and marking one complete might update all matching or be ambiguous, corrupting the user's task list. The preview says "Replace N tasks with M imported tasks" — M counts imported tasks, but after import duplicate ids reduce effective unique tasks, misleading the user.
+
+But is that "no other attacker will report"? Others might report malicious file generally. Let's make it precise and grounded in the quoted text.
+
+Let me pick concrete target quotes:
+
+Quote 1 (ordinary): The atomic swap claim. From spec: "3. Atomically swap the temp over the live key." plus "4. Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`". Actually IndexedDB has no cross-key atomic swap that survives a crash between delete and write. But we need a verbatim quote 12-120 chars.
+
+Quote candidates:
+- "Atomically swap the temp over the live key." (39 chars) — good.
+- "keep only the last 3 backups." 
+- "Rejects unknown `id`."
+- "Rotate the current file to `.bak`, atomically write the imported document" — longer than 120? Let's count: "rotate the current file to `.bak`, atomically write the imported document" ~ 73 chars. Good but includes backticks. Fine.
+- "Parse and validate before touching live data. Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." ~ long.
+
+Let's design vectors:
+
+Vector 1 (ordinary, diversity=false): The write protocol claims an atomic swap in IndexedDB, but IndexedDB offers no atomic rename of one key to another; the sequence write-temp then swap has a non-atomic window where the live key can be deleted while the temp is not yet installed, and the recovery only handles `.tmp` existence / truncated live doc, not a torn swap that deletes live and leaves no temp. Actually there's a simpler concrete failure: The spec says before swapping copy previous good to `.bak.<timestamp>` and keep last 3. But if the process crashes after writing the temp file but before swapping, on next boot `.tmp` exists -> recovery deletes `.tmp` and loads newest `.bak`. That loses the uncommitted changes but data safe. Not a failure.
+
+Better ordinary failure: Read validation only checks each item has `id` and `title`. It does not validate `status` is `todo`/`done`, `dueAt` is ISO-8601 or null, `tags` is string array, or `createdAt`/`updatedAt` are valid. So a document that passes shape validation can still contain a task with `status: "corrupt"` or `tags: "not-array"`, and the app will load it (validation passes), then crash or misbehave when UI tries to render status or search tags. Search does substring match on `tags` — if tags is a string, substring works but then `tags` is string not array; edit patch of tags expects array. Concrete: A task with `tags` set to a string passes read validation (only id+title required) but search "substring match on ... tags" and edit "patch of ... tags" assume array, causing a runtime type error when the UI iterates tags. That's concrete and supported: read validation quote "each item has `id` and `title`".
+
+TargetQuote: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)." Count: Let's count characters: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)." That's about 73 chars. Good, within 120, >=12. Verbatim from spec: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)." Yes that's in spec line: "2. Validate shape (`version`, `tasks` array, each item has `id` and `title`)."
+
+Exploit: Because read validation only requires `id` and `title`, a stored document can contain a task whose `tags` is a string (or `status` is neither `todo` nor `done`) and still pass validation and load. Search performs substring matching on `tags` and Edit expects a tags array patch; encountering a string `tags` throws a type error / corrupts the task list, so a previously valid edit that merely adds a tag crashes the app and the user loses the working session until they clear IndexedDB. Hmm need concrete. Let's say: a task with `"tags": "groceries"` passes validation; search builds results by matching tags and the render maps `tags.map(...)`, throwing "tags.map is not a function", crashing the task list; the user cannot load the page. That's a concrete failure. Likelihood: possible (data could become malformed via a prior bug or hand-edited backup). Severity: medium. Blast radius: the single user's task list / app becomes unloadable until IndexedDB cleared.
+
+But is this "ordinary"? Yes.
+
+Vector 2 (diversity=true, lens outside attacker): The only boundary that accepts outside material is restore/import. Restore validates version and presence of tasks/id/title but does not validate uniqueness of `id` or that `status` is `todo`/`done`. An outside attacker can send the victim a JSON backup (the only external input) containing two tasks with the same `id` and an invalid `status`. The preview reports "M imported tasks" based on count, but after restore the duplicate id breaks edit/complete (which target `id`) and invalid status breaks rendering. Because restore "rotate[s] the current file to `.bak`" before writing, and the documented recovery only loads `.bak.<timestamp>` (not the bare `.bak`), if the write then fails the user's prior data is not recoverable by the documented procedure. Hmm combining might be too much. Keep focused on the lens-specific: malicious external backup with duplicate ids and invalid status passes validation ("wrong version, or missing tasks/id/title" are the only checks), so import succeeds; subsequent edit/complete by id are ambiguous and the app behaves inconsistently. 
+
+TargetQuote for diversity: "Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." Count: "Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." ~ 61 chars. Verbatim? Spec: "Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." Yes.
+
+Exploit: An outside attacker supplies a crafted backup file (the only external input accepted via Restore). Since validation rejects only bad JSON, wrong version, or missing tasks/id/title, a file with `version: 1`, a `tasks` array where every item has `id` and `title` passes—even if two tasks share the same `id` or `status` is set to something other than `todo`/`done`. After the user confirms, duplicate ids make Edit/Complete (which select by `id`) match multiple tasks, so marking one task done flips several, and the preview count "M imported tasks" misrepresents the actual usable task list; the attacker can silently corrupt or hijack the user's task records through a file they sent. Likelihood: possible (requires user to open attacker file, but restore is a core feature). Severity: high? It's data integrity via social engineering. Let's set severity high, likelihood possible. Blast radius: the single local user's entire task database (all tasks) after import; one device.
+
+Wait, severity high with likelihood possible. Fine.
+
+Need to ensure every field: localId unique, title, targetQuote (verbatim contiguous >=12 chars, 12-120 preferred), exploit, severity (enum), likelihood (enum), blastRadius, diversity boolean.
+
+localId: "v1" and "v2" unique.
+
+Order: The instructions: "Give ONE ordinary vector and exactly ONE further vector with diversity=true; all others have diversity=false." I'll output exactly two vectors: first ordinary diversity=false, second diversity=true. Does order matter? Not specified. I'll put ordinary first then diversity.
+
+Now validate JSON strictly: only keys allowed: vectors array. Each vector: localId, title, targetQuote, exploit, severity, likelihood, blastRadius, diversity. No extra keys.
+
+targetQuote must be contiguous verbatim passage from target, original Markdown punctuation, no ellipses/paraphrase. I must copy exactly.
+
+Let's verify quotes exactly as in target:
+
+Quote A: "Validate shape (`version`, `tasks` array, each item has `id` and `title`)."
+Check target text: "2. Validate shape (`version`, `tasks` array, each item has `id` and `title`)." Yes exactly. Good. Length: Let's count quickly: V-a-l-i-d-a-t-e(8) space(1)=9 shape(5)=14 space=15 ((`version`(10? backtick v e r s i o n backtick =9) -> let's not count precisely; it's ~70 chars, within 120 and >=12. Good.
+
+Quote B: "Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`."
+Target: "Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`." Yes. ~59 chars. Good.
+
+Now exploit text concrete, no invented quotations. Fine.
+
+Let's ensure severity/likelihood enums exact lowercase.
+
+Vector1:
+- localId "attack-1"
+- title "Read validation admits malformed tasks that crash search and edit"
+- targetQuote as above
+- exploit: "Read validation only requires `version`, a `tasks` array, and that each item has `id` and `title`. It never checks that `status` is `todo` or `done`, that `tags` is an array, or that dates are valid ISO-8601. A document can therefore load successfully with a task like `\"tags\": \"groceries\"` or `\"status\": \"deleted\"`. Search then treats `tags` as matchable text and Edit/render assume `tags.map(...)` exists, so a string `tags` throws \"tags.map is not a function\" and the task list (and page) fails to load until the user clears IndexedDB. A previously harmless edit that touches tags can thus destroy the working session."
+Need to be concise but concrete. Maybe shorten.
+
+- severity "medium"
+- likelihood "possible"
+- blastRadius "The one local user; the whole task

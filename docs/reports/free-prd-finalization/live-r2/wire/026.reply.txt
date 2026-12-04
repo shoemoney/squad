@@ -1,0 +1,24 @@
+{
+  "vectors": [
+    {
+      "blastRadius": "Potential loss of all task data for the single user",
+      "diversity": false,
+      "exploit": "If the write operation is interrupted after creating the temporary file but before the atomic swap, the .tmp file remains and the live document may be truncated, causing loss of recent edits when the app deletes .tmp and loads the oldest backup.",
+      "likelihood": "possible",
+      "localId": "v1",
+      "severity": "high",
+      "targetQuote": "Design a local-first task tracker for one person.",
+      "title": "Atomic write interruption leading to data loss"
+    },
+    {
+      "blastRadius": "Potential loss of all task data for the user if they attempt an invalid restore",
+      "diversity": true,
+      "exploit": "A malicious insider could supply a backup file with an invalid version field, causing the restore validation to reject the payload and abort, preventing data recovery and potentially leaving the user unable to retrieve their tasks.",
+      "likelihood": "possible",
+      "localId": "v2",
+      "severity": "critical",
+      "targetQuote": "Reject bad JSON, wrong version, or missing tasks/id/title.",
+      "title": "Invalid backup version causing restore abort"
+    }
+  ]
+}

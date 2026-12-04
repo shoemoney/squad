@@ -1,0 +1,92 @@
+The user wants me to attack the supplied target (a local-first task tracker design) as a plan/specification. I need to return a strict JSON object with attack vectors. I must provide ONE ordinary vector and exactly ONE further vector with diversity=true (using the lens "operator error and operations failure"). All others have diversity=false. Each vector needs: localId, title, targetQuote (verbatim passage >=12 chars from target), exploit, severity, likelihood, blastRadius, diversity.
+
+I need to find concrete failures/exploits in the spec. Let me analyze the target text.
+
+Key areas to attack:
+1. IndexedDB atomic swap - but browsers don't guarantee atomicity across operations
+2. Backup rotation - only keeps last 3 backups, could lose data
+3. UUID v4 generation - collision risk (though small)
+4. Search implementation - case-insensitive substring match on tags array? tags are strings, but searching tags as substring might be odd
+5. Export/restore - version checking but no migration path
+6. Corrupt recovery - relies on .bak files but what if those are also corrupt?
+7. Storage quota - handled but no mitigation
+8. Single HTML file under 150KB - might be tight with IndexedDB wrapper
+9. No file-system fallback - if IndexedDB fails (private browsing, quota), app dies
+10. Idempotent complete/reopen - but what about concurrent edits? Single user, single device, but tabs?
+11. updatedAt handling - uses "now" but clock skew?
+12. Validation on load - only checks version, tasks array, id and title. Doesn't validate status enum, dueAt format, tags array.
+13. Restore preview shows "Replace N tasks with M imported tasks?" but doesn't show which tasks.
+14. No handling of multiple browser tabs - IndexedDB is shared across tabs, could have race conditions.
+15. The atomic swap: write to temp key, then swap. But IndexedDB transactions are atomic per transaction, not across separate operations. The spec says "Atomically swap the temp over the live key" - but that's two operations (delete old, put new) unless done in a single transaction.
+16. Backup rotation: "copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups." This is done before swapping. But if the copy fails? And the backup keys are in the same object store? That could bloat the store.
+17. The read protocol: "Read the live document. Validate shape. If invalid or missing, load the newest `.bak.<timestamp>`." But the backup keys are in the same store? How to find "newest"? Need to iterate all keys.
+18. No mention of IndexedDB versioning or schema migration.
+19. The acceptance test 10: "Delete/corrupt the live document on startup; app loads the newest `.bak` and notifies the user." But the live document is under key `db`. The backups are under keys like `tasks.db.json.bak.<timestamp>`. The read protocol says "load the newest `.bak.<timestamp>`" but doesn't specify how to find it.
+20. The write protocol: "Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups." This implies reading the current live document, then writing it to a backup key, then deleting old backups, then writing temp, then swapping. That's multiple operations, not atomic.
+
+Good vectors:
+- Ordinary: Race condition / lack of atomicity in IndexedDB write protocol (multiple steps not in single transaction)
+- Diversity (operator error and operations failure): User accidentally triggers restore with wrong file, or backup rotation loses data due to operator error (e.g., user clears browser data, or private browsing mode deletes IndexedDB on close)
+
+But the lens is "operator error and operations failure". So the diversity vector should focus on operator error or operations failure.
+
+Let me craft two vectors.
+
+Vector 1 (ordinary): IndexedDB atomic swap is not atomic across multiple operations; a crash between backup copy and temp swap loses both live and backup.
+
+Vector 2 (diversity=true, lens: operator error and operations failure): Backup rotation keeps only 3 backups; an operator error (e.g., user restores wrong backup, or automatic cleanup deletes needed backup) combined with lack of verification leads to irreversible data loss.
+
+Need targetQuote verbatim from target. Let me find relevant passages.
+
+For vector 1: "Write protocol:\n1. Serialize the document to JSON.\n2. Write to temp key `tasks.db.json.tmp`.\n3. Atomically swap the temp over the live key.\n4. Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups."
+
+But the order seems off: step 4 says "Before swapping, copy the previous good document to backup". So the write protocol steps are not in order. Actually the list is numbered 1-4 but step 4 says "Before swapping". This is a flaw: the steps are contradictory.
+
+Better quote: "Write protocol:\n1. Serialize the document to JSON.\n2. Write to temp key `tasks.db.json.tmp`.\n3. Atomically swap the temp over the live key.\n4. Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups."
+
+That's a contiguous passage. Length >12 chars.
+
+For vector 2: "Backup rotation:\nkeep only the last 3 backups." Or "keep only the last 3 backups." But need contiguous passage from target. Let's find: "copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups." That's part of the same passage. Maybe another: "If nothing valid exists, start empty and show a recovery notice." Or "On cancel or validation failure, current data is untouched; show specific error."
+
+But for operator error: "Restore:\n1. User picks a JSON file.\n2. Parse and validate before touching live data. Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`.\n3. Show preview: “Replace N tasks with M imported tasks?” with confirm/cancel.\n4. On confirm, rotate the current file to `.bak`, atomically write the imported document, reload UI.\n5. On cancel or validation failure, current data is untouched; show specific error."
+
+Operator error: user picks wrong file, confirms, overwrites data. The preview only shows counts, not content. Could lead to accidental data loss.
+
+Quote: "Show preview: “Replace N tasks with M imported tasks?” with confirm/cancel." That's a contiguous passage.
+
+Now craft JSON.
+
+Vector 1:
+- localId: "v1"
+- title: "IndexedDB write protocol lacks true atomicity; crash between backup and swap loses data"
+- targetQuote: "Write protocol:\n1. Serialize the document to JSON.\n2. Write to temp key `tasks.db.json.tmp`.\n3. Atomically swap the temp over the live key.\n4. Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups."
+- exploit: "The protocol lists four steps but step 4 says 'Before swapping', revealing the steps are not in transactional order. IndexedDB does not guarantee atomicity across separate put/delete operations unless wrapped in a single transaction. A crash after writing the temp key but before completing the backup copy and swap leaves the live document unchanged but the backup unwritten; a crash after backup copy but before swap leaves a stale live document and a new backup. The 'atomic swap' claim is false because the swap itself (delete live, put temp) requires two operations. Data loss or corruption can occur on power loss, browser crash, or quota exceeded during the multi-step sequence."
+- severity: "high"
+- likelihood: "possible"
+- blastRadius: "Single user's task data on the device; unrecoverable loss of recent edits if crash occurs at wrong moment."
+- diversity: false
+
+Vector 2 (diversity=true):
+- localId: "v2"
+- title: "Restore preview shows only counts, enabling operator error to overwrite data with wrong backup"
+- targetQuote: "Show preview: “Replace N tasks with M imported tasks?” with confirm/cancel."
+- exploit: "The restore preview displays only the number of tasks being replaced and imported, not their titles, dates, or any identifying details. An operator who accidentally selects the wrong backup file (e.g., an older export, a file from another device, or a corrupted manual edit) sees only 'Replace 5 tasks with 3 tasks?' and may confirm, irreversibly overwriting current data. The current data is rotated to a backup before write, but the rotation uses the same 3-backup limit; if the user immediately realizes the mistake, the previous state may have already been pushed out of the 3-backup window by the restore operation itself. No 'undo' or detailed diff is provided, violating the principle of protecting against operator error."
+- severity: "medium"
+- likelihood: "likely"
+- blastRadius: "Single user's task data; accidental restore of wrong file causes permanent loss of current tasks with limited recovery."
+- diversity: true
+
+Check: diversity vector uses lens "operator error and operations failure". Yes.
+
+Now ensure JSON format: {"vectors": [ ... ]}. Only two vectors. Both have required fields. targetQuote must be verbatim from target. Let me verify the exact text in target.
+
+Target includes:
+"Write protocol:\n1. Serialize the document to JSON.\n2. Write to temp key `tasks.db.json.tmp`.\n3. Atomically swap the temp over the live key.\n4. Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups."
+
+Yes, that's exact.
+
+Second quote: "Show preview: “Replace N tasks with M imported tasks?” with confirm/cancel." In target: "Show preview: “Replace N tasks with M imported tasks?” with confirm/cancel." Yes.
+
+Now produce JSON. Ensure no extra prose. Keep within 700 words total (the JSON plus any explanation? The instruction: "Return only the strict JSON object required below. Keep all prose together within 700 words." So just the JSON object, no extra text. The JSON itself is the answer.
+
+Let's write.

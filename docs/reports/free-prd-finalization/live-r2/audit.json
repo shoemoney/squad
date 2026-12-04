@@ -1,0 +1,2024 @@
+{
+  "forwardedFreeCompletions": 31,
+  "durableAttempts": 30,
+  "spentMicros": 0,
+  "states": [
+    {
+      "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+      "kind": "tournament",
+      "state_json": "{\"contestId\":\"01a2402b-368e-73cc-bb6e-44013426a9a9\",\"state\":\"COMPLETE\",\"stateVersion\":8,\"round\":2,\"replay\":0,\"survivors\":[\"super\"],\"eliminated\":[\"ultra\",\"nano\"],\"terminalReason\":null}"
+    },
+    {
+      "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+      "kind": "blow_it_up",
+      "state_json": "{\"contestId\":\"01a2402e-6297-77c9-819a-993fb369615d\",\"stateVersion\":10,\"state\":\"COMPLETE\",\"stepId\":null,\"round\":0,\"artifactEventIds\":[\"01a2402e-629e-700f-8650-aff7a87fd483\",\"01a2402e-629e-700f-8650-aff3546e5c91\",\"01a2402e-629e-700f-8650-aff5906c26aa\",\"01a2402f-3caa-764f-932b-8c30c95ff7f4\",\"01a2402f-3cac-7109-8c3b-d1ac23c9180f\",\"01a2402f-3cac-7109-8c3b-d1ae05038b37\",\"01a2402f-3cac-7109-8c3b-d1aa234e24cc\",\"01a24030-8350-755d-b59c-b282f8339817\",\"01a24030-8351-7018-949c-adcc1797dfd9\",\"01a24030-8353-7106-bfd9-aebec78c8b81\",\"01a24030-d724-72e5-8af2-23dc6bee5c00\"],\"terminalReason\":\"reported\"}"
+    }
+  ],
+  "requests": [
+    {
+      "number": 1,
+      "started": 1796372825.316413,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-DgPaoKYb16uNrPyvyHTh"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 32,
+          "completion_tokens": 28,
+          "total_tokens": 60,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 26,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-04de-7653-b5c2-a00e650ba035",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ping:ernie",
+        "context_id": "probe:ping:ernie",
+        "provider_request_id": "gen-1796372825-DgPaoKYb16uNrPyvyHTh",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.310278349+00:00",
+        "ended_at": "2026-12-04T08:27:06.532909875+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":32,\"outputTokens\":28,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 1,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 1.2071130275726318,
+        "bytes": 1083,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 2,
+      "started": 1796372825.3177662,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-3Ga6NncCfqwfZS3rCZPK"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 23,
+          "completion_tokens": 35,
+          "total_tokens": 58,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 32,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-04db-734b-8fb6-89cee341495f",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ping:super",
+        "context_id": "probe:ping:super",
+        "provider_request_id": "gen-1796372825-3Ga6NncCfqwfZS3rCZPK",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.307579400+00:00",
+        "ended_at": "2026-12-04T08:27:05.963945920+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":35,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 2,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 0.6356034278869629,
+        "bytes": 1177,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 3,
+      "started": 1796372825.3191195,
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-J91nskcuT8Q85tnMu6Cm"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 23,
+          "completion_tokens": 121,
+          "total_tokens": 144,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 118,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-04df-73e0-8558-ca9e245537a4",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ping:lightning",
+        "context_id": "probe:ping:lightning",
+        "provider_request_id": "gen-1796372825-J91nskcuT8Q85tnMu6Cm",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "response_model": "nvidia/nemotron-3.5-lightning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.311108003+00:00",
+        "ended_at": "2026-12-04T08:27:06.296967531+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":121,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 3,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 0.9671900272369385,
+        "bytes": 1797,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 4,
+      "started": 1796372825.320481,
+      "model": "google/gemma-4-26b-a4b-it:free",
+      "stream": false,
+      "providerIds": [],
+      "finishReasons": [],
+      "usage": [],
+      "transport": {
+        "number": 4,
+        "path": "/api/v1/chat/completions",
+        "status": 429,
+        "seconds": 0.2581655979156494,
+        "bytes": 675,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 5,
+      "started": 1796372825.3218517,
+      "model": "google/gemma-4-31b-it:free",
+      "stream": false,
+      "providerIds": [],
+      "finishReasons": [],
+      "usage": [],
+      "transport": {
+        "number": 5,
+        "path": "/api/v1/chat/completions",
+        "status": 429,
+        "seconds": 0.19458270072937012,
+        "bytes": 671,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 6,
+      "started": 1796372825.323347,
+      "model": "particle-ai/particle-1:free",
+      "stream": false,
+      "providerIds": [],
+      "finishReasons": [],
+      "usage": [],
+      "transport": {
+        "number": 6,
+        "path": "/api/v1/chat/completions",
+        "status": 429,
+        "seconds": 8.11458945274353,
+        "bytes": 769,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 7,
+      "started": 1796372825.3248518,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-lEkjCKxGnGR4MsrtL1N0"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 23,
+          "completion_tokens": 53,
+          "total_tokens": 76,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 50,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-04dc-7335-b30a-4071ad8194b9",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ping:ultra",
+        "context_id": "probe:ping:ultra",
+        "provider_request_id": "gen-1796372825-lEkjCKxGnGR4MsrtL1N0",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.308547182+00:00",
+        "ended_at": "2026-12-04T08:27:06.985577445+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":53,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 7,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 1.650879144668579,
+        "bytes": 1298,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 8,
+      "started": 1796372825.3263025,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-eWxoHsQC4eTyMYBeDztW"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 23,
+          "completion_tokens": 50,
+          "total_tokens": 73,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 46,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-04dd-76cd-a5f9-2cf1c2d44efb",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ping:nano",
+        "context_id": "probe:ping:nano",
+        "provider_request_id": "gen-1796372825-eWxoHsQC4eTyMYBeDztW",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.309394280+00:00",
+        "ended_at": "2026-12-04T08:27:05.939398216+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":23,\"outputTokens\":50,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 8,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 0.6032524108886719,
+        "bytes": 1264,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 9,
+      "started": 1796372825.9428246,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372825-shr3nViMI9WdKDx80ZMK"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 105,
+          "completion_tokens": 243,
+          "total_tokens": 348,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 190,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-0754-7268-8e5b-05388060a68f",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372825-shr3nViMI9WdKDx80ZMK",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.940816063+00:00",
+        "ended_at": "2026-12-04T08:27:13.745499557+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":243,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 9,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 7.794135332107544,
+        "bytes": 2645,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 10,
+      "started": 1796372825.9670758,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372826-qe5MEmIDnio7ohmlbJSZ"
+      ],
+      "finishReasons": [
+        "length"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 105,
+          "completion_tokens": 512,
+          "total_tokens": 617,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 504,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-076d-73c3-a544-8ddf62bccd66",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372826-qe5MEmIDnio7ohmlbJSZ",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:05.965187125+00:00",
+        "ended_at": "2026-12-04T08:27:10.284751446+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":512,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 10,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 4.309218883514404,
+        "bytes": 4803,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 11,
+      "started": 1796372826.3002362,
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372826-l4vTUi1GvJCjI4w1ZJQ5"
+      ],
+      "finishReasons": [
+        "length"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 105,
+          "completion_tokens": 512,
+          "total_tokens": 617,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 512,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-08ba-73c8-829f-506c0c296c9c",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372826-l4vTUi1GvJCjI4w1ZJQ5",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "response_model": "nvidia/nemotron-3.5-lightning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:06.298300263+00:00",
+        "ended_at": "2026-12-04T08:27:09.710535878+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":512,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 11,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 3.401458740234375,
+        "bytes": 4634,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 12,
+      "started": 1796372826.536196,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372826-1TP1ytPDcf2hiDPBr3Wo"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 109,
+          "completion_tokens": 142,
+          "total_tokens": 251,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 89,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-09a6-779a-85f8-025b2b4b7836",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372826-1TP1ytPDcf2hiDPBr3Wo",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:06.534293836+00:00",
+        "ended_at": "2026-12-04T08:27:07.899095220+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":109,\"outputTokens\":142,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 12,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 1.3546245098114014,
+        "bytes": 1857,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 13,
+      "started": 1796372826.988901,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372827-tYnTf39fuQxepyk4pp1U"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 105,
+          "completion_tokens": 133,
+          "total_tokens": 238,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 80,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-0b6a-744f-b1be-7308cfc39e6b",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372827-tYnTf39fuQxepyk4pp1U",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:06.986939704+00:00",
+        "ended_at": "2026-12-04T08:27:17.464244887+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":105,\"outputTokens\":133,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 13,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 10.467319965362549,
+        "bytes": 1832,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 14,
+      "started": 1796372829.7132785,
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372829-6rO4AkU6kBbpf41sksT2"
+      ],
+      "finishReasons": [
+        "length"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 118,
+          "completion_tokens": 512,
+          "total_tokens": 630,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 512,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-08ba-73c8-829f-506c0c296c9c",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372829-6rO4AkU6kBbpf41sksT2",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "response_model": "nvidia/nemotron-3.5-lightning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:09.711280145+00:00",
+        "ended_at": "2026-12-04T08:27:12.928860278+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":118,\"outputTokens\":512,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 14,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 3.2071127891540527,
+        "bytes": 4956,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 15,
+      "started": 1796372830.2875552,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": false,
+      "providerIds": [
+        "gen-1796372830-Oe0tAA0NYURhF3hX1vC4"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 118,
+          "completion_tokens": 442,
+          "total_tokens": 560,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 382,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402a-076d-73c3-a544-8ddf62bccd66",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "contest-ready",
+        "context_id": "probe:contest-ready",
+        "provider_request_id": "gen-1796372830-Oe0tAA0NYURhF3hX1vC4",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:27:10.285531834+00:00",
+        "ended_at": "2026-12-04T08:27:14.927107312+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":118,\"outputTokens\":442,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": null,
+        "kind": null,
+        "work_status": null,
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 15,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 4.6312549114227295,
+        "bytes": 4400,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 16,
+      "started": 1796372903.6170306,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796372903-1E06bRRJ9ALSKGRjhrRL"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 1179,
+          "completion_tokens": 2091,
+          "total_tokens": 3270,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 178,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402b-369f-71e2-9562-c54c32902f99",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "ultra",
+        "provider_request_id": "gen-1796372903-1E06bRRJ9ALSKGRjhrRL",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:28:23.592248105+00:00",
+        "ended_at": "2026-12-04T08:29:57.702766842+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":1179,\"outputTokens\":2091,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 16,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 94.06951832771301,
+        "bytes": 212741,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 17,
+      "started": 1796372903.618408,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796372903-HVPnEYKljBqwwYJ7hScL"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 1171,
+          "completion_tokens": 3315,
+          "total_tokens": 4486,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1148,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402b-369e-7135-b621-d463e3439504",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "super",
+        "provider_request_id": "gen-1796372903-HVPnEYKljBqwwYJ7hScL",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:28:23.595166541+00:00",
+        "ended_at": "2026-12-04T08:28:58.428775418+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":1171,\"outputTokens\":3315,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 17,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 34.79504871368408,
+        "bytes": 400143,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 18,
+      "started": 1796372903.6197622,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796372903-Q9fYy6Iml8NuLRjC8lMb"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 1192,
+          "completion_tokens": 2041,
+          "total_tokens": 3233,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 419,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402b-36a0-74eb-9b92-01c5eda7c707",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "nano",
+        "provider_request_id": "gen-1796372903-Q9fYy6Iml8NuLRjC8lMb",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:28:23.593747331+00:00",
+        "ended_at": "2026-12-04T08:28:42.191825795+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":1192,\"outputTokens\":2041,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 18,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 18.55402946472168,
+        "bytes": 668808,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 19,
+      "started": 1796372997.7271008,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": true,
+      "providerIds": [],
+      "finishReasons": [],
+      "usage": [],
+      "transport": {
+        "number": 19,
+        "path": "/api/v1/chat/completions",
+        "status": 429,
+        "seconds": 1.685126543045044,
+        "bytes": 688,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 20,
+      "started": 1796373004.5155501,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373004-EZ8ex43yRiZyaC9Be12k"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 6745,
+          "completion_tokens": 897,
+          "total_tokens": 7642,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 793,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402c-a650-7050-bdb8-f9d5e4f08133",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "judge",
+        "context_id": "judge:01a2402c-a650-7050-bdb8-f9d2a3eb47c6",
+        "provider_request_id": "gen-1796373004-EZ8ex43yRiZyaC9Be12k",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:29:57.718941131+00:00",
+        "ended_at": "2026-12-04T08:30:11.376542079+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":6745,\"outputTokens\":897,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": "01a2402c-a650-7050-bdb8-f9d2a3eb47c6",
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "judge.tournament",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 20,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 6.84730076789856,
+        "bytes": 16056,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 21,
+      "started": 1796373011.4009256,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373011-I0ow7b0TIzEjz0cHWWWk"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3036,
+          "completion_tokens": 2211,
+          "total_tokens": 5247,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 395,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402c-dbb4-72e4-afbf-81284bb1b71e",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "nano",
+        "provider_request_id": "gen-1796373011-I0ow7b0TIzEjz0cHWWWk",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:30:11.389605968+00:00",
+        "ended_at": "2026-12-04T08:31:02.866703976+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3036,\"outputTokens\":2211,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 21,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 51.45043230056763,
+        "bytes": 719046,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 22,
+      "started": 1796373011.4024909,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373011-0H42ruy4Z7ZGmPQXtzvt"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3560,
+          "completion_tokens": 3022,
+          "total_tokens": 6582,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1712,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402c-dbb3-77e2-8a41-7aaf7cb375f1",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "super",
+        "provider_request_id": "gen-1796373011-0H42ruy4Z7ZGmPQXtzvt",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:30:11.388052687+00:00",
+        "ended_at": "2026-12-04T08:30:42.949821216+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3560,\"outputTokens\":3022,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "reply",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 22,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 31.534119844436646,
+        "bytes": 322152,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 23,
+      "started": 1796373062.8908691,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373062-2XjVUJpI7jNdnp7GvHTy"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4154,
+          "completion_tokens": 498,
+          "total_tokens": 4652,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 416,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402d-a4da-7780-b444-4a36594c8ac4",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "judge",
+        "context_id": "judge:01a2402d-a4da-7780-b444-4a33bf0913fc",
+        "provider_request_id": "gen-1796373062-2XjVUJpI7jNdnp7GvHTy",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:31:02.883197251+00:00",
+        "ended_at": "2026-12-04T08:31:08.787781292+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4154,\"outputTokens\":498,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": "01a2402d-a4da-7780-b444-4a33bf0913fc",
+        "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+        "kind": "judge.tournament",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 23,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 5.883726119995117,
+        "bytes": 9194,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 24,
+      "started": 1796373111.4950914,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373111-znLhY4vOnBj3izcS3DAj"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2959,
+          "completion_tokens": 2815,
+          "total_tokens": 5774,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2281,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402e-629e-700f-8650-aff5906c26aa",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402e-629e-700f-8650-aff2c4860d64:ultra",
+        "provider_request_id": "gen-1796373111-znLhY4vOnBj3izcS3DAj",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:31:51.468071400+00:00",
+        "ended_at": "2026-12-04T08:32:47.272584539+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2959,\"outputTokens\":2815,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 24,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 55.765482902526855,
+        "bytes": 285482,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 25,
+      "started": 1796373111.4964263,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373111-E66o0AbopAnQ0YF7BMx0"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2956,
+          "completion_tokens": 4724,
+          "total_tokens": 7680,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402e-629e-700f-8650-aff3546e5c91",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402e-629e-700f-8650-aff2c4860d64:super",
+        "provider_request_id": "gen-1796373111-E66o0AbopAnQ0YF7BMx0",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:31:51.465542005+00:00",
+        "ended_at": "2026-12-04T08:32:44.908465530+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2956,\"outputTokens\":4724,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 25,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 53.39852452278137,
+        "bytes": 675258,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 26,
+      "started": 1796373111.497781,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373111-hU7SLl6WE59YHFBOINBO"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 2973,
+          "completion_tokens": 3373,
+          "total_tokens": 6346,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3080,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402e-629e-700f-8650-aff7a87fd483",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402e-629e-700f-8650-aff2c4860d64:nano",
+        "provider_request_id": "gen-1796373111-hU7SLl6WE59YHFBOINBO",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:31:51.466822899+00:00",
+        "ended_at": "2026-12-04T08:32:35.486355824+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":2973,\"outputTokens\":3373,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.attack",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 26,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 43.97533631324768,
+        "bytes": 1336910,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 27,
+      "started": 1796373167.3393412,
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373167-FP5PRp3uCTMGFg9Ehpkp"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4167,
+          "completion_tokens": 4732,
+          "total_tokens": 8899,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402f-3cac-7109-8c3b-d1ae05038b37",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "nano",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402f-3cac-7109-8c3b-d1a909d1cc1a:nano",
+        "provider_request_id": "gen-1796373167-FP5PRp3uCTMGFg9Ehpkp",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "response_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:32:47.326268029+00:00",
+        "ended_at": "2026-12-04T08:33:34.448205927+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4167,\"outputTokens\":4732,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.challenge",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 27,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 47.07428216934204,
+        "bytes": 1856057,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 28,
+      "started": 1796373167.3411644,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373167-vjUmWgelEWGUpsJWaKTm"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3796,
+          "completion_tokens": 4748,
+          "total_tokens": 8544,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402f-3cac-7109-8c3b-d1aa234e24cc",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402f-3cac-7109-8c3b-d1a909d1cc1a:super",
+        "provider_request_id": "gen-1796373167-vjUmWgelEWGUpsJWaKTm",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:32:47.324939713+00:00",
+        "ended_at": "2026-12-04T08:33:33.126735434+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3796,\"outputTokens\":4748,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.challenge",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [
+        {
+          "work_id": "01a2402f-3cac-7109-8c3b-d1aa234e24cc",
+          "attempt": 2,
+          "rejected_output": "{\"additions\": [{\"blastRadius\": \"All task data for the single user; plaintext backup readable by anyone with device or file access\", \"exploit\": \"Exported backup is plaintext JSON with no encryption; anyone with access to the device or exported file can read all tasks.\", \"likelihood\": \"possible\", \"localId\": \"add-local-1\", \"severity\": \"medium\", \"targetQuote\": \"Export: download `task-tracker-backup-<date>.json` containing the full document, including `version`.\", \"title\": \"Exported backups are unencrypted and expose all task data\"}, {\"blastRadius\": \"All task data for the single user; no recoverable copy if corruption goes unnoticed\", \"exploit\": \"Backup rotation keeps only the last 3 generations; older good copies are deleted, so undetected corruption can cycle through all backups and leave nothing to restore.\", \"likelihood\": \"unlikely\", \"localId\": \"add-local-2\", \"severity\": \"high\", \"targetQuote\": \"Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups.\", \"title\": \"Three-backup rotation can delete all good generations before corruption is noticed\"}], \"verdicts\": [{\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Target recovery table covers interrupted writes: delete .tmp and load newest backup; only in-flight edits are lost, not prior data.\", \"vectorId\": \"b99d6e20-bb82-459b-a5e4-2bbac29ff62a\", \"verdict\": \"weak\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Current data is rotated to .bak before restore and kept in backups, so a wrong restore is recoverable rather than permanently lost.\", \"vectorId\": \"c0f7ab03-9933-4eec-a869-45c9db5ab568\", \"verdict\": \"weak\"}, {\"defeatingQuote\": \"Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`.\", \"duplicateOf\": null, \"reason\": \"Rejecting invalid backups is intentional validation; validation failure leaves current data untouched.\", \"vectorId\": \"94561c38-65e5-4d5e-aeb6-d8a996320901\", \"verdict\": \"false_positive\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Crash scenarios leave the prior valid live document or a backup; the recovery table covers interrupted writes, and only in-flight edits are lost.\", \"vectorId\": \"d30fa36c-114f-48ec-81fc-e14877ca693e\", \"verdict\": \"weak\"}]}",
+          "validation_errors_json": "[\"challenge reason exceeds 20 words\"]"
+        }
+      ],
+      "transport": {
+        "number": 28,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 45.77961778640747,
+        "bytes": 633293,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 29,
+      "started": 1796373167.342819,
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373167-n4sThAjdh7jlxRItemin"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 3856,
+          "completion_tokens": 1996,
+          "total_tokens": 5852,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1453,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402f-3cac-7109-8c3b-d1ac23c9180f",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "ultra",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402f-3cac-7109-8c3b-d1a909d1cc1a:ultra",
+        "provider_request_id": "gen-1796373167-n4sThAjdh7jlxRItemin",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "response_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:32:47.328612464+00:00",
+        "ended_at": "2026-12-04T08:33:30.837115377+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":3856,\"outputTokens\":1996,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.challenge",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 29,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 43.467822790145874,
+        "bytes": 200362,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 30,
+      "started": 1796373213.1427593,
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373213-XTp4DEpRbMjei8gBFr7o"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 4596,
+          "completion_tokens": 4725,
+          "total_tokens": 9321,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4095,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a2402f-3cac-7109-8c3b-d1aa234e24cc",
+        "attempt": 2,
+        "epoch": 1,
+        "target": "super",
+        "context_id": "contest:01a2402e-6297-77c9-819a-993fb369615d:01a2402f-3cac-7109-8c3b-d1a909d1cc1a:super",
+        "provider_request_id": "gen-1796373213-XTp4DEpRbMjei8gBFr7o",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "response_model": "nvidia/nemotron-3.5-super-vl:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:33:33.134023695+00:00",
+        "ended_at": "2026-12-04T08:34:10.894646203+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":4596,\"outputTokens\":4725,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": null,
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.challenge",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 30,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 37.726046562194824,
+        "bytes": 558196,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    },
+    {
+      "number": 31,
+      "started": 1796373250.9347978,
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "stream": true,
+      "providerIds": [
+        "gen-1796373250-aSMS26hqxxBuRJUzxXBx"
+      ],
+      "finishReasons": [
+        "stop"
+      ],
+      "usage": [
+        {
+          "prompt_tokens": 6488,
+          "completion_tokens": 3814,
+          "total_tokens": 10302,
+          "cost": 0,
+          "is_byok": false,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0,
+            "video_tokens": 0
+          },
+          "cost_details": {
+            "upstream_inference_cost": 0,
+            "upstream_inference_prompt_cost": 0,
+            "upstream_inference_completions_cost": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2580,
+            "image_tokens": 0,
+            "audio_tokens": 0
+          }
+        }
+      ],
+      "attempt": {
+        "work_id": "01a24030-8353-7106-bfd9-aebec78c8b81",
+        "attempt": 1,
+        "epoch": 1,
+        "target": "judge",
+        "context_id": "judge:01a24030-8353-7106-bfd9-aebd8f56f62e",
+        "provider_request_id": "gen-1796373250-aSMS26hqxxBuRJUzxXBx",
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "response_model": "baidu/ernie-5.5-flash-preview:free",
+        "day": "2026-12-04",
+        "started_at": "2026-12-04T08:34:10.926139706+00:00",
+        "ended_at": "2026-12-04T08:34:32.353395001+00:00",
+        "outcome": "completed",
+        "usage_json": "{\"inputTokens\":6488,\"outputTokens\":3814,\"costUsd\":0.0}",
+        "reported_cost_micros": 0,
+        "estimated_cost_usd": null,
+        "unresolved": 0,
+        "debate_id": null,
+        "case_id": "01a24030-8353-7106-bfd9-aebd8f56f62e",
+        "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+        "kind": "blow_it_up.rule",
+        "work_status": "completed",
+        "latest_work_error": null
+      },
+      "repairForThisReply": [],
+      "transport": {
+        "number": 31,
+        "path": "/api/v1/chat/completions",
+        "status": 200,
+        "seconds": 21.38824725151062,
+        "bytes": 50688,
+        "clientConnectedAtEnd": true,
+        "completeEOF": true
+      }
+    }
+  ],
+  "modeRepairs": [
+    {
+      "work_id": "01a2402f-3cac-7109-8c3b-d1aa234e24cc",
+      "attempt": 2,
+      "rejected_output": "{\"additions\": [{\"blastRadius\": \"All task data for the single user; plaintext backup readable by anyone with device or file access\", \"exploit\": \"Exported backup is plaintext JSON with no encryption; anyone with access to the device or exported file can read all tasks.\", \"likelihood\": \"possible\", \"localId\": \"add-local-1\", \"severity\": \"medium\", \"targetQuote\": \"Export: download `task-tracker-backup-<date>.json` containing the full document, including `version`.\", \"title\": \"Exported backups are unencrypted and expose all task data\"}, {\"blastRadius\": \"All task data for the single user; no recoverable copy if corruption goes unnoticed\", \"exploit\": \"Backup rotation keeps only the last 3 generations; older good copies are deleted, so undetected corruption can cycle through all backups and leave nothing to restore.\", \"likelihood\": \"unlikely\", \"localId\": \"add-local-2\", \"severity\": \"high\", \"targetQuote\": \"Before swapping, copy the previous good document to `tasks.db.json.bak.<timestamp>`; keep only the last 3 backups.\", \"title\": \"Three-backup rotation can delete all good generations before corruption is noticed\"}], \"verdicts\": [{\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Target recovery table covers interrupted writes: delete .tmp and load newest backup; only in-flight edits are lost, not prior data.\", \"vectorId\": \"b99d6e20-bb82-459b-a5e4-2bbac29ff62a\", \"verdict\": \"weak\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Current data is rotated to .bak before restore and kept in backups, so a wrong restore is recoverable rather than permanently lost.\", \"vectorId\": \"c0f7ab03-9933-4eec-a869-45c9db5ab568\", \"verdict\": \"weak\"}, {\"defeatingQuote\": \"Reject bad JSON, wrong `version`, or missing `tasks`/`id`/`title`.\", \"duplicateOf\": null, \"reason\": \"Rejecting invalid backups is intentional validation; validation failure leaves current data untouched.\", \"vectorId\": \"94561c38-65e5-4d5e-aeb6-d8a996320901\", \"verdict\": \"false_positive\"}, {\"defeatingQuote\": null, \"duplicateOf\": null, \"reason\": \"Crash scenarios leave the prior valid live document or a backup; the recovery table covers interrupted writes, and only in-flight edits are lost.\", \"vectorId\": \"d30fa36c-114f-48ec-81fc-e14877ca693e\", \"verdict\": \"weak\"}]}",
+      "validation_errors_json": "[\"challenge reason exceeds 20 words\"]"
+    }
+  ],
+  "errorScope": "latest_work_error is per work, not per attempt; repair records preserve specific earlier rejection diagnostics"
+}

@@ -1,0 +1,52 @@
+{
+  "verdicts": [
+    {
+      "vectorId": "c0f7ab03-9933-4eec-a869-45c9db5ab568",
+      "verdict": "holds",
+      "reason": "Counts-only prompt lets user confirm wrong backup, causing irreversible data loss.",
+      "defeatingQuote": null,
+      "duplicateOf": null
+    },
+    {
+      "vectorId": "8dc2b280-8d4d-450c-baec-5256ef75960c",
+      "verdict": "holds",
+      "reason": "Validation omits status, tags, array types, causing crashes when malformed task data is processed.",
+      "defeatingQuote": null,
+      "duplicateOf": null
+    },
+    {
+      "vectorId": "1832782b-0743-4817-bf07-1ecf7c46da17",
+      "verdict": "holds",
+      "reason": "Restore permits duplicate ids, allowing imported tasks to overwrite existing ones and corrupt data.",
+      "defeatingQuote": null,
+      "duplicateOf": null
+    },
+    {
+      "vectorId": "d30fa36c-114f-48ec-81fc-e14877ca693e",
+      "verdict": "holds",
+      "reason": "Multi‑step write sequence permits crashes that lose or corrupt the live task database.",
+      "defeatingQuote": null,
+      "duplicateOf": null
+    }
+  ],
+  "additions": [
+    {
+      "blastRadius": "Single user's task data can be compromised via XSS in rendered titles.",
+      "exploit": "Unescaped title or description rendered in UI can allow script injection.",
+      "likelihood": "possible",
+      "localId": "e0123456-789a-bcde-f012-3456789abcde",
+      "severity": "medium",
+      "targetQuote": "Add: title (required), optional description, dueAt, tags.",
+      "title": "Unescaped UI rendering leads to XSS"
+    },
+    {
+      "blastRadius": "Single user's task database may be corrupted by outdated backup restoration.",
+      "exploit": "Retaining only three backups may overwrite recent task data during restore, causing irreversible loss.",
+      "likelihood": "possible",
+      "localId": "f0123456-789b-cdef-0123-456789abcdef",
+      "severity": "high",
+      "targetQuote": "keep only the last 3 backups.",
+      "title": "Backup rotation limit risks recent data loss"
+    }
+  ]
+}

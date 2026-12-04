@@ -1,0 +1,31 @@
+{
+  "time": 1796373326.735566,
+  "requests": 31,
+  "databases": [
+    {
+      "path": "home/.local/share/squad/sessions.db",
+      "backup": "00-sessions.db"
+    },
+    {
+      "path": "home/.local/share/squad/model-ping.db",
+      "backup": "01-model-ping.db"
+    },
+    {
+      "path": "home/.local/share/squad/sessions/01a24029-e125-7516-9328-beadb34d4ae8/squad.db",
+      "backup": "02-squad.db",
+      "events": 235,
+      "states": [
+        {
+          "contest_id": "01a2402b-368e-73cc-bb6e-44013426a9a9",
+          "kind": "tournament",
+          "state_json": "{\"contestId\":\"01a2402b-368e-73cc-bb6e-44013426a9a9\",\"state\":\"COMPLETE\",\"stateVersion\":8,\"round\":2,\"replay\":0,\"survivors\":[\"super\"],\"eliminated\":[\"ultra\",\"nano\"],\"terminalReason\":null}"
+        },
+        {
+          "contest_id": "01a2402e-6297-77c9-819a-993fb369615d",
+          "kind": "blow_it_up",
+          "state_json": "{\"contestId\":\"01a2402e-6297-77c9-819a-993fb369615d\",\"stateVersion\":10,\"state\":\"COMPLETE\",\"stepId\":null,\"round\":0,\"artifactEventIds\":[\"01a2402e-629e-700f-8650-aff7a87fd483\",\"01a2402e-629e-700f-8650-aff3546e5c91\",\"01a2402e-629e-700f-8650-aff5906c26aa\",\"01a2402f-3caa-764f-932b-8c30c95ff7f4\",\"01a2402f-3cac-7109-8c3b-d1ac23c9180f\",\"01a2402f-3cac-7109-8c3b-d1ae05038b37\",\"01a2402f-3cac-7109-8c3b-d1aa234e24cc\",\"01a24030-8350-755d-b59c-b282f8339817\",\"01a24030-8351-7018-949c-adcc1797dfd9\",\"01a24030-8353-7106-bfd9-aebec78c8b81\",\"01a24030-d724-72e5-8af2-23dc6bee5c00\"],\"terminalReason\":\"reported\"}"
+        }
+      ]
+    }
+  ]
+}
