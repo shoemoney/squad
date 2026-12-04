@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Price-filtered probe 404s explain that no provider fits the selected cap, retain that cap, and show working startup retry/back choices instead of declaring the model retired.
+
 - **Fixed:** Finalized billing estimates remain inside plan caps and fallback allowances until real receipts correct them, using one integer settled-cost ledger.
 - **Changed:** Saved-data schema 28 preserves existing rows, backfills settled amounts, and fences older writers after a private recovery copy.
 - **Fixed:** Replaced tournament entrants release their seat while a second live reply remains forbidden; null or malformed legacy metadata stays conservatively live in the index.

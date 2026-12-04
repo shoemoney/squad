@@ -244,3 +244,77 @@ async fn unbounded_nonstream_checks_fail_before_http() {
     }
     assert!(server.received_requests().await.unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn price_filtered_nonstream_404_preserves_model_and_cap_with_labelled_recovery() {
+    use squad_agents::openrouter::ProviderFailureKind;
+    for path in ["ping", "contest", "alias"] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(404)
+                    .set_body_json(json!({"error":{"code":404,"message":"No endpoints found"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let id = if path == "alias" {
+            "~fixture/latest"
+        } else {
+            "fixture/check"
+        };
+        let ceiling = json!({"prompt":0.02,"completion":0.2,"request":0});
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
+            .unwrap()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                id.into(),
+                ceiling.clone(),
+            )]));
+        let error = match path {
+            "ping" => client
+                .ping(id, 32, None, Duration::from_secs(2))
+                .await
+                .unwrap_err(),
+            "contest" => client
+                .contest_probe(
+                    &catalog_model(id, json!({"prompt":"0.00000002","completion":"0.0000002"})),
+                    "OK",
+                    32,
+                    None,
+                    Duration::from_secs(2),
+                )
+                .await
+                .unwrap_err(),
+            _ => client.probe_alias(id, 16).await.unwrap_err(),
+        };
+        assert_ne!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::ModelUnavailable),
+            "{path}: {error}"
+        );
+        assert!(!error.retryable());
+        let text = error.to_string();
+        for expected in [
+            "No provider within the selected price",
+            "Retry",
+            "cheaper",
+            "refresh",
+            "cancel",
+        ] {
+            assert!(
+                text.contains(expected),
+                "{path}: missing {expected}: {text}"
+            );
+        }
+        for invented_key in ["[1]", "[2]", "[3]", "[Esc]"] {
+            assert!(
+                !text.contains(invented_key),
+                "transport advice must not invent UI bindings: {text}"
+            );
+        }
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+        assert_eq!(body.pointer("/provider/max_price"), Some(&ceiling));
+    }
+}
