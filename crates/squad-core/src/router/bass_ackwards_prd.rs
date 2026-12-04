@@ -1400,6 +1400,7 @@ pub fn drive_move(
             assemble_retained_merge(tx, g, id, &mut s)?;
         } else if matches!(s.state, Revising | Finalizing | Applying) {
             store::put(tx, s.contest_id, "judge_failed", &true)?;
+            store::put(tx, s.contest_id, "unfinished_stage", &s.state)?;
             advance(tx, g, id, &mut s, Checking, None)?;
         } else {
             advance(tx, g, id, &mut s, Failed, Some("judge_failed"))?;
@@ -1778,6 +1779,32 @@ fn full_document(
     checks: &BassAckwardsPrdChecks,
 ) -> Result<String> {
     let mut out = render_reconciled_document(setup, &done(tx, setup.contest_id)?, d, checks);
+    if store::optional::<bool>(tx, setup.contest_id, "judge_failed")?.unwrap_or(false) {
+        let stage: Option<BassAckwardsPrdStatus> =
+            store::optional(tx, setup.contest_id, "unfinished_stage")?;
+        let missing = match stage {
+            Some(BassAckwardsPrdStatus::Revising) => {
+                "Review revisions were not applied. The final must-have check and finalization were not completed."
+            }
+            Some(BassAckwardsPrdStatus::Finalizing) => {
+                "Final must-have additions were not decided or applied. The last validated revision is preserved below."
+            }
+            Some(BassAckwardsPrdStatus::Applying) => {
+                "Human notes were not applied. The last validated version is preserved below."
+            }
+            _ => {
+                "A judge step did not complete. Review revisions, final must-have decisions and human-note application may be missing."
+            }
+        };
+        let notice = format!(
+            "## Incomplete PRD — not a final build specification\n\n{missing} Structure checks below cover only the saved version; they do not establish completion.\n\n"
+        );
+        if let Some(end) = out.find("\n\n") {
+            out.insert_str(end + 2, &notice);
+        } else {
+            out.insert_str(0, &notice);
+        }
+    }
     let gaps = script::request_gaps(d, &done(tx, setup.contest_id)?, &setup.end_result);
     let dependencies = script::dependency_findings(d);
     let mut editorial = script::editorial_findings(d);

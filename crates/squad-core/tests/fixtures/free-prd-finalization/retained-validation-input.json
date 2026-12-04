@@ -1,0 +1,609 @@
+{
+  "document": {
+    "milestones": [
+      {
+        "goal": "Deliver an offline single-user Go task binary with atomic storage, complete CRUD, search, and integrity checks.",
+        "key": "K1",
+        "localId": "M1",
+        "phases": [
+          {
+            "key": "K2",
+            "lineItems": [
+              {
+                "dependsOn": [],
+                "key": "K3",
+                "localId": "L1",
+                "ownerRole": "dev",
+                "precondition": "Consumes: none. Go toolchain and writable data directory available.",
+                "risk": "Missing toolchain blocks build.",
+                "serves": [
+                  "D3"
+                ],
+                "sources": [
+                  "T2:N4",
+                  "T2:N9",
+                  "T1:N4"
+                ],
+                "text": "Creates: Go module, data-dir path. complete the stdlib-only single-binary scaffold and resolve ~/.local/share/task."
+              },
+              {
+                "dependsOn": [
+                  "K3"
+                ],
+                "key": "K4",
+                "localId": "L2",
+                "ownerRole": "dev",
+                "precondition": "Consumes: Go module, data-dir path.",
+                "risk": "Atomic rename may fail on non-POSIX or multi-volume filesystems.",
+                "serves": [
+                  "D3",
+                  "D4"
+                ],
+                "sources": [
+                  "T1:N3",
+                  "T2:N1",
+                  "T2:N5",
+                  "T3:N7"
+                ],
+                "text": "Creates: atomic tasks.json writer, per-task checksums. Implement same-dir temp, fsync, rename, Windows MoveFileEx, startup probe, SHA256 for failure recovery."
+              },
+              {
+                "dependsOn": [
+                  "K4"
+                ],
+                "key": "K5",
+                "localId": "L3",
+                "ownerRole": "dev",
+                "precondition": "Consumes: atomic tasks.json writer.",
+                "risk": "Date or UUID validation gaps can corrupt state.",
+                "serves": [
+                  "D5",
+                  "D6"
+                ],
+                "sources": [
+                  "T1:N3",
+                  "T3:N9"
+                ],
+                "text": "Creates: task schema, UUID v4, date rules. Define schemaVersion v1, RFC3339 UTC timestamps, local due dates, temporal checks."
+              },
+              {
+                "dependsOn": [
+                  "K4"
+                ],
+                "key": "K16",
+                "localId": "L10",
+                "ownerRole": "dev",
+                "precondition": "Consumes: atomic tasks.json writer.",
+                "risk": "Probe may pass on wrong filesystem if write path differs.",
+                "serves": [
+                  "D3",
+                  "D4"
+                ],
+                "sources": [
+                  "R1:A1"
+                ],
+                "text": "Creates: same-filesystem temp verification and cross-volume fallback checks. Use os.CreateTemp(dataDir), probe actual write path, MoveFileEx fallback, document limits."
+              }
+            ],
+            "localId": "P1",
+            "title": "Foundation and storage"
+          },
+          {
+            "key": "K6",
+            "lineItems": [
+              {
+                "dependsOn": [
+                  "K4",
+                  "K5"
+                ],
+                "key": "K7",
+                "localId": "L4",
+                "ownerRole": "dev",
+                "precondition": "Consumes: task schema, atomic tasks.json writer.",
+                "risk": "Prefix ambiguity or stale reads can mutate wrong task.",
+                "serves": [
+                  "D1",
+                  "D3",
+                  "D4",
+                  "D7"
+                ],
+                "sources": [
+                  "T1:N3",
+                  "T2:N1",
+                  "T3:N3",
+                  "T3:N4",
+                  "T3:N5"
+                ],
+                "text": "Creates: core CLI, prefix errors, JSON output. complete add/list/done/undone/edit/search, case-insensitive search, 8-char prefix errors, --json."
+              },
+              {
+                "dependsOn": [
+                  "K4"
+                ],
+                "key": "K8",
+                "localId": "L5",
+                "ownerRole": "dev",
+                "precondition": "Consumes: atomic tasks.json writer, per-task checksums.",
+                "risk": "Optimistic retries may be too aggressive on network filesystems.",
+                "serves": [
+                  "D4"
+                ],
+                "sources": [
+                  "T2:N3",
+                  "T2:N8",
+                  "T3:N8"
+                ],
+                "text": "Creates: checksum concurrency, retry policy, stale-temp cleanup. Replace advisory locks with optimistic compare-and-swap, exponential backoff with jitter, parse retry, startup temp cleanup for failure recovery."
+              },
+              {
+                "dependsOn": [
+                  "K8"
+                ],
+                "key": "K17",
+                "localId": "L11",
+                "ownerRole": "dev",
+                "precondition": "Consumes: checksum concurrency, retry policy.",
+                "risk": "High-latency mounts may still cause spurious concurrent modification errors.",
+                "serves": [
+                  "D4"
+                ],
+                "sources": [
+                  "R1:A2"
+                ],
+                "text": "Creates: adaptive retry policy. Make cap configurable, detect filesystem latency, scale backoff, document high-latency mount behavior."
+              }
+            ],
+            "localId": "P2",
+            "title": "CLI and resilience"
+          }
+        ],
+        "provenance": {
+          "note": "Merged core, storage, CLI, and resilience nodes from all trees.",
+          "sourceLabels": [
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "title": "Core offline task tracker"
+      },
+      {
+        "goal": "Complete backup restore, repair, acceptance verification, and v1 release with surviving risks documented.",
+        "key": "K9",
+        "localId": "M2",
+        "phases": [
+          {
+            "key": "K10",
+            "lineItems": [
+              {
+                "dependsOn": [
+                  "K4",
+                  "K5"
+                ],
+                "key": "K11",
+                "localId": "L6",
+                "ownerRole": "dev",
+                "precondition": "Consumes: task schema, atomic tasks.json writer.",
+                "risk": "Import can discard post-export tasks unless merge is used.",
+                "serves": [
+                  "D2",
+                  "D5"
+                ],
+                "sources": [
+                  "T1:N4",
+                  "T2:N2",
+                  "T2:N6",
+                  "T3:N2"
+                ],
+                "text": "Creates: export command, import command, pre-import backups. Validate schema, UUID, dates, temporal order; add dry-run, confirmation, merge, rotation max 5 for recovery."
+              },
+              {
+                "dependsOn": [
+                  "K11"
+                ],
+                "key": "K12",
+                "localId": "L7",
+                "ownerRole": "dev",
+                "precondition": "Consumes: import command, pre-import backups.",
+                "risk": "Repair fails if backup missing or checksum mismatch persists.",
+                "serves": [
+                  "D6"
+                ],
+                "sources": [
+                  "T1:N4",
+                  "T2:N7",
+                  "T3:N6"
+                ],
+                "text": "Creates: validate repair. Detect corrupt tasks.json, restore from pre-import backup, verify per-task checksums; complete failure recovery."
+              },
+              {
+                "dependsOn": [
+                  "K11"
+                ],
+                "key": "K18",
+                "localId": "L12",
+                "ownerRole": "dev",
+                "precondition": "Consumes: import command, pre-import backups.",
+                "risk": "Explicit replace can still discard newer tasks if user ignores warning.",
+                "serves": [
+                  "D2",
+                  "D5"
+                ],
+                "sources": [
+                  "R1:A3"
+                ],
+                "text": "Creates: import default merge and explicit replace safeguard. Union by ID, newer updated wins, warn before replace, dry-run timestamp comparison."
+              },
+              {
+                "dependsOn": [
+                  "K12",
+                  "K5"
+                ],
+                "key": "K19",
+                "localId": "L13",
+                "ownerRole": "dev",
+                "precondition": "Consumes: validate repair, task schema.",
+                "risk": "Canonicalization mismatch may cause false integrity failures.",
+                "serves": [
+                  "D6"
+                ],
+                "sources": [
+                  "R1:A4"
+                ],
+                "text": "Creates: file-level integrity metadata. Store SHA256 of canonical tasks array in schemaVersion object, verify every read, integrate validate --repair."
+              },
+              {
+                "dependsOn": [
+                  "K12"
+                ],
+                "key": "K20",
+                "localId": "L14",
+                "ownerRole": "dev",
+                "precondition": "Consumes: validate repair.",
+                "risk": "Startup validation may block commands if repair unavailable.",
+                "serves": [
+                  "D6"
+                ],
+                "sources": [
+                  "R3:GAP_STARTUP_VALIDATION"
+                ],
+                "text": "Creates: startup validation hook. Run optional schema, checksum, date validation at start; offer --repair from backup."
+              }
+            ],
+            "localId": "P3",
+            "title": "Backup and recovery"
+          },
+          {
+            "key": "K13",
+            "lineItems": [
+              {
+                "dependsOn": [
+                  "K7",
+                  "K11",
+                  "K12"
+                ],
+                "key": "K14",
+                "localId": "L8",
+                "ownerRole": "qa",
+                "precondition": "Consumes: core CLI, export command, import command, validate repair.",
+                "risk": "Acceptance gaps may hide regressions.",
+                "serves": [
+                  "D1",
+                  "D2",
+                  "D3",
+                  "D4",
+                  "D5",
+                  "D6",
+                  "D7"
+                ],
+                "sources": [
+                  "T1:N2",
+                  "T2:N0",
+                  "T3:N1"
+                ],
+                "text": "Creates: acceptance script. Run D1-D7 cases for complete CRUD, edit, search, round-trip, invalid import, failure recovery, prefix errors."
+              },
+              {
+                "dependsOn": [
+                  "K14"
+                ],
+                "key": "K15",
+                "localId": "L9",
+                "ownerRole": "lead",
+                "precondition": "Consumes: acceptance script.",
+                "risk": "Documentation may omit surviving risks or accepted scope.",
+                "serves": [
+                  "D3"
+                ],
+                "sources": [
+                  "T1:N1",
+                  "T2:N0",
+                  "T3:N10"
+                ],
+                "text": "Creates: README, completions, release tag, risk register. Document backup philosophy, lock-less limits, accepted local-adversary scope, surviving risks, complete v1.0.0."
+              }
+            ],
+            "localId": "P4",
+            "title": "Acceptance and release"
+          }
+        ],
+        "provenance": {
+          "note": "Merged import, repair, acceptance, documentation, and release nodes from all trees.",
+          "sourceLabels": [
+            "T1",
+            "T2",
+            "T3"
+          ]
+        },
+        "title": "Recovery, verification, and release"
+      }
+    ],
+    "openQuestions": [
+      "Verify readers reject partial JSON during crash and retry succeeds; F30."
+    ],
+    "overview": "Original request: design a small local-first task tracker for one person, working offline, supporting add, edit, complete, search, backup export, restore, concrete acceptance tests, failure recovery, and an implementation plan. Current patched baseline is a single Go binary storing one checksummed JSON file. The plan covers atomic writes, UUID/date validation, complete CLI CRUD/search, prefix errors, import/export with confirmation and merge, validate repair, optimistic concurrency, stale temp cleanup, failure recovery, acceptance suite, and release docs. Surviving atomic-filesystem, integrity, retry, partial-read, and merge risks remain open for verification.",
+    "overviewProvenance": {
+      "note": "Summarizes original request and current patched baseline across all supplied trees.",
+      "sourceLabels": [
+        "T1",
+        "T2",
+        "T3"
+      ]
+    },
+    "title": "Local-First Task Tracker v1 PRD"
+  },
+  "done": {
+    "items": [
+      {
+        "id": "D1",
+        "sourceRefs": [
+          "A1:AT-03",
+          "A2:AT3",
+          "A3:test-search-case"
+        ],
+        "support": 3,
+        "test": "Search matches case-insensitive substrings across titles and tags.",
+        "verifiedBy": "task search returns matching tasks case-insensitively"
+      },
+      {
+        "id": "D2",
+        "sourceRefs": [
+          "A1:AT-04",
+          "A2:AT4",
+          "A3:test-export-import"
+        ],
+        "support": 3,
+        "test": "Export produces valid backup; import restores tasks after deletion with confirmation.",
+        "verifiedBy": "task export and task import round-trip succeeds"
+      },
+      {
+        "id": "D3",
+        "sourceRefs": [
+          "A1:AT-01",
+          "A2:AT1"
+        ],
+        "support": 2,
+        "test": "User adds, lists, completes, and reopens a task while offline.",
+        "verifiedBy": "CLI add/list/done/undone commands run offline successfully"
+      },
+      {
+        "id": "D4",
+        "sourceRefs": [
+          "A2:AT2",
+          "A3:test-edit-atomic"
+        ],
+        "support": 2,
+        "test": "Edit task title and tags via prefix ID, verify atomic update in list --json",
+        "verifiedBy": "jq JSON query"
+      },
+      {
+        "id": "D5",
+        "sourceRefs": [
+          "A1:AT-05",
+          "A2:AT5"
+        ],
+        "support": 2,
+        "test": "Import rejects malformed JSON, duplicate IDs, bad dates, and temporal violations.",
+        "verifiedBy": "task import rejects invalid payloads with errors"
+      },
+      {
+        "id": "D6",
+        "sourceRefs": [
+          "A1:AT-06",
+          "A3:test-checksum-repair"
+        ],
+        "support": 2,
+        "test": "Validate --repair recovers a corrupt tasks.json from pre-import backup.",
+        "verifiedBy": "task validate --repair restores file; task list works"
+      },
+      {
+        "id": "D7",
+        "sourceRefs": [
+          "A1:AT-08",
+          "A2:AT8"
+        ],
+        "support": 2,
+        "test": "Zero-match and ambiguous ID prefixes produce explicit errors, not silent no-ops.",
+        "verifiedBy": "bad prefix commands return explicit errors"
+      }
+    ],
+    "singleSource": [
+      {
+        "sourceRefs": [
+          "A1:AT-02"
+        ],
+        "text": "Editing a task updates title, tags, and due date; list shows mutated values."
+      },
+      {
+        "sourceRefs": [
+          "A1:AT-07"
+        ],
+        "text": "Concurrent writers cause checksum conflict failure instead of silent overwrite."
+      },
+      {
+        "sourceRefs": [
+          "A2:AT6"
+        ],
+        "text": "Import --dry-run shows diff counts, answering n aborts without modifying current tasks"
+      },
+      {
+        "sourceRefs": [
+          "A2:AT7"
+        ],
+        "text": "Import creates pre-import backup rotated to max 5 files in data directory"
+      },
+      {
+        "sourceRefs": [
+          "A3:test-offline-add"
+        ],
+        "text": "task add \"Offline test\" --due 2025-01-01; task list --all | grep -q \"Offline test\""
+      },
+      {
+        "sourceRefs": [
+          "A3:test-import-invalid-json"
+        ],
+        "text": "echo 'bad json' | task import 2>&1 | grep -q \"invalid JSON\""
+      }
+    ]
+  },
+  "additions": [
+    {
+      "dependsOn": [
+        "K4"
+      ],
+      "localId": "A1",
+      "ownerRole": "dev",
+      "ref": "H1:A1",
+      "risk": "Windows MoveFileEx may not be atomic across volumes; probe must test actual write path",
+      "serves": [
+        "D3",
+        "D4"
+      ],
+      "text": "Implement verified cross-platform atomic write with multi-volume detection and MoveFileEx fallback testing",
+      "under": "K1",
+      "why": "Surviving risks F10, F14, F15, F27 show atomic rename can fail on non-POSIX and multi-volume filesystems. Current Task 2 implements MoveFileEx but lacks verification it works on the actual target filesystem under all conditions."
+    },
+    {
+      "dependsOn": [
+        "K5"
+      ],
+      "localId": "A2",
+      "ownerRole": "dev",
+      "ref": "H1:A2",
+      "risk": "Canonicalization mismatch between write and read paths causes false integrity failures",
+      "serves": [
+        "D6"
+      ],
+      "text": "Add canonical JSON serialization for file-level integrity checksum in schemaVersion object",
+      "under": "K1",
+      "why": "Risk F29 (no overall integrity check) remains open. Per-task checksums exist but file-level integrity requires canonical serialization (sorted keys, no whitespace) stored in schemaVersion for validate --repair to verify whole-file integrity."
+    },
+    {
+      "dependsOn": [
+        "K18"
+      ],
+      "localId": "A3",
+      "ownerRole": "dev",
+      "ref": "H1:A3",
+      "risk": "Users may ignore warnings and discard newer tasks with --replace",
+      "serves": [
+        "D2"
+      ],
+      "text": "Make import --merge the default behavior; add explicit --replace flag with timestamp diff warning",
+      "under": "K9",
+      "why": "Risk F17 (import discards post-export tasks) survives. Current Task 10 adds merge mode but default is still replace. Changing default to merge with explicit opt-in for replace prevents accidental data loss."
+    },
+    {
+      "dependsOn": [
+        "K16"
+      ],
+      "localId": "PLAN-ADD-1",
+      "ownerRole": "dev",
+      "ref": "H2:PLAN-ADD-1",
+      "risk": "Atomic rename may fail on non-POSIX or multi-volume filesystems.",
+      "serves": [
+        "D3"
+      ],
+      "text": "Implement multi-volume and non-POSIX atomic write fallback with same-directory temp enforcement and verification.",
+      "under": "K1",
+      "why": "Guarantees crash-safe writes across all supported filesystems so offline task mutations never lose data."
+    },
+    {
+      "dependsOn": [
+        "K19"
+      ],
+      "localId": "PLAN-ADD-2",
+      "ownerRole": "qa",
+      "ref": "H2:PLAN-ADD-2",
+      "risk": "Canonicalization mismatch may cause false integrity failures.",
+      "serves": [
+        "D6"
+      ],
+      "text": "Add canonicalization round-trip tests for the file-level integrity hash used by validate --repair.",
+      "under": "K9",
+      "why": "Ensures the integrity hash is stable so validate --repair only triggers on real corruption, not serialization differences."
+    },
+    {
+      "dependsOn": [
+        "K20"
+      ],
+      "localId": "PLAN-ADD-3",
+      "ownerRole": "dev",
+      "ref": "H2:PLAN-ADD-3",
+      "risk": "Startup validation may block commands if repair unavailable.",
+      "serves": [
+        "D6"
+      ],
+      "text": "Add startup validation degradation path that proceeds without blocking when backup or repair is unavailable.",
+      "under": "K9",
+      "why": "Keeps the CLI usable offline even when repair cannot run, preventing total lockout of task access."
+    },
+    {
+      "dependsOn": [
+        "K19",
+        "K20"
+      ],
+      "localId": "add_atomic_write_001",
+      "ownerRole": "dev",
+      "ref": "H3:add_atomic_write_001",
+      "risk": "Atomic rename may fail on non-POSIX or multi-volume filesystems, leaving partial or missing tasks.json.",
+      "serves": [
+        "D4"
+      ],
+      "text": "Implement atomic write using a same-directory temporary file, fsync, and MoveFileEx on Windows to guarantee atomic replace even on non-POSIX or multi-volume filesystems.",
+      "under": "K1",
+      "why": "To ensure reliable atomic writes and prevent data loss during crashes or concurrent writes."
+    },
+    {
+      "dependsOn": [
+        "K8",
+        "K12"
+      ],
+      "localId": "add_import_confirm_002",
+      "ownerRole": "dev",
+      "ref": "H3:add_import_confirm_002",
+      "risk": "Import may overwrite current tasks without confirmation, causing loss of tasks created after backup.",
+      "serves": [
+        "D2"
+      ],
+      "text": "Add import confirmation (--yes or interactive) and automatic pre-import backup rotation (max 5) before overwriting tasks.json.",
+      "under": "K9",
+      "why": "To protect user data by requiring explicit consent and preserving a limited backup history."
+    }
+  ],
+  "sourceIds": [
+    "H1:A1",
+    "H1:A2",
+    "H1:A3",
+    "H2:PLAN-ADD-1",
+    "H2:PLAN-ADD-2",
+    "H2:PLAN-ADD-3",
+    "H3:add_atomic_write_001",
+    "H3:add_import_confirm_002"
+  ],
+  "sourceLabels": [
+    "T1",
+    "T2",
+    "T3"
+  ]
+}

@@ -249,6 +249,12 @@ impl Respond for Answers {
                 output["additions"] = json!([]);
             }
         }
+        if scenario.contains("BROKEN_FINALIZE")
+            && schema.get("decisions").is_some()
+            && d.get("additions").is_some()
+        {
+            output["edits"] = json!([{"op":"setText","key":d["document"]["milestones"][0]["phases"][0]["lineItems"][0]["key"],"field":"text","value":"Unauthorized edit"}]);
+        }
         let truncated = scenario.contains("TRUNCATED_REVISE")
             && schema.get("decisions").is_some()
             && d.get("comments").is_some();
@@ -812,7 +818,7 @@ async fn invalid_member_output_repairs_once_then_fails_quorum_without_file() {
 }
 #[tokio::test]
 async fn revision_exhaustion_saves_last_good_version_and_keeps_failure() {
-    for scenario in ["BROKEN_REVISE", "TRUNCATED_REVISE"] {
+    for scenario in ["BROKEN_REVISE", "TRUNCATED_REVISE", "BROKEN_FINALIZE"] {
         let f = Fixture::new().await;
         let h = Harness::new(&f);
         h.send(&format!("@all $bass_ackwards_prd {scenario} status page"));
@@ -831,12 +837,19 @@ async fn revision_exhaustion_saves_last_good_version_and_keeps_failure() {
         let text = std::fs::read_to_string(saved.path).unwrap();
         assert!(text.contains("Deploy the public status page"));
         assert!(!text.contains("Unauthorized edit"));
+        assert!(text.contains("Incomplete PRD — not a final build specification"));
+        if scenario == "BROKEN_FINALIZE" {
+            assert!(text.contains("Final must-have additions were not decided or applied"));
+        } else {
+            assert!(text.contains("Review revisions were not applied"));
+            assert!(text.contains("finalization were not completed"));
+        }
         f.assert_ledger();
         let version = h
             .store
             .call(move |db| squad_store::bass_ackwards_prd::get::<u32>(db, s.contest_id, "version"))
             .unwrap();
-        assert_eq!(version, 1);
+        assert_eq!(version, if scenario == "BROKEN_FINALIZE" { 2 } else { 1 });
     }
 }
 #[tokio::test]
@@ -2224,4 +2237,34 @@ async fn reported_fixed_limits_and_snapshot_remedies_use_existing_repair() {
     assert!(current.contains("snapshot ring is superseded"));
     assert!(report.markdown.contains("#### Previously marked addressed"));
     f.assert_ledger();
+}
+
+/// Actual accepted rehearsal material, not the missing rejected final replies.
+/// Rejecting unsafe or duplicate additions is a valid way to finish this input.
+#[test]
+fn retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards() {
+    let data: Value = serde_json::from_str(include_str!(
+        "fixtures/free-prd-finalization/retained-validation-input.json"
+    ))
+    .unwrap();
+    let output = json!({"decisions":data["sourceIds"].as_array().unwrap().iter().map(|id|
+        json!({"ref":id,"verdict":"reject","reason":"Already covered or conflicts with milestone order","appliedTo":[],"removes":[]})
+    ).collect::<Vec<_>>(), "edits":[]});
+    squad_protocol::bass_ackwards_prd::validate_output(
+        &WorkKind::BassAckwardsPrdFinalize,
+        &data,
+        &output,
+    )
+    .expect("retained input is finalizable without accepting unsafe additions");
+    let mut missing = output.clone();
+    missing["decisions"].as_array_mut().unwrap().pop();
+    assert!(
+        squad_protocol::bass_ackwards_prd::validate_output(
+            &WorkKind::BassAckwardsPrdFinalize,
+            &data,
+            &missing,
+        )
+        .is_err(),
+        "every supplied addition still needs an explicit decision"
+    );
 }
