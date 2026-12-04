@@ -1,0 +1,119 @@
+# Batch25 interrupted gate: per-cause matrix
+
+**Not a completed gate receipt. Words is withdrawn from the main path. No successor has been qualified.**
+
+Frozen source646ceba5613141dca3243d87dd869be44b98c11f combined published0dd4b95f5 with wordsb7e2988c4 and reviewed generated metadata. The exact standard gate began2026-12-04 at13:12:16 UTC. Formatting and strict workspace Clippy passed. The test run was stopped at13:30:38 after the coordinator withdrew words for product repairs; its lock was released for the core owner. The final log contains24 unique observed failures: the24th arrived after the earlier23-name scan and before shutdown. No final test totals or full-green claim can be derived from this interrupted run.
+
+Raw immutable evidence remains on dev3 in `/data/cache/targets/rc09/integration-logs/v1-batch25-gate.log` and `v1-batch25-aborted.json`. Source/history classifications below are verified by the frozen log, test predicates, changing commits and reports. Every repair on this branch has formatting/whitespace checks only; compilation and runtime after adaptation are explicitly UNRUN.
+
+## Causes and intended changes
+
+| Cause | Classification | Words commit / old expectation | Action and retained contract | Test repair |
+|---|---|---|---|---|
+| W1 | Deliberate wording | 519ae4f88; old snapshot00a41bd7b | Session/day wording; exact reserve/remaining/limit and recovery retained; false exhaustion/reached-code negatives added. | 4aab6530a |
+| W2 | Deliberate wording | 519ae4f88; old expectationcaebffcae | MCP session scope plus nonzero microprice; same cap/code/retry/idempotency and zero-provider-call guards. | d247ee181 |
+| W3 | Deliberate wording | 519ae4f88 | Keep legacy scan input strings; require translated Session limit, exact original amounts, session/day scope, separate ledgers and actual configuration command; preserve no-paid-call consent checks. | 6c98459eb |
+| W4 | Deliberate wording | 95e0b7baf | Default→recommended only; same ready-model count, selection, Back, key-save and free-only provider checks. | 0e913b8b9 |
+| W5 | Deliberate wording | b949869da | Recognize displayed [Enter/Y: Run (recommended)] instead of old Confirm footer; same 8192 chain, dispatch guards, saved PRD, replacement coverage and absolute45s deadline. | ee6b33b81 |
+| W6 | Deliberate wording | 519ae4f88 (sub-cent producer7f846b64a) | Five core refusal expectations now require session/day scope and original amounts; retain rounding, cap/code, provider, ledger and no-contest checks. Three were observed; two predicted tests never ran. | 305da1a73 |
+| D1 | Deliberate approval contract | 55157294d /138f7ee28 | Fixtures previously approved an undrawn quote. Render real production UI at80x24 and120x36; retain exact authority and add undrawn approval rejection. No receipt injection. | 298e4e8c1 |
+| D2 | Deliberate approval contract | 1ee7c8516 /affbb73d2 /96eea3328 /012a3fe3a | Keep original $4.68 quote and default $2 confirmation allowance. Preserve Enter/Esc cancellation; explicit Y for native or3/t for guided approves the same exact stage once after real drawing. All19 stage/resume/prior-authority domains retained. | 298e4e8c1 + e94d832f6 |
+| P1 | Product regression | 55157294d +138f7ee28 | Per-row bound and These are bounds, not charges were removed, then shared Planned full-attempt bounds heading disappeared. Aggregate full path at most remains but does not label all five stage numbers as upper bounds. Preserve tests; dev2 words owner restores meaningful visible bound labels. | NOT adapted |
+| P2 | Product regression | a8327ad51; later layout17783159b | Enter saves (recommended) now pushes the previously fitting3-more-models count across rows at80columns. Captured frame also lacks selected-free summary required later in that test. Preserve counts, rows, full ID, cap and footer assertions; fix product layout. | NOT adapted |
+| P3 | Product regression | a4d62f796 | ordinary::ensure reclassifies Patch replies and overrides recovery; same-work-only dismissal leaves predecessor error modal after replacement completion. Preserve chain tests; owner fixes classification/superseded failure handling. Distinct from inherited transcript-focus Enter. | NOT adapted |
+
+Intent references:
+
+- `docs/reports/tui-paid-approval-r2/report.md` sections3 and5 require exact current quote/viewport receipts, explicitly invalidate no-draw approval, and promise complete current/future bound disclosure.
+- `docs/reports/tui-blind-c-words/report.md` PF-03 and F1 state the limit-aware Run/Back defaults and that the old recovery exception cannot approve above/no allowance; F9 lines59–66 document recommended Save and visible controls; lines170–179 explicitly describe default→recommended without changing its action.
+- `docs/reports/v1.0.0-readthroughs/fix-check-batch-25.md` independently verifies the first two repairs are test-only, not weaker, and that the limit is per saved session AND per local calendar day. Its remaining wording findings belong to the words owner.
+
+## All24 observed failures
+
+None of these24 is labelled a known baseline timeout. The two known all-menu/large-follow-up timeouts were never reached in this run. The approval-fixture cases are deliberate behavioral changes, not merely renamed strings; their downstream single-approval guarantees remain unverified until execution.
+
+| # | Test | Cause | Classification / disposition |
+|---|---|---|---|
+| 1 | `send::diagnostic_tests::low_spend_reservation_refusal_does_not_claim_cap_was_spent` | W1 | Deliberate wording; test adaptation committed; runtime unverified |
+| 2 | `stdio_preconfirmation_still_obeys_the_daily_cap` | W2 | Deliberate wording; test adaptation committed; runtime unverified |
+| 3 | `default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes` | P2 | Product regression; product fix required; test unchanged |
+| 4 | `every_onramp_state_keeps_warnings_and_controls_at_80_columns` | W3 | Deliberate wording; test adaptation committed; runtime unverified |
+| 5 | `blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls` | W3 | Deliberate wording; test adaptation committed; runtime unverified |
+| 6 | `guided_pty::enter_only_paid_small_context_chaos_chain_saves_prd` | P1 | Product regression; product fix required; test unchanged |
+| 7 | `guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves` | P1 | Product regression; product fix required; test unchanged |
+| 8 | `guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back` | P1 | Product regression; product fix required; test unchanged |
+| 9 | `guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume` | P1 | Product regression; product fix required; test unchanged |
+| 10 | `guided_pty::five_member_patch_failover_exhausts_four_bindings_then_saves_prd_enter_only` | P3 | Product regression; product fix required; test unchanged |
+| 11 | `guided_pty::guided_pty_each_door_starts_a_real_offline_contest` | P1 | Product regression; product fix required; test unchanged |
+| 12 | `help_coverage_live_results_and_reader_roundtrip` | P1 | Product regression; product fix required; test unchanged |
+| 13 | `guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd` | P1 | Product regression; product fix required; test unchanged |
+| 14 | `guided_pty::enter_only_chaos_chain_is_the_v090_release_bar` | P3 | Product regression; product fix required; test unchanged |
+| 15 | `guided_pty::enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd` | W5 | Deliberate wording; test adaptation committed; runtime unverified |
+| 16 | `guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop` | P1 | Product regression; product fix required; test unchanged |
+| 17 | `mixed_free_quota_keeps_the_actual_usable_model_selectable` | W4 | Deliberate wording; test adaptation committed; runtime unverified |
+| 18 | `guided_paid_tournament_review_already_approves_its_exact_plan_once` | D2 | Deliberate approval contract; test adaptation committed; runtime unverified |
+| 19 | `every_stage_second_review_is_forward_only_with_correlated_prior_approval` | D2 | Deliberate approval contract; test adaptation committed; runtime unverified |
+| 20 | `every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices` | D1 | Deliberate approval contract; test adaptation committed; runtime unverified |
+| 21 | `d_shaped_nancy_quote_continue_is_the_only_stage_approval` | D1 | Deliberate approval contract; test adaptation committed; runtime unverified |
+| 22 | `run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_budget` | W6 | Deliberate wording; test adaptation committed; runtime unverified |
+| 23 | `confirmation_rechecks_daily_cap_after_restart` | W6 | Deliberate wording; test adaptation committed; runtime unverified |
+| 24 | `daily_max_refuses_before_dispatch` | W6 | Deliberate wording; test adaptation committed; runtime unverified |
+
+## Two additional source-predicted expectations: NOT run
+
+| Test group / test | Cause | Evidence and retained guards |
+|---|---|---|
+| `squad-core::survey_workflows::daily_max_refuses_survey_before_any_provider_call` | W6 | Reader6fa11b5e4 predicted old today wording. Require exact$0.001000 session remaining/limit and scope; retain DAILY_MAX_REACHED, no provider calls and ledger check. |
+| `squad-core::tournament_scoped_stop::over_cap_tournament_is_refused_without_creating_a_contest` | W6 | Reader6fa11b5e4 predicted old today/daily wording. Retain$0.05/$0.050000, expected cost/reservation, fewer-members repair, no active contest and zero persisted contest rows. |
+
+## Execution boundary: what never ran
+
+- Agents and CLI targets were reached, including the failing CLIlib, MCP, onramp, PTY and stage-admission targets. This does not make their failures passing.
+- Core execution stopped inside `room_feed`: four tests had printed success, but that target had no final result summary. It is incomplete.
+- The29 later core targets listed below did not start (comparison against the prior complete0dd gate target order). This list does not claim a new candidate test enumeration was executed.
+- No `squad-protocol`, `squad-store` or `squad-tui` test target started in this gate. Compilation as dependencies is not test execution. In particular, words palette/help/paid-visibility tests, all-menu/large-follow-up workflows, keyboard/help contracts, dead-end and palette-safety targets were not exercised here.
+- Workspace doctests did not start. The post-gate scripts, fresh CLI artifact suite and four quota diagnostics did not run on646. Earlier0dd receipts qualify only0dd.
+
+```text
+tests/room_history.rs
+tests/room_judge.rs
+tests/room_lifecycle.rs
+tests/room_m3_feed_audit.rs
+tests/room_requests.rs
+tests/room_state.rs
+tests/room_support.rs
+tests/router_debates.rs
+tests/router_fencing.rs
+tests/router_store.rs
+tests/router_validation.rs
+tests/save_result.rs
+tests/summary_counts.rs
+tests/survey_saved_result.rs
+tests/survey_tallies.rs
+tests/survey_workflows.rs
+tests/tournament_deadlines.rs
+tests/tournament_export.rs
+tests/tournament_jury.rs
+tests/tournament_scoped_stop.rs
+tests/tournament_workflows.rs
+tests/trace_export.rs
+tests/trace_tallies.rs
+tests/trace_workflows.rs
+tests/tune_export.rs
+tests/tune_tallies.rs
+tests/tune_workflows.rs
+tests/ux_r4_artifacts.rs
+tests/verbatim.rs
+```
+
+## Product handoff beyond copy adaptations
+
+P1, P2 and P3 are the three regressions already routed to the dev2 words owner. No additional product regression is established by the remaining observed failures: W1–W6 are deliberate wording changes; D1/D2 are deliberate displayed-price and allowance contracts with stale fixtures. This classification does not prove their adapted runtime behavior. Do not change P1/P2/P3 tests to conceal the product defects.
+
+The original7 stage-admission test names remain. Assertions increased61→75; actual UI drawing covers80x24 and120x36. Original prices, default$2 allowance, exact plan/quote/fingerprint and accounting assertions remain, with explicit above-limit approval and negative no-draw/Enter/Esc controls. No deadlines, test domains, caps, prices, provider-count or ledger assertions were removed or relaxed.
+
+First two repair commits predate the later per-message commit-ID rule; their immutable published history is retained and their words provenance is in this matrix. All later cause commits name their words intent IDs. No force-push or source/product change was used.
+
+Next: dev2 merges the repair branch without copying/editing its adapted tests, repairs P1–P3 red-first, then reports full cross-crate validation. Integrator waits for that new product head before starting any successor gate. Main/trunk remains0dd4b95f5.
+
+Runtime after repair: unverified.
