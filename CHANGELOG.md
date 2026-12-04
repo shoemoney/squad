@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Queued and saved-plan work retain the selected free/paid class; a free-to-paid change stops for review unless an exact paid continuation was explicitly approved.
+
 - **Fixed:** Saved fixed-plan steps stop for a fresh quote when current call prices exceed their approved share, before starting a provider request.
 
 - **Fixed:** Reopening honors a lower configured daily cap; explicit increases remain active only for the current session and local day.

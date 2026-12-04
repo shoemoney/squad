@@ -263,6 +263,48 @@ pub fn reserve(
     let epoch: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,amount_usd,day,amount_micros) VALUES (?1,?2,?3,?4,?5,?6)",params![id,epoch,work.map(|id|id.to_string()),amount as f64/1e6,day,amount])?;
     update_daily(db, day, 0, amount, 0)?;
+    freeze_plan_price_classes(db, id)?;
+    Ok(())
+}
+/// Keep the class chosen at plan admission for steps allocated after a resume.
+/// This uses existing private JSON metadata; it needs no schema migration.
+fn freeze_plan_price_classes(db: &Connection, reservation: &str) -> Result<()> {
+    let Some(plan) = reservation.strip_prefix("plan:") else {
+        return Ok(());
+    };
+    let mut query = db.prepare("SELECT contest_id FROM contests WHERE plan_id=?1 OR json_extract(plan_json,'$.planId')=?1 OR json_extract(plan_json,'$.base.planId')=?1")?;
+    let contests = query
+        .query_map([plan], |row| row.get::<_, String>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    if contests.is_empty() {
+        return Ok(());
+    }
+    let mut query = db.prepare("SELECT slug,pricing_json FROM catalog")?;
+    let prices = query
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let classes = prices
+        .into_iter()
+        .map(|(model, raw)| {
+            let class = match serde_json::from_str::<serde_json::Value>(&raw) {
+                Ok(price) if provider_price_ceiling(&price).is_some() => {
+                    if pricing_is_free(&price) {
+                        "free"
+                    } else {
+                        "paid"
+                    }
+                }
+                _ => "unknown",
+            };
+            (model, class)
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for contest in contests {
+        db.execute("INSERT OR IGNORE INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,?,?)",
+            params![contest,format!("admission.price-classes:{plan}"),serde_json::to_string(&classes)?])?;
+    }
     Ok(())
 }
 /// Move only reservations that have no started provider attempt. In-flight costs keep their day.
@@ -429,6 +471,9 @@ pub fn start_priced(
             |r| r.get(0),
         )?;
         let meta: serde_json::Value = serde_json::from_str(&meta)?;
+        if !started {
+            enforce_selected_price_class(db, grant, &meta)?;
+        }
         let fallback_remaining = fallback_remaining(db, grant)?;
         let bounded_input = match input_tokens {
             Some(tokens) => Some(tokens),
@@ -458,6 +503,70 @@ pub fn start_priced(
     }
     db.execute_batch("RELEASE priced_start")?;
     result
+}
+
+fn enforce_selected_price_class(
+    db: &Connection,
+    grant: &ExecutionGrant,
+    meta: &serde_json::Value,
+) -> Result<()> {
+    let refuse = |message: &str| {
+        StoreError::DomainOwned(
+            ErrorCode::COST_UNKNOWN,
+            format!(
+                "{message} Review a fresh quote (recommended), choose a free model, or cancel; no provider call was started."
+            ),
+        )
+    };
+    // The map is published only after an exact quota-paid quote is confirmed.
+    // It is also positive choice evidence for legacy work lacking class metadata.
+    if let Some(contest) = grant.work.contest_id {
+        let approved: Option<String> = db.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'",
+            [contest.to_string()], |row|row.get(0)).optional()?;
+        if approved
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .as_ref()
+            .and_then(serde_json::Value::as_object)
+            .is_some_and(|map| {
+                map.values()
+                    .any(|model| model.as_str() == Some(grant.binding.model.as_str()))
+            })
+        {
+            return Ok(());
+        }
+    }
+    match meta
+        .get("selectedPriceClass")
+        .and_then(serde_json::Value::as_str)
+    {
+        Some("paid") => Ok(()),
+        Some("free") => {
+            let raw: Option<String> = db
+                .query_row(
+                    "SELECT pricing_json FROM catalog WHERE slug=?",
+                    [grant.binding.model.as_str()],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let free = raw
+                .as_deref()
+                .and_then(|raw| serde_json::from_str(raw).ok())
+                .as_ref()
+                .is_some_and(pricing_is_free);
+            if free {
+                return Ok(());
+            }
+            Err(refuse(
+                "This work was selected as free, but its model is no longer free.",
+            ))
+        }
+        _ => Err(refuse(
+            "This saved work has no verified selected price class.",
+        )),
+    }
 }
 
 /// Price one provider attempt of ordinary work: the prompt this request actually

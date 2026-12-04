@@ -469,6 +469,9 @@ async fn cancelled_receipt_reconciles_after_clear_without_restarting_provider_wo
 #[tokio::test]
 async fn capped_dispatch_returns_a_funded_visible_ceiling_including_reasoning_and_fixed_fees() {
     let fixture = Fixture::new(2, 20_000_000).await;
+    // Select the paid class before allocation; this test exercises output fitting,
+    // not an unapproved free-to-paid catalog transition.
+    fixture.use_paid_prices();
     let (work_id, case) = fixture.final_case();
     let plan = PlanId::new();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();

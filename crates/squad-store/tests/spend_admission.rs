@@ -66,3 +66,85 @@ fn fixed_plan_refuses_current_price_above_its_saved_share_before_start() {
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+#[test]
+fn saved_free_work_refuses_a_paid_catalog_at_start_including_rolling_plans() {
+    for rolling in [false, true] {
+        let store = Store::open(":memory:").unwrap();
+        let event = support::event(&store);
+        let mut grant = grant(event.base.id);
+        store.call(move |db| {
+            let tx=db.transaction()?;
+            tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+            squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+            tx.execute("UPDATE work SET attempt=1 WHERE work_id=?",[grant.work.work_id.to_string()])?;
+            if rolling {
+                let contest=ContestId::new();let plan=PlanId::new();grant.work.contest_id=Some(contest);
+                tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'tournament',1,1,'{}',0,?)",params![contest.to_string(),json!({"base":{"settings":{"rollingReservation":true}}}).to_string()])?;
+                tx.execute("UPDATE work SET contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',0) WHERE work_id=?",params![contest.to_string(),plan.to_string(),grant.work.work_id.to_string()])?;
+                let pool=format!("plan:{plan}");a::reserve(&tx,&pool,None,"2026-12-04",0,1000000)?;
+                tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+            }
+            tx.execute("UPDATE catalog SET pricing_json=? WHERE slug='test/price'",[json!({"prompt":"0.000001","completion":"0.000002"}).to_string()])?;
+            let before=a::daily(&tx,"2026-12-04")?;
+            let error=a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",Some(20),1000000)
+                .expect_err("a nonzero daily budget must not turn selected-free work into a paid request");
+            assert!(error.to_string().contains("free"),"{error:?}");
+            assert_eq!(a::daily(&tx,"2026-12-04")?,before);
+            assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|row|row.get::<_,i64>(0))?,0);
+            let class:String=tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",[grant.work.work_id.to_string()],|row|row.get(0))?;
+            assert_eq!(class,"free");
+            tx.commit()?;Ok(())
+        }).unwrap();
+    }
+}
+
+#[test]
+fn plan_free_choice_survives_catalog_refresh_before_later_work_is_allocated() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut grant = grant(event.base.id);
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        let contest=ContestId::new();let plan=PlanId::new();
+        let preflight=DebatePreflight {judge_only:false,debate_id:contest.to_string().parse().unwrap(),plan_id:plan,
+            expires_at:chrono::Utc::now()+chrono::Duration::hours(1),estimate:DebateEstimate {estimated_usd:0.0,reserved_usd:0.0,remaining_usd:1.0,model_calls:4},
+            judge_model:None,warning:None,confirmation_required:false,debaters:["alice".parse().unwrap(),"bob".parse().unwrap()],
+            rounds:1,judge_requested:false,opening_round_required:false};
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json) VALUES (?,'debate',1,1,'{}',0,?,?)",params![contest.to_string(),plan.to_string(),serde_json::to_string(&preflight)?])?;
+        a::reserve(&tx,&format!("plan:{plan}"),None,"2026-12-04",0,1000000)?;
+        // No work has been allocated yet, but the plan's price-class choice is durable.
+        tx.execute("UPDATE catalog SET pricing_json=? WHERE slug='test/price'",[json!({"prompt":"0.000001","completion":"0.000002"}).to_string()])?;
+        grant.work.contest_id=Some(contest);
+        squad_store::work::insert(&tx,&grant.work,&grant.binding,None)?;
+        tx.execute("UPDATE work SET attempt=1 WHERE work_id=?",[grant.work.work_id.to_string()])?;
+        let error=a::start_priced(&tx,&grant,chrono::Utc::now(),"2026-12-04",Some(20),1000000).unwrap_err();
+        assert!(error.to_string().contains("selected as free"),"{error:?}");
+        assert_eq!(tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",[grant.work.work_id.to_string()],|r|r.get::<_,String>(0))?,"free");
+        tx.commit()?;Ok(())
+    }).unwrap();
+}
+
+#[test]
+fn automatic_replacement_keeps_the_original_free_choice() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let original = grant(event.base.id);
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        squad_store::work::insert(&tx,&original.work,&original.binding,None)?;
+        let mut replacement=original.clone();replacement.work.work_id=WorkId::new();replacement.work.message_id=MessageId::new();
+        replacement.binding.model=Text::new("test/paid").unwrap();
+        tx.execute("INSERT INTO catalog VALUES ('test/paid',4096,512,?,'[]',?)",params![json!({"prompt":"0.000001","completion":"0.000002"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        tx.execute("UPDATE work SET status='failed' WHERE work_id=?",[original.work.work_id.to_string()])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![replacement.work.work_id.to_string(),original.work.work_id.to_string()])?;
+        squad_store::work::insert(&tx,&replacement.work,&replacement.binding,None)?;
+        tx.execute("UPDATE work SET attempt=1 WHERE work_id=?",[replacement.work.work_id.to_string()])?;
+        let error=a::start_priced(&tx,&replacement,chrono::Utc::now(),"2026-12-04",Some(20),1000000).unwrap_err();
+        assert!(error.to_string().contains("selected as free"),"{error:?}");
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|row|row.get::<_,i64>(0))?,0);
+        tx.commit()?;Ok(())
+    }).unwrap();
+}

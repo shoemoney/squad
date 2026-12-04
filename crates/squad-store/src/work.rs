@@ -191,8 +191,72 @@ pub fn insert(
             meta["attemptReservationMicros"] = serde_json::json!(share);
         }
     }
+    freeze_selected_price_class(db, work, binding, &mut meta)?;
     db.execute("INSERT INTO work(work_id,kind,target,context_id,trigger_event_seq,trigger_event_id,message_id,in_reply_to_message_id,status,history_through,epoch,runnable,held_by_contest_id,scheduling_meta,contest_id,debate_id,round,replay,case_id,prompt_ref,max_output_tokens,step_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'queued',?21,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)",params![work.work_id.to_string(),kind.as_str(),work.target.to_string(),work.context_id.0,seq,work.trigger_event_id.to_string(),work.message_id.to_string(),work.in_reply_to_message_id.map(|id|id.to_string()),epoch,held.is_none(),held.map(|id|id.to_string()),encode(&meta)?,work.contest_id.map(|id|id.to_string()),work.debate_id.map(|id|id.to_string()),work.round,work.replay,work.case_id.map(|id|id.to_string()),work.prompt_ref.as_ref().map(encode).transpose()?,work.max_output_tokens,work.step_id.map(|id|id.to_string()),if work.kind!=WorkKind::Reply || work.step_id.is_some() {Some(work.history_through.get())}else{None}])?;
     crate::prompt_provenance::record(db, work, binding)?;
+    Ok(())
+}
+fn freeze_selected_price_class(
+    db: &Connection,
+    work: &Work,
+    binding: &ExecutorBinding,
+    meta: &mut serde_json::Value,
+) -> Result<()> {
+    // Failover records the predecessor before inserting the replacement. Carry
+    // its original choice without modifying the quota owner's failover code.
+    let previous: Option<String> = db.query_row("SELECT scheduling_meta FROM work WHERE json_extract(scheduling_meta,'$.replacedBy')=? ORDER BY trigger_event_seq DESC LIMIT 1",
+        [work.work_id.to_string()], |row| row.get(0)).optional()?;
+    let previous = previous
+        .as_deref()
+        .map(serde_json::from_str::<serde_json::Value>)
+        .transpose()?;
+    let mut class = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceClass"))
+        .cloned();
+    if class.is_none()
+        && let (Some(contest), Some(plan)) = (
+            work.contest_id,
+            meta.get("planId").and_then(serde_json::Value::as_str),
+        )
+    {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key=?",
+                params![
+                    contest.to_string(),
+                    format!("admission.price-classes:{plan}")
+                ],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .and_then(|m| m.get(binding.model.as_str()).cloned());
+    }
+    if class.is_none() {
+        let raw: Option<String> = db
+            .query_row(
+                "SELECT pricing_json FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| row.get(0),
+            )
+            .optional()?;
+        class = raw
+            .as_deref()
+            .map(serde_json::from_str::<serde_json::Value>)
+            .transpose()?
+            .filter(|p| provider_price_ceiling(p).is_some())
+            .map(|p| serde_json::json!(if pricing_is_free(&p) { "free" } else { "paid" }));
+    }
+    meta["selectedPriceClass"] = class.unwrap_or_else(|| serde_json::json!("unknown"));
+    meta["selectedPriceModel"] = previous
+        .as_ref()
+        .and_then(|m| m.get("selectedPriceModel"))
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!(binding.model));
     Ok(())
 }
 pub fn owner(work: &Work) -> Result<ExecutorKey> {
