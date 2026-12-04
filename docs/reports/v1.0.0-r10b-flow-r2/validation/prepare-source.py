@@ -16,6 +16,8 @@ allowed = {p for p in paths if not any(c.startswith(".env") for c in pathlib.Pur
 prefixes = []
 
 def select(prefix, members):
+    if not any(p in allowed for p in members):
+        return
     if all(p in allowed for p in members):
         prefixes.append(prefix)
         return
