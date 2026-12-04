@@ -8,6 +8,8 @@ use std::process::Stdio;
 struct CatalogProxy {
     base: String,
     task: tokio::task::JoinHandle<()>,
+    quote_log: std::sync::Arc<std::sync::Mutex<Option<std::path::PathBuf>>>,
+    quote_seen_before_dispatch: std::sync::Arc<std::sync::Mutex<Vec<bool>>>,
 }
 impl Drop for CatalogProxy {
     fn drop(&mut self) {
@@ -24,9 +26,15 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     };
     let base = server.base_url.clone();
     let client = reqwest::Client::new();
+    let quote_log = std::sync::Arc::new(std::sync::Mutex::new(None::<std::path::PathBuf>));
+    let quote_seen_before_dispatch = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let observed_log = quote_log.clone();
+    let observations = quote_seen_before_dispatch.clone();
     let app = Router::new().fallback(any(move |request: Request| {
         let base = base.clone();
         let client = client.clone();
+        let quote_log = observed_log.clone();
+        let observations = observations.clone();
         async move {
             let (parts, body) = request.into_parts();
             let path = parts.uri.path_and_query().unwrap().as_str();
@@ -36,6 +44,20 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
                 path.strip_prefix("/api/v1").unwrap_or(path)
             );
             let body = to_bytes(body, usize::MAX).await.unwrap();
+            if path.ends_with("/chat/completions")
+                && let Some(log) = quote_log.lock().unwrap().as_ref()
+            {
+                let printed = std::fs::read_to_string(log).unwrap_or_default();
+                let quoted = printed
+                    .lines()
+                    .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+                    .any(|record| {
+                        record["type"] == "cost.quote"
+                            && record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0)
+                    });
+                observations.lock().unwrap().push(quoted);
+            }
+
             let response = client
                 .request(parts.method, url)
                 .headers(parts.headers)
@@ -103,7 +125,12 @@ async fn full_catalog(server: &offline::OfflineServer, free: bool) -> CatalogPro
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}/api/v1", listener.local_addr().unwrap());
     let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    CatalogProxy { base, task }
+    CatalogProxy {
+        base,
+        task,
+        quote_log,
+        quote_seen_before_dispatch,
+    }
 }
 fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
     let mut cmd = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
@@ -670,32 +697,18 @@ finally:
     }
 }
 
-// Held with rows 16–18: --yes suppresses questions, but conveys no amount.
-// Keep these independent of the approval-token API so they exercise real CLI IO.
+// Held with rows 16–18 until the coordinator supplies the final admission API.
+// Final ruling: --yes approves the forthcoming quote, subject to daily and run ceilings.
+// No authority means above-threshold work must stop before allocating provider work.
 #[tokio::test]
 #[ignore = "coordinator hold: revised shared admission signature must land first"]
-async fn yes_alone_refuses_above_threshold_without_forming_paid_work() {
+async fn unapproved_above_threshold_prints_quote_and_continuation_without_work() {
     for args in [
-        vec!["send", "@member0 Design a durable queue", "--yes", "--json"],
-        vec![
-            "send",
-            "@all $tournament Design a durable queue",
-            "--yes",
-            "--json",
-        ],
-        vec![
-            "send",
-            "@all $debate Which queue design?",
-            "--yes",
-            "--json",
-        ],
-        vec![
-            "send",
-            "@all $grill Design a durable queue",
-            "--yes",
-            "--json",
-        ],
-        vec!["run", "plan", "Design a durable queue", "--yes", "--json"],
+        vec!["send", "@member0 Design a durable queue", "--json"],
+        vec!["send", "@all $tournament Design a durable queue", "--json"],
+        vec!["send", "@all $debate Which queue design?", "--json"],
+        vec!["send", "@all $grill Design a durable queue", "--json"],
+        vec!["run", "plan", "Design a durable queue", "--json"],
     ] {
         let root = tempfile::tempdir().unwrap();
         let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
@@ -712,15 +725,38 @@ async fn yes_alone_refuses_above_threshold_without_forming_paid_work() {
         .await
         .expect("refusal must terminate")
         .unwrap();
-        assert!(!result.status.success(), "--yes admitted {args:?}");
+        assert!(
+            server.chat_bodies().is_empty(),
+            "unapproved {args:?} formed {} provider requests; exit {:?}",
+            server.chat_bodies().len(),
+            result.status.code()
+        );
+        assert!(
+            !result.status.success(),
+            "unapproved work admitted {args:?}"
+        );
+        assert!(
+            ![2, 3, 4, 5, 6, 7, 130].contains(&result.status.code().unwrap()),
+            "approval-required exit must be distinct from usage/config/storage/provider/budget/quota/interrupt: {:?}",
+            result.status
+        );
         assert!(
             result.stderr.is_empty(),
             "machine output leaked: {:?}",
             result.stderr
         );
+        let records = serde_json::Deserializer::from_slice(&result.stdout)
+            .into_iter::<serde_json::Value>()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(
+            records.iter().any(|record| record["type"] == "cost.quote"
+                && record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0)),
+            "above-threshold refusal must disclose its complete quote: {records:?}"
+        );
         let text = String::from_utf8_lossy(&result.stdout);
         assert!(
-            text.contains("--max-usd") && text.contains("--yes-paid"),
+            text.contains("--max-usd") && text.contains("--yes"),
             "{args:?}: {text}"
         );
         assert!(
@@ -830,5 +866,120 @@ async fn yes_alone_runs_free_send_and_plan_without_any_budget() {
                 "usage.total"
             })
         );
+    }
+}
+
+#[tokio::test]
+#[ignore = "coordinator hold: final shared admission signature must land first"]
+async fn yes_approves_paid_quote_without_a_ceiling_and_prints_quote_before_charge() {
+    for args in [
+        vec!["send", "@member0 Design a durable queue", "--yes", "--json"],
+        vec![
+            "send",
+            "@all $tournament Design a durable queue",
+            "--yes",
+            "--json",
+        ],
+        vec!["run", "plan", "Design a durable queue", "--yes", "--json"],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = full_catalog(&server, false).await;
+        let stdout = root.path().join("printed-quote.jsonl");
+        *proxy.quote_log.lock().unwrap() = Some(stdout.clone());
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(120),
+            command(root.path(), &server)
+                .env("OPENROUTER_BASE_URL", &proxy.base)
+                .args(&args)
+                .stdout(Stdio::from(std::fs::File::create(&stdout).unwrap()))
+                .output(),
+        )
+        .await
+        .expect("approved job terminates")
+        .unwrap();
+        assert!(
+            result.status.success(),
+            "{args:?}: {} {}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(result.stderr.is_empty());
+        assert!(
+            !server.chat_bodies().is_empty(),
+            "approval never dispatched work"
+        );
+        let records = serde_json::Deserializer::from_slice(&std::fs::read(&stdout).unwrap())
+            .into_iter::<serde_json::Value>()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        let quote = records
+            .iter()
+            .position(|record| {
+                record["type"] == "cost.quote"
+                    && record["worstCaseUsd"].as_f64().is_some_and(|usd| usd > 0.0)
+            })
+            .expect("--yes must disclose the priced worst case");
+        let charged = records
+            .iter()
+            .rposition(|record| {
+                record["type"] == "usage.total"
+                    && record["knownCostUsd"].as_f64().is_some_and(|usd| usd > 0.0)
+            })
+            .expect("paid work must disclose a positive receipt after completion");
+        assert!(quote < charged, "quote must precede the charge summary");
+        let observed = proxy.quote_seen_before_dispatch.lock().unwrap();
+        assert!(
+            !observed.is_empty() && observed.iter().all(|seen| *seen),
+            "the quote must be flushed to stdout before any provider request: {observed:?}"
+        );
+    }
+}
+
+#[tokio::test]
+#[ignore = "coordinator hold: final shared admission signature must land first"]
+async fn yes_never_overrides_zero_run_ceiling_or_daily_limit() {
+    for (verb, bound, expected) in [
+        ("send", "run", 6),
+        ("send", "day", 6),
+        ("plan", "run", 6),
+        ("plan", "day", 6),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start_sized("happy", 0, 0, 6)
+            .await
+            .unwrap();
+        let proxy = full_catalog(&server, false).await;
+        let mut cmd = command(root.path(), &server);
+        cmd.env("OPENROUTER_BASE_URL", &proxy.base);
+        if verb == "send" {
+            cmd.args(["send", "@all $tournament Design a durable queue"]);
+        } else {
+            cmd.args(["run", "plan", "Design a durable queue"]);
+        }
+        cmd.args(["--yes", "--json"]);
+        if bound == "run" {
+            cmd.args(["--max-usd", "0"]);
+        } else {
+            cmd.env("SQUAD_DAILY_MAX_USD", "0");
+        }
+        let result = tokio::time::timeout(std::time::Duration::from_secs(60), cmd.output())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            result.status.code(),
+            Some(expected),
+            "{verb}/{bound}: {}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        assert!(result.stderr.is_empty());
+        assert!(
+            server.chat_bodies().is_empty(),
+            "{verb}/{bound}: --yes escaped a hard limit"
+        );
+        assert_eq!(work_count(root.path()), 0);
     }
 }
