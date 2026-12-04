@@ -34,6 +34,44 @@ fn recover_matching(
             .parse()
             .map_err(|_| invalid("Invalid stored work identity"))?;
         let record = crate::work::record(db, work_id)?.ok_or(crate::StoreError::Unavailable)?;
+        if crate::accounting::generation_zero_exhausted(db, work_id)? {
+            // The physical history closes this sequence even when the process
+            // died before the executor published its terminal WorkState.
+            crate::accounting::release_unstarted_work(db, work_id)?;
+            let mut error = serde_json::to_value(ErrorPayload {
+                code: ErrorCode::RATE_LIMITED,
+                text: Text::diagnostic(
+                    "The provider rejected all four sends without a charge. Wait and retry (recommended), choose another model, or cancel.",
+                ),
+                retryable: true,
+                work_id: Some(work_id),
+                contest_id: record.executable.as_ref().and_then(|work| work.contest_id),
+                debate_id: None,
+                case_id: None,
+                related_event_id: None,
+                earliest_cursor: None,
+                retry_action: Some(RetryAction {
+                    kind: RetryKind::Retry,
+                    work_id,
+                }),
+                provider_status: Some(429),
+                provider_message: None,
+                recovery: None,
+            })?;
+            // Retain an already saved provider diagnosis if the terminal writer
+            // reached that step before it lost ownership.
+            if let Some(saved) = &record.error {
+                error = serde_json::to_value(saved)?;
+            }
+            db.execute(
+                "UPDATE work SET attempt=attempt-1,status='failed',runnable=0,lease_owner=NULL,
+                 lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,error_json=?
+                 WHERE work_id=?",
+                params![serde_json::to_string(&error)?, id],
+            )?;
+            recovered.push(work_id);
+            continue;
+        }
         let managed_unsent =
             crate::accounting::generation_can_recover(db, work_id, record.attempt, true)?;
         let started = db.query_row(

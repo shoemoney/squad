@@ -119,6 +119,22 @@ pub fn generation_is_known_unsent(db: &Connection, work: WorkId, attempt: u32) -
     generation_can_recover(db, work, attempt, false)
 }
 
+/// Whether the current logical attempt has exhausted its physical budget with
+/// only sealed zero-charge refusals. The audit survives closing the work.
+pub(crate) fn generation_zero_exhausted(db: &Connection, work: WorkId) -> Result<bool> {
+    Ok(db.query_row(
+        "SELECT COUNT(*)=?2 AND COALESCE(SUM(CASE WHEN s.state='settled'
+             AND s.estimated=0 AND s.settled_cost_micros=0 AND s.outcome_status=429
+             AND s.outcome_reason='RateLimited' AND s.provider_request_id IS NULL
+             AND s.generation_no_charge=1 THEN 1 ELSE 0 END), 0)=?2
+         FROM admission_starts s JOIN work w ON w.work_id=s.generation_work_id
+           AND w.attempt=s.generation_attempt
+         WHERE w.work_id=?1 AND s.state<>'abandoned'",
+        params![work.to_string(), constants::MAX_RATE_LIMIT_SENDS],
+        |row| row.get(0),
+    )?)
+}
+
 /// Lease recovery can retain the ordinal while a proven-unsent physical
 /// grant awaits abandonment. The grant must still be abandoned before rebind.
 pub(crate) fn generation_can_recover(

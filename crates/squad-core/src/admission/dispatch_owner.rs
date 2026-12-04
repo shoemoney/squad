@@ -588,7 +588,11 @@ impl ScopeGuard {
                 }
                 if native && sending {
                     if native_zero_429 {tx.execute("UPDATE admission_starts SET generation_no_charge=1 WHERE start_id=? AND state='settled' AND settled_cost_micros=0 AND estimated=0",[&id]).map_err(|_|Refusal::InvalidDailyState)?;}
-                    if native_zero_429 && let Some(until) = retry_not_before_ms {
+                    let definite_http_rejection =
+                        definite_failure && proof.as_ref().is_some_and(|p| p.body_received());
+                    if (native_zero_429 || definite_http_rejection)
+                        && let Some(until) = retry_not_before_ms
+                    {
                         squad_store::accounting::save_native_retry_not_before(&tx, &id, until)
                             .map_err(|_| Refusal::InvalidDailyState)?;
                     }

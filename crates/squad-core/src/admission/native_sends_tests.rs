@@ -1127,13 +1127,19 @@ async fn four_zero_rate_rejections_do_not_authorize_a_fifth_send_or_new_generati
             .reserved_micros,
         0
     );
-    if let Some(mut reclaimed) =
-        squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None).unwrap()
-    {
-        assert!(
-            prepare_native_generation_in(&tx, &mut reclaimed, now, &day, input, 1_000_000).is_err()
-        );
-    }
+    let record = squad_store::work::record(&tx, grant.work.work_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        record.attempt, 0,
+        "four sealed zeros consume no reply attempt"
+    );
+    assert_eq!(record.status, WorkStatus::Failed);
+    assert!(
+        squad_store::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(server.received_requests().await.unwrap().len(), 4);
 }
 
