@@ -722,6 +722,8 @@ impl RoomHandle {
                 for event in events {
                     // Retry and regeneration retain their original trigger event.
                     // Their committed markers identify the newly admitted work.
+                    // Admit those exact IDs; the runtime follows their replacement
+                    // ancestry without waking unrelated work sharing the trigger.
                     if let Some(committed) = squad_store::events::by_id(db, event)? {
                         let allocated = match committed.content {
                             EnvelopePayload::WorkState(state)

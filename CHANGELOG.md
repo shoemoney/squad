@@ -42,6 +42,8 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Keep ordinary quota replacements runnable in their admitted one-shot invocation without waking unrelated queued replies.
+
 - **Fixed:** Exclude manually retried reply ancestors when reporting resumed question status and current work counts.
 
 - **Fixed:** Keep executor model capabilities aligned after ordinary failover, quota pauses, and approved paid continuation.
