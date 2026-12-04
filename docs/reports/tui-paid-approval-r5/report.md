@@ -74,6 +74,11 @@ no listed row was altered. All22 palette tests pass with snapshot updates OFF.
 Evidence: /tmp/paid-r5-palette-green.log. The clean release has the177-entry
 inventory; this branch intentionally adds those two help topics.
 
-TUI inventory regeneration is pending its independent green/push checkpoint.
+Inventory repair: generated docs/e2e/features-tui.md and tui-source-lock.json
+with python3 scripts/e2e/tui_inventory.py --write, then its --check and both
+Rust e2e_inventory tests pass.785 rows/11 existing gaps. No hand-merging or
+CLI-surface regeneration. This is its own commit, authorized by the latest
+instruction superseding the earlier integration-only deferral.
+Evidence: /tmp/paid-r5-inventory-green.log.
 
 unverified
