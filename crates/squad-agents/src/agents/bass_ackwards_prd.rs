@@ -188,11 +188,10 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: Text::new(if output.finish_reason == FinishReason::Length {
-                                "The answer was cut off. A shorter complete answer is needed; retry with another member or leave."
-                            } else {
-                                "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave."
-                            }).expect("error"),
+                            text: validation_failure_text(
+                                output.finish_reason == FinishReason::Length,
+                                &reason,
+                            ),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
                             work_id: Some(grant.work.work_id),
@@ -217,4 +216,43 @@ pub fn enabled() -> bool {
 }
 pub fn prose_words(v: &Value) -> usize {
     squad_protocol::bass_ackwards_prd::prose_words(v)
+}
+
+/// Keep the rejecting check in the durable error, including the exhausted attempt.
+/// Repair records alone only preserve the first rejected reply.
+fn validation_failure_text(cut_off: bool, reason: &str) -> Text {
+    let detail = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+    let detail: String = detail.chars().take(240).collect();
+    let summary = if cut_off {
+        "The answer was cut off"
+    } else {
+        "The build specification failed validation"
+    };
+    Text::diagnostic(format!(
+        "{summary}: {detail}. Review the saved work, choose another member, or leave."
+    ))
+}
+
+#[cfg(test)]
+mod diagnostics_tests {
+    use super::*;
+
+    #[test]
+    fn prd_validation_failure_names_the_rejecting_check() {
+        let error = squad_protocol::bass_ackwards_prd::validate_artifact(
+            "finalize",
+            &json!({"decisions":[{"ref":"A1", "verdict":"accept", "reason":"Required", "appliedTo":[], "removes":[]}], "edits":[]}),
+        ).unwrap_err();
+        let text = validation_failure_text(false, &error.message);
+        assert!(text.as_str().contains("invalid decisions"), "{text}");
+        assert!(text.as_str().contains("choose another member, or leave"));
+    }
+
+    #[test]
+    fn prd_cutoff_failure_retains_diagnostic_with_bounded_single_line_text() {
+        let text = validation_failure_text(true, &format!("JSON incomplete\n{}", "é".repeat(400)));
+        assert!(text.as_str().contains("cut off: JSON incomplete"));
+        assert!(!text.as_str().contains('\n'));
+        assert!(text.as_str().chars().count() < 400);
+    }
 }
