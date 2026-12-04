@@ -137,6 +137,81 @@ fn decide_owned_native_send_in(
     }
     result.unwrap_or_else(NativeSendDecision::Refuse)
 }
+/// The review exemption is constructible only in this module, from durable
+/// generation ownership and a matching consent or prepared quote.
+#[derive(Debug)]
+#[cfg_attr(test, derive(Clone, Copy))]
+pub(in crate::admission) struct ValidatedLogicalGrant(());
+
+pub(super) fn confirmation_for_prepared_send(
+    tx: &Transaction<'_>,
+    start: &str,
+) -> Result<ConfirmationCheck, Refusal> {
+    squad_store::accounting::validate_generation_send(tx, start, chrono::Utc::now()).map_err(
+        |error| match error.domain_code() {
+            Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) => Refusal::DailyLimitReached,
+            Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
+                Refusal::ContestApprovalExceeded
+            }
+            _ => Refusal::StaleWork,
+        },
+    )?;
+    let saved: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN admission_jobs j
+            ON j.run_id=s.run_id AND j.job_id=s.job_id
+          WHERE s.start_id=? AND j.fingerprint=s.fingerprint
+            AND j.amount_micros=s.amount_micros AND j.held_micros=0
+            AND j.job_id='native:'||s.generation_work_id||':attempt:'||s.generation_attempt)",
+            [start],
+            |row| row.get(0),
+        )
+        .map_err(storage)?;
+    if !saved {
+        return Err(Refusal::InvalidQuote);
+    }
+    Ok(ConfirmationCheck::AlreadyAdmitted {
+        _grant: ValidatedLogicalGrant(()),
+    })
+}
+
+impl ValidatedLogicalGrant {
+    fn from_hold(
+        tx: &Transaction<'_>,
+        hold: &GenerationHold,
+        run: &RunBudget,
+        contract: &DispatchContract,
+    ) -> Result<Option<Self>, Refusal> {
+        if hold.prepaid().is_some()
+            || hold.paid_approval().is_some()
+            || hold
+                .has_funded_plan_consent(tx)
+                .map_err(|_| Refusal::InvalidQuote)?
+        {
+            return Ok(Some(Self(())));
+        }
+        // An unchanged later wire of the same logical generation inherits the
+        // quote that admitted its earlier sealed rejection.
+        let admitted: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM admission_starts s
+              WHERE s.generation_work_id=? AND s.generation_attempt=? AND s.run_id=?
+                AND s.job_id=? AND s.fingerprint=? AND s.state='settled'
+                AND s.settled_cost_micros=0 AND s.outcome_status=429 AND s.generation_no_charge=1)",
+                params![
+                    hold.work_id().to_string(),
+                    hold.attempt(),
+                    run.id,
+                    contract.job_id(),
+                    contract.quote().fingerprint()
+                ],
+                |row| row.get(0),
+            )
+            .map_err(storage)?;
+        Ok(admitted.then_some(Self(())))
+    }
+}
+
 fn decide(
     tx: &Transaction<'_>,
     run: &mut RunBudget,
@@ -276,7 +351,14 @@ fn decide(
         i64::try_from(policy.daily_limit_micros).map_err(|_| Refusal::AmountOverflow)?,
     )
     .map_err(|_| Refusal::InvalidDailyState)?;
+    let confirmation =
+        if let Some(grant) = ValidatedLogicalGrant::from_hold(tx, &hold, run, &contract)? {
+            ConfirmationCheck::AlreadyAdmitted { _grant: grant }
+        } else {
+            ConfirmationCheck::AtQuote
+        };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,

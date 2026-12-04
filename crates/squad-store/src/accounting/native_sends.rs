@@ -321,6 +321,36 @@ impl GenerationHold {
             prepaid,
         })
     }
+    /// A fixed or capped plan can consent only through the canonical
+    /// plan-backed generation reservation. An uncapped rolling allocation can
+    /// grow at dispatch and is not proof of the quoted amount.
+    pub fn has_funded_plan_consent(&self, db: &Connection) -> Result<bool> {
+        let plan: Option<String> = db.query_row(
+            "SELECT plan_id FROM reservations WHERE reservation_id=? AND work_id=? AND attempt=?
+              AND epoch=? AND contest_id=? AND unresolved=0",
+            params![reservation(self.work_id(), self.attempt()), self.work_id().to_string(),
+                self.attempt(), i64::try_from(self.grant.epoch).map_err(|_| invalid("Invalid generation epoch"))?, self.grant.work.contest_id.map(|id| id.to_string())],
+            |row| row.get(0),
+        ).optional()?.flatten();
+        let Some(plan) = plan else {
+            return Ok(false);
+        };
+        let Some(contest) = self.grant.work.contest_id else {
+            return Ok(false);
+        };
+        let saved: Option<(bool, bool)> = db
+            .query_row(
+                "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0),
+                json_type(plan_json,'$.base.settings.remainingBudgetCapMicros')='integer'
+                OR json_type(plan_json,'$.settings.remainingBudgetCapMicros')='integer'
+             FROM contests WHERE contest_id=? AND plan_id=? AND plan_json IS NOT NULL",
+                params![contest.to_string(), plan],
+                |row| Ok((row.get(0)?, row.get::<_, Option<bool>>(1)?.unwrap_or(false))),
+            )
+            .optional()?;
+        Ok(saved.is_some_and(|(rolling, capped)| !rolling || capped))
+    }
+
     pub fn paid_approval(&self) -> Option<&crate::free_quota::PaidBindingApproval> {
         self.paid_approval.as_ref()
     }
