@@ -110,6 +110,18 @@ impl RoomError {
         squad_agents::catalog::retirement::reason(id).map(|_| id)
     }
 
+    /// Identify an unlisted configured model reported by room startup.
+    pub fn missing_model(&self) -> Option<&str> {
+        if self.code != ErrorCode::CONFIG_INVALID {
+            return None;
+        }
+        let first_line = self.message.lines().next()?;
+        let (_, model) = first_line
+            .strip_prefix("Unknown OpenRouter model in ")?
+            .split_once(": ")?;
+        model.strip_suffix('.')
+    }
+
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,

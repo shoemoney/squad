@@ -19,12 +19,16 @@ pub async fn open(
         .map_err(|error| RoomError::new(ErrorCode::CONFIG_INVALID, error.to_string()))?;
     let maximum = crate::retirement_backend::Backend::proof_limit(&config);
     open_with_choice(config, mode, client, |id, inventory| {
-        squad_agents::catalog::retirement::choose_with_proof_limit(
-            id,
-            inventory,
-            interactive,
-            Some(maximum),
-        )
+        if squad_agents::catalog::retirement::reason(id).is_some() {
+            squad_agents::catalog::retirement::choose_with_proof_limit(
+                id,
+                inventory,
+                interactive,
+                Some(maximum),
+            )
+        } else {
+            squad_agents::catalog::retirement::choose_missing(id, inventory, interactive)
+        }
     })
     .await
 }
@@ -70,19 +74,30 @@ async fn open_with_choice(
             }
             Err(error) => error,
         };
-        let Some(id) = refusal.retired_model().map(str::to_owned) else {
+        let retired = refusal.retired_model();
+        let Some(id) = retired
+            .or_else(|| refusal.missing_model())
+            .map(str::to_owned)
+        else {
             return Err(refusal);
         };
         let inventory = client.fetch_catalog().await.ok()
             .and_then(|value| squad_agents::resolver::normalize_catalog(value).ok())
-            .ok_or_else(|| RoomError::new(ErrorCode::MODEL_UNAVAILABLE,
+            .ok_or_else(|| RoomError::new(refusal.code,
                 format!("{}\nCannot confirm current provider inventory. Run `squad setup`, then retry.", refusal.message)))?;
-        let chosen = choose(&id, &inventory)
-            .map_err(|notice| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, notice))?;
+        if retired.is_none() && (inventory.is_empty() || inventory.contains_key(&id)) {
+            return Err(refusal);
+        }
+        let chosen =
+            choose(&id, &inventory).map_err(|notice| RoomError::new(refusal.code, notice))?;
         let selected = inventory
             .get(&chosen)
             .filter(|model| {
-                chosen == id || squad_agents::catalog::retirement::reason(&model.id).is_none()
+                if chosen == id {
+                    retired.is_some()
+                } else {
+                    squad_agents::catalog::retirement::reason(&model.id).is_none()
+                }
             })
             .ok_or(refusal.clone())?;
         let snapshot = crate::sessions::saved_resolution(&config.data_dir)?;
@@ -186,6 +201,68 @@ mod tests {
         Mock, MockServer, ResponseTemplate,
         matchers::{body_partial_json, method},
     };
+
+    #[tokio::test]
+    async fn unlisted_saved_member_or_judge_gets_replacement_guidance_without_a_post() {
+        for (member, judge) in [
+            ("fixture/gone", "fixture/free"),
+            ("fixture/free", "fixture/gone"),
+        ] {
+            let root = tempfile::tempdir().unwrap();
+            let server = MockServer::start().await;
+            Mock::given(method("GET"))
+                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                    "data": [{"id":"fixture/free","context_length":131072,"pricing":{"prompt":"0","completion":"0"}}]
+                })))
+                .mount(&server)
+                .await;
+            let mut config = SquadConfig::load_with_env(
+                &squad_protocol::config::LoadOptions {
+                    env_file: Some("/dev/null".into()),
+                    data_dir: Some(root.path().join("data")),
+                    working_dir: root.path().into(),
+                    config_dir: None,
+                    default_data_dir: root.path().join("data"),
+                },
+                &BTreeMap::from([
+                    (
+                        "OPENROUTER_API_KEY".into(),
+                        "offline-retirement-fixture".into(),
+                    ),
+                    ("OPENROUTER_BASE_URL".into(), format!("{}/", server.uri())),
+                    ("SQUAD_MODEL_A".into(), member.into()),
+                    ("SQUAD_JUDGE_MODEL".into(), judge.into()),
+                ]),
+            )
+            .unwrap();
+            config.agents.truncate(1);
+            let client = OpenRouterClient::from_config(&config).unwrap();
+            let mut prompted = false;
+            let result = open_with_choice(config, OpenMode::OneShot, client, |id, inventory| {
+                assert_eq!(id, "fixture/gone");
+                prompted = true;
+                squad_agents::catalog::retirement::choose_missing(id, inventory, false)
+            })
+            .await;
+            assert!(prompted);
+            let error = result.err().unwrap();
+            assert_eq!(error.code, ErrorCode::CONFIG_INVALID);
+            assert!(
+                error
+                    .message
+                    .contains("1. Pick a replacement (recommended, preselected)")
+            );
+            assert!(error.message.contains("2. Cancel"));
+            assert!(
+                server
+                    .received_requests()
+                    .await
+                    .unwrap()
+                    .iter()
+                    .all(|r| r.method == "GET")
+            );
+        }
+    }
 
     struct StrictProof;
     impl wiremock::Respond for StrictProof {

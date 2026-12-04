@@ -662,9 +662,7 @@ impl Runtime {
                         break (Arc::new(room), guard, terminal);
                     }
                     Err(e) => {
-                        let missing = !reviewed_missing
-                            && e.code == ErrorCode::CONFIG_INVALID
-                            && e.message.starts_with("Unknown OpenRouter model in ");
+                        let missing = !reviewed_missing && e.missing_model().is_some();
                         if e.retired_model().is_some() || missing {
                             review_missing = missing;
                             reviewed_missing |= missing;

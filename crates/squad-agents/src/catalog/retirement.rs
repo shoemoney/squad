@@ -84,7 +84,7 @@ pub fn choose_with_proof_limit(
             }
         );
     }
-    if let Some(maximum) = maximum {
+    if let Some(maximum) = maximum.filter(|_| inventory.contains_key(id)) {
         eprintln!(
             "Choosing 2 explicitly authorizes four strict proof requests to {id}, up to ${maximum:.6} total, within your daily limit. A failed proof authorizes nothing."
         );
@@ -97,44 +97,69 @@ pub fn choose_with_proof_limit(
         .map_err(|_| notice.clone())?;
     match choice.trim() {
         "2" => decide(id, inventory, None, true),
-        "" | "1" => {
-            let mut candidates: Vec<_> = inventory
-                .values()
-                .filter(|m| self::reason(&m.id).is_none())
-                .collect();
-            // The recommended action never preselects a paid replacement for
-            // a free seat. Selecting a model always requires another answer.
-            candidates.sort_by(|a, b| (!a.is_free(), &a.id).cmp(&(!b.is_free(), &b.id)));
-            for (index, model) in candidates.iter().enumerate() {
-                eprintln!(
-                    "{}. {} [{}; provider pricing {}]",
-                    index + 1,
-                    model.id,
-                    if model.is_free() {
-                        "FREE"
-                    } else {
-                        "PAID/unknown"
-                    },
-                    model.pricing
-                );
-            }
-            eprint!("Replacement number (no default; empty cancels): ");
-            let _ = std::io::stderr().flush();
-            choice.clear();
-            std::io::stdin()
-                .read_line(&mut choice)
-                .map_err(|_| notice.clone())?;
-            let replacement = choice
-                .trim()
-                .parse::<usize>()
-                .ok()
-                .and_then(|n| n.checked_sub(1))
-                .and_then(|n| candidates.get(n))
-                .map(|m| m.id.as_str());
-            decide(id, inventory, replacement, false)
-        }
+        "" | "1" => choose_replacement(inventory, &notice),
         _ => Err(notice),
     }
+}
+
+/// An unlisted saved model has no Keep option. The default opens model selection.
+pub fn choose_missing(id: &str, inventory: &Catalog, interactive: bool) -> Result<String, String> {
+    use std::io::{IsTerminal, Write};
+    let notice = format!(
+        "OpenRouter no longer lists the saved model {id}.\n1. Pick a replacement (recommended, preselected)\n2. Cancel\nRun `squad setup` to choose a replacement in a terminal."
+    );
+    if !interactive || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+        return Err(notice);
+    }
+    eprintln!("{notice}");
+    eprint!("Choice [1]: ");
+    let _ = std::io::stderr().flush();
+    let mut choice = String::new();
+    std::io::stdin()
+        .read_line(&mut choice)
+        .map_err(|_| notice.clone())?;
+    match choice.trim() {
+        "" | "1" => choose_replacement(inventory, &notice),
+        _ => Err(notice),
+    }
+}
+
+fn choose_replacement(inventory: &Catalog, notice: &str) -> Result<String, String> {
+    use std::io::Write;
+    let mut choice = String::new();
+    let mut candidates: Vec<_> = inventory
+        .values()
+        .filter(|m| self::reason(&m.id).is_none())
+        .collect();
+    // The recommended action never preselects a paid replacement for
+    // a free seat. Selecting a model always requires another answer.
+    candidates.sort_by(|a, b| (!a.is_free(), &a.id).cmp(&(!b.is_free(), &b.id)));
+    for (index, model) in candidates.iter().enumerate() {
+        eprintln!(
+            "{}. {} [{}; provider pricing {}]",
+            index + 1,
+            model.id,
+            if model.is_free() {
+                "FREE"
+            } else {
+                "PAID/unknown"
+            },
+            model.pricing
+        );
+    }
+    eprint!("Replacement number (no default; empty cancels): ");
+    let _ = std::io::stderr().flush();
+    std::io::stdin()
+        .read_line(&mut choice)
+        .map_err(|_| notice.to_owned())?;
+    choice
+        .trim()
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| n.checked_sub(1))
+        .and_then(|n| candidates.get(n))
+        .map(|m| m.id.clone())
+        .ok_or_else(|| notice.to_owned())
 }
 
 /// Refuse a known retirement before constructing a provider request.
