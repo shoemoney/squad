@@ -1,0 +1,18 @@
+{
+  "source_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "binary_sha256": "09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9",
+  "command": [
+    "squad",
+    "--env-file",
+    "/dev/null",
+    "--data-dir",
+    "room",
+    "sessions",
+    "--json"
+  ],
+  "exit": 0,
+  "stdout": "{\"schemaVersion\":1,\"sessions\":[],\"type\":\"sessions\"}\n",
+  "stderr": "",
+  "writer_marker_unchanged": true,
+  "all_network_endpoints": "loopback port 9; no provider command invoked"
+}

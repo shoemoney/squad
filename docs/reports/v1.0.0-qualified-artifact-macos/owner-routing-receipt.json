@@ -1,0 +1,17 @@
+{
+  "measured_source": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "reported_against_branch": "526feedc9efa8ff60d2583fcd03aeac5698b2661",
+  "nonpass_rows_routed": 730,
+  "new_full_acceptance_run": false,
+  "original_full_acceptance_finished": true,
+  "original_shell_wrapper_used": false,
+  "original_python_controller_used": true,
+  "original_publication_candidate": true,
+  "original_rehearsal_overlay": true,
+  "file_sha256": {
+    "nonpass-owner-routing.json": "a887da1f618d1a0d38c8b1c2e999dfe44c6d6dd1e5bb2a555497750cfbf290ea",
+    "writer-json-contract-diagnostic.json": "1d0d3a634c5edc5b84207ac56c70703fa8c06d0822cba33f22336d5db7a7fa3a",
+    "schema-refusal-file-diff.json": "cdca86bc55eadd64cb6c9b23bbac855e941e1ed368511fed7d42c6341d898cdd",
+    "two-platform-current-status.log": "ed73984a638c6244b47f196f2edfbe8c0591794c03637fd2d54018ae3ff36b37"
+  }
+}

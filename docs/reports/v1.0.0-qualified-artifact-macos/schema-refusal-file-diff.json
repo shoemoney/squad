@@ -1,0 +1,81 @@
+{
+  "source_commit": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "binary_sha256": "09dd51499c99b9dcc89da973f29c28f408040a43001acc8b5719eaa5f31d0fb9",
+  "candidate_schema": 27,
+  "data_schema": 28,
+  "refusal": {
+    "exit": 0,
+    "responses": [
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {
+            "extensions": {
+              "io.modelcontextprotocol/tasks": {}
+            },
+            "tools": {}
+          },
+          "serverInfo": {
+            "name": "squad",
+            "version": "0.9.0-beta.1"
+          },
+          "instructions": "Use the five direct review tools to attack plans, cross-examine and revise them, or select a peer-voted champion. Supply subject or a confined file path. Omit max_usd for verified free models only; paid or unknown-price rosters require an explicit max_usd ceiling covering worst-case retries. Daily cap always applies. Supply progressToken for progress; tasks-capable clients poll tasks/get. Results include full plans, findings, cost, warnings and report_path for chaining. Legacy squad_ask and squad_tournament_start return runId and retain threshold-based cost confirmation. Results are proposals, not evidence that code was built or tested. Never send credentials in a brief."
+        }
+      },
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "{\"code\":\"INTERNAL_ERROR\",\"fix\":\"rerun the command; if it repeats, run squad doctor and keep its output.\",\"message\":\"Storage operation failed: this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-0dd4-schema-diagnostic-a44e0l5z/home/room/sessions/01a241b3-a9a8-736e-bb83-fe76cadb55cc/squad.db]\\nFix: rerun the command; if it repeats, run squad doctor and keep its output.\",\"recovery\":{\"details\":{\"displayOnly\":true},\"options\":[{\"action\":\"cancel\",\"key\":\"Esc\",\"label\":\"Close this notice; keep the draft\",\"selected\":false},{\"action\":\"edit\",\"key\":\"1\",\"label\":\"Read the repair above, then edit the draft\",\"selected\":true}]}}"
+            }
+          ],
+          "structuredContent": {
+            "code": "INTERNAL_ERROR",
+            "fix": "rerun the command; if it repeats, run squad doctor and keep its output.",
+            "message": "Storage operation failed: this database was created by a newer version of Squad. Upgrade Squad before opening this session. Keep the database; do not delete it or start over. [store: /private/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-0dd4-schema-diagnostic-a44e0l5z/home/room/sessions/01a241b3-a9a8-736e-bb83-fe76cadb55cc/squad.db]\nFix: rerun the command; if it repeats, run squad doctor and keep its output.",
+            "recovery": {
+              "details": {
+                "displayOnly": true
+              },
+              "options": [
+                {
+                  "action": "cancel",
+                  "key": "Esc",
+                  "label": "Close this notice; keep the draft",
+                  "selected": false
+                },
+                {
+                  "action": "edit",
+                  "key": "1",
+                  "label": "Read the repair above, then edit the draft",
+                  "selected": true
+                }
+              ]
+            }
+          },
+          "isError": true
+        }
+      }
+    ],
+    "stderr": ""
+  },
+  "changes": [
+    {
+      "file": "sessions.lock",
+      "before": "2abf512165e466fa0bfb71d801beff9bbe8e61dd1ddf9f8db869be0f16e73e14",
+      "after": "01076f3a30e2754ba2a91d979e34f6bcce3894db06097379ca9f0407840313d8"
+    },
+    {
+      "file": "sessions/01a241b3-a9a8-736e-bb83-fe76cadb55cc/main.lock",
+      "before": "2abf512165e466fa0bfb71d801beff9bbe8e61dd1ddf9f8db869be0f16e73e14",
+      "after": "01076f3a30e2754ba2a91d979e34f6bcce3894db06097379ca9f0407840313d8"
+    }
+  ],
+  "store_unchanged": false,
+  "provider_endpoint": "loopback port 9; roster only, no generation command"
+}
