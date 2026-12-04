@@ -46,7 +46,7 @@ Setup checks its destination before downloading model metadata. A typed/validate
 | `Room main is already open in another squad process (pid {pid}).` | Another process owns the session | 🔒 Close that process normally. |
 | `Data directory is not writable: {path}.` | Data root cannot be written | 📁 Relaunch with a writable `--data-dir`. |
 | `Cannot resolve data directory without HOME; set SQUAD_DATA_DIR or --data-dir.` | No default data location | 📁 Supply `--data-dir` explicitly. |
-| ``Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.`` | Setup was launched through redirected input/output | 🖥️ Run setup in an interactive terminal. |
+| `Full-screen UI unavailable: no interactive TTY. Squad needs an interactive terminal to open the room.` | Setup was launched through redirected input/output | 🖥️ Run setup in an interactive terminal. |
 | `Terminal too small: needs 80×24, has {width}×{height}. Resize to continue, or Ctrl+C to quit.` | Window cannot show the room | 🖥️ Enlarge it to at least 80×24. Active-work controls can replace the quit wording. |
 | `Paste refused: the draft would be {bytes} bytes and the limit is {limit}. Nothing was inserted.` | Paste would exceed the draft bound | ✂️ Reduce the pasted text. |
 | `Automatic Patch failover stopped: no untried eligible replacement remains in the admitted price class. Change models; the saved plan and findings are kept.` | Bounded replacements are exhausted | 🎛️ Choose the offered model repair. |
