@@ -17,6 +17,8 @@
 //! `ExportScope::{Census,Crosscheck,Survey,Probe}` plus contest ID, or use
 //! `export_offline` for the same Markdown without opening a room. These human
 //! projections never grant executors access to another member's context.
+pub use crate::router::contest_quote::ContestRunQuote;
+use crate::router::contest_quote::{ContestApproval, ContestQuotes};
 use crate::{
     bus::InProcessBus,
     router::Router,
@@ -308,6 +310,7 @@ pub struct RoomHandle {
     resources: Mutex<Option<Resources>>,
     gate: tokio::sync::RwLock<()>,
     submissions: tokio::sync::Mutex<()>,
+    contest_quotes: Mutex<ContestQuotes>,
     mode: OpenMode,
     roster: Vec<MemberNick>,
     daily_max: i64,
@@ -599,6 +602,7 @@ impl RoomHandle {
             ping_snapshot: resolution.clone(),
             mode,
             submissions: tokio::sync::Mutex::new(()),
+            contest_quotes: Mutex::new(ContestQuotes::default()),
             resources: Mutex::new(Some(Resources {
                 store,
                 bus,
@@ -650,6 +654,73 @@ impl RoomHandle {
         options: QuestionAdmissionOptions,
     ) -> RequestResult {
         self.submit_scheduled(request, true, Some(options)).await
+    }
+
+    /// Preview a whole tournament or direct review without writing to the room
+    /// or sending a provider request. The receipt expires or is lost on reopen.
+    pub async fn quote_contest(
+        &self,
+        request: Request,
+        ceiling_micros: Option<u64>,
+    ) -> Result<ContestRunQuote, RoomError> {
+        let _guard = self.gate.read().await;
+        let store = self.store()?;
+        let path = store.call(|db| {
+            db.path()
+                .filter(|path| !path.is_empty())
+                .map(str::to_owned)
+                .ok_or(StoreError::Unavailable)
+        })?;
+        let config = self.ping_config.clone();
+        let approval =
+            tokio::task::spawn_blocking(move || -> squad_store::Result<ContestApproval> {
+                let source = rusqlite::Connection::open_with_flags(
+                    path,
+                    rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+                )?;
+                ContestApproval::prepare(&source, &config, request, ceiling_micros)
+            })
+            .await
+            .map_err(|_| RoomError::from(StoreError::Unavailable))??;
+        let quote = approval.view.clone();
+        self.contest_quotes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(approval);
+        Ok(quote)
+    }
+
+    /// Consume the exact preview once. Changed, expired and replayed receipts
+    /// refuse before any work can be queued.
+    pub async fn confirm_contest_quote(&self, receipt_id: EventId) -> RequestResult {
+        let _guard = self.gate.read().await;
+        let _serial = self.submissions.lock().await;
+        let resources = self
+            .resources
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|r| (r.bus.clone(), r.store.clone()));
+        let Some((bus, store)) = resources else {
+            return crate::router::rejected(receipt_id, StoreError::Unavailable);
+        };
+        let approval = self
+            .contest_quotes
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take(receipt_id);
+        let Some(approval) = approval else {
+            return crate::router::rejected(
+                receipt_id,
+                StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    "The contest quote expired or was already used. [r] Request a new quote (recommended); [Esc] Cancel.",
+                ),
+            );
+        };
+        let result = bus.confirm_contest(approval).await;
+        self.wake_accepted(&store, &result);
+        result
     }
 
     async fn submit_scheduled(
@@ -786,10 +857,14 @@ impl RoomHandle {
                 }
             }
         }
-        if dispatch
-            && !duplicate
-            && let RequestResult::Accepted { event_ids, .. } = &result
-        {
+        if dispatch && !duplicate {
+            self.wake_accepted(&store, &result);
+        }
+        result
+    }
+
+    fn wake_accepted(&self, store: &Store, result: &RequestResult) {
+        if let RequestResult::Accepted { event_ids, .. } = result {
             let events = event_ids.clone();
             let work = store.call(move |db| {
                 let mut ids = Vec::new();
@@ -837,7 +912,6 @@ impl RoomHandle {
                 resources.runtime.wake(&ids);
             }
         }
-        result
     }
     pub fn subscribe(&self) -> FeedReceiver {
         if let Some(resources) = self

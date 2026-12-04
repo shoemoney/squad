@@ -817,3 +817,282 @@ async fn refreshed_question_replaces_the_review_without_sending() {
     assert!(f.fake.captured_bodies().await.is_empty());
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn queue_full_commits_input_without_a_native_quote_or_reservation() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 fill the queue"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let first_work: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    let (template, binding) = squad_store::work::template(&db, first_work.parse().unwrap())
+        .unwrap()
+        .unwrap();
+    for _ in 1..constants::AGENT_QUEUE_DEPTH {
+        let mut work = template.clone();
+        work.work_id = WorkId::new();
+        work.message_id = MessageId::new();
+        squad_store::work::insert(&db, &work, &binding, None).unwrap();
+    }
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let outcome = router
+        .process(question(&f, "@member0 save this while busy"), None)
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert!(outcome.events.iter().any(|event| matches!(&event.content,
+        EnvelopePayload::Error(error) if error.code == ErrorCode::AGENT_QUEUE_FULL)));
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM work"),
+        constants::AGENT_QUEUE_DEPTH as i64
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn held_ordinary_input_commits_without_rendering_or_funding_that_member() {
+    let f = Fixture::with_roster(3).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let contest = ContestId::new();
+    let state = DebateState {
+        debate_id: contest,
+        state: DebateStatus::RoundRunning,
+        debaters: ["member0".parse().unwrap(), "member2".parse().unwrap()],
+        round: 1,
+        total_rounds: 1,
+        judge_model: "fixture/judge".into(),
+        judge_requested: false,
+        state_version: 1,
+        terminal_reason: None,
+        case_id: None,
+        case_ids: vec![],
+    };
+    f.db()
+        .execute(
+            "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active)
+         VALUES(?,'debate',1,1,?,1)",
+            rusqlite::params![contest.to_string(), serde_json::to_string(&state).unwrap()],
+        )
+        .unwrap();
+    let outcome = router
+        .process(
+            question(
+                &f,
+                "@all one member is held and another is immediately ready",
+            ),
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND held_by_contest_id IS NOT NULL AND history_through IS NULL AND json_type(scheduling_meta,'$.nativeJob') IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member1' AND held_by_contest_id IS NULL AND json_type(scheduling_meta,'$.nativeJob')='object'"), 1);
+    let jobs = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let mut db = f.db();
+    let tx = db.transaction().unwrap();
+    squad_store::history::release(&tx, contest).unwrap();
+    tx.commit().unwrap();
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM deferred_history"), 0);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work WHERE target='member0' AND runnable=1 AND held_by_contest_id IS NULL"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), jobs);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+#[tokio::test]
+async fn legacy_retry_without_saved_price_choice_requires_explicit_paid_review() {
+    let f = Fixture::with_roster(1).await;
+    let mut router = prepared_question_router(&f, 0.0).await;
+    let first = router
+        .process(question(&f, "@member0 retain the original binding"), None)
+        .unwrap();
+    assert!(matches!(first.result, RequestResult::Accepted { .. }));
+    let db = f.db();
+    let work_id: String = db
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    // Represent an imported terminal work row from before price-class metadata,
+    // with no earlier native funding authority.
+    db.execute(
+        "UPDATE work SET status='failed',runnable=0,scheduling_meta=json_remove(
+            scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel','$.nativeJob')",
+        [],
+    )
+    .unwrap();
+    let before = f.scalar("SELECT COUNT(*) FROM admission_jobs");
+    let result = router
+        .process(
+            Request::Retry {
+                request_id: EventId::new(),
+                work_id: work_id.parse().unwrap(),
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        matches!(
+            result,
+            RequestResult::PendingConfirmation {
+                preflight: PendingPreflight::Question(_),
+                ..
+            }
+        ),
+        "{result:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM admission_jobs"), before);
+    assert!(f.fake.captured_bodies().await.is_empty());
+}
+
+fn literal_contest(f: &Fixture, command: &str) -> Request {
+    let Request::UserMessage { input, parsed, .. } = f.request(command) else {
+        panic!("fixture uses the canonical parser");
+    };
+    Request::ContestPreview {
+        input,
+        parsed,
+        material: "Review the safety and durability of a pedestrian bridge.".into(),
+        focus: Some("Identify design and maintenance tradeoffs.".into()),
+    }
+}
+
+#[tokio::test]
+async fn paid_peer_tournament_quote_is_read_only_and_confirms_one_capped_run() {
+    let f = Fixture::with_roster(4).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let command = literal_contest(&f, "@all $tournament literal review @peers");
+    let db = readonly(&f);
+    let before = counts(&db);
+    let posts = f.fake.captured_bodies().await.len();
+    let quoted = room.quote_contest(command.clone(), None).await.unwrap();
+    assert_eq!(quoted.kind, ContestKind::Tournament);
+    assert!(quoted.maximum_micros > 0);
+    assert_eq!(counts(&db), before);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
+    assert_eq!(f.fake.captured_bodies().await.len(), posts);
+    assert!(
+        room.quote_contest(command, Some(quoted.maximum_micros - 1))
+            .await
+            .is_err()
+    );
+    assert_eq!(counts(&db), before);
+    let accepted = room.confirm_contest_quote(quoted.receipt_id).await;
+    assert!(
+        matches!(accepted, RequestResult::Accepted { .. }),
+        "{accepted:?}"
+    );
+    let plan: String = db
+        .query_row("SELECT plan_json FROM contests", [], |row| row.get(0))
+        .unwrap();
+    let plan: TournamentPreflight = serde_json::from_str(&plan).unwrap();
+    assert_eq!(plan.base.settings["votingCalls"], 12);
+    assert_eq!(
+        plan.base.settings["remainingBudgetCapMicros"],
+        quoted.maximum_micros
+    );
+    assert_eq!(
+        squad_store::accounting::reported_micros(
+            plan.base.settings["worstCaseUsd"].as_f64().unwrap()
+        )
+        .unwrap(),
+        quoted.maximum_micros as i64,
+    );
+    assert!(matches!(
+        room.confirm_contest_quote(quoted.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 1);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paid_direct_review_requires_a_fresh_receipt_after_catalog_changes() {
+    let f = Fixture::with_roster(3).await;
+    let room = f.open(OpenMode::OneShot).await;
+    let command = literal_contest(&f, "@all $forge supplied material");
+    let before = counts(&readonly(&f));
+    let posts = f.fake.captured_bodies().await.len();
+    let quote = room.quote_contest(command.clone(), None).await.unwrap();
+    assert_eq!(quote.kind, ContestKind::Forge);
+    assert!(quote.maximum_micros > 0);
+    assert_eq!(counts(&readonly(&f)), before);
+    f.db()
+        .execute(
+            "UPDATE catalog SET pricing_json=json_set(pricing_json,'$.completion','0.000003')",
+            [],
+        )
+        .unwrap();
+    assert!(matches!(
+        room.confirm_contest_quote(quote.receipt_id).await,
+        RequestResult::Rejected { .. }
+    ));
+    assert_eq!(counts(&readonly(&f)), before);
+    assert_eq!(f.fake.captured_bodies().await.len(), posts);
+    let refreshed = room.quote_contest(command, None).await.unwrap();
+    assert!(refreshed.maximum_micros > quote.maximum_micros);
+    let result = room.confirm_contest_quote(refreshed.receipt_id).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 1);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn paid_direct_review_preflights_share_the_same_receipt_gate() {
+    for (mode, kind) in [
+        ("negative_nancy", ContestKind::NegativeNancy),
+        ("blow_it_up", ContestKind::BlowItUp),
+        ("grill", ContestKind::Grill),
+    ] {
+        let f = Fixture::with_roster(3).await;
+        let room = f.open(OpenMode::OneShot).await;
+        let request = if kind == ContestKind::Grill {
+            let Request::UserMessage { input, .. } = f.request("@member0 review this material")
+            else {
+                panic!("fixture ordinary input");
+            };
+            Request::GrillPlanPreview {
+                input,
+                plan: "Build a pedestrian bridge using a staged inspection plan.".into(),
+                participants: f
+                    .config
+                    .agents
+                    .iter()
+                    .map(|agent| agent.nick.clone())
+                    .collect(),
+                rounds: 2,
+                focus: "Durability".into(),
+            }
+        } else {
+            literal_contest(&f, &format!("@all ${mode} staged inspection plan"))
+        };
+        let quote = room.quote_contest(request, None).await.unwrap();
+        assert_eq!(quote.kind, kind);
+        assert!(quote.maximum_micros > 0);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
+        let result = room.confirm_contest_quote(quote.receipt_id).await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{mode}: {result:?}"
+        );
+        let cap = f.scalar(
+            "SELECT json_extract(plan_json,'$.settings.remainingBudgetCapMicros') FROM contests",
+        );
+        assert_eq!(cap, quote.maximum_micros as i64);
+        room.shutdown().await.unwrap();
+    }
+}

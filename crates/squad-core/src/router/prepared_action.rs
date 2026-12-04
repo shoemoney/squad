@@ -34,8 +34,7 @@ pub struct PreparedWork {
     work: Work,
     binding: ExecutorBinding,
     exact_first_request: ChatRequest,
-    held: bool,
-    selected_free: bool,
+    selected_price_class: crate::admission::PriceClassChoice,
 }
 impl PreparedWork {
     pub(crate) fn target(&self) -> &Target {
@@ -62,6 +61,7 @@ pub struct PreparedAction {
     pack_fingerprint: String,
     config: SquadConfig,
     planned: Vec<PreparedWork>,
+    deferred: BTreeMap<String, String>,
     native_events: Vec<CommittedEnvelope>,
     native_result: RequestResult,
     coverage: PreparationCoverage,
@@ -74,6 +74,17 @@ impl PreparedAction {
     }
     pub fn work(&self) -> &[PreparedWork] {
         &self.planned
+    }
+    pub(super) fn has_deferred_work(&self) -> bool {
+        !self.deferred.is_empty()
+    }
+    pub(super) fn ordinary_has_no_work(&self) -> bool {
+        self.planned.is_empty()
+            && matches!(self.native_result, RequestResult::Accepted { .. })
+            && matches!(
+                self.action,
+                Request::UserMessage { .. } | Request::QuestionStart { .. }
+            )
     }
     pub fn canonical_planning_result(&self) -> &RequestResult {
         &self.native_result
@@ -90,14 +101,25 @@ impl PreparedAction {
     /// Quote the complete ordinary job, including every member and its
     /// bounded logical retry. This read-only view grants no funding.
     pub fn ordinary_job_quote(&self, db: &Connection, config: &SquadConfig) -> Result<Quote> {
+        if self.has_deferred_work() {
+            return Err(refuse(
+                "A held reply cannot be quoted until its contest releases it. [r] Wait and request a new quote (recommended); [Esc] Cancel.",
+            ));
+        }
+        self.ordinary_immediate_quote(db, config)
+    }
+
+    pub(in crate::router) fn ordinary_immediate_quote(
+        &self,
+        db: &Connection,
+        config: &SquadConfig,
+    ) -> Result<Quote> {
         self.ordinary_job(db, config).map(|job| job.quote().clone())
     }
 
     fn ordinary_job(&self, db: &Connection, config: &SquadConfig) -> Result<JobContract> {
         self.validate_current(db, config)?;
-        if self.coverage != PreparationCoverage::FirstGenerationOnly
-            || self.planned.iter().any(|entry| entry.held)
-        {
+        if self.coverage != PreparationCoverage::FirstGenerationOnly {
             return Err(refuse(
                 "A complete quote is unavailable for this work. [r] Get a new quote (recommended); [e] Edit; [Esc] Cancel.",
             ));
@@ -279,6 +301,7 @@ fn ordinary_action(action: &Request) -> bool {
 }
 fn supported(action: &Request) -> bool {
     ordinary_action(action)
+        || super::contest_quote::supports(action)
         || match action {
             Request::UserMessage { parsed, .. } | Request::ContestPreview { parsed, .. } => {
                 matches!(
@@ -380,16 +403,25 @@ pub fn prepare_action(
     }
     let ordinary = ordinary_action(&action);
     let cfg = config.clone();
-    let (planned,parent_financial_sources)=scratch.store.call(move|db| {
+    let (planned,deferred,parent_financial_sources)=scratch.store.call(move|db| {
         let mut query=db.prepare("SELECT work_id FROM work WHERE kind='reply' AND contest_id IS NULL ORDER BY rowid")?;
         let ids=query.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?
             .into_iter().filter(|id|!original_work.contains(id)).collect::<Vec<_>>();
         drop(query);
         let mut planned=Vec::new();
+        let mut deferred=BTreeMap::new();
         let mut parents=BTreeSet::new();
         if ordinary {
             for id in ids {
                 let id:WorkId=id.parse().map_err(|_|StoreError::Unavailable)?;
+                let (target,held): (String,Option<String>) = db.query_row(
+                    "SELECT target,held_by_contest_id FROM work WHERE work_id=?",
+                    [id.to_string()], |r| Ok((r.get(0)?,r.get(1)?)),
+                )?;
+                if let Some(contest) = held {
+                    deferred.insert(target, contest);
+                    continue;
+                }
                 // Freeze a real current-history boundary on the COPY only.
                     let boundary:i64=db.query_row("SELECT COALESCE(history_through,(SELECT COALESCE(MAX(pos),0) FROM history WHERE context_id=work.context_id AND excluded=0)) FROM work WHERE work_id=?",[id.to_string()],|r|r.get(0))?;
                     db.execute("UPDATE work SET history_through=?,scheduling_meta=json_set(scheduling_meta,'$.work.historyThrough',?) WHERE work_id=?",rusqlite::params![boundary,boundary.to_string(),id.to_string()])?;
@@ -400,20 +432,25 @@ pub fn prepare_action(
                     let predecessor=predecessor.parse().map_err(|_|StoreError::Unavailable)?;
                     parents.extend(sources(db,Some(predecessor))?);
                 }
-                let (held,selected_free) = db.query_row(
-                    "SELECT held_by_contest_id IS NOT NULL,COALESCE(json_extract(scheduling_meta,'$.selectedPriceClass')='free',0) FROM work WHERE work_id=?",
-                    [id.to_string()], |row| Ok((row.get(0)?,row.get(1)?)),
+                let selected: Option<String> = db.query_row(
+                    "SELECT json_extract(scheduling_meta,'$.selectedPriceClass') FROM work WHERE work_id=?",
+                    [id.to_string()], |row| row.get(0),
                 )?;
-                planned.push(PreparedWork {work,binding,exact_first_request,held,selected_free});
+                let selected_price_class = match selected.as_deref() {
+                    Some("free") => crate::admission::PriceClassChoice::Free,
+                    Some("paid") => crate::admission::PriceClassChoice::Paid,
+                    _ => crate::admission::PriceClassChoice::Unknown,
+                };
+                planned.push(PreparedWork {work,binding,exact_first_request,selected_price_class});
             }
         }
-        Ok((planned,parents.into_iter().collect()))
+        Ok((planned,deferred,parents.into_iter().collect()))
     })?;
     // Pending Question/Probe/chain outcomes are preserved, never confirmed by
     // the planner merely to manufacture work or a misleading exact quote.
-    let coverage = if ordinary && planned.is_empty() {
+    let coverage = if ordinary && planned.is_empty() && deferred.is_empty() {
         PreparationCoverage::NativePendingReview
-    } else if ordinary {
+    } else if ordinary && !planned.is_empty() {
         PreparationCoverage::FirstGenerationOnly
     } else {
         PreparationCoverage::CanonicalPlanningOnly
@@ -424,6 +461,7 @@ pub fn prepare_action(
         pack_fingerprint,
         config: config.clone(),
         planned,
+        deferred,
         native_events: outcome.events,
         native_result: outcome.result,
         coverage,

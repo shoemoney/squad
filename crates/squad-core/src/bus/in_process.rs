@@ -7,6 +7,7 @@ struct RequestIngress {
     request: Request,
     owner: Option<ExecutorKey>,
     options: Option<crate::room::QuestionAdmissionOptions>,
+    contest_approval: Option<crate::router::contest_quote::ContestApproval>,
     reply: oneshot::Sender<RequestResult>,
 }
 type AccountingOperation = Box<
@@ -248,10 +249,11 @@ impl InProcessBus {
                         )) => Some(EnvelopePayload::Presence(presence.clone())),
                         _ => None,
                     };
-                    match router.process_with_question_options(
+                    match router.process_with_admission(
                         ingress.request,
                         ingress.owner.clone(),
                         ingress.options,
+                        ingress.contest_approval,
                     ) {
                         Ok(outcome) => {
                             let notify = !outcome.events.is_empty();
@@ -347,7 +349,15 @@ impl InProcessBus {
         request: Request,
         options: crate::room::QuestionAdmissionOptions,
     ) -> RequestResult {
-        self.submit(request, None, Some(options)).await
+        self.submit(request, None, Some(options), None).await
+    }
+
+    pub(crate) async fn confirm_contest(
+        &self,
+        approval: crate::router::contest_quote::ContestApproval,
+    ) -> RequestResult {
+        self.submit(approval.request().clone(), None, None, Some(approval))
+            .await
     }
 
     async fn submit(
@@ -355,6 +365,7 @@ impl InProcessBus {
         request: Request,
         owner: Option<ExecutorKey>,
         options: Option<crate::room::QuestionAdmissionOptions>,
+        contest_approval: Option<crate::router::contest_quote::ContestApproval>,
     ) -> RequestResult {
         let id = request_id(&request);
         let (reply, receiver) = oneshot::channel();
@@ -364,6 +375,7 @@ impl InProcessBus {
                 request,
                 owner,
                 options,
+                contest_approval,
                 reply,
             })))
             .await
@@ -378,7 +390,7 @@ impl InProcessBus {
 }
 impl Bus for InProcessBus {
     fn send(&self, request: Request) -> SubmitFuture<'_> {
-        Box::pin(self.submit(request, None, None))
+        Box::pin(self.submit(request, None, None, None))
     }
     fn subscribe(&self) -> FeedReceiver {
         self.feed.subscribe()
@@ -403,6 +415,7 @@ impl ExecutorSubmit for ScopedSubmit {
         Box::pin(self.bus.submit(
             Request::Internal(InternalRequest::Executor(request)),
             Some(self.owner.clone()),
+            None,
             None,
         ))
     }

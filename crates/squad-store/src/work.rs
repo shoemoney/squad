@@ -670,7 +670,7 @@ fn check_ownership(
 }
 pub fn finish(db: &Connection, id: WorkId, status: WorkStatus, event: Cursor) -> Result<()> {
     let return_ordinal = matches!(status, WorkStatus::Failed | WorkStatus::Cancelled)
-        && crate::accounting::generation_zero_exhausted(db, id)?;
+        && crate::accounting::generation_has_only_sealed_zeros(db, id, 1)?;
     crate::accounting::release_unstarted_work(db, id)?;
     let status = serde_json::to_value(status)?;
     if db.execute("UPDATE work SET status=?1,runnable=0,lease_fence=lease_fence+1,completed_event_seq=?2,attempt=attempt-?4,error_json=CASE WHEN ?1='completed' THEN NULL ELSE error_json END WHERE work_id=?3 AND status IN ('queued','running')",params![status.as_str(),event.get(),id.to_string(),return_ordinal])?!=1 {return Err(invalid("Work already terminal"));}

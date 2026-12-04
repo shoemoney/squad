@@ -8,6 +8,20 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Added:** Tournament and direct-review admission can preview the whole-run maximum and confirm the exact quote once by receipt.
+
+- **Fixed:** Paid retries and regenerations ask for a fresh quote when the earlier price choice cannot be established.
+- **Fixed:** Provider timeouts keep their explanation and possible charge without triggering an automatic resend when the result is unknown.
+- **Fixed:** Ordinary replies held by a contest stay queued without funding until release.
+- **Fixed:** Input remains available for export even when every selected member's queue is full.
+- **Fixed:** Lease recovery preserves unsent attempts and carries confirmed-failure timing forward without releasing unresolved charges.
+
+- **Fixed:** Admission includes published prompt cache-write premiums in request quotes.
+- **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
+- **Fixed:** Reopened native work keeps its original spending run across retries.
+- **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
+- **Fixed:** Cancelling or failing work after sealed zero-charge rejections returns its logical reply attempt without erasing the send history, including when a prepared successor is abandoned after cancellation.
+
 - **Added:** Set `SQUAD_CONFIRM_USD` to change the ordinary confirmation threshold. The default is $2.00, and `squad doctor` shows the effective value.
 - **Fixed:** Terminal questions, retries, and regenerations use exact admission. Paid approval shows the maximum and a recommended Back choice. Expired or changed reviews can be refreshed or cancelled.
 

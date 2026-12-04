@@ -518,6 +518,13 @@ pub enum EmptyResponseKind {
     ProviderError,
 }
 
+/// Terminal classification issued by the native sender after saving the outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NativeFailureDisposition {
+    OutcomeUnknown,
+    DefiniteFailure,
+}
+
 /// Carries sanitized provider messages without attaching request URLs or headers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TransportError {
@@ -525,6 +532,15 @@ pub enum TransportError {
     AdmissionRefused {
         message: String,
         receipt_id: Option<String>,
+    },
+    /// A native provider failure with the original transport cause retained.
+    NativeFailure {
+        disposition: NativeFailureDisposition,
+        cause: Box<TransportError>,
+    },
+    /// A receipt exhausted the contest's approved allowance.
+    ContestApprovalExceeded {
+        message: String,
     },
     /// The request may have started; retain its hold for receipt recovery.
     AccountingFailed {
@@ -568,8 +584,18 @@ pub enum TransportError {
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if let Self::AccountingFailed { message } = self {
+        if let Self::AccountingFailed { message } | Self::ContestApprovalExceeded { message } = self
+        {
             return f.write_str(message);
+        }
+        if let Self::NativeFailure { disposition, cause } = self {
+            return match disposition {
+                NativeFailureDisposition::OutcomeUnknown => write!(
+                    f,
+                    "{cause}. The provider outcome is unknown and its possible charge is held. Review the saved request and billing, or cancel and keep the work."
+                ),
+                NativeFailureDisposition::DefiniteFailure => fmt::Display::fmt(cause, f),
+            };
         }
         if let Self::AdmissionRefused {
             message,
@@ -656,6 +682,14 @@ impl fmt::Display for TransportError {
 }
 impl std::error::Error for TransportError {}
 impl TransportError {
+    /// Use this trusted classification before interpreting a raw transport cause.
+    pub fn native_failure(&self) -> Option<(NativeFailureDisposition, &TransportError)> {
+        match self {
+            Self::NativeFailure { disposition, cause } => Some((*disposition, cause)),
+            _ => None,
+        }
+    }
+
     pub fn http_status(&self) -> Option<u16> {
         match self {
             Self::Failure { status, .. } => *status,

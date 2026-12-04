@@ -271,7 +271,7 @@ pub(crate) fn process(
             if status != "pending_confirmation" {
                 return Ok(stale(id, &saved.review, QuestionReviewReason::Changed));
             }
-            let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_job_quote(tx, &config).ok()) {
+            let current = match prepared.as_ref().ok().and_then(|p| p.ordinary_immediate_quote(tx, &config).ok()) {
                 Some(current) if choice(&current) == saved.review.quote => current,
                 _ => {
                     retire_review(tx, run_id)?;
@@ -289,7 +289,7 @@ pub(crate) fn process(
             squad_store::storage::ensure_capacity(tx, storage_capacity)?;
             let approval = review.accept(tx).map_err(|_| invalid())?;
             let mut budget = RunBudget::resume_in(tx, &saved.budget_run_id).map_err(|_| invalid())?;
-            return match prepared?.fund_ordinary_in(tx, group, &mut budget, &config, &policy, Some(approval))? {
+            return match prepared?.fund_ordinary_immediate_in(tx, group, &mut budget, &config, &policy, Some(approval))? {
                 PreparedOrdinaryDecision::Run(work_ids) => {
                     saved.review.work_ids = work_ids;
                     tx.execute("UPDATE room_questions SET status='running',request_json=? WHERE run_id=?",
@@ -304,6 +304,19 @@ pub(crate) fn process(
         }
         let prepared = prepared?;
         squad_store::storage::ensure_capacity(tx, storage_capacity)?;
+        if options.is_some() && prepared.has_deferred_work() {
+            return Ok(RequestResult::Rejected {
+                request_id: id,
+                error: crate::router::error(
+                    ErrorCode::COST_UNKNOWN,
+                    "A held reply cannot be quoted until the contest releases it. [r] Wait and request a new quote (recommended); [Esc] Cancel.",
+                ),
+            });
+        }
+        if prepared.ordinary_has_no_work() {
+            prepared.commit_ordinary_without_work(tx, group, &config)?;
+            return Ok(group.accepted(id));
+        }
         let ceiling = options.and_then(|options| options.ceiling_micros);
         let budget = if let Some((run_id, _)) = prepared.parent_financial_sources().first() {
             match ceiling {
@@ -320,8 +333,8 @@ pub(crate) fn process(
                 error: crate::router::error(ErrorCode::COST_UNKNOWN, reason.message()),
             }),
         };
-        let maximum = prepared.ordinary_job_quote(tx, &config)?.upper_bound_micros();
-        match prepared.fund_ordinary_in(tx, group, &mut budget, &config, &policy, None)? {
+        let maximum = prepared.ordinary_immediate_quote(tx, &config)?.upper_bound_micros();
+        match prepared.fund_ordinary_immediate_in(tx, group, &mut budget, &config, &policy, None)? {
             PreparedOrdinaryDecision::Run(_) => {
                 if matches!(action, Request::QuestionStart { .. }) {
                     save_row(tx, id, &action, &prepared, maximum, "running", group.accepted_at)?;
