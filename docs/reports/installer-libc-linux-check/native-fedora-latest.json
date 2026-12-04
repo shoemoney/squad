@@ -1,0 +1,8 @@
+{
+  "case": "native-fedora-latest",
+  "image": "fedora:latest",
+  "imageId": "sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+  "container": "squad-libc-2238548-native-fedora-latest",
+  "pass": true,
+  "removed": true
+}

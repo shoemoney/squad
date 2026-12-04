@@ -1,0 +1,10 @@
+{
+  "verificationScratchRemoved": true,
+  "nativeTemporaryHomeAndPrefixRemoved": true,
+  "ownedContainersRemoved": 19,
+  "dockerDaemonStartedOrReconfigured": false,
+  "imagesLeftAsSharedCache": true,
+  "cargoBuilds": 0,
+  "cpuBoost": "0",
+  "hostMuslLoaderLexistsAfterCheck": false
+}

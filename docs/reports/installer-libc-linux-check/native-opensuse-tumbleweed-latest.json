@@ -1,0 +1,8 @@
+{
+  "case": "native-opensuse-tumbleweed-latest",
+  "image": "opensuse/tumbleweed:latest",
+  "imageId": "sha256:733d0aa60a8495a4e68c3e67dd0384a762d852b5a00812714dd1f187efed8dd4",
+  "container": "squad-libc-2238548-native-opensuse-tumbleweed-latest",
+  "pass": true,
+  "removed": true
+}

@@ -1,0 +1,8 @@
+{
+  "case": "native-debian-stable-slim",
+  "image": "debian:stable-slim",
+  "imageId": "sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab",
+  "container": "squad-libc-2238548-native-debian-stable-slim",
+  "pass": true,
+  "removed": true
+}

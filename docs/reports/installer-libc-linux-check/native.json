@@ -1,0 +1,23 @@
+{
+  "host": "dev4",
+  "strayMuslLoaderLexists": false,
+  "ldd": "ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43",
+  "rows": [
+    {
+      "case": "dry-run",
+      "exit": 0,
+      "output": "[dry run] platform:  x86_64-unknown-linux-gnu\n[dry run] release:   v99.88.77\n[dry run] download:  [REDACTED URL: re-enter locally]/squad-cli-x86_64-unknown-linux-gnu.tar.xz\n[dry run] verify:    [REDACTED URL: re-enter locally]/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 (SHA-256, refuses to install on mismatch)\n[dry run] install:   /tmp/squad-libc-native-qp5z1xik/prefix/bin/squad (mode 755, replaces an existing file atomically)\n[dry run] PATH:       /tmp/squad-libc-native-qp5z1xik/prefix/bin is not on PATH; the line to add would be printed\n[dry run] nothing was downloaded or changed.\n",
+      "installed": false
+    },
+    {
+      "case": "local-artifact",
+      "exit": 0,
+      "output": "Installing squad v99.88.77 for x86_64-unknown-linux-gnu\nChecksum verified.\nInstalled squad 99.88.77 (synthetic installer fixture) to /tmp/squad-libc-native-qp5z1xik/prefix/bin/squad\nRun squad --version and squad --help for this version; read documentation at its release tag.\n\n/tmp/squad-libc-native-qp5z1xik/prefix/bin is not on your PATH.\nA \u2014 Add this line to /tmp/squad-libc-native-qp5z1xik/home/.bashrc, then open a new terminal (recommended):\n\n  export PATH=/tmp/squad-libc-native-qp5z1xik/prefix/bin:\"$PATH\"\n\nB \u2014 Repeat with SQUAD_MODIFY_PATH=1 to add it automatically.\nC \u2014 Leave PATH unchanged and run /tmp/squad-libc-native-qp5z1xik/prefix/bin/squad directly.\n\nNext:\n  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys): OPENROUTER_API_KEY in\n     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env on macOS.\n  2. Run: squad doctor     (it checks your setup and says what to fix)\n  3. Run: squad            (opens the room)\n\nTo remove this copy (your config and sessions are kept):\n  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --uninstall --dir /tmp/squad-libc-native-qp5z1xik/prefix/bin --version v99.88.77\n",
+      "installed": true
+    }
+  ],
+  "fixtureVersion": "squad 99.88.77 (synthetic installer fixture)\n",
+  "source": "01c8fec93205231350de668d7b04d3c0970cc96f",
+  "realHomeNotUsed": true,
+  "publishedVersionFetched": false
+}

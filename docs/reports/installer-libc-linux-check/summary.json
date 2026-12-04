@@ -1,0 +1,146 @@
+{
+  "sourceHead": "01c8fec93205231350de668d7b04d3c0970cc96f",
+  "timestampUtc": "2026-12-04T15:10:05.870840+00:00",
+  "host": "dev4",
+  "hostArchitecture": "x86_64",
+  "hostMuslLoaderLexists": false,
+  "unitContracts": {
+    "passed": 93,
+    "failed": 0,
+    "skipped": 0
+  },
+  "recoveryProbes": {
+    "passed": 3,
+    "failed": 0
+  },
+  "setupHarness": "passed, including 8 stock-machine and 15 demo tests",
+  "shellcheck": {
+    "version": "0.11.0",
+    "files": 29,
+    "exit": 0
+  },
+  "matrix": {
+    "images": 9,
+    "glibcContractPasses": 744,
+    "glibcRecoveryPasses": 24,
+    "alpinePlainRefusal": true
+  },
+  "supplementalNativeGlibcInstalls": 8,
+  "extraProbes": {
+    "alpinePlainRefusal": true,
+    "debianWithMuslToolsInstalled": true
+  },
+  "ownedContainers": [
+    {
+      "container": "squad-libc-2179352-matrix-debian-stable-slim",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-ubuntu-22.04",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-ubuntu-24.04",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-fedora-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-rockylinux-10",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-opensuse-tumbleweed-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-archlinux-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-debian-12",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-matrix-alpine-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-extra-alpine",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2179352-extra-debian-musl-tools",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-debian-stable-slim",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-ubuntu-22.04",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-ubuntu-24.04",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-fedora-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-rockylinux-10",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-opensuse-tumbleweed-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-archlinux-latest",
+      "absent": true
+    },
+    {
+      "container": "squad-libc-2238548-native-debian-12",
+      "absent": true
+    }
+  ],
+  "cargoBuilds": 0,
+  "paidTraffic": false,
+  "publishedSquadVersionFetched": false,
+  "cpuBoost": "0",
+  "productScriptHashes": {
+    "install.sh": "4ce21fea77e561abcfe54e7c6d22f89831783ea9aa9e280f5e00ace999fbbf69",
+    "scripts/ci-ensure-nextest.sh": "6a40b6f3a3c49e310ebc4f3de8d1a178db580438ee799266b80a20925d22b751",
+    "scripts/ci-ensure-shellcheck.sh": "858fbaba9933b05725e521f7b6c0d3912d1cc32319bb6b890aee82f858a17065",
+    "scripts/ci-nextest-with-tmpfs.sh": "1264b00418f76ca160bd815037ffde6f96e068d662caa0bdb6a21e8da641a2d9",
+    "scripts/ci-prune-target.sh": "24c9784f36a81cc2e9506d2789cb1288b8035e99b59cc7d61c7b2355c485a863",
+    "scripts/demo/preflight.sh": "89ca63dab2aacbc947b700838781e74307559221ccb2ea8884fcc89f234fadf5",
+    "scripts/demo/prepare-session.sh": "6d99c4d8f6cb17ec1b97578c7b2318ed23867408f25c07ad12c0de9308b8d031",
+    "scripts/install-ci-linux.sh": "fa9d00237695007da32fff9eba6dcceee6f8480d7792512da6977d3aeb813741",
+    "scripts/install-ci-macos.sh": "b1c96948f0448d2e317dc246fa335cb1db06e13a5efa659f6c794a6c6018cced",
+    "scripts/offline-room.sh": "0ba151449bbf0717dc9d24d11e3017b0669c28899a52a2cfb97589fb6070cdfe",
+    "scripts/ops/check-ci-runner-bridge.sh": "f474a5cbbc1733a45226dbe69b7a67610c267485e519319ecfdae66ced4154ed",
+    "scripts/perf-active-stream-pair.sh": "c969607d024066b09ecc04b2f0a90eb5a2331167d2eb4c50fc3faf3f8a408b0d",
+    "scripts/property-tests-long.sh": "892f4034a3636311c8c37b53dd2f34af827e53328bb2ffb3ab8480783f11d770",
+    "scripts/propose-model-catalog.sh": "5f28810256f83a70899b3ce1df1b0077ece91147a0946bcd90c3403dd02d15b6",
+    "scripts/release/bump-version.sh": "825d53d3af911166a9be44db4e4bbfa7d1611f1696b6a7cdc9cd8972ca8c63e9",
+    "scripts/release/verify-release.sh": "5e3289b306427f39bc35160826f3a1430a6b6763b7f88fb332ea6a691eaa3c20",
+    "scripts/test-bump-version.sh": "d1186ce8f3903e409a02823526c81bb8a1e353050fd9de1e556875805543afc1",
+    "scripts/test-ci-nextest-scratch.sh": "7c494b9f44f3aad677ee527e68c79fbac64ac949df4c57720eeefe69246d842e",
+    "scripts/test-install.sh": "6f1f5d86fa0a1151f0f23da8e23b165192c2c7b874ef0af28387df62de673f04",
+    "scripts/test-installer-unit.sh": "895546a1a3185513db3ba51183e2283b10f7a7ac1fe2547611728914cf66e69f",
+    "scripts/test-setup-doctor.sh": "139d1c76b0f5b344a31a45ff8b4bbe40fe71e78161dfb1f23f298e684eac7da6",
+    "scripts/test-setup.sh": "5ab0520aa4dbacd13e9d8de29fdba64cbd47dc8944b0bd1f7a8e408465032fb5",
+    "scripts/test-update-homebrew-tap.sh": "c0ad55d7784caa438a62e2bba1c62c49aef6bf2ea5881010239b95d1d3339587",
+    "scripts/test-verify-release.sh": "7b3b238cedfde7185d45b5c2023ccafdc75f2fccf7376b5f268a00aca1afed9e",
+    "scripts/update-homebrew-tap.sh": "ec5817eb2b1f9b37d943eb98b784d6e978609929d901a85e90b61c2db8b7abdf",
+    "scripts/ux-render-profile.sh": "d74969ab8ca21a2d4359d9e95e933ecbf5e23ee85555c994038bde960130ea98",
+    "scripts/ux-soak.sh": "b079a17961d140d6c86fe17b7da2b69fad15faad91e88d1507621f34f7627f8a",
+    "scripts/ux-speed.sh": "04ff42470132461ff25bb3c272125024a824c180fe0adc11e051e6735d97deb6",
+    "setup.sh": "93ba77592e5e9920ecf0d92376618d547e74e6e71e0481c91ba114c9bc5bae40"
+  }
+}

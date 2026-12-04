@@ -1,0 +1,10 @@
+{
+  "case": "matrix-ubuntu-22.04",
+  "image": "ubuntu:22.04",
+  "container": "squad-libc-2179352-matrix-ubuntu-22.04",
+  "kind": "matrix",
+  "pass": true,
+  "imageIdentity": "\"sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\" [\"ubuntu@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb\"] amd64",
+  "testNetwork": "none (bridge disconnected after package bootstrap)",
+  "removed": true
+}

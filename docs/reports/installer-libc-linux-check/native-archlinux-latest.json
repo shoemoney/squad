@@ -1,0 +1,8 @@
+{
+  "case": "native-archlinux-latest",
+  "image": "archlinux:latest",
+  "imageId": "sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7",
+  "container": "squad-libc-2238548-native-archlinux-latest",
+  "pass": true,
+  "removed": true
+}

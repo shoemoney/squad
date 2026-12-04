@@ -1,0 +1,10 @@
+{
+  "case": "matrix-fedora-latest",
+  "image": "fedora:latest",
+  "container": "squad-libc-2179352-matrix-fedora-latest",
+  "kind": "matrix",
+  "pass": true,
+  "imageIdentity": "\"sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c\" [\"fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c\"] amd64",
+  "testNetwork": "none (bridge disconnected after package bootstrap)",
+  "removed": true
+}

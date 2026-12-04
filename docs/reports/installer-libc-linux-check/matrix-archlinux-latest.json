@@ -1,0 +1,10 @@
+{
+  "case": "matrix-archlinux-latest",
+  "image": "archlinux:latest",
+  "container": "squad-libc-2179352-matrix-archlinux-latest",
+  "kind": "matrix",
+  "pass": true,
+  "imageIdentity": "\"sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7\" [\"archlinux@sha256:2c5ac1ad1892a11f26b77c0de62d15556ab4b11e97c166db9706f13e35ab77a7\"] amd64",
+  "testNetwork": "none (bridge disconnected after package bootstrap)",
+  "removed": true
+}
