@@ -26,6 +26,14 @@ run47270982342 as first fasterCI measurement including its actual failure, not
 silently substitute the forthcoming run. No release1.0 version bump yet; all
 remaining lane/final acceptance requirements below remain pending.
 
+The first exact repair gate completed with4796reportedpasses/1failure/17ignored:
+only the six expert/compact snapshots still expected a blank footer. The full
+PTYtarget82/0 and new behavioral regression passed. All four script checks
+passed on that source. Each of the six snapshot diffs was read before acceptance;
+the only screen change adds the working Ctrl+C quit control and existing room
+hints on the previously blank final row. No rows, assertions or deadlines were
+removed. The snapshot successor requires a fresh exact full gate before push.
+
 ## Earlier checkpoint history
 
 # Integration state — 2026-12-04
