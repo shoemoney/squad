@@ -33,7 +33,13 @@ Evidence: /tmp/paid-r4-help-red.log and /tmp/paid-r4-help-green.log.
 
 ## Changed-stage warning keys
 
-Pending validation.
+The preflight display removes the known Core suffix promising Enter confirms.
+It preserves the changed-fingerprint fact and frozen-plan instruction, leaving
+the existing allowance-aware footer as the sole keyboard instruction. Stored
+warning text and Core source remain unchanged. Six new cases fail first; all8
+preflight_warning_words tests pass after, including existing scope controls,
+at80x24/120x36 inside, above and without a confirmation limit.
+Evidence: /tmp/paid-r4-baseline.log and /tmp/paid-r4-warning-green.log.
 
 ## Remaining owned spending words
 

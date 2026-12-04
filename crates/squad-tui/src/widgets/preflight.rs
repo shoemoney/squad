@@ -304,7 +304,13 @@ impl PreflightView {
         if tournament && (lower.contains("substitut") || lower.contains("swap")) {
             String::new()
         } else {
-            session_limit_words(text)
+            // Core stores this diagnostic with its own key advice. Keep the
+            // warning fact, but let this panel's allowance-aware footer supply
+            // the answering keys; Core cannot know the TUI's current selection.
+            session_limit_words(text).replace(
+                "Review this current frozen plan; Enter confirms, Esc cancels.",
+                "Review this current frozen plan.",
+            )
         }
     }
     pub fn text(&self) -> String {
