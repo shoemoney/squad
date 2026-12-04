@@ -1,0 +1,411 @@
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-core)
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.65s
+     Running tests/session_limit_words.rs (/data/cache/targets/blind-c-words/debug/deps/session_limit_words-f5f932c6f8db386c)
+
+running 4 tests
+test session_limit_setup_80x24 ... FAILED
+test session_limit_setup_120x36 ... FAILED
+test session_limit_refusal_80x24 ... FAILED
+test session_limit_refusal_120x36 ... FAILED
+
+failures:
+
+---- session_limit_setup_80x24 stdout ----
+
+thread 'session_limit_setup_80x24' (1692173) panicked at crates/squad-tui/tests/session_limit_words.rs:48:9:
+80x24 missing Session limit: $5.00: ┌ Squad setup · 2 of 3 · Scan models before choosing ──────────────────────────┐
+│ Squad asks each model for a short reply, so you only choose ones that work.  │
+│                                                                              │
+│ > Free scan: $0.00 (Enter/f Check free models) (no charge)                   │
+│                                                                              │
+│ a  Optional paid scan (billed)                                               │
+│ Paid option only: about $0.10 at most. Daily budget: $5.00.                  │
+│ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         │
+│                                                                              │
+│ No paid model is called unless you choose a.                                 │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Enter/f Check free models · a Include paid models · Esc Back to key · q Back │
+│ ? Help                                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- session_limit_setup_120x36 stdout ----
+
+thread 'session_limit_setup_120x36' (1692172) panicked at crates/squad-tui/tests/session_limit_words.rs:48:9:
+120x36 missing Session limit: $5.00: ┌ Squad setup · 2 of 3 · Scan models before choosing ──────────────────────────────────────────────────────────────────┐
+│ Squad asks each model for a short reply, so you only choose ones that work.                                          │
+│                                                                                                                      │
+│ > Free scan: $0.00 (Enter/f Check free models) (no charge)                                                           │
+│                                                                                                                      │
+│ a  Optional paid scan (billed)                                                                                       │
+│ Paid option only: about $0.10 at most. Daily budget: $5.00.                                                          │
+│ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).                                                 │
+│                                                                                                                      │
+│ No paid model is called unless you choose a.                                                                         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Enter/f Check free models · a Include paid models · Esc Back to key · q Back · ? Help                                │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+---- session_limit_refusal_80x24 stdout ----
+
+thread 'session_limit_refusal_80x24' (1692171) panicked at crates/squad-tui/tests/session_limit_words.rs:79:5:
+
+ Request cannot start as configured
+
+ The selected configuration exceeds the remaining funds. Choose a fitting
+ option below, reduce the request, or wait for the next daily reset. Approval
+ cannot bypass the daily limit.
+
+ This step may cost up to $0.000101; $0.000001 is left of today's $0.000100
+ limit. Raise SQUAD_DAILY_MAX_USD, choose cheaper models, or go back.
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Edit the draft and retry
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+
+
+---- session_limit_refusal_120x36 stdout ----
+
+thread 'session_limit_refusal_120x36' (1692170) panicked at crates/squad-tui/tests/session_limit_words.rs:79:5:
+
+ Request cannot start as configured
+
+ The selected configuration exceeds the remaining funds. Choose a fitting option below, reduce the request, or wait for
+ the next daily reset. Approval cannot bypass the daily limit.
+
+ This step may cost up to $0.000101; $0.000001 is left of today's $0.000100 limit. Raise SQUAD_DAILY_MAX_USD, choose
+ cheaper models, or go back.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Edit the draft and retry
+   Esc. Cancel; keep the draft
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+
+
+
+failures:
+    session_limit_refusal_120x36
+    session_limit_refusal_80x24
+    session_limit_setup_120x36
+    session_limit_setup_80x24
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test session_limit_words`
+     Running tests/setup_vocabulary.rs (/data/cache/targets/blind-c-words/debug/deps/setup_vocabulary-7645b93578b5d015)
+
+running 4 tests
+test setup_vocabulary_free_80x24 ... FAILED
+test setup_vocabulary_paid_80x24 ... FAILED
+test setup_vocabulary_free_120x36 ... FAILED
+test setup_vocabulary_paid_120x36 ... FAILED
+
+failures:
+
+---- setup_vocabulary_free_80x24 stdout ----
+
+thread 'setup_vocabulary_free_80x24' (1692176) panicked at crates/squad-tui/tests/setup_vocabulary.rs:85:5:
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────┐
+│ FREE  no cost; limited and not always reliable                               │
+│ > [x] m0             FREE ✓ ready            vendor                          │
+│   [x] m1             FREE ✓ ready            vendor                          │
+│   [x] m2             FREE ✓ ready            vendor                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ m0  OpenRouter ID: vendor/model-0                                            │
+│ Strict ballot JSON and labels passed                                         │
+│ 3 ticked. You can tick up to 12.                                             │
+│ Debate judge: m0 (FREE); full catalog proof incomplete (contest-chain        │
+│ evidence only)                                                               │
+│ Using free models. Have fun, but they are limited and not reliable.          │
+│                                                                              │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- setup_vocabulary_paid_80x24 stdout ----
+
+thread 'setup_vocabulary_paid_80x24' (1692178) panicked at crates/squad-tui/tests/setup_vocabulary.rs:85:5:
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · F1 Help ────────────────────┐
+│ PAID  each message is charged to your OpenRouter credits                     │
+│ > [x] m0             PAID ✓ ready            about $0.001 per reply          │
+│   [x] m1             PAID ✓ ready            about $0.002 per reply          │
+│   [x] m2             PAID ✓ ready            about $0.003 per reply          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ m0  OpenRouter ID: vendor/model-0                                            │
+│ Strict ballot JSON and labels passed                                         │
+│ Paid preset: Custom · 1 Cheap · 2 Mid-price · 3 Premium · f Free             │
+│ 3 ticked. You can tick up to 12.                                             │
+│ Debate judge: m0 (FREE); full catalog proof incomplete (contest-chain        │
+│ evidence only)                                                               │
+│ 0 free + 3 paid models ticked: each message costs money.                     │
+│ Ticked replies: about $0.006; 500 input + 500 output tokens each.            │
+│                                                                              │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+---- setup_vocabulary_free_120x36 stdout ----
+
+thread 'setup_vocabulary_free_120x36' (1692175) panicked at crates/squad-tui/tests/setup_vocabulary.rs:85:5:
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · f All free · F1 Help ───────────────────────────────────────────────┐
+│ FREE  no cost; limited and not always reliable                                                                       │
+│ > [x] m0             FREE ✓ ready            vendor                                                                  │
+│   [x] m1             FREE ✓ ready            vendor                                                                  │
+│   [x] m2             FREE ✓ ready            vendor                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ m0  OpenRouter ID: vendor/model-0                                                                                    │
+│ Strict ballot JSON and labels passed                                                                                 │
+│ 3 ticked. You can tick up to 12.                                                                                     │
+│ Debate judge: m0 (FREE); full catalog proof incomplete (contest-chain evidence only)                                 │
+│ Using free models. Have fun, but they are limited and not reliable.                                                  │
+│                                                                                                                      │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+---- setup_vocabulary_paid_120x36 stdout ----
+
+thread 'setup_vocabulary_paid_120x36' (1692177) panicked at crates/squad-tui/tests/setup_vocabulary.rs:85:5:
+┌ Choose models · 0 proven · ↑/↓ Move · e Expert · F1 Help ────────────────────────────────────────────────────────────┐
+│ PAID  each message is charged to your OpenRouter credits                                                             │
+│ > [x] m0             PAID ✓ ready            about $0.001 per reply                                                  │
+│   [x] m1             PAID ✓ ready            about $0.002 per reply                                                  │
+│   [x] m2             PAID ✓ ready            about $0.003 per reply                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ m0  OpenRouter ID: vendor/model-0                                                                                    │
+│ Strict ballot JSON and labels passed                                                                                 │
+│ Paid preset: Custom · 1 Cheap · 2 Mid-price · 3 Premium · f Free                                                     │
+│ 3 ticked. You can tick up to 12.                                                                                     │
+│ Debate judge: m0 (FREE); full catalog proof incomplete (contest-chain evidence only)                                 │
+│ 0 free + 3 paid models ticked: each message costs money.                                                             │
+│ Ticked replies: about $0.006; 500 input + 500 output tokens each.                                                    │
+│                                                                                                                      │
+│ Space Tick · Enter Save and open · r Retry scan · Esc Back · q Back · ? Help                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+failures:
+    setup_vocabulary_free_120x36
+    setup_vocabulary_free_80x24
+    setup_vocabulary_paid_120x36
+    setup_vocabulary_paid_80x24
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_vocabulary`
+     Running tests/setup_words.rs (/data/cache/targets/blind-c-words/debug/deps/setup_words-1d616e3665a12608)
+
+running 2 tests
+test key_screen_80x24 ... FAILED
+test key_screen_120x36 ... FAILED
+
+failures:
+
+---- key_screen_80x24 stdout ----
+
+thread 'key_screen_80x24' (1692181) panicked at crates/squad-tui/tests/setup_words.rs:25:9:
+80x24: missing Squad compares model answers, has models review them, and saves the result.:
+┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────┐
+│ Squad needs one OpenRouter key for free and paid models.                     │
+│ Creating a key is free.                                                      │
+│                                                                              │
+│ Get one here: https://openrouter.ai/keys                                     │
+│                                                                              │
+│ ╭ Key: paste it here ──────────────────────────────────────╮                 │
+│ │ ▏                                                        │                 │
+│ ╰──────────────────────────────────────────────────────────╯                 │
+│ > [Enter] Check this key                                                     │
+│ Saved only when you finish setup or choose Save my key and try again later:  │
+│ ~/.config/squad/.env                                                         │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help     │
+└──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- key_screen_120x36 stdout ----
+
+thread 'key_screen_120x36' (1692180) panicked at crates/squad-tui/tests/setup_words.rs:25:9:
+120x36: missing Squad compares model answers, has models review them, and saves the result.:
+┌ Squad setup · 1 of 3 · Your OpenRouter key ──────────────────────────────────────────────────────────────────────────┐
+│ Squad needs one OpenRouter key for free and paid models.                                                             │
+│ Creating a key is free.                                                                                              │
+│                                                                                                                      │
+│ Get one here: https://openrouter.ai/keys                                                                             │
+│                                                                                                                      │
+│ ╭ Key: paste it here ──────────────────────────────────────╮                                                         │
+│ │ ▏                                                        │                                                         │
+│ ╰──────────────────────────────────────────────────────────╯                                                         │
+│ > [Enter] Check this key                                                                                             │
+│ Saved only when you finish setup or choose Save my key and try again later:                                          │
+│ ~/.config/squad/.env                                                                                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Alt+o Open key page · Enter Check key · Esc Quit setup options · F1 Help                                             │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+failures:
+    key_screen_120x36
+    key_screen_80x24
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test setup_words`
+error: 3 targets failed:
+    `-p squad-tui --test session_limit_words`
+    `-p squad-tui --test setup_vocabulary`
+    `-p squad-tui --test setup_words`
+
+Expected baseline failure exit: 101

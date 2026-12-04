@@ -4,9 +4,10 @@
 
 The before test `enter_confirmation_contract_inside_above_and_without_limit`
 failed: at 80x24 with a $1 allowance, Enter queued DebateCancel for a $0.1234
-plan. Its executable test body is in `pf03-dispatch-contract.rs`; paste it into
-`crates/squad-tui/tests/preflight.rs` (which supplies its helpers/imports) after
-app integration. It covers 80x24 and 120x36, inside/above/no allowance, literal y,
+plan. Its standalone executable regression is `pf03-dispatch-contract.rs`; copy it to
+`crates/squad-tui/tests/pf03_dispatch_contract.rs` and run that target after
+app integration. All six separate size/state cases currently fail, including
+above/no allowance with the old recovery default; see `pf03-dispatch-all-before.log`. It covers 80x24 and 120x36, inside/above/no allowance, literal y,
 Esc and n. `pf03-before.log` preserves the observed failure.
 
 The allowed widget now exposes `PreflightView::enter_runs(limit)`, tested with
@@ -61,8 +62,8 @@ the full model check has not finished”. The same translation handles cached
 technical reasons. F1 defines Ready and Proven, names their practical limits,
 and retains original status, reason, check version and time as technical evidence.
 Save is recommended; price/save/back keys remain visible. The regression
-`setup_vocabulary_is_plain_and_keeps_technical_evidence_at_both_sizes` failed
-before and passes after, with four 80x24/120x36 snapshots and rendered help checks.
+`setup_vocabulary_{free,paid}_{80x24,120x36}` pass after the initial combined
+regression failed before, with four 80x24/120x36 snapshots and rendered help checks.
 
 Reserved CLI handoff: `crates/squad-cli/src/wizard.rs:2614`, exact replacement:
 `format!("{notice}; Passed the recorded plan contest; the full model check has not finished")`.
@@ -74,6 +75,50 @@ The first screen explains the product, the free contest's $0 price, the required
 OpenRouter key and the no-key boundary (help/quit; no packaged offline demo).
 The introduction wraps and contributes its actual wrapped height to field
 placement. Check key is recommended; save timing/path and F1/Esc remain visible.
-`key_screen_explains_product_key_requirement_and_no_key_boundary` failed before
-and passes after at 80x24 and 120x36, with new snapshots. Existing key snapshots
+`key_screen_80x24` and `key_screen_120x36` pass after the initial combined
+regression failed before, with new snapshots. Existing key snapshots
 at other supported dimensions were reviewed for the same copy/layout change.
+
+## F1: session scope; reserved strings still require integration
+
+The shared store refusal and setup's setting instruction use “session limit”.
+Both show: “Applies to this session only; resets each local calendar day. New
+sessions have separate ledgers.” The environment setting, database names and
+error identifiers are unchanged. Setup also translates the reserved CLI's old
+“Daily budget” estimate until that owner changes its source. Allowed static
+help and budget fallback text use the same scope.
+
+`session_limit_setup_80x24`, `session_limit_setup_120x36`,
+`session_limit_refusal_80x24` and `session_limit_refusal_120x36` pass after the
+copy change; the initial combined regression failed before it. It checks setup, actual typed refusal, default Enter retaining the
+draft without dispatch, and snapshots at 80x24 and 120x36.
+
+Reserved exact string handoffs (base line numbers):
+
+| File:line | Exact new text |
+|---|---|
+| `crates/squad-tui/src/session.rs:53` | `Session today {}{} / {} · pending {} · remaining {}` |
+| `crates/squad-tui/src/app.rs:886` | `Free with free models. Remaining in this session today: ${:.2}.` |
+| `crates/squad-tui/src/app.rs:891` | `Likely ${:.2}; at most ${:.2}. Remaining in this session today: ${:.2}.{}` |
+| `crates/squad-tui/src/app.rs:896` | ` This exceeds the remaining session limit; choose a smaller version at admission.` |
+| `crates/squad-tui/src/app.rs:911` and `crates/squad-tui/src/now_what.rs:2387` (change together; exact-match removal) | `The session limit still applies.` |
+| `crates/squad-tui/src/help/mod.rs:173` | `Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: this session limit resets each local calendar day. New sessions have separate ledgers.` |
+| `crates/squad-tui/src/help/recovery.rs:171` | `The selected configuration exceeds the remaining funds. Choose a fitting option below, reduce the request, or wait for the next local calendar day. Approval cannot bypass the session limit. Applies to this session only; new sessions have separate ledgers.` |
+| `crates/squad-tui/src/help/recovery.rs:213` | `The session limit stopped this run. Keep partial evidence; wait for the next local calendar day or change the configured limit before starting again. Applies to this session only; new sessions have separate ledgers.` |
+| `crates/squad-tui/src/session_picker.rs:226` | `Session deleted. Session spending is retained.` |
+| `crates/squad-tui/src/session_picker.rs:391` | `\n↑/↓ choose · Enter confirms · Esc keeps\nSession spending is retained.\n` |
+| `crates/squad-cli/src/wizard.rs:2477` | `Paid option only: about ${:.2} at most for {priced} models{missing}. Session limit: ${budget:.2}.` |
+| `crates/squad-cli/src/wizard.rs:2482` | `Scan price unavailable right now; session limit bounds it to ${budget:.2}.` |
+| `crates/squad-core/src/router/prd_recovery.rs:356` | `Raise this session's limit to ${:.2} and review the PRD again` |
+
+For `crates/squad-tui/src/widgets/help.rs:266`, use this complete format string:
+
+```text
+Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining session limit: ${:.4}.\nInside your run allowance, Run (recommended): Enter runs this exact plan. Above it or with no allowance, Back (recommended): Enter / Esc / n / q goes back; Y explicitly approves. Enter never changes the selected price class. Applies to this session only; resets each local calendar day. New sessions have separate ledgers.
+```
+
+The header and recovery strings remain outstanding until their owners join them.
+
+PF-03 also needs `crates/squad-tui/src/app.rs:824–834` to select its notice by
+`view.enter_runs(self.confirmation_limit_usd)`, rather than guided/recovery
+origin. Exact inside text: `Run (recommended): Enter/y runs this exact plan; Esc/n cancels. The selected price class stays unchanged.` Exact above/no-allowance text: `Back (recommended): Enter/Esc/n goes back; Y explicitly approves this exact plan. The session limit still applies.`

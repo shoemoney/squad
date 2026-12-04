@@ -91,7 +91,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
 pub static ModelCheck: HelpTopic = HelpTopic {
     id: "ping",
     title: "Model reachability",
-    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
+    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary session limit. Esc closes the table.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -107,7 +107,7 @@ pub static ModelCheck: HelpTopic = HelpTopic {
 pub static ScanConsent: HelpTopic = HelpTopic {
     id: "scan-approval",
     title: "Approve a model scan",
-    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc and q return to the key; ? closes help.",
+    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured session limit. No paid model is called before approval. Esc and q return to the key; ? closes help.",
     keys: &[
         ("f", "Scan free models"),
         ("a", "Approve paid checks"),

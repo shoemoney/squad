@@ -78,7 +78,7 @@ fn heat_uses_actual_and_refusal_retains_exact_contract_and_inflight_notice() {
         .map(|p| buf[p].symbol())
         .collect();
     assert!(text.contains("DAILY_MAX_REACHED"));
-    assert!(text.contains("Daily max of $20.00 reached."));
+    assert!(text.contains("Session limit of $20.00 reached."));
     assert!(text.contains("SQUAD_DAILY_MAX_USD"));
     assert!(text.contains("In-flight calls continue."));
     let previous = view.spend().unwrap();

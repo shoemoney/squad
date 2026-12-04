@@ -6,11 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
+
 - **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
 
 - **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
 
-- **Changed:** Label preflight Run/Back defaults as recommended and clarify that Enter preserves the chosen price class; the within-allowance default policy is ready for app dispatch integration.
+- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
 
 - **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 

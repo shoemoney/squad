@@ -311,7 +311,7 @@ pub fn render_scan_consent_with_default(
                 if include_paid {
                     "  Free scan: $0.00 (f Check free models) (no charge)"
                 } else {
-                    "> Free scan: $0.00 (Enter/f Check free models) (no charge)"
+                    "> Free scan: $0.00 (Enter/f Check free models) (recommended; no charge)"
                 },
                 width = body.width as usize
             ),
@@ -332,15 +332,16 @@ pub fn render_scan_consent_with_default(
                 },
             ),
             ratatui::text::Span::raw(if include_paid {
-                "Include paid models for this saved room "
+                "Include paid models for this saved room (recommended) "
             } else {
                 "Optional paid scan "
             }),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
-        ratatui::text::Line::styled(estimate.to_owned(), theme.quiet_chrome()),
+        ratatui::text::Line::styled(estimate.replace("Daily budget", "Session limit").replace("daily budget", "session limit"), theme.quiet_chrome()),
+        ratatui::text::Line::from("Applies to this session only; resets each local calendar day. New sessions have separate ledgers."),
         ratatui::text::Line::from(
-            "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
+            "Change session limit: quit, then run SQUAD_DAILY_MAX_USD=5 squad.",
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::styled(
