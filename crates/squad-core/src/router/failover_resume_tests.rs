@@ -230,7 +230,7 @@ fn quota_replacement_keeps_question_first_collecting_until_resumed_answer() {
         let past=(chrono::Utc::now()-chrono::Duration::hours(1)).timestamp_millis();
         tx.execute("UPDATE work SET error_json=json_set(error_json,'$.providerMessage',?) WHERE work_id=?",params![json!({"error":{"message":"Daily free quota exhausted","metadata":{"limit_source":"openrouter_free_tier_daily","quota_reset_ms":past}}}).to_string(),old_id.to_string()])?;
         let owner=ExecutorKey::Member("alice".parse().unwrap());
-        let grant=squad_store::leases::claim(tx,replacement,&owner,chrono::Utc::now(),None)?.expect("replacement must be claimable after reset");
+        let grant=squad_store::leases::claim(&tx,replacement,&owner,chrono::Utc::now(),None)?.expect("replacement must be claimable after reset");
         tx.commit()?;
         Ok(grant)
     }).unwrap();
