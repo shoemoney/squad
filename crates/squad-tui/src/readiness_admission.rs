@@ -294,19 +294,7 @@ fn replace_nicks(value: &mut serde_json::Value, map: &BTreeMap<String, String>) 
 }
 pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, buffer: &mut Buffer) {
     Clear.render(area, buffer);
-    let body = crate::wizard::frame(
-        theme,
-        area,
-        buffer,
-        "Not ready for contests",
-        &[
-            ("↑/↓", "Choose"),
-            ("Enter", "Select"),
-            ("Esc/q", "Cancel"),
-            ("F1/?", "Help"),
-            ("Ctrl+C", "Exit"),
-        ],
-    );
+    let body = crate::wizard::frame(theme, area, buffer, "Not ready for contests", footer());
     let mut lines = vec![
         Line::raw(format!("Members: {}", admission.members.join(", "))),
         Line::raw("Their contest output was unusable. This contest may stall or end early."),
@@ -322,4 +310,15 @@ pub fn render(admission: &Admission, theme: &crate::theme::Theme, area: Rect, bu
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
+}
+
+/// Admission controls, ordered before generic help.
+pub fn footer() -> &'static [(&'static str, &'static str)] {
+    &[
+        ("Enter", "Select"),
+        ("Esc/q", "Cancel"),
+        ("Ctrl+C", "Stop work or quit (draft asks)"),
+        ("↑/↓", "Choose"),
+        ("F1/?", "Help"),
+    ]
 }

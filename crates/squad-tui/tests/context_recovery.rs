@@ -51,7 +51,7 @@ fn decision_at_80_columns_preserves_long_names_options_and_exit() {
     assert!(text.contains("> 1. Shorter plans"));
     assert!(text.contains("2. Choose different models"));
     assert!(text.contains("Esc. Cancel"));
-    assert!(text.contains("Ctrl+C exit"));
+    assert!(text.contains("Ctrl+C stop work / quit (draft asks)"));
     insta::assert_snapshot!(text);
 }
 #[test]
@@ -955,7 +955,10 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
                 .iter()
                 .map(|c| c.symbol())
                 .collect::<String>();
-            assert!(text.contains("Ctrl+C exit"), "{text}");
+            assert!(
+                text.contains("Ctrl+C stop work / quit (draft asks)"),
+                "{text}"
+            );
             seen.push_str(&text);
             recovery::key(
                 &mut app,

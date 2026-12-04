@@ -862,22 +862,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     )
     .render(notice_area, frame.buffer_mut());
     let footer = room_key_help_at(app, now);
-    // The back-to-live prefix is part of the line, so the optional "commands" tail is
-    // only added when everything still fits; it is never what gets clipped.
-    let prefix = if app.session.transcript.follow || !room_navigation_available(app) {
-        ""
-    } else {
-        "End: back to live · "
-    };
-    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
-    let used = prefix.chars().count() + footer.chars().count();
-    let footer = if room_navigation_available(app)
-        && used + commands.chars().count() <= usize::from(geometry.help.width)
-    {
-        format!("{prefix}{footer}{commands}")
-    } else {
-        format!("{prefix}{footer}")
-    };
+    let footer = fit_room_footer(app, &footer, usize::from(geometry.help.width));
     // Full menus paint their own controls. The compact resumed Start strip
     // paints choices only, so it still needs the room's idle quit/active stop row.
     let footer = if (app.theme_picker.is_some()
@@ -1864,24 +1849,43 @@ pub fn room_key_help(app: &App) -> String {
 }
 pub fn room_key_help_at(app: &App, now: Duration) -> String {
     if app.quit_confirmation {
-        return "DIALOG · Enter / Esc / n keep editing · y discard and quit · F1 help".into();
+        return "Enter/Esc/n keep editing · y discard and quit · F1 help".into();
     }
     if app.help.is_some() {
         return "HELP · Esc / F1 close help".into();
     }
     let interrupt = interrupt_hint(app);
-    let controls = if app.search_open {
-        "SEARCH · Enter / Down next · Up previous · Esc close · F1 help".to_owned()
+    let controls = if app.guided_chain_review.is_some() {
+        // This overlay paints its own controls; the underlying room row must
+        // not expose room navigation through it.
+        return interrupt.to_owned();
+    } else if let Some(palette) = &app.palette {
+        if palette.matches().is_empty() {
+            "Esc close palette · Enter clear filter · F1 help".to_owned()
+        } else if palette
+            .selected_entry()
+            .is_some_and(|e| e.unavailable.is_some())
+        {
+            "Esc close palette · Enter why unavailable · F1 help".to_owned()
+        } else {
+            "Esc close palette · Enter selected row · F1 help".to_owned()
+        }
+    } else if app.search_open {
+        if app.search.matches.len() > 1 {
+            "Esc close · Enter/Down next · Up previous · F1".to_owned()
+        } else {
+            "Esc close search · type query · F1 help".to_owned()
+        }
     } else if app.export_path.is_some() {
         if app.awaiting_ack {
             "EXPORT · Waiting · F1 help".to_owned()
         } else {
-            "EXPORT · Enter write · Esc cancel · F1 help".to_owned()
+            "Esc cancel · Enter write · F1 help".to_owned()
         }
     } else if !app.session.snapshot.preflights.is_empty() && app.awaiting_ack {
         "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
-        "PLAN · y approve · n / q cancel · Esc cancel · F1 help".to_owned()
+        "Esc/n/q cancel · y approve · F1 help".to_owned()
     } else if matches!(
         app.guided.screen,
         Some(
@@ -1895,7 +1899,7 @@ pub fn room_key_help_at(app: &App, now: Duration) -> String {
         "PANEL · Esc close panel · F1 help".to_owned()
     } else if app.session.active_contest() || app.session.execution_in_flight() {
         return format!(
-            "{} · F1 · {interrupt} · F6 · Ctrl+F · Ctrl+P",
+            "{} · {interrupt} · F6 · Ctrl+F · Ctrl+P · F1",
             escape_hint(app, now)
         );
     } else {
@@ -1958,4 +1962,53 @@ pub fn escape_hint(app: &App, now: Duration) -> &'static str {
         Search => "Esc: close search",
         _ => "Esc: close panel",
     }
+}
+
+/// Preserve current-state actions first; append optional navigation only if it fits.
+pub fn fit_room_footer(app: &App, controls: &str, width: usize) -> String {
+    let mut parts: Vec<&str> = controls.split(" · ").collect();
+    parts.sort_by_key(|p| {
+        if p.contains("Esc")
+            || p.contains("Enter")
+            || p.contains("Ctrl+C")
+            || p.starts_with("y ")
+            || p.starts_with("n ")
+        {
+            0
+        } else {
+            1
+        }
+    });
+    let mut row = parts.join(" · ");
+    while unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
+        if let Some(i) = parts.iter().rposition(|p| {
+            matches!(
+                *p,
+                "Ctrl+P" | "Ctrl+F" | "F6" | "F1" | "F1 help" | "Up previous"
+            )
+        }) {
+            parts.remove(i);
+        } else {
+            break;
+        }
+        row = parts.join(" · ");
+    }
+    if room_navigation_available(app) {
+        for extra in [
+            if !app.session.transcript.follow {
+                "End: back to live"
+            } else {
+                ""
+            },
+            "Ctrl+P commands",
+        ] {
+            if !extra.is_empty() && !row.contains(extra.split_whitespace().next().unwrap()) {
+                let candidate = format!("{row} · {extra}");
+                if unicode_width::UnicodeWidthStr::width(candidate.as_str()) <= width {
+                    row = candidate;
+                }
+            }
+        }
+    }
+    row
 }

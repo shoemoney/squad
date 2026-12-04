@@ -79,7 +79,7 @@ fn session_editor_and_confirmation_have_their_own_footer() {
                     text: "name".into(),
                     cursor: 4,
                 },
-                "Enter saves",
+                "Enter save",
                 "Enter switch",
             ),
             (
@@ -87,7 +87,7 @@ fn session_editor_and_confirmation_have_their_own_footer() {
                     choice: 0,
                     files: "Saved files remain".into(),
                 },
-                "Enter confirms",
+                "Enter choose",
                 "r rename",
             ),
         ] {
@@ -99,7 +99,7 @@ fn session_editor_and_confirmation_have_their_own_footer() {
             let mut buffer = Buffer::empty(area);
             squad_tui::session_picker::render(&picker, area, &mut buffer);
             let text = screen(&buffer);
-            let footer = text.lines().nth(usize::from(height - 2)).unwrap();
+            let footer = text.lines().rev().take(5).collect::<Vec<_>>().join("\n");
             assert!(
                 footer.contains(expected) && !footer.contains(excluded),
                 "{footer}"

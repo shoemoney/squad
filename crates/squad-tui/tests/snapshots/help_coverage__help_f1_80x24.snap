@@ -25,4 +25,4 @@ expression: terminal.backend()
 "│ Topics: Room composer · / search · Tab index                                 │"
 "│ 1-18 of 50 · PgDn more                                                       │"
 "└ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ────────┘"
-"HELP · Esc / F1 close help                                                      "
+"Esc / F1 close help · HELP                                                      "

@@ -939,7 +939,7 @@ impl App {
                     menu.hint = if over_limit {
                         "Enter back to result · Y approve · Esc back · F1 help"
                     } else {
-                        "Enter run · q/Esc Back · F1 help · Ctrl+C exit"
+                        "Enter selected choice · q/Esc back · F1 help\nCtrl+C stops work or quits (draft asks)"
                     }
                     .into();
                 }

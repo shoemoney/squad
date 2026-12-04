@@ -65,7 +65,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
     keys: &[
         (
             super::super::bindings::hint(super::super::bindings::Action::Quit).0,
-            "Open Quit setup choices (Continue setup recommended)",
+            "Key entry: quit choices (empty: exit); destination: exit",
         ),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
@@ -95,7 +95,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
     tips: &[
         "Judge letters choose one judge; f can be a judge letter. Space does not tick members in judge, exhausted, low-ready or no-usable choices. Low-ready uses labelled letters rather than arrows; Enter uses its displayed default. Exhausted or no-usable menus choose the highlighted action rather than saving a roster. The member list highlighted row shows its full OpenRouter ID and failure.",
         "A rate limit means busy, not broken. Wait and retry.",
-        "If no model answers, r tries again and Esc goes back to change the key.",
+        "If no model answers, r tries again. Esc returns to the key during setup or to the saved session during model repair.",
         "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list.",
         "Esc or F1 closes help and returns to the same screen.",
     ],
@@ -167,7 +167,7 @@ pub static KeyCheck: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
             super::super::bindings::hint(super::super::bindings::Action::Quit).0,
-            "Cancel this check or lookup; return to prior setup step",
+            "Cancel this check or lookup; follow the displayed return or exit",
         ),
     ],
     commands: &[],
@@ -182,12 +182,12 @@ pub static KeyCheck: HelpTopic = HelpTopic {
 pub static CatalogWait: HelpTopic = HelpTopic {
     id: "catalog-wait",
     title: "Reading model information",
-    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Setup returns to key entry or keeps the model picker; no settings are saved.",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc, q or Ctrl+C outside help cancels the lookup. Cancelling initial catalog discovery may exit setup; cancelling model-price lookup keeps the model picker. No settings are saved.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
             super::super::bindings::hint(super::super::bindings::Action::Quit).0,
-            "Cancel this check or lookup; return to prior setup step",
+            "Cancel this check or lookup; follow the displayed return or exit",
         ),
     ],
     commands: &[],

@@ -81,7 +81,7 @@ pub static Verdict: HelpTopic = HelpTopic {
 pub static Reports: HelpTopic = HelpTopic {
     id: "reports",
     title: "Reports",
-    summary: "Reports remain in the transcript and use its paging and search. /save saves the latest finished or picked contest first, otherwise the focused message; Space selections do not choose the saved result; /export writes a core-rendered Markdown report.",
+    summary: "Reports remain in the transcript and use its paging and search. /save saves the latest finished or picked contest first, otherwise the focused message or latest member reply; Space selections do not choose the saved result; /export writes a core-rendered Markdown report.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::PageUp),
         super::super::bindings::hint(super::super::bindings::Action::PageDown),
@@ -118,7 +118,7 @@ pub static Case: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished or picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message or latest member reply",
         ),
         ("/export room", "Export transcript and evidence"),
     ],
@@ -141,7 +141,7 @@ pub static CensusReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished or picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message or latest member reply",
         ),
         (
             "/export census",
@@ -167,7 +167,7 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished or picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message or latest member reply",
         ),
         (
             "/export crosscheck",
@@ -193,7 +193,7 @@ pub static SurveyReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished or picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message or latest member reply",
         ),
         (
             "/export survey",
@@ -219,7 +219,7 @@ pub static ProbeReport: HelpTopic = HelpTopic {
     commands: &[
         (
             "/save",
-            "Save latest finished or picked contest; otherwise focused message",
+            "Save latest finished or picked contest; otherwise focused message or latest member reply",
         ),
         (
             "/export probe",

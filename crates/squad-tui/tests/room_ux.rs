@@ -144,7 +144,9 @@ fn long_error_wraps_above_permanent_keys_at_80_columns() {
         details.contains("Try:") && details.contains("required") && details.contains("arguments")
     );
     assert!(s.contains("Esc close"));
-    assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
+    let footer = s.lines().last().unwrap();
+    assert!(footer.contains("F1 help") && footer.contains("Ctrl+C quit"));
+    assert!(footer.find("Ctrl+C quit") < footer.find("F1 help"));
 }
 #[test]
 fn empty_room_teaches_live_roster_and_clear_and_resume() {

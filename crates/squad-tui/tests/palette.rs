@@ -210,7 +210,20 @@ fn palette_ctrl_p_from_every_focus_surface_and_renders_at_80x24() {
             .collect();
         assert!(text.contains("Filter:"));
         assert!(text.contains("runs"));
-        assert!(text.contains("Enter run / insert"));
+        let action = if app
+            .palette
+            .as_ref()
+            .unwrap()
+            .selected_entry()
+            .unwrap()
+            .unavailable
+            .is_some()
+        {
+            "Enter why unavailable"
+        } else {
+            "Enter selected available row"
+        };
+        assert!(text.contains(action));
         press(&mut app, KeyCode::Esc);
         assert!(app.palette.is_none());
     }

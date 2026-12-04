@@ -92,33 +92,48 @@ pub fn render_themed(
     }
     let detail_y = inner.y + lines.len() as u16;
     lines.extend((0..3).map(|_| Line::raw("")));
-    use crate::help::bindings::{Action, key};
-    lines.push(Line::styled(
-        format!(
-            "{} / {} move · {} / {} page",
-            key(Action::Up),
-            key(Action::Down),
-            key(Action::PageUp),
-            key(Action::PageDown)
-        ),
-        theme.quiet_chrome(),
-    ));
-    lines.push(Line::styled(
-        format!(
-            "{} run / insert · {} close · {} of {}",
-            key(Action::Enter),
-            key(Action::Escape),
-            if matches.is_empty() {
-                0
-            } else {
-                state.selected + 1
-            },
-            matches.len()
-        ),
-        theme.quiet_chrome(),
-    ));
+    for line in footer(state).lines() {
+        lines.push(Line::styled(line.to_owned(), theme.quiet_chrome()));
+    }
     Paragraph::new(lines).render(inner, buffer);
     Paragraph::new(description)
         .wrap(Wrap { trim: true })
         .render(Rect::new(inner.x, detail_y, inner.width, 3), buffer);
+}
+
+/// Controls for the selected palette row and current filter results.
+pub fn footer(state: &crate::palette::Palette) -> String {
+    use crate::help::bindings::{Action, key};
+    let matches = state.matches();
+    let action = if matches.is_empty() {
+        "clear filter"
+    } else if state
+        .selected_entry()
+        .is_some_and(|e| e.unavailable.is_some())
+    {
+        "why unavailable"
+    } else {
+        "selected available row"
+    };
+    let mut text = format!(
+        "{} {action} · {} close · {} of {}",
+        key(Action::Enter),
+        key(Action::Escape),
+        if matches.is_empty() {
+            0
+        } else {
+            state.selected + 1
+        },
+        matches.len()
+    );
+    if matches.len() > 1 {
+        text.push_str(&format!(
+            "\n{} / {} move · {} / {} page",
+            key(Action::Up),
+            key(Action::Down),
+            key(Action::PageUp),
+            key(Action::PageDown)
+        ));
+    }
+    text
 }

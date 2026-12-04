@@ -326,22 +326,19 @@ pub fn render(picker: &SessionPicker, area: Rect, buffer: &mut Buffer) {
     );
     Clear.render(area, buffer);
     let (title, footer) = match picker.edit {
-        PickerEdit::Browse => (
-            "Sessions · Esc / q close",
-            "↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit",
-        ),
-        PickerEdit::Rename { .. } => (
-            "Rename session",
-            "Enter saves · Esc cancels · Ctrl+U clears · F1 help · Ctrl+C exit",
-        ),
-        PickerEdit::Delete { .. } => (
-            "Delete session",
-            "↑/↓ choose · Enter confirms · Esc keeps · F1 help · Ctrl+C exit",
-        ),
+        PickerEdit::Browse => ("Sessions · Esc / q close", footer(&picker.edit)),
+        PickerEdit::Rename { .. } => ("Rename session", footer(&picker.edit)),
+        PickerEdit::Delete { .. } => ("Delete session", footer(&picker.edit)),
     };
-    let block = Block::bordered().title(title).title_bottom(footer);
-    let inner = block.inner(rect);
+    let block = Block::bordered().title(title);
+    let mut inner = block.inner(rect);
     block.render(rect, buffer);
+    let rows = (footer.lines().count() as u16).min(inner.height);
+    Paragraph::new(footer).render(
+        Rect::new(inner.x, inner.bottom() - rows, inner.width, rows),
+        buffer,
+    );
+    inner.height = inner.height.saturating_sub(rows);
     if let PickerEdit::Rename { text, cursor } = &picker.edit {
         let width = usize::from(inner.width.saturating_sub(2));
         let before: String = text[..*cursor]
@@ -446,4 +443,19 @@ fn row_label(label: &str, width: usize) -> String {
         crate::text::help_prefix(fields[3], available),
         details
     )
+}
+
+/// Controls for the active session editor.
+pub fn footer(edit: &PickerEdit) -> &'static str {
+    match edit {
+        PickerEdit::Browse => {
+            "Esc/q close · Enter switch · r rename · d delete\nCtrl+C stop work / quit (draft asks) · F1 help"
+        }
+        PickerEdit::Rename { .. } => {
+            "Enter save · Esc cancel · Ctrl+U clear\nCtrl+C stop work / quit (draft asks) · F1 help"
+        }
+        PickerEdit::Delete { .. } => {
+            "Enter choose · Esc keep · ↑/↓\nCtrl+C stop work / quit (draft asks) · F1 help"
+        }
+    }
 }

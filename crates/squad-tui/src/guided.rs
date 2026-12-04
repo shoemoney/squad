@@ -675,13 +675,13 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         let interrupt = crate::ui::interrupt_hint(app);
         menu.hint = match screen {
             Screen::Start => format!(
-                "Enter · Esc chat · F1/? help · $/@ normal prompt · {}",
+                "Enter · Esc chat · {} · F1/? help · $/@ normal prompt",
                 interrupt.replace("Ctrl+C", "q/Ctrl+C")
             ),
             Screen::Modes(_) => {
-                format!("Enter · Esc/0/[q] Back · F1/? help · $/@ normal prompt · {interrupt}")
+                format!("Enter · Esc/0/[q] Back · {interrupt} · F1/? help · $/@ normal prompt")
             }
-            _ => format!("Enter · Esc back · F1/? help · $/@ normal prompt · {interrupt}"),
+            _ => format!("Enter · Esc back · {interrupt} · F1/? help · $/@ normal prompt"),
         };
         menu.selected = app.guided.selected;
         if *screen == Screen::Start && app.compact_start_menu() {

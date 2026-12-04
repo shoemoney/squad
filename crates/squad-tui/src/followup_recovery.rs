@@ -438,7 +438,7 @@ impl App {
         menu.selected = 0;
         menu.groups = vec![(0, "Ways forward".into())];
         menu.folded_primary = Some(menu.selected);
-        menu.hint = "↓ Enter · q/Esc back · Ctrl+C quit (work: stop; draft: confirm) · F1 help · $/@ prompt".into();
+        menu.hint = "Esc/q back · Enter selected · Ctrl+C stop/quit (draft asks)\n↑/↓ · F1 help · $/@ prompt".into();
         self.session.dismiss_error();
         self.now_what.menu = Some(menu);
         self.dirty = true;

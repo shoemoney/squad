@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Palette, recovery and session hints describe their active controls; confirmation, cancel and stop keys stay visible in 80-column footers.
+
 - **Fixed:** Running-work footers disclose Escape cancellation and respect notice priority; modal footers omit blocked navigation and back-to-live hints.
 
 - **Fixed:** Help qualifies focus, quote readiness, confirmation limits and draft-discard prompts; Sessions, theme and command-palette help include overlooked editing and navigation controls.

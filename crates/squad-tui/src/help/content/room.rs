@@ -74,7 +74,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review members, work, estimated cost and upper bound. Ordinary plan: Enter goes back to edit. Recovery review: Enter approves even above the confirmation limit in this version. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft.",
+    summary: "Review members, work, estimated cost and upper bound. With composer focus: Ordinary plan: Enter goes back to edit. Recovery review: Enter approves even above the confirmation limit in this version. Press y to approve a ready plan; n or q to cancel. Esc keeps the draft.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -204,7 +204,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
+    summary: "From the room, list saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &["Esc or F1 closes help and returns to the same screen."],
@@ -222,7 +222,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("Ctrl+G", "Toggle expert mode"),
         ("F1", "Open help"),
         ("?", "Help outside text fields"),
-        ("Tab", "Expand compact action menu"),
+        ("Tab", "Result action menu: expand compact options"),
         ("q", "Root: quit (draft: confirm); submenu: back"),
         (
             "Ctrl+C",

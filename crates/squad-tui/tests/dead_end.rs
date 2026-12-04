@@ -315,7 +315,7 @@ fn session_picker_empty_and_listing_failure_keep_a_way_back() {
     assert!(
         text.contains("Esc / q close")
             && text.contains("No saved sessions")
-            && text.contains("Ctrl+C exit")
+            && text.contains("Ctrl+C stop work / quit (draft asks)")
     );
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
@@ -1051,7 +1051,7 @@ fn every_unscoped_error_has_a_visible_safe_default_and_help() {
             "default not visible for {code:?}: {text}"
         );
         assert!(
-            text.contains("Esc cancel") && text.contains("Ctrl+C exit"),
+            text.contains("Esc cancel") && text.contains("Ctrl+C stop work / quit (draft asks)"),
             "exit not visible for {code:?}: {text}"
         );
         app.handle(
@@ -1100,5 +1100,5 @@ fn an_unscoped_notice_shows_its_repair_before_asking_the_user_to_edit() {
         .collect();
     assert!(text.contains("The command is not supported here."));
     assert!(text.find("The command").unwrap() < text.find("Fixture diagnostic").unwrap());
-    assert!(text.contains("F1 help") && text.contains("Ctrl+C exit"));
+    assert!(text.contains("F1 help") && text.contains("Ctrl+C stop work / quit (draft asks)"));
 }

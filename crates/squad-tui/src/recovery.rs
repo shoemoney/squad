@@ -558,8 +558,8 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.line_count(inner.width) as u16
     }
-    .min(inner.height.saturating_sub(5));
-    let text_rows = inner.height.saturating_sub(rows + 3);
+    .min(inner.height.saturating_sub(6));
+    let text_rows = inner.height.saturating_sub(rows + 4);
     let error = app.session.error_payload.as_ref().unwrap();
     let display_only = recovery.details["displayOnly"] == true;
     Paragraph::new(if display_only {
@@ -644,19 +644,23 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new(if recovery.options.len() > 4 {
-        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
-    } else {
-        "↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
-    })
-    .render(
+    Paragraph::new(footer(recovery.options.len())).render(
         Rect {
-            y: inner.bottom() - 1,
-            height: 1,
+            y: inner.bottom() - 2,
+            height: 2,
             ..inner
         },
         frame.buffer_mut(),
     );
+}
+
+/// Controls of the visible recovery choice surface.
+pub fn footer(options: usize) -> &'static str {
+    if options > 4 {
+        "Esc cancel · Enter choose · ↑/↓ · Tab more\nCtrl+C stop work / quit (draft asks) · PgUp/PgDn read · F1 help"
+    } else {
+        "Esc cancel · Enter choose · ↑/↓\nCtrl+C stop work / quit (draft asks) · PgUp/PgDn read · F1 help"
+    }
 }
 
 #[cfg(test)]

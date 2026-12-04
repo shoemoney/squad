@@ -233,13 +233,22 @@ pub fn render(review: &Review, theme: &crate::theme::Theme, area: Rect, buffer: 
         area,
         buffer,
         "Whole guided path · before paid work",
-        &[
-            ("↑/↓", "Choose"),
-            ("Enter", "Use selected"),
-            ("Esc/q", "Cancel"),
-            ("F1", "Help"),
-        ],
+        if review.changing.is_some() {
+            &[("Ctrl+C", "Cancel pending work")]
+        } else {
+            &[
+                ("Enter", "Use selected"),
+                ("Esc/q", "Cancel"),
+                ("↑/↓", "Choose"),
+                ("F1", "Help"),
+            ]
+        },
     );
+    if review.changing.is_some() {
+        Paragraph::new("Waiting for roster acknowledgement. Keep waiting is recommended. Ctrl+C cancels pending work; no choice is active yet.")
+            .wrap(Wrap { trim: false }).render(body, buffer);
+        return;
+    }
     let mut lines = vec![Line::raw(match review.forecast.reserved_usd {
         Some(reserve) => format!(
             "Remaining ${:.2}. Planned full-attempt bounds: ${reserve:.2}.",

@@ -405,7 +405,7 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Recovery review: with composer focus, Enter approves the displayed plan even above the confirmation limit. y approves; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
@@ -895,7 +895,10 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
 }
 pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let Some(modal) = modal_rect(area) else {
-        crate::screens::terminal_too_small(area, buf, "");
+        Clear.render(area, buf);
+        Paragraph::new("Resize to read help. Esc/F1 closes help.")
+            .wrap(Wrap { trim: true })
+            .render(area, buf);
         return;
     };
     Clear.render(modal, buf);

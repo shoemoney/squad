@@ -414,7 +414,7 @@ impl App {
         let menu = self.now_what.menu.as_mut().unwrap();
         menu.folded_primary = Some(menu.selected);
         menu.hint =
-            "↓ Enter · q/Esc room · Ctrl+C quit (work: stop; draft: confirm) · F1 help".into();
+            "Esc/q room · Enter selected\nCtrl+C cancels work or plan; idle quit (draft asks) · F1 help".into();
         self.dirty = true;
     }
     pub(crate) fn recover_plan_chain(&mut self, action: Action) {

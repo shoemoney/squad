@@ -1775,7 +1775,7 @@ impl App {
         }
         menu.folded_primary = Some(menu.selected);
         menu.hint =
-            "↓ Enter · Tab more · [q]/Esc · F1 · $/@ normal prompt; result kept\nCtrl+C cancels work or plan; otherwise quits (draft: confirm)"
+            "Ctrl+C cancels work or plan; otherwise quits (draft: confirm)\n↓ Enter · Tab more · [q]/Esc · F1 · $/@ normal prompt; result kept"
                 .into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);

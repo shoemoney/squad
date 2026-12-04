@@ -1,6 +1,5 @@
 ---
 source: crates/squad-tui/tests/context_recovery.rs
-assertion_line: 55
 expression: text
 ---
 
@@ -21,8 +20,8 @@ expression: text
 
 
 
-
  > 1. Shorter plans for all five entrants (5888 tokens, about 2944 words)
    2. Choose different models
    Esc. Cancel; keep the draft
- ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit
+ Esc cancel · Enter choose · ↑/↓
+ Ctrl+C stop work / quit (draft asks) · PgUp/PgDn read · F1 help

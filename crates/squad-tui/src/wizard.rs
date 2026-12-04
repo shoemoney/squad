@@ -1622,7 +1622,7 @@ impl Picker {
                 ]),
                 Line::raw(""),
                 Line::raw(self.message.clone()),
-                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
+                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to return (setup: key; saved session: room)."),
             ])
             .wrap(Wrap { trim: false })
             .render(body, buffer);
@@ -1713,15 +1713,15 @@ impl Picker {
         }
         lines.push(Line::raw(""));
         let cause = if unpriced > 0 {
-            "Press r to check again so each price is confirmed. If it keeps happening, press Esc to check your key."
+            "Press r to check again so each price is confirmed. If it keeps happening, press Esc to return (setup: key; saved session: room)."
         } else if kinds.contains(&FailureKind::NoAccess) {
-            "OpenRouter would not let this key use them. Press Esc to paste a different key, or check yours at openrouter.ai/keys."
+            "OpenRouter would not let this key use them. Esc returns (setup: key; saved session: room). Check your key at openrouter.ai/keys."
         } else if kinds.iter().all(|k| k.temporary()) {
             "OpenRouter looks busy. Wait a minute, then press r to try again."
         } else if kinds.contains(&FailureKind::NotFound) {
-            "The model list may be out of date, or OpenRouter is having trouble. Press r to try again in a minute; if it keeps happening, press Esc to check your key."
+            "The model list may be out of date, or OpenRouter is having trouble. Press r to try again in a minute; if it keeps happening, press Esc to return (setup: key; saved session: room)."
         } else {
-            "Press r to try again. If it keeps happening, press Esc to check your key."
+            "Press r to try again. If it keeps happening, press Esc to return (setup: key; saved session: room)."
         };
         lines.push(Line::raw(cause));
         Paragraph::new(lines)
