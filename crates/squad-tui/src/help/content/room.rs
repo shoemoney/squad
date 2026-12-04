@@ -334,7 +334,7 @@ pub static FreeQuota: HelpTopic = HelpTopic {
     keys: &[
         (
             "Enter",
-            "Default: exit now; wait and resume the saved session later",
+            "When idle: exit now; wait and resume the saved session later",
         ),
         (
             "p",

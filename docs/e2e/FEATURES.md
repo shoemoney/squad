@@ -796,7 +796,6 @@ TUI and MCP/data evidence is owned by the linked sibling inventories.
 | `tui.palette.verb.reserved.vote` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.delete-choice.delete-conversation-and-session-files` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.delete-choice.delete-conversation-keep-files` | — | — | tui | [tui owner evidence](features-tui.md) |
-| `tui.session-picker.delete-choice.keep` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Backspace` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Ctrl+c` | — | — | tui | [tui owner evidence](features-tui.md) |
 | `tui.session-picker.key.Ctrl+u` | — | — | tui | [tui owner evidence](features-tui.md) |
