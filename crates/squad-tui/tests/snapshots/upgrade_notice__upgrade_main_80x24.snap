@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/upgrade_notice.rs
+expression: text
+---
+┌Saved data upgraded───────────────────────────────────────────────────────────┐
+│Session upgraded from saved-data version 27 to 28. Recovery copy:             │
+│"/Users/person/Squad saved                                                    │
+│data/long-directory-name/long-directory-name/long-directory-name/long-director│
+│y-name/long-directory-name/long-directory-name/long-directory-name/long-direct│
+│ory-name/long-directory-name//squad.db.v27-recovery-20261204.db".             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│> selected 1. Continue (recommended)                                          │
+│           2. Show how to go back                                             │
+│           3. Copy the recovery path                                          │
+│Up/Down: choose · Enter: selected choice                                      │
+│Esc: leave without starting work                                              │
+│PgUp/PgDn: read full path · Home: top                                         │
+└──────────────────────────────────────────────────────────────────────────────┘

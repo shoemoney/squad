@@ -292,6 +292,15 @@ def inventory():
         ('quota-quit','Quit a quota-paused session while keeping saved work'),
     ]:
         add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota' if identifier == 'quota-paid-quote' else 'slice-d:quota-lifecycle')
+    path='crates/squad-tui/src/upgrade_notice.rs'; text=source(path)
+    for identifier,description in [
+        ('upgrade-notice','First upgraded room shows version and full wrapped recovery path once'),
+        ('upgrade-continue','Enter continues from the recommended upgrade action without dispatch from the notice'),
+        ('upgrade-rollback','Verbatim five-step rollback walkthrough scrolls and returns to choices'),
+        ('upgrade-copy','Explicit recovery-path copy uses native clipboard or terminal fallback'),
+    ]:
+        add(identifier,description,path,text.index('pub struct Screen'))
+        rows['tui-'+identifier]['gap_reason']='Offline upgrade_notice tests pass; candidate-binary PTY not recorded'
     from tui_slices import apply_mappings
     apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])

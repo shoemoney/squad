@@ -1,0 +1,40 @@
+---
+source: crates/squad-tui/tests/upgrade_notice.rs
+expression: "render(&screen, w, h)"
+---
+┌Saved data upgraded───────────────────────────────────────────────────────────────────────────────────────────────────┐
+│Session upgraded from saved-data version 27 to 28. Recovery copy: "/Users/person/Squad saved                          │
+│data/long-directory-name/long-directory-name/long-directory-name/long-directory-name/long-directory-name/long-director│
+│y-name/long-directory-name/long-directory-name/long-directory-name//squad.db.v27-recovery-20261204.db".               │
+│1. Close every Squad process, including MCP servers.                                                                  │
+│2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate│
+│data directory for rollback.                                                                                          │
+│3. In that separate copy, move this session's squad.db and any squad.db-wal, squad.db-shm and squad.db-journal files  │
+│into a safety folder.                                                                                                 │
+│4. Copy the recovery file named above to that session's squad.db, preserving mode 0600 and keeping the original       │
+│recovery file. Never lower user_version.                                                                              │
+│5. Reopen the separate data root with a compatible older build: squad --data-dir /absolute/path/to/rollback-data -r   │
+│<session-id>. Version 26 copies support the beta; version 27 copies require a version-27-compatible build. Changes    │
+│after the snapshot are absent from the restored session.                                                              │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│1. Back to choices (recommended) · Enter / Esc                                                                        │
+│Up/Down/PgUp/PgDn: read every step · Home: top                                                                        │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -106,7 +106,7 @@ impl Screen {
             })
             .collect::<Vec<_>>()
             .join("\n")
-                + "\nEnter: selected choice · Esc: leave without starting work\nPgUp/PgDn: read full path · Home: top"
+                + "\nUp/Down: choose · Enter: selected choice\nEsc: leave without starting work\nPgUp/PgDn: read full path · Home: top"
         };
         let footer = Paragraph::new(footer).wrap(Wrap { trim: false });
         let height = (footer.line_count(inner.width) as u16).min(inner.height);
