@@ -318,17 +318,16 @@ When a model fails, refuses or returns nothing usable, another member takes over
 
 ```mermaid
 flowchart TD
-    W[Working] -->|usable answer| D[Done]
-    W -->|fails or empty| F[Failed]
-    F -->|another member| T[Takeover]
-    T -->|same role| W
-    T -->|none left| P[Partial]
+    F[A role fails] --> T[Another member takes over]
+    T --> Q{Usable answer?}
+    Q -->|Yes| D[Done, result says so]
+    Q -->|None left| P[Partial result]
     P ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
 
-<sub>In words: a failed role passes to another member with the same input; if no eligible member is left, the result can be partial.</sub>
+<sub>In words: a failed role passes to another member with the same role and input; if that gives a usable answer the work finishes and the result says so, and if no eligible member is left the result can be partial.</sub>
 
 ![Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.](docs/media/v1.0.0/member-failover.gif)
 
