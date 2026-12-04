@@ -902,7 +902,12 @@ impl App {
                         .iter_mut()
                         .find(|line| line.starts_with("Calculating likely"))
                 {
-                    *line = if estimate.reserved_usd == 0.0 {
+                    let capped = disclosure
+                        .as_deref()
+                        .filter(|text| text.contains("hard remaining-budget cap"));
+                    *line = if let Some(capped) = capped {
+                        capped.to_owned()
+                    } else if estimate.reserved_usd == 0.0 {
                         format!(
                             "Free with free models. Remaining today: ${:.2}.",
                             estimate.remaining_usd
@@ -923,7 +928,16 @@ impl App {
                     if let Some(alternates) = patch_alternates {
                         menu.title.push(format!("Maximum covers {alternates} alternate author{} with the existing bounded repair allowance.",if alternates==1 {""} else {"s"}));
                     }
-                    if let Some(disclosure) = disclosure
+                    if let Some(capped) = capped {
+                        if let Some(index) = menu.title.iter().position(|line| line == capped) {
+                            menu.title
+                                .splice(index..=index, capped.lines().map(str::to_owned));
+                        }
+                        menu.title
+                            .retain(|line| line != "The daily spending limit still applies.");
+                    }
+                    if capped.is_none()
+                        && let Some(disclosure) = disclosure
                         && !menu.title.contains(&disclosure)
                     {
                         menu.title.push(disclosure);

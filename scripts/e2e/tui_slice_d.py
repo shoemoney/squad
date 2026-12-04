@@ -1,5 +1,6 @@
 """Slice D: terminal-mode failures and real recovery through the room controls."""
 import json
+import re
 import sqlite3
 import time
 from tui import BUILD, BREAK, MATERIAL, cost_key
@@ -36,6 +37,9 @@ def mode_failure(r, mode):
     deadline=time.monotonic()+(120 if mode=='tournament' else 40)
     while time.monotonic()<deadline:
         s=r.state();text=r.tm('capture-pane','-p','-t','review')
+        if s.get('id')=='cost.confirmation' and not s.get('awaiting_ack'):
+            key=cost_key(text)
+            if key:r.send(key,label='admit-before-provider-failure')
         if s.get('id')=='decision.ready' and not s.get('saving') and (s.get('outcome') or '').startswith('Failed') and any(word in text.lower() for word in ('rate','429','failed','limit')):
             break
         if '[Enter]' in text and ('CHOOSE' in text or 'waiting for you' in text):
@@ -173,7 +177,12 @@ def small_roster_recovery(r, mode):
 def stop_confirmation(r):
     r.launch();r.wait('wizard.start');r.send('c',label='stop-composer')
     r.command('@all $tournament Design a bounded offline queue')
-    r.wait(lambda s:s.get('id')=='contest.running' and not s.get('awaiting_ack'),30)
+    def running(s):
+        if s.get('id')=='cost.confirmation' and not s.get('awaiting_ack'):
+            key=cost_key(r.tm('capture-pane','-p','-t','review'))
+            if key:r.send(key,label='admit-before-stop')
+        return s.get('id')=='contest.running' and not s.get('awaiting_ack')
+    r.wait(running,30)
     r.send('Escape',label='arm-stop-confirmation')
     r.wait(lambda s:s.get('stop_confirmation'))
     assert 'Esc again' in r.tm('capture-pane','-p','-t','review')
@@ -290,6 +299,100 @@ def result_followup(r, action):
     r.send('q',label='leave-result')
     r.wait(lambda s:s.get('id') in ('wizard.start','wizard.expert_offer','room.ready'))
     assert not (r.out/'exit-code').exists(),'Leave unexpectedly quit the application'
+
+
+def setup_key_destination(r):
+    destination=r.home/'review.settings'
+    for absolute in (False,True):
+        if absolute:
+            r.quit()
+            other=r.home/'separate-home';other.mkdir()
+            r.env['HOME']=str(other)
+        r.launch();r.wait('setup.key')
+        expected=str(destination) if absolute else '~/review.settings'
+        def shown(state):
+            text=r.tm('capture-pane','-p','-t','review')
+            return expected in ''.join(line.strip(' │┃') for line in text.splitlines())
+        r.wait(shown,8)
+        text=r.tm('capture-pane','-p','-t','review')
+        assert "in this session's folder" not in text,text
+        assert 'Saved only when you finish setup' in text,text
+        assert not destination.exists(),'Displaying the destination saved a credential'
+        r.shot('absolute-key-destination' if absolute else 'home-key-destination')
+
+
+def unique_key_reference(r):
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    def scan(global_keys):
+        collected={}
+        for _ in range(30):
+            frame=r.tm('capture-pane','-p','-t','review')
+            match=re.search(r'(\d+)-(\d+) of (\d+) · (PgDn more|end)',frame)
+            assert match,frame
+            first,last,total=map(int,match.group(1,2,3))
+            for n,line in enumerate(frame.splitlines()[2:r.h-4]):
+                text=line.strip(' │┃')
+                if ': ' in text:
+                    key,action=text.split(': ',1)
+                    if global_keys or key=='q':collected[first-1+n]=(key,action)
+            if match[4]=='end':break
+            r.send('NPage',label='reference-page')
+            r.wait(lambda state:re.search(r'(\d+)-\d+ of',r.tm('capture-pane','-p','-t','review'))[1]!=str(first))
+        else:raise AssertionError('Key reference did not reach its end')
+        keys={}
+        for key,action in collected.values():keys.setdefault(key,[]).append(action)
+        assert all(len(actions)==1 for actions in keys.values()),keys
+        return keys
+    def check(label,q_action=None):
+        origin=r.state().copy()
+        r.send('F1',label='context-keys-'+label);r.wait(lambda state:bool(state.get('help')))
+        if r.state()['help'].get('index'):r.send('Tab',label='reference-reader')
+        scan(False)
+        r.send('g',label='global-keys-'+label);r.wait(lambda state:state['help']['globals'])
+        keys=scan(True)
+        if q_action:assert keys.get('q')==[q_action],keys
+        r.shot('unique-keys-'+label)
+        r.send('q',label='close-reference-'+label)
+        r.wait(lambda state:not state.get('help') and state.get('id')==origin['id'])
+        for key in ('input_length','cursor','reader_scroll'):assert r.state().get(key)==origin.get(key),(label,key)
+    check('result')
+    r.send('v',label='reference-result-reader');r.wait('reader.ready');check('reader')
+    r.send('Escape',label='reference-reader-back');r.wait('decision.ready')
+    r.send('q',label='reference-leave-result');r.wait('wizard.start');r.send('c',label='reference-composer');check('composer')
+    for key,label in [('F8','models'),('F12','debug')]:
+        r.send(key,label='reference-panel-'+label);check(label,'Close panel');r.send('q',label='close-panel-'+label)
+    r.command('/set');check('settings','Close panel');r.send('q',label='close-settings-reference')
+    r.send('F6',label='reference-transcript');r.wait(lambda state:not state.get('focus_input'));check('transcript','Quit from transcript')
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+    r.send('q',label='reference-quit-transcript')
+
+
+def capped_cost_statement(r):
+    r.launch();r.wait('wizard.start');result=r.contest()
+    assert (result.get('outcome') or '').startswith('Complete'),result
+    saved={p.name:p.read_bytes() for p in r.results.glob('*.md')}
+    r.quit();r.env['SQUAD_DAILY_MAX_USD']='0.50';r.env['SQUAD_DEBATE_CONFIRM_USD']='0.000001'
+    r.launch(resume=True);r.wait('decision.ready')
+    database=next((r.state_dir/'data/sessions').glob('*/squad.db'))
+    with sqlite3.connect(database) as db:before=db.execute('SELECT count(*) FROM work').fetchone()[0]
+    r.send('b',label='review-budget-capped-attack');r.wait('decision.admission')
+    r.wait(lambda state:'uncapped maximum' in r.tm('capture-pane','-p','-t','review'),15)
+    text=r.tm('capture-pane','-p','-t','review')
+    assert text.count('Likely $')==1,text
+    lines=[line.strip() for line in text.splitlines() if any(part in line for part in ('Likely $','hard remaining-budget cap','saved result may be partial'))]
+    assert len(lines)==3,lines
+    assert 'daily spending limit still applies' not in text,text
+    assert 'Enter back to result' in text,text
+    r.shot('single-capped-cost-statement')
+    r.send('Enter',label='capped-default-back');r.wait('decision.ready')
+    with sqlite3.connect(database) as db:
+        assert db.execute('SELECT count(*) FROM work').fetchone()[0]==before,'Enter admitted work above the confirmation limit'
+        assert db.execute('PRAGMA integrity_check').fetchone()==('ok',)
+    assert all((r.results/name).read_bytes()==body for name,body in saved.items())
 
 
 def startup_early_input(r):
@@ -960,6 +1063,9 @@ def named_failure(fn, marker):
 
 
 def register(add):
+    add('setup-key-destination',setup_key_destination,setup=True)
+    add('key-reference-unique',unique_key_reference)
+    add('capped-cost-statement',capped_cost_statement)
     add('startup-early-input',startup_early_input)
     for action in ('edit','judge'):
         add('failed-action-'+action,lambda r,a=action:failed_result_action(r,a),scenario='rate-429')

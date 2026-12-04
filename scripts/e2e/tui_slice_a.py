@@ -236,6 +236,7 @@ def controls(r):
 
 def confirm(r):
     chat(r)
+    r.send('C-g',label='native-preflight-expert-mode')
     command = '@all $tournament Design a synthetic bounded queue'
     for key in ('n', 'Escape', 'y'):
         r.command(command)

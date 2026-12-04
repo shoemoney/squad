@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "60f0d00f7de552ba75fce0c489c12b59cda62ab9",
+  "workspace_revision": "de01a74a41864fdd847e07dd5ad35988187e6318",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261203T231448Z",
-  "seconds": 1508.025,
-  "exit_code": 0,
-  "log": "/tmp/squad-tui-workspace-gate-20261203T231448Z.log",
-  "log_sha256": "1242a75f4e111da8c1548076159af56d3ba1b583fb88d1df808de31f341ebaab",
+  "started_utc": "20261204T002930Z",
+  "seconds": 1770.648,
+  "exit_code": 101,
+  "log": "/tmp/squad-tui-workspace-gate-20261204T002930Z.log",
+  "log_sha256": "546dfe7dd76bd2d26032f93f0c048154c5ce1641d641bee9d65b3c870d0db18b",
   "attempts": [
     {
       "command": [
@@ -107,15 +107,39 @@
       "exit_code": 0,
       "log": "/tmp/squad-tui-workspace-gate-20261203T231448Z.log",
       "log_sha256": "1242a75f4e111da8c1548076159af56d3ba1b583fb88d1df808de31f341ebaab"
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "de01a74a41864fdd847e07dd5ad35988187e6318",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T002930Z",
+      "seconds": 1770.648,
+      "exit_code": 101,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T002930Z.log",
+      "log_sha256": "546dfe7dd76bd2d26032f93f0c048154c5ce1641d641bee9d65b3c870d0db18b",
+      "verification_note": "Diagnostic run began at f96eea7f9. New requested copy fixes arrived during this attempt; the working tree changed. Its red result is retained and is not release proof."
     }
   ],
-  "cleanup": {
-    "logical_target": "/Users/shoemoney/squad-targets/e2e-tui",
-    "resolved_target": "/Volumes/storage/squad/targets/e2e-tui",
-    "removed": true,
-    "parent_symlink_retained": true,
-    "completed_utc": "2026-12-03T23:40:48.272373+00:00"
-  },
-  "frozen_candidate_product_tree_matches_gate": true,
-  "test_result_summaries": 429
+  "verification_note": "Diagnostic run began at f96eea7f9. New requested copy fixes arrived during this attempt; the working tree changed. Its red result is retained and is not release proof."
 }

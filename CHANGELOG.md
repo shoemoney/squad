@@ -10,6 +10,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Show the exact key-save destination, keep contextual key references unique, and state remaining-budget caps once.
+- Refuse early input visibly while a room opens, and drain queued startup text before handing off to the task prompt.
+
 - Retry failed Debug, Trace and Census runs from committed task fields, and release PRD human-review acknowledgements when their completed stage retires.
 
 - Use accent-backed bold selection across editor themes, including Nord, with a measured distinction from neighboring rows.

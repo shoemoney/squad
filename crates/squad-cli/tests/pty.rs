@@ -860,6 +860,10 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         deadline.check("recovered work never committed");
         std::thread::sleep(POLL);
     }
+    // The commit can precede delivery of its final WorkState to the view.
+    pty.wait_for("recovered room exposes idle quit", |screen| {
+        screen.contains("Ctrl+C quit") && !screen.contains("Ctrl+C stop")
+    });
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);

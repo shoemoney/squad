@@ -24,6 +24,9 @@ def inventory():
         identifier='tui-'+identifier
         line=source(path)[:offset].count('\n')+1
         rows[identifier]=dict(id=identifier,feature=description,source=f'{path}:{line}',test=test)
+    add('setup-key-destination','Key setup shows its exact home-relative or absolute destination before any save','crates/squad-cli/src/wizard.rs',source('crates/squad-cli/src/wizard.rs').index('let mut key_destination'),'slice-d:setup-key-destination')
+    add('help-key-reference-unique','Context help and key reference contain no duplicate key/action rows; panel and transcript q keep their real actions','crates/squad-tui/src/widgets/help.rs',source('crates/squad-tui/src/widgets/help.rs').index('if state.globals'),'slice-d:key-reference-unique')
+    add('cost-cap-single-statement','Capped follow-up states likely/uncapped/cap/partial risk once; Enter defaults Back above the confirmation limit','crates/squad-tui/src/app.rs',source('crates/squad-tui/src/app.rs').index('InternalResult::FollowupQuote { estimate, approval }'),'slice-d:capped-cost-statement')
     path='crates/squad-tui/src/typeahead.rs'; text=source(path)
     modes=[]
     for match in re.finditer(r'"\$([a-z_]+)"',text.split('/// Stable sorting')[0]):

@@ -776,3 +776,24 @@ pub fn guided_prompt_hint(text_entry: bool) -> String {
 }
 
 pub const RESULT_DETAILS: KeyCode = code(Action::ResultDetails);
+
+/// Context-specific bindings override the same global chord in the reference.
+pub fn reference_rows(context: HelpContext) -> Vec<&'static Binding> {
+    let mut rows: Vec<&'static Binding> = Vec::new();
+    for binding in BINDINGS
+        .iter()
+        .filter(|b| b.context.is_none() || b.context == Some(context))
+    {
+        if let Some(index) = rows
+            .iter()
+            .position(|prior| prior.code == binding.code && prior.modifiers == binding.modifiers)
+        {
+            if binding.context.is_some() {
+                rows[index] = binding;
+            }
+        } else {
+            rows.push(binding);
+        }
+    }
+    rows
+}

@@ -28,6 +28,7 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
 pub struct HelpState {
     /// Requested key-reference context. Use display_context() for the visible topic.
     pub context: HelpContext,
+    binding_context: HelpContext,
     examples_enabled: bool,
     history: Vec<HelpState>,
     origin: HelpContext,
@@ -48,6 +49,7 @@ impl HelpState {
     pub fn new(context: HelpContext) -> Self {
         Self {
             context,
+            binding_context: context,
             examples_enabled: true,
             history: Vec::new(),
             origin: context,
@@ -133,6 +135,19 @@ impl HelpState {
             Self::new(context)
         } else {
             Self::read_only(context)
+        };
+        help.binding_context = if !app.focus_input
+            && !app.read_only_surface()
+            && app.now_what.menu.is_none()
+            && !app.now_what.reading
+            && app.guided.screen.is_none()
+            && app.palette.is_none()
+            && app.theme_picker.is_none()
+            && !app.quit_confirmation
+        {
+            HelpContext::Transcript
+        } else {
+            routed
         };
         help.routed_context = (routed != context).then_some(routed);
         help.origin = routed;
@@ -512,6 +527,7 @@ impl HelpState {
             || self.notice != fresh.notice;
         self.context = next_context;
         self.routed_context = fresh.routed_context;
+        self.binding_context = fresh.binding_context;
         self.notice = fresh.notice;
         self.mode = fresh.mode;
         self.vars = fresh.vars;
@@ -1030,25 +1046,29 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
                 "Finish setup or close the current view before using room-only keys.",
             ));
         }
-        for b in bindings::BINDINGS.iter().filter(|b| {
-            matches!(
-                b.action,
-                Action::Help
-                    | Action::Escape
-                    | Action::PageUp
-                    | Action::PageDown
-                    | Action::End
-                    | Action::Focus
-                    | Action::Participants
-                    | Action::Detail
-                    | Action::Grid
-                    | Action::Trace
-                    | Action::Debug
-                    | Action::Search
-                    | Action::Copy
-                    | Action::Quit
-            )
-        }) {
+        for b in bindings::reference_rows(state.binding_context)
+            .into_iter()
+            .filter(|b| {
+                b.context.is_some()
+                    || matches!(
+                        b.action,
+                        Action::Help
+                            | Action::Escape
+                            | Action::PageUp
+                            | Action::PageDown
+                            | Action::End
+                            | Action::Focus
+                            | Action::Participants
+                            | Action::Detail
+                            | Action::Grid
+                            | Action::Trace
+                            | Action::Debug
+                            | Action::Search
+                            | Action::Copy
+                            | Action::Quit
+                    )
+            })
+        {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
     }
