@@ -235,6 +235,35 @@ pub fn native_failure_unconfirmed(db: &Connection, start: &str) -> Result<bool> 
     Ok(failure_outcome(&current)? == Some(NativeFailureOutcome::Unconfirmed))
 }
 
+/// A saved terminal transport failure is safe to retry under a new logical
+/// attempt, even while its physical charge is still held for reconciliation.
+pub(crate) fn generation_has_definite_end(
+    db: &Connection,
+    work: WorkId,
+    attempt: u32,
+) -> Result<bool> {
+    let Some(saved) = marker(db, work, attempt)? else {
+        return Ok(false);
+    };
+    if *field(&saved, "terminal") != true
+        || *field(&saved, "everUncertain") == true
+        || failure_outcome(&saved)? != Some(NativeFailureOutcome::Definite)
+    {
+        return Ok(false);
+    }
+    let Some(start) = field(&saved, "activeStart").as_str() else {
+        return Ok(false);
+    };
+    Ok(db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM admission_starts s JOIN attempts a
+          ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt
+          WHERE s.start_id=?1 AND a.work_id=?2 AND a.attempt=?3
+            AND s.state IN ('settled','unknown') AND a.outcome='failed' AND a.ended_at IS NOT NULL)",
+        params![start, work.to_string(), attempt],
+        |r| r.get(0),
+    )?)
+}
+
 fn check_previous_generations(db: &Connection, work: WorkId, attempt: u32) -> Result<()> {
     let raw: String = db.query_row(
         "SELECT scheduling_meta FROM work WHERE work_id=?",
@@ -2049,15 +2078,26 @@ mod tests {
         )?;
         tx.execute("UPDATE admission_starts SET state='unknown',outcome_status=503 WHERE start_id='first-run'", [])?;
         finish_generation_send(&tx, "first-run", false)?;
+        let deadline = now + chrono::Duration::seconds(120);
+        tx.execute(
+            "UPDATE work SET execution_deadline=? WHERE work_id=?",
+            params![deadline.to_rfc3339(), grant.work.work_id.to_string()],
+        )?;
         tx.commit()?;
         drop(db);
 
         let mut db = Connection::open(path)?;
         let tx = db.transaction()?;
         restore_managed_generations(&tx)?;
+        assert!(generation_has_definite_end(
+            &tx,
+            grant.work.work_id,
+            grant.work.attempt
+        )?);
         crate::leases::recover(&tx, true, now)?;
         grant = crate::leases::claim(&tx, grant.work.work_id, &grant.owner, now, None)?.unwrap();
         assert_eq!(grant.work.attempt, 2);
+        assert_eq!(grant.deadline, Some(deadline));
         let hold = prepare_generation(&tx, &mut grant, now, day, Some(20), 1_000_000)?;
         assert_eq!(hold.run_id(), Some("native-run"));
         tx.execute(
