@@ -27,7 +27,7 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
-- **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections.
+- **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
 - **Fixed:** Compare catalog drift against acknowledged retirements and hint-only metadata, reject stale captures, and keep historical missing hints from blocking proposals.
 
 - **Fixed:** Refresh release model metadata, hide five vanished IDs and the unserved free router, and audit prices, capabilities, expiry and provider availability in the daily catalog workflow.

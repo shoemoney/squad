@@ -440,6 +440,27 @@ impl RoomHandle {
             };
             RoomError::new(code, e.to_string())
         })?;
+        // Alias cache entries and fresh probe responses can resolve to a
+        // retired concrete ID even when the configured alias itself is valid.
+        // Keep that identity visible and stop before any health/runtime call.
+        if let Some((model, reason)) = resolution
+            .members
+            .iter()
+            .chain(std::iter::once(&resolution.judge))
+            .filter_map(|seat| seat.model.as_ref())
+            .find_map(|model| {
+                squad_agents::catalog::retirement::reason(&model.id).map(|reason| (model, reason))
+            })
+        {
+            return Err(RoomError::new(
+                ErrorCode::MODEL_UNAVAILABLE,
+                squad_agents::catalog::retirement::message(
+                    &model.id,
+                    &reason,
+                    resolution.catalog.models.contains_key(&model.id),
+                ),
+            ));
+        }
         if let Some(seat) = resolution
             .members
             .iter()
