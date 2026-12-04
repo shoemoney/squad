@@ -445,11 +445,7 @@ fn verified_free_enter(size: (u16, u16)) {
             KeyModifiers::NONE,
             KeyEventKind::Press,
         );
-        assert!(
-            matches!(app.pending, Some(Request::UserMessage { .. })),
-            "a free repair or navigation to a required review remains Enter-accessible"
-        );
-        if !known_free {
+        if known_free {
             assert!(
                 matches!(
                     app.pending,
@@ -458,8 +454,14 @@ fn verified_free_enter(size: (u16, u16)) {
                         ..
                     })
                 ),
-                "unknown prices may only navigate to review, never count as free consent"
+                "the resolved free direct repair remains unapproved review navigation"
             );
+        } else {
+            assert!(
+                app.pending.is_none(),
+                "unknown execution class must keep Back, not guess paid/free"
+            );
+            assert!(app.readiness_admission.pending.is_none());
         }
     }
 }
@@ -514,8 +516,8 @@ fn free_room_cannot_price_saved_source(size: (u16, u16)) {
         "free current room cannot authorize an unpriced saved-source override"
     );
 }
-fn missing_authority_needs_printed_key(size: (u16, u16)) {
-    let (mut app, _, _) = recovery_fixture(size, false, "r", true, 2., true);
+fn missing_authority_only_navigates(size: (u16, u16)) {
+    let (mut app, _, source) = recovery_fixture(size, false, "r", true, 2., true);
     app.session
         .error_payload
         .as_mut()
@@ -533,8 +535,8 @@ fn missing_authority_needs_printed_key(size: (u16, u16)) {
         KeyEventKind::Press,
     );
     assert!(
-        !is_approval(&app),
-        "paid saved recovery without attached authority is explicit-key-only"
+        matches!(&app.pending, Some(Request::FollowupStart { source: actual, .. }) if actual == &source),
+        "without attached authority Enter only requests fresh Core admission; it never sends FollowupApprove"
     );
 }
 #[test]
@@ -547,11 +549,11 @@ fn free_room_saved_override_120x36() {
 }
 #[test]
 fn recovery_missing_authority_80x24() {
-    missing_authority_needs_printed_key((80, 24));
+    missing_authority_only_navigates((80, 24));
 }
 #[test]
 fn recovery_missing_authority_120x36() {
-    missing_authority_needs_printed_key((120, 36));
+    missing_authority_only_navigates((120, 36));
 }
 
 fn unsafe_default_recommendation(size: (u16, u16)) {

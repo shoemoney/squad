@@ -76,7 +76,10 @@ fn safe_highlight(size: (u16, u16)) {
                 for unsafe_row in ["> 1/f", "> 2/c", "> 3/t"] {
                     assert!(!visible.contains(unsafe_row), "{visible}");
                 }
-                assert!(visible.contains("1/2/3 Choose explicitly"), "{visible}");
+                assert!(
+                    visible.contains("1/2 Choose models") && visible.contains("3/t/T Run"),
+                    "{visible}"
+                );
                 assert!(visible.contains("Enter Back"), "{visible}");
                 assert!(!visible.contains("↑/↓ Highlight"), "{visible}");
                 assert_eq!(visible.matches("(recommended)").count(), 1, "{visible}");

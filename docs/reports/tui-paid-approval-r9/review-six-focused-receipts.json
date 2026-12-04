@@ -1,0 +1,194 @@
+[
+  {
+    "log": "/tmp/paid-r11-extra-cli-green.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-extra-cli-red.log",
+    "summaries": [
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.33s"
+    ],
+    "failed_tests": [
+      "diagnostics::money_group_tests::accounting_equal_actual_and_maximum_use_the_same_display"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-cli --lib`"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-extra-store-green.log",
+    "summaries": [
+      "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s"
+    ],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-extra-store-red.log",
+    "summaries": [
+      "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s"
+    ],
+    "failed_tests": [
+      "preview_reuses_the_same_session_maximum_everywhere"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-store --test refusal_precision`"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-final-fmt.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-final-group-red.log",
+    "summaries": [
+      "test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+      "test result: FAILED. 16 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s"
+    ],
+    "failed_tests": [
+      "extreme_resize_instruction_is_complete_120x36",
+      "budget_snapshots",
+      "guided_human_money_80x24",
+      "guided_human_money_120x36"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test budget`",
+      "error: test failed, to rerun pass `-p squad-tui --test human_money_frames`",
+      "error: 2 targets failed:"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-final-protocol-green.log",
+    "summaries": [
+      "test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s",
+      "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-final-ui-green.log",
+    "summaries": [
+      "test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+      "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+      "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
+      "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.18s"
+    ],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-fmt.log",
+    "summaries": [],
+    "failed_tests": [],
+    "errors": []
+  },
+  {
+    "log": "/tmp/paid-r11-independent-transition-red.log",
+    "summaries": [
+      "test result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+      "test result: FAILED. 8 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.56s"
+    ],
+    "failed_tests": [
+      "extreme_resize_instruction_is_complete_120x36",
+      "remaining_reuses_header_120x36",
+      "remaining_reuses_header_80x24",
+      "budget_snapshots",
+      "guided_fresh_press_80x24",
+      "guided_fresh_press_120x36",
+      "guided_shift_help_80x24",
+      "guided_shift_help_120x36",
+      "guided_key_matrix_80x24",
+      "guided_key_matrix_120x36"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test budget`",
+      "error: test failed, to rerun pass `-p squad-tui --test paid_key_intent`",
+      "error: 2 targets failed:"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-money-green.log",
+    "summaries": [
+      "test result: FAILED. 87 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s"
+    ],
+    "failed_tests": [
+      "human_money::tests::fractional_microdollars_remain_nonzero_and_invalid_is_unavailable"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-protocol --lib`"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-money-red.log",
+    "summaries": [
+      "test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "failed_tests": [
+      "every_public_money_helper_caps_decimal_places",
+      "fractional_micro_estimate_does_not_disable_affordability_display"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-protocol --test human_money_context`"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-ui-green.log",
+    "summaries": [
+      "test result: FAILED. 7 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+      "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
+      "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.13s"
+    ],
+    "failed_tests": [
+      "extreme_resize_instruction_is_complete_120x36",
+      "remaining_reuses_header_120x36",
+      "remaining_reuses_header_80x24",
+      "budget_snapshots"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test budget`",
+      "error: 1 target failed:"
+    ]
+  },
+  {
+    "log": "/tmp/paid-r11-ui-red.log",
+    "summaries": [
+      "test result: FAILED. 3 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+      "test result: FAILED. 12 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+      "test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s"
+    ],
+    "failed_tests": [
+      "extreme_resize_instruction_is_complete_80x24",
+      "extreme_resize_instruction_is_complete_120x36",
+      "narrow_resize_instruction_is_complete_32x3",
+      "reached_maximum_reuses_header_80x24",
+      "reached_maximum_reuses_header_120x36",
+      "remaining_reuses_header_120x36",
+      "remaining_reuses_header_80x24",
+      "followup_human_money_80x24",
+      "followup_human_money_120x36",
+      "native_human_money_80x24",
+      "native_human_money_120x36",
+      "guided_key_matrix_80x24",
+      "guided_key_matrix_120x36",
+      "native_modified_enter_80x24",
+      "native_modified_enter_120x36",
+      "saved_digit_never_spends_80x24",
+      "saved_digit_never_spends_120x36",
+      "native_letter_matrix_80x24",
+      "native_letter_matrix_120x36",
+      "saved_letter_matrix_80x24",
+      "saved_letter_matrix_120x36"
+    ],
+    "errors": [
+      "error: test failed, to rerun pass `-p squad-tui --test budget`",
+      "error: test failed, to rerun pass `-p squad-tui --test human_money_frames`",
+      "error: test failed, to rerun pass `-p squad-tui --test paid_key_intent`",
+      "error: 3 targets failed:"
+    ]
+  }
+]

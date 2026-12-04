@@ -705,7 +705,7 @@ async fn native_paid_preflight_control_enter_never_starts_work() {
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\x07");
     pty.wait_for("expert start", |s| s.contains("[p]lan"));
-    pty.send(b"@all $tournament Design an offline guard test\r");
+    pty.send(b"$tournament @all Design an offline guard test\r");
     let native_review =
         |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
     pty.wait_for("complete native paid preflight", native_review);
@@ -751,9 +751,10 @@ async fn native_paid_preflight_control_enter_never_starts_work() {
     pty.send(b"n");
     pty.wait_for("native preview cancelled", |s| !s.contains("Preflight"));
     pty.send(b"\x03");
-    if pty.contents().contains("Quit") {
-        pty.send(b"y");
-    }
+    pty.wait_for("restored draft discard confirmation", |s| {
+        s.contains("Discard unsaved draft?") && s.contains("Discard and quit")
+    });
+    pty.send(b"y");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
 }
@@ -1044,6 +1045,11 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
         let receipts_before: i64 = approval_db
             .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
             .unwrap();
+        let last_receipt_row: i64 = approval_db
+            .query_row("SELECT COALESCE(MAX(rowid),0) FROM receipts", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
         let human_receipts_before: i64 = approval_db
             .query_row(
                 "SELECT COUNT(*) FROM receipts WHERE producer_identity='me'",
@@ -1089,6 +1095,47 @@ async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
                 .unwrap(),
             human_receipts_before + 1,
             "the explicit key must submit exactly one approval request"
+        );
+        assert_eq!(
+            approval_db
+                .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            receipts_before + 2,
+            "one human approval and exactly one budget refresh are the only new receipts"
+        );
+        let added: Vec<(String, String)> = approval_db
+            .prepare("SELECT producer_identity,result_json FROM receipts WHERE rowid>? ORDER BY producer_identity")
+            .unwrap()
+            .query_map([last_receipt_row], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            added
+                .iter()
+                .map(|(kind, _)| kind.as_str())
+                .collect::<Vec<_>>(),
+            ["budget-refresh", "me"]
+        );
+        let refresh: RequestResult = serde_json::from_str(&added[0].1).unwrap();
+        let approval: RequestResult = serde_json::from_str(&added[1].1).unwrap();
+        assert!(
+            matches!(refresh, RequestResult::Accepted { .. }),
+            "the extra receipt is an accepted budget refresh: {refresh:?}"
+        );
+        assert!(
+            matches!(
+                approval,
+                RequestResult::Rejected {
+                    error: ErrorPayload {
+                        code: ErrorCode::DAILY_MAX_REACHED,
+                        ..
+                    },
+                    ..
+                }
+            ),
+            "exactly one human approval reaches the unchanged budget guard: {approval:?}"
         );
     }
     repair.wait_for("paid budget model repair", |s| {

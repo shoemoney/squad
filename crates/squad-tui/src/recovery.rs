@@ -1,9 +1,11 @@
 //! A pre-start refusal owns an explicit choice surface; headless clients receive
 //! the same options in ErrorPayload and never enter this input loop.
 pub mod debate;
+pub mod enter_policy;
 mod ordinary;
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use enter_policy::{EnterPolicy, PriceClass, QuoteState, RepairMode, repair_enter_policy};
 use ratatui::{
     Frame,
     layout::Rect,
@@ -43,74 +45,165 @@ fn submit_source(option: &squad_protocol::RecoveryOption) -> Option<SavedFollowu
     (option.action == RecoveryAction::Submit).then_some(())?;
     serde_json::from_str(option.draft.as_deref()?).ok()
 }
-// A raw entry repair can navigate to a mandatory whole-chain review. It is
-// not financial approval: the normal submission remains preconfirmed=false.
-fn opens_guided_review(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
-    if option.action != RecoveryAction::Submit
-        || option.entry_tokens.is_none()
-        || decision(app).is_some_and(|recovery| {
-            recovery.details["stageQuoteApprovals"]
-                .get(&option.key)
-                .is_some()
-        })
-    {
-        return false;
-    }
-    let Some(draft) = option.draft.as_deref() else {
-        return false;
+// This adapter resolves execution facts; only repair_enter_policy grants Enter.
+fn model_price_class(app: &App, actor: squad_protocol::Actor) -> PriceClass {
+    let Some(model) = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .find(|model| model.nick == actor)
+    else {
+        return PriceClass::Unknown;
     };
-    // Saved recipes have their own frozen-quote authority and are never this
-    // raw-input navigation path, regardless of the current room's prices.
-    if serde_json::from_str::<SavedFollowup>(draft).is_ok() {
-        return false;
+    if model.free() {
+        return PriceClass::Free;
     }
-    let meta = squad_protocol::parser::SubmissionMeta::default();
-    let context = &app.session.snapshot.context;
-    squad_protocol::parse(draft, &meta, context)
-        .and_then(|parsed| {
-            Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
+    let known = ["prompt", "completion"].into_iter().all(|key| {
+        model
+            .pricing
+            .get(key)
+            .and_then(|value| match value {
+                serde_json::Value::String(value) => value.parse::<f64>().ok(),
+                serde_json::Value::Number(value) => value.as_f64(),
+                _ => None,
+            })
+            .is_some_and(|price| price.is_finite() && price >= 0.)
+    });
+    let paid_rate = model.pricing.as_object().is_some_and(|prices| {
+        prices.values().any(|value| {
+            let rate = match value {
+                serde_json::Value::String(value) => value.parse::<f64>().ok(),
+                serde_json::Value::Number(value) => value.as_f64(),
+                _ => None,
+            };
+            rate.is_some_and(|rate| rate.is_finite() && rate > 0.)
         })
-        .is_ok_and(|request| app.guided_chain_forecast_required(&request))
+    });
+    if known && paid_rate {
+        PriceClass::Paid
+    } else {
+        PriceClass::Unknown
+    }
 }
-fn submit_enter_allowed(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
-    if opens_guided_review(app, option) {
-        return true;
+fn room_price_class(app: &App) -> PriceClass {
+    let classes = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .map(|model| model_price_class(app, model.nick.clone()))
+        .collect::<Vec<_>>();
+    if classes.contains(&PriceClass::Paid) {
+        PriceClass::Paid
+    } else if classes.is_empty() || classes.contains(&PriceClass::Unknown) {
+        PriceClass::Unknown
+    } else {
+        PriceClass::Free
     }
-    let authority = decision(app)
-        .and_then(|recovery| recovery.details["stageQuoteApprovals"].get(&option.key))
-        .cloned()
-        .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
-    // The legacy verified-free exception is only a raw entry-token repair
-    // parsed against the current roster. Saved recipes and overrides require
-    // their own quote; current room pricing cannot establish their cost.
-    if authority.is_none()
-        && option.entry_tokens.is_some()
-        && app.now_what.overrides.is_none()
-        && app.free_room()
-        && option.draft.as_deref().is_some_and(|draft| {
-            matches!(squad_protocol::parse(draft, &Default::default(), &app.session.snapshot.context),
-                Ok(squad_protocol::ParsedInput::Tournament { entrants, .. })
-                if entrants.iter().all(|nick| app.session.snapshot.models.iter().any(|model|
-                    model.nick == squad_protocol::Actor::Member(nick.clone()) && model.free()))
-                && (draft.split_whitespace().any(|token|token == "@peers")
-                    || app.session.snapshot.models.iter().any(|model|model.nick == squad_protocol::Actor::Judge && model.free())))
-        })
-    {
-        return true;
-    }
-    let Some(source) = submit_source(option) else {
-        return false;
-    };
-    // Original rejected quotes and human option labels do not authorize an
-    // alternative. Only a matching actually received quote supplies its limit.
-    app.now_what.quoted_stage.as_ref().is_some_and(|quoted| {
-        quoted.source == source
-            && authority
+}
+fn called_models(app: &App, source: &SavedFollowup) -> Vec<PriceClass> {
+    use squad_protocol::FollowupMode::*;
+    match source.mode {
+        // Core can replace Patch's failed author using Store-only failure
+        // history. The TUI cannot prove that binding, so it stays unknown.
+        Patch | RepeatOriginal | DebateRematch => vec![PriceClass::Unknown],
+        Ask => vec![
+            source
+                .leader
                 .as_ref()
-                .is_some_and(|authority| quoted.authority.as_ref() == Some(authority))
-    }) && app.now_what.quoted_cost.as_ref().is_some_and(|quote| {
-        crate::paid_disclosure::within_limit(quote, app.confirmation_limit_usd)
-    })
+                .filter(|leader| source.participants.contains(leader))
+                .map_or(PriceClass::Unknown, |leader| {
+                    model_price_class(app, squad_protocol::Actor::Member(leader.clone()))
+                }),
+        ],
+        BlowItUp | NegativeNancy | Forge | Prd | Grill | TournamentRematch => {
+            if source.participants.is_empty() {
+                return vec![PriceClass::Unknown];
+            }
+            let mut models = source
+                .participants
+                .iter()
+                .map(|nick| model_price_class(app, squad_protocol::Actor::Member(nick.clone())))
+                .collect::<Vec<_>>();
+            if source.mode == Prd && source.prd_free_roster {
+                // Core verifies every selected seat is free and freezes a
+                // free participant as judge; it never uses the room's paid judge.
+                if models.iter().any(|class| *class != PriceClass::Free) {
+                    return vec![PriceClass::Unknown];
+                }
+                models.push(PriceClass::Free);
+            } else if matches!(source.mode, BlowItUp | Forge | Prd | TournamentRematch) {
+                // Peer tournaments also reserve the judge fallback binding.
+                models.push(model_price_class(app, squad_protocol::Actor::Judge));
+            }
+            models
+        }
+    }
+}
+fn repair_enter_decision(app: &App, option: &squad_protocol::RecoveryOption) -> EnterPolicy {
+    let authority =
+        decision(app).and_then(|recovery| recovery.details["stageQuoteApprovals"].get(&option.key));
+    let mut quote = if authority.is_some() {
+        QuoteState::Unmatched
+    } else {
+        QuoteState::Missing
+    };
+    let source = submit_source(option);
+    let (mode, models) = if let Some(source) = &source {
+        let received = authority
+            .cloned()
+            .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
+        if app.now_what.quoted_stage.as_ref().is_some_and(|quoted| {
+            quoted.source == *source
+                && received
+                    .as_ref()
+                    .is_some_and(|authority| quoted.authority.as_ref() == Some(authority))
+        }) {
+            quote = if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
+            }) {
+                QuoteState::MatchedInsideLimit
+            } else {
+                QuoteState::MatchedOutsideLimit
+            };
+        }
+        (RepairMode::Saved(source.mode), called_models(app, source))
+    } else if option.action == RecoveryAction::Submit && option.entry_tokens.is_some() {
+        let meta = squad_protocol::parser::SubmissionMeta::default();
+        let context = &app.session.snapshot.context;
+        match option
+            .draft
+            .as_deref()
+            .and_then(|draft| squad_protocol::parse(draft, &meta, context).ok())
+            .and_then(|parsed| {
+                Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
+                    .ok()
+            }) {
+            Some(Request::UserMessage {
+                parsed: squad_protocol::ParsedInput::Tournament { entrants, .. },
+                ..
+            }) => {
+                let mut models = entrants
+                    .iter()
+                    .map(|nick| model_price_class(app, squad_protocol::Actor::Member(nick.clone())))
+                    .collect::<Vec<_>>();
+                // Core may call Judge for peer-tournament fallback as well.
+                models.push(model_price_class(app, squad_protocol::Actor::Judge));
+                (RepairMode::TournamentEntry, models)
+            }
+            _ => (RepairMode::Unknown, vec![PriceClass::Unknown]),
+        }
+    } else {
+        (RepairMode::Unknown, vec![PriceClass::Unknown])
+    };
+    repair_enter_policy(
+        mode,
+        &models,
+        room_price_class(app),
+        quote,
+        app.now_what.blocked_action.is_some(),
+    )
 }
 fn spending_key_allowed(
     app: &App,
@@ -124,20 +217,21 @@ fn spending_key_allowed(
         return false;
     }
     match key.code {
-        KeyCode::Enter => submit_enter_allowed(app, option),
+        KeyCode::Enter => repair_enter_decision(app, option) != EnterPolicy::Back,
         KeyCode::Char(character) => option.key == character.to_string(),
         _ => false,
     }
 }
 fn safe_paid_default(app: &mut App) {
-    let navigation = decision(app).and_then(|recovery| {
-        recovery
-            .options
-            .iter()
-            .position(|option| option.selected && opens_guided_review(app, option))
+    let forward = decision(app).and_then(|recovery| {
+        recovery.options.iter().position(|option| {
+            option.selected
+                && option.action == RecoveryAction::Submit
+                && repair_enter_decision(app, option) != EnterPolicy::Back
+        })
     });
-    if let Some(index) = navigation {
-        let option = &mut app
+    if let Some(selected) = forward {
+        let options = &mut app
             .session
             .error_payload
             .as_mut()
@@ -145,13 +239,26 @@ fn safe_paid_default(app: &mut App) {
             .recovery
             .as_mut()
             .unwrap()
-            .options[index];
-        if !option.label.contains("(recommended)") {
-            if let Some(start) = option.label.find(" (") {
-                option.label.insert_str(start, " (recommended)");
-            } else {
-                option.label.push_str(" (recommended)");
+            .options;
+        let mut changed = false;
+        for (index, option) in options.iter_mut().enumerate() {
+            let previous = option.label.clone();
+            option.label = option
+                .label
+                .replace(" (recommended)", "")
+                .replace("(recommended)", "")
+                .trim()
+                .to_owned();
+            if index == selected {
+                if let Some(start) = option.label.find(" (") {
+                    option.label.insert_str(start, " (recommended)");
+                } else {
+                    option.label.push_str(" (recommended)");
+                }
             }
+            changed |= option.label != previous;
+        }
+        if changed {
             app.recovery_menu_view = None;
         }
     }
@@ -159,7 +266,7 @@ fn safe_paid_default(app: &mut App) {
         recovery.options.iter().any(|option| {
             option.selected
                 && option.action == RecoveryAction::Submit
-                && !submit_enter_allowed(app, option)
+                && repair_enter_decision(app, option) == EnterPolicy::Back
         })
     });
     if !unsafe_selected {
@@ -180,7 +287,12 @@ fn safe_paid_default(app: &mut App) {
     {
         for (index, option) in recovery.options.iter_mut().enumerate() {
             option.selected = index == back;
-            option.label = option.label.replace(" (recommended)", "");
+            option.label = option
+                .label
+                .replace(" (recommended)", "")
+                .replace("(recommended)", "")
+                .trim()
+                .to_owned();
             if option.selected {
                 option.label.push_str(" (recommended)");
             }
@@ -340,7 +452,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     }
                 }
                 app.recovery_menu_view = None;
-                return apply_option(app, option);
+                let navigation_enter = key.code == KeyCode::Enter
+                    && repair_enter_decision(app, &option) == EnterPolicy::Navigate;
+                return apply_option(app, option, navigation_enter);
             }
             crate::widgets::menu::Choice::Prompt => return false,
         }
@@ -415,10 +529,20 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 || app.now_what.blocked_action == Some(crate::now_what::Action::Prd)
                 || app.now_what.confirmation == Some(crate::now_what::Action::Prd);
             let prd_free_scan = recovery.details["prdFreeScan"] == true;
-            let authority = recovery.details["stageQuoteApprovals"]
-                .get(&option.key)
-                .cloned()
-                .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
+            // Enter on a repair navigates with a fresh unapproved request.
+            // Its printed key can separately approve the frozen option quote.
+            let navigation_enter = key.code == KeyCode::Enter
+                && repair_enter_decision(app, &option) == EnterPolicy::Navigate;
+            let authority = (!navigation_enter)
+                .then(|| {
+                    recovery.details["stageQuoteApprovals"]
+                        .get(&option.key)
+                        .cloned()
+                        .and_then(|value| {
+                            serde_json::from_value::<FollowupQuoteAuthority>(value).ok()
+                        })
+                })
+                .flatten();
 
             if option.action == RecoveryAction::Models && !prd_refusal {
                 app.recovery_min_context = recovery.details["contextFailures"]
@@ -595,14 +719,26 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     true
 }
 
-fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
+fn apply_option(
+    app: &mut App,
+    option: squad_protocol::RecoveryOption,
+    navigation_enter: bool,
+) -> bool {
     // Reuse the same recovery actions; only selection/painting is shared with menus.
+    let verified_free_entry = option.entry_tokens.is_some()
+        && app.free_room()
+        && app.now_what.overrides.is_none()
+        && repair_enter_decision(app, &option) == EnterPolicy::Navigate;
     let origin = app.guided.admission_origin.take();
     let event_key = KeyEvent::new(
-        match option.key.to_ascii_lowercase().as_str() {
-            "esc" | "escape" => KeyCode::Esc,
-            "enter" => KeyCode::Enter,
-            _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+        if navigation_enter {
+            KeyCode::Enter
+        } else {
+            match option.key.to_ascii_lowercase().as_str() {
+                "esc" | "escape" => KeyCode::Esc,
+                "enter" => KeyCode::Enter,
+                _ => KeyCode::Char(option.key.chars().next().unwrap_or('q')),
+            }
         },
         KeyModifiers::NONE,
     );
@@ -616,7 +752,10 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
         .pending
         .as_ref()
         .is_some_and(|request| app.guided_chain_forecast_required(request));
+    // Intended legacy behavior: a shared, verified-free entry repair may
+    // confirm its zero-cost allowance; this never approves paid work.
     if !needs_chain_review
+        && verified_free_entry
         && origin.is_some()
         && option.action == RecoveryAction::Submit
         && option.entry_tokens.is_some()
