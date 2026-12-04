@@ -18,6 +18,7 @@ struct Plain {
     writer: Box<dyn Write + Send>,
     output: Arc<Mutex<Vec<u8>>>,
     offset: usize,
+    sent: Vec<String>,
 }
 impl Plain {
     fn start(root: &Path, base: &str, resume: bool, budget: &str) -> Self {
@@ -106,6 +107,7 @@ impl Plain {
             writer,
             output,
             offset: 0,
+            sent: Vec::new(),
         }
     }
     fn resize(&self, rows: u16, cols: u16) {
@@ -201,6 +203,7 @@ impl Plain {
         }
     }
     fn send(&mut self, text: &str) {
+        self.sent.push(text.to_owned());
         self.writer.write_all(text.as_bytes()).unwrap();
         self.writer.flush().unwrap();
     }
@@ -390,9 +393,14 @@ async fn guided_chain_enter_only_and_resume() {
         p.send("\n");
         p.until("Choice:");
         p.send("\n");
-        p.until("Task:");
+        let task = p.until("Choice:");
+        assert!(task.contains("Task choices"), "{task}");
         p.send("\n");
-        p.until("Participants:");
+        let participants = p.until("Choice:");
+        assert!(
+            participants.contains("Participants choices"),
+            "{participants}"
+        );
         p.send("\n");
         let mut prd = false;
         for _ in 0..160 {
@@ -407,6 +415,12 @@ async fn guided_chain_enter_only_and_resume() {
             p.send("\n");
         }
         assert!(prd, "{}", p.text());
+        assert_eq!(p.sent.last().map(String::as_str), Some("quit\n"));
+        assert!(
+            p.sent[..p.sent.len() - 1].iter().all(|line| line == "\n"),
+            "The Enter-only chain used other input: {:?}",
+            p.sent
+        );
         p.finish(0);
         let transcript = p.text();
         if let Some(path) = std::env::var_os("SQUAD_PLAIN_TRANSCRIPT") {
@@ -1979,7 +1993,12 @@ async fn r2_free_setup_defaults_and_judge_match_shared_picker() {
         p.send("\n");
         p.until("Choice:");
         p.send("\n");
-        let roster = p.until("Models (default shown):");
+        let roster = p.until("Choice:");
+        assert!(
+            roster.contains("Models (default shown) choices")
+                && roster.contains("1. Use the displayed default text (default) (recommended)"),
+            "{roster}"
+        );
         assert!(
             roster.contains(&format!("Default models: {defaults}.")),
             "{roster}"
