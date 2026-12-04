@@ -752,21 +752,7 @@ fn snapshot(db: &Connection) -> Value {
 }
 
 fn assert_hold_invariant(db: &Connection) {
-    let mismatched: i64 = db
-        .query_row(
-            "SELECT COUNT(*) FROM spend_daily d WHERE d.reserved_micros <>
-           COALESCE((SELECT SUM(r.amount_micros) FROM reservations r WHERE r.day=d.day),0)
-           + COALESCE((SELECT SUM(j.held_micros) FROM admission_jobs j WHERE j.day=d.day),0)
-           + COALESCE((SELECT SUM(s.amount_micros) FROM admission_starts s
-                       WHERE s.day=d.day AND s.state IN ('prepared','sending','unknown')),0)",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert_eq!(
-        mismatched, 0,
-        "each day's reserved cash has exactly one owner"
-    );
+    followup::assert_reservations_match(db);
 }
 
 fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool) {
@@ -1405,6 +1391,8 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
     }
 }
 
+#[path = "native_send_kill/followup.rs"]
+mod followup;
 #[path = "native_send_kill/pacing.rs"]
 mod pacing;
 
