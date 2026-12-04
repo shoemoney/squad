@@ -634,6 +634,9 @@ impl Output<'_> {
             }
             "tune.report" => {
                 if let Ok(report) = serde_json::from_value::<tune::TuneReport>(value.clone()) {
+                    self.human_line(
+                        "Grades are provisional: model-graded, not independently checked.",
+                    )?;
                     self.human_line("Tune result")?;
                     self.human_line(&report.result_line)?;
                     self.human_line("Winning prompt:")?;
@@ -838,6 +841,11 @@ mod human_tests {
         let text = String::from_utf8(stdout).unwrap();
         assert!(text.contains("alice: {\"answer\":\"user data\"}"), "{text}");
         assert!(text.contains("Avoid incomplete answers"), "{text}");
+        assert!(
+            text.find("model-graded, not independently checked")
+                .unwrap()
+                < text.find("Improved on unseen cases").unwrap()
+        );
         assert!(text.contains("Winning prompt:\n42\n"), "{text}");
         assert!(text.contains("Changes:\n--- original"), "{text}");
         for private in [
