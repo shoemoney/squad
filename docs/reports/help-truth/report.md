@@ -54,3 +54,11 @@ Remaining exact copy handoffs (reserved or outside assigned content/footer scope
 ## Group 4 — missing controls
 
 Sessions summary now advertises page movement, rename cursor/Delete semantics and deletion choice aliases. Theme advertises q restore. Palette advertises Backspace. These are all seven MISSING table rows (the audit headline says six; two rename rows are separate). Session footer edits remain the reserved-file handoff above.
+
+## Group 5 — topics, terminology, stale instructions
+
+All 75 existing topics and all 19 mode mappings remain intact. Static topics now end with Esc/F1 back to the same screen. F8 help is titled Model details to match the panel. Financial prose uses daily spending limit, separately naming the confirmation limit. Member nicknames and provider model IDs retain their different meanings. Shared Sessions and setup topics explicitly distinguish substates until the routing owners supply their dedicated contexts.
+
+Routing work cannot be implemented within this branch's ownership: new contexts and F1 selection require help/mod.rs, app.rs or CLI dispatch. The behaviour list above identifies each missing route, including catalog wait, roster acknowledgement, destination, judge/exhausted/no-usable setup, session edits and recovery focus. Dedicated contexts that already exist on r2 should be merged, not recreated here. No reachable dedicated topic is claimed for these states. Chain recovery needs a dedicated context replacing ResultMenu; generic informational/credential status needs a context replacing Settings. Below 60×16 the help renderer requires an owner change to show a visible exit.
+
+The previously listed help/setup.rs, details.rs and states.rs copy handoffs were subsequently fixed here as hint builders. They are no longer outstanding. help/mod.rs, widgets/help.rs, recovery and session picker remain untouched.

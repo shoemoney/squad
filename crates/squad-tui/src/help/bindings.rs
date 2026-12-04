@@ -304,7 +304,7 @@ pub const BINDINGS: &[Binding] = &[
         code: KeyCode::Esc,
         modifiers: M::NONE,
         action: Action::Editor,
-        description: "Put your draft back after recalling history",
+        description: "With suggestions closed: put your draft back after recalling history",
     },
     Binding {
         context: Some(HelpContext::Composer),

@@ -22,31 +22,31 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read model availability choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter explicitly saves it and exits, p opens paid consent without saving, and Esc or q exits without saving.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter chooses the highlighted option (Save key and try later initially); p opens paid consent without saving, and Esc or q exits without saving.",
     ),
     (
         "Cannot draw model availability choices.",
-        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter explicitly saves it and exits, p opens paid consent without saving, and Esc or q exits without saving.",
+        "Use a working interactive terminal at least 80 columns by 24 rows, then restart squad setup. The key is only in memory. Enter chooses the highlighted option (Save key and try later initially); p opens paid consent without saving, and Esc or q exits without saving.",
     ),
     (
         "The parent path is not a directory. Choose another file or continue session-only.",
-        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+        "Before any provider checks, Enter chooses the highlighted option; s keeps the key in memory for this session (recommended initially). Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
     (
         "The settings file is read-only. Choose another file or continue session-only.",
-        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+        "Before any provider checks, Enter chooses the highlighted option; s keeps the key in memory for this session (recommended initially). Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
     (
         "This input file cannot store private settings. Choose another file or continue session-only.",
-        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+        "Before any provider checks, Enter chooses the highlighted option; s keeps the key in memory for this session (recommended initially). Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
     (
         "The settings directory is read-only. Choose another file or continue session-only.",
-        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+        "Before any provider checks, Enter chooses the highlighted option; s keeps the key in memory for this session (recommended initially). Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
     (
         "Choose a regular settings file, or continue session-only.",
-        "Before any provider checks, Enter or s keeps the key in memory for this session. Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
+        "Before any provider checks, Enter chooses the highlighted option; s keeps the key in memory for this session (recommended initially). Press p to choose a regular readable file in a writable directory; private creation and atomic replacement are checked before scanning. Esc or q exits without changing the original input file. F1 explains the selected choice.",
     ),
     (
         "Cannot draw judge recovery choices.",
@@ -82,7 +82,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Cannot read setup choices.",
-        "Check terminal input and restart squad setup. Nothing is saved until you explicitly choose to save. Enter or Esc keeps editing when the choices can accept input; q explicitly quits setup.",
+        "Check terminal input and restart squad setup. Nothing is saved until you explicitly choose to save. Esc keeps editing; Enter chooses the highlighted option (Continue setup initially); q explicitly quits setup.",
     ),
     (
         "Cannot create configuration directory.",
@@ -206,7 +206,7 @@ pub const REPAIRS: &[(&str, &str)] = &[
     ),
     (
         "Rate limited; wait and try again.",
-        "Wait for the provider retry time before pressing Enter again. Esc exits without saving; retrying immediately may hit the same limit.",
+        "Wait for the provider retry time before pressing Enter again. Esc opens Quit setup choices with Continue setup recommended; retrying immediately may hit the same limit.",
     ),
     (
         "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",

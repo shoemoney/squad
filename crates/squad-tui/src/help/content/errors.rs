@@ -14,9 +14,10 @@ pub static Error: HelpTopic = HelpTopic {
         "401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected --env-file (default .env) or environment.",
         "429: rate limited; wait for any provider retry-after detail before retrying.",
         "5xx or network: temporary provider problem; retry or ask another member.",
-        "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
+        "Daily spending limit: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
         "Malformed contest output: wait while remaining work runs; rerun the contest command after it ends.",
         "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer],
 };
@@ -35,6 +36,7 @@ pub static Retry: HelpTopic = HelpTopic {
     commands: &[("/help error", "Find the cause and fix before retrying")],
     tips: &[
         "Only a failed, ordinary, non-superseded reply is retryable. A retry that already replaced the reply cannot be repeated on that original.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Error, HelpContext::Transcript],
 };

@@ -9,7 +9,7 @@ pub static Startup: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[],
-    tips: &["After quitting, run squad setup to change unavailable models or replace the key."],
+    tips: &["After quitting, run squad setup to change unavailable models or replace the key.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -22,7 +22,7 @@ pub static MissingKey: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -34,7 +34,7 @@ pub static TooSmall: HelpTopic = HelpTopic {
         super::super::bindings::Action::Quit,
     )],
     commands: &[],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -47,7 +47,7 @@ pub static RoomLocked: HelpTopic = HelpTopic {
         super::super::bindings::Action::Quit,
     )],
     commands: &[],
-    tips: &["Run squad doctor to inspect room configuration."],
+    tips: &["Run squad doctor to inspect room configuration.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Startup],
 };
 
@@ -63,6 +63,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
     commands: &[("squad setup", "Open guided setup")],
     tips: &[
         "A key is saved when you confirm the roster, or explicitly choose Save key only after no usable models. It is saved in your settings file, readable only by you.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ModelPicker],
 };
@@ -83,6 +84,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
         "A rate limit means busy, not broken. Wait and retry.",
         "If no model answers, r tries again and Esc goes back to change the key.",
         "For an OpenRouter ID not listed here, set SQUAD_MODEL_<NICK>=<OpenRouter model ID> in your selected settings file and restart. An explicit roster contains only the members you list.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::WizardKey, HelpContext::Startup],
 };
@@ -91,7 +93,7 @@ pub static ModelPicker: HelpTopic = HelpTopic {
 pub static ModelCheck: HelpTopic = HelpTopic {
     id: "ping",
     title: "Model reachability",
-    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
+    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily spending limit. Esc closes the table.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -99,6 +101,7 @@ pub static ModelCheck: HelpTopic = HelpTopic {
     commands: &[("/ping", "Check the room models")],
     tips: &[
         "squad doctor checks configuration offline. squad doctor --online reads catalog and key status without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks and --ping forces fresh startup requests.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
 };
@@ -107,7 +110,7 @@ pub static ModelCheck: HelpTopic = HelpTopic {
 pub static ScanConsent: HelpTopic = HelpTopic {
     id: "scan-approval",
     title: "Approve a model scan",
-    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily cap. No paid model is called before approval. Esc and q return to the key; ? closes help.",
+    summary: "f scans free candidates with no paid budget. a includes the paid defaults and authorizes tiny billed checks against your configured daily spending limit. No paid model is called before approval. Esc and q return to the key; ? closes help.",
     keys: &[
         ("f", "Scan free models"),
         ("a", "Approve paid checks"),
@@ -116,7 +119,7 @@ pub static ScanConsent: HelpTopic = HelpTopic {
         ("?", "Help"),
     ],
     commands: &[],
-    tips: &["Free-tier keys skip this choice and check only free candidates."],
+    tips: &["Free-tier keys skip this choice and check only free candidates.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::WizardKey, HelpContext::ModelPicker],
 };
 
@@ -132,6 +135,7 @@ pub static ModelScan: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help cancels the check and returns to the prior step without saving.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
 };
@@ -147,6 +151,7 @@ pub static KeyCheck: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "Close help with Esc to return to the check. If the provider is unreachable, check connectivity with squad doctor --online after quitting, then retry setup.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::WizardKey, HelpContext::ModelScan],
 };
@@ -163,6 +168,7 @@ pub static CatalogWait: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If the catalog is unreachable, the next step explains whether an included list or missing price estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model free.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ScanConsent, HelpContext::ModelPicker],
 };
@@ -182,6 +188,7 @@ pub static CreditsLink: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
 };
@@ -202,6 +209,7 @@ pub static ReadinessGate: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If there are too few ready replacements, Swap opens model selection. Cancel keeps the request from being sent. Recheck or replace the affected models before starting again. Opening help never chooses Run anyway.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ModelPicker, HelpContext::ModelCheck],
 };

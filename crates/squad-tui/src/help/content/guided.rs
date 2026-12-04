@@ -18,6 +18,7 @@ pub static GuidedStart: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -37,6 +38,7 @@ pub static GuidedBuild: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -56,6 +58,7 @@ pub static GuidedBreak: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -73,6 +76,7 @@ pub static GuidedMaterial: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -90,6 +94,7 @@ pub static GuidedParticipants: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -109,6 +114,7 @@ pub static GuidedOffer: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
 };
@@ -128,6 +134,7 @@ pub static ResultMenu: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "If a choice is refused, keep the material and follow its repair text before retrying. Esc closes help and returns to this step with your selection and material kept.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[
         HelpContext::FollowupConfirm,
@@ -155,6 +162,7 @@ pub static FollowupConfirm: HelpTopic = HelpTopic {
     commands: &[],
     tips: &[
         "Review the source and maximum cost above. To change the material or participants, return to the result first; help never approves the follow-up.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::ResultMenu, HelpContext::Confirm],
 };

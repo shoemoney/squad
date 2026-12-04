@@ -106,7 +106,7 @@ pub fn current(app: &crate::app::App, context: HelpContext) -> String {
     };
     let Some(value) = value else {
         return if context == HelpContext::TraceClaim {
-            "The selected claim has no retained evidence. F9 selects another claim when available; /help trace shows how to start a source check. Esc closes help; Ctrl+C exits.".into()
+            "The selected claim has no retained evidence. F9 selects another claim when available; /help trace shows how to start a source check. Esc closes help; Ctrl+C cancels work/plan first; otherwise quits (draft: confirm).".into()
         } else {
             String::new()
         };

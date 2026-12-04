@@ -529,7 +529,7 @@ impl App {
             }
             result
         };
-        save().map_err(|_| "Chain not saved. [s] retry saving · Esc: prompt · Ctrl+C: exit".into())
+        save().map_err(|_| "Chain not saved. Choose Save in the result menu when offered to retry; otherwise keep the session and reopen its result. Esc dismisses notices first · Ctrl+C quits (work: stop; draft: confirm)".into())
     }
     /// Restore admission intent without automatically submitting it again.
     pub fn restore_plan_chain_intent(&mut self) {

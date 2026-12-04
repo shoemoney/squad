@@ -369,7 +369,7 @@ pub(crate) fn words(name: &str) -> String {
 fn phase_answer(name: &str) -> &'static str {
     match name {
         "Preflight" | "Preparing" | "AwaitingConfirmation" => {
-            "Review the participants and cost. Cancel is the default; y approves when confirmation is required."
+            "Review the members and cost. Read the recommended choice; y explicitly approves a ready plan, and Enter follows this screen’s default."
         }
         "WaitingForParticipants" | "WaitingForDebaters" | "WaitingForEntrants" | "AwaitingPick" => {
             "Choose the eligible member names and press Enter. Use /stop to cancel this selection."
@@ -564,7 +564,7 @@ pub fn selection_surface(app: &crate::app::App) -> Option<String> {
     let mut lines = if let Some(pick) = &app.session.pick {
         let request = &pick.request;
         let mut lines = vec![format!(
-            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop cancels selection; Ctrl+C exits.",
+            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop cancels selection; Ctrl+C stops active work and keeps the session open.",
             request.required_picks
         )];
         if request.eligible.is_empty() {

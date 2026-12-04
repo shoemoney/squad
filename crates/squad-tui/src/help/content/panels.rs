@@ -2,8 +2,8 @@ use super::super::{HelpContext, HelpTopic};
 #[allow(non_upper_case_globals)]
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
-    title: "Cost",
-    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily budget is per session, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
+    title: "Model details",
+    summary: "FREE models cost $0. Paid prices depend on the model, input, output and retries. Contest cost previews show likely and maximum cost. The daily spending limit is per session, not your whole OpenRouter account. F8 shows model identity, presence, queue and reported session usage for each member. Missing usage or cost is named, not counted as zero; these session subtotals are not per-run prices. Esc / q / F8 close; Up and Down choose a member. Spent is known daily cost; pending is reserved money for unfinished or unsettled calls. Remaining is the limit minus spent and pending. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may retain a reservation until its cost is known.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),
@@ -13,6 +13,7 @@ pub static Participants: HelpTopic = HelpTopic {
     tips: &[
         "F8 also shows model identity, presence, queue and per-member usage. Up and Down choose a member; Esc / q / F8 close.",
         "Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150 per local day in each session. Other tools using your OpenRouter key are not counted here.",
+        "Esc or F1 closes help and returns to the same screen.",
     ],
     see_also: &[HelpContext::Composer],
 };
@@ -25,7 +26,7 @@ pub static Debug: HelpTopic = HelpTopic {
         super::super::bindings::Action::Debug,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -37,7 +38,7 @@ pub static Grid: HelpTopic = HelpTopic {
         super::super::bindings::Action::Grid,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -49,7 +50,7 @@ pub static Detail: HelpTopic = HelpTopic {
         super::super::bindings::Action::Detail,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -61,7 +62,7 @@ pub static TraceClaim: HelpTopic = HelpTopic {
         super::super::bindings::Action::Trace,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -73,7 +74,7 @@ pub static Verdict: HelpTopic = HelpTopic {
         super::super::bindings::Action::Detail,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -87,7 +88,7 @@ pub static Reports: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Search),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -101,7 +102,7 @@ pub static Actions: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Copy),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Composer],
 };
 
@@ -118,7 +119,7 @@ pub static Case: HelpTopic = HelpTopic {
         ("/save", "Save latest finished/picked contest; otherwise focused message"),
         ("/export room", "Export transcript and evidence"),
     ],
-    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Reports],
 };
 
@@ -138,7 +139,7 @@ pub static CensusReport: HelpTopic = HelpTopic {
             "Export latest contest transcript and evidence for this mode",
         ),
     ],
-    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Reports],
 };
 
@@ -158,7 +159,7 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
             "Export latest contest transcript and evidence for this mode",
         ),
     ],
-    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Reports],
 };
 
@@ -178,7 +179,7 @@ pub static SurveyReport: HelpTopic = HelpTopic {
             "Export latest contest transcript and evidence for this mode",
         ),
     ],
-    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Reports],
 };
 
@@ -198,6 +199,6 @@ pub static ProbeReport: HelpTopic = HelpTopic {
             "Export latest contest transcript and evidence for this mode",
         ),
     ],
-    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity.", "Esc or F1 closes help and returns to the same screen."],
     see_also: &[HelpContext::Reports],
 };
