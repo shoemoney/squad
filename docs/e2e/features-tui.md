@@ -755,17 +755,17 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
 | tui-startup-early-input | Typing and Enter while the room opens are visibly refused; ready room starts a saved task | crates/squad-tui/src/startup.rs:432 | slice-d:startup-early-input |
-| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:635 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
-| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | mode:tournament |
-| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | kit:cost-confirmation |
-| tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-decision-ready | decision.ready | crates/squad-tui/src/review_state.rs:60 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-details-status | details.status | crates/squad-tui/src/review_state.rs:47 | commands |
-| tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:62 | slice-d:input-recovery |
-| tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:49 | slice-d:palette-actions |
-| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
-| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:252 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
-| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
+| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:636 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
+| tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:65 | mode:tournament |
+| tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:63 | kit:cost-confirmation |
+| tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:62 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-decision-ready | decision.ready | crates/squad-tui/src/review_state.rs:64 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-details-status | details.status | crates/squad-tui/src/review_state.rs:51 | commands |
+| tui-state-failure-ready | failure.ready | crates/squad-tui/src/review_state.rs:66 | slice-d:input-recovery |
+| tui-state-models-details | models.details | crates/squad-tui/src/review_state.rs:53 | slice-d:palette-actions |
+| tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:71 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
+| tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:437 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
+| tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:67 | navigation |
 | tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:412 | slice-d:session-empty-picker |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1003 | kit:paid-scan |
 | tui-state-setup-destination | Setup structural step setup.destination | crates/squad-cli/src/wizard/setup_destination.rs:276 | slice-d:setup-destination |
@@ -774,13 +774,13 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:253 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
 | tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1155 | slice-c:setup-scan-free |
 | tui-state-setup-unavailable | Setup structural step setup.unavailable | crates/squad-cli/src/wizard/unavailable.rs:83 | slice-d:setup-unavailable |
-| tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
-| tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |
-| tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:56 | slice-c:guided-offer |
-| tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:54 | mode:tournament |
-| tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:53 | mode:tournament |
-| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:309 | mode:tournament |
-| tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:52 | mode:tournament |
+| tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:45 | navigation |
+| tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:49 | themes |
+| tui-state-wizard-expert-offer | wizard.expert_offer | crates/squad-tui/src/review_state.rs:60 | slice-c:guided-offer |
+| tui-state-wizard-input | wizard.input | crates/squad-tui/src/review_state.rs:58 | mode:tournament |
+| tui-state-wizard-modes | wizard.modes | crates/squad-tui/src/review_state.rs:57 | mode:tournament |
+| tui-state-wizard-participants | wizard.participants | crates/squad-tui/src/review_state.rs:494 | mode:tournament |
+| tui-state-wizard-start | wizard.start | crates/squad-tui/src/review_state.rs:56 | mode:tournament |
 | tui-theme-catppuccin-latte | Apply catppuccin-latte and render screen | crates/squad-tui/src/theme/builtins.rs:15 | themes |
 | tui-theme-catppuccin-mocha | Apply catppuccin-mocha and render screen | crates/squad-tui/src/theme/builtins.rs:14 | themes |
 | tui-theme-dark | Apply dark and render screen | crates/squad-tui/src/theme/data.rs:344 | themes |
