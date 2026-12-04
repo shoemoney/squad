@@ -148,7 +148,6 @@ fn nick(s: &str) -> MemberNick {
 }
 #[derive(Clone, Copy)]
 enum Scenario {
-    SlowAnswer,
     Happy,
     Pass,
     InvalidQuestion,
@@ -190,11 +189,7 @@ impl Respond for Answers {
                     "stop",
                 )
             };
-            return if matches!(self.scenario, Scenario::SlowAnswer) {
-                answer.set_delay(Duration::from_secs(1))
-            } else {
-                answer
-            };
+            return answer;
         }
         if user.contains("Return only the complete standalone revised plan") {
             return streaming(
