@@ -1,0 +1,9 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.69s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-3afd49906444832b)
+
+running 1 test
+test finalization_stops_after_two_free_bindings_and_retries_only_retained_checkpoint ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 8.00s
+

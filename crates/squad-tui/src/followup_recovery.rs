@@ -36,6 +36,7 @@ impl App {
         }) else {
             return false;
         };
+        if self.session.snapshot.events.iter().any(|event| matches!(&event.content, EnvelopePayload::SystemNotice(notice) if notice.contest_id == Some(result.id) && notice.code.as_str() == "PRD_FINALIZATION_RECOVERED")) { return false; }
         let stopped =
             self.session
                 .snapshot

@@ -1624,6 +1624,11 @@ pub fn drive_move(
                         break;
                     }
                     store::put(tx, prior, "finalization_recovered_by", &s.contest_id)?;
+                    g.push(tx, super::envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+                        code: Text::new("PRD_FINALIZATION_RECOVERED").expect("notice code"),
+                        text: Text::new("A later retained retry completed this finalization. Use the completed PRD, inspect this saved partial version, or start a fresh request.").expect("notice"),
+                        work_id: None, debate_id: None, case_id: None, contest_id: Some(prior),
+                    })))?;
                     previous =
                         store::optional::<ContestId>(tx, prior, "retained_finalization_source")?;
                 }
@@ -2116,8 +2121,10 @@ fn retained_checkpoint_for_source(
             continue;
         }
         let has_document = store::optional::<Value>(db, id, "document")?.is_some();
-        let finalization_failed = store::optional::<BassAckwardsPrdStatus>(db, id, "unfinished_stage")? == Some(BassAckwardsPrdStatus::Finalizing)
-            || db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' AND status='failed')", [id.to_string()], |r| r.get::<_, bool>(0))?;
+        let finalization_failed = match store::optional::<BassAckwardsPrdStatus>(db, id, "unfinished_stage")? {
+            Some(stage) => stage == BassAckwardsPrdStatus::Finalizing,
+            None => db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=?1 AND kind='bass_ackwards_prd.finalize' AND status='failed') AND NOT EXISTS(SELECT 1 FROM work WHERE contest_id=?1 AND kind='bass_ackwards_prd.finalize' AND status='completed')", [id.to_string()], |r| r.get::<_, bool>(0))?,
+        };
         if trees.is_some_and(|trees| trees.len() >= 2)
             && done.is_some_and(|done| done.items.len() >= 2)
             && if finalization {

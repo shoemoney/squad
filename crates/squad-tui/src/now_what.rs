@@ -2193,12 +2193,11 @@ impl App {
             && action == Action::Rematch
             && !paid_finalization_choice
             && self.now_what.confirmation.is_none()
+            && let Err(error) = self.prepare_finalization_retry(true)
         {
-            if let Err(error) = self.prepare_finalization_retry(true) {
-                self.notice = Some(error);
-                self.dirty = true;
-                return;
-            }
+            self.notice = Some(error);
+            self.dirty = true;
+            return;
         }
         if action == Action::ChangeJudge {
             if let Err(error) = self.prepare_prd_judge_change() {

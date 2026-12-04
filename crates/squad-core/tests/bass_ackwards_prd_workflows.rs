@@ -2470,3 +2470,61 @@ async fn finalization_stops_after_two_free_bindings_and_retries_only_retained_ch
     );
     f.assert_ledger();
 }
+
+struct FinalizationThenFailedHumanApply;
+impl Respond for FinalizationThenFailedHumanApply {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&request.body).unwrap();
+        let data = extract_data(body["messages"][1]["content"].as_str().unwrap());
+        if data.get("notes").is_some()
+            || data.get("additions").is_some() && body["model"] == "fixture/judge"
+        {
+            return raw_sse(format!(
+                "{}{}data: [DONE]\r\n\r\n",
+                event(
+                    json!({"id":GENERATION,"model":MODEL,"choices":[{"index":0,"delta":{"content":"{}"},"finish_reason":"stop"}]})
+                ),
+                event(
+                    json!({"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":17,"total_tokens":28,"cost":0.0}})
+                )
+            ));
+        }
+        Answers.respond(request)
+    }
+}
+
+#[tokio::test]
+async fn completed_finalization_is_not_reoffered_when_later_human_note_application_fails() {
+    let f = Fixture::with_answers(FinalizationThenFailedHumanApply).await;
+    let h = Harness::new(&f);
+    h.store.call(|db| {
+        db.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0\",\"completion\":\"0\"}'", [])?;
+        for i in 0..6 {
+            db.execute("INSERT INTO models(nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at) SELECT ?,'member',?,slug,slug,context_length,pricing_json,fetched_at FROM catalog WHERE slug=?", rusqlite::params![format!("member{i}"), i, format!("fixture/member{i}")])?;
+        }
+        Ok(())
+    }).unwrap();
+    h.send("/set PRD_HUMAN_REVIEW 1");
+    h.send("@all $bass_ackwards_prd BOUNDED_FINALIZATION_FREE status page with alerts");
+    h.pump().await;
+    assert_eq!(h.state().state, BassAckwardsPrdStatus::AwaitingHuman);
+    h.send("/answer Include the operator's deployment constraints");
+    h.send("/continue");
+    h.pump().await;
+    let state = h.state();
+    assert_eq!(state.state, BassAckwardsPrdStatus::Failed);
+    let (completed, failed, retained): (i64,i64,Option<ContestId>) = h.store.call(move |db| {
+        let setup = squad_store::bass_ackwards_prd::setup(db,state.contest_id)?;
+        Ok((db.query_row("SELECT count(*) FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' AND status='completed'", [state.contest_id.to_string()], |r|r.get(0))?, db.query_row("SELECT count(*) FROM work WHERE contest_id=? AND kind='bass_ackwards_prd.finalize' AND status='failed'", [state.contest_id.to_string()], |r|r.get(0))?, squad_core::router::bass_ackwards_prd::retained_finalization_for_source(db,None,&setup.end_result,setup.today.as_deref())?))
+    }).unwrap();
+    assert_eq!(completed, 1);
+    assert_eq!(
+        failed, 1,
+        "the earlier failed judge must not override the completed finalization"
+    );
+    assert_eq!(
+        retained, None,
+        "the missing human-note application cannot become a finalization-only retry"
+    );
+    f.assert_ledger();
+}

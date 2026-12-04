@@ -4215,3 +4215,34 @@ fn stopped_finalization_exhausted_free_bindings_recommends_saved_partial_not_pai
     assert!(app.pending.is_none());
     assert!(!app.picker_requested);
 }
+
+#[test]
+fn stopped_finalization_recovered_checkpoint_is_not_offered_again() {
+    let mut app = stopped_finalization_app(true);
+    let id = app.now_what.result.as_ref().unwrap().id;
+    app.session
+        .snapshot
+        .events
+        .push(saved_followups::committed(EnvelopePayload::SystemNotice(
+            SystemNotice {
+                code: "PRD_FINALIZATION_RECOVERED".parse().unwrap(),
+                text: "A later retained retry completed this finalization"
+                    .parse()
+                    .unwrap(),
+                work_id: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(id),
+            },
+        )));
+    app.rebuild_now_what();
+    assert!(
+        !app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|row| row.label.contains("Retry finalization"))
+    );
+}
