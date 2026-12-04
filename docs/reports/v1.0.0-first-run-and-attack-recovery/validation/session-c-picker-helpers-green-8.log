@@ -1,0 +1,11 @@
+   Compiling squad-cli v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.75s
+     Running unittests src/lib.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/squad_cli-155e9efd52348535)
+
+running 3 tests
+test wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases ... ok
+test wizard::session_c_judge_tests::session_c_judge_repair_excludes_failed_physical_bindings_and_prefers_paid ... ok
+test wizard::session_c_judge_tests::session_c_judge_save_keeps_all_five_members_and_native_session_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.00s
+

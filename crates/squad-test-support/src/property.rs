@@ -4,9 +4,14 @@ use serde_json::Value;
 
 /// Keep CI cheap while allowing the standard PROPTEST_CASES override.
 pub fn config() -> ProptestConfig {
+    config_with_cases(32)
+}
+
+/// Preserve each existing property's case budget while honoring explicit overrides.
+pub fn config_with_cases(default_cases: u32) -> ProptestConfig {
     let mut config = ProptestConfig::default();
     if std::env::var_os("PROPTEST_CASES").is_none() {
-        config.cases = 32;
+        config.cases = default_cases;
     }
     config
 }

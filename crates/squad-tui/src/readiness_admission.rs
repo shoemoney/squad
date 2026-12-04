@@ -34,7 +34,8 @@ fn parsed(request: &Request) -> Option<&ParsedInput> {
     }
 }
 fn participants(request: &Request) -> Vec<String> {
-    if let Request::FollowupStart { source, .. } = request {
+    if let Request::FollowupStart { source, .. } | Request::FollowupApprove { source, .. } = request
+    {
         if source.mode == FollowupMode::Ask {
             return vec![];
         }
@@ -184,7 +185,10 @@ impl App {
         let Some(request) = self.readiness_admission.pending.take() else {
             return;
         };
-        if matches!(request, Request::FollowupStart { .. }) {
+        if matches!(
+            request,
+            Request::FollowupStart { .. } | Request::FollowupApprove { .. }
+        ) {
             self.now_what.pending_request = None;
             self.now_what.pending_reply = None;
             self.now_what.lineage = None;
@@ -235,7 +239,9 @@ impl App {
             .zip(replacements)
             .collect();
         let mut request = self.readiness_admission.pending.take().expect("pending");
-        if let Request::FollowupStart { source, .. } = &mut request {
+        if let Request::FollowupStart { source, .. } | Request::FollowupApprove { source, .. } =
+            &mut request
+        {
             for nick in &mut source.participants {
                 if let Some(new) = map.get(nick.as_str()) {
                     *nick = new.parse().expect("member nick");

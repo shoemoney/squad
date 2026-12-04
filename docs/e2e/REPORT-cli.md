@@ -1,5 +1,13 @@
 # CLI inventory and process evidence
 
+Trunk reconciliation: this branch now includes `39e923cf2413f2e461ff7d0994402e1e896447d2`.
+Both sides' tests are retained. The 825-row master inventory and source lock
+were regenerated on the merged sources; all 385 supported CLI IDs retain a
+process mapping, with zero expected failures and zero CLI GAP rows. Archived
+process observations below predate this merge and cannot be collected as proof
+of the merged candidate. The completion receipt reports its fresh standard gate
+and process run separately, without rewriting historical evidence.
+
 Fixed defect **CLI-SESSION-JSON-001**: listing after deleting the last session
 leaked empty-list progress into JSON and quiet output. Empty listings now keep
 both channels clean; JSON still reports damaged-store IDs, paths and recovery.

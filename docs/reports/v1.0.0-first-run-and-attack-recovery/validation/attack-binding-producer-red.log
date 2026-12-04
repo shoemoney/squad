@@ -1,0 +1,24 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.9.0-chain-f-f3a44f8891c2214d/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.09s
+     Running tests/blow_it_up_workflows.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/blow_it_up_workflows-e444d288ce16fc06)
+
+running 1 test
+test failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup ... FAILED
+
+failures:
+
+---- failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup stdout ----
+
+thread 'failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup' (3807225) panicked at crates/squad-core/tests/blow_it_up_workflows.rs:988:9:
+assertion `left == right` failed: physical identity must survive even when a caller has no UsageRecord
+  left: Null
+ right: "fixture/member0"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    failed_attack_bindings_are_persisted_from_the_frozen_executor_without_usage_lookup
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.39s
+
+error: test failed, to rerun pass `-p squad-core --test blow_it_up_workflows`

@@ -177,6 +177,7 @@ fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_re
                                     .result;
                                 let RequestResult::Internal(InternalResult::FollowupQuote {
                                     estimate,
+                                    approval: Some(_),
                                 }) = quote
                                 else {
                                     panic!("Enter returned another refusal: {quote:?}")

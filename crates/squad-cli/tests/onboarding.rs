@@ -415,3 +415,32 @@ fn plain_guidance_is_copyable_offline_and_never_misdiagnoses_the_terminal() {
         assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
     }
 }
+
+#[test]
+fn release_notice_uses_current_version_and_old_notice_does_not_suppress_it() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("notice-v0.6.0-perplexity"),
+        "old notice already shown",
+    )
+    .unwrap();
+    let notice = squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+        .unwrap()
+        .expect("a prior release's notice must not suppress the current release");
+    assert!(
+        notice.contains(&format!("Squad {}", env!("CARGO_PKG_VERSION"))),
+        "{notice}"
+    );
+    assert!(!notice.contains("Squad 0.6.0"), "{notice}");
+    for disclosure in ["@perplexity", "$0.018", "$3", "$15", "@all", "remove"] {
+        assert!(
+            notice.contains(disclosure),
+            "current notice must retain {disclosure}: {notice}"
+        );
+    }
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+            .unwrap()
+            .is_none()
+    );
+}

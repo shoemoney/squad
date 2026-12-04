@@ -1382,7 +1382,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "Enter Check key",
                     "Esc Quit setup options",
                     "F1 Help",
-                    "Saved only after you choose models, where only you can read it:",
+                    "Saved only when you finish setup or choose Save my key and try again later:",
                 ],
             );
         }
@@ -2274,4 +2274,252 @@ async fn ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes(
             .all(|r| r.contest_readiness() == squad_agents::readiness::Readiness::Ready)
     );
     room.shutdown().await.unwrap();
+}
+
+fn released_paid_roster_fixture(prove_mid: bool) -> Picker {
+    use squad_protocol::roster::PickerCandidate;
+    let mut candidates = vec![];
+    let mut results = vec![];
+    let mut prices = BTreeMap::new();
+    let mut proven = std::collections::BTreeSet::new();
+    // The released scan put premium models first among paid defaults.
+    for (tier, combined_per_million) in [("premium", 40.), ("mid", 8.), ("cheap", 1.), ("free", 0.)]
+    {
+        for i in 0..3 {
+            let nick = format!("{tier}{i}");
+            let id = format!("fixture/{nick}");
+            candidates.push(PickerCandidate {
+                id: id.clone(),
+                nick: nick.clone(),
+                free: tier == "free",
+                note: None,
+                order: candidates.len() as u32,
+                hidden: false,
+            });
+            results.push(PingResult {
+                nick: nick.clone(),
+                model: id.clone(),
+                free: tier == "free",
+                price_known: true,
+                ok: true,
+                detail: "offline model check passed".into(),
+                response: None,
+                latency_ms: 1,
+                cached_age_seconds: None,
+                readiness: Some(squad_core::ping::readiness::Check {
+                    status: squad_core::ping::readiness::Readiness::Ready,
+                    reason: "offline fixture".into(),
+                    catalog_version: "fixture".into(),
+                    checked_at: 0,
+                }),
+            });
+            prices.insert(nick, combined_per_million / 2000.);
+            if prove_mid || (tier == "cheap" && i < 2) {
+                proven.insert(id);
+            }
+        }
+    }
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models: results,
+            notice: None,
+        },
+        false,
+    );
+    picker.reply_prices = prices;
+    picker.apply_proven(proven);
+    picker
+}
+
+#[test]
+fn released_paid_scan_defaults_to_proven_mid_price_instead_of_premium_mix() {
+    let picker = released_paid_roster_fixture(true);
+    let selected: Vec<_> = picker
+        .candidates
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(candidate, checked)| checked.then_some(candidate.nick.as_str()))
+        .collect();
+    assert_eq!(
+        selected.len(),
+        3,
+        "mid-price preset needs three distinct proven members"
+    );
+    assert!(
+        selected.iter().all(|nick| nick.starts_with("mid")),
+        "paid Enter default must not silently mix premium or free seats: {selected:?}"
+    );
+    let help = picker.help().notice.unwrap_or_default().to_lowercase();
+    assert!(
+        help.contains("cheap") && help.contains("mid") && help.contains("premium"),
+        "paid setup must disclose explicit price-class choices"
+    );
+}
+
+#[test]
+fn paid_mid_price_default_never_promotes_ready_but_unproven_models() {
+    let picker = released_paid_roster_fixture(false);
+    assert_eq!(
+        picker.count(),
+        0,
+        "no proven mid-price preset: offer cheaper/free or expert selection, without substituting premium or unproven models"
+    );
+}
+
+#[test]
+fn paid_partial_chat_keeps_its_only_proven_model_without_selecting_unproven_rows() {
+    let mut picker = released_paid_roster_fixture(false);
+    for result in &mut picker.results {
+        if result.model != "fixture/cheap0" {
+            result.ok = false;
+        }
+    }
+    picker.apply_proven(["fixture/cheap0".to_owned()].into());
+    let selected = picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(result, checked)| checked.then_some(result.model.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(selected, ["fixture/cheap0"]);
+}
+
+#[test]
+fn paid_price_presets_discover_catalog_proven_models_beyond_premium_defaults() {
+    let catalog = squad_agents::catalog::LoadedCatalog {
+        proven: [
+            "fixture/proven-mid-a",
+            "fixture/proven-mid-b",
+            "fixture/proven-mid-c",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect(),
+        candidates: vec![],
+        status: squad_agents::catalog::Status::Disabled { count: 0 },
+    };
+    let candidates = squad_cli::catalog::picker_candidates(&catalog);
+    for id in &catalog.proven {
+        assert_eq!(
+            candidates
+                .iter()
+                .filter(|candidate| &candidate.id == id)
+                .count(),
+            1,
+            "paid proof-qualified model must be offered exactly once: {id}"
+        );
+    }
+}
+
+#[test]
+fn packaged_paid_proof_prices_supply_a_real_three_member_mid_preset() {
+    let catalog: serde_json::Value =
+        serde_json::from_str(include_str!("../../../catalog.json")).unwrap();
+    let models: serde_json::Value = serde_json::from_str(include_str!(
+        "../../squad-agents/src/catalog/builtin-models.json"
+    ))
+    .unwrap();
+    let mut candidates = vec![];
+    let mut results = vec![];
+    let mut prices = BTreeMap::new();
+    let mut proof = std::collections::BTreeSet::new();
+    for model in models["data"].as_array().unwrap() {
+        let id = model["id"].as_str().unwrap();
+        if !["ballot", "attack", "ruling", "revise"]
+            .iter()
+            .all(|role| catalog["models"][id]["proven"][role] == true)
+        {
+            continue;
+        }
+        let supported: Vec<String> =
+            serde_json::from_value(model["supported_parameters"].clone()).unwrap();
+        let price =
+            squad_store::accounting::CatalogPrices::for_model(id, &model["pricing"], &supported)
+                .unwrap()
+                .cost(500, 500);
+        if price == 0. {
+            continue;
+        }
+        let nick = format!("paid{}", candidates.len());
+        candidates.push(squad_protocol::roster::PickerCandidate {
+            id: id.into(),
+            nick: nick.clone(),
+            free: false,
+            note: None,
+            order: candidates.len() as u32,
+            hidden: false,
+        });
+        results.push(PingResult {
+            nick: nick.clone(),
+            model: id.into(),
+            free: false,
+            price_known: true,
+            ok: true,
+            detail: "offline current check".into(),
+            response: None,
+            latency_ms: 1,
+            cached_age_seconds: None,
+            readiness: Some(squad_core::ping::readiness::Check {
+                status: squad_core::ping::readiness::Readiness::Ready,
+                reason: "synthetic transport; proof comes from packaged catalog".into(),
+                catalog_version: "fixture".into(),
+                checked_at: 0,
+            }),
+        });
+        prices.insert(nick, price);
+        proof.insert(id.to_owned());
+    }
+    assert!(
+        proof.len() >= 5,
+        "fixture must retain the real five-model qualified paid pool"
+    );
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models: results,
+            notice: None,
+        },
+        false,
+    );
+    picker.reply_prices = prices;
+    picker.apply_proven(proof.clone());
+    let selected: Vec<_> = picker
+        .results
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(result, checked)| checked.then_some(result.model.as_str()))
+        .collect();
+    assert_eq!(
+        selected.len(),
+        3,
+        "real packaged prices must produce a usable Mid preset, not a synthetic-only band"
+    );
+    assert!(selected.iter().all(|model| proof.contains(*model)));
+    assert!(
+        selected.contains(&"anthropic/claude-haiku-5.5")
+            && selected.contains(&"openai/gpt-6.1-sol"),
+        "the actual centered roster should include the middle-priced proven bindings: {selected:?}"
+    );
+}
+
+#[test]
+fn relative_paid_mid_preset_excludes_ready_unproven_rows_and_discloses_overlap() {
+    let mut picker = released_paid_roster_fixture(true);
+    let proven = picker
+        .proven
+        .iter()
+        .filter(|model| !model.contains("/mid"))
+        .cloned()
+        .collect::<std::collections::BTreeSet<_>>();
+    picker.apply_proven(proven.clone());
+    assert_eq!(picker.count(), 3);
+    assert!(
+        picker
+            .results
+            .iter()
+            .zip(&picker.checked)
+            .all(|(result, checked)| !*checked || proven.contains(&result.model))
+    );
+    assert!(picker.help().notice.unwrap_or_default().contains("overlap"));
 }

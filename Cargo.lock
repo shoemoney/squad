@@ -3851,6 +3851,7 @@ dependencies = [
  "insta",
  "jsonschema",
  "proptest",
+ "pulldown-cmark",
  "schemars",
  "serde",
  "serde_json",
@@ -3859,6 +3860,8 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
+ "unicode-normalization",
+ "unicode-segmentation",
  "uuid",
 ]
 

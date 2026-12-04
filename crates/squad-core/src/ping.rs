@@ -40,6 +40,8 @@ pub enum FailureKind {
     NeedsCredits,
     /// The provider has no model with this name.
     NotFound,
+    /// Current metadata cannot establish a billable request's price.
+    PriceUnavailable,
     TimedOut,
     /// A paid model that was not checked because paid checks were not approved.
     NotChecked,
@@ -72,6 +74,8 @@ impl FailureKind {
             Self::NeedsCredits
         } else if d.starts_with("no access") {
             Self::NoAccess
+        } else if d.starts_with("price unavailable") {
+            Self::PriceUnavailable
         } else if d.starts_with("not found") {
             Self::NotFound
         } else if d.starts_with("timed out") {
@@ -89,6 +93,7 @@ impl FailureKind {
             Self::NoAccess => "no access",
             Self::NeedsCredits => "needs credits",
             Self::NotFound => "not found",
+            Self::PriceUnavailable => "price unavailable",
             Self::TimedOut => "timed out",
             Self::NotChecked => "not checked",
             Self::CheckBlocked => "check blocked",
@@ -107,6 +112,9 @@ impl FailureKind {
             Self::NoAccess => "OpenRouter would not let your key use this model.",
             Self::NeedsCredits => "OpenRouter says this request needs account credits.",
             Self::NotFound => "OpenRouter has no model by this name any more.",
+            Self::PriceUnavailable => {
+                "No current price is known, so Squad did not send a model check."
+            }
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
             Self::CheckBlocked => {
@@ -274,6 +282,29 @@ fn reason(error: &TransportError) -> String {
                 Kind::Unknown => "bad response",
                 _ => "request rejected",
             };
+            // Publish only recognized public quota facts, never provider prose
+            // which may echo a key, prompt or diagnostic payload.
+            if matches!(kind, Kind::RateLimited)
+                && let Some(provider_reason) = error.provider_reason()
+                && provider_reason
+                    .to_ascii_lowercase()
+                    .contains("free-models-per-day")
+            {
+                let mut detail =
+                    "rate limited; free-models-per-day account quota reached".to_owned();
+                let reset = provider_reason
+                    .rsplit_once("[free-quota-reset-ms=")
+                    .and_then(|(_, tail)| tail.split_once(']'))
+                    .and_then(|(value, _)| value.parse::<i64>().ok())
+                    .filter(|value| *value > 0)
+                    .filter(|value| {
+                        chrono::DateTime::<chrono::Utc>::from_timestamp_millis(*value).is_some()
+                    });
+                if let Some(reset) = reset {
+                    detail.push_str(&format!(" [free-quota-reset-ms={reset}]"));
+                }
+                return detail;
+            }
             format!("{prefix}; {}", kind.message())
         }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
@@ -431,7 +462,13 @@ async fn check_model(
     let now = chrono::Utc::now().timestamp();
     let endpoint = cache_scope(config);
     let id = result.model.clone();
-    let cached = cache_store.cached(&endpoint, &id)?;
+    // A cache entry cannot supply availability or a price missing from the
+    // current frozen scan snapshot. Only a currently resolved model may reuse it.
+    let cached = if model.is_some() {
+        cache_store.cached(&endpoint, &id)?
+    } else {
+        None
+    };
     if let Some((at, response)) = cached.filter(|(at, _)| {
         !config.ping.force
             && now
@@ -502,15 +539,25 @@ async fn check_model(
         }
     } else {
         let text = seat
-            .probes
-            .iter()
-            .rev()
-            .find_map(|p| p.error.as_deref())
+            .error
+            .as_deref()
+            .or_else(|| {
+                seat.probes
+                    .iter()
+                    .rev()
+                    .find_map(|probe| probe.error.as_deref())
+            })
             .unwrap_or("not found");
         let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
             .into_iter()
             .find(|code| text.contains(&code.to_string()));
-        result.detail = if status.is_none() && text.contains("not found") {
+        result.detail = if text.contains("price unavailable") {
+            "price unavailable; no current price is known, so no model checks were sent".into()
+        } else if text.contains("paid scan not approved") {
+            "provider error; paid scan not approved".into()
+        } else if text.contains("alias needs a concrete model choice") {
+            "not checked; this alias needs a concrete model choice".into()
+        } else if status.is_none() && text.contains("not found") {
             "not found; OpenRouter has no model with this name".into()
         } else {
             failure_detail(status, text)
@@ -664,6 +711,50 @@ pub async fn diagnose_with_progress(
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
     check_impl(&client, config, &snapshot, &store, progress, true).await
+}
+
+/// Read metadata for a setup quote without identity, ping or readiness calls.
+pub async fn scan_catalog(
+    config: &SquadConfig,
+) -> Result<squad_agents::resolver::CatalogSnapshot, RoomError> {
+    crate::room::check_data_dir(&config.data_dir)?;
+    let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
+    let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+    let persistence = ResolutionPersistence::new(store, max)?;
+    let cached = persistence
+        .cached_catalog()
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let client = crate::room::configured_client(config)?;
+    squad_agents::resolver::acquire_catalog(
+        &client,
+        cached.as_ref(),
+        u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0),
+    )
+    .await
+    .map(|(catalog, _)| catalog)
+    .map_err(|error| RoomError::new(ErrorCode::MODEL_CATALOG_UNAVAILABLE, error.to_string()))
+}
+
+/// Execute the exact setup snapshot whose role list and bound were disclosed.
+/// Metadata and alias resolution cannot add targets after paid consent.
+pub async fn diagnose_snapshot_with_progress(
+    config: &SquadConfig,
+    snapshot: &ResolutionSnapshot,
+    progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+) -> Result<PingReport, RoomError> {
+    crate::room::check_data_dir(&config.data_dir)?;
+    let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
+    let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+        .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+    let mut persistence = ResolutionPersistence::new(store.clone(), max)?;
+    persistence
+        .save_resolution(snapshot)
+        .map_err(|error| RoomError::new(ErrorCode::UNAVAILABLE, error.to_string()))?;
+    let client = crate::room::configured_client(config)?;
+    check_impl(&client, config, snapshot, &store, progress, true).await
 }
 
 pub fn cache_scope(config: &SquadConfig) -> String {
@@ -844,5 +935,215 @@ mod plain_failure_tests {
             }
         }
         assert!(!failure_detail(Some(402), "Insufficient credits").contains("negative"));
+    }
+}
+
+#[cfg(test)]
+mod current_snapshot_cache_tests {
+    use super::*;
+    use squad_agents::resolver::Model;
+    use squad_protocol::config::LoadOptions;
+    use std::collections::BTreeMap;
+
+    async fn check_cached_seat(
+        current_model: bool,
+        current_error: Option<&str>,
+        seed_ping: bool,
+    ) -> PingResult {
+        let root = tempfile::tempdir().unwrap();
+        let server = wiremock::MockServer::start().await;
+        let config = SquadConfig::load_with_env(
+            &LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().into()),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().into(),
+            },
+            &BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                (
+                    "OPENROUTER_BASE_URL".into(),
+                    format!("{}/api/v1/", server.uri()),
+                ),
+                ("SQUAD_PING".into(), "on".into()),
+            ]),
+        )
+        .unwrap();
+        let store = Store::open(":memory:").unwrap();
+        let cache =
+            squad_store::model_ping::PingCache::open(&root.path().join("model-ping.db")).unwrap();
+        let now = chrono::Utc::now().timestamp();
+        let scope = cache_scope(&config);
+        let id = "fixture/current-seat";
+        if seed_ping {
+            cache
+                .save(&scope, id, now, "Earlier healthy answer")
+                .unwrap();
+        }
+        let earlier_readiness = readiness::Check {
+            status: readiness::Readiness::Ready,
+            reason: "Earlier valid ballot".into(),
+            catalog_version: readiness::VERSION.into(),
+            checked_at: now,
+        };
+        cache
+            .save(
+                &format!("{scope}:{}", readiness::VERSION),
+                id,
+                now,
+                &serde_json::to_string(&earlier_readiness).unwrap(),
+            )
+            .unwrap();
+        let seat = PinnedModel {
+            nick: "member".into(),
+            configured: id.into(),
+            free: true,
+            model: current_model.then(|| Model {
+                id: id.into(),
+                context_length: 100_000,
+                output_limit: 4096,
+                supported_parameters: vec![],
+                reasoning_efforts: vec![],
+                pricing: serde_json::json!({"prompt":"0", "completion":"0"}),
+            }),
+            error: current_error.map(str::to_owned),
+            probes: vec![],
+        };
+        let client = OpenRouterClient::new(&config.openrouter_base_url, "fixture-key").unwrap();
+        let result = check_model(&client, &config, &seat, &store, &cache, 5_000_000, true)
+            .await
+            .unwrap();
+        assert!(
+            server.received_requests().await.unwrap().is_empty(),
+            "cached availability checks and unresolved seats must not generate any provider request"
+        );
+        store.call(|db| {
+            let totals: (i64, i64) = db.query_row(
+                "SELECT COALESCE(SUM(spent_micros),0), COALESCE(SUM(reserved_micros),0) FROM spend_daily",
+                [], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            assert_eq!(totals, (0, 0), "no calls means no accounting charge or reservation");
+            Ok(())
+        }).unwrap();
+        result
+    }
+
+    #[tokio::test]
+    async fn current_missing_model_cannot_be_revived_by_an_earlier_cached_success() {
+        let result = check_cached_seat(false, Some("not found in the quoted catalog"), true).await;
+        assert!(
+            !result.ok && !result.price_known,
+            "current absence must override the earlier healthy response"
+        );
+        assert!(result.detail.contains("not found"), "{}", result.detail);
+        assert!(result.cached_age_seconds.is_none() && result.response.is_none());
+    }
+
+    #[tokio::test]
+    async fn current_unpriced_model_keeps_its_real_reason_instead_of_not_found() {
+        let result = check_cached_seat(
+            false,
+            Some("not checked; price unavailable in the quoted catalog"),
+            false,
+        )
+        .await;
+        assert!(!result.ok && !result.price_known);
+        assert!(
+            result.detail.contains("price unavailable"),
+            "{}",
+            result.detail
+        );
+        assert!(!result.detail.contains("not found"), "{}", result.detail);
+        assert_eq!(result.short_reason(), "price unavailable");
+        assert!(result.explanation().contains("No current price is known"));
+    }
+
+    #[tokio::test]
+    async fn current_available_model_can_still_use_its_cached_success_without_calls() {
+        let result = check_cached_seat(true, None, true).await;
+        assert!(result.ok && result.price_known);
+        assert!(result.cached_age_seconds.is_some());
+        assert_eq!(result.response.as_deref(), Some("Earlier healthy answer"));
+        assert_eq!(result.contest_readiness(), readiness::Readiness::Ready);
+    }
+}
+
+#[cfg(test)]
+mod setup_quota_reason_tests {
+    use super::*;
+    #[test]
+    fn named_free_daily_quota_preserves_provider_cause_and_actual_reset_evidence() {
+        let message =
+            "Rate limit exceeded: free-models-per-day. [free-quota-reset-ms=1796342400000]";
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: message.into(),
+            raw: message.into(),
+        };
+        let detail = reason(&error);
+        assert!(detail.starts_with("rate limited"));
+        assert!(detail.contains("free-models-per-day"), "{detail}");
+        assert!(
+            detail.contains("[free-quota-reset-ms=1796342400000]"),
+            "{detail}"
+        );
+    }
+    #[test]
+    fn daily_quota_detail_keeps_only_the_named_cause_and_validated_public_reset() {
+        let synthetic_credential = ["sk", "or", "SYNTHETIC-ONLY-CANARY"].join("-");
+        let message = format!(
+            "free-models-per-day; private-debug-marker; PRIVATE-PROMPT-CANARY; {synthetic_credential}; [free-quota-reset-ms=1796342400000]"
+        );
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: message.clone(),
+            raw: message,
+        };
+        let detail = reason(&error);
+        // These assertions intentionally never print the private test canary.
+        assert!(
+            !detail.contains(&synthetic_credential),
+            "quota detail must not echo credential-like text"
+        );
+        assert!(
+            !detail.contains("private-debug-marker"),
+            "quota detail must omit diagnostic prose"
+        );
+        assert!(
+            !detail.contains("PRIVATE-PROMPT-CANARY"),
+            "quota detail must omit prompt echoes"
+        );
+        assert!(detail.contains("free-models-per-day"));
+        assert!(detail.contains("[free-quota-reset-ms=1796342400000]"));
+    }
+
+    #[test]
+    fn daily_quota_detail_drops_invalid_reset_tokens_without_echoing_them() {
+        for value in ["not-a-timestamp", "-1", "9223372036854775807"] {
+            let error = TransportError::Failure {
+                kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+                status: Some(429),
+                message: format!("free-models-per-day [free-quota-reset-ms={value}]"),
+                raw: String::new(),
+            };
+            let detail = reason(&error);
+            assert!(detail.contains("free-models-per-day"));
+            assert!(!detail.contains("reset-ms="));
+        }
+    }
+
+    #[test]
+    fn ordinary_rate_limit_does_not_claim_an_account_daily_quota() {
+        let error = TransportError::Failure {
+            kind: squad_agents::openrouter::ProviderFailureKind::RateLimited,
+            status: Some(429),
+            message: "Provider is busy".into(),
+            raw: String::new(),
+        };
+        let detail = reason(&error);
+        assert!(detail.starts_with("rate limited"));
+        assert!(!detail.contains("free-models-per-day") && !detail.contains("reset-ms="));
     }
 }

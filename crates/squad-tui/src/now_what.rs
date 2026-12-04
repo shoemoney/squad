@@ -29,6 +29,7 @@ pub enum Action {
     Rematch,
     Ask,
     Models,
+    ChangeJudge,
     CheckKey,
     Save,
     Leave,
@@ -37,11 +38,12 @@ pub enum Action {
     UseSummary,
     FreshChain,
     ChainFolder,
+    EditPlan,
 }
 impl Action {
     pub fn icon(self) -> &'static str {
         match self {
-            Self::FreshChain | Self::ChainFolder => "▤",
+            Self::FreshChain | Self::ChainFolder | Self::EditPlan => "▤",
             Self::Read | Self::ErrorDetails => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
@@ -51,7 +53,7 @@ impl Action {
             Self::Prd => "▤",
             Self::Rematch => "↻",
             Self::Ask => "?",
-            Self::Models | Self::CheckKey => "⚙",
+            Self::Models | Self::ChangeJudge | Self::CheckKey => "⚙",
             Self::Save => "↓",
             Self::Leave => "→",
             Self::Back => "←",
@@ -94,8 +96,16 @@ pub struct ResultPlan {
     pub error: Option<String>,
     pub can_save: bool,
 }
+#[derive(Clone)]
+pub(crate) struct QuotedStage {
+    pub request_id: EventId,
+    pub source: SavedFollowup,
+    pub authority: Option<FollowupQuoteAuthority>,
+}
+
 #[derive(Default)]
 pub struct NowWhat {
+    pub failure_progress: crate::stage_failure_progress::FailureProgress,
     pub prd_recovery: crate::followup_recovery::PrdRecoveryState,
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
     pub chain_path: Option<PathBuf>,
@@ -112,6 +122,7 @@ pub struct NowWhat {
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
     pub quote_pending: bool,
+    pub(crate) quoted_stage: Option<QuotedStage>,
     pub saving: bool,
     pub reading: bool,
     pub read_scroll: usize,
@@ -202,6 +213,7 @@ fn row(
             match action {
                 _ if label.starts_with("Retry") => label,
                 _ if label.starts_with("Write PRD") => label,
+                Action::EditPlan => "Edit the plan or question",
                 Action::FreshChain => "Start a fresh chain from this result",
                 Action::ChainFolder => "Open the file's folder path",
                 Action::Read if label == "Read the PRD" => "Read the PRD",
@@ -228,6 +240,7 @@ fn row(
                 }
                 Action::Ask => "sk",
                 Action::Models => "odels",
+                Action::ChangeJudge => "Change the judge",
                 Action::CheckKey => "Check key",
                 Action::Save => "ave",
                 Action::Leave => "Back to the room",
@@ -394,6 +407,10 @@ impl App {
             .get(&lifecycle.id)
             .and_then(|v| v.state.as_ref())
             .map_or(0, |s| crate::widgets::contest_status::identity(s).1);
+        if lifecycle.status == LifecycleStatus::Superseded {
+            self.now_what.seen.insert((lifecycle.id, version));
+            return None;
+        }
         if !lifecycle.status.is_terminal() || self.now_what.seen.contains(&(lifecycle.id, version))
         {
             return None;
@@ -656,7 +673,9 @@ impl App {
                 })
                 .or_else(|| {
                     self.now_what.pending_request.as_ref().and_then(|r| {
-                        if let Request::FollowupStart { source, .. } = r {
+                        if let Request::FollowupStart { source, .. }
+                        | Request::FollowupApprove { source, .. } = r
+                        {
                             Some(source.clone())
                         } else {
                             None
@@ -1083,6 +1102,15 @@ impl App {
             return;
         };
         let saving = self.now_what.saving || self.now_what.retry_save_requested;
+        let retained_input = result
+            .plan
+            .as_ref()
+            .is_some_and(|plan| !plan.trim().is_empty())
+            || result.repeat.is_some()
+            || result
+                .chain
+                .as_ref()
+                .is_some_and(|chain| chain.references.is_some());
         let good = matches!(
             result.status,
             LifecycleStatus::Complete
@@ -1188,6 +1216,18 @@ impl App {
         {
             title.insert(0, reminder.clone());
         }
+        let nancy_counts = (good
+            && result.kind == ContestKind::NegativeNancy
+            && !matches!(result.action, Some(Action::Patch | Action::Ask)))
+        .then(|| {
+            result
+                .chain
+                .as_ref()
+                .filter(|chain| !chain.findings.is_empty())
+                .zip(result.saved.as_ref())
+                .map(|(chain, saved)| chain.nancy_finding_summary(&saved.path))
+        })
+        .flatten();
         if let Some(summary) = result
             .saved
             .as_ref()
@@ -1221,6 +1261,12 @@ impl App {
             title.push("Result ready. Read the report for its outcome and evidence.".into());
         } else if result.findings.is_some() {
             title.push("Accepted findings are available. Review the partial result.".into());
+        }
+        if let Some(summary) = nancy_counts {
+            if let Some(stage) = title.last_mut() {
+                stage.push_str(" This describes the Nancy stage only.");
+            }
+            title.push(summary);
         }
         if good
             && result.kind == ContestKind::Tournament
@@ -1398,6 +1444,15 @@ impl App {
                 Action::CheckKey,
             ));
         }
+        if !good && result.kind == ContestKind::BassAckwardsPrd {
+            options.push(row(
+                'h',
+                "Change the judge",
+                "Choose a fresh judge; keep all room members and saved PRD trees",
+                None,
+                Action::ChangeJudge,
+            ));
+        }
         if !good {
             options.push(row(
                 'm',
@@ -1438,6 +1493,15 @@ impl App {
             price(Action::Prd),
             Action::Prd,
         ));
+        if !good {
+            options.push(row(
+                'i',
+                "Edit the plan or question",
+                "Change the request before trying again; saved work is kept",
+                None,
+                Action::EditPlan,
+            ));
+        }
         options.push(row('q', "Back to the room", "", None, Action::Leave));
         if is_prd {
             let index = options
@@ -1588,11 +1652,13 @@ impl App {
             if matches!(
                 option.action,
                 Action::Leave
+                    | Action::ChangeJudge
                     | Action::Models
                     | Action::CheckKey
                     | Action::Save
                     | Action::Read
                     | Action::ErrorDetails
+                    | Action::EditPlan
             ) {
                 continue;
             }
@@ -1669,8 +1735,19 @@ impl App {
             menu.groups = vec![(0, "Recover".into())];
             menu.trail = None;
         }
-        if menu.unavailable.contains_key(&menu.selected) {
-            menu.selected = [Action::Prd, Action::Read, Action::Leave]
+        self.apply_stage_failure_progress(&mut menu);
+        // Admitted material keeps its waiting forward row while saving. An
+        // empty historical terminal state cannot gain a follow-up from its
+        // diagnostic export; its default returns to working room choices.
+        if !(saving && retained_input) && menu.unavailable.contains_key(&menu.selected) {
+            let fallback: &[Action] = if !retained_input {
+                &[Action::Leave]
+            } else if good {
+                &[Action::Prd, Action::Read, Action::Leave]
+            } else {
+                &[Action::Models, Action::EditPlan, Action::Leave]
+            };
+            menu.selected = fallback
                 .iter()
                 .find_map(|action| {
                     menu.options
@@ -1800,9 +1877,156 @@ impl App {
             }
         }
     }
+    pub(crate) fn followup_review_matches(
+        &self,
+        request_id: EventId,
+        plan: &PendingPreflight,
+    ) -> bool {
+        let Some(
+            Request::FollowupStart {
+                request_id: pending,
+                source,
+            }
+            | Request::FollowupApprove {
+                request_id: pending,
+                source,
+                ..
+            },
+        ) = &self.now_what.pending_request
+        else {
+            return false;
+        };
+        if *pending != request_id {
+            return false;
+        }
+        let kind = match plan {
+            PendingPreflight::Debate(_) => ContestKind::Debate,
+            PendingPreflight::Contest(plan) => plan.kind,
+        };
+        let expected = match source.mode {
+            FollowupMode::BlowItUp => Some(ContestKind::BlowItUp),
+            FollowupMode::NegativeNancy => Some(ContestKind::NegativeNancy),
+            FollowupMode::Grill => Some(ContestKind::Grill),
+            FollowupMode::Forge => Some(ContestKind::Forge),
+            FollowupMode::Prd => Some(ContestKind::BassAckwardsPrd),
+            FollowupMode::TournamentRematch => Some(ContestKind::Tournament),
+            FollowupMode::DebateRematch => Some(ContestKind::Debate),
+            FollowupMode::RepeatOriginal => self.now_what.result.as_ref().map(|result| result.kind),
+            FollowupMode::Patch | FollowupMode::Ask => None,
+        };
+        expected == Some(kind)
+    }
+
+    pub(crate) fn restored_followup_review_matches(&self, plan: &PendingPreflight) -> bool {
+        let Some(request) = &self.now_what.pending_request else {
+            return false;
+        };
+        let request_id = squad_core::router::request_id(request);
+        if !self.followup_review_matches(request_id, plan) {
+            return false;
+        }
+        let plan_id = match plan {
+            PendingPreflight::Debate(plan) => plan.plan_id,
+            PendingPreflight::Contest(plan) => plan.plan_id,
+        };
+        let expected = serde_json::json!(plan_id);
+        self.session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .filter(|event| event.base.correlation_id == request_id)
+            .any(|event| {
+                let Ok(value) = serde_json::to_value(&event.content) else {
+                    return false;
+                };
+                if !value["kind"]
+                    .as_str()
+                    .is_some_and(|kind| kind.ends_with(".preflight"))
+                {
+                    return false;
+                }
+                let body = &value["payload"];
+                body.get("planId") == Some(&expected)
+                    || body.get("base").and_then(|base| base.get("planId")) == Some(&expected)
+            })
+    }
+
     pub(crate) fn choose_now_what(&mut self, action: Action) {
         if self.now_what.chain_error.is_some() {
             self.recover_plan_chain(action);
+            return;
+        }
+        if let Err(error) = self.remember_failure_choice(action) {
+            self.notice = Some(error);
+            self.dirty = true;
+            return;
+        }
+        if action == Action::EditPlan {
+            let draft = self
+                .now_what
+                .result
+                .as_ref()
+                .map(|result| {
+                    let mode = result.repeat.as_ref().map(|source| source.mode).unwrap_or(
+                        match result.kind {
+                            ContestKind::BlowItUp => FollowupMode::BlowItUp,
+                            ContestKind::NegativeNancy => FollowupMode::NegativeNancy,
+                            ContestKind::BassAckwardsPrd => FollowupMode::Prd,
+                            ContestKind::Tournament => FollowupMode::TournamentRematch,
+                            ContestKind::Debate => FollowupMode::DebateRematch,
+                            _ => FollowupMode::RepeatOriginal,
+                        },
+                    );
+                    let content = crate::followup_sources::source(
+                        result,
+                        Action::Rematch,
+                        &self.session.snapshot.context,
+                    )
+                    .ok()
+                    .and_then(|source| {
+                        resolve_saved_followup(&source, |id| {
+                            self.session
+                                .snapshot
+                                .events
+                                .iter()
+                                .find(|event| event.base.id == id)
+                                .map(|event| event.content.clone())
+                        })
+                        .ok()
+                    });
+                    let text = content
+                        .map(|content| {
+                            if matches!(
+                                mode,
+                                FollowupMode::TournamentRematch
+                                    | FollowupMode::DebateRematch
+                                    | FollowupMode::RepeatOriginal
+                            ) {
+                                content.question
+                            } else {
+                                content.material(mode, false)
+                            }
+                        })
+                        .unwrap_or_else(|| result.question.clone());
+                    format!("{}{text}", mode.editor_prefix())
+                })
+                .unwrap_or_default();
+            self.input.save_for_replacement();
+            self.input.restore_submission(&draft);
+            self.now_what.blocked_action = None;
+            self.now_what.overrides = None;
+            self.now_what.confirmation = None;
+            self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
+            if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
+                self.pending = None;
+            }
+            self.now_what.menu = None;
+            self.guided.screen = None;
+            self.focus_input = true;
+            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit. Saved work is kept.".into());
+            self.dirty = true;
             return;
         }
         // Palette actions can start a follow-up while the saved report is open.
@@ -1837,7 +2061,9 @@ impl App {
         }
 
         if matches!(action, Action::Back | Action::Leave) {
+            self.now_what.quoted_stage = None;
             self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;
             }
@@ -1896,6 +2122,17 @@ impl App {
         if action == Action::CheckKey {
             self.transient = Some("Repair the OpenRouter key\nThe provider rejected the configured key. Your draft and result are kept.\n1. Run squad doctor in another terminal using the same --env-file and environment.\n2. Correct the configured OPENROUTER_API_KEY, then restart Squad with -r to resume.\n3. Check models before retrying.\nEsc: back to this result (selected) · Ctrl+C: cancel work / quit if idle".into());
             self.dirty = true;
+            return;
+        }
+        if action == Action::ChangeJudge {
+            if let Err(error) = self.prepare_prd_judge_change() {
+                self.notice = Some(error);
+                self.dirty = true;
+                return;
+            }
+            self.recovery_review = true;
+            self.picker_requested = true;
+            self.quit = true;
             return;
         }
         if action == Action::Models {
@@ -1974,6 +2211,7 @@ impl App {
             self.now_what.result.as_mut().unwrap().error = Some(message);
             self.now_what.confirmation = None;
             self.now_what.quote_pending = false;
+            self.now_what.quoted_stage = None;
             if matches!(self.pending, Some(Request::FollowupQuote { .. })) {
                 self.pending = None;
             }
@@ -1990,7 +2228,17 @@ impl App {
             .result
             .as_ref()
             .is_some_and(|result| crate::followup_sources::prd_action(result, action));
-        if (!self.free_room() || action != Action::Rematch || prd_action)
+        let shorter_attack = action == Action::Rematch
+            && self.now_what.result.as_ref().is_some_and(|result| {
+                result.kind == ContestKind::BlowItUp
+                    && !matches!(
+                        result.status,
+                        LifecycleStatus::Complete
+                            | LifecycleStatus::CompleteWithOpenItems
+                            | LifecycleStatus::Unjudged
+                    )
+            });
+        if (!self.free_room() || action != Action::Rematch || prd_action || shorter_attack)
             && self.now_what.confirmation != Some(action)
         {
             let estimate = self.now_what.result.as_ref().map_or_else(
@@ -2000,8 +2248,16 @@ impl App {
             self.now_what.confirmation = Some(action);
             if (matches!(
                 action,
-                Action::BlowUp | Action::Nancy | Action::Prd | Action::Forge
-            ) || prd_action)
+                Action::BlowUp
+                    | Action::Patch
+                    | Action::Nancy
+                    | Action::Prd
+                    | Action::Forge
+                    | Action::Grill
+            ) || prd_action
+                || shorter_attack
+                || action == Action::Rematch
+                    && result_supports_stage_quote(self.now_what.result.as_ref().unwrap()))
                 && let Some(result) = &self.now_what.result
                 && let Ok((source, _)) = self.followup_preview(result, action)
             {
@@ -2011,10 +2267,13 @@ impl App {
                         "Source not saved; this price check is read-only. Continue retries saving before any work starts. {error}"
                     ));
                 }
-                self.pending = Some(Request::FollowupQuote {
-                    request_id: EventId::new(),
-                    source,
+                let request_id = EventId::new();
+                self.now_what.quoted_stage = Some(QuotedStage {
+                    request_id,
+                    source: source.clone(),
+                    authority: None,
                 });
+                self.pending = Some(Request::FollowupQuote { request_id, source });
                 self.now_what.quote_pending = true;
             }
             self.now_what.menu = Some(Menu::new(
@@ -2082,12 +2341,7 @@ impl App {
                                         r.chain
                                             .as_ref()
                                             .map(|c| {
-                                                format!(
-                                                    ", {} surviving {}, {} fixed",
-                                                    c.surviving(),
-                                                    if c.surviving() == 1 { "finding" } else { "findings" },
-                                                    c.fixed()
-                                                )
+                                                format!(", {}", c.finding_summary())
                                             })
                                             .unwrap_or_default()
                                     } else {
@@ -2133,7 +2387,7 @@ impl App {
                 ),
             );
             if !self.now_what.quote_pending {
-                let free = self.free_room();
+                let free = estimate == "free";
                 let remaining = self.session.snapshot.daily_spend.limit_usd
                     - self.session.snapshot.daily_spend.spent_usd
                     - self.session.snapshot.daily_spend.reserved_usd;
@@ -2174,9 +2428,24 @@ impl App {
                 source,
             }) {
             Ok(mut request) => {
-                if let Request::FollowupStart { source, .. } = &mut request {
+                if let Request::FollowupStart { source, .. }
+                | Request::FollowupApprove { source, .. } = &mut request
+                {
                     self.apply_followup_overrides(action, source);
                     self.remember_prd_source(source);
+                }
+                if let Request::FollowupStart { request_id, source } = &request
+                    && let Some(quoted) = self.now_what.quoted_stage.take()
+                    && quoted.source == *source
+                    && let Some(authority) = quoted.authority
+                    && authority.quote_request_id == quoted.request_id
+                {
+                    request = Request::FollowupApprove {
+                        request_id: *request_id,
+                        quote_request_id: authority.quote_request_id,
+                        fingerprint: authority.fingerprint,
+                        source: source.clone(),
+                    };
                 }
                 if let Request::FreshMessage {
                     input,
@@ -2188,7 +2457,10 @@ impl App {
                         input.message_id.to_string().parse().expect("same UUID"),
                     ));
                 }
-                if let Request::FollowupStart { request_id, source } = &request
+                if let Request::FollowupStart { request_id, source }
+                | Request::FollowupApprove {
+                    request_id, source, ..
+                } = &request
                     && matches!(source.mode, FollowupMode::Patch | FollowupMode::Ask)
                 {
                     self.now_what.pending_reply = Some((
@@ -2196,7 +2468,15 @@ impl App {
                         *request_id,
                     ));
                 }
-                self.now_what.lineage = Some((result, action));
+                // The recovery choice is a rematch, but its admitted material is
+                // still an attack. Keep saved artifacts and subsequent stages on
+                // the canonical attack lineage.
+                let lineage_action = if shorter_attack {
+                    Action::BlowUp
+                } else {
+                    action
+                };
+                self.now_what.lineage = Some((result, lineage_action));
                 self.now_what.pending_request = Some(request.clone());
                 if let Err(message) = self.persist_plan_chains() {
                     self.now_what.lineage = None;
@@ -2218,6 +2498,29 @@ impl App {
         }
     }
 }
+// Every native script with a direct frozen preflight, plus saved tournament
+// replay, can use an authoritative quote. Question-first collection is a new
+// stage; Patch/Ask are ordinary replies with no second contest preflight.
+fn result_supports_stage_quote(result: &ResultPlan) -> bool {
+    matches!(
+        result.kind,
+        ContestKind::Tune
+            | ContestKind::BassAckwardsPrd
+            | ContestKind::Forge
+            | ContestKind::Forecast
+            | ContestKind::Decide
+            | ContestKind::Negotiate
+            | ContestKind::BlowItUp
+            | ContestKind::NegativeNancy
+            | ContestKind::Readback
+            | ContestKind::Debugging
+            | ContestKind::Trace
+            | ContestKind::Rank
+            | ContestKind::Tournament
+            | ContestKind::Grill
+    )
+}
+
 /// Carry stored identities; the engine loads only the selected parts in fresh context.
 pub fn followup_request(
     result: &ResultPlan,
