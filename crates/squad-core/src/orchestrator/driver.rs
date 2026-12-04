@@ -10,6 +10,7 @@ use crate::{
     router::{Router, envelope},
 };
 use rusqlite::OptionalExtension;
+use squad_protocol::human_money::{self, Rounding};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitOutcome};
 use std::collections::BTreeMap;
@@ -551,7 +552,7 @@ impl Router {
                 let (j,w)=super::judge::select_model(&default,&fallbacks,&members).map_err(policy)?;(Some(j),w)
             }else{(None,None)};
             let fees = members.iter().chain(judge.iter()).filter(|model| model.fixed_usd_per_call > 0.0)
-                .map(|model| format!("{} ${:.6}/call", model.nick.as_ref().map_or("judge", |nick| nick.as_str()), model.fixed_usd_per_call)).collect::<Vec<_>>();
+                .map(|model| format!("{} {}/call", model.nick.as_ref().map_or("judge", |nick| nick.as_str()), human_money::usd(model.fixed_usd_per_call, Rounding::Up))).collect::<Vec<_>>();
             let warning = if fees.is_empty() { warning } else {
                 Some(format!("{}Request/search fees: {}. Sonar Pro Search includes internal searches in its per-request fee; unbounded search fees are refused.", warning.map_or(String::new(), |w| format!("{w} ")), fees.join(", ")))
             };

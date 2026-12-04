@@ -1,0 +1,14 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.55s
+     Running tests/ux_r5_polish.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/ux_r5_polish-d3eb6b0088167a29)
+
+running 6 tests
+test a_heading_is_one_sentence_case_line_with_a_rule_to_the_edge ... ok
+test panel_titles_are_bold_and_only_selected_rows_are_reversed_in_mono ... ok
+test failures_with_the_same_text_collapse_behind_the_first ... ok
+test preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half ... ok
+test dimming_the_backdrop_spares_the_overlay_in_every_theme ... ok
+test the_room_shows_one_failure_card_with_a_count_until_f7 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

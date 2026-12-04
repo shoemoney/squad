@@ -6,6 +6,45 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Modified Enter leaves financial reviews unchanged; shorter-plan repairs keep Enter navigation to a separate spending review and retain their forecast label.
+
+- Recovery and paid scan consent reject modified, repeated and unprinted approval shortcuts; direct paid recovery defaults to Back when its quote cannot justify Enter.
+
+- Paid reviews require a fresh advertised key: numeric menu aliases, held repeats and modified Enter cannot approve; guided `t`/`T` and shifted `?` match their labels.
+- Human prices preserve ceiling/remaining comparisons with fractional-micro estimates; amounts below one microdollar use a six-decimal bound instead of zero.
+- Budget details reuse their header prices and give complete resize instructions.
+
+- **Fixed:** Accept y and Shift+Y for explicit saved-quote approval, keep Enter safe above the limit, reject modified guided approvals, and use matching Run labels.
+
+- **Fixed:** Increase price precision only when needed to preserve affordability, reached-limit comparisons and displayed stage or ledger totals.
+
+- **Fixed:** Round model-picker workload sample prices to nearest and keep their stated token assumptions visible.
+
+- **Fixed:** Name session-limit scope in room accounting and F1; distinguish a blocked step from spent funds, hide raw refusal identifiers, and keep complete ledger amounts visible.
+
+- **Fixed:** Describe an unaffordable step without falsely claiming the limit is spent, and explain each session’s local-day ledger scope.
+
+- **Fixed:** Preserve nonzero sub-cent quotes in followup and PRD recovery, explain session scope, and identify the recommended repair.
+
+- **Fixed:** Use setup’s model-check vocabulary for judge replacement, mark its recommended choice, and describe Enter’s selected action.
+
+- **Fixed:** Subtract active holds from displayed session funds in Core and CLI refusals; preserve unknown accounting instead of inventing available funds.
+
+- **Fixed:** Keep exact tiny thresholds and huge whole-dollar figures intact when rounding human prices.
+
+- **Fixed:** Format human prices consistently: cents normally, conservative ceilings and remaining funds, and readable nonzero sub-cent amounts; keep machine numbers exact.
+
+- **Fixed:** Keep replaced reply seats labelled after reopening or resync, including replacement chains and failed successors, while preserving queued work.
+
+- **Fixed:** Retain other queued work counts on a replaced reply seat.
+
+- **Fixed:** Preserve Patch recovery choices and show superseded reply seats as replaced after automatic failover, without retaining an obsolete failure modal.
+
+- **Fixed:** Keep hidden-model counts and the selected-free summary visible at 80 columns while retaining the recommended Save cue.
+
+- **Fixed:** Label each guided stage price as an upper bound and explain that planned bounds are not charges.
+
+- **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
 Changes since v0.9.0-beta.1.
 
 - **Fixed:** Free-quota choices default to Stay, preserving the room and exact quote at no charge; the recommendation remains visible while browsing, with complete idle/active paid-quote frames at 80×24.
@@ -49,6 +88,44 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Saved-key checks use cancellable input handling; checking, retry editing and judge paging show controls that match their actions.
 
 - **Fixed:** Decision menus, setup choices and draft exit keep a visible recommended action when the cursor moves.
+- **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
+
+- **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.
+
+- **Fixed:** Make paid F1 describe the exact live plan and keep retired reviews from blocking help examples.
+
+- **Fixed:** Let completed sessions return to guided work, palette commands and session switching when only retired preflight metadata remains; live price reviews still block navigation.
+
+- **Changed:** Use session-limit wording in paid warnings and capped quote explanations while retaining stored warnings and quote authority.
+
+- **Fixed:** Describe guided-review arrows as highlighting, and keep Enter and explicit approval labels consistent at every highlighted choice.
+
+- **Fixed:** Retire stale paid preflight panels and keys when their exact plans finish, while preserving fresh changed-plan and judge-only repair quotes.
+
+- **Fixed:** Apply the complete-price approval guard to saved-result quotes and measure monetary tokens against actual padded panels and the current confirmation limit.
+
+- **Changed:** Name the Session limit and its separate session ledger/local-day reset in paid preflight and guided review; distinguish remaining session funds from the confirmation limit.
+
+- **Fixed:** Keep selected models, prices and controls visible in small setup windows, retain full details through F1, and redraw modal screens immediately on resize without changing drafts.
+
+- **Fixed:** Prevent paid confirmation until its complete price is displayed at the current window size. Resize, new quotes and covering dialogs require the price to be shown again; small windows offer safe Back choices.
+
+- **Fixed:** Respect the confirmation limit in guided paid review: above it or without one, Enter goes back and paid approval requires the explicit choice.
+
+- **Fixed:** Match paid preflight notices to the actual Enter default: Run within the confirmation limit, Back above it or without one.
+
+- **Changed:** Mark setup’s low-readiness and retry defaults as recommended while retaining their keys and Back choices.
+
+- **Changed:** Name the spending guard Session limit in setup and refusals, explaining the local-day reset and separate session ledgers.
+
+- **Changed:** Explain Squad and the $0 first free-model contest on the key screen, state the key requirement and lack of an offline demo, and retain visible save timing and exits.
+
+- **Changed:** Clarified setup model-check vocabulary and ready/proven limits in F1 help, while retaining original technical check evidence.
+
+- **Changed:** Clarified preflight confirmation help and marked the displayed Run or Back default as recommended.
+- **Fixed:** Give rename and deletion their own help, bind failure details to the current event, and offer a Debate picker requiring exactly two explicitly selected members. Failed-reply receipts distinguish known charges, unknown charges and saved partial output.
+
+- **Fixed:** Prioritize Sessions and transcript search help over underlying guided tasks, and open current error details before saved follow-up material.
 
 ### Compatibility and scripting
 
@@ -255,6 +332,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
 
 - **Fixed:** Offer paid continuation quotes for saved Debate and Grill runs using their full native attempt bounds.
+- **Fixed:** Show exact micro-dollar amounts in spending refusals when the cost, remaining budget or limit is below one cent.
 - **Fixed:** Carry held model prices through startup, ping and alias checks, reject unpriced aliases before sending, and retain validated free-quota resets in scheduler failure receipts.
 - **Fixed:** Anchor direct quota-failure admission to its original acceptance receipt, preserving the pause and replacement after the shared reset-parser upgrade.
 

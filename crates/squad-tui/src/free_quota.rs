@@ -1,8 +1,9 @@
 //! A quota pause is separate from failed-contest retry and approval surfaces.
-use crate::{app::App, help::bindings, session::Session};
+use crate::{app::App, help::bindings, session::Session, paid_disclosure::ReviewId};
 use crossterm::event::{Event, KeyEventKind};
 use ratatui::{
     Frame,
+    layout::{Rect, Size},
     widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
@@ -576,6 +577,11 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if reset(app).is_none() {
         return false;
     }
+    if let Event::Resize(width, height) = event {
+        app.viewport_size = (*width, *height).into();
+        app.dirty = true;
+        return true;
+    }
     let Event::Key(key) = event else {
         return true;
     };
@@ -588,10 +594,8 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
     if let Some(row) = selected(app) {
         app.session.quota_held_selection = Some(job_id(app, row));
         match key.code {
-            bindings::ENTER | bindings::QUIT_LETTER => {
-                app.interrupt();
-                return true;
-            }
+            bindings::ENTER => {return true;}
+            bindings::QUIT_LETTER => {app.interrupt();return true;}
             crossterm::event::KeyCode::Up | crossterm::event::KeyCode::Down => {
                 let rows = rows(app);
                 let i = rows.iter().position(|r| r.0 == row.0).unwrap_or(0);
@@ -635,9 +639,8 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             bindings::FREE_QUOTA_REVIEW | bindings::FREE_QUOTA_APPROVE => {
                 if paid_available(app, row) {
                     let quote_id = if key.code == bindings::FREE_QUOTA_APPROVE {
-                        let Some((id, _)) = latest_quote(app) else {
-                            return true;
-                        };
+                        let Some((id, _)) = latest_quote(app) else {return true;};
+                        if !app.price_was_drawn(ReviewId::Quota(id)) {return true;}
                         Some(id)
                     } else {
                         None
@@ -667,6 +670,7 @@ pub fn handle(app: &mut App, event: &Event) -> bool {
             })
         }
         crate::widgets::menu::Choice::Selected(QuotaChoice::Approve(id)) => {
+            if key.code!=bindings::FREE_QUOTA_APPROVE || !app.price_was_drawn(ReviewId::Quota(id)) {return true;}
             app.queue(Request::FreeQuotaPaid {
                 request_id: EventId::new(),
                 quote_id: Some(id),
@@ -707,7 +711,20 @@ fn chain_line(app: &App, contest: Option<ContestId>) -> String {
         .unwrap_or_default()
 }
 
-pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
+fn money_fits(text: &str,width:u16)->bool {
+    use unicode_width::UnicodeWidthStr;
+    text.split_whitespace().filter(|word|word.contains('$')).all(|word|word.width()<=usize::from(width))
+}
+fn complete_text_fits(text:&str,area:ratatui::layout::Rect)->bool {
+    money_fits(text,area.width) && Paragraph::new(text).wrap(Wrap{trim:false}).line_count(area.width.max(1))<=usize::from(area.height)
+}
+fn render_quote_too_small(app:&App,frame:&mut Frame<'_>) {
+    Clear.render(frame.area(),frame.buffer_mut());
+    Paragraph::new("Resize to read the complete paid quote. Paid approval is disabled.\nStay and wait for free allowance (recommended).\nEnter/Esc Stay · q/Ctrl+C quit/cancel · F1 Help")
+      .block(app.theme.panel_focused("Paid quote paused")).wrap(Wrap{trim:false}).render(frame.area(),frame.buffer_mut());
+}
+
+pub fn render(app: &mut App, frame: &mut Frame<'_>) -> bool {
     let Some(reset) = reset(app) else {
         return false;
     };
@@ -810,23 +827,40 @@ pub fn render(app: &App, frame: &mut Frame<'_>) -> bool {
         let text = format!(
             "{state} · {count} held job{plural}\n{jobs}\n{reset}\nHeld since {since}\n\
              Free retry limit reached (3 replacements or 25 hours).\n{next}\n{chain}\n{refusal}\n\
-             > Enter: wait for free allowance{recommendation}; exit and keep saved work\n\
+             > Enter: Stay; wait for free allowance{recommendation}; keep room and quote\n\
              [q] Quit · Ctrl+C keeps saved work · [↑/↓] Select job\n{paid}\n\
              {cancel} · [Esc] Back\n{scope}\n{confirmation}\n{quote}\n{notice}"
         );
+        let quote_id=latest_quote(app).map(|(id,_)|id);
+        let area=frame.area();
+        let body=app.theme.panel_focused("Free work saved and held").inner(area);
+        let fits=complete_text_fits(&text,body);
+        if !quote.is_empty() && !fits {
+            app.paid_disclosure=None;
+            render_quote_too_small(app,frame);
+            return true;
+        }
         Clear.render(frame.area(), frame.buffer_mut());
         Paragraph::new(text)
             .block(app.theme.panel_focused("Free work saved and held"))
             .wrap(Wrap { trim: false })
             .render(frame.area(), frame.buffer_mut());
+        if let Some(id)=quote_id {app.mark_price_drawn(ReviewId::Quota(id));}
         return true;
     }
     let area = frame.area();
+    app.viewport_size = area.as_size();
     Clear.render(area, frame.buffer_mut());
     let block = app.theme.panel_focused("Account free quota exhausted");
     let inner = block.inner(area);
     block.render(area, frame.buffer_mut());
-    pause_menu(app, reset).render(inner, frame.buffer_mut(), &app.theme, false);
+    let menu=pause_menu(app,reset);
+    let quote_id=latest_quote(app).map(|(id,_)|id);
+    if quote_id.is_some() && (menu.content_height(inner.width)>inner.height || !menu.title.iter().all(|line|money_fits(line,inner.width))) {
+        app.paid_disclosure=None;render_quote_too_small(app,frame);return true;
+    }
+    menu.render(inner,frame.buffer_mut(),&app.theme,false);
+    if let Some(id)=quote_id {app.mark_price_drawn(ReviewId::Quota(id));}
     true
 }
 

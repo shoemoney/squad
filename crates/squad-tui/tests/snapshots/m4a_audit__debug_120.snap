@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/m4a_audit.rs
 expression: debug
 ---
  SQUAD / New room
-Free · paid requests disabled · request limits apply
+Free · Session limit $0.00 · paid requests disabled · request limits apply
                      ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
                      │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │
                      │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │

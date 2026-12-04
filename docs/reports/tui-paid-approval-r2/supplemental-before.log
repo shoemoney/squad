@@ -1,0 +1,103 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.08s
+     Running tests/paid_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_visibility-96502ef4411ceb9b)
+
+running 10 tests
+test hidden_preflight_enter_chooses_safe_back ... ok
+test preflight_uses_its_actual_padded_width_for_money_tokens ... ok
+test advertised_size_recovers_a_long_actual_confirmation_limit ... FAILED
+test oversized_money_is_refused_without_a_partial_number ... ok
+test covered_preflight_leaves_export_filename_keys_to_visible_editor ... ok
+test a_long_confirmation_limit_is_not_split_mid_number ... ok
+test dismissing_a_covering_recovery_still_needs_the_price_redrawn ... ok
+test latest_price_needs_a_draw_after_resize_or_new_plan ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__hidden_preflight_60x20.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__long_roster_price_80x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__hidden_preflight_80x15.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__long_roster_price_80x25.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__hidden_preflight_40x24.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__hidden_preflight_60x10.snap
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__long_roster_price_120x36.snap
+test supported_preflight_keeps_all_price_fields_before_long_roster_and_draft ... ok
+updated snapshot /home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui/tests/snapshots/paid_visibility__hidden_preflight_80x10.snap
+test invisible_preflight_never_approves_at_report_sizes ... ok
+
+failures:
+
+---- advertised_size_recovers_a_long_actual_confirmation_limit stdout ----
+
+thread 'advertised_size_recovers_a_long_actual_confirmation_limit' (3007179) panicked at crates/squad-tui/tests/paid_visibility.rs:278:9:
+advertised size cannot recover actual-limit disclosure:  SQUAD / New room
+Free · paid requests disabled · request limits apply
+                     ╭ Start here ──────────────────────────────────────────────────────────────╮
+                     │ Ask everyone: @all <question>                                            │
+                     │ Ask one: @all …                                                          │
+                     │ Run a contest: type $ to see 19 modes                                    │
+           ┌ Preflight ───────────────────────────────────────────────────────────────────────────────────────┐
+           │ Price cannot be approved: window needs 122×24.                                                   │
+           │ Resize to read it.                                                                               │
+           │ ▶ [Enter/Esc/n] Back (recommended) · F1 Help                                                     │
+           │                                                                                                  │
+           │                                                                                                  │
+           │                                                                                                  │
+           │                                                                                                  │
+           │                                                                                                  │
+           │                                                                                                  │
+           │                                                                                                  │
+           └──────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+─ Input · To squad ───────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+PANEL · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    advertised_size_recovers_a_long_actual_confirmation_limit
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_visibility`
+     Running tests/quoted_followup_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quoted_followup_visibility-1af006c67ab3fddf)
+
+running 19 tests
+test saved_quote_no_draw_120x36 ... ok
+test saved_quote_no_draw_80x24 ... ok
+test saved_quote_tiny_40x24 ... ok
+test saved_quote_tiny_80x15 ... ok
+test saved_quote_no_allowance_explicit_y_80x24 ... ok
+test saved_quote_visible_80x24 ... ok
+test saved_quote_resize_80x24 ... ok
+test saved_followup_names_session_limit_and_separate_ledgers ... FAILED
+test saved_quote_long_title_80x24 ... ok
+test saved_quote_tiny_60x20 ... ok
+test saved_quote_above_limit_explicit_y_80x24 ... ok
+test saved_quote_visible_120x36 ... ok
+test saved_quote_above_limit_explicit_y_120x36 ... ok
+test saved_quote_no_allowance_explicit_y_120x36 ... ok
+test saved_quote_resize_120x36 ... ok
+test saved_quote_long_title_120x36 ... ok
+test saved_quote_zero_estimate_no_allowance_120x36 ... ok
+test paid_followup_owns_screen_and_keys_over_retained_start_screen ... ok
+test saved_quote_zero_estimate_no_allowance_80x24 ... ok
+
+failures:
+
+---- saved_followup_names_session_limit_and_separate_ledgers stdout ----
+
+thread 'saved_followup_names_session_limit_and_separate_ledgers' (3007303) panicked at crates/squad-tui/tests/quoted_followup_visibility.rs:299:9:
+┌ Review the paid follow-up quote ─────────────────────────────────────────────┐ rLikely $0.500000; at most $1.250000; remaining $6.000000. eFor: Attack the planmber1 · member2 · member3 Using: Member0's final plan; word count: 4───────────────────────────────╮ Likely $0.50; at most $1.25. Remaining today: $6.00. The daily spending limit still applies. > [y] Run this step · Enter starts paid work · at most $1.25 (recommended) [q] Back to my result · freerl+C quit TIP: @all what's the most underrated Unix command? ──────────────────────────────────────────────────────────────────────────╯ Input · To squad ──────────────────────────────────────────────────────────── ↑/↓ Choose · Enter Use selected · y Approve · Esc/q Back · F1 Help └──────────────────────────────────────────────────────────────────────────────┘
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    saved_followup_names_session_limit_and_separate_ledgers
+
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p squad-tui --test quoted_followup_visibility`
+error: 2 targets failed:
+    `-p squad-tui --test paid_visibility`
+    `-p squad-tui --test quoted_followup_visibility`

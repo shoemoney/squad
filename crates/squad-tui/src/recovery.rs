@@ -1,5 +1,7 @@
 //! A pre-start refusal owns an explicit choice surface; headless clients receive
 //! the same options in ErrorPayload and never enter this input loop.
+pub mod debate;
+mod ordinary;
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -16,6 +18,10 @@ use squad_protocol::{
 /// Keep computed options intact. Ordinary work failures use their reply actions;
 /// only unscoped notices need this safe choice surface.
 pub fn ensure_decision(app: &mut App) {
+    ordinary::ensure(app);
+    if app.debate_repair.is_none() {
+        debate::ensure(app);
+    }
     if let Some(error) = &mut app.session.error_payload
         && error.work_id.is_none()
         && (error.contest_id.is_none()
@@ -30,6 +36,168 @@ pub fn ensure_decision(app: &mut App) {
     {
         error.recovery = Some(crate::help::recovery::fallback_decision());
     }
+    safe_paid_default(app);
+}
+
+fn submit_source(option: &squad_protocol::RecoveryOption) -> Option<SavedFollowup> {
+    (option.action == RecoveryAction::Submit).then_some(())?;
+    serde_json::from_str(option.draft.as_deref()?).ok()
+}
+// A raw entry repair can navigate to a mandatory whole-chain review. It is
+// not financial approval: the normal submission remains preconfirmed=false.
+fn opens_guided_review(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
+    if option.action != RecoveryAction::Submit
+        || option.entry_tokens.is_none()
+        || decision(app).is_some_and(|recovery| {
+            recovery.details["stageQuoteApprovals"]
+                .get(&option.key)
+                .is_some()
+        })
+    {
+        return false;
+    }
+    let Some(draft) = option.draft.as_deref() else {
+        return false;
+    };
+    // Saved recipes have their own frozen-quote authority and are never this
+    // raw-input navigation path, regardless of the current room's prices.
+    if serde_json::from_str::<SavedFollowup>(draft).is_ok() {
+        return false;
+    }
+    let meta = squad_protocol::parser::SubmissionMeta::default();
+    let context = &app.session.snapshot.context;
+    squad_protocol::parse(draft, &meta, context)
+        .and_then(|parsed| {
+            Request::from_parsed_with_context(EventId::new(), parsed, &meta, context, false)
+        })
+        .is_ok_and(|request| app.guided_chain_forecast_required(&request))
+}
+fn submit_enter_allowed(app: &App, option: &squad_protocol::RecoveryOption) -> bool {
+    if opens_guided_review(app, option) {
+        return true;
+    }
+    let authority = decision(app)
+        .and_then(|recovery| recovery.details["stageQuoteApprovals"].get(&option.key))
+        .cloned()
+        .and_then(|value| serde_json::from_value::<FollowupQuoteAuthority>(value).ok());
+    // The legacy verified-free exception is only a raw entry-token repair
+    // parsed against the current roster. Saved recipes and overrides require
+    // their own quote; current room pricing cannot establish their cost.
+    if authority.is_none()
+        && option.entry_tokens.is_some()
+        && app.now_what.overrides.is_none()
+        && app.free_room()
+        && option.draft.as_deref().is_some_and(|draft| {
+            matches!(squad_protocol::parse(draft, &Default::default(), &app.session.snapshot.context),
+                Ok(squad_protocol::ParsedInput::Tournament { entrants, .. })
+                if entrants.iter().all(|nick| app.session.snapshot.models.iter().any(|model|
+                    model.nick == squad_protocol::Actor::Member(nick.clone()) && model.free()))
+                && (draft.split_whitespace().any(|token|token == "@peers")
+                    || app.session.snapshot.models.iter().any(|model|model.nick == squad_protocol::Actor::Judge && model.free())))
+        })
+    {
+        return true;
+    }
+    let Some(source) = submit_source(option) else {
+        return false;
+    };
+    // Original rejected quotes and human option labels do not authorize an
+    // alternative. Only a matching actually received quote supplies its limit.
+    app.now_what.quoted_stage.as_ref().is_some_and(|quoted| {
+        quoted.source == source
+            && authority
+                .as_ref()
+                .is_some_and(|authority| quoted.authority.as_ref() == Some(authority))
+    }) && app.now_what.quoted_cost.as_ref().is_some_and(|quote| {
+        crate::paid_disclosure::within_limit(quote, app.confirmation_limit_usd)
+    })
+}
+fn spending_key_allowed(
+    app: &App,
+    option: &squad_protocol::RecoveryOption,
+    key: &KeyEvent,
+) -> bool {
+    if option.action != RecoveryAction::Submit {
+        return true;
+    }
+    if !crate::widgets::menu::is_plain_press(key) {
+        return false;
+    }
+    match key.code {
+        KeyCode::Enter => submit_enter_allowed(app, option),
+        KeyCode::Char(character) => option.key == character.to_string(),
+        _ => false,
+    }
+}
+fn safe_paid_default(app: &mut App) {
+    let navigation = decision(app).and_then(|recovery| {
+        recovery
+            .options
+            .iter()
+            .position(|option| option.selected && opens_guided_review(app, option))
+    });
+    if let Some(index) = navigation {
+        let option = &mut app
+            .session
+            .error_payload
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .options[index];
+        if !option.label.contains("(recommended)") {
+            if let Some(start) = option.label.find(" (") {
+                option.label.insert_str(start, " (recommended)");
+            } else {
+                option.label.push_str(" (recommended)");
+            }
+            app.recovery_menu_view = None;
+        }
+    }
+    let unsafe_selected = decision(app).is_some_and(|recovery| {
+        recovery.options.iter().any(|option| {
+            option.selected
+                && option.action == RecoveryAction::Submit
+                && !submit_enter_allowed(app, option)
+        })
+    });
+    if !unsafe_selected {
+        return;
+    }
+    let Some(recovery) = app
+        .session
+        .error_payload
+        .as_mut()
+        .and_then(|error| error.recovery.as_mut())
+    else {
+        return;
+    };
+    if let Some(back) = recovery
+        .options
+        .iter()
+        .position(|option| option.action == RecoveryAction::Cancel)
+    {
+        for (index, option) in recovery.options.iter_mut().enumerate() {
+            option.selected = index == back;
+            option.label = option.label.replace(" (recommended)", "");
+            if option.selected {
+                option.label.push_str(" (recommended)");
+            }
+        }
+        app.recovery_menu_view = None;
+    }
+}
+fn enter_is_back(recovery: &RecoveryDecision) -> bool {
+    recovery
+        .options
+        .iter()
+        .any(|option| option.action == RecoveryAction::Submit)
+        && recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .all(|option| option.action == RecoveryAction::Cancel)
 }
 
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
@@ -44,7 +212,11 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     {
         return None;
     }
-    if error.work_id.is_some()
+    if (error.work_id.is_some()
+        && error
+            .recovery
+            .as_ref()
+            .is_none_or(|r| r.details["ordinaryWork"].is_null()))
         || (error.contest_id.is_some()
             && error
                 .recovery
@@ -57,14 +229,30 @@ pub fn decision(app: &App) -> Option<&RecoveryDecision> {
 }
 
 pub fn key(app: &mut App, key: &KeyEvent) -> bool {
+    if debate::key(app, key) {
+        return true;
+    }
     ensure_decision(app);
-    let Some(recovery) = decision(app) else {
+    let Some(recovery) = decision(app).cloned() else {
         return false;
     };
+    if recovery.details["ordinaryWork"].is_string()
+        && crate::help::bindings::matches(key, crate::help::bindings::Action::Focus)
+    {
+        app.session.dismiss_error();
+        return false;
+    }
+    if recovery.details["ordinaryWork"].is_string()
+        && !app.focus_input
+        && crate::help::bindings::matches(key, crate::help::bindings::Action::Retry)
+    {
+        app.session.dismiss_error();
+        return false;
+    }
     if key.kind != KeyEventKind::Press {
         return true;
     }
-    if key.code == KeyCode::F(1) {
+    if app.transient.is_some() || matches!(key.code, KeyCode::F(1) | KeyCode::F(7)) {
         return false;
     }
     if let KeyCode::Char(marker @ ('$' | '@')) = key.code
@@ -117,8 +305,8 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         && !app.recovery_dispatching
         && !matches!(key.code, KeyCode::PageUp | KeyCode::PageDown)
     {
-        let signature = presentation_signature(app, recovery);
-        let mut menu = presentation_menu(app, recovery);
+        let signature = presentation_signature(app, &recovery);
+        let mut menu = presentation_menu(app, &recovery);
         match menu.key(*key) {
             crate::widgets::menu::Choice::Pending => {
                 let selected = menu.selected;
@@ -138,6 +326,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
             }
             crate::widgets::menu::Choice::Selected(index) => {
                 let option = recovery.options[index].clone();
+                if !spending_key_allowed(app, &option, key) {
+                    return true;
+                }
                 if let Some(recovery) = app
                     .session
                     .error_payload
@@ -203,6 +394,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
         }
         .cloned();
         if let Some(option) = option {
+            if !spending_key_allowed(app, &option, key) {
+                return true;
+            }
             let index = recovery
                 .options
                 .iter()
@@ -212,6 +406,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                 .get(index.to_string())
                 .is_some()
             {
+                return true;
+            }
+            if debate::choose(app, &option) || ordinary::choose(app, &option) {
                 return true;
             }
             let prd_refusal = recovery.details["prdProgression"].is_object()
@@ -470,7 +667,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
             let price = o
                 .label
                 .rsplit_once("; forecast ")
-                .map(|(_, price)| price.trim_end_matches(')').to_owned());
+                .map(|(_, price)| format!("forecast {}", price.trim_end_matches(')')));
             let label = if price.is_some() {
                 o.label
                     .split_once(" (")
@@ -481,6 +678,11 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                     .split_once(" — unavailable:")
                     .map_or(o.label.as_str(), |(label, _)| label)
                     .to_owned()
+            };
+            let label = if o.label.contains("(recommended)") && !label.contains("(recommended)") {
+                format!("{label} (recommended)")
+            } else {
+                label
             };
             OptionRow {
                 key: o.key.chars().next().unwrap_or('q'),
@@ -521,7 +723,10 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
     menu
 }
 pub fn render(app: &App, frame: &mut Frame<'_>) {
-    if app.help.is_some() || app.palette.is_some() {
+    if app.help.is_some() || app.palette.is_some() || app.transient.is_some() {
+        return;
+    }
+    if debate::render(app, frame) {
         return;
     }
     let Some(recovery) = decision(app) else {
@@ -562,7 +767,10 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     let text_rows = inner.height.saturating_sub(rows + 3);
     let error = app.session.error_payload.as_ref().unwrap();
     let display_only = recovery.details["displayOnly"] == true;
-    Paragraph::new(if display_only {
+    let ordinary = recovery.details["ordinaryWork"].is_string();
+    Paragraph::new(if ordinary {
+        "Reply failed · choose what to do"
+    } else if display_only {
         "This request needs attention"
     } else {
         "Request cannot start as configured"
@@ -571,7 +779,15 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     .render(Rect { height: 1, ..inner }, frame.buffer_mut());
     let cause = error.text.as_str();
     let repair = crate::help::recovery::repair(error.code);
-    let text = if !cause.contains(repair) {
+    let text = if ordinary {
+        std::borrow::Cow::Owned(format!(
+            "{}\n\n{}",
+            recovery.details["accounting"]
+                .as_str()
+                .unwrap_or("charged: unknown"),
+            cause
+        ))
+    } else if !cause.contains(repair) {
         std::borrow::Cow::Owned(format!("{repair}\n\n{cause}"))
     } else {
         std::borrow::Cow::Borrowed(cause)
@@ -644,7 +860,9 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new(if recovery.options.len() > 4 {
+    Paragraph::new(if enter_is_back(recovery) {
+        "Enter Back · row key chooses · PgUp/PgDn read · F1 help · Esc cancel"
+    } else if recovery.options.len() > 4 {
         "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
     } else {
         "↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"

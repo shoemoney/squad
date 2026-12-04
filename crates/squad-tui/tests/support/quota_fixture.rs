@@ -36,7 +36,7 @@ pub fn quote(app: &mut App) -> EventId {
         });
     event.content = EnvelopePayload::SystemNotice(SystemNotice {
         code: Text::diagnostic(format!("FREE_QUOTA_PAID_QUOTE:{id}")),
-        text: Text::diagnostic("Paid continuation quote: up to $0.001000. Press c to accept."),
+        text: Text::diagnostic("Paid continuation quote: up to $0.0010. Press c to accept."),
         work_id: None,
         debate_id: None,
         case_id: None,

@@ -54,11 +54,12 @@ pub(super) fn capture(pty: &Pty, name: &str) {
 // wait predicates intact: a native confirmation or a failure is never approved
 // merely because the driver is waiting for a result.
 fn assert_forward_whole_path_review(screen: &str) {
+    assert_forward_review_row(screen, "> 3/t/T Run the paid tournament");
+}
+fn assert_forward_review_row(screen: &str, selected_row: &str) {
     assert!(screen.contains("Whole guided path · before paid work"));
     assert!(
-        screen
-            .lines()
-            .any(|line| { line.contains("> 3/t Continue to the paid tournament") }),
+        screen.lines().any(|line| line.contains(selected_row)),
         "whole-path review must preselect its forward row:\n{screen}"
     );
     assert!(screen.contains("4/q Cancel · keep the brief"));
@@ -110,7 +111,7 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
                 );
             }
             if whole_path_review_ready(&screen) {
-                assert_forward_whole_path_review(&screen);
+                assert_forward_review_row(&screen, "> 3/t Continue to the paid tournament");
             }
         }
         if chunk_size == 1 {
@@ -121,7 +122,7 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
         }
         let settled = parser.screen().contents();
         assert!(whole_path_review_ready(&settled));
-        assert_forward_whole_path_review(&settled);
+        assert_forward_review_row(&settled, "> 3/t Continue to the paid tournament");
         assert!(!settled.contains("Preflight"));
         if let Ok(dir) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
             std::fs::write(
@@ -687,12 +688,97 @@ async fn explicit_steps_paid_small_context_chaos_chain_saves_prd() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn native_paid_preflight_control_enter_never_starts_work() {
+    if pty_deadline::run_test("guided_pty::native_paid_preflight_control_enter_never_starts_work") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DEBATE_CONFIRM_USD")
+        .unwrap()
+        .1 = "0.000001";
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
+    pty.wait_for("start", |s| s.contains("What are you here to do?"));
+    pty.send(b"\x07");
+    pty.wait_for("expert start", |s| s.contains("[p]lan"));
+    pty.send(b"@all $tournament Design an offline guard test\r");
+    let native_review =
+        |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
+    pty.wait_for("complete native paid preflight", native_review);
+    let db = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+    assert!(
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.preflight')",
+            [],
+            |row| row.get::<_, bool>(0)
+        )
+        .unwrap(),
+        "the test must reach a genuine native tournament preflight"
+    );
+    let receipts: i64 = db
+        .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
+        .unwrap();
+    let attempts: i64 = db
+        .query_row("SELECT COUNT(*) FROM attempts", [], |row| row.get(0))
+        .unwrap();
+    pty.send(b"\x1b[13;5u"); // CSI-u Ctrl+Enter, not plain carriage return.
+    pty.send(b"\x1bOP");
+    pty.wait_for("help after Ctrl+Enter", |s| {
+        s.contains("Help") && s.contains("Tab index")
+    });
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        receipts
+    );
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM attempts", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        attempts
+    );
+    assert_eq!(
+        attempts, 0,
+        "an unapproved native preflight must not start provider work"
+    );
+    pty.send(b"\x1b");
+    pty.wait_for("same native preflight after help", native_review);
+    pty.send(b"n");
+    pty.wait_for("native preview cancelled", |s| !s.contains("Preflight"));
+    pty.send(b"\x03");
+    if pty.contents().contains("Quit") {
+        pty.send(b"y");
+    }
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop() {
     if pty_deadline::run_test(
         "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
     ) {
         return;
     }
+    run_resumed_paid_prd_budget_model_repair(b"y").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop() {
+    if pty_deadline::run_test(
+        "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    ) {
+        return;
+    }
+    run_resumed_paid_prd_budget_model_repair(b"Y").await;
+}
+
+async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
     use squad_protocol::*;
     let root = tempfile::tempdir().unwrap();
     let chain = guided_offline::OfflineServer::start("happy", 0, 0)
@@ -937,13 +1023,91 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             || s.contains("Scan for a cheaper proven free")
     });
     if repair.contents().contains("Run this step") {
-        repair.send(b"\r");
+        let drawn_followup_back = |screen: &str| {
+            screen.lines().any(|line| {
+                line.contains("> [q]") && line.contains("Back") && line.contains("(recommended)")
+            }) && screen
+                .lines()
+                .any(|line| line.contains("[Y]") && line.contains("Run this step"))
+                && screen.contains("Enter Back")
+                && screen.contains("Y Run")
+        };
+        repair.wait_for("drawn unfunded follow-up with safe Back default", |s| {
+            drawn_followup_back(s)
+        });
+        let quote = repair.contents();
+        assert!(
+            drawn_followup_back(&quote),
+            "the unfunded follow-up must select Back and disclose only explicit Y approval: {quote}"
+        );
+        let approval_db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let receipts_before: i64 = approval_db
+            .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
+            .unwrap();
+        let human_receipts_before: i64 = approval_db
+            .query_row(
+                "SELECT COUNT(*) FROM receipts WHERE producer_identity='me'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        for (label, input) in [
+            ("digit 1", b"1".as_slice()),
+            ("Ctrl+Y", b"\x19".as_slice()),
+            ("Repeat Y", b"\x1b[89;2:2u".as_slice()),
+        ] {
+            repair.send(input);
+            repair.send(b"\x1bOP"); // F1 is an ordered input-processing barrier.
+            repair.wait_for("help after ignored approval shortcut", |s| {
+                s.contains("Help") && s.contains("Tab index")
+            });
+            assert_eq!(
+                approval_db
+                    .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+                        .get::<_, i64>(0))
+                    .unwrap(),
+                receipts_before,
+                "{label} must not submit any request"
+            );
+            repair.send(b"\x1b");
+            repair.wait_for("same unfunded quote after help", drawn_followup_back);
+        }
+        // Both lowercase y and Shift+Y must submit this exact drawn quote once.
+        // Enter remains Back and cannot approve an unfunded reservation.
+        repair.send(approval_key);
+        repair.wait_for("explicit approval reaches budget recovery", |s| {
+            (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
+                && s.contains("selected")
+        });
+        assert_eq!(
+            approval_db
+                .query_row(
+                    "SELECT COUNT(*) FROM receipts WHERE producer_identity='me'",
+                    [],
+                    |row| row.get::<_, i64>(0)
+                )
+                .unwrap(),
+            human_receipts_before + 1,
+            "the explicit key must submit exactly one approval request"
+        );
     }
     repair.wait_for("paid budget model repair", |s| {
         (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
             && s.contains("selected")
     });
     capture(&repair, "run12-budget-model-repair");
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind LIKE 'bass_ackwards_prd.%'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "explicit approval cannot bypass the refused PRD's session budget"
+    );
+    drop(db);
     repair.send(b"\r");
     repair.wait_for("native model scan or picker", |s| {
         s.contains("Choose models") || s.contains("Optional paid scan (billed)")
@@ -1295,13 +1459,27 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
                     || s.contains("Optional paid scan (billed)")
-                    || s.contains("Include paid models (recommended) (billed)")
+                    || s.lines().any(|line| {
+                        line.contains("Include paid models for this saved room")
+                            && line.contains("(billed)")
+                    })
             });
-            if pty.contents().contains("Optional paid scan (billed)")
-                || pty
-                    .contents()
-                    .contains("Include paid models (recommended) (billed)")
-            {
+            let scan = pty.contents();
+            let saved_paid_row = scan.lines().find(|line| {
+                line.contains("Include paid models for this saved room")
+                    && line.contains("(billed)")
+            });
+            if let Some(row) = saved_paid_row {
+                assert!(
+                    row.contains("(recommended)"),
+                    "the saved paid-room consent row must carry its recommendation: {scan}"
+                );
+                assert!(
+                    row.contains("> Enter/a"),
+                    "Enter must keep the saved paid choice on this consent screen: {scan}"
+                );
+            }
+            if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
                 choose_next_or_selected(&pty);
             }
             pty.wait_for("working model picker", |s| {
@@ -2043,8 +2221,17 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
                 price_change_frames.remove(0);
             }
         }
+        let visible_words = screen
+            .lines()
+            .map(|line| line.replace('│', " "))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let visible_words = visible_words
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         disclosed_price_change |=
-            screen.contains("replacing the paid roster") && screen.contains("$0");
+            visible_words.contains("replacing the paid roster") && screen.contains("$0");
         if screen.contains("PRD saved:") && screen.contains("Now what?") {
             break;
         }
@@ -2092,7 +2279,7 @@ async fn explicit_steps_8192_paid_roster_repairs_from_first_tournament_and_saves
                 || screen.contains("Who takes part")
                 || (screen.contains("Now what?") && screen.contains("Saved to"))
                 || screen.contains("Run this step")
-                || screen.contains("[Enter/Y Confirm]"));
+                || screen.contains("[Enter/Y: Run (recommended)]"));
         if forward && screen != last_dispatched && !screen.contains("Waiting for acknowledgement") {
             choose_next_or_selected(&pty);
             last_dispatched = screen;

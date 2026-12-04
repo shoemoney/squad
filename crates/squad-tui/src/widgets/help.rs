@@ -107,7 +107,7 @@ impl HelpState {
     fn prompt_available(app: &crate::app::App) -> bool {
         !(crate::free_quota::reset(app).is_some()
             || app.awaiting_ack
-            || !app.session.snapshot.preflights.is_empty()
+            || app.cost_review().is_some()
             || app.guided.screen.is_some()
             || app.now_what.menu.is_some()
             || app.session_picker.is_some()
@@ -241,7 +241,7 @@ impl HelpState {
         }
         if context == HelpContext::Confirm
             && !app.awaiting_ack
-            && let Some(plan) = app.session.snapshot.preflights.first()
+            && let Some(plan) = app.cost_review()
         {
             let (kind, participants, estimate) = match plan {
                 squad_protocol::PendingPreflight::Debate(plan) => (
@@ -262,13 +262,35 @@ impl HelpState {
                 ),
             };
             let topic = help::topic(help::kind_context(kind));
+            let choices = if crate::paid_disclosure::within_limit(
+                estimate,
+                app.confirmation_limit_usd,
+            ) {
+                "Run (recommended): Enter / Y runs this exact plan inside your confirmation limit and available session funds.\nBack: Esc / n / q."
+            } else {
+                "Back (recommended): Enter / Esc / n / q.\nRun: Y explicitly approves this exact plan. Enter never approves outside your confirmation limit or available session funds, or with no confirmation limit set."
+            };
             help.notice = Some(format!(
-                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nBack to edit the request is preselected: Enter / Esc / n / q goes back; y approves.",
+                "Review {} before starting.\nMembers: {}\nExpected cost: {}; upper bound: {}; session remaining: {}.\n{}\n{}\nApproval requires the complete price on screen. Close help to review it. Enter never changes the selected price class.",
                 topic.title,
                 participants.join(", "),
-                estimate.estimated_usd,
-                estimate.reserved_usd,
-                estimate.remaining_usd
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[0],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[1],
+                squad_protocol::human_money::quote_usd(
+                    estimate.estimated_usd,
+                    estimate.reserved_usd,
+                    estimate.remaining_usd
+                )[2],
+                crate::widgets::preflight::SESSION_LIMIT_SCOPE,
+                choices,
             ));
         }
         if routed == HelpContext::ReadinessGate && app.readiness_admission.pending.is_some() {
@@ -316,13 +338,10 @@ impl HelpState {
                 format!(
                     "Approve the next step: {}. {}; q/Esc goes back; Ctrl+C cancels work; idle Ctrl+C quits.",
                     help::menus::action_label(action),
-                    if app
-                        .now_what
-                        .quoted_cost
-                        .as_ref()
-                        .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
-                    {
-                        "Enter goes back to the result; Y approves above your limit"
+                    if app.now_what.quoted_cost.as_ref().is_some_and(|cost| {
+                        !crate::paid_disclosure::within_limit(cost, app.confirmation_limit_usd)
+                    }) {
+                        "Outside your confirmation limit or available session funds, or with no confirmation limit set: Enter goes back; Y explicitly approves this plan."
                     } else {
                         "Enter chooses the highlighted option"
                     }
@@ -405,7 +424,7 @@ impl HelpState {
             && app.recovery_review
             && let Some(notice) = &mut help.notice
         {
-            *notice = notice.replace("Back to edit the request is preselected: Enter / Esc / n / q goes back; y approves.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
+            *notice = notice.replace("Run (recommended): Enter runs this exact plan inside your allowance. Above it or with no allowance, Back (recommended): Enter / Esc / n / q goes back; Y explicitly approves. Enter never changes the selected price class. The session limit still applies.", "Confirm is preselected for this repaired roster: Enter / y approves the displayed plan and cost; Esc / n / q cancels.");
         }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
@@ -506,6 +525,13 @@ impl HelpState {
                 Some(text) => format!("{text}\n{summary}"),
                 None => summary.into(),
             });
+        }
+        if routed == HelpContext::Sessions {
+            help.notice = app.session_picker.as_ref().map(|picker| match picker.edit {
+                crate::session_picker::PickerEdit::Browse => "Sessions: Up/Down choose; Enter switches; r renames; d deletes; Esc returns.",
+                crate::session_picker::PickerEdit::Rename { .. } => "Rename session: Enter saves; Esc cancels; Ctrl+U clears. Close help to edit the preserved name.",
+                crate::session_picker::PickerEdit::Delete { .. } => "Delete session: Keep is recommended. Up/Down chooses; Enter confirms the selected choice; Esc keeps the session.",
+            }.into());
         }
         help
     }

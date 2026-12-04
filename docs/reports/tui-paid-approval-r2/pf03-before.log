@@ -1,0 +1,28 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s
+     Running tests/paid_dispatch.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/paid_dispatch-70bc40dd1ddf1ef7)
+
+running 7 tests
+test pending_confirmation_notice_agrees_with_selected_default ... FAILED
+test contract_inside_80x24 ... ok
+test contract_no_limit_80x24 ... ok
+test contract_inside_120x36 ... ok
+test contract_above_120x36 ... ok
+test contract_above_80x24 ... ok
+test contract_no_limit_120x36 ... ok
+
+failures:
+
+---- pending_confirmation_notice_agrees_with_selected_default stdout ----
+
+thread 'pending_confirmation_notice_agrees_with_selected_default' (2053751) panicked at crates/squad-tui/tests/paid_dispatch.rs:102:13:
+(80, 24), 1: Some("Admission pending · Y Confirm · N Cancel")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pending_confirmation_notice_agrees_with_selected_default
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test paid_dispatch`

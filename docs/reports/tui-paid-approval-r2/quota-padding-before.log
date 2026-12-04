@@ -1,0 +1,87 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-tui-blind-c--89483b85e05f2e5a/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.74s
+     Running tests/quota_quote_visibility.rs (/data/cache/targets/blind-c-paid-r2/debug/deps/quota_quote_visibility-4e3d89a3bff7de8a)
+
+running 2 tests
+test quota_measures_actual_padded_body_80x24 ... FAILED
+test quota_measures_actual_padded_body_120x36 ... FAILED
+
+failures:
+
+---- quota_measures_actual_padded_body_80x24 stdout ----
+
+thread 'quota_measures_actual_padded_body_80x24' (2981978) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:234:9:
+80x24: ╭ Account free quota exhausted ────────────────────────────────────────────────╮
+│ Paid quote: up to                                                            │
+│ $777777777777777777777777777777777777777777777777777777777777777777777.00000 │
+│ 1                                                                            │
+│ Final term: exact price.                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ Account daily free-request quota exhausted; completed work is saved. Resets  │
+│ 2099-12-31 18:00:00 -06:00 (-06:00). Wait and resume this session later with │
+│ squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                              │
+│ > Enter: wait and resume this saved session later (exit now) (recommended)   │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                    │
+│ [p] Review paid switching                                                    │
+│ [c] Approve the exact displayed paid quote                                   │
+│ [Esc] Stay here; keep session and quote                                      │
+│ [F1 / ?] Quota help                                                          │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- quota_measures_actual_padded_body_120x36 stdout ----
+
+thread 'quota_measures_actual_padded_body_120x36' (2981977) panicked at crates/squad-tui/tests/quota_quote_visibility.rs:234:9:
+120x36: ╭ Account free quota exhausted ────────────────────────────────────────────────────────────────────────────────────────╮
+│ Paid quote: up to                                                                                                    │
+│ $7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777.00000 │
+│ 1                                                                                                                    │
+│ Final term: exact price.                                                                                             │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│ Account daily free-request quota exhausted; completed work is saved. Resets 2099-12-31 18:00:00 -06:00 (-06:00).     │
+│ Wait and resume this session later with squad -r, review a quote for paid members in the resumed session, or quit.   │
+│                                                                                                                      │
+│ > Enter: wait and resume this saved session later (exit now) (recommended)                                           │
+│ [q] Quit; keep the saved session · Ctrl+C quits when idle                                                            │
+│ [p] Review paid switching                                                                                            │
+│ [c] Approve the exact displayed paid quote                                                                           │
+│ [Esc] Stay here; keep session and quote                                                                              │
+│ [F1 / ?] Quota help                                                                                                  │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+failures:
+    quota_measures_actual_padded_body_120x36
+    quota_measures_actual_padded_body_80x24
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test quota_quote_visibility`

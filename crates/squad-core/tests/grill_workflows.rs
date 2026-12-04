@@ -898,7 +898,7 @@ async fn confirmation_rechecks_daily_cap_after_restart() {
         })
         .await;
     assert!(
-        matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED&&error.text.as_str().starts_with("This step may cost up to $1.30;")&&error.text.as_str().contains("today's $0.05 limit")),
+        matches!(&result,RequestResult::Rejected{error,..} if error.code==ErrorCode::DAILY_MAX_REACHED&&error.text.as_str().starts_with("This step may cost up to $1.30;")&&error.text.as_str().contains("this session limit of $0.05")&&error.text.as_str().contains("New sessions have separate ledgers.")),
         "{result:?}"
     );
     assert_eq!(status(&f), "FAILED");

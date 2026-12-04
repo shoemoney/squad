@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
-$1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
+Session limit: $1.57 / $2.00 · pending $0.10 · remaining $0.33 ▰▰▰▰▰▰▱▱
 claude · 5.5            responsive presentation should share one test harness.
 ready                   Round 3 · @claude
 1 win, 0 losses         Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
