@@ -130,3 +130,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | claim-shards/ | docs claim check, shards 2-8: 1,175 true, 252 false, 829 cannot tell | release-1.0.0 |
 | fix-check-tournament-peers-default.md | Tournament: participants judging by default (Kimi read) | a739bdad5 |
 | fix-check-one-admission-6.md | shared admission: run ceiling, three outcomes, recovery rows | dc55f0280..635fde2d5 |
+| fix-check-tournament-live-view.md | Tournament full live exchange view: change first | 5dc65b80c |
