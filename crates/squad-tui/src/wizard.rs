@@ -14,7 +14,7 @@ use ratatui::{
 };
 use squad_core::ping::{FREE_NOTICE, FailureKind, PingReport, PingResult};
 use squad_protocol::roster::PickerCandidate;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use unicode_width::UnicodeWidthStr;
 
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
@@ -538,6 +538,9 @@ pub struct Picker {
     pub paid_price_range: Option<(f64, f64)>,
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
+    // Rendering receives the judge's original evidence from the CLI. Retain that
+    // same visible notice for F1 without changing the upstream technical record.
+    technical_judge_notice: RefCell<Option<String>>,
 }
 /// Explain saved check results without exposing the check's wire format in setup.
 /// Keep the original reason in help so cached evidence remains inspectable.
@@ -586,6 +589,9 @@ impl Picker {
             self.count()
         )];
         lines.push("Ready means a short ranking check passed. Proven means the full recorded model check passed. A recorded plan contest alone does not complete that check. These checks cannot guarantee future answers or availability. Technical check evidence appears below.".into());
+        if let Some(notice) = self.technical_judge_notice.borrow().as_ref() {
+            lines.push(format!("Technical judge evidence: {notice}"));
+        }
         if self.paid_scanned() {
             let (earlier_evidence, dated_cached_proof) = self.cached_paid_preset_evidence();
             if !earlier_evidence.is_empty() {
@@ -710,6 +716,7 @@ impl Picker {
             paid_price_class: None,
             paid_price_range: None,
             top: Cell::new(0),
+            technical_judge_notice: RefCell::new(None),
         }
     }
     /// Catalog evidence cannot override the latest scan's availability or prices.
@@ -1029,6 +1036,7 @@ impl Picker {
         buffer: &mut Buffer,
         judge_notice: Option<&str>,
     ) {
+        *self.technical_judge_notice.borrow_mut() = judge_notice.map(crate::markdown::sanitize);
         if self.low_ready() {
             let body = frame(
                 theme,

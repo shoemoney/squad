@@ -335,7 +335,7 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         "{modal}"
     );
     assert!(
-        modal.contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"),
+        modal.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"),
         "{modal}"
     );
     app.input
@@ -343,7 +343,7 @@ fn source_references_and_shared_script_progress_reach_the_ui() {
         .unwrap();
     let expanded = draw(&mut app, 80, 24);
     assert!(
-        expanded.contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"),
+        expanded.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"),
         "{expanded}"
     );
 }

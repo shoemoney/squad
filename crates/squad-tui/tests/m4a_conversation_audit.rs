@@ -293,7 +293,7 @@ async fn d71_mode_fixtures_restore_preflight_and_cancel_in_order() {
         assert!(view.model_calls() > 0);
         assert!(
             view.text()
-                .contains("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back")
+                .contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back")
         );
         assert!(matches!(
             room.submit(actions::preflight(&preflight, false)).await,

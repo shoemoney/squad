@@ -298,7 +298,10 @@ fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
 
 #[test]
 fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
-    use squad_tui::{fx::{ColorTier, ThemeMode}, theme::Theme};
+    use squad_tui::{
+        fx::{ColorTier, ThemeMode},
+        theme::Theme,
+    };
     let view = debate(3, true, false, false, 10);
     for (width, height) in [(80, 24), (120, 36)] {
         for (limit, run) in [(1.0, true), (0.01, false), (0.0, false), (f64::NAN, false)] {
@@ -306,11 +309,23 @@ fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
             let area = ratatui::layout::Rect::new(0, 0, width, height);
             let mut buffer = ratatui::buffer::Buffer::empty(area);
             squad_tui::widgets::preflight::render_themed_with_limit(
-                &view, "", area, &mut buffer,
-                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono), run, limit,
+                &view,
+                "",
+                area,
+                &mut buffer,
+                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
+                run,
+                limit,
             );
             let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
-            assert!(text.contains(if run { "Run (recommended)" } else { "Back (recommended)" }), "{text}");
+            assert!(
+                text.contains(if run {
+                    "Run (recommended)"
+                } else {
+                    "Back (recommended)"
+                }),
+                "{text}"
+            );
             assert!(text.contains("Esc"), "{text}");
         }
     }
@@ -336,4 +351,48 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
             1
         );
     }
+}
+
+#[test]
+fn enter_policy_preserves_plan_and_rejects_pending_or_unfunded_reservations() {
+    for mut view in [
+        debate(3, true, false, false, 10),
+        contest(ContestKind::Probe, 2, 4, json!({})),
+    ] {
+        let plan_id = view.plan_id();
+        assert!(view.enter_runs(1.0));
+        assert_eq!(view.plan_id(), plan_id);
+        assert!(
+            matches!(actions::preflight(&view.plan,true), Request::DebateConfirm { plan_id: p,.. } | Request::ContestConfirm { plan_id:p,.. } if p == plan_id)
+        );
+        view.pending = true;
+        assert!(!view.enter_runs(1.0));
+        view.pending = false;
+        let estimate = match &mut view.plan {
+            PendingPreflight::Debate(p) => &mut p.estimate,
+            PendingPreflight::Contest(p) => &mut p.estimate,
+        };
+        estimate.remaining_usd = 0.1;
+        assert!(!view.enter_runs(1.0));
+    }
+}
+
+#[test]
+fn enter_policy_respects_exact_allowance_and_reservation_boundaries() {
+    let mut view = debate(3, true, false, false, 10);
+    assert!(view.enter_runs(0.1234));
+    assert!(!view.enter_runs(0.123399));
+    for absent in [0.0, -1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        assert!(!view.enter_runs(absent));
+    }
+    let PendingPreflight::Debate(plan) = &mut view.plan else {
+        unreachable!()
+    };
+    plan.estimate.remaining_usd = plan.estimate.reserved_usd;
+    assert!(view.enter_runs(0.1234));
+    let PendingPreflight::Debate(plan) = &mut view.plan else {
+        unreachable!()
+    };
+    plan.estimate.remaining_usd -= 0.000001;
+    assert!(!view.enter_runs(0.1234));
 }

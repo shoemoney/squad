@@ -248,5 +248,5 @@ fn preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half() {
         assert!(row.len() > value_column);
     }
     assert!(text.contains("Y approval needed: above your $2 limit."));
-    assert!(text.contains("▶ [Enter: Back to edit the request] · Y Run · Esc/n/q Back"));
+    assert!(text.contains("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back"));
 }

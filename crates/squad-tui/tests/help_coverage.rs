@@ -1654,7 +1654,7 @@ fn mode_prices_are_exact_observations_from_the_cost_study() {
             "Free models:",
             "Paid models:",
             "historical",
-            "daily cap",
+            "session limit",
             "If this went wrong",
             "Related:",
         ] {
@@ -1911,8 +1911,8 @@ fn representative_help_frames_answer_before_the_fold() {
             assert!(prose.contains("A PRD is a product requirements document"));
         }
         if context == HelpContext::ModelPicker {
-            assert!(prose.contains("Proven passed recorded ballot"));
-            assert!(prose.contains("ready passed your recent ballot check"));
+            assert!(prose.contains("Proven passed the full recorded model check"));
+            assert!(prose.contains("Ready passed a short ranking check"));
             assert!(help::topic(context).tips.iter().any(|tip| {
                 tip.contains("SQUAD_MODEL_<NICK>=<OpenRouter model ID>")
                     && tip.contains("only the members you list")
@@ -1924,7 +1924,7 @@ fn representative_help_frames_answer_before_the_fold() {
         }
         if context == HelpContext::Participants {
             assert!(prose.contains("FREE models cost $0"));
-            assert!(prose.contains("The daily budget is per session"));
+            assert!(prose.contains("The session limit is this session’s spending budget"));
         }
         if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
             let directory = std::path::PathBuf::from(directory);

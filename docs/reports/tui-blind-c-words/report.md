@@ -122,3 +122,16 @@ The header and recovery strings remain outstanding until their owners join them.
 PF-03 also needs `crates/squad-tui/src/app.rs:824–834` to select its notice by
 `view.enter_runs(self.confirmation_limit_usd)`, rather than guided/recovery
 origin. Exact inside text: `Run (recommended): Enter/y runs this exact plan; Esc/n cancels. The selected price class stays unchanged.` Exact above/no-allowance text: `Back (recommended): Enter/Esc/n goes back; Y explicitly approves this exact plan. The session limit still applies.`
+
+## Independent width proofs and technical evidence
+
+`independent-before.log` executes ten separate baseline failures: both key-screen
+sizes, all four free/paid model-picker size cases, and setup/refusal at both sizes.
+The original wizard and pre-scope refusal source were temporarily installed only
+while holding the shared Cargo lock, then restored in `finally`; no restricted
+file was changed. F7 has its own two independent rendered failures.
+
+The picker also retains the exact sanitized judge notice for F1 technical evidence
+and clears it when no notice is supplied. Tests inspect rendered help and check
+that old judge evidence does not survive after clearing. Stored core records and
+status identifiers remain unchanged.
