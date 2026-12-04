@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Admission includes published prompt cache-write premiums in request quotes.
 - **Fixed:** An overbilled contest returns unused and provably unsent holds immediately while keeping possible charges from requests already sent.
 - **Fixed:** Reopened native work keeps its original spending run across retries.
 - **Fixed:** A contest with exhausted approval requires a fresh explicit receipt before paid work can resume.
