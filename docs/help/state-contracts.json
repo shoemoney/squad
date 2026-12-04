@@ -2970,16 +2970,22 @@
     "sites": 1
   },
   {
+    "key": "setup/wizard/048a07160c73c805",
+    "state": "setup/wizard/64/The provider is rate limiting ",
+    "cause": "The provider is rate limiting this request.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/102718789218e5e3",
     "state": "setup/wizard/1544/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
   {
-    "key": "setup/wizard/24f6aa99a4fe4e0d",
-    "state": "setup/wizard/55/Key rejected; create or paste ",
-    "cause": "Key rejected; create or paste another key.",
-    "sites": 1
+    "key": "setup/wizard/1c270c0c9138ee2d",
+    "state": "setup/wizard/80/OpenRouter returned an unreada",
+    "cause": "OpenRouter returned an unreadable account check response.",
+    "sites": 2
   },
   {
     "key": "setup/wizard/27b172c83e75a390",
@@ -3048,12 +3054,6 @@
     "sites": 1
   },
   {
-    "key": "setup/wizard/62057428df999333",
-    "state": "setup/wizard/55/Provider error; try again.",
-    "cause": "Provider error; try again.",
-    "sites": 1
-  },
-  {
     "key": "setup/wizard/6270414030b1e531",
     "state": "setup/wizard/31/Paste a key without whitespace",
     "cause": "Paste a key without whitespace.",
@@ -3075,6 +3075,12 @@
     "key": "setup/wizard/668c1c0fa82f4509",
     "state": "setup/wizard/265/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
+    "sites": 1
+  },
+  {
+    "key": "setup/wizard/66e1af408630b095",
+    "state": "setup/wizard/64/OpenRouter's account check ser",
+    "cause": "OpenRouter's account check service is temporarily unavailable.",
     "sites": 1
   },
   {
@@ -3108,12 +3114,6 @@
     "sites": 1
   },
   {
-    "key": "setup/wizard/92876a36efaa30b8",
-    "state": "setup/wizard/53/Could not reach OpenRouter; ch",
-    "cause": "Could not reach OpenRouter; check connectivity and retry.",
-    "sites": 1
-  },
-  {
     "key": "setup/wizard/98ba1d4847aa226e",
     "state": "setup/wizard/136/Cannot read configuration file",
     "cause": "Cannot read configuration file.",
@@ -3138,6 +3138,12 @@
     "sites": 1
   },
   {
+    "key": "setup/wizard/b97bd31c5320fdc9",
+    "state": "setup/wizard/64/OpenRouter could not complete ",
+    "cause": "OpenRouter could not complete this account check.",
+    "sites": 1
+  },
+  {
     "key": "setup/wizard/b9c9168be788d893",
     "state": "setup/wizard/1393/Cannot read judge selection.",
     "cause": "Cannot read judge selection.",
@@ -3150,9 +3156,9 @@
     "sites": 1
   },
   {
-    "key": "setup/wizard/d1c75e76e4c830b9",
-    "state": "setup/wizard/55/Rate limited; wait and try aga",
-    "cause": "Rate limited; wait and try again.",
+    "key": "setup/wizard/c123ee7d4cdc244a",
+    "state": "setup/wizard/62/Network request failed during ",
+    "cause": "Network request failed during the free account check.",
     "sites": 1
   },
   {
@@ -3190,12 +3196,6 @@
     "state": "setup/wizard/1175/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
-  },
-  {
-    "key": "setup/wizard/f772a9173fdd4558",
-    "state": "setup/wizard/69/Invalid key response; retry.",
-    "cause": "Invalid key response; retry.",
-    "sites": 2
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
