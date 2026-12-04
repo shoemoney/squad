@@ -5,6 +5,9 @@ No credentials or generation requests. New IDs never acquire qualification.
 """
 import argparse
 import json
+import sys
+import math
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import urllib.request
 import urllib.error
@@ -12,6 +15,53 @@ from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ("pricing", "context_length", "top_provider", "supported_parameters")
+
+
+def valid_prices(model):
+    prices = model.get("pricing") if model else None
+    def row_valid(row, required):
+        if not isinstance(row, dict) or (required and not {"prompt", "completion"} <= row.keys()):
+            return False
+        for key, value in row.items():
+            if key == "overrides":
+                if not isinstance(value, list) or not all(row_valid(tier, False) for tier in value):
+                    return False
+            elif key == "min_prompt_tokens" and not required:
+                if type(value) is not int or not 0 <= value < 2**64 - 1:
+                    return False
+            else:
+                if type(value) not in (str, int, float):
+                    return False
+                if isinstance(value, str) and value != value.strip():
+                    return False
+                try:
+                    number = Decimal(str(value))
+                    if not number.is_finite() or number.is_signed() or not math.isfinite(float(number)):
+                        return False
+                except (InvalidOperation, ValueError, OverflowError):
+                    return False
+        return True
+    return row_valid(prices, True)
+
+
+def zero_prices(model):
+    def row_zero(row):
+        return all(all(row_zero(tier) for tier in value) if key == "overrides"
+                   else True if key == "min_prompt_tokens" else Decimal(str(value)) == 0
+                   for key, value in row.items())
+    return valid_prices(model) and row_zero(model["pricing"])
+
+
+class UnpricedModels(ValueError):
+    def __init__(self, models):
+        self.models = models
+        super().__init__("\n".join(self.notice(model) for model in models))
+
+    @staticmethod
+    def notice(model):
+        return (f"UNPRICED_MODEL: {model}: complete valid pricing is unavailable.\n"
+                f"1. Skip that model (recommended): --skip-unpriced {model}; retain prior valid data.\n"
+                "2. Stop without writing. No catalog files have been changed.")
 
 
 def validate_capture(raw):
@@ -35,7 +85,7 @@ def write_retirements(hints, baseline):
         json.dumps(reasons, indent=2, sort_keys=True) + "\n")
 
 
-def audit(raw, write=False):
+def audit(raw, write=False, skip_unpriced=()):
     if write:
         validate_capture(raw)
     snapshot = ROOT / "crates/squad-agents/src/catalog/builtin-models.json"
@@ -47,9 +97,14 @@ def audit(raw, write=False):
     observed = {}
     live = {m["id"]: m for m in json.loads((raw / "models.json").read_text())["data"]}
     previous = {m["id"]: m for m in old["data"]}
+    ids = dict.fromkeys([*hints["models"], *previous, *baseline])
+    unpriced = {mid for mid in ids if mid in live and not valid_prices(live[mid])}
+    if write and unpriced - set(skip_unpriced):
+        # Validate the entire batch before touching any generated output.
+        raise UnpricedModels(sorted(unpriced - set(skip_unpriced)))
     rows, refreshed, problems = [], [], []
     counts = dict(unchanged=0, price_changed=0, capability_changed=0, gone=0, no_longer_free=0)
-    for mid in dict.fromkeys([*hints["models"], *previous]):
+    for mid in ids:
         before = baseline.get(mid, {}).get("metadata") or previous.get(mid)
         now = live.get(mid)
         endpoints = json.loads((raw / (mid.replace("/", "__") + ".json")).read_text()).get("data", {}).get("endpoints", [])
@@ -59,13 +114,15 @@ def audit(raw, write=False):
             counts["gone"] += 1
             verdict.append("gone")
         else:
+            if mid in unpriced:
+                verdict.append("price unavailable")
             if before and before.get("pricing") != now.get("pricing"):
                 counts["price_changed"] += 1
                 verdict.append("price changed")
             if before and any(before.get(k) != now.get(k) for k in FIELDS[1:]):
                 counts["capability_changed"] += 1
                 verdict.append("capability changed (includes previously unrecorded limits)")
-            if mid.endswith(":free") and any(float(now["pricing"].get(k, 0)) != 0 for k in ("prompt", "completion")):
+            if mid not in unpriced and mid.endswith(":free") and not zero_prices(now):
                 counts["no_longer_free"] += 1
                 verdict.append("no longer free")
             if not endpoints:
@@ -75,9 +132,9 @@ def audit(raw, write=False):
             if now.get("expiration_date"):
                 verdict.append("expires " + now["expiration_date"])
         unavailable = now is None or not operational or "no longer free" in verdict
-        if unavailable and mid in hints["models"]:
+        if unavailable and mid in hints["models"] and mid not in unpriced:
             hints["models"][mid]["hidden"] = True
-        if mid in previous and now and not unavailable:
+        if mid in previous and now and not unavailable and mid not in unpriced:
             refreshed.append({k: now[k] for k in ("id", "name", *FIELDS) if k in now})
         metadata = {k: now.get(k) for k in (*FIELDS, "expiration_date")} if now else None
         if metadata:
@@ -85,6 +142,24 @@ def audit(raw, write=False):
         conditions = [v for v in verdict if v in ("gone", "no provider endpoints", "no operational provider endpoints", "no longer free") or v.startswith("expires ")]
         observed[mid] = {"metadata": metadata, "conditions": conditions}
         changed = drift(baseline[mid], observed[mid]) if mid in baseline else verdict
+        if mid in unpriced:
+            # Missing prices are never an acknowledged green condition.
+            changed = [f"UNPRICED_MODEL: {mid}: price unavailable"]
+            if write:
+                prior = baseline.get(mid, {})
+                prior_metadata = prior.get("metadata")
+                old_row = previous.get(mid)
+                if old_row and valid_prices(old_row):
+                    refreshed.append(old_row)
+                if prior_metadata and valid_prices(prior_metadata):
+                    observed[mid] = prior
+                elif old_row and valid_prices(old_row):
+                    observed[mid] = {"metadata": {k: old_row.get(k) for k in (*FIELDS, "expiration_date")}, "conditions": []}
+                    observed[mid]["metadata"]["supported_parameters"] = sorted(old_row.get("supported_parameters", []))
+                else:
+                    # Keep tracking an invalid pre-existing entry without
+                    # publishing its invalid numeric metadata again.
+                    observed[mid] = {"metadata": None, "conditions": ["price unavailable"]}
         if not changed:
             counts["unchanged"] += 1
         else:
@@ -115,6 +190,8 @@ def main():
     parser.add_argument("--raw", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--skip-unpriced", action="append", default=[], metavar="MODEL",
+                        help="explicitly skip an unpriced model update; audits still fail until pricing is valid")
     args = parser.parse_args()
     if args.fetch:
         if args.raw.exists() and any(args.raw.iterdir()):
@@ -134,12 +211,29 @@ def main():
         get("https://openrouter.ai/api/v1/models", args.raw / "models.json")
         hints = json.loads((ROOT / "catalog.json").read_text())["models"]
         snapshot = json.loads((ROOT / "crates/squad-agents/src/catalog/builtin-models.json").read_text())
-        for mid in dict.fromkeys([*hints, *(m["id"] for m in snapshot["data"])]):
+        baseline_path = ROOT / "catalog-baseline.json"
+        baseline = json.loads(baseline_path.read_text()) if baseline_path.exists() else {}
+        for mid in dict.fromkeys([*hints, *(m["id"] for m in snapshot["data"]), *baseline]):
             get("https://openrouter.ai/api/v1/models/" + mid + "/endpoints", args.raw / (mid.replace("/", "__") + ".json"))
         (args.raw / "capture.json").write_text(json.dumps({"captured_utc": datetime.now(timezone.utc).isoformat()}) + "\n")
-    problems = audit(args.raw, args.write)
+    try:
+        problems = audit(args.raw, args.write, args.skip_unpriced)
+    except UnpricedModels as error:
+        if not (args.write and sys.stdin.isatty() and sys.stderr.isatty()):
+            print(error, file=sys.stderr)
+            raise SystemExit(1)
+        skipped = set(args.skip_unpriced)
+        for model in error.models:
+            print(error.notice(model), file=sys.stderr)
+            print("Choice [1]: ", end="", file=sys.stderr, flush=True)
+            line = sys.stdin.readline()
+            if not line or line.strip() not in ("", "1"):
+                print("Stopped without writing.", file=sys.stderr)
+                raise SystemExit(1)
+            skipped.add(model)
+        problems = audit(args.raw, True, skipped)
     print("\n".join(problems) or "No metadata drift.")
-    if problems and not args.write:
+    if (problems and not args.write) or any("UNPRICED_MODEL:" in problem for problem in problems):
         raise SystemExit(1)
 
 
