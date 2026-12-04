@@ -254,3 +254,9 @@ The Census test compared a complete multiline warning to its expected first line
 ## Repaired protected checks verified
 
 Exact source0eda44585 / words21191b11b completed16:58:06.280923Z: both resumed paid-PRD journey and noninteractive Census preflight PASS (2/0/0). Original deadlines and all financial/refusal/no-start guards remain. The PRD runtime proves lowercase y only; uppercase coverage waits for the owner's product fix. Combined with the earlier five independent passes, all seven selected cases have passed, but not on one exact source and not as a full gate. `cli-protected-repair-focused.json` pins this successor check. Final words and qualifying gate remain pending; no trunk push.
+
+## Approval-key product fix and stronger native coverage (preparation)
+
+Owner cause766c61277 accepts lowercase y and Shift+Y on the exact drawn saved quote, rejects Ctrl/Alt combinations and uses `[Y] Run` / `Y Run`. It merged cleanly into this preparation branch; no qualifying gate is claimed. Test1111a92cb shares the complete original resumed-PRD scenario between two separately named PTY tests, each retaining its original deadline. Each sends Ctrl+Y then F1 as an ordered help barrier and requires the durable receipt count remain unchanged; after returning to the same fully drawn quote, its explicit y or Y must add exactly one receipt. The selected Back/Enter Back, $1 cap, native refusal, zero PRD work, free-only model scan and saved-result checks remain. Runtime pending the core owner's full-suite release.
+
+Cause9499088a3 also changes send's human usage cost from `$0.001000` to literal `$0.0010`. Repair468e180bc retains every human privacy and unknown-cost/call guard, and adds exact raw0.001 assertions on both the JSON usage event and total. The earlier explicit f64 factor fix02d6ed8eb is already retained, as is the raw ledger assertion; no duplicate fix is needed.
