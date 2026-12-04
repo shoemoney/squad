@@ -214,6 +214,9 @@ fn raw_free_survivors_keep_price_class(size: (u16, u16)) {
                     .unwrap()
                 })
                 .into();
+            let mut judge = app.session.snapshot.models[0].clone();
+            judge.nick = Actor::Judge;
+            app.session.snapshot.models.push(judge);
             assert!(!app.free_room());
             if shared {
                 app.guided.admission_origin = Some((
@@ -321,6 +324,9 @@ fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
             .unwrap()
         })
         .into();
+    let mut judge = app.session.snapshot.models[0].clone();
+    judge.nick = Actor::Judge;
+    app.session.snapshot.models.push(judge);
     if shared {
         app.guided.admission_origin = Some((
             squad_tui::guided::Door::Build,
@@ -337,7 +343,7 @@ fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
         options: vec![
             RecoveryOption {
                 key: "1".into(),
-                label: "Use fitting entrants".into(),
+                label: "Use fitting entrants (all seats; forecast $0.02)".into(),
                 selected: true,
                 action: RecoveryAction::Submit,
                 draft: Some("@all @peers $tournament Design a bridge".into()),
@@ -346,7 +352,7 @@ fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
             RecoveryOption {
                 key: "2".into(),
                 // Producer recommendations can arrive on a different row.
-                label: "Use shorter plans (recommended)".into(),
+                label: "(recommended) Use shorter plans(recommended)".into(),
                 selected: false,
                 action: RecoveryAction::Submit,
                 draft: Some("@all @peers $tournament Design a bridge".into()),
@@ -372,8 +378,8 @@ fn navigation_has_one_selected_recommendation(size: (u16, u16), shared: bool) {
         assert_eq!(
             options
                 .iter()
-                .filter(|option| option.label.contains("(recommended)"))
-                .count(),
+                .map(|option| option.label.matches("(recommended)").count())
+                .sum::<usize>(),
             1,
             "one recommendation must survive presentation: {screen}"
         );

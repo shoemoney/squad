@@ -5,8 +5,36 @@ use ratatui::{Terminal, backend::TestBackend, layout::Size};
 use squad_protocol::*;
 use squad_tui::{app::App, fx::TerminalCaps, recovery};
 use std::time::Duration;
+fn resolved_models(roster: &[MemberNick], paid: Option<bool>) -> Vec<Model> {
+    roster
+        .iter()
+        .cloned()
+        .map(Actor::Member)
+        .chain(std::iter::once(Actor::Judge))
+        .enumerate()
+        .map(|(i, nick)| Model {
+            requested_slug: Text::new(format!("fixture/{nick}")).unwrap(),
+            resolved_slug: Text::new(format!("fixture/{nick}")).unwrap(),
+            roster_order: Some(i as u32),
+            nick,
+            context_length: 131072,
+            pricing: match paid {
+                Some(true) => serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+                Some(false) => serde_json::json!({"prompt":"0","completion":"0"}),
+                None => serde_json::json!({"prompt":null,"completion":null}),
+            },
+            resolved_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+        })
+        .collect()
+}
 fn app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    // Explicit five-seat paid fixture, matching the computed recovery label.
+    // App starts unconfigured; no default roster/pricing is inferred here.
+    app.session.snapshot.context.roster = ["alice", "bob", "carol", "dave", "erin"]
+        .map(|nick| nick.parse().unwrap())
+        .into();
+    app.session.snapshot.models = resolved_models(&app.session.snapshot.context.roster, Some(true));
     let mut error = squad_core::router::error(
         ErrorCode::CONTEXT_TOO_LARGE,
         "mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses UTF-8 bytes plus framing, not tokenizer counts.",
@@ -73,7 +101,18 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     assert!(models.picker_requested && models.quit);
     let mut nav = app();
     recovery::ensure_decision(&mut nav);
-    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
+    assert_eq!(
+        recovery::decision(&nav)
+            .unwrap()
+            .options
+            .iter()
+            .find(|row| row.selected)
+            .unwrap()
+            .action,
+        RecoveryAction::Submit
+    );
+    // This resolved fixture defaults to review navigation; Models is next.
+    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
     assert!(nav.picker_requested && nav.quit);
 }
@@ -136,6 +175,8 @@ fn model_selection_retains_the_draft_and_review_allowance_across_room_restart() 
     let draft = RoomDraft::capture(&before);
     let mut after = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
     after.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+    after.session.snapshot.models =
+        resolved_models(&after.session.snapshot.context.roster, Some(true));
     draft.restore(&mut after);
     assert_eq!(after.input.text(), raw);
     assert_eq!(after.quotes.ids, before.quotes.ids);
@@ -353,6 +394,8 @@ fn command_and_member_completion_leave_refusal_with_material_and_draft_intact() 
         let mut app = app();
         app.session.snapshot.context.roster =
             vec!["member0".parse().unwrap(), "member1".parse().unwrap()];
+        app.session.snapshot.models =
+            resolved_models(&app.session.snapshot.context.roster, Some(true));
         app.guided.admission_origin = Some((
             squad_tui::guided::Door::Build,
             "$tournament".into(),
@@ -516,48 +559,41 @@ fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
 }
 
 #[test]
-fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
-    let mut app = app();
-    app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
-    // This existing auto-confirmation contract is for a checked free room.
-    // Unknown prices require the financial forecast before paid work can start.
-    app.session.snapshot.models = ["a", "b", "c"]
-        .into_iter()
-        .enumerate()
-        .map(|(i, n)| Model {
-            nick: Actor::Member(n.parse().unwrap()),
-            requested_slug: Text::new(format!("fixture/{n}")).unwrap(),
-            resolved_slug: Text::new(format!("fixture/{n}")).unwrap(),
-            roster_order: Some(i as u32),
-            context_length: 131072,
-            pricing: serde_json::json!({"prompt":"0","completion":"0"}),
-            resolved_at: std::time::SystemTime::now().into(),
-        })
-        .collect();
-    app.guided.enabled = true;
-    app.guided.admission_origin = Some((
-        squad_tui::guided::Door::Build,
-        "$tournament".into(),
-        "Design a bridge".into(),
-        "@all @peers".into(),
-    ));
-    app.handle(
-        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-        Duration::ZERO,
-    );
-    let Some(Request::UserMessage {
-        input,
-        preconfirmed,
-        ..
-    }) = app.pending
-    else {
-        panic!("guided recovery must submit its checked plan")
-    };
-    assert_eq!(input.tournament_entry_tokens, Some(5888));
-    assert!(
-        preconfirmed,
-        "the priced recovery choice must not open another cancellation default"
-    );
+fn shared_verified_free_entry_repair_preserves_intended_auto_confirmation() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut app = app();
+        app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+        app.session.snapshot.models =
+            resolved_models(&app.session.snapshot.context.roster, Some(false));
+        app.guided.enabled = true;
+        app.guided.admission_origin = Some((
+            squad_tui::guided::Door::Build,
+            "$tournament".into(),
+            "Design a bridge".into(),
+            "@all @peers".into(),
+        ));
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+            .unwrap();
+        app.handle(
+            crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+        let Some(Request::UserMessage {
+            input,
+            preconfirmed,
+            ..
+        }) = app.pending
+        else {
+            panic!("guided recovery must submit its checked plan")
+        };
+        assert_eq!(input.tournament_entry_tokens, Some(5888));
+        assert!(
+            preconfirmed,
+            "the priced recovery choice must not open another cancellation default"
+        );
+    }
 }
 
 #[test]
@@ -886,6 +922,8 @@ fn fitting_budget_alternative_never_claims_all_funds_are_exhausted() {
             .into_iter()
             .map(|n| n.parse().unwrap())
             .collect();
+        app.session.snapshot.models =
+            resolved_models(&app.session.snapshot.context.roster, Some(true));
         let mut error = squad_core::router::error(
             ErrorCode::DAILY_MAX_REACHED,
             "Selected maximum $4.85; $4.37 remains of today's $5.00 limit.",
@@ -997,58 +1035,67 @@ fn unavailable_context_reason_is_complete_via_page_reading_without_losing_action
 
 #[test]
 fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirmation() {
-    for paid in [Some(true), Some(false), None] {
-        let mut app = app();
-        app.guided.enabled = true;
-        app.guided.admission_origin = Some((
-            squad_tui::guided::Door::Build,
-            "$tournament".into(),
-            "Design a bridge".into(),
-            "@all @peers".into(),
-        ));
-        app.session.snapshot.context.roster = (0..5)
-            .map(|i| format!("member{i}").parse().unwrap())
-            .collect();
-        app.session.snapshot.models = (0..5)
-            .map(|i| Model {
-                nick: Actor::Member(format!("member{i}").parse().unwrap()),
-                requested_slug: Text::new(format!("fixture/member{i}")).unwrap(),
-                resolved_slug: Text::new(format!("fixture/member{i}")).unwrap(),
-                roster_order: Some(i),
-                context_length: 131072,
-                pricing: match paid {
-                    Some(true) => serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
-                    Some(false) => serde_json::json!({"prompt":"0","completion":"0"}),
-                    None => serde_json::json!({"prompt":null,"completion":null}),
-                },
-                resolved_at: std::time::SystemTime::now().into(),
-            })
-            .collect();
-        assert!(recovery::key(
-            &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
-        ));
-        let Some(Request::UserMessage {
-            input,
-            parsed: ParsedInput::Tournament { .. },
-            preconfirmed,
-        }) = app.pending
-        else {
-            panic!("computed entry repair must queue the same tournament")
-        };
-        assert_eq!(input.tournament_entry_tokens, Some(5888));
-        if let Some(paid) = paid {
-            assert_eq!(
-                preconfirmed, !paid,
-                "repairing context cannot approve the unpaid whole-chain forecast; free repair retains its existing Enter-only path"
-            );
-        } else {
-            assert!(
-                !preconfirmed,
-                "unknown published prices cannot be treated as free or bypass the whole-chain forecast"
-            );
+    for (width, height) in [(80, 24), (120, 36)] {
+        for paid in [Some(true), Some(false), None] {
+            let mut app = app();
+            app.guided.enabled = true;
+            app.guided.admission_origin = Some((
+                squad_tui::guided::Door::Build,
+                "$tournament".into(),
+                "Design a bridge".into(),
+                "@all @peers".into(),
+            ));
+            app.session.snapshot.context.roster = (0..5)
+                .map(|i| format!("member{i}").parse().unwrap())
+                .collect();
+            app.session.snapshot.models =
+                resolved_models(&app.session.snapshot.context.roster, paid);
+            recovery::ensure_decision(&mut app);
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            if paid.is_none() {
+                let decision = recovery::decision(&app).unwrap();
+                assert!(
+                    decision
+                        .options
+                        .iter()
+                        .any(|o| o.selected && o.action == RecoveryAction::Cancel)
+                );
+                recovery::key(&mut app, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+                assert!(
+                    app.pending.is_none(),
+                    "unknown entrant/judge prices must keep Enter safe"
+                );
+                continue;
+            }
+            assert!(recovery::key(
+                &mut app,
+                &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            ));
+            let Some(Request::UserMessage {
+                input,
+                parsed: ParsedInput::Tournament { .. },
+                preconfirmed,
+            }) = app.pending
+            else {
+                panic!("computed entry repair must queue the same tournament")
+            };
+            assert_eq!(input.tournament_entry_tokens, Some(5888));
+            if let Some(paid) = paid {
+                assert_eq!(
+                    preconfirmed, !paid,
+                    "repairing context cannot approve the unpaid whole-chain forecast; free repair retains its existing Enter-only path"
+                );
+            } else {
+                assert!(
+                    !preconfirmed,
+                    "unknown published prices cannot be treated as free or bypass the whole-chain forecast"
+                );
+            }
+            assert!(input.text.as_str().contains("Design a bridge"));
         }
-        assert!(input.text.as_str().contains("Design a bridge"));
     }
 }
 

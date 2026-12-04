@@ -1,6 +1,6 @@
 # Human USD formatting inventory
 
-Read-only audit at frozen head `3ba9f3101` (2026-12-04). No source, snapshots or Cargo changes.
+Baseline audit at frozen head `3ba9f3101` (2026-12-04). The producer tables below describe that historical baseline; the implementation and final sweep sections supersede their former formatting details. The current picker sample uses Nearest, and the test-only scan helper uses the shared formatter.
 
 ## Product rule and shared home
 
@@ -113,14 +113,36 @@ The valid normal-price red should stay a red until the common formatter is appli
 
 Implementation checkpoint: all audited TUI/CLI dynamic human amounts and nonrecovery
 Core/Store producers now delegate to protocol::human_money. Recovery producers and
-truthful held-funds/scope copy are the next item. Raw historical help observations
+truthful held-funds/scope copy are completed in the subsequent truth commits. Raw historical help observations
 remain exact data; reference() formats their displayed endpoints. Static free-price
 labels use $0.00. Integer ledger inputs stay integers. The legacy session header
 recovers its already-integral ledger microdollars before directional formatting;
 generic quote formatting does not epsilon-snap an amount across a price boundary.
 
 Retained exclusions: MCP-only diagnostics and their matching help patterns; JSON
-number serialization; numeric logs/configuration values; cfg(test)-only legacy
-paid_scan_estimate; raw historical study data (formatted at display); literal CLI
+number serialization; numeric logs/configuration values; raw historical study data (formatted at display); literal CLI
 flag/configuration examples and authored static policy descriptions. None is a
 second live numeric formatter. No saved event/log text is rewritten.
+
+## Final truth-copy sweep
+
+Recovery producers now use the same formatter. Core/Store/CLI available-funds
+notices subtract active holds before Down display; raw ledger fields and admission
+arithmetic are unchanged. Room rendering reuses the guarded integral-microdollar
+conversion before shared formatting, preventing a binary-float truncation from
+understating a ceiling. No second production human numeric formatter remains in
+the terminal app or CLI outside the explicitly retained machine paths above.
+
+Authored static policy prose is retained rather than treated as a numeric
+formatter. Two canonical-display suggestions remain with the help text owner:
+
+- `crates/squad-tui/src/help/content/panels.rs:6`: replace the first sentence with
+  `FREE models cost $0.00.`; retain the rest of that summary unchanged.
+- `crates/squad-tui/src/help/content/panels.rs:15`: exact suggested sentence:
+  `Set SQUAD_DAILY_MAX_USD before starting Squad; 0 allows free models only. The default is $150.00 per local day in each session. Other tools using your OpenRouter key are not counted here.`
+
+CLI argument examples/rate descriptions and MCP schema prose retain authored
+literals; they perform no numeric formatting. Configuration numbers in flags,
+JSON, logs and copied technical examples retain their exact source values.
+
+The cfg(test) `paid_scan_estimate` helper now also uses the shared formatter; its earlier inventory classification is historical, not a retained exclusion. Its missing-catalog one-microdollar case is tested explicitly.
