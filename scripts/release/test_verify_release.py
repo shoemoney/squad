@@ -91,6 +91,13 @@ class Contract(unittest.TestCase):
         self.assertEqual(summary['product_counts'],{'NOT_APPLICABLE':1})
         self.assertEqual(summary['expected_row_count'],1)
 
+    def test_selected_shipping_failure_remains_terminal(self):
+        policy=dict(visible=dict(execution='shipping'),deep=dict(execution='development',shipping_counterpart='visible'))
+        ship=dict(features=dict(visible=dict(status='PASS'),deep=dict(status='FAIL')))
+        dev=dict(features=dict(deep=dict(status='PASS')))
+        result=verify.merge_development(ship,dev,['deep'],Path('/dev'),'hash','1'*40,policy)
+        self.assertEqual(result['features']['deep']['status'],'FAIL')
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')

@@ -4633,6 +4633,74 @@
     "tui-theme-tokyo-night": {
       "owner": "tui",
       "execution": "shipping"
+    },
+    "tui-binding-freequota-c-confirm": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-freequota-p-menuchoice": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-binding-freequota-q-cancel": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-help-free-quota": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-ctrl-c": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-enter": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-esc": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-f1": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-p": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-hint-freequota-q": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-quota-paid-quote": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-quota-pause": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-quota-quit": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-quota-wait-resume": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-destination": {
+      "owner": "tui",
+      "execution": "shipping"
+    },
+    "tui-state-setup-unavailable": {
+      "owner": "tui",
+      "execution": "shipping"
     }
   },
   "mcp-data": {

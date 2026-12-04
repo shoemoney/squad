@@ -1,0 +1,14 @@
+.E
+======================================================================
+ERROR: test_packaged_inventory_cannot_change_commit_or_denominator (test_release_inventory.Inventory.test_packaged_inventory_cannot_change_commit_or_denominator)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_release_inventory.py", line 27, in test_packaged_inventory_cannot_change_commit_or_denominator
+    verify.check_inventory_manifest(actual,expected)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_release' has no attribute 'check_inventory_manifest'
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.411s
+
+FAILED (errors=1)

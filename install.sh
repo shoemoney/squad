@@ -10,7 +10,7 @@
 
 safe_retry_arg() {
   case "$1" in
-    *sk-*|*Bearer*|*token=*|*secret=*|*password=*|*key=*|*KEY=*|*://*@*) printf '%s' '[REDACTED: re-enter locally]' ;;
+    *sk-*|eyJ*.*.*|*Bearer*|*token=*|*secret=*|*password=*|*key=*|*KEY=*|*://*@*) printf '%s' '[REDACTED: re-enter locally]' ;;
     *[!a-zA-Z0-9_-]*) printf '%s' "$1" ;;
     *) if [ "${#1}" -ge 24 ]; then printf '%s' '[REDACTED: re-enter locally]'; else printf '%s' "$1"; fi ;;
   esac
@@ -33,7 +33,7 @@ if [ -z "${BASH_VERSION:-}" ]; then
   printf '%s' 'A — Retry with Bash (recommended): ' >&2
   if [ -f "$0" ]; then
     printf 'bash ' >&2
-    posix_quote "$0" >&2
+    posix_quote "$(safe_retry_arg "$0")" >&2
   else
     printf '%s' 'curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s --' >&2
   fi
@@ -661,7 +661,7 @@ main() {
     return 0
   fi
 
-  local target tag archive dir url dest found installed_version="" installed_output="" new_output new_version
+  local target tag archive dir url display_url dest found installed_version="" installed_output="" new_output new_version
   target=$(detect_target)
   dir="${INSTALL_DIR:-$(default_dir)}"
   dir="${dir%/}"
@@ -697,11 +697,12 @@ main() {
     url="https://github.com/$REPO/releases/download/$tag"
   fi
 
+  display_url=$(safe_retry_arg "$url")
   if [ "$DRY_RUN" = 1 ]; then
     say "[dry run] platform:  $target"
     say "[dry run] release:   $tag"
-    say "[dry run] download:  $url/$archive"
-    say "[dry run] verify:    $url/$archive.sha256 (SHA-256, refuses to install on mismatch)"
+    say "[dry run] download:  $display_url/$archive"
+    say "[dry run] verify:    $display_url/$archive.sha256 (SHA-256, refuses to install on mismatch)"
     say "[dry run] install:   $dir/squad (mode 755, replaces an existing file atomically)"
     if on_path "$dir"; then
       say "[dry run] PATH:       $dir is already on PATH"
@@ -715,8 +716,8 @@ main() {
   sha256_of /dev/null >/dev/null
 
   say "Installing squad $tag for $target"
-  download "$url/$archive" "$TMP/$archive" || die "download failed: $url/$archive. Check your connection/proxy and the release tag at https://github.com/$REPO/releases; retry with --version <tag>. Nothing was installed; any existing copy was kept."
-  download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $url/$archive.sha256. Check your connection/proxy and release assets at https://github.com/$REPO/releases, then retry. Nothing was installed; any existing copy was kept."
+  download "$url/$archive" "$TMP/$archive" || die "download failed: $display_url/$archive. Check your connection/proxy and the release tag at https://github.com/$REPO/releases; retry with --version <tag>. Nothing was installed; any existing copy was kept."
+  download "$url/$archive.sha256" "$TMP/$archive.sha256" || die "download failed: $display_url/$archive.sha256. Check your connection/proxy and release assets at https://github.com/$REPO/releases, then retry. Nothing was installed; any existing copy was kept."
 
   local want got
   want=$(checksum_from_file "$TMP/$archive.sha256")

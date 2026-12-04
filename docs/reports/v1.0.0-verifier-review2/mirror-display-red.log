@@ -1,0 +1,7 @@
+[dry run] platform:  aarch64-apple-darwin
+[dry run] release:   v1.0.0
+[dry run] download:  https://mirror.invalid/?token=sk-display-regression-1234567890/squad-cli-aarch64-apple-darwin.tar.xz
+[dry run] verify:    https://mirror.invalid/?token=sk-display-regression-1234567890/squad-cli-aarch64-apple-darwin.tar.xz.sha256 (SHA-256, refuses to install on mismatch)
+[dry run] install:   /tmp/squad-display-test/squad (mode 755, replaces an existing file atomically)
+[dry run] PATH:       /tmp/squad-display-test is not on PATH; the line to add would be printed
+[dry run] nothing was downloaded or changed.

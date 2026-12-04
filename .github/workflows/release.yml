@@ -152,7 +152,7 @@ jobs:
       - name: Build artifacts
         run: |
           # Source-pinned inventory is generated on every clean build checkout.
-          nice -n 15 cargo test -p squad-cli --test e2e_inventory every_parser
+          env -u E2E_UPDATE_INVENTORY nice -n 15 cargo test --locked -p squad-cli --test e2e_inventory every_parser
           python3 scripts/release/prepare_inventory.py
           # Actually do builds and make zips and whatnot
           dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json

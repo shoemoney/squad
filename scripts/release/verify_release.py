@@ -203,6 +203,7 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
     skipped = sum(n for s, n in counts.items() if s in ('NOT_RUN', 'SKIP', 'SKIPPED', 'DELEGATED'))
     status = 'FAIL' if failures or missing_support or not product_counts.get('PASS') else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
     return dict(status=status, counts=counts, product_counts=product_counts, expected_row_count=len(inventory),
+                owner_delegations=raw.get('owner_delegations', []),
                 additional_observation_counts=dict(collections.Counter(r.get('status', 'NOT_RUN') for r in raw.get('additional_observations', {}).values())), skipped=skipped, failing_row_ids=failures,
                 missing_test_support_row_ids=missing_support,
                 needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)

@@ -1,0 +1,131 @@
+{
+  "new_tui_shipping_ids": [
+    "tui-binding-freequota-c-confirm",
+    "tui-binding-freequota-p-menuchoice",
+    "tui-binding-freequota-q-cancel",
+    "tui-help-free-quota",
+    "tui-hint-freequota-c",
+    "tui-hint-freequota-ctrl-c",
+    "tui-hint-freequota-enter",
+    "tui-hint-freequota-esc",
+    "tui-hint-freequota-f1",
+    "tui-hint-freequota-p",
+    "tui-hint-freequota-q",
+    "tui-quota-paid-quote",
+    "tui-quota-pause",
+    "tui-quota-quit",
+    "tui-quota-wait-resume",
+    "tui-state-setup-destination",
+    "tui-state-setup-unavailable"
+  ],
+  "mcp_duplicate_inventory_rows": {
+    "data-migration-01": [
+      12,
+      164
+    ],
+    "data-migration-02": [
+      13,
+      165
+    ],
+    "data-migration-03": [
+      14,
+      166
+    ],
+    "data-migration-04": [
+      15,
+      167
+    ],
+    "data-migration-05": [
+      16,
+      168
+    ],
+    "data-migration-06": [
+      17,
+      169
+    ],
+    "data-migration-07": [
+      18,
+      170
+    ],
+    "data-migration-08": [
+      19,
+      171
+    ],
+    "data-migration-09": [
+      20,
+      172
+    ],
+    "data-migration-10": [
+      21,
+      173
+    ],
+    "data-migration-11": [
+      22,
+      174
+    ],
+    "data-migration-12": [
+      23,
+      175
+    ],
+    "data-migration-13": [
+      24,
+      176
+    ],
+    "data-migration-14": [
+      25,
+      177
+    ],
+    "data-migration-15": [
+      26,
+      178
+    ],
+    "data-migration-16": [
+      27,
+      179
+    ],
+    "data-migration-17": [
+      28,
+      180
+    ],
+    "data-migration-18": [
+      29,
+      181
+    ],
+    "data-migration-19": [
+      30,
+      182
+    ],
+    "data-older-binary-newer-schema": [
+      31,
+      221
+    ],
+    "data-session-rename": [
+      32,
+      225
+    ],
+    "data-session-delete": [
+      33,
+      226
+    ],
+    "data-session-delete-directory-refusal": [
+      34,
+      542
+    ],
+    "data-session-delete-database-refusal": [
+      35,
+      543
+    ],
+    "data-session-delete-hardlink-refusal": [
+      36,
+      544
+    ],
+    "data-session-delete-receipt-exclusive": [
+      37,
+      545
+    ],
+    "data-session-delete-confirmation-clean": [
+      38,
+      546
+    ]
+  }
+}

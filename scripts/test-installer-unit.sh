@@ -708,6 +708,8 @@ def retry_secrecy(case):
     output=(result.stdout+result.stderr).decode()
     case.check(result.returncode != 0 and secret not in output,'retry leaked token argument')
     case.check('SQUAD_BASE_URL' in output and 'SQUAD_INSTALL_DIR' in output and 'set again' in output,'retry did not explain temporary environment')
+    case.run('--dry-run')
+    case.check(case.result.returncode == 0 and secret not in case.result.stdout,'mirror display leaked token')
 test('retry/token-and-temporary-environment',retry_secrecy)
 
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))

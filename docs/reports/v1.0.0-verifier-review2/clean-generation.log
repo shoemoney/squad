@@ -1,0 +1,19 @@
+$ git clone --shared --no-checkout . /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-inventory-clean-8cauw0f8/source
+Cloning into '/var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-inventory-clean-8cauw0f8/source'...
+done.
+
+EXIT=0
+$ git -C /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-inventory-clean-8cauw0f8/source sparse-checkout set crates scripts/e2e scripts/release
+
+EXIT=0
+$ git -C /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-inventory-clean-8cauw0f8/source checkout --detach HEAD
+HEAD is now at 6969c2c1f fix(release): 📋 generate and package source-pinned CLI inventory
+
+EXIT=0
+$ python3 /var/folders/1_/1m1_h1hx11l93by48kcgn_gc0000gn/T/squad-inventory-clean-8cauw0f8/source/scripts/release/prepare_inventory.py
+Pinned 390 CLI rows from 6969c2c1fe8c23544ee7afb41ca42eee6611c7dc
+
+EXIT=0
+docs/e2e/FEATURES.md physically absent: yes
+Source status after generation: ''
+Pinned IDs: 390; source commit: 6969c2c1fe8c23544ee7afb41ca42eee6611c7dc
