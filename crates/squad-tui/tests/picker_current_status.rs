@@ -345,7 +345,7 @@ fn cached_paid_presets_qualify_retained_proof_with_its_actual_catalog_dates() {
                 let footer = screen.lines().find(|line| line.contains("? Help")).unwrap();
                 for control in [
                     "Space Tick",
-                    "Enter Save if valid",
+                    "Enter Save and open",
                     "r Retry scan",
                     "Esc Back",
                     "q Back",

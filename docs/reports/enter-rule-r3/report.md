@@ -11,3 +11,15 @@ The merge retains live-preflight selection and invalidates disclosure on new pla
 Red evidence: `/tmp/enter-followup-red.log`; focused green evidence: `/tmp/enter-followup-green.log` and `/tmp/enter-final-focused.log`. All 20 help-truth guards remain, with no new exceptions in this follow-up. The legacy positive test now proves navigation cannot authorize Enter and proves a subsequent labelled Y still submits; the positive request assertion remains.
 
 Other review observations (pending-validator host footer and inherited completed-result Esc compaction) are outside the three Enter defects assigned here; this report does not claim those observations closed. No interrupt-body, Session::reduce, budget-view or real provider changes are made in this follow-up. Final validation follows below.
+
+## Validation and disk stop
+
+Implementation `49990f736`; both pinned words heads are ancestors. All three new regressions were red before the gate/ownership fix and green afterward: `approval_first_enter_requires_its_own_draw_and_queue_boundary`, `legacy_navigation_cannot_prove_a_held_approval_enter_was_released`, and `drawn_preflight_enter_owns_retained_completion`. The new nonzero guided threshold test passes; the threshold behavior was already repaired by merged words and remains shared with all native modes. Focused targets passed: guided_menus 41, help_truth_guard 20, input 18, now_what 83, paid_dispatch 11. No help-truth exception was added.
+
+Fmt and workspace Clippy (all targets, warnings denied) passed before the full run. The full terminal-app run completed all 188 targets: 1,600 passed, four failed, 13 ignored. The four failures were copy assertions, not either documented workflow baseline: dead_end/picker_current_status/polish_d still expected “Save if valid” while the pinned words UI says “Save and open”; quota_readthrough expected literal “80” even in the 120-column measured resize notice. Those assertions are updated to the actual pinned label and exact current-width × 24 resize requirement; no scenario, no-request assertion or deadline was removed. The no-save assertion now rejects both label versions. These last four test corrections have not been rerun.
+
+During the run, free internal disk fell to 45 GB, below the required 60 GB floor. No further build was started. After the process completed, the entire task target folder was deleted; free space returned to 63 GB. Formatting was applied to the copy-check corrections. The final result remains unverified until those four targets are rerun on a box meeting the build-space rule. The new Enter tests, all 20 guards and both unchanged quota_completed_preflight cases passed in the full run. No workflow timeout was relabelled or deadline edited.
+
+Inventory/source lock regenerated only with project tools: 823 TUI rows, palette 182 = 179 + the three named contexts; protected regression source remains byte-identical to words. No real provider or credential/.env access.
+
+unverified

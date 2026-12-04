@@ -561,7 +561,11 @@ fn nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme() {
                 assert!(text.contains(needle), "{needle}: {text}");
             }
             // The normal picker's promises are gone: nothing can be saved or all-ticked.
-            assert!(!text.contains("Save if valid") && !text.contains("All free"));
+            assert!(
+                !text.contains("Save if valid")
+                    && !text.contains("Save and open")
+                    && !text.contains("All free")
+            );
             assert!(!text.contains("Selected 0"));
             for word in INTERNAL {
                 assert!(!text.contains(word), "{word}: {text}");
@@ -609,7 +613,7 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
                 "✗ not found",
                 "○ needs credits",
                 "1 ticked. You can tick up to 12.",
-                "Save if valid",
+                "Save and open",
             ] {
                 assert!(
                     text.contains(needle),

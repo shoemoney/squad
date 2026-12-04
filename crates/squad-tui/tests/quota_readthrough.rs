@@ -114,7 +114,7 @@ fn c3_resize_invalidates_financial_visibility_at_both_sizes(size: (u16, u16)) {
     );
     let screen = draw(&mut a, (size.0, 10));
     assert!(
-        screen.contains("80") && screen.contains("24"),
+        screen.contains(&format!("needs {}×24", size.0)) && screen.contains("Resize"),
         "small view explains safe size: {screen}"
     );
     key(&mut a, KeyCode::Char('c'));
