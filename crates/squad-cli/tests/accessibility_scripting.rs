@@ -1199,7 +1199,7 @@ async fn free_proof_retains_reported_charges_and_stops_before_another_call() {
         );
         assert_eq!(
             recorded.1,
-            (unknown == 0).then_some((known * 1_000_000.0).round() as i64),
+            (unknown == 0).then_some((known * 1_000_000_f64).round() as i64),
             "the human-rounded amount must not replace the raw known receipt: {status}"
         );
         if !tokens_present {
