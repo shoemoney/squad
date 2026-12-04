@@ -15,6 +15,8 @@ Changes since v0.9.0-beta.1.
 
 ### Model catalog
 
+- **Added:** Terminal retirement review with labelled price classes, type-ahead replacements, seat-count guards, explicit proof consent, and per-choice saving; startup and saved-room host hooks precede room opening.
+
 - **Fixed:** Disclose retired saved bindings before startup checks and require an explicit run-local choice for retired proof selections. Cached and newly probed alias targets pass the same retirement check before health checks or execution.
 - **Fixed:** Baseline hint-only metadata and acknowledged catalog retirements; reject stale refresh captures and keep historical missing hints from blocking proposals.
 

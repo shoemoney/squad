@@ -15,6 +15,7 @@ sha2 = "0.10"
 serde.workspace = true
 squad-protocol = { workspace = true }
 squad-core = { workspace = true }
+squad-agents.workspace = true
 serde_json = { workspace = true }
 toml = "1.2"
 ratatui = { version = "0.30", features = ["unstable-rendered-line-info"] }
@@ -31,7 +32,6 @@ rustix = { version = "1", default-features = false, features = ["std", "event", 
 
 [dev-dependencies]
 squad-test-support.workspace = true
-squad-agents.workspace = true
 squad-store.workspace = true
 tempfile.workspace = true
 wiremock = "0.6"

@@ -10,6 +10,7 @@ pub mod input_events;
 pub mod layout;
 pub mod markdown;
 pub mod quotes;
+pub mod retired_chooser;
 pub mod save;
 pub mod screens;
 pub mod search;
