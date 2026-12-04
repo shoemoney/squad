@@ -94,7 +94,17 @@ fn failed_seats(
             .map(serde_json::from_value)
             .transpose()?
             .unwrap_or_default();
-        failed_models.insert(binding.model.to_string());
+        let record = squad_store::work::record(tx, *wid)?.ok_or_else(invalid)?;
+        // An account-wide allowance refusal pauses work; it is not evidence
+        // against this model. Keep genuine failures from earlier bindings.
+        if record
+            .error
+            .as_ref()
+            .and_then(squad_protocol::free_quota::reset)
+            .is_none()
+        {
+            failed_models.insert(binding.model.to_string());
+        }
         seats.push(Seat {
             target: work.target,
             material: store::get(tx, state.contest_id, &format!("work:{wid}"))?,
