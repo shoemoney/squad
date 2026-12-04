@@ -558,7 +558,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 "Members · {}",
                 members
                     .iter()
-                    .map(|m| m.nick.as_str())
+                    .map(|m| if m.replaced_by.is_some() {
+                        format!("{} (replaced)", m.nick)
+                    } else {
+                        m.nick.clone()
+                    })
                     .collect::<Vec<_>>()
                     .join(" · ")
             )
@@ -1499,6 +1503,16 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 .participants
                 .iter()
                 .find(|p| &p.nick == nick);
+            let replaced_by = presence
+                .filter(|p| p.status == squad_protocol::PresenceStatus::Error)
+                .and_then(|p| p.work_id)
+                .and_then(|work| {
+                    crate::widgets::participants::replacement_work(
+                        &app.session.snapshot.events,
+                        work,
+                    )
+                })
+                .map(|work| work.target.to_string());
             let score = app
                 .session
                 .snapshot
@@ -1581,19 +1595,28 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
-                    if matches!(
-                        p.status,
-                        squad_protocol::PresenceStatus::Thinking
-                            | squad_protocol::PresenceStatus::Streaming
-                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
-                    {
-                        squad_protocol::PresenceStatus::Idle
-                    } else {
-                        p.status.clone()
-                    }
-                }),
-                queue_depth: presence.map_or(0, |p| p.queue_depth),
+                presence: if replaced_by.is_some() {
+                    squad_protocol::PresenceStatus::Idle
+                } else {
+                    presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                        if matches!(
+                            p.status,
+                            squad_protocol::PresenceStatus::Thinking
+                                | squad_protocol::PresenceStatus::Streaming
+                        ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                        {
+                            squad_protocol::PresenceStatus::Idle
+                        } else {
+                            p.status.clone()
+                        }
+                    })
+                },
+                queue_depth: if replaced_by.is_some() {
+                    0
+                } else {
+                    presence.map_or(0, |p| p.queue_depth)
+                },
+                replaced_by,
                 contest: app.session.probe_participant_status(nick),
                 tokens,
                 cost_usd,

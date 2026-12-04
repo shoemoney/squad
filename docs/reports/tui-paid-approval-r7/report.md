@@ -38,6 +38,26 @@ four existing small captures reflect only the narrower summary wording.
 Logs: /tmp/paid-r7-picker-red.log, /tmp/paid-r7-picker-two-digit-red.log,
 and /tmp/paid-r7-picker-green.log. Protected CLI tests are unchanged.
 
-P3 and full CLI/onramp/tool-server validation are pending.
+## P3: replaced failures and Patch recovery
+
+Six real-behavior assertions fail first at80x24/120x36; two negative controls
+already pass. The corrected fixtures reproduce actual Core commit ordering:
+terminal failure, queued successor, MODEL_FAILOVER notice. Queued work uses
+its trigger correlation and attempt0; terminal/notice use the executor request.
+The association therefore uses the unique commit group, exact predecessor ID,
+matching trigger/owner scope and exactly one queued successor, then follows its
+latest status/lineage. Ambiguous or unrelated work cannot retire a failure.
+
+ordinary::ensure preserves Core's patchFailedModel inventory and dismisses only
+a linked predecessor's current error. A readonly roster projection labels the
+old physical seat replaced even when the next target/context is member4 rather
+than member3. Historical WorkState failures remain saved. No scheduling,
+Session reducer, provider dispatch or accounting logic changed.
+
+ordinary_replacement8, ordinary_failure_choices4 and participants5 pass17 tests.
+Logs: /tmp/paid-r7-ordinary-red.log and /tmp/paid-r7-ordinary-green.log.
+The docs-only2d015fc74 clarification was also merged without restarting tests.
+
+Full CLI/onramp/tool-server validation is pending.
 
 unverified

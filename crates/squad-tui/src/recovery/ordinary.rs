@@ -13,6 +13,19 @@ pub(super) fn ensure(app: &mut App) {
     if error.contest_id.is_some() || error.case_id.is_some() {
         return;
     }
+    if crate::widgets::participants::replacement_work(&app.session.snapshot.events, work).is_some()
+    {
+        app.session.dismiss_error();
+        return;
+    }
+    // The Patch producer owns its saved-material recovery inventory.
+    if error
+        .recovery
+        .as_ref()
+        .is_some_and(|r| r.details["patchFailedModel"].is_string())
+    {
+        return;
+    }
     let eligible = error.retryable && app.session.can_retry(work) && !app.awaiting_ack;
     let recommended = if error.provider_status == Some(401) {
         1
