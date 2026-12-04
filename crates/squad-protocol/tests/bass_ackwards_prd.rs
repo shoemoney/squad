@@ -137,12 +137,15 @@ fn sparse_edit_schema_uses_provider_supported_disjoint_unions() {
 fn recovery_artifact_requires_current_seat_history_without_relaxing_model_outputs() {
     let recovery = json!({"stage":"FREEZING_DONE","seats":[{"target":"judge","failedModels":["fixture/first","fixture/second"]}],"missing":"Acceptance criteria are missing."});
     validate_artifact("bass_ackwards_prd.recovery", &recovery).unwrap();
+    let mut quota_only = recovery.clone();
+    quota_only["seats"][0]["failedModels"] = json!([]);
+    validate_artifact("bass_ackwards_prd.recovery", &quota_only).unwrap();
     let mut terminal = recovery.clone();
     terminal["stage"] = json!("COMPLETE");
     for broken in [
         terminal,
         json!({"stage":"FREEZING_DONE","seats":[],"missing":"Missing"}),
-        json!({"stage":"FREEZING_DONE","seats":[{"target":"judge","failedModels":[]}],"missing":"Missing"}),
+        json!({"stage":"FREEZING_DONE","seats":[{"target":"judge","failedModels":["fixture/duplicate","fixture/duplicate"]}],"missing":"Missing"}),
     ] {
         assert!(validate_artifact("bass_ackwards_prd.recovery", &broken).is_err());
     }

@@ -1,0 +1,9 @@
+   Compiling squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-protocol)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 25.55s
+     Running tests/bass_ackwards_prd.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd-e739dd323f23b1b3)
+
+running 1 test
+test recovery_artifact_requires_current_seat_history_without_relaxing_model_outputs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s
+

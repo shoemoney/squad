@@ -687,9 +687,8 @@ pub fn validate_artifact(kind: &str, body: &serde_json::Value) -> ValidationResu
                         | BassAckwardsPrdStatus::Applying
                 ) && !v.seats.is_empty()
                     && !v.missing.trim().is_empty()
-                    && v.seats.iter().all(|seat| {
-                        !seat.failed_models.is_empty() && valid_ids(&seat.failed_models)
-                    }),
+                    // A quota-only pause has no genuinely failed models.
+                    && v.seats.iter().all(|seat| valid_ids(&seat.failed_models)),
                 "invalid PRD recovery metadata",
             )
         }
