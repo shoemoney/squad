@@ -62,6 +62,16 @@ pub fn usd(value: f64, rounding: Rounding) -> String {
     if value == 0. {
         return micros(0, rounding);
     }
+    // A sub-micro amount cannot be written exactly within the six-place UI
+    // limit. Show its strict bound instead of inventing zero or extra room.
+    if value.abs() < 0.000001 {
+        return if value.is_sign_negative() {
+            ">$-0.000001"
+        } else {
+            "<$0.000001"
+        }
+        .into();
+    }
     // Every finite f64 at this magnitude is already an integral dollar value.
     // Preserve that exact integer instead of abbreviating its decimal digits.
     if value.abs() >= (1_u64 << 52) as f64 {
@@ -80,7 +90,7 @@ pub fn usd(value: f64, rounding: Rounding) -> String {
     let mut precision = if exponent >= -2 {
         2
     } else {
-        (1 - exponent) as usize
+        ((1 - exponent) as usize).min(6)
     };
     let Ok(keep) = usize::try_from(exponent + 1 + precision as i32) else {
         return "unavailable".into();
@@ -388,16 +398,14 @@ pub fn sum_compare_usd(
     )
 }
 
-/// Behavioral red baseline: likely is still rounded outside its reserve group.
-/// Format the likely estimate, reservation and available funds as one disclosure.
-/// Preserve both raw orderings, refining only when needed, up to six decimal
-/// places for exact ledger-micro quotes. This never changes approval policy.
+/// Format a likely estimate with linked reservation and available funds.
+/// Ceiling/remaining correction does not depend on estimate precision. Exact
+/// ledger estimates may also refine their display without changing authority.
 pub fn quote_usd(estimate: f64, reserved: f64, remaining: f64) -> [String; 3] {
-    let ordinary = [
-        usd(estimate, Rounding::Nearest),
-        usd(reserved, Rounding::Up),
-        usd(remaining, Rounding::Down),
-    ];
+    // Affordability is a relationship between the ceiling and available funds.
+    // A fractional-micro estimate must never disable that correction.
+    let [ceiling, left] = compare_usd((reserved, Rounding::Up), (remaining, Rounding::Down));
+    let ordinary = [usd(estimate, Rounding::Nearest), ceiling, left];
     let correct_float = |shown: &[String; 3]| {
         let values: Option<Vec<f64>> = shown
             .iter()
@@ -516,23 +524,24 @@ mod tests {
         }
     }
     #[test]
-    fn tiny_exact_decimal_thresholds_do_not_round_twice() {
+    fn tiny_exact_decimal_thresholds_use_a_bounded_nonzero_range() {
         for direction in [Nearest, Up, Down] {
-            for (value, zeros) in [(1e-100, 99), (1e-120, 119)] {
-                assert_eq!(usd(value, direction), format!("$0.{}10", "0".repeat(zeros)));
+            for value in [1e-100, 1e-120, f64::from_bits(1)] {
+                assert_eq!(usd(value, direction), "<$0.000001");
+                assert_eq!(usd(-value, direction), ">$-0.000001");
             }
         }
     }
     #[test]
     fn fractional_microdollars_remain_nonzero_and_invalid_is_unavailable() {
-        assert_eq!(usd(0.00000012, Nearest), "$0.00000012");
+        assert_eq!(usd(0.00000012, Nearest), "<$0.000001");
         assert_eq!(usd(1e57, Down), format!("${:.2}", 1e57));
         assert_eq!(micros(u64::MAX, Up), "$18446744073709.56");
         assert_eq!(micros(u64::MAX, Down), "$18446744073709.55");
         assert!(!usd(1e300, Up).contains("inf"));
         assert!(usd(1e300, Up).ends_with(".00"));
-        assert_eq!(usd(1.234e-309, Up), format!("$0.{}13", "0".repeat(308)));
-        assert_eq!(usd(1.234e-309, Down), format!("$0.{}12", "0".repeat(308)));
+        assert_eq!(usd(1.234e-309, Up), "<$0.000001");
+        assert_eq!(usd(1.234e-309, Down), "<$0.000001");
         for direction in [Nearest, Up, Down] {
             assert_ne!(usd(0.00000012, direction), "$0.00");
             assert_eq!(usd(f64::NAN, direction), "unavailable");

@@ -345,20 +345,28 @@ pub fn render(
         ),
     })];
     if let PendingPreflight::Contest(plan) = &review.plan {
+        let prices = squad_protocol::human_money::quote_usd(
+            plan.estimate.estimated_usd,
+            plan.estimate.reserved_usd,
+            plan.estimate.remaining_usd,
+        );
+        // Reuse a repeated ceiling only when it belongs to this exact frozen
+        // tournament amount, not a different projected roster or stage.
+        let ceiling = review
+            .forecast
+            .stages
+            .iter()
+            .position(|stage| {
+                stage.stage == "tournament"
+                    && stage.reserved_usd == Some(plan.estimate.reserved_usd)
+            })
+            .and_then(|index| linked.as_ref()?.0.get(index))
+            .unwrap_or(&prices[1]);
         lines.insert(
             0,
             Line::raw(format!(
                 "Tournament: Likely {}; at most {}",
-                squad_protocol::human_money::quote_usd(
-                    plan.estimate.estimated_usd,
-                    plan.estimate.reserved_usd,
-                    plan.estimate.remaining_usd
-                )[0],
-                squad_protocol::human_money::quote_usd(
-                    plan.estimate.estimated_usd,
-                    plan.estimate.reserved_usd,
-                    plan.estimate.remaining_usd
-                )[1]
+                prices[0], ceiling
             )),
         );
     }

@@ -21,7 +21,13 @@ struct PriceCase {
     remaining: f64,
     shown: [&'static str; 3],
 }
-const CASES: [PriceCase; 4] = [
+const CASES: [PriceCase; 5] = [
+    PriceCase {
+        estimated: 0.003412345,
+        reserved: 0.004999,
+        remaining: 0.004999,
+        shown: ["$0.0034", "$0.004999", "$0.004999"],
+    },
     PriceCase {
         estimated: 0.004999,
         reserved: 0.004999,
@@ -178,11 +184,17 @@ fn admission_frames(size: (u16, u16), guided: bool) {
         );
         let screen = draw(&mut app, size);
         let expected = if guided && case.estimated == 0.34 {
-            ["$0.34", "$1.25", "$2.329999"]
+            ["$0.34", "$1.240001", "$2.329999"]
         } else {
             case.shown
         };
         assert_prices(&screen, &expected);
+        if guided && case.estimated == 0.34 {
+            assert!(
+                screen.contains("Tournament: Likely $0.34; at most $1.240001"),
+                "headline and matching stage ceiling must share the same token: {screen}"
+            );
+        }
         if guided {
             assert!(
                 screen.contains("Planned full-attempt bounds: upper limits, not charges."),
@@ -593,4 +605,39 @@ fn unpriced_stage_repeats_the_exact_total_80x24() {
 #[test]
 fn unpriced_stage_repeats_the_exact_total_120x36() {
     unpriced_total_relation((120, 36));
+}
+
+fn differing_headline_is_not_replaced_by_a_forecast_stage(size: (u16, u16)) {
+    let case = PriceCase {
+        estimated: 0.34,
+        reserved: 1.24,
+        remaining: 2.329999,
+        shown: ["$0.34", "$1.24", "$2.32"],
+    };
+    let mut frozen = plan(case, true);
+    if let PendingPreflight::Contest(p) = &mut frozen {
+        p.settings["guidedChain"]["stages"][0]["reservedUsd"] = serde_json::json!(0.5);
+        p.settings["guidedChain"]["reservedUsd"] = serde_json::json!(0.500004);
+    }
+    let mut a = app(size);
+    a.guided.enabled = true;
+    a.acknowledge(RequestResult::PendingConfirmation {
+        request_id: EventId::new(),
+        preflight: frozen.clone(),
+        cursor: Cursor::new(1).unwrap(),
+    });
+    let frame = draw(&mut a, size);
+    assert!(
+        frame.contains("Tournament: Likely $0.34; at most $1.24"),
+        "{frame}"
+    );
+    assert_eq!(a.cost_review(), Some(&frozen));
+}
+#[test]
+fn differing_guided_headline_80x24() {
+    differing_headline_is_not_replaced_by_a_forecast_stage((80, 24));
+}
+#[test]
+fn differing_guided_headline_120x36() {
+    differing_headline_is_not_replaced_by_a_forecast_stage((120, 36));
 }
