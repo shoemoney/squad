@@ -666,6 +666,20 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     ) {
         return;
     }
+    run_resumed_paid_prd_budget_model_repair(b"y").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop() {
+    if pty_deadline::run_test(
+        "guided_pty::resumed_paid_prd_budget_shift_y_approves_once_without_recovery_loop",
+    ) {
+        return;
+    }
+    run_resumed_paid_prd_budget_model_repair(b"Y").await;
+}
+
+async fn run_resumed_paid_prd_budget_model_repair(approval_key: &[u8]) {
     use squad_protocol::*;
     let root = tempfile::tempdir().unwrap();
     let chain = guided_offline::OfflineServer::start("happy", 0, 0)
@@ -913,12 +927,11 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         let drawn_followup_back = |screen: &str| {
             screen.lines().any(|line| {
                 line.contains("> [q]") && line.contains("Back") && line.contains("(recommended)")
-            }) && screen.lines().any(|line| {
-                line.contains("[y]")
-                    && line.contains("Run this step")
-                    && line.contains("Y approves")
-            }) && screen.contains("Enter Back")
-                && screen.contains("y Approve")
+            }) && screen
+                .lines()
+                .any(|line| line.contains("[Y]") && line.contains("Run this step"))
+                && screen.contains("Enter Back")
+                && screen.contains("Y Run")
         };
         repair.wait_for("drawn unfunded follow-up with safe Back default", |s| {
             drawn_followup_back(s)
@@ -928,9 +941,40 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             drawn_followup_back(&quote),
             "the unfunded follow-up must select Back and disclose only explicit Y approval: {quote}"
         );
-        // Use the explicit lowercase approval key advertised by the drawn footer.
+        let approval_db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+        let receipts_before: i64 = approval_db
+            .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
+            .unwrap();
+        repair.send(b"\x19"); // Ctrl+Y must not approve the visible quote.
+        repair.send(b"\x1bOP"); // F1 provides an ordered input-processing barrier.
+        repair.wait_for("help after ignored control approval", |s| {
+            s.contains("Help") && s.contains("Tab index")
+        });
+        assert_eq!(
+            approval_db
+                .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            receipts_before,
+            "Ctrl+Y must not submit any request"
+        );
+        repair.send(b"\x1b");
+        repair.wait_for("same unfunded quote after help", drawn_followup_back);
+        // Both lowercase y and Shift+Y must submit this exact drawn quote once.
         // Enter remains Back and cannot approve an unfunded reservation.
-        repair.send(b"y");
+        repair.send(approval_key);
+        repair.wait_for("explicit approval reaches budget recovery", |s| {
+            (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
+                && s.contains("selected")
+        });
+        assert_eq!(
+            approval_db
+                .query_row("SELECT COUNT(*) FROM receipts", [], |row| row
+                    .get::<_, i64>(0))
+                .unwrap(),
+            receipts_before + 1,
+            "the explicit key must submit exactly one approval request"
+        );
     }
     repair.wait_for("paid budget model repair", |s| {
         (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
