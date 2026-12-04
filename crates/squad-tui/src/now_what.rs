@@ -1279,6 +1279,13 @@ impl App {
         if !is_prd {
             title.push(save_line);
         }
+        if good
+            && result.kind == ContestKind::Tournament
+            && result.action.is_none()
+            && let Some(path) = &self.session.full_log_path
+        {
+            title.push(format!("Full log: {}", path.display()));
+        }
         if !good
             && let Some(state) = self
                 .session
