@@ -72,3 +72,5 @@ pub mod model_ping;
 pub mod session_lifecycle;
 
 pub mod document;
+
+mod migration_recovery;
