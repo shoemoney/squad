@@ -1,0 +1,236 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "$0.29 \u2014 | 2026-12-03 | \ud83e\ude99 Cheap | **$0.29** | [Frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395), ledger $0.293141 |",
+      "doc": "docs/costs.md:13",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.293141 \u2014 | 2026-12-03 | \ud83e\ude99 Cheap | **$0.29** | [Frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395), ledger $0.293141 |",
+      "doc": "docs/costs.md:13",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.86 \u2014 | 2026-12-03 | \u2696\ufe0f Mid-price | **$0.86** | [Round five-b, complete MID2](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary), ledger $0.859450 |",
+      "doc": "docs/costs.md:14",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.859450 \u2014 | 2026-12-03 | \u2696\ufe0f Mid-price | **$0.86** | [Round five-b, complete MID2](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary), ledger $0.859450 |",
+      "doc": "docs/costs.md:14",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$2.778 \u2014 | Debate | $2.778\u2013$2.845 |",
+      "doc": "docs/costs.md:41",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:9",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.845 \u2014 | Debate | $2.778\u2013$2.845 |",
+      "doc": "docs/costs.md:41",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:9",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.707 \u2014 | Tournament | $1.707\u2013$1.784 |",
+      "doc": "docs/costs.md:42",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:10",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.784 \u2014 | Tournament | $1.707\u2013$1.784 |",
+      "doc": "docs/costs.md:42",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:10",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.897 \u2014 | Grill | $0.897\u2013$0.971 |",
+      "doc": "docs/costs.md:43",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:11",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.971 \u2014 | Grill | $0.897\u2013$0.971 |",
+      "doc": "docs/costs.md:43",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:11",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.243 \u2014 | Census | $2.243\u2013$2.418 |",
+      "doc": "docs/costs.md:44",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:12",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.418 \u2014 | Census | $2.243\u2013$2.418 |",
+      "doc": "docs/costs.md:44",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:12",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.516 \u2014 | Crosscheck | $2.516\u2013$2.542 |",
+      "doc": "docs/costs.md:45",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:13",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.542 \u2014 | Crosscheck | $2.516\u2013$2.542 |",
+      "doc": "docs/costs.md:45",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:13",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.500 \u2014 | Survey | $1.500\u2013$1.715 |",
+      "doc": "docs/costs.md:46",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:14",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.715 \u2014 | Survey | $1.500\u2013$1.715 |",
+      "doc": "docs/costs.md:46",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:14",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.854 \u2014 | Probe | $0.854\u2013$0.961 |",
+      "doc": "docs/costs.md:47",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:15",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.961 \u2014 | Probe | $0.854\u2013$0.961 |",
+      "doc": "docs/costs.md:47",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:15",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.441333 \u2014 | Forge | $0.441333 |",
+      "doc": "docs/costs.md:48",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:16",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.471815 \u2014 | Forecast | $0.471815 |",
+      "doc": "docs/costs.md:49",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:17",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.443567 \u2014 | Decide | $0.443567 |",
+      "doc": "docs/costs.md:50",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:18",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.022003 \u2014 | Negotiate | $2.022003 |",
+      "doc": "docs/costs.md:51",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:19",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.765600 \u2014 | Blow it up | $1.765600 |",
+      "doc": "docs/costs.md:52",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:20",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.420513 \u2014 | Readback | $0.420513 |",
+      "doc": "docs/costs.md:53",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:21",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$1.357046 \u2014 | Debug | $1.357046 |",
+      "doc": "docs/costs.md:54",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:22",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.356130 \u2014 | Trace | $0.356130 |",
+      "doc": "docs/costs.md:55",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:23",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.155734 \u2014 | Rank | $0.155734 |",
+      "doc": "docs/costs.md:56",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:24",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.552148 \u2014 | Tune | $0.552148 |",
+      "doc": "docs/costs.md:57",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:25",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$2.146136 \u2014 | Bass Ackwards PRD | $2.146136 |",
+      "doc": "docs/costs.md:58",
+      "source": "0dd4b95f5:crates/squad-tui/src/help/costs.rs:26",
+      "verdict": "true on trunk",
+      "note": "Exact historical observation label embedded in current help, not a new paid measurement; source named beside table"
+    },
+    {
+      "claim": "$0.29 \u2014 | \ud83e\ude99 Cheap | **$0.29** | [Live report, frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395): ledger $0.293141; saved PRD had document-quality defects |",
+      "doc": "docs/live-run-costs.md:11",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.293141 \u2014 | \ud83e\ude99 Cheap | **$0.29** | [Live report, frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395): ledger $0.293141; saved PRD had document-quality defects |",
+      "doc": "docs/live-run-costs.md:11",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.86 \u2014 | \u2696\ufe0f Mid-price | **$0.86** | [Live report, round five-b](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary): complete MID2 chain ledger $0.859450; separate discarded setup attempt excluded |",
+      "doc": "docs/live-run-costs.md:12",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    },
+    {
+      "claim": "$0.859450 \u2014 | \u2696\ufe0f Mid-price | **$0.86** | [Live report, round five-b](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary): complete MID2 chain ledger $0.859450; separate discarded setup attempt excluded |",
+      "doc": "docs/live-run-costs.md:12",
+      "source": "225c05835:docs/reports/v1.0.0-first-run-live.md:98; :272",
+      "verdict": "true on trunk",
+      "note": "Historical live receipt: Cheap round three / Mid round five-b; dated build/report attribution adjacent"
+    }
+  ]
+}

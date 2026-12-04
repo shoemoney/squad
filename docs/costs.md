@@ -11,7 +11,7 @@ There is no fixed price per Squad run. Model prices, prompt size, output, retrie
 | Date | Class | Actual recorded total | Evidence |
 |:--|:--|--:|:--|
 | 2026-12-03 | 🪙 Cheap | **$0.29** | [Frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395), ledger $0.293141 |
-| 2026-12-03 | ⚖️ Mid-price | **$0.86** | [Round five-b, complete MID2](https://github.com/shoemoney/squad/blob/test/v1.0.0-first-run-live/docs/reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary), ledger $0.859450 |
+| 2026-12-03 | ⚖️ Mid-price | **$0.86** | [Round five-b, complete MID2](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary), ledger $0.859450 |
 
 Both chains reached a saved PRD through Tournament, attack, Patch and Negative Nancy. They are individual observations, not averages or quality claims. The report records document defects and recovery limits. The Mid figure excludes a separate discarded setup attempt. [Measurement context](live-run-costs.md).
 
@@ -30,7 +30,7 @@ Both chains reached a saved PRD through Tournament, attack, Patch and Negative N
 
 Earlier versions used different rosters, output bounds and admission rules. Their reports remain under [reports](reports/), including [integration evidence](reports/v0.2.0-integration-step5/) and [receipt reconciliation](reports/v0.2.0-debug-reconciliation/). They are historical evidence, not estimates for the 1.0 guided chain.
 
-The terminal help still displays these historical six-member observations. Keep
+The terminal help still displays these historical six-member observations; the exact displayed values come from [the embedded help implementation](../crates/squad-tui/src/help/costs.rs). The original study arithmetic is retained in [round-four cost examples](reports/ux-rounds/round-4-perplexity.md#cost-examples); later single-run totals belong to the historical v0.2.0 build recorded by [source-head.txt](reports/v0.2.0-integration-step5/source-head.txt). Keep
 this table alongside the newer guided-chain evidence so its numbers can be checked
 against the help implementation. Ranges summarize completed runs from the original
 study; single totals come from the v0.2.0 integration measurements. They are not

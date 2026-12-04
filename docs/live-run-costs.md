@@ -9,7 +9,7 @@ These are **real-model measurements from 2026-12-03**, not current quotes or pro
 | Price class | Measured chain total | Source and limits |
 |:--|--:|:--|
 | 🪙 Cheap | **$0.29** | [Live report, frozen-source round three](reports/v1.0.0-first-run-live.md#frozen-source-retest--cc90c0395): ledger $0.293141; saved PRD had document-quality defects |
-| ⚖️ Mid-price | **$0.86** | [Live report, round five-b](https://github.com/shoemoney/squad/blob/test/v1.0.0-first-run-live/docs/reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary): complete MID2 chain ledger $0.859450; separate discarded setup attempt excluded |
+| ⚖️ Mid-price | **$0.86** | [Live report, round five-b](reports/v1.0.0-first-run-live.md#round-five-b--full-mid-chain-at-30-same-frozen-binary): complete MID2 chain ledger $0.859450; separate discarded setup attempt excluded |
 
 ## 🔎 What the totals do not tell you
 
