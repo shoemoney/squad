@@ -72,3 +72,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-f6-3.md | session delete and restore, third read | e0e18b288 |
 | fix-check-upgrade-notice.md | once-only upgrade notice | c0fc5b751 |
 | fix-check-quota-core-3.md | allowance pause and resume, third read, refusal fallback | 03d60fd0f |
+| fix-check-paid-stall-2.md | paid tournament stall, second read | 9f26de0df |
