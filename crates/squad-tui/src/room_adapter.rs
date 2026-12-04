@@ -517,7 +517,15 @@ pub async fn run_started_navigable(
             break Ok(app.session_id.clone());
         };
         let current = app.session_id.clone().unwrap_or_default();
-        match navigation.open(&target).await {
+        match open_session_with_input(
+            navigation.as_ref(),
+            &target,
+            &mut terminal,
+            &mut input,
+            &app.theme,
+        )
+        .await?
+        {
             Ok((next_config, next_room)) => {
                 config = next_config;
                 let shutdown_error = room.shutdown().await.err();
@@ -591,6 +599,60 @@ pub async fn run_started_navigable(
     result.map(|id| (app.picker_requested, id, config, RoomDraft::capture(&app)))
 }
 
+/// Keep consuming terminal input while a navigation request waits for its locks.
+/// Esc/Ctrl+C cancel only this switch; the source room and its draft stay alive.
+async fn open_session_with_input<B: ratatui::backend::Backend>(
+    navigation: &dyn crate::session_picker::SessionNavigation,
+    target: &str,
+    terminal: &mut ratatui::Terminal<B>,
+    input: &mut tokio::sync::mpsc::Receiver<io::Result<crossterm::event::Event>>,
+    theme: &crate::theme::Theme,
+) -> Result<crate::session_picker::OpenSession, Box<dyn std::error::Error>>
+where
+    B::Error: std::error::Error + 'static,
+{
+    use crate::session_picker::{SessionOpenRequest, render_switch_wait};
+    use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
+    let request = SessionOpenRequest::default();
+    let mut status = request.status();
+    let opening = navigation.open_cancellable(target, request.clone());
+    tokio::pin!(opening);
+    let mut signals = tokio::time::interval(Duration::from_millis(50));
+    let mut dirty = true;
+    loop {
+        if dirty {
+            let message = *status.borrow_and_update();
+            terminal.draw(|frame| {
+                render_switch_wait(message, frame.area(), frame.buffer_mut(), theme);
+            })?;
+            dirty = false;
+        }
+        tokio::select! {
+            biased;
+            event = input.recv() => {
+                match event {
+                    Some(Ok(Event::Key(key))) if key.kind == KeyEventKind::Press
+                        && (matches!(key.code, KeyCode::Esc | KeyCode::Char('q'))
+                            || (key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))) => {
+                        request.cancel();
+                    }
+                    Some(Ok(Event::Resize(_, _))) => { dirty = true; }
+                    Some(Err(error)) => { request.cancel(); return Err(error.into()); }
+                    None => { request.cancel(); return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "terminal input disconnected during session switch").into()); }
+                    _ => {}
+                }
+            }
+            result = &mut opening => return Ok(result),
+            _ = status.changed() => { dirty = true; }
+            _ = signals.tick() => {
+                if crate::terminal::pending_exit_signal().is_some() {
+                    request.cancel();
+                }
+            }
+        }
+    }
+}
+
 /// Keep the current room alive on a navigation exit until the destination opens.
 /// Ordinary quit still uses the event loop's normal shutdown path.
 struct SwitchableRoom {
@@ -630,5 +692,126 @@ impl RoomPort for SwitchableRoom {
         } else {
             self.inner.shutdown()
         }
+    }
+}
+
+#[cfg(test)]
+mod navigation_wait_tests {
+    use super::*;
+    use crate::session_picker::{OpenSession, SessionEntry, SessionNavigation};
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use std::sync::Mutex;
+
+    #[test]
+    fn switch_cancel_key_stays_visible_when_wait_text_wraps() {
+        for (width, height) in [(80, 24), (40, 4), (80, 5)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            crate::session_picker::render_switch_wait(
+                &"Waiting for session index ".repeat(20),
+                area,
+                &mut buffer,
+                &crate::theme::Theme::new(crate::fx::ColorTier::NoColor),
+            );
+            let screen: String = buffer.content.iter().map(|c| c.symbol()).collect();
+            assert!(
+                screen.contains("Esc / Ctrl+C / q cancel switch"),
+                "{width}x{height}: {screen}"
+            );
+        }
+    }
+
+    struct PendingNavigation {
+        ready: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+        withdrawn: Arc<AtomicBool>,
+    }
+    impl SessionNavigation for PendingNavigation {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(Vec::new())
+        }
+        fn open(&self, _: &str) -> RoomFuture<'_, OpenSession> {
+            Box::pin(async move {
+                struct Withdraw(Arc<AtomicBool>);
+                impl Drop for Withdraw {
+                    fn drop(&mut self) {
+                        self.0.store(true, Ordering::Release);
+                    }
+                }
+                let _withdraw = Withdraw(self.withdrawn.clone());
+                self.ready.lock().unwrap().take().unwrap().send(()).unwrap();
+                std::future::pending().await
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn pending_navigation_keeps_escape_ctrl_c_and_q_live() {
+        for key in [
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL),
+            KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE),
+        ] {
+            let (ready, begun) = tokio::sync::oneshot::channel();
+            let withdrawn = Arc::new(AtomicBool::new(false));
+            let nav = PendingNavigation {
+                ready: Mutex::new(Some(ready)),
+                withdrawn: withdrawn.clone(),
+            };
+            let (tx, mut input) = tokio::sync::mpsc::channel(4);
+            let sender = tx.clone();
+            let key_task = tokio::spawn(async move {
+                begun.await.unwrap();
+                sender.send(Ok(Event::Key(key))).await.unwrap();
+            });
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+            let theme = crate::theme::Theme::new(crate::fx::ColorTier::NoColor);
+            let result = tokio::time::timeout(
+                Duration::from_secs(1),
+                open_session_with_input(&nav, "other", &mut terminal, &mut input, &theme),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert!(result.err().unwrap().contains("Session switch cancelled"));
+            assert!(withdrawn.load(Ordering::Acquire));
+            let screen: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(
+                screen.contains("Esc / Ctrl+C / q cancel switch"),
+                "{screen}"
+            );
+            assert!(!tx.is_closed());
+            key_task.await.unwrap();
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn pending_navigation_stops_at_one_total_thirty_second_budget() {
+        let (ready, _begun) = tokio::sync::oneshot::channel();
+        let withdrawn = Arc::new(AtomicBool::new(false));
+        let nav = PendingNavigation {
+            ready: Mutex::new(Some(ready)),
+            withdrawn: withdrawn.clone(),
+        };
+        let (_tx, mut input) = tokio::sync::mpsc::channel(4);
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        let theme = crate::theme::Theme::new(crate::fx::ColorTier::NoColor);
+        let started = tokio::time::Instant::now();
+        let result = open_session_with_input(&nav, "other", &mut terminal, &mut input, &theme)
+            .await
+            .unwrap();
+        assert!(result.err().unwrap().contains("stopped after 30 seconds"));
+        assert_eq!(
+            tokio::time::Instant::now() - started,
+            Duration::from_secs(30)
+        );
+        assert!(withdrawn.load(Ordering::Acquire));
     }
 }

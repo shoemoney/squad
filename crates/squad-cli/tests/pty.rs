@@ -2034,6 +2034,117 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_switch_index_wait_escape_withdraws_request() {
+    if pty_deadline::run_test("session_switch_index_wait_escape_withdraws_request") {
+        return;
+    }
+    session_switch_index_wait_cancel(b"\x1b").await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_switch_index_wait_ctrl_c_withdraws_request() {
+    if pty_deadline::run_test("session_switch_index_wait_ctrl_c_withdraws_request") {
+        return;
+    }
+    session_switch_index_wait_cancel(b"\x03").await;
+}
+
+async fn session_switch_index_wait_cancel(cancel: &[u8]) {
+    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir_in(squad_test_support::realtime_fixture_root()).unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_FX", "off"),
+        ],
+    );
+    pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+    pty.send(b"fixture-key\r");
+    pty.wait_for("initial picker", |s| s.contains("Choose models"));
+    pty.send(b"\r");
+    pty.wait_for("source room", |s| {
+        s.contains("Input") && s.contains("FREE:")
+    });
+    let source = session_dir(root.path());
+    let data = root.path().join("data");
+    let destination = squad_cli::sessions::select(&data, None, true).unwrap();
+    pty.send(b"/sessions\r");
+    pty.wait_for("session picker", |s| s.contains(&destination.id[..8]));
+    // The test process is a distinct lock owner from the actual TUI process.
+    let held = squad_store::room_lock::RoomLock::acquire(&data.join("sessions.lock")).unwrap();
+    let index = rusqlite::Connection::open_with_flags(
+        data.join("sessions.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .unwrap();
+    let opened = || {
+        index
+            .query_row(
+                "SELECT opened FROM sessions WHERE id=?",
+                [&destination.id],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap()
+    };
+    let before = opened();
+    pty.send(b"\r");
+    let wait_screen = squad_test_support::Deadline::new(
+        Duration::from_secs(2),
+        "session switch renders cancellable index wait",
+    );
+    loop {
+        let screen = pty.contents();
+        if screen.contains("Waiting for session index") && screen.contains("Esc") {
+            break;
+        }
+        assert!(!wait_screen.expired(), "{}: {screen}", wait_screen.error());
+        std::thread::sleep(POLL);
+    }
+    pty.send(cancel);
+    let cancellation = squad_test_support::Deadline::new(
+        Duration::from_secs(2),
+        "session switch cancellation returns to source",
+    );
+    loop {
+        let screen = pty.contents();
+        if screen.contains("Session switch cancelled") && screen.contains("Input") {
+            break;
+        }
+        assert!(
+            !cancellation.expired(),
+            "{}: {screen}",
+            cancellation.error()
+        );
+        std::thread::sleep(POLL);
+    }
+    assert_eq!(
+        opened(),
+        before,
+        "cancelled request must not update the index"
+    );
+    let conflict = squad_store::room_lock::RoomLock::acquire(&source.join("main.lock"));
+    assert!(matches!(conflict, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock));
+    drop(held);
+    // A fresh switch must work after cancellation; the old request cannot wake
+    // later and steal its destination lease or update its recency in the background.
+    pty.send(b"/sessions\r");
+    pty.wait_for("picker after cancelled request", |s| {
+        s.contains("Enter switch")
+    });
+    pty.send(b"\r");
+    pty.wait_for("fresh destination", |s| {
+        s.contains("Input") && !s.contains("Enter switch") && opened() > before
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
     if pty_deadline::run_test("session_switch_then_models_keeps_destination_and_scan_ledger") {
         return;

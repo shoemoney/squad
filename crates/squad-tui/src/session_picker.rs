@@ -17,6 +17,58 @@ pub struct SessionEntry {
     pub unavailable: bool,
 }
 pub type OpenSession = Result<(squad_protocol::SquadConfig, Arc<dyn RoomPort>), String>;
+
+/// One switch budget shared by index selection, destination open and recency.
+/// Cancellation is cooperative so an already-opened destination can close before
+/// the caller resumes its original room. No blocking lock task is detached.
+#[derive(Clone)]
+pub struct SessionOpenRequest {
+    cancelled: tokio::sync::watch::Sender<bool>,
+    status: tokio::sync::watch::Sender<&'static str>,
+    pub deadline: tokio::time::Instant,
+}
+impl Default for SessionOpenRequest {
+    fn default() -> Self {
+        Self {
+            cancelled: tokio::sync::watch::channel(false).0,
+            status: tokio::sync::watch::channel("Opening selected session").0,
+            deadline: tokio::time::Instant::now() + std::time::Duration::from_secs(30),
+        }
+    }
+}
+impl SessionOpenRequest {
+    pub fn cancel(&self) {
+        self.cancelled.send_replace(true);
+        self.set_status("Cancelling session switch; keeping current room");
+    }
+    pub fn is_cancelled(&self) -> bool {
+        *self.cancelled.borrow()
+    }
+    pub async fn cancelled(&self) {
+        let mut receiver = self.cancelled.subscribe();
+        loop {
+            if *receiver.borrow_and_update() {
+                return;
+            }
+            if receiver.changed().await.is_err() {
+                return;
+            }
+        }
+    }
+    pub fn set_status(&self, message: &'static str) {
+        self.status.send_replace(message);
+    }
+    pub fn status(&self) -> tokio::sync::watch::Receiver<&'static str> {
+        self.status.subscribe()
+    }
+    pub fn cancelled_message() -> String {
+        "Session switch cancelled. Current room and draft kept.".into()
+    }
+    pub fn timeout_message() -> String {
+        "Session switch stopped after 30 seconds. Retry: choose the session again. Inspect: check the other Squad process; do not remove a live lock. Cancel: keep this room and draft.".into()
+    }
+}
+
 pub trait SessionNavigation: Send + Sync {
     fn list(&self) -> Result<Vec<SessionEntry>, String>;
     fn rename(&self, _id: &str, _name: &str) -> Result<(), String> {
@@ -39,6 +91,41 @@ pub trait SessionNavigation: Send + Sync {
         "Saved files remain at their chosen paths.".into()
     }
     fn open(&self, id: &str) -> RoomFuture<'_, OpenSession>;
+    fn open_cancellable(
+        &self,
+        id: &str,
+        request: SessionOpenRequest,
+    ) -> RoomFuture<'_, OpenSession> {
+        let id = id.to_owned();
+        Box::pin(async move {
+            tokio::select! {
+                biased;
+                _ = request.cancelled() => Err(SessionOpenRequest::cancelled_message()),
+                _ = tokio::time::sleep_until(request.deadline) => Err(SessionOpenRequest::timeout_message()),
+                result = self.open(&id) => result,
+            }
+        })
+    }
+}
+
+pub(crate) fn render_switch_wait(
+    status: &str,
+    area: Rect,
+    buffer: &mut Buffer,
+    theme: &crate::theme::Theme,
+) {
+    Clear.render(area, buffer);
+    Paragraph::new(format!(
+        "{status}\n\nCurrent room and draft stay open.\nThis switch stops after 30 seconds."
+    ))
+    .block(
+        Block::bordered()
+            .title("Switching sessions")
+            .title_bottom("Esc / Ctrl+C / q cancel switch"),
+    )
+    .style(theme.quiet_chrome())
+    .wrap(Wrap { trim: false })
+    .render(area, buffer);
 }
 #[derive(Default)]
 pub enum PickerEdit {

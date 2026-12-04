@@ -7,7 +7,7 @@
 - A test mapping names an executable assertion, not evidence that the current candidate passed it. See runner `results.json` for execution status.
 - Existing PTY help/chain coverage: `crates/squad-cli/tests/pty.rs:2336`, `:2529`, `:2592`; `crates/squad-cli/tests/support/guided_pty.rs:134`, `:330`, `:426`. These run in the workspace gate; they do not prove an arbitrary supplied binary.
 
-768 feature rows; 768 mapped to candidate journeys; 0 GAP rows.
+770 feature rows; 770 mapped to candidate journeys; 0 GAP rows.
 
 Run `scripts/e2e/run-tui.sh BINARY`; `--fast` selects smoke journeys. Full mode journeys are long (both 80x24 and 120x36). The fixture executable must be next to BINARY at `examples/mock_openrouter`. Evidence lives outside Git; every feature receives PASS, FAIL, XFAIL or NOT_RUN/GAP in JSON. Full release mode exits nonzero with GAP/NOT_RUN.
 
@@ -600,10 +600,10 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
 | tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:779 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2860 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2788 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2595 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2315 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2971 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2899 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2706 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2426 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
 | tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:512 | pty:signals_during_stream_leave_work_resumable |
 | tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1858 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1451 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
@@ -652,75 +652,77 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-result-action-read | Result/recovery action Read | crates/squad-tui/src/now_what.rs:21 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-result-action-rematch | Result/recovery action Rematch | crates/squad-tui/src/now_what.rs:29 | slice-d:failure-tournament |
 | tui-result-action-save | Result/recovery action Save | crates/squad-tui/src/now_what.rs:34 | slice-d:save-action |
-| tui-session-browse-ctrl-c | Session browse: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-current-delete-refusal | Session browse: current-delete-refusal | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-delete-d | Session browse: delete-d | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-delete-key | Session browse: delete-key | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-down | Session browse: down | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-enter | Session browse: enter | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-escape | Session browse: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-f1 | Session browse: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-pagedown | Session browse: pagedown | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-pageup | Session browse: pageup | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-q | Session browse: q | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-rename-r | Session browse: rename-r | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-browse-up | Session browse: up | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete | Confirm deletion of a saved session in the picker | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-delete-ctrl-c | Session delete: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-down | Session delete: down | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-enter-conversation | Session delete: enter-conversation | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-enter-files | Session delete: enter-files | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-enter-keep | Session delete: enter-keep | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-escape | Session delete: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-f1 | Session delete: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-ledger-preservation | Delete keeps daily spend while removing conversation rows | crates/squad-tui/src/session_picker.rs:226 | slice-d:session-controls |
-| tui-session-delete-left | Session delete: left | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-q | Session delete: q | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-right | Session delete: right | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-tab | Session delete: tab | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-delete-up | Session delete: up | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-key-d | d opens deletion confirmation with Keep selected | crates/squad-tui/src/session_picker.rs:265 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete | Delete opens deletion confirmation | crates/squad-tui/src/session_picker.rs:265 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-down | Down selects the following confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-enter | Enter keeps by default or confirms the chosen deletion | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-esc | Esc cancels deletion | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-left | Left selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-right | Right selects the following confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-tab | Tab cycles confirmation options including explicit file removal | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-delete-up | Up selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:203 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-r | r opens a prefilled rename field | crates/squad-tui/src/session_picker.rs:253 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-backspace | Backspace removes text before the cursor | crates/squad-tui/src/session_picker.rs:172 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-ctrl-u | Ctrl+U clears the rename field | crates/squad-tui/src/session_picker.rs:187 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-delete | Delete removes text after the cursor | crates/squad-tui/src/session_picker.rs:182 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-end | End moves to the end of the name | crates/squad-tui/src/session_picker.rs:160 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-enter | Enter saves a nonempty name and refuses an empty name | crates/squad-tui/src/session_picker.rs:92 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-esc | Esc cancels rename and keeps the original name | crates/squad-tui/src/session_picker.rs:92 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-f1 | F1 help returns to the unchanged rename field | crates/squad-tui/src/session_picker.rs:117 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-home | Home moves to the start of the name | crates/squad-tui/src/session_picker.rs:159 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-left | Left moves the rename cursor | crates/squad-tui/src/session_picker.rs:161 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-paste | Bracketed paste preserves Unicode in a name | crates/squad-tui/src/session_picker.rs:89 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-printable | Printable input including q edits the name | crates/squad-tui/src/session_picker.rs:191 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-key-rename-right | Right moves the rename cursor | crates/squad-tui/src/session_picker.rs:167 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:64 | navigation |
-| tui-session-rename | Rename a saved session in the picker | crates/squad-tui/src/session_picker.rs:64 | pty:session_picker_rename_delete_at_both_terminal_sizes |
-| tui-session-rename-backspace | Session rename: backspace | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-ctrl-c | Session rename: ctrl-c | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-ctrl-u | Session rename: ctrl-u | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-delete | Session rename: delete | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-empty-refusal | Empty rename is refused and draft retained | crates/squad-tui/src/session_picker.rs:134 | slice-d:session-controls |
-| tui-session-rename-end | Session rename: end | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-enter | Session rename: enter | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-escape | Session rename: escape | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-f1 | Session rename: f1 | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-home | Session rename: home | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-left | Session rename: left | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-paste | Session rename: paste | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-right | Session rename: right | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-rename-text | Session rename: text | crates/squad-tui/src/session_picker.rs:87 | slice-d:session-controls |
-| tui-session-state-browse | Session picker browse state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
-| tui-session-state-delete | Session picker delete state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
-| tui-session-state-rename | Session picker rename state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
-| tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:64 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
+| tui-session-browse-ctrl-c | Session browse: ctrl-c | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-current-delete-refusal | Session browse: current-delete-refusal | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-delete-d | Session browse: delete-d | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-delete-key | Session browse: delete-key | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-down | Session browse: down | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-enter | Session browse: enter | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-escape | Session browse: escape | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-f1 | Session browse: f1 | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-pagedown | Session browse: pagedown | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-pageup | Session browse: pageup | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-q | Session browse: q | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-rename-r | Session browse: rename-r | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-browse-up | Session browse: up | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete | Confirm deletion of a saved session in the picker | crates/squad-tui/src/session_picker.rs:151 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-delete-ctrl-c | Session delete: ctrl-c | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-down | Session delete: down | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-enter-conversation | Session delete: enter-conversation | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-enter-files | Session delete: enter-files | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-enter-keep | Session delete: enter-keep | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-escape | Session delete: escape | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-f1 | Session delete: f1 | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-ledger-preservation | Delete keeps daily spend while removing conversation rows | crates/squad-tui/src/session_picker.rs:313 | slice-d:session-controls |
+| tui-session-delete-left | Session delete: left | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-q | Session delete: q | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-right | Session delete: right | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-tab | Session delete: tab | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-delete-up | Session delete: up | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-key-d | d opens deletion confirmation with Keep selected | crates/squad-tui/src/session_picker.rs:352 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete | Delete opens deletion confirmation | crates/squad-tui/src/session_picker.rs:352 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-down | Down selects the following confirmation option | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-enter | Enter keeps by default or confirms the chosen deletion | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-esc | Esc cancels deletion | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-left | Left selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-right | Right selects the following confirmation option | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-tab | Tab cycles confirmation options including explicit file removal | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-delete-up | Up selects the preceding confirmation option | crates/squad-tui/src/session_picker.rs:290 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-r | r opens a prefilled rename field | crates/squad-tui/src/session_picker.rs:340 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-backspace | Backspace removes text before the cursor | crates/squad-tui/src/session_picker.rs:259 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-ctrl-u | Ctrl+U clears the rename field | crates/squad-tui/src/session_picker.rs:274 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-delete | Delete removes text after the cursor | crates/squad-tui/src/session_picker.rs:269 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-end | End moves to the end of the name | crates/squad-tui/src/session_picker.rs:247 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-enter | Enter saves a nonempty name and refuses an empty name | crates/squad-tui/src/session_picker.rs:179 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-esc | Esc cancels rename and keeps the original name | crates/squad-tui/src/session_picker.rs:179 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-f1 | F1 help returns to the unchanged rename field | crates/squad-tui/src/session_picker.rs:204 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-home | Home moves to the start of the name | crates/squad-tui/src/session_picker.rs:246 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-left | Left moves the rename cursor | crates/squad-tui/src/session_picker.rs:248 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-paste | Bracketed paste preserves Unicode in a name | crates/squad-tui/src/session_picker.rs:176 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-printable | Printable input including q edits the name | crates/squad-tui/src/session_picker.rs:278 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-key-rename-right | Right moves the rename cursor | crates/squad-tui/src/session_picker.rs:254 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-list | List saved sessions | crates/squad-tui/src/session_picker.rs:151 | navigation |
+| tui-session-rename | Rename a saved session in the picker | crates/squad-tui/src/session_picker.rs:151 | pty:session_picker_rename_delete_at_both_terminal_sizes |
+| tui-session-rename-backspace | Session rename: backspace | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-ctrl-c | Session rename: ctrl-c | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-ctrl-u | Session rename: ctrl-u | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-delete | Session rename: delete | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-empty-refusal | Empty rename is refused and draft retained | crates/squad-tui/src/session_picker.rs:221 | slice-d:session-controls |
+| tui-session-rename-end | Session rename: end | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-enter | Session rename: enter | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-escape | Session rename: escape | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-f1 | Session rename: f1 | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-home | Session rename: home | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-left | Session rename: left | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-paste | Session rename: paste | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-right | Session rename: right | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-rename-text | Session rename: text | crates/squad-tui/src/session_picker.rs:174 | slice-d:session-controls |
+| tui-session-state-browse | Session picker browse state | crates/squad-tui/src/session_picker.rs:131 | slice-d:session-controls |
+| tui-session-state-delete | Session picker delete state | crates/squad-tui/src/session_picker.rs:131 | slice-d:session-controls |
+| tui-session-state-rename | Session picker rename state | crates/squad-tui/src/session_picker.rs:131 | slice-d:session-controls |
+| tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:151 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
+| tui-session-switch-wait-ctrl-c | Session-index wait accepts Ctrl+C, preserves the source room and withdraws the request before lock release | crates/squad-tui/src/session_picker.rs:111 | pty:session_switch_index_wait_ctrl_c_withdraws_request |
+| tui-session-switch-wait-escape | Session-index wait stays visible; Esc withdraws the switch without changing recency and a fresh switch succeeds | crates/squad-tui/src/session_picker.rs:111 | pty:session_switch_index_wait_escape_withdraws_request |
 | tui-setup-key-destination | Key setup shows its exact home-relative or absolute destination before any save | crates/squad-cli/src/wizard.rs:646 | slice-d:setup-key-destination |
 | tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:4 | navigation |
 | tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | mode:crosscheck |
@@ -751,7 +753,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-quit-confirmation | quit.confirmation | crates/squad-tui/src/review_state.rs:67 | pty:guided_pty::keyboard_contract_root_exits_restore_terminal |
 | tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:252 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
-| tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:400 | slice-d:session-empty-picker |
+| tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:487 | slice-d:session-empty-picker |
 | tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1003 | kit:paid-scan |
 | tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:716 | kit:setup-good-key |
 | tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1517 | kit:paid-scan |

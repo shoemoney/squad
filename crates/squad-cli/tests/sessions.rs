@@ -386,6 +386,78 @@ fn concurrent_launches_serialize_session_index() {
 }
 
 #[tokio::test]
+async fn cancelling_final_index_wait_closes_destination_before_returning() {
+    use squad_cli::sessions::Navigation;
+    use squad_store::room_lock::RoomLock;
+    use squad_tui::session_picker::{SessionNavigation, SessionOpenRequest};
+    use std::future::Future;
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("data");
+    let source = select(&data, None, true).unwrap();
+    let destination = select(&data, None, true).unwrap();
+    let _source_owner = RoomLock::acquire(&source.data_dir.join("main.lock")).unwrap();
+    let server = FakeOpenRouter::start().await;
+    server.catalog(fake_openrouter::catalog()).await;
+    let mut cfg = config(root.path());
+    cfg.data_dir = source.data_dir.clone();
+    cfg.openrouter_base_url = server.base_url();
+    let navigation = Navigation {
+        config: cfg,
+        root: data.clone(),
+    };
+    let request = SessionOpenRequest::default();
+    let mut status = request.status();
+    let opening = navigation.open_cancellable(&destination.id, request.clone());
+    tokio::pin!(opening);
+    // On this current-thread runtime the first HTTP/readiness await is an
+    // explicit boundary: initial index selection has completed, and the
+    // destination lease is held before its room can finish opening.
+    std::future::poll_fn(|cx| {
+        assert!(opening.as_mut().poll(cx).is_pending());
+        std::task::Poll::Ready(())
+    })
+    .await;
+    assert_eq!(*status.borrow(), "Opening destination room");
+    assert!(
+        matches!(RoomLock::acquire(&destination.data_dir.join("main.lock")),
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    );
+    let held_index = RoomLock::acquire(&data.join("sessions.lock")).unwrap();
+    let final_wait = async {
+        loop {
+            if *status.borrow_and_update() == "Waiting for session index" {
+                return;
+            }
+            status.changed().await.unwrap();
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::select! {
+            result = &mut opening => panic!("must reach the second index wait: {:?}", result.err()),
+            _ = final_wait => {}
+        }
+    })
+    .await
+    .unwrap();
+    request.cancel();
+    let result = tokio::time::timeout(Duration::from_secs(2), &mut opening)
+        .await
+        .unwrap();
+    assert!(result.err().unwrap().contains("Session switch cancelled"));
+    let destination_lease = RoomLock::acquire(&destination.data_dir.join("main.lock"));
+    assert!(
+        destination_lease.is_ok(),
+        "destination runtime must close before returning"
+    );
+    assert!(
+        matches!(RoomLock::acquire(&source.data_dir.join("main.lock")),
+        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    );
+    drop(held_index);
+    assert!(RoomLock::acquire(&data.join("sessions.lock")).is_ok());
+}
+
+#[tokio::test]
 async fn deleted_and_corrupt_index_preserve_migration_and_order() {
     for corrupt in [false, true] {
         let root = tempfile::tempdir().unwrap();

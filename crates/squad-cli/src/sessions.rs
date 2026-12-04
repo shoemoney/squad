@@ -400,7 +400,7 @@ impl Drop for SessionLease {
 /// `None` creates only for an interactive launch. `Some("")` means newest.
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
-pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
+fn prepare_selection(root: &Path, interactive: bool) -> Result<(), RoomError> {
     if !interactive
         && !root.join("sessions").exists()
         && !root.join("squad.db").exists()
@@ -414,11 +414,16 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
+    Ok(())
+}
+
+pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
+    prepare_selection(root, interactive)?;
     // Selection/migration queues valid launches, but a live owner must never
     // leave the caller silently blocked. Report the wait and retain a fixed
     // product acquisition budget; live room ownership remains nonblocking.
     let started = std::time::Instant::now();
-    let _index_lock = wait_for_index(
+    let index_lock = wait_for_index(
         || SessionLease::acquire(&root.join("sessions.lock")),
         || started.elapsed(),
         || std::thread::sleep(std::time::Duration::from_millis(10)),
@@ -431,6 +436,29 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             data_error(root, error)
         }
     })?;
+    select_locked(root, resume, interactive, index_lock)
+}
+
+fn select_now(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Session, RoomError> {
+    prepare_selection(root, interactive)?;
+    let lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::WouldBlock {
+            unavailable(
+                "Session index is busy. Keep this room; Esc closes, then /sessions retries.",
+            )
+        } else {
+            data_error(root, error)
+        }
+    })?;
+    select_locked(root, resume, interactive, lock)
+}
+
+fn select_locked(
+    root: &Path,
+    resume: Option<&str>,
+    interactive: bool,
+    _index_lock: SessionLease,
+) -> Result<Session, RoomError> {
     // Retry abandoned starts, including a discard interrupted between folder
     // removal and index removal. The receipt lives outside the removed folder.
     let mut abandoned = std::collections::BTreeSet::new();
@@ -1003,10 +1031,14 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 /// Newest first. Opens no room and creates no session, but applies the same
 /// migration and index repair as every other command.
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true)
+    list_impl(root, true, true)
 }
-fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> {
-    match select(root, Some(""), false) {
+fn list_impl(root: &Path, diagnostics: bool, wait: bool) -> Result<Vec<Summary>, RoomError> {
+    match if wait {
+        select(root, Some(""), false)
+    } else {
+        select_now(root, Some(""), false)
+    } {
         Ok(session) => {
             for notice in session.notices {
                 if diagnostics {
@@ -1125,13 +1157,20 @@ pub fn files_location(root: &Path, id: &str) -> String {
 /// Management commands require an explicit id; an empty shell variable must
 /// never inherit the resume selector's intentional "newest session" shortcut.
 pub fn select_named(root: &Path, prefix: &str) -> Result<Session, RoomError> {
+    select_named_impl(root, prefix, true)
+}
+fn select_named_impl(root: &Path, prefix: &str, wait: bool) -> Result<Session, RoomError> {
     if prefix.is_empty() {
         return Err(RoomError::new(
             ErrorCode::SESSION_NOT_FOUND,
             "No session id supplied. Run squad sessions list and choose a UUID or unique prefix of at least 8 characters.",
         ));
     }
-    select(root, Some(prefix), false)
+    if wait {
+        select(root, Some(prefix), false)
+    } else {
+        select_now(root, Some(prefix), false)
+    }
 }
 fn prepare_writer(root: &Path) -> Result<(), RoomError> {
     crate::writer_version::observe(root, env!("CARGO_PKG_VERSION"), true)
@@ -1146,6 +1185,9 @@ fn prepare_writer(root: &Path) -> Result<(), RoomError> {
         })
 }
 pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
+    rename_impl(root, prefix, name, true)
+}
+fn rename_impl(root: &Path, prefix: &str, name: &str, wait: bool) -> Result<(), RoomError> {
     if name.trim().is_empty()
         || name.chars().any(char::is_control)
         || name.trim().chars().count() > 256
@@ -1155,7 +1197,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
             "Session name must contain 1 to 256 characters and no control characters.",
         ));
     }
-    let session = select_named(root, prefix)?;
+    let session = select_named_impl(root, prefix, wait)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     managed_directory(&root.join("sessions"), false)?;
     managed_session(&session.data_dir)?;
@@ -1289,7 +1331,15 @@ fn recover_pending_delete(session: &Session) -> Result<(), RoomError> {
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
-    let session = select_named(root, prefix)?;
+    delete_impl(root, prefix, with_files, true)
+}
+fn delete_impl(
+    root: &Path,
+    prefix: &str,
+    with_files: bool,
+    wait: bool,
+) -> Result<String, RoomError> {
+    let session = select_named_impl(root, prefix, wait)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     managed_directory(&root.join("sessions"), false)?;
     managed_session(&session.data_dir)?;
@@ -1558,6 +1608,40 @@ impl Drop for StartupAllocation {
     }
 }
 
+async fn select_for_navigation(
+    root: &Path,
+    id: &str,
+    interactive: bool,
+    request: &squad_tui::session_picker::SessionOpenRequest,
+) -> Result<Session, String> {
+    use squad_tui::session_picker::SessionOpenRequest;
+    prepare_selection(root, interactive).map_err(|e| e.message)?;
+    request.set_status("Waiting for session index");
+    loop {
+        if request.is_cancelled() {
+            return Err(SessionOpenRequest::cancelled_message());
+        }
+        if tokio::time::Instant::now() >= request.deadline {
+            return Err(SessionOpenRequest::timeout_message());
+        }
+        match SessionLease::acquire(&root.join("sessions.lock")) {
+            Ok(lock) => {
+                return select_locked(root, Some(id), interactive, lock).map_err(|e| e.message);
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(error) => return Err(data_error(root, error).message),
+        }
+        // No detached blocking task survives cancellation. Dropping this wait
+        // removes the request; only a successful nonblocking attempt owns a lease.
+        tokio::select! {
+            biased;
+            _ = request.cancelled() => return Err(SessionOpenRequest::cancelled_message()),
+            _ = tokio::time::sleep_until(request.deadline) => return Err(SessionOpenRequest::timeout_message()),
+            _ = tokio::time::sleep(std::time::Duration::from_millis(10)) => {}
+        }
+    }
+}
+
 /// In-room navigation shares CLI selection and the recoverable session index.
 pub struct Navigation {
     pub config: squad_protocol::SquadConfig,
@@ -1565,7 +1649,7 @@ pub struct Navigation {
 }
 impl squad_tui::session_picker::SessionNavigation for Navigation {
     fn list(&self) -> Result<Vec<squad_tui::session_picker::SessionEntry>, String> {
-        list_impl(&self.root, false)
+        list_impl(&self.root, false, false)
             .map(|rows| {
                 rows.into_iter()
                     .map(|row| squad_tui::session_picker::SessionEntry {
@@ -1584,10 +1668,10 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
             .map_err(|e| e.message)
     }
     fn rename(&self, id: &str, name: &str) -> Result<(), String> {
-        rename(&self.root, id, name).map_err(|e| e.message)
+        rename_impl(&self.root, id, name, false).map_err(|e| e.message)
     }
     fn delete(&self, id: &str, with_files: bool) -> Result<(), String> {
-        delete(&self.root, id, with_files)
+        delete_impl(&self.root, id, with_files, false)
             .map(|_| ())
             .map_err(|e| e.message)
     }
@@ -1604,26 +1688,43 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
         &self,
         id: &str,
     ) -> squad_tui::session::RoomFuture<'_, squad_tui::session_picker::OpenSession> {
+        self.open_cancellable(id, Default::default())
+    }
+    fn open_cancellable(
+        &self,
+        id: &str,
+        request: squad_tui::session_picker::SessionOpenRequest,
+    ) -> squad_tui::session::RoomFuture<'_, squad_tui::session_picker::OpenSession> {
+        use squad_tui::session_picker::SessionOpenRequest;
         let id = id.to_owned();
         Box::pin(async move {
-            let session = select(&self.root, Some(&id), false).map_err(|e| e.message)?;
+            let session = select_for_navigation(&self.root, &id, false, &request).await?;
             let mut config = self.config.clone();
             config.data_dir = session.data_dir;
             restore_config(&mut config).map_err(|e| e.message)?;
-            let room = squad_core::room::RoomHandle::open(
-                config.clone(),
-                "main",
-                squad_protocol::OpenMode::Interactive,
-            )
-            .await
-            .map_err(|e| e.message)?;
-            if let Err(error) = remember_config(&config) {
-                let _ = room.shutdown().await;
-                return Err(error.message);
+            request.set_status("Opening destination room");
+            let room = tokio::select! {
+                biased;
+                _ = request.cancelled() => return Err(SessionOpenRequest::cancelled_message()),
+                _ = tokio::time::sleep_until(request.deadline) => return Err(SessionOpenRequest::timeout_message()),
+                result = squad_core::room::RoomHandle::open(
+                    config.clone(), "main", squad_protocol::OpenMode::Interactive,
+                ) => result.map_err(|e| e.message)?,
+            };
+            let finish = async {
+                if request.is_cancelled() {
+                    return Err(SessionOpenRequest::cancelled_message());
+                }
+                remember_config(&config).map_err(|e| e.message)?;
+                select_for_navigation(&self.root, &id, true, &request).await?;
+                Ok(())
             }
-            if let Err(error) = select(&self.root, Some(&id), true) {
+            .await;
+            if let Err(message) = finish {
+                // Cancellation after opening must release the destination's
+                // runtime/lease before returning to the still-open source room.
                 let _ = room.shutdown().await;
-                return Err(error.message);
+                return Err(message);
             }
             Ok((
                 config,
@@ -1958,6 +2059,86 @@ mod index_wait_tests {
         cell::{Cell, RefCell},
         time::Duration,
     };
+
+    async fn pending_once<T>(future: std::pin::Pin<&mut impl std::future::Future<Output = T>>) {
+        let mut future = future;
+        std::future::poll_fn(|cx| {
+            assert!(
+                future.as_mut().poll(cx).is_pending(),
+                "lock wait must yield"
+            );
+            std::task::Poll::Ready(())
+        })
+        .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn navigation_cancel_withdraws_index_request_before_owner_releases() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let owner = SessionLease::acquire(&root.path().join("sessions.lock")).unwrap();
+        let request = squad_tui::session_picker::SessionOpenRequest::default();
+        let waiting = select_for_navigation(root.path(), &session.id, true, &request);
+        tokio::pin!(waiting);
+        pending_once(waiting.as_mut()).await;
+        request.cancel();
+        assert!(
+            waiting
+                .await
+                .err()
+                .unwrap()
+                .contains("Session switch cancelled")
+        );
+        drop(owner);
+        let available = SessionLease::acquire(&root.path().join("sessions.lock"));
+        assert!(
+            available.is_ok(),
+            "no detached waiter may acquire after cancellation"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn navigation_two_selections_share_one_absolute_budget() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let request = squad_tui::session_picker::SessionOpenRequest::default();
+        let started = tokio::time::Instant::now();
+        let owner = SessionLease::acquire(&root.path().join("sessions.lock")).unwrap();
+        let first = select_for_navigation(root.path(), &session.id, false, &request);
+        tokio::pin!(first);
+        pending_once(first.as_mut()).await;
+        tokio::time::advance(Duration::from_secs(29)).await;
+        drop(owner);
+        assert!(first.await.is_ok());
+        let _owner = SessionLease::acquire(&root.path().join("sessions.lock")).unwrap();
+        let error = select_for_navigation(root.path(), &session.id, true, &request)
+            .await
+            .err()
+            .unwrap();
+        assert!(
+            error.contains("30 seconds") && error.contains("Retry:") && error.contains("Cancel:")
+        );
+        assert_eq!(
+            tokio::time::Instant::now() - started,
+            Duration::from_secs(30)
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn opposed_room_and_index_owners_do_not_deadlock() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let _room_owner = RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
+        let index_owner = SessionLease::acquire(&root.path().join("sessions.lock")).unwrap();
+        let request = squad_tui::session_picker::SessionOpenRequest::default();
+        let waiting = select_for_navigation(root.path(), &session.id, false, &request);
+        tokio::pin!(waiting);
+        pending_once(waiting.as_mut()).await;
+        let opposite = RoomLock::acquire(&session.data_dir.join("main.lock"));
+        assert!(matches!(opposite, Err(error) if error.kind() == std::io::ErrorKind::WouldBlock));
+        drop(index_owner);
+        assert!(waiting.await.is_ok());
+    }
 
     #[test]
     fn live_index_owner_reports_wait_and_stops_at_total_budget() {

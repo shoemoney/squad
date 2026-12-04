@@ -65,6 +65,8 @@ def inventory():
     add('recovery-invalid-model-startup','Unresolved model: contextual help, q exit, corrected private configuration and a saved result',path,text.index('pub fn render_ping_failure_themed'))
     # Session edit states have their own input handlers, outside shared bindings.
     path='crates/squad-tui/src/session_picker.rs'; text=source(path)
+    add('session-switch-wait-escape','Session-index wait stays visible; Esc withdraws the switch without changing recency and a fresh switch succeeds',path,text.index('pub(crate) fn render_switch_wait'),'pty:session_switch_index_wait_escape_withdraws_request')
+    add('session-switch-wait-ctrl-c','Session-index wait accepts Ctrl+C, preserves the source room and withdraws the request before lock release',path,text.index('pub(crate) fn render_switch_wait'),'pty:session_switch_index_wait_ctrl_c_withdraws_request')
     test='slice-d:session-controls'
     for state,keys in [('rename',('escape','enter','home','end','left','right','backspace','delete','ctrl-u','text','paste','f1','ctrl-c')),('delete',('escape','q','up','left','down','right','tab','enter-keep','enter-conversation','enter-files','f1','ctrl-c')),('browse',('rename-r','delete-d','delete-key','current-delete-refusal','up','down','pageup','pagedown','enter','escape','q','f1','ctrl-c'))]:
         add('session-state-'+state,'Session picker '+state+' state',path,text.index('pub enum PickerEdit') if 'pub enum PickerEdit' in text else text.index('enum PickerEdit'),test)
