@@ -113,7 +113,7 @@
   "crates/squad-tui/src/typeahead.rs": "7206173b90fbaa38f01859b7e342092f6bcca60482b993d5316706da092d2556",
   "crates/squad-tui/src/ui.rs": "a9da0f32f4510b89423590f45036ffa02387310eafa1b89bde811a0c971e4187",
   "crates/squad-tui/src/ui_fx.rs": "f507bc7dd65b8a3c4c3ffb0dea6c9097739f3e898837358a374871e2cfaea0d2",
-  "crates/squad-tui/src/upgrade_notice.rs": "b4ab0e011a4ed5a6f830ec320ff1914f18ff428eb684d49f15bd24e8f9da1c1a",
+  "crates/squad-tui/src/upgrade_notice.rs": "98d95f5a93456a0f88f761149683a7fcb29915c4668229edb3a0adca1e92fcd3",
   "crates/squad-tui/src/validation.rs": "c1e1569e17933ace2f4db4a2f779644bca8b7000f42c524744001ff07c14e5ca",
   "crates/squad-tui/src/widgets/banner.rs": "e433e31c307735a61a24471db8a610126947215565bc627cf8f6e3e912cee88f",
   "crates/squad-tui/src/widgets/bass_ackwards_prd.rs": "d9b130c4ed5e1a7ef41a6e09d8c581fe8618d9f39b169c251eab016c65b54293",

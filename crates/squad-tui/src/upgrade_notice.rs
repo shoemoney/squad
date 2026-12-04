@@ -1,11 +1,16 @@
-//! First-screen recovery disclosure, consumed locally before model work is offered.
+//! Recovery disclosure: preparing and drawing never acknowledge it.
 use crossterm::event::{Event, KeyCode, KeyEventKind};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
     widgets::{Block, Paragraph, Widget, Wrap},
 };
-use std::{collections::BTreeSet, io::Write, path::PathBuf};
+use std::{
+    collections::BTreeSet,
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
 
 #[derive(Clone, Debug)]
 pub struct Notice {
@@ -13,15 +18,26 @@ pub struct Notice {
     pub text: String,
 }
 #[derive(Default)]
-pub struct Presentations(BTreeSet<PathBuf>);
+pub struct Presentations(Arc<Mutex<BTreeSet<PathBuf>>>);
 impl Presentations {
     pub fn take(&mut self, notice: Option<Notice>) -> Option<Screen> {
         notice
-            .filter(|n| self.0.insert(n.recovery_copy.clone()))
-            .map(Screen::new)
+            .filter(|n| {
+                !self
+                    .0
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .contains(&n.recovery_copy)
+            })
+            .map(|n| {
+                let mut screen = Screen::new(n);
+                screen.seen = Some(self.0.clone());
+                screen
+            })
     }
 }
 pub struct Screen {
+    seen: Option<Arc<Mutex<BTreeSet<PathBuf>>>>,
     notice: Notice,
     selected: usize,
     walkthrough: bool,
@@ -39,6 +55,7 @@ pub enum Action {
 impl Screen {
     pub fn new(notice: Notice) -> Self {
         Self {
+            seen: None,
             notice,
             selected: 0,
             walkthrough: false,
@@ -46,6 +63,32 @@ impl Screen {
             max_scroll: std::cell::Cell::new(u16::MAX),
             feedback: String::new(),
         }
+    }
+    pub fn acknowledge(&self) {
+        if let Some(seen) = &self.seen {
+            seen.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(self.notice.recovery_copy.clone());
+        }
+    }
+    pub fn copy_completed(&mut self, result: Result<(), String>, confirmed: bool) {
+        match result.and_then(|()| recovery_available(&self.notice.recovery_copy)) {
+            Ok(()) => {
+                self.feedback = if confirmed {
+                    "Recovery path copied."
+                } else {
+                    "Copy requested; clipboard delivery is not confirmed."
+                }
+                .into();
+            }
+            Err(error) => self.feedback = format!("Copy failed: {error}"),
+        }
+    }
+    fn copy_text(&self) -> Result<String, String> {
+        let text = self.notice.recovery_copy.to_str().map(str::to_owned).ok_or_else(|| "Copy failed: recovery path is not valid UTF-8; use the quoted path in the recovery instructions.".to_owned())?;
+        recovery_available(&self.notice.recovery_copy)
+            .map_err(|error| format!("Copy failed: {error}"))?;
+        Ok(text)
     }
     pub fn key(&mut self, code: KeyCode) -> Action {
         match code {
@@ -64,7 +107,12 @@ impl Screen {
                     self.walkthrough = true;
                     self.scroll = 0;
                 }
-                _ => return Action::Copy(self.notice.recovery_copy.clone()),
+                _ => match self.copy_text() {
+                    Ok(_) => return Action::Copy(self.notice.recovery_copy.clone()),
+                    Err(error) => {
+                        self.feedback = error;
+                    }
+                },
             },
             KeyCode::Down if !self.walkthrough => self.selected = (self.selected + 1) % 3,
             KeyCode::Up if !self.walkthrough => self.selected = (self.selected + 2) % 3,
@@ -114,17 +162,36 @@ impl Screen {
             height: inner.height.saturating_sub(height),
             ..inner
         };
-        let text = if self.walkthrough {
+        let headline = self.notice.text.lines().next().unwrap_or_default();
+        let text = if let Err(error) = recovery_available(&self.notice.recovery_copy) {
+            let quoted = format!("{:?}", self.notice.recovery_copy.as_os_str());
+            let summary = if headline.contains(&quoted) {
+                headline.replace(&quoted, "(unavailable)")
+            } else {
+                "Saved data was upgraded.".into()
+            };
+            let steps = if self.walkthrough {
+                self.notice
+                    .text
+                    .split_once('\n')
+                    .map_or("", |(_, steps)| steps)
+            } else {
+                ""
+            };
+            let copy_status = if self.feedback.starts_with("Copy failed") {
+                "Copy failed."
+            } else {
+                "Copy is unavailable."
+            };
+            format!(
+                "{summary}\n\n{error} {copy_status}\nDo not attempt rollback using a missing or unverifiable file.\n{steps}"
+            )
+        } else if self.walkthrough {
             self.notice.text.clone()
+        } else if self.feedback.is_empty() {
+            headline.to_owned()
         } else {
-            self.notice
-                .text
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .to_owned()
-                + "\n\n"
-                + &self.feedback
+            format!("{}\n\n{headline}", self.feedback)
         };
         let para = Paragraph::new(crate::markdown::sanitize(&text)).wrap(Wrap { trim: false });
         let max = para
@@ -141,6 +208,27 @@ impl Screen {
             },
             buffer,
         );
+    }
+}
+fn terminal_copy_request(text: &str) -> Result<crate::clipboard::CopyRequest, String> {
+    let request = crate::clipboard::request_copy(text, crate::clipboard::CopyTarget::Message, true)
+        .map_err(|error| error.feedback().to_owned())?;
+    if request.text != text {
+        return Err("Terminal clipboard would change this recovery path; copied nothing. Use the quoted recovery instructions.".into());
+    }
+    Ok(request)
+}
+
+fn recovery_available(path: &Path) -> Result<(), String> {
+    match std::fs::metadata(path) {
+        Ok(metadata) if metadata.is_file() => Ok(()),
+        Ok(_) => {
+            Err("Recovery copy is missing: the recorded location is not a regular file.".into())
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err("Recovery copy is missing.".into())
+        }
+        Err(error) => Err(format!("Recovery copy cannot be checked: {error}")),
     }
 }
 pub enum Input<'a> {
@@ -199,44 +287,64 @@ pub async fn show(
             return Ok(false);
         }
         match screen.key(key.code) {
-            Action::Continue => return Ok(true),
+            Action::Continue => {
+                screen.acknowledge();
+                return Ok(true);
+            }
             Action::Leave => return Ok(false),
             Action::Stay => (),
-            Action::Copy(path) => {
+            Action::Copy(_path) => {
+                let text = match screen.copy_text() {
+                    Ok(text) => text,
+                    Err(error) => {
+                        screen.feedback = error;
+                        continue;
+                    }
+                };
+                // Copy activation is an explicit notice action even if the clipboard later fails.
+                screen.acknowledge();
                 if let Some(tool) = crate::clipboard::select_local_tool(
                     &|key| std::env::var(key).ok(),
                     std::env::consts::OS,
                 ) {
-                    let text = path.to_string_lossy().into_owned();
-                    screen.feedback = match tokio::task::spawn_blocking(move || {
+                    let result = tokio::task::spawn_blocking(move || {
                         crate::clipboard::copy_with(&tool, &text, crate::clipboard::TOOL_TIMEOUT)
                     })
                     .await
-                    {
-                        Ok(Ok(())) => "Recovery path copied.".into(),
-                        _ => "Copy failed. The full recovery path remains above.".into(),
-                    };
+                    .map_err(|error| error.to_string())
+                    .and_then(|result| result);
+                    screen.copy_completed(result, true);
                     continue;
                 }
-                let request = crate::clipboard::request_copy(
-                    &path.to_string_lossy(),
-                    crate::clipboard::CopyTarget::Message,
-                    true,
-                );
-                screen.feedback = match request {
+                let request = terminal_copy_request(&text);
+                let result = match request {
                     Ok(request) => {
                         let mut stdout = std::io::stdout().lock();
-                        match stdout
+                        stdout
                             .write_all(request.sequence.as_bytes())
                             .and_then(|()| stdout.flush())
-                        {
-                            Ok(()) => "Copy requested; clipboard delivery is not confirmed.".into(),
-                            Err(_) => "Copy failed. The full recovery path remains above.".into(),
-                        }
+                            .map_err(|error| error.to_string())
                     }
-                    Err(_) => "Copy unavailable. The full recovery path remains above.".into(),
+                    Err(error) => Err(error),
                 };
+                screen.copy_completed(result, false);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn terminal_clipboard_preserves_the_exact_path() {
+        let ordinary = "/session with spaces/復旧.db";
+        assert_eq!(
+            super::terminal_copy_request(ordinary).unwrap().text,
+            ordinary
+        );
+        assert!(
+            super::terminal_copy_request("/session/recovery-\u{1}.db").is_err(),
+            "never silently strip bytes from a recovery path"
+        );
     }
 }

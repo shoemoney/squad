@@ -1,13 +1,13 @@
 ---
 source: crates/squad-tui/tests/upgrade_notice.rs
-expression: "render(&screen, w, h)"
+expression: "normalize(render(&screen, w, h))"
 ---
 ┌Saved data upgraded───────────────────────────────────────────────────────────┐
 │Session upgraded from saved-data version 27 to 28. Recovery copy:             │
-│"/Users/person/Squad saved                                                    │
-│data/long-directory-name/long-directory-name/long-directory-name/long-director│
-│y-name/long-directory-name/long-directory-name/long-directory-name/long-direct│
-│ory-name/long-directory-name//squad.db.v27-recovery-20261204.db".             │
+│"/SESSION/long-directory-na│
+│me/long-directory-name/long-directory-name/long-directory-name/long-directory-│
+│name/long-directory-name/long-directory-name/long-directory-name/long-director│
+│y-name/RECOVERY.db".                           │
 │1. Close every Squad process, including MCP servers.                          │
 │2. Keep the full upgraded data directory unchanged for later results and      │
 │billing reconciliation; copy it to a separate data directory for rollback.    │

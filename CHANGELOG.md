@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Do not consume an upgrade presentation before an action; validate recovery paths, retain version facts when a copy is missing, and show copy failures before long paths. Durable unread-notice replay remains blocked on the store contract.
+
 - **Added:** Show the saved-data upgrade and full recovery path once, with Continue, verbatim rollback instructions, and an explicit copy action.
 
 Changes since v0.9.0-beta.1.

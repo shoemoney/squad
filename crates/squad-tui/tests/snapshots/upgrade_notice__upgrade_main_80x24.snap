@@ -1,13 +1,13 @@
 ---
 source: crates/squad-tui/tests/upgrade_notice.rs
-expression: text
+expression: normalize(text)
 ---
 ┌Saved data upgraded───────────────────────────────────────────────────────────┐
 │Session upgraded from saved-data version 27 to 28. Recovery copy:             │
-│"/Users/person/Squad saved                                                    │
-│data/long-directory-name/long-directory-name/long-directory-name/long-director│
-│y-name/long-directory-name/long-directory-name/long-directory-name/long-direct│
-│ory-name/long-directory-name//squad.db.v27-recovery-20261204.db".             │
+│"/SESSION/long-directory-na│
+│me/long-directory-name/long-directory-name/long-directory-name/long-directory-│
+│name/long-directory-name/long-directory-name/long-directory-name/long-director│
+│y-name/RECOVERY.db".                           │
 │                                                                              │
 │                                                                              │
 │                                                                              │
