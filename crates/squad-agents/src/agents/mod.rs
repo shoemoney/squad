@@ -601,15 +601,15 @@ pub async fn failed_detail(
                 error: ErrorPayload {
                     code,
                     text: Text::diagnostic(text).with_public_cause(
-                        transport.map(TransportError::public_cause).unwrap_or_else(|| {
-                            if detail == Some("The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.") {
-                                squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_CUT_OFF)
-                            } else if code == ErrorCode::MODE_INVALID_OUTPUT && grant.work.context_id.0.starts_with("followup:") {
-                                squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_INVALID)
-                            } else {
-                                squad_protocol::PublicCause::source(summary)
-                            }
-                        }),
+                        transport
+                            .map(TransportError::public_cause)
+                            .unwrap_or_else(|| {
+                                non_transport_cause(
+                                    code,
+                                    detail,
+                                    grant.work.context_id.0.starts_with("followup:"),
+                                )
+                            }),
                     ),
                     retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
@@ -629,6 +629,45 @@ pub async fn failed_detail(
             })
             .await,
     )
+}
+
+fn non_transport_cause(
+    code: ErrorCode,
+    detail: Option<&str>,
+    followup: bool,
+) -> squad_protocol::PublicCause {
+    if detail
+        == Some(
+            "The answer was cut off, including after a request for a shorter patch. Try another member, review the saved plan, or leave.",
+        )
+    {
+        squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_CUT_OFF)
+    } else if code == ErrorCode::MODE_INVALID_OUTPUT && followup {
+        squad_protocol::PublicCause::source(squad_protocol::public_failure::PATCH_INVALID)
+    } else {
+        // The stable family is public; arbitrary validator detail is private.
+        squad_protocol::PublicCause::Code { code }
+    }
+}
+
+#[cfg(test)]
+mod public_family_tests {
+    #[test]
+    fn a_private_detail_never_replaces_the_known_failure_family() {
+        for (code, expected) in [
+            (squad_protocol::ErrorCode::MODEL_UNAVAILABLE, "unavailable"),
+            (
+                squad_protocol::ErrorCode::JUDGE_INVALID_RANKING,
+                "required format",
+            ),
+            (squad_protocol::ErrorCode::COST_UNKNOWN, "cost information"),
+        ] {
+            let cause = super::non_transport_cause(code, Some("PRIVATE_VALIDATOR_BODY"), false);
+            let text = cause.sentence();
+            assert!(text.contains(expected), "{text}");
+            assert!(!text.contains("PRIVATE_VALIDATOR_BODY"));
+        }
+    }
 }
 
 pub mod tournament;

@@ -251,15 +251,16 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             text.clone()
         };
         let failure = app.session.error_payload.as_ref().filter(|_| {
-            app.session
-                .last_error
+            app.session.last_error.as_ref().is_some_and(|notice| {
+                notice == text
+                    || text
+                        .strip_prefix(notice)
+                        .is_some_and(|suffix| suffix.starts_with("\nNext: "))
+            }) || app
+                .session
+                .phase_notice
                 .as_ref()
-                .is_some_and(|notice| notice == text)
-                || app
-                    .session
-                    .phase_notice
-                    .as_ref()
-                    .is_some_and(|(_, notice)| notice == text)
+                .is_some_and(|(_, notice)| notice == text)
         });
         if let Some(error) = failure {
             crate::failure_view::compact(error, area.width)

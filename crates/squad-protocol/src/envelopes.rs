@@ -595,7 +595,9 @@ impl From<ErrorPayloadWire> for ErrorPayload {
 }
 impl ErrorPayload {
     pub fn public_cause(&self) -> Option<&PublicCause> {
-        self.text.public_cause()
+        self.text
+            .public_cause()
+            .filter(|cause| !cause.proves_request_not_sent() || self.provider_status.is_none())
     }
     pub fn with_public_cause(mut self, cause: PublicCause) -> Self {
         self.text = self.text.with_public_cause(cause);

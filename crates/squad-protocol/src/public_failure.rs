@@ -29,7 +29,7 @@ pub fn cause(code: ErrorCode, status: Option<u16>, hint: &str) -> &'static str {
         return "The account's daily free-request quota is exhausted; completed work is saved.";
     }
     // These are exact locally authored transport classifications, never substrings.
-    if hint == NOT_SENT {
+    if hint == NOT_SENT && status.is_none() {
         return NOT_SENT;
     }
     if hint == RATE_LIMIT_DEADLINE {
@@ -346,7 +346,7 @@ fn unwrap_error_value(code: ErrorCode, value: &Value) -> (ErrorCode, Option<u16>
 }
 
 pub fn message(code: ErrorCode, status: Option<u16>, hint: &str, reference: &str) -> String {
-    let cost = if hint == NOT_SENT {
+    let cost = if hint == NOT_SENT && status.is_none() {
         "No request was sent; no provider charge is possible for this attempt."
     } else {
         UNKNOWN_CHARGE
@@ -457,10 +457,26 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .and_then(Value::as_u64)
                     .and_then(|n| u16::try_from(n).ok())
                     .or(nested_status);
-                let hint = map
+                let declared = map
+                    .get("publicCause")
+                    .and_then(|value| {
+                        serde_json::from_value::<crate::PublicCause>(value.clone()).ok()
+                    })
+                    .filter(|cause| !cause.proves_request_not_sent() || status.is_none());
+                let not_sent = declared
+                    .as_ref()
+                    .is_some_and(crate::PublicCause::proves_request_not_sent);
+                let raw_hint = map
                     .get("providerMessage")
                     .and_then(Value::as_str)
                     .unwrap_or("");
+                let hint = if not_sent {
+                    NOT_SENT
+                } else if raw_hint == NOT_SENT {
+                    ""
+                } else {
+                    raw_hint
+                };
                 let reference = map
                     .get("workId")
                     .or_else(|| map.get("relatedEventId"))
@@ -470,9 +486,7 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                     .unwrap_or("saved event; use its event or run identifier");
                 let quota_hint = crate::free_quota::public_metadata(status, hint);
                 let keep_hint = hint == NOT_SENT || quota_hint.is_some();
-                let declared = map.get("publicCause").and_then(|value| {
-                    serde_json::from_value::<crate::PublicCause>(value.clone()).ok()
-                });
+
                 let mut safe = message(code, status, hint, reference);
                 let specific = if let Some(cause) = &declared {
                     Some(cause.sentence())
@@ -488,7 +502,8 @@ fn sanitize_with_reference(value: &mut Value, inherited: Option<&str>) {
                         .and_then(recognized_cause)
                         .map(str::to_owned)
                 };
-                if let Some(specific) = specific {
+                if let Some(specific) = specific.filter(|specific| specific != NOT_SENT || not_sent)
+                {
                     safe = safe.replacen(cause(code, status, hint), &specific, 1);
                 }
                 if let Some(cause) = declared {
@@ -904,8 +919,11 @@ pub fn shareable_report_with_causes(
                 .and_then(|(_, number)| number.parse::<u32>().ok())
                 .unwrap_or(1);
             let key = reference.trim_matches(|ch: char| !ch.is_ascii_hexdigit() && ch != '-');
-            if let Some(cause) = causes.get(&(key.to_owned(), attempt)) {
+            let declared = causes.get(&(key.to_owned(), attempt));
+            if let Some(cause) = declared {
                 safe_cause = cause.sentence();
+            } else if safe_cause == NOT_SENT {
+                safe_cause = cause(code, None, "").into();
             }
             let heading = if line.contains("Call failure details ·") {
                 line.to_owned()

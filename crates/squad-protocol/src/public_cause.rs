@@ -175,6 +175,11 @@ impl ModelCheckFailure {
     }
 }
 impl PublicCause {
+    /// The local transport observed that no request was sent. A diagnostic
+    /// string which merely quotes these words is not this typed proof.
+    pub fn proves_request_not_sent(&self) -> bool {
+        matches!(self, Self::Source { text } if text == crate::public_failure::NOT_SENT)
+    }
     pub fn source(text: &'static str) -> Self {
         Self::Source { text: text.into() }
     }

@@ -225,3 +225,25 @@ fn malformed_public_cause_fields_cannot_be_a_diagnostic_side_channel() {
         );
     }
 }
+
+#[test]
+fn private_unsent_words_cannot_erase_a_started_requests_charge_uncertainty() {
+    for status in [None, Some(500)] {
+        let mut value = serde_json::json!({"error":{"code":"PROVIDER_ERROR","text":public_failure::NOT_SENT,"providerMessage":public_failure::NOT_SENT,"providerStatus":status}});
+        public_failure::sanitize_value(&mut value);
+        let text = value["error"]["text"].as_str().unwrap();
+        assert!(text.contains("Cost unknown:"), "{text}");
+        assert!(!text.contains("no provider charge is possible"), "{text}");
+    }
+    for status in [None, Some(500)] {
+        let mut value = serde_json::json!({"error":{"code":"PROVIDER_ERROR","text":"legacy diagnostic","providerStatus":status,"publicCause":{"class":"source","text":public_failure::NOT_SENT}}});
+        public_failure::sanitize_value(&mut value);
+        let text = value["error"]["text"].as_str().unwrap();
+        assert_eq!(
+            text.contains("no provider charge is possible"),
+            status.is_none(),
+            "{text}"
+        );
+        assert_eq!(text.contains("Cost unknown:"), status.is_some(), "{text}");
+    }
+}
