@@ -249,26 +249,25 @@ pub fn repair_prompt(
 /// Warning only: inspect revision prose, never the structured estimate or labels.
 /// This recognizes explicit numeric forms, not every way to express probability.
 pub fn revision_prose_warning(output: &Value) -> Option<String> {
-    let prose = unquoted_prose(output.get("changeReason")?.as_str()?).to_lowercase();
+    let prose = unquoted_prose(output.get("changeReason")?.as_str()?)
+        .to_lowercase()
+        .replace(':', " : ");
     let tokens: Vec<_> = prose
-        .split(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '%' | '$' | '-' | '/'))
+        .split(|c: char| {
+            !c.is_ascii_alphanumeric() && !matches!(c, '.' | '%' | '$' | '-' | '/' | ':')
+        })
         .filter(|s| !s.is_empty())
         .collect();
-    let number = |s: &str| {
-        let s = s.trim_matches('.');
-        !s.is_empty()
-            && s.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-            && s.parse::<f64>().is_ok()
-    };
     let explicit = tokens.iter().enumerate().any(|(i, token)| {
-        let token = token.trim_end_matches('.');
-        token.strip_suffix('%').is_some_and(number)
-            || token.strip_suffix("percent").is_some_and(number)
-            || (number(token)
-                && tokens
-                    .get(i + 1)
-                    .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent")))
-            || probability_value_len(&tokens[i..]).is_some_and(|len| {
+        let rest = &tokens[i..];
+        let owned_estimate = match rest {
+            ["my", "estimate", "is" | "remains", value @ ..] | ["i", "assign", value @ ..] => {
+                percentage_len(value).is_some_and(|len| ends_probability_value(value, len))
+            }
+            _ => false,
+        };
+        owned_estimate
+            || probability_value_len(rest).is_some_and(|len| {
                 !tokens[i + len - 1].ends_with('.')
                     && (i == 0 || tokens[i - 1] != "version")
                     && tokens.get(i + len).is_some_and(|t| probability_word(t))
@@ -373,8 +372,31 @@ fn probability_word(token: &str) -> bool {
     )
 }
 
-// A probability word supplies the context for a decimal or an odds phrase.
+fn percentage_len(tokens: &[&str]) -> Option<usize> {
+    let first = tokens.first()?.trim_end_matches('.');
+    let number =
+        |s: &str| s.bytes().all(|b| b.is_ascii_digit() || b == b'.') && s.parse::<f64>().is_ok();
+    if first
+        .strip_suffix('%')
+        .or_else(|| first.strip_suffix("percent"))
+        .is_some_and(number)
+    {
+        Some(1)
+    } else if number(first)
+        && tokens
+            .get(1)
+            .is_some_and(|t| matches!(t.trim_end_matches('.'), "%" | "percent"))
+    {
+        Some(2)
+    } else {
+        None
+    }
+}
+
 fn probability_value_len(tokens: &[&str]) -> Option<usize> {
+    if let Some(len) = percentage_len(tokens) {
+        return Some(len);
+    }
     let first = tokens.first()?.trim_end_matches('.');
     if first.contains('.')
         && first.bytes().all(|b| b.is_ascii_digit() || b == b'.')
@@ -399,24 +421,40 @@ fn probability_value_len(tokens: &[&str]) -> Option<usize> {
     (denominator > 0 && numerator <= denominator).then_some(len)
 }
 
-fn ends_probability_value(tokens: &[&str]) -> bool {
-    probability_value_len(tokens).is_some_and(|len| {
-        // A following noun or unit can make the numeric phrase a count.
-        tokens[len - 1].ends_with('.')
-            || tokens.get(len).is_none_or(|t| {
-                matches!(
-                    *t,
-                    "." | "that" | "because" | "given" | "based" | "and" | "but"
-                )
-            })
-    })
+fn ends_probability_value(tokens: &[&str], len: usize) -> bool {
+    // A following noun or unit can make the numeric phrase a count.
+    tokens[len - 1].ends_with('.')
+        || tokens.get(len).is_none_or(|t| {
+            matches!(
+                *t,
+                "." | "that"
+                    | "because"
+                    | "given"
+                    | "based"
+                    | "and"
+                    | "but"
+                    | "is"
+                    | "equals"
+                    | "not"
+                    | "or"
+            )
+        })
 }
 
 fn probability_assignment(tokens: &[&str]) -> bool {
+    if let Some([first, ..]) = tokens.strip_prefix(&[":"]) {
+        let rest = &tokens[1..];
+        let value = first.trim_end_matches('.');
+        // An explicit label can express a percentage without a percent sign.
+        return (value.bytes().all(|b| b.is_ascii_digit())
+            && value.parse::<u8>().is_ok_and(|n| n <= 100)
+            && ends_probability_value(rest, 1))
+            || probability_value_len(rest).is_some_and(|len| ends_probability_value(rest, len));
+    }
     let mut rest = tokens;
     if rest.first() == Some(&"of") {
         rest = &rest[1..];
-        if ends_probability_value(rest) {
+        if probability_value_len(rest).is_some_and(|len| ends_probability_value(rest, len)) {
             return true;
         }
         let Some(at) = rest
@@ -442,5 +480,5 @@ fn probability_assignment(tokens: &[&str]) -> bool {
     }) {
         rest = &rest[1..];
     }
-    ends_probability_value(rest)
+    probability_value_len(rest).is_some_and(|len| ends_probability_value(rest, len))
 }

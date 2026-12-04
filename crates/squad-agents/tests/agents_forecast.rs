@@ -60,6 +60,7 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
     use squad_agents::agents::forecast::revision_prose_warning;
     for prose in [
         "My estimate is 50%.",
+        "My estimate remains 50%.",
         "I assign 50 percent.",
         "The probability is 0.5.",
         "The probability of success is 0.5.",
@@ -70,8 +71,9 @@ fn numeric_revision_prose_warns_without_rejecting_or_changing_estimates() {
         "The probability of success equals 0.5.",
         "The probability of success is approximately 0.5.",
         "Probability: 50%",
+        "Probability: 50",
         "A 12.5% chance.",
-        "About 50 %.",
+        "The chance is about 50 %.",
         "Probability of 50 percent.",
     ] {
         let output = json!({"probabilityPct":50,"changeReason":prose,"citedLabels":[]});
@@ -122,7 +124,11 @@ fn probability_grammar_distinguishes_counts_and_owned_quoted_estimates() {
         "The probability review is on 2027-12-31.",
         "The field named probability is $500 in the corrupted CSV",
         "The probability is 3 developers.",
-        "Probability: 50",
+        "The task is 50% complete.",
+        "About 50 %.",
+        "Probability: 50 developers.",
+        "The task is 50 percent complete. The probability increased.",
+        "The probability increased. The task is 50% complete.",
         "The chance is 1.1.",
         "The likelihood is 2.5 builds per day.",
         "The likelihood is 0.5 hours per build.",
@@ -152,6 +158,11 @@ fn probability_grammar_distinguishes_counts_and_owned_quoted_estimates() {
         "The probability is 3 out of 5.",
         "A 3 in 5 chance of success.",
         "The likelihood of success is roughly 1 in 2.",
+        "The probability of 0.5 is low.",
+        "The probability of 3 in 5 is low.",
+        "The probability of 3 out of 5 is low.",
+        "The probability is 0.5, not 0.3.",
+        "The probability is 0.5 or 0.3.",
     ] {
         assert!(
             revision_prose_warning(&json!({"probabilityPct":50,"changeReason":text})).is_some(),
