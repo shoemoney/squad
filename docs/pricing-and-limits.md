@@ -59,7 +59,7 @@ SQUAD_DAILY_MAX_USD=5 squad
 
 ## 🆓 Free is a choice, not an availability promise
 
-Choose free members **and a free judge**. Setup starts with free scan consent on a fresh account. Exhausted free quota offers [save-and-try-later, paid consent, quit and help](getting-started.md#-when-the-free-daily-quota-runs-out). There is no automatic upgrade to paid work. Supported prices include token and applicable request/search fees; unknown or unsupported prices can refuse with `COST_UNKNOWN`.
+Choose free members **and a free judge**. Fresh setup defaults to free scanning. Free-only keys can proceed directly to free checks; paid-capable keys see optional paid-scan consent. Exhausted free quota offers [save-and-try-later, paid consent, quit and help](getting-started.md#-when-the-free-daily-quota-runs-out). There is no automatic upgrade to paid work. Supported prices include token and applicable request/search fees; unknown or unsupported prices can refuse with `COST_UNKNOWN`.
 
 <details>
 <summary>📏 Other bounds</summary>
