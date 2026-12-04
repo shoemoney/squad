@@ -83,3 +83,10 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-words-4.md | three regression repairs on the words branch | bdf2d5713 |
 | fix-check-core-unit.md | allowance pause/resume and paid tournament as one unit | 076f0a728 |
 | fix-check-one-admission-2.md | the shared admission function after its capability revision | f94df055d |
+| fix-check-plain-mode.md | plain terminal mode (post-1.0 lane) | 5d3e43531 |
+| fix-check-saved-documents.md | saved documents | e090b6961 |
+| fix-check-f6-4.md | session delete and restore, fourth read | d554061f5 |
+| fix-check-store-2.md | store after its fixes, second read | 17965ca38 |
+| fix-check-never-guess.md | screens where a person had to guess | ebaefb6a2 |
+| fix-check-help-truth-3.md | in-app help, third read | 0b48db51b |
+| fix-check-small-lanes.md | free-model quality edits, PRD prerequisite check, flow follow-ups, speed fix | 12ed21110, 129626c87, 2a5036e56, 93d1083ce |
