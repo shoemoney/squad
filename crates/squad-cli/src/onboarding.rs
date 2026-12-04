@@ -168,8 +168,9 @@ pub fn perplexity_upgrade_notice(
 }
 
 /// Each command stays on one copyable line at the minimum supported width.
-pub const PLAIN_HELP: &str = "Plain mode has no interactive menus yet.
-Use these headless commands in this terminal:
+pub const PLAIN_HELP: &str = "Interactive plain menus require terminal input and output.
+Run squad --plain in a terminal for those menus.
+Use these headless commands when input or output is redirected:
 
 Ask a question:
   squad send '@all What should I build?'

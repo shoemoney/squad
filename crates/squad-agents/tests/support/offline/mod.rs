@@ -93,6 +93,11 @@ pub const SCENARIOS: &[&str] = &[
     "catalog-down",
     "accounting-timeout",
     "one-member-offline",
+    "plain-followup-expensive",
+    "plain-edit-retry",
+    "plain-prd-judge-failed",
+    "plain-prd-failed",
+    "plain-prestart-edit",
     "human-steps",
     "fail-once-429",
     "fail-once-500",
@@ -444,6 +449,17 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    // Retained-request repair fixtures fail a deliberately marked original
+    // brief, while a later edited brief exercises the healthy production path.
+    if (scenario == "plain-edit-retry"
+        && v["messages"]
+            .to_string()
+            .contains("ORIGINAL_REPAIR_REQUEST"))
+        || (scenario == "plain-prd-judge-failed" && v["model"] == "fixture/judge")
+        || scenario == "plain-prd-failed"
+    {
+        return provider_error(400);
+    }
     if scenario == "singleton-429"
         && v["model"] == "fixture/judge"
         && !contracts.tune.is_execution(&v)
@@ -1087,6 +1103,18 @@ async fn serve(
                     }
                 }
             }
+            if scenario == "plain-prestart-edit" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if matches!(model["id"].as_str(), Some("fixture/member0" | "fixture/judge")) {
+                        model["pricing"] = json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
+                    }
+                }
+            }
+            if scenario == "plain-followup-expensive" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    model["pricing"] = json!({"prompt":"0.0001","completion":"0.0002"});
+                }
+            }
             if scenario == "chain-paid-8192" {
                 for model in catalog["data"].as_array_mut().unwrap() {
                     if model["id"].as_str().is_some_and(|id| {
@@ -1350,6 +1378,7 @@ async fn serve(
                         | "recording-compact"
                         | "judge-429"
                 ) || (scenario == "ping-mixed" && m == "fixture/member0")
+                    || (scenario == "plain-prestart-edit" && matches!(m.as_str(), "fixture/member0" | "fixture/judge"))
                     || m.ends_with(":free")
                     || m == "openrouter/free"
             })

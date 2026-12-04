@@ -2,6 +2,8 @@
 #![allow(dead_code, clippy::duplicate_mod)]
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
+#[path = "../src/plain_document.rs"]
+mod plain_reading;
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use std::{
     io::{Read, Write},
@@ -41,7 +43,10 @@ impl Plain {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        let mut command = CommandBuilder::new(
+            std::env::var_os("SQUAD_PLAIN_TEST_BINARY")
+                .unwrap_or_else(|| env!("CARGO_BIN_EXE_squad").into()),
+        );
         command.env_clear();
         for (key, value) in squad_test_support::isolated_process_environment() {
             command.env(key, value);
@@ -119,11 +124,42 @@ impl Plain {
     }
     fn until(&mut self, needle: &str) -> String {
         let deadline = Instant::now() + Duration::from_secs(90);
+        let mut decisions = String::new();
         loop {
             let text = self.text();
+            // Existing journeys type a literal answer after asking for its entry
+            // label. Select the explicit custom-text step when the new numbered
+            // decision precedes it; tests of defaults wait for Choice instead.
+            if needle.ends_with(':') && needle != "Choice:" {
+                let marker = format!("{} choices", needle.trim_end_matches(':'));
+                if let Some(index) = text[self.offset..].find(&marker)
+                    && let Some(choice) = text[self.offset + index..].find("Choice:")
+                {
+                    let end = self.offset + index + choice + "Choice:".len();
+                    let decision = &text[self.offset..end];
+                    assert!(
+                        decision.contains("1. ")
+                            && decision.contains("(default)")
+                            && decision.contains("(recommended)"),
+                        "Missing numbered recommended default: {decision}"
+                    );
+                    assert!(
+                        (decision.contains("2. Enter custom")
+                            || decision.contains("2. Enter a hidden key"))
+                            && decision.contains("3. Back")
+                            && decision.contains("4. Quit"),
+                        "Missing text entry or navigation: {decision}"
+                    );
+                    decisions.push_str(decision);
+                    self.offset = end;
+                    self.send("2\n");
+                    continue;
+                }
+            }
             if let Some(index) = text[self.offset..].find(needle) {
                 let end = self.offset + index + needle.len();
-                let result = text[self.offset..end].to_owned();
+                decisions.push_str(&text[self.offset..end]);
+                let result = decisions;
                 self.offset = end;
                 assert!(!text.contains('\x1b'), "escape sequence: {text}");
                 return result;
@@ -140,6 +176,12 @@ impl Plain {
         let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let text = self.text();
+            for label in ["Answer:", "Models (default shown):"] {
+                if text[self.offset..].contains(&format!("{} choices", label.trim_end_matches(':')))
+                {
+                    return self.until(label);
+                }
+            }
             let needles = ["Choice:", "Answer:", "Models (default shown):"];
             if let Some(needle) = needles
                 .iter()
@@ -204,6 +246,24 @@ impl Drop for Plain {
     }
 }
 
+// Fresh preliminary replies have their own price-bearing approval, before
+// the later Debate/Grill quote and answer selection.
+fn approve_preliminary_replies(p: &mut Plain) {
+    let quote = p.until("Choice:");
+    assert!(quote.contains("Approve preliminary replies"), "{quote}");
+    assert!(
+        quote.contains("Cost bound up to ")
+            && quote.contains("Remaining daily limit")
+            && quote.contains("dollars"),
+        "{quote}"
+    );
+    assert!(
+        quote.contains("1. ") && quote.contains("(default) (recommended)"),
+        "{quote}"
+    );
+    p.send("\n");
+}
+
 // Inspect the delivered document, rather than treating a save notification as
 // evidence that the requested mode produced its promised outcome.
 fn saved_documents(root: &Path) -> String {
@@ -215,6 +275,80 @@ fn saved_documents(root: &Path) -> String {
         .collect::<Vec<_>>();
     assert!(!documents.is_empty(), "No Markdown deliverable saved");
     documents.join("\n")
+}
+
+// A stage notification alone cannot establish the guided chain. Require a
+// different file for each stage and the fixture's actual delivered contents.
+fn assert_saved_chain(root: &Path) {
+    let files = std::fs::read_dir(root)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "md"))
+        .map(|entry| {
+            (
+                entry.file_name().to_string_lossy().into_owned(),
+                std::fs::read_to_string(entry.path()).unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        files.len(),
+        5,
+        "Expected five distinct saved stages: {files:?}"
+    );
+    let stages: [(&str, &[&str]); 4] = [
+        (
+            "-blown-up.md",
+            &["Any outsider submits requests.", "Mitigation:"],
+        ),
+        (
+            "-patched.md",
+            &["PATCHED_CHAIN_PLAN", "requests now require authorization"],
+        ),
+        (
+            "-nancy.md",
+            &[
+                "Require authenticated requests",
+                "named operator before release",
+            ],
+        ),
+        (
+            "-prd.md",
+            &[
+                "Deploy the public status page",
+                "HTTP request",
+                "Restart test",
+            ],
+        ),
+    ];
+    for (suffix, expected) in stages {
+        let matching = files
+            .iter()
+            .filter(|(name, _)| name.ends_with(suffix))
+            .collect::<Vec<_>>();
+        assert_eq!(matching.len(), 1, "Expected one {suffix} stage: {files:?}");
+        for text in expected {
+            assert!(
+                matching[0].1.contains(text),
+                "{suffix} is missing {text:?}: {}",
+                matching[0].1
+            );
+        }
+    }
+    let initial = files
+        .iter()
+        .filter(|(name, _)| {
+            !["-blown-up.md", "-patched.md", "-nancy.md", "-prd.md"]
+                .iter()
+                .any(|suffix| name.ends_with(suffix))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(initial.len(), 1, "Expected one initial Tournament result");
+    assert!(
+        initial[0].1.contains("SOURCE_fixture/"),
+        "Initial champion missing: {}",
+        initial[0].1
+    );
 }
 
 fn assert_mode_outcome(root: &Path, mode: &str) {
@@ -291,17 +425,7 @@ async fn guided_chain_enter_only_and_resume() {
             .collect::<std::collections::BTreeSet<_>>();
         assert_eq!(patch_numbers, std::collections::BTreeSet::from([106]));
         assert!(transcript.contains("Negative Nancy"));
-        let files = std::fs::read_dir(root.path())
-            .unwrap()
-            .filter_map(Result::ok)
-            .filter(|f| f.path().extension().is_some_and(|e| e == "md"))
-            .collect::<Vec<_>>();
-        assert!(
-            files.iter().any(|file| std::fs::read_to_string(file.path())
-                .unwrap()
-                .contains("PRD")),
-            "saved PRD missing: {transcript}"
-        );
+        assert_saved_chain(root.path());
         let mut resumed = Plain::start(root.path(), &base, true, "200");
         resumed.until("Choice:");
         resumed.send("quit\n");
@@ -344,6 +468,9 @@ async fn twelve_modes_have_saved_results_without_escape_sequences() {
             p.send("Build a reliable task service -- Keep it simple\n");
             p.until("Participants:");
             p.send("\n");
+            if mode == "grill" {
+                approve_preliminary_replies(&mut p);
+            }
             if ["tune", "trace", "rank", "crosscheck"].contains(&mode) {
                 p.until("Material:");
                 p.send("\n");
@@ -354,7 +481,16 @@ async fn twelve_modes_have_saved_results_without_escape_sequences() {
                     p.send("quit\n");
                     break;
                 }
-                p.send("\n");
+                if mode == "grill" && chunk.contains("Choose answers") {
+                    assert!(
+                        p.text().find("Answer from member1.").unwrap()
+                            < p.text().find("Choose answers").unwrap(),
+                        "Grill lead selection precedes preliminary answers"
+                    );
+                    p.send("2\n");
+                } else {
+                    p.send("\n");
+                }
             }
             assert!(p.text().contains("Saved file:"), "{mode}: {}", p.text());
             p.finish(0);
@@ -514,23 +650,56 @@ async fn member_failure_keeps_results_and_offers_recovery() {
         p.send("Write a service announcement\n");
         p.until("Participants:");
         p.send("\n");
-        for _ in 0..50 {
+        let mut retried = false;
+        let mut first_saved = String::new();
+        for _ in 0..100 {
             let chunk = p.until("Choice:");
             if chunk.contains("Next step") || chunk.contains("Recovery") {
                 assert!(p.text().contains("member0 failed"), "{}", p.text());
-                assert!(
-                    chunk.contains("again") || chunk.contains("Retry") || chunk.contains("Rematch"),
-                    "{chunk}"
-                );
-                p.send("back\n");
-                p.until("Choice:");
-                p.send("quit\n");
-                p.finish(0);
-                return;
+                if !retried {
+                    first_saved = saved_documents(root.path());
+                    assert!(
+                        first_saved.contains("Fused deliverable with the best opening."),
+                        "Healthy first result missing: {first_saved}"
+                    );
+                    let retry = chunk
+                        .lines()
+                        .find(|line| {
+                            line.contains("Rematch.")
+                                || line.contains("Retry.")
+                                || line.contains("Retry with ")
+                        })
+                        .and_then(|line| line.trim().split_once(". "))
+                        .and_then(|(number, _)| number.parse::<usize>().ok())
+                        .expect("Recovery must expose a numbered retry");
+                    p.send(&format!("{retry}\n"));
+                    retried = true;
+                    continue;
+                }
+                if p.text().matches("Saved file:").count() >= 2 {
+                    let after = saved_documents(root.path());
+                    assert!(
+                        after
+                            .matches("Fused deliverable with the best opening.")
+                            .count()
+                            >= 2,
+                        "Retry did not save another healthy result: {after}"
+                    );
+                    assert!(
+                        after.contains(&first_saved),
+                        "Retry discarded healthy original result"
+                    );
+                    p.send("quit\n");
+                    p.finish(0);
+                    return;
+                }
             }
             p.send("\n");
         }
-        panic!("missing recovery: {}", p.text());
+        panic!(
+            "retry did not complete and preserve healthy results: {}",
+            p.text()
+        );
     })
     .await
     .unwrap();
@@ -558,6 +727,9 @@ async fn human_pause_and_two_answer_selection_are_line_oriented() {
             });
             p.until("Participants:");
             p.send("\n");
+            if mode == "debate" {
+                approve_preliminary_replies(&mut p);
+            }
             for _ in 0..60 {
                 let chunk = p.until("Choice:");
                 if p.text().contains("Saved file:") {
@@ -778,6 +950,7 @@ async fn resume_after_attack_continues_patch_nancy_and_prd() {
             text.contains("-patched.md") && text.contains("-nancy.md") && text.contains("-prd.md"),
             "{text}"
         );
+        assert_saved_chain(root.path());
     })
     .await
     .unwrap();
@@ -918,7 +1091,7 @@ async fn human_text_prompts_accept_numbers_defaults_and_literal_command_words() 
                 }
                 p.send("2\n");
                 let prompt = p.until("Answer:");
-                assert!(prompt.contains("Text prompt"), "{prompt}");
+                assert!(prompt.contains("Numbers are literal answers here"), "{prompt}");
                 p.send(&format!("{answer}\n"));
                 if answer != "quit" {
                     let next = p.until_question();
@@ -1125,18 +1298,43 @@ async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
         p.until("Choice:");
         p.send("\n");
         let first = p.until("Read document");
-        let displayed = first.split("Document sections.").nth(1).unwrap();
-        assert!(displayed.len() < 4000, "Page has {} bytes", displayed.len());
-        assert!(
-            displayed
-                .lines()
-                .all(|line| line.trim_end_matches('\r').chars().count() <= 120),
-            "Unbounded reader line"
-        );
+        let documents = saved_documents(root.path());
+        let (body, _) = squad_tui::markdown::split_run_details(&documents);
+        let rendered = plain_reading::render(&body);
+        let assert_page = |chunk: &str, start: usize| {
+            let end = (start + 10).min(rendered.lines.len());
+            let expected = &rendered.lines[start..end];
+            assert!(expected.len() <= 10);
+            assert!(
+                expected.iter().all(|line| line.chars().count() <= 100),
+                "Body line exceeds100 characters"
+            );
+            let normalized = chunk.replace("\r\n", "\n");
+            assert!(
+                normalized.contains(&expected.join("\n")),
+                "Displayed page differs from saved body at{start}: {normalized}"
+            );
+            // Nothing may be inserted between those bounded body lines and
+            // the next navigation question (except the end-of-document label).
+            let marker = if end == rendered.lines.len() {
+                "End of document."
+            } else {
+                "Read document"
+            };
+            let before_menu = normalized.split(marker).next().unwrap();
+            let body_before_navigation = before_menu.trim_end().strip_suffix(
+                "Choose one of the following options. Enter chooses the option marked default and recommended.",
+            ).unwrap_or(before_menu.trim_end()).trim_end();
+            assert!(
+                body_before_navigation.ends_with(&expected.join("\n")),
+                "Unexpected unbounded body before navigation: {before_menu}"
+            );
+        };
+        assert_page(&first, 0);
         p.until("Choice:");
         p.send("\n");
         let more = p.until("Choice:");
-        assert!(more.len() < 2000, "Page has {} bytes", more.len());
+        assert_page(&more, 10);
         p.send("2\n");
         let sections = p.until("Choice:");
         assert!(sections.contains("Choose a section"), "{sections}");
@@ -1146,15 +1344,28 @@ async fn large_result_pages_are_speakable_and_bounded_before_navigation() {
             reader.contains("Read document"),
             "Back left the reader: {reader}"
         );
+        assert_page(&reader, 10);
         p.send("2\n");
         p.until("Choice:");
+        assert!(rendered.sections.len() >= 3, "Fixture needs three sections");
+        let (section_start, title) = &rendered.sections[2];
         p.send("3\n");
-        p.until("Choice:");
+        let section_page = p.until("Choice:");
+        assert!(
+            section_page.contains(title),
+            "Section title missing at destination: {section_page}"
+        );
+        assert_page(&section_page, *section_start);
         p.send("3\n");
         let result = p.until("Choice:");
         assert!(
             result.contains("Next step"),
             "Done did not return to results: {result}"
+        );
+        assert_eq!(
+            saved_documents(root.path()),
+            documents,
+            "Reading changed the saved artifact"
         );
         p.send("quit\n");
         p.finish(0);
@@ -1287,7 +1498,8 @@ async fn material_back_returns_to_the_retained_task() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn startup_budget_refusal_uses_words_instead_of_json() {
-    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let server = Arc::new(offline::OfflineServer::start("happy", 0, 0).await.unwrap());
+    let fixture = server.clone();
     let base = server.base_url.clone();
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
@@ -1295,11 +1507,34 @@ async fn startup_budget_refusal_uses_words_instead_of_json() {
         p.until("Choice:");
         p.send("\n");
         let refusal = p.until("Choice:");
-        assert!(refusal.contains("Opening models failed"), "{refusal}");
+        assert!(
+            refusal.contains("Startup checks")
+                && refusal.contains("Cost bound up to 0 dollars")
+                && refusal.contains("Remaining daily limit: 0 dollars"),
+            "{refusal}"
+        );
+        assert!(
+            refusal.contains("2. Cancel this operation (default) (recommended)"),
+            "A zero budget must have a safe named default: {refusal}"
+        );
         assert!(
             !refusal.contains("\"models\"") && !refusal.contains("cachedAgeSeconds"),
             "{refusal}"
         );
+        assert!(fixture.ping_requests().is_empty());
+        assert!(fixture.chat_bodies().is_empty());
+        p.send("\n");
+        let start = p.until("Choice:");
+        assert!(
+            start.contains("Start"),
+            "Budget refusal lost navigation: {start}"
+        );
+        assert!(
+            !p.text().contains("Opening models."),
+            "Zero-budget Enter admitted model checks"
+        );
+        assert!(fixture.ping_requests().is_empty());
+        assert!(fixture.chat_bodies().is_empty());
         p.send("quit\n");
         p.finish(0);
     })
@@ -1579,6 +1814,19 @@ async fn paid_setup_does_not_start_additional_paid_checks_after_save() {
         let start = p.until("Choice:");
         assert!(start.contains("Start"), "{start}");
         p.send("\n");
+        let approval = p.until("Choice:");
+        assert!(
+            approval.contains("Startup checks")
+                && approval.contains("Cost bound")
+                && approval.contains("Remaining daily limit"),
+            "{approval}"
+        );
+        assert_eq!(
+            paid(),
+            before,
+            "Opening checks started before the new price approval"
+        );
+        p.send("\n");
         let opened = p.until("Choice:");
         assert!(opened.contains("Choose a mode"), "{opened}");
         std::thread::sleep(Duration::from_millis(500));
@@ -1635,10 +1883,16 @@ async fn r2_no_key_enter_leaves_setup_without_provider_work() {
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
         let mut p = Plain::start_setup(root.path(), &base, false, "200", true);
-        let key = p.until("Key:");
+        let key = p.until("Choice:");
+        assert!(
+            key.contains("Key choices")
+                && key.contains("Leave setup without saving")
+                && key.contains("(recommended)"),
+            "{key}"
+        );
         assert!(key.contains("Enter without a key leaves setup."), "{key}");
         assert!(key.contains("https://openrouter.ai/keys"), "{key}");
-        assert!(key.contains("quit") && key.contains("back"), "{key}");
+        assert!(key.contains("4. Quit") && key.contains("3. Back"), "{key}");
         p.send("\n");
         p.finish(0);
         assert!(!root.path().join("setup.env").exists());
@@ -2306,7 +2560,7 @@ async fn r2_invalid_key_has_a_safe_named_default_and_enter_leaves() {
         p.send("invalid-synthetic-key\n");
         let retry = p.until("Key:");
         assert!(
-            retry.contains("recommended default is to leave setup without saving"),
+            retry.contains("1. Leave setup without saving (default) (recommended)"),
             "{retry}"
         );
         assert!(!retry.contains("reuse your previous hidden key"), "{retry}");
@@ -2397,3 +2651,7 @@ async fn r2_session_list_enter_resumes_the_same_room_and_history() {
     .await
     .unwrap();
 }
+
+include!("support/plain_review_controls_cases.rs");
+include!("support/plain_review_repairs_cases.rs");
+include!("support/plain_review_prices_cases.rs");

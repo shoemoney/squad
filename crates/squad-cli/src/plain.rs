@@ -18,11 +18,12 @@ Type back to return, or follow the cancellation route stated for this question.
 Type quit to leave. Committed session work is kept.
 Setup credentials are saved only by a labelled save choice.
 Type ? or help at any prompt to read these commands.
-Press Ctrl+C to leave.
+Press Ctrl+C or Ctrl+D to leave. Unfinished input is discarded.
 Resume command:
 squad --plain -r
 Choice prompts accept option numbers.
-Text prompts accept numeric answers literally.
+Text questions first offer numbered default, custom input, Back and Quit choices.
+Custom text entry accepts numeric answers literally.
 At text prompts prefix a literal command word with a backslash.
 For example, \\back enters the word back.
 Task entry accepts backslash n for a line break.
@@ -105,6 +106,10 @@ fn narration(text: &str) -> String {
         .replace("..", ".")
         .replace(" .", ".")
         .replace("Write PRD", "Write the PRD")
+        .replace(
+            "Enter starts paid work",
+            "explicit approval starts paid work",
+        )
         .trim()
         .replace(". ", ".\n")
         .replace("; ", ".\n")
@@ -130,6 +135,8 @@ struct Input {
     working_line: Vec<u8>,
     file_text: bool,
     literal_text: bool,
+    used_default: bool,
+    empty_default: Option<String>,
     help_context: String,
     help_prefix: Option<String>,
 }
@@ -144,6 +151,7 @@ impl Input {
             let _echo = if secret { Some(Echo::hide()?) } else { None };
             self.working_line.clear();
             self.literal_text = false;
+            self.used_default = false;
             {
                 #[cfg(unix)]
                 rustix::termios::tcflush(io::stdin(), rustix::termios::QueueSelector::IFlush)
@@ -174,10 +182,14 @@ impl Input {
                 preview_text(&line, 200)?;
             }
             if count == 0 {
+                say(
+                    "Input ended. Saved work is kept. Unfinished input was discarded.\nResume command:\nsquad --plain -r",
+                )?;
                 self.quitting = true;
                 return Ok(Answer::Quit);
             }
             let line = line.trim_end_matches(['\r', '\n']);
+            self.used_default = line.is_empty();
             if let Some(literal) = line.strip_prefix('\\')
                 && (matches!(
                     literal.to_ascii_lowercase().as_str(),
@@ -217,36 +229,59 @@ impl Input {
     ) -> Result<Answer, RoomError> {
         self.fresh = false;
         self.file_text = false;
+        let default_choice = if secret {
+            if default.is_empty() {
+                "Leave setup without saving".to_owned()
+            } else {
+                "Reuse the previous hidden key".to_owned()
+            }
+        } else if !default.is_empty() {
+            say("Default text:")?;
+            preview_text(default, 1000)?;
+            "Use the displayed default text".to_owned()
+        } else {
+            self.empty_default.take().unwrap_or_else(|| {
+                if label == "Room message:" {
+                    "Return to paused work without sending".to_owned()
+                } else {
+                    "Continue without additional human notes".to_owned()
+                }
+            })
+        };
+        let custom_choice = if secret {
+            "Enter a hidden key"
+        } else {
+            "Enter custom text"
+        };
         let prefix = self.help_prefix.take().unwrap_or_default();
+        self.help_prefix = Some(format!(
+            "{prefix}\nWhat would you like to do for {}?\nThe named default is {default_choice}.",
+            label.trim_end_matches(':')
+        ));
+        say(&format!(
+            "What would you like to do for {}?",
+            label.trim_end_matches(':').to_lowercase()
+        ))?;
+        let title = format!("{} choices", label.trim_end_matches(':'));
+        match self
+            .menu(&title, &[default_choice.clone(), custom_choice.into()], 0)
+            .await?
+        {
+            Answer::Text(choice) if choice == "0" => {
+                self.literal_text = true;
+                return Ok(Answer::Text(default.into()));
+            }
+            Answer::Text(_) => {}
+            other => return Ok(other),
+        }
         self.help_context = format!(
-            "Help for {}.\n{prefix}\nThis is a text prompt. Numbers are literal answers. Use back or quit to navigate, or prefix an answer with a backslash to enter a command word literally.",
+            "Help for {}.\n{prefix}\nThis is custom text entry. Numbers are literal answers.\nEnter chooses this default: {default_choice}.\nType back to return or quit to leave. Prefix a command word with a backslash to enter it literally.",
             label.trim_end_matches(':')
         );
-        if !secret && !default.is_empty() {
-            self.help_context.push_str("\nDefault text:\n");
-            self.help_context
-                .push_str(&default.chars().take(1000).collect::<String>());
-        }
-        if secret {
-            say(if default.is_empty() {
-                "The recommended default is to leave setup without saving. Enter chooses that default."
-            } else {
-                "The recommended default is to reuse your previous hidden key. Enter chooses that default."
-            })?;
-        }
-        if !secret {
-            if default.is_empty() {
-                say("Enter uses the consequence stated for this question.")?;
-            } else {
-                say("Default text:")?;
-                preview_text(default, 1000)?;
-            }
-        }
-        say(
-            "Text prompt. Enter uses the recommended default stated above.
-Type back to return or quit to leave.
-Prefix a literal answer with a backslash to enter command words literally.",
-        )?;
+        say(&format!(
+            "Enter your {} on one line. Numbers are literal answers here.\nEnter chooses this recommended default: {default_choice}.\nType back to return or quit to leave. Press Ctrl+D to discard unfinished input and leave.",
+            label.trim_end_matches(':').to_lowercase()
+        ))?;
         loop {
             let answer = self.line(label, default, secret).await?;
             if !secret
@@ -357,6 +392,9 @@ Prefix a literal answer with a backslash to enter command words literally.",
                 "Approve work"
                     | "Save key and roster"
                     | "Model checks"
+                    | "Startup checks"
+                    | "Approve preliminary replies"
+                    | "Approve recovery work"
                     | "Next step"
                     | "Recovery"
                     | "Send message"
@@ -496,11 +534,14 @@ fn select_roster(picker: &mut crate::wizard::Picker, text: &str) -> Result<Vec<b
 fn read_input_line() -> io::Result<(usize, String)> {
     let mut bytes = Vec::new();
     let mut overflow = false;
+    let eof = rustix::termios::tcgetattr(io::stdin())?.special_codes
+        [rustix::termios::SpecialCodeIndex::VEOF];
     loop {
         let mut byte = [0];
         let count = rustix::io::read(io::stdin(), &mut byte)?;
-        if count == 0 {
-            break;
+        if count == 0 || (eof != 0 && byte[0] == eof) {
+            // EOF cancels the whole unfinished answer, including any partial line.
+            return Ok((0, String::new()));
         }
         if byte[0] == b'\n' {
             bytes.push(b'\n');
@@ -528,7 +569,7 @@ fn read_input_line() -> io::Result<(usize, String)> {
     io::stdin().read_line(&mut line).map(|n| (n, line))
 }
 
-// Change only echo; canonical line editing and signal delivery remain enabled.
+// Own bounded line editing and echo; signal delivery remains enabled.
 #[cfg(unix)]
 struct Echo(rustix::termios::Termios);
 #[cfg(unix)]
@@ -643,9 +684,8 @@ async fn launch(
     }
     let mut config = SquadConfig::load_with_env(options, environment)
         .map_err(|errors| error(errors.to_string()))?;
-    // A plain session requests confirmation for every paid engine admission.
-    // The daily cap is unchanged and remains authoritative in the engine.
-    config.budget.debate_confirm_usd = 0.0;
+    // Keep the configured confirmation policy for the plain result controller.
+    // The room clone below separately requests all native cost preflights.
     let root = config.data_dir.clone();
     let mut selected = resume;
     let mut changed_models = false;
@@ -704,9 +744,20 @@ async fn launch(
             crate::sessions::remember_config(&config).map_err(crate::adapter::error)?;
             changed_models = false;
         }
-        say("Opening models.")?;
         let room = loop {
-            match RoomHandle::open(config.clone(), "main", OpenMode::Interactive).await {
+            if startup_can_spend(&config)
+                && !bound_approval(input, "Startup checks", startup_remaining(&config)?).await?
+            {
+                if input.quitting {
+                    return Ok(0);
+                }
+                selected = None;
+                continue 'sessions;
+            }
+            say("Opening models.")?;
+            let mut engine_config = config.clone();
+            engine_config.budget.debate_confirm_usd = 0.0;
+            match RoomHandle::open(engine_config, "main", OpenMode::Interactive).await {
                 Ok(room) => break std::sync::Arc::new(room),
                 Err(failure) => {
                     if let Ok(report) =
@@ -734,7 +785,6 @@ async fn launch(
                             }
                             config = SquadConfig::load_with_env(options, environment)
                                 .map_err(|e| error(e.to_string()))?;
-                            config.budget.debate_confirm_usd = 0.0;
                             selected = Some(session.id.clone());
                             changed_models = true;
                             continue 'sessions;
@@ -763,7 +813,6 @@ async fn launch(
             }
             config = SquadConfig::load_with_env(options, environment)
                 .map_err(|e| error(e.to_string()))?;
-            config.budget.debate_confirm_usd = 0.0;
             selected = Some(session.id);
             changed_models = true;
         } else {
@@ -1275,6 +1324,7 @@ fn app(config: &SquadConfig, id: &str) -> Result<App, RoomError> {
             .map_err(|_| error("Cannot initialize result controller."))?;
     let mut app = App::new(caps);
     app.session_id = Some(id.into());
+    app.confirmation_limit_usd = config.budget.debate_confirm_usd;
     app.configure_readiness(config);
     app.configure_guidance(&config.data_dir, None);
     Ok(app)
@@ -1330,6 +1380,12 @@ async fn session_loop(
         if let Some(request) = next.take() {
             let mut request = request;
             loop {
+                if !approve_unquoted(input, room, &request).await? {
+                    if input.quitting {
+                        return Ok(0);
+                    }
+                    continue 'session;
+                }
                 let cancelled = matches!(
                     request,
                     Request::ContestCancel { .. } | Request::DebateCancel { .. }
@@ -1381,6 +1437,18 @@ async fn session_loop(
                                 .lines()
                                 .next()
                                 .unwrap_or("That answer is not valid."))?;
+                            input.empty_default = Some(
+                                match RoomHandle::parse_context(&current).active_contest {
+                                    Some(ContestState::Debugging(_)) => {
+                                        "Report an unknown test result"
+                                    }
+                                    Some(ContestState::Readback(_)) => {
+                                        "Leave these questions unresolved"
+                                    }
+                                    _ => "Continue without additional human notes",
+                                }
+                                .to_owned(),
+                            );
                             match input.text("Answer:", "", false).await? {
                                 Answer::Text(text) => {
                                     request = Request::HumanAnswer {
@@ -1395,7 +1463,9 @@ async fn session_loop(
                             }
                         }
                         say(&format!("Work was not started.\n{}", refusal.text))?;
-                        if let Some(recovery) = recover(input, &mut app, refusal).await? {
+                        if let Some(recovery) =
+                            recover(input, &mut app, refusal, &mut draft).await?
+                        {
                             request = recovery;
                             continue;
                         }
@@ -1443,6 +1513,9 @@ async fn session_loop(
         if let Some(menu) = &app.now_what.menu {
             // Render the existing controller's decisions in their existing order.
             for line in &menu.title {
+                if line.starts_with("Approval needs Y:") {
+                    continue;
+                }
                 say(&narration(line))?;
             }
             let rows = menu.options.clone();
@@ -1457,14 +1530,20 @@ async fn session_loop(
                         .unwrap_or_default();
                     format!(
                         "{}. {}{}{}",
-                        match row.action {
+                        if app.now_what.confirmation.is_some() && row.key == 'y' {
+                            "Run this step"
+                        } else { match row.action {
                             Action::Patch => "Patch",
                             Action::Prd => "Write the PRD",
                             Action::Nancy => "Negative Nancy",
                             Action::BlowUp => "Blow it up",
                             _ => row.label.as_str(),
+                        } },
+                        if row.action == Action::ChangeJudge {
+                            "Judge-only repair requires the full terminal interface; choose for resume instructions"
+                        } else {
+                            row.description.as_str()
                         },
-                        row.description,
                         row.price
                             .as_ref()
                             .map(|p| format!(". {p}"))
@@ -1477,6 +1556,23 @@ async fn session_loop(
                 .folded_primary
                 .unwrap_or(menu.selected)
                 .min(rows.len().saturating_sub(1));
+            let default = if app.now_what.confirmation.is_some()
+                && app
+                    .now_what
+                    .quoted_cost
+                    .as_ref()
+                    .is_some_and(|cost| cost.estimated_usd > app.confirmation_limit_usd)
+            {
+                say(&format!(
+                    "This quote exceeds your {} dollar confirmation threshold. Enter goes back. Choose the numbered Run option to approve it explicitly within your daily limit.",
+                    money(app.confirmation_limit_usd)
+                ))?;
+                rows.iter()
+                    .position(|row| row.action == Action::Back)
+                    .unwrap_or(default)
+            } else {
+                default
+            };
             input.ids = Some(rows.iter().map(|row| 101 + row.action as usize).collect());
             match input.menu("Next step", &labels, default).await? {
                 Answer::Quit => return Ok(0),
@@ -1486,7 +1582,7 @@ async fn session_loop(
                         .position(|row| row.action == Action::Back)
                         .or_else(|| rows.iter().position(|row| row.action == Action::Leave))
                     {
-                        next = select_result(&mut app, index);
+                        next = select_result(&mut app, index, !input.used_default);
                         continue;
                     }
                     app.now_what.menu = None;
@@ -1518,6 +1614,50 @@ async fn session_loop(
                             input.models = true;
                             return Ok(2);
                         }
+                        Action::ChangeJudge => {
+                            say(
+                                "Plain mode cannot change only the judge. To keep the room members and saved PRD trees, quit and resume this session in a capable terminal using the same settings file and data directory.",
+                            )?;
+                            say(&format!(
+                                "Remove --plain, unset SQUAD_PLAIN, and run:\n{}",
+                                full_resume_command(config, id)
+                            ))?;
+                            match input
+                                .menu(
+                                    "Judge repair route",
+                                    &choices(&[
+                                        "Back to this saved result; keep the judge and members",
+                                        "Quit; resume in the full terminal interface",
+                                    ]),
+                                    0,
+                                )
+                                .await?
+                            {
+                                Answer::Quit => return Ok(0),
+                                Answer::Text(n) if n == "1" => return Ok(0),
+                                _ => continue,
+                            }
+                        }
+                        Action::EditPlan => {
+                            // The native action populates the full-screen editor. Transfer
+                            // that retained request to the line-oriented editor instead.
+                            let original = app
+                                .now_what
+                                .result
+                                .as_ref()
+                                .filter(|result| result.action.is_none())
+                                .and_then(|result| result.rematch_command.clone());
+                            next = select_result(&mut app, index, !input.used_default);
+                            draft = original.or_else(|| {
+                                (!app.input.text().trim().is_empty())
+                                    .then(|| app.input.text().to_owned())
+                            });
+                            app.notice.take();
+                            say(
+                                "Saved work is kept. Review and edit the retained request below before retrying.",
+                            )?;
+                            continue;
+                        }
                         Action::ErrorDetails => {
                             if let Some(message) = app
                                 .now_what
@@ -1530,7 +1670,7 @@ async fn session_loop(
                             continue;
                         }
                         _ => {
-                            next = select_result(&mut app, index);
+                            next = select_result(&mut app, index, !input.used_default);
                             if let Some(message) = app.notice.take() {
                                 say(&narration(&message))?;
                             }
@@ -1546,7 +1686,7 @@ async fn session_loop(
             )?;
             let message = match input.text("Room message:", "@all hello", false).await? {
                 Answer::Text(message) => {
-                    if message.starts_with('@') {
+                    if message.starts_with('@') || message.trim_start().starts_with('/') {
                         message
                     } else {
                         format!("@all {message}")
@@ -1559,22 +1699,40 @@ async fn session_loop(
                 Answer::Quit => return Ok(0),
             };
             match parse_request(&state, &message) {
-                Ok(request) => {
-                    if input
+                Ok(Request::Models) => {
+                    say("Current models.")?;
+                    for agent in &config.agents {
+                        say(&format!(
+                            "Member {} uses model {}.",
+                            agent.nick, agent.model
+                        ))?;
+                    }
+                    say(&format!("The judge uses model {}.", config.judge.model))?;
+                    match input
                         .menu(
-                            "Send message",
-                            &choices(&["Send within my daily limit", "Cancel message"]),
+                            "Model information",
+                            &choices(&[
+                                "Keep these models and return to room input",
+                                "Change models using setup",
+                            ]),
                             0,
                         )
                         .await?
-                        == Answer::Text("0".into())
                     {
-                        next = Some(request);
-                    }
-                    if input.quitting {
-                        return Ok(0);
+                        Answer::Text(choice) if choice == "1" => {
+                            input.models = true;
+                            return Ok(2);
+                        }
+                        Answer::Back => chatting = false,
+                        Answer::Quit => return Ok(0),
+                        _ => {}
                     }
                 }
+                Ok(request) if message.trim_start().starts_with('/') => {
+                    // Preserve native command syntax; local commands are never model chat.
+                    next = Some(request);
+                }
+                Ok(request) => next = Some(request),
                 Err(reason) => say(&reason.message)?,
             }
             continue;
@@ -1851,18 +2009,163 @@ async fn session_loop(
         }
     }
 }
-fn select_result(app: &mut App, index: usize) -> Option<Request> {
+fn select_result(app: &mut App, index: usize, explicit: bool) -> Option<Request> {
+    let key = if explicit {
+        app.now_what
+            .menu
+            .as_ref()
+            .and_then(|menu| menu.options.get(index))
+            .map_or(crossterm::event::KeyCode::Enter, |row| {
+                crossterm::event::KeyCode::Char(row.key)
+            })
+    } else {
+        crossterm::event::KeyCode::Enter
+    };
     if let Some(menu) = &mut app.now_what.menu {
         menu.full_list = true;
         menu.selected = index;
     }
     app.now_what_event(&crossterm::event::Event::Key(
-        crossterm::event::KeyEvent::new(
-            crossterm::event::KeyCode::Enter,
-            crossterm::event::KeyModifiers::NONE,
-        ),
+        crossterm::event::KeyEvent::new(key, crossterm::event::KeyModifiers::NONE),
     ));
     app.pending.take()
+}
+
+// These operations dispatch before a native contest preflight exists. The daily
+// cap is a conservative disclosed bound, not an invented model-price estimate.
+fn unquoted_work(request: &Request) -> Option<&'static str> {
+    match request {
+        Request::UserMessage {
+            parsed: ParsedInput::Message { .. },
+            ..
+        }
+        | Request::FreshMessage {
+            parsed: ParsedInput::Message { .. },
+            ..
+        } => Some("Send message"),
+        Request::UserMessage {
+            parsed:
+                ParsedInput::QuestionFirst { .. }
+                | ParsedInput::Debate { .. }
+                | ParsedInput::Grill { .. },
+            ..
+        } => Some("Approve preliminary replies"),
+        Request::Ping => Some("Model checks"),
+        Request::Regen { .. } | Request::Judge { .. } | Request::Retry { .. } => {
+            Some("Approve recovery work")
+        }
+        _ => None,
+    }
+}
+async fn approve_unquoted(
+    input: &mut Input,
+    room: &RoomHandle,
+    request: &Request,
+) -> Result<bool, RoomError> {
+    let Some(title) = unquoted_work(request) else {
+        return Ok(true);
+    };
+    let spend = RoomApi::state(room).await.room.daily_spend;
+    if spend.has_unreconciled_charges {
+        say(
+            "Unresolved charges prevent a reliable new spending bound. No new work was approved. Use squad doctor to reconcile charges, or choose Back or Quit.",
+        )?;
+        let _ = input
+            .menu(
+                "Unresolved charges",
+                &choices(&["Keep saved work without spending"]),
+                0,
+            )
+            .await?;
+        return Ok(false);
+    }
+    bound_approval(
+        input,
+        title,
+        (spend.limit_usd - spend.spent_usd - spend.reserved_usd).max(0.0),
+    )
+    .await
+}
+fn startup_can_spend(config: &SquadConfig) -> bool {
+    config.ping.enabled
+        || config.agents.iter().any(|a| a.model.starts_with('~'))
+        || config.judge.model.starts_with('~')
+}
+fn startup_remaining(config: &SquadConfig) -> Result<f64, RoomError> {
+    let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+        .map_err(|_| error("The daily limit is invalid."))?;
+    let configured = max as f64 / 1e6;
+    let path = config.data_dir.join("squad.db");
+    if !path.exists() {
+        return Ok(configured);
+    }
+    let db =
+        rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| {
+                error("Cannot read the saved daily budget. No startup checks were approved.")
+            })?;
+    let only_metadata: bool = db.query_row(
+        "SELECT NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name!='session_meta')",
+        [], |row| row.get(0),
+    ).map_err(|_| error("Cannot read the saved daily budget. No startup checks were approved."))?;
+    if only_metadata {
+        return Ok(configured);
+    }
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let spend = squad_store::accounting::budget(&db, &day, max).map_err(|_| {
+        error("Cannot read the saved daily budget. No startup checks were approved.")
+    })?;
+    Ok(if spend.unresolved_attempts > 0 {
+        -1.0
+    } else {
+        (spend.limit_usd - spend.spent_usd - spend.reserved_usd).max(0.0)
+    })
+}
+async fn bound_approval(input: &mut Input, title: &str, remaining: f64) -> Result<bool, RoomError> {
+    if remaining < 0.0 {
+        say(
+            "Unresolved charges prevent a reliable spending bound. No checks were approved. Run squad doctor to reconcile charges, or choose Back or Quit.",
+        )?;
+        let _ = input
+            .menu(title, &choices(&["Keep saved work without spending"]), 0)
+            .await?;
+        return Ok(false);
+    }
+    say(&format!(
+        "Cost bound up to {} dollars. Remaining daily limit: {} dollars. This is the remaining daily cap, not a model-price estimate. The engine refuses work that cannot fit. No work starts until you approve this operation.",
+        money(remaining),
+        money(remaining)
+    ))?;
+    let labels = choices(&[
+        &format!("Run this operation within {} dollars", money(remaining)),
+        "Cancel this operation",
+    ]);
+    let answer = input
+        .menu(title, &labels, usize::from(remaining <= 0.0))
+        .await?;
+    Ok(answer == Answer::Text("0".into()))
+}
+
+fn full_resume_command(config: &SquadConfig, id: &str) -> String {
+    fn quote(text: &str) -> String {
+        format!("'{}'", text.replace('\'', "'\\''"))
+    }
+    let root = config
+        .data_dir
+        .parent()
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&config.data_dir);
+    let env_file = config
+        .env_file
+        .as_ref()
+        .map(|path| format!(" --env-file {}", quote(&path.to_string_lossy())))
+        .unwrap_or_default();
+    format!(
+        "squad -r {} --data-dir {}{}",
+        quote(id),
+        quote(&root.to_string_lossy()),
+        env_file
+    )
 }
 
 fn mode_name(token: &str) -> String {
@@ -2003,6 +2306,14 @@ async fn human(
                     _ => "Enter continues without additional human notes.",
                 })?;
 
+                input.empty_default = Some(
+                    match &context.active_contest {
+                        Some(ContestState::Debugging(_)) => "Report an unknown test result",
+                        Some(ContestState::Readback(_)) => "Leave these questions unresolved",
+                        _ => "Continue without additional human notes",
+                    }
+                    .to_owned(),
+                );
                 match input.text("Answer:", "", false).await? {
                     Answer::Text(text) => {
                         let message = if text.is_empty() {
@@ -2249,6 +2560,12 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                 continue;
             };
             loop {
+                if !approve_unquoted(input, room, &request).await? {
+                    if input.quitting {
+                        return Ok(());
+                    }
+                    break;
+                }
                 match room.submit(request).await {
                     RequestResult::Accepted { request_id, .. } => {
                         id = request_id;
@@ -2272,11 +2589,21 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
         match RoomHandle::progress(&state, id) {
             Progress::Running => {}
             Progress::AwaitingHuman => match human(input, &state).await {
-                Ok(Some(request)) => match room.submit(request).await {
-                    RequestResult::Accepted { request_id, .. } => id = request_id,
-                    RequestResult::Rejected { error: refusal, .. } => say(refusal.text.as_str())?,
-                    _ => {}
-                },
+                Ok(Some(request)) => {
+                    if !approve_unquoted(input, room, &request).await? {
+                        if input.quitting {
+                            return Ok(());
+                        }
+                        continue;
+                    }
+                    match room.submit(request).await {
+                        RequestResult::Accepted { request_id, .. } => id = request_id,
+                        RequestResult::Rejected { error: refusal, .. } => {
+                            say(refusal.text.as_str())?
+                        }
+                        _ => {}
+                    }
+                }
                 Ok(None) => {
                     if input.quitting {
                         return Ok(());
@@ -2320,6 +2647,9 @@ async fn wait(input: &mut Input, room: &RoomHandle, mut id: EventId) -> Result<(
                         .await?
                     {
                         Answer::Text(n) if n == "1" => {
+                            if !approve_unquoted(input, room, &retry).await? {
+                                return Ok(());
+                            }
                             if let RequestResult::Accepted { request_id, .. } =
                                 room.submit(retry).await
                             {
@@ -2419,6 +2749,7 @@ async fn recover(
     input: &mut Input,
     app: &mut App,
     refusal: ErrorPayload,
+    draft: &mut Option<String>,
 ) -> Result<Option<Request>, RoomError> {
     app.session.error_payload = Some(refusal);
     squad_tui::recovery::ensure_decision(app);
@@ -2453,6 +2784,37 @@ async fn recover(
         _ => return Ok(None),
     };
     let option = &decision.options[index];
+    // A recovery draft can be a serialized saved-source identity, not editor
+    // text. Resolve it before handing it to the plain request editor.
+    let retained_edit = if option.action == RecoveryAction::Edit {
+        let resolved = option
+            .draft
+            .as_deref()
+            .and_then(|text| serde_json::from_str::<SavedFollowup>(text).ok())
+            .and_then(|source| {
+                resolve_saved_followup(&source, |id| {
+                    app.session
+                        .snapshot
+                        .events
+                        .iter()
+                        .find(|event| event.base.id == id)
+                        .map(|event| event.content.clone())
+                })
+                .ok()
+                .map(|content| {
+                    format!(
+                        "{}{}",
+                        source.mode.editor_prefix(),
+                        content.material(source.mode, false)
+                    )
+                })
+            });
+        resolved
+            .or_else(|| draft.clone())
+            .or_else(|| option.draft.clone())
+    } else {
+        None
+    };
     let code = match option.key.as_str() {
         "enter" => crossterm::event::KeyCode::Enter,
         "esc" | "escape" => crossterm::event::KeyCode::Esc,
@@ -2462,6 +2824,14 @@ async fn recover(
         app,
         &crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE),
     );
+    if option.action == RecoveryAction::Edit {
+        *draft = retained_edit
+            .or_else(|| (!app.input.text().trim().is_empty()).then(|| app.input.text().to_owned()));
+        app.now_what.menu = None;
+        app.notice.take();
+        say("Saved work is kept. Review and edit the retained request below before retrying.")?;
+        return Ok(None);
+    }
     if option.action == RecoveryAction::Models && app.picker_requested {
         input.models = true;
     }
