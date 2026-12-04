@@ -1,4 +1,4 @@
-# Offline room fixture
+# 📚 Offline room fixture
 
 The development example runs a loopback-only OpenRouter replacement. It serves
 `/api/v1/models`, `/api/v1/key`, SSE `/api/v1/chat/completions`, and `/api/v1/generation`.
@@ -7,8 +7,8 @@ The fixture lives in test support and is imported by path into the example and
 integration tests; it is never linked into the release `squad` binary.
 
 ```bash
-CARGO_BUILD_JOBS=8 cargo run -p squad-cli --example mock_openrouter -- --list
-CARGO_BUILD_JOBS=8 cargo run -p squad-cli --example mock_openrouter -- --scenario happy --port 8765
+CARGO_TARGET_DIR="$HOME/squad-targets/offline-fixture" CARGO_BUILD_JOBS=4 cargo run -p squad-cli --example mock_openrouter -- --list
+CARGO_TARGET_DIR="$HOME/squad-targets/offline-fixture" CARGO_BUILD_JOBS=4 cargo run -p squad-cli --example mock_openrouter -- --scenario happy --port 8765
 ```
 
 Port 0 (the default) asks the OS for a free loopback port. On startup the server
@@ -57,20 +57,19 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | accounting-timeout | Usage omits cost and the generation lookup hangs for an hour (client deadlines still apply) |
 | one-member-offline | Only member0 completions return HTTP 503 |
 | human-steps | Happy contracts, including normal engine pauses for human input |
-| fail-once-429 | Stateful. The first two completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |
-| fail-once-500 | Same, with HTTP 500 |
+| fail-once-429 | Stateful. The first four completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |
+| fail-once-500 | First two member0 completion requests get HTTP 500; later requests succeed |
 | large-plans | Happy structured contracts, with exactly 5,000 words per ordinary member answer and tournament entry. Unique model/reply markers verify final-plan selection. Short filler keeps each entry within the existing tournament output ceiling while the saved report exceeds the human command-size limit. |
 | soak | Happy contracts, but an ordinary reply is a 2.9 KB Markdown answer with unique `SOAK-<n>-<p>` markers (heading, bold, list, quote, code fence). Pair it with `--members 12` |
 | peer-showcase | A scripted peer-voted tournament for recordings. Five members (`--members 5`, `fixture/member0` to `member4`) write distinct pitches, every voter scores every other entry with its own critique, and the scores are fixed: round 1 eliminates `member4`, round 2 `member3`, round 3 `member2`, and `member1` beats `member0` in the final with 9. Replies are delayed and staggered by `--delay-ms` (default 1000) so votes arrive one after another. Start it with `@all $tournament <brief> @peers`; `docs/demo/peer-tournament.tape` records it |
 
 Most scenarios affect every applicable request, including retries, so a retry fails
-again. The two `fail-once-*` scenarios are the exception and keep a request counter
-per server: one ordinary reply makes two provider attempts (`REPLY_ATTEMPTS`), so
-rejecting exactly two requests leaves one visible failed reply, and the user's retry
-(`t`) is the third request and succeeds. Counters live in the fixture process, so a
-resumed session (`squad -r`) against the same provider keeps its progress; a fresh
-launcher resets it. `--members N` (1 to 12, default 6) publishes `member0` through
-`member<N-1>` and the matching catalogue:
+again. The two `fail-once-*` scenarios keep a request counter per server and exhaust
+the applicable automatic retry allowance: four rejected requests for 429 and two
+for 500. A later explicit retry can succeed. Counters live in the fixture process;
+a resumed session against the same provider keeps their progress, while a fresh
+launcher resets them. `--members N` accepts 1 to 12, default 6, and publishes
+`member0` through `member<N-1>` plus the Perplexity fixture seat and judge.
 
 ```bash
 scripts/offline-room.sh --scenario fail-once-429 --tmux 80x24
@@ -82,7 +81,7 @@ The fixture is a workflow exerciser, not a language model: its fixed content is
 intended for the examples below. Arbitrary prose may not satisfy quote-matching
 contracts in Trace, Readback or Blow It Up.
 
-## Mode commands
+## 📚 Mode commands
 
 Type these in the TUI after launching `happy` or `human-steps`. For multiline
 commands, insert newlines with the terminal's supported newline shortcut; when
@@ -150,13 +149,13 @@ and Grill prompt for a participant pick: use `@member0 @member1` for Debate or
 `@member0` for Grill. These are real engine pauses; the fixture never advances
 human steps itself. `/stop` and Ctrl+C (quit) remain available.
 
-## Capture
+## 📚 Capture
 
-The tmux launcher prints its unique session name. Substitute that name below:
+The tmux launcher prints its private socket and unique session name. Substitute both below:
 
 ```bash
-tmux capture-pane -p -t squad-offline-12345 > /tmp/offline-screen.txt
-tmux attach -t squad-offline-12345
+tmux -L squad-fixture-12345 capture-pane -p -t squad-offline-12345 > /tmp/offline-screen.txt
+tmux -L squad-fixture-12345 attach -t squad-offline-12345
 asciinema rec /tmp/squad-offline.cast -c 'scripts/offline-room.sh --scenario happy'
 ```
 
@@ -181,13 +180,12 @@ Save as `/tmp/offline.tape`, then `vhs /tmp/offline.tape`. Slow machines may nee
 longer startup waits. Text captures establish state and layout, while recordings
 show streaming and timing. Effects default to off for stable comparisons.
 
-## Regression checks
+## 📚 Regression checks
 
 `CARGO_BUILD_JOBS=8 cargo test -p squad-cli --test offline_fixture` boots the same
 server in-process and drives all nineteen modes through RoomHandle. It asserts
 terminal success and checks that a terminal report has not hidden failed work.
-It supplies real picks, human answers and Census continuation requests where
-needed. The suite also checks every failure scenario, streaming delay, scenario
+It supplies picks, human answers and Census continuation requests where needed. The suite also checks every failure scenario, streaming delay, scenario
 inventory and unknown names. `cargo test -p squad-cli --example mock_openrouter`
 checks `--list` argument parsing and the exact list printed by main.
 
@@ -196,10 +194,7 @@ the real room: a failed reply, one explicit retry and exactly one successful
 replacement (429 and 500); the failed source and the replacement are then ineligible;
 two concurrent or back-to-back retries send one request; stop during a retry and
 stop-then-resume (`squad -r`) keep the right state; the successful sibling is never
-restarted. It counts requests at the provider, not in the UI. Setting
-`FAIL_ONCE_REQUESTS` to 1 (so the client's own second attempt absorbs the failure) makes all
-seven recovery tests fail, which is the mutation check for the fixture.
-`scripts/ux-soak.sh` drives the real optimized TUI against the `soak` scenario; see
+restarted. It counts requests at the provider, not in the UI. `scripts/ux-soak.sh` drives the real optimized TUI against the `soak` scenario; see
 [performance](performance.md).
 
 `cargo test -p squad-cli --test offline_launcher` checks cleared environment,
@@ -208,48 +203,21 @@ temporary-directory cleanup, and detached tmux geometry. The launcher tests use
 disposable stand-ins for the binaries; use the capture recipe above for real TUI
 screens. `shellcheck scripts/offline-room.sh` checks shell portability issues.
 
-## Verified TUI run (dev3, 2026-11-29)
+## 📚 Repeatable evidence
 
-Started `scripts/offline-room.sh --scenario happy --tmux 120x36` and used
-`tmux send-keys -l '<command>'` followed by `tmux send-keys Enter` for Survey,
-Forecast and Debate, using the commands above. Captured each with
-`tmux capture-pane -p`. The session database confirmed:
+Use the [offline CLI example runner](cli-offline-examples.md) for executable mode
+commands and exports, and the [MCP client harness](../scripts/mcp-conformance/README.md)
+for direct tools. These use isolated fixture credentials and loopback endpoints.
+Text captures establish state and layout; historical recordings are not regenerated
+by these checks.
 
-```text
-survey    active=0  COMPLETE
-forecast  active=0  COMPLETE
-debate    active=0  COMPLETED
-```
-
-The Forecast pane displayed the pooled 55.0% probability and member revisions;
-the Debate pane displayed the verdict, winner member0 and 7:7 round tally.
-The existing TUI can still show stale “awaiting ruling” cards and an earlier
-prompt title after completion (round-1 review findings 1 and 12). These display
-issues do not prevent the fixture workflows from completing. The fixture does
-not change product rendering. Ctrl+C stopped the provider and removed the
-session's temporary HOME/data directories.
-
-The failure tests also use the real OpenRouter client to check HTTP status
-classification and `Network` on truncated HTTP bodies. The malformed Rank run
-must terminate FAILED with `MODE_INVALID_OUTPUT`, rather than merely contain
-invalid JSON on the wire.
-
-Mutation verification (each mutation restored before the workspace gate):
-
-| Deliberate regression | Observed failures |
-| --- | --- |
-| Ignore named scenarios and always serve happy responses | 10 scenario/failure checks |
-| Replace all contract answers with `{}` | All 18 `happy_*` mode tests |
-| Remove `env -i` from the launcher | `launcher_clears_environment_and_cleans_up_provider_and_home` |
-| Omit happy from the printed list | `list_cli_names_every_scenario` |
-
-The launcher now seats seven members: `member0`–`member5` and `perplexity`. Perplexity uses the concrete `perplexity/sonar-pro-search` fixture entry, with a $0.018 search fee and prompt-only JSON support. All charges remain synthetic.
+The default fixture seats seven members: `member0`–`member5` and `perplexity`. Perplexity uses the concrete `perplexity/sonar-pro-search` fixture entry, with a $0.018 search fee and prompt-only JSON support. All charges remain synthetic.
 
 Use `scripts/offline-room.sh --confirm-usd 0` to hold contest preflights for
 inspection and manual confirmation. The default remains 100 synthetic dollars.
 This flag also works with `--tmux` and `--run`.
 
-## Deterministic first-token interruption
+## 📚 Deterministic first-token interruption
 
 `stream-barrier` is for ordinary addressed replies. It deliberately returns a
 short synthetic reply rather than mode-specific JSON. Run:
@@ -299,7 +267,7 @@ contracts as the other members. No fixture request reaches a provider.
 metadata, while `auth-401` rejects it. This tests the CLI path and its feedback,
 not real credential validity or billing.
 
-### Attack recovery chain (v0.8.0)
+### 📚 Attack recovery chain (v0.8.0)
 
 `attack-degraded` makes two of five attackers unusable on both attempts, rejects the
 first ruling and the first patch, and wraps valid attack JSON in prose and fences.
@@ -314,3 +282,97 @@ Tournament, Blow it up, Patch the holes, Negative Nancy and a byte-checked saved
 plus all-unusable, judge-fallback, unruled-patch and lone-attacker terminal cases.
 Use `scripts/offline-room.sh --scenario attack-degraded` for interactive inspection;
 seat `fixture/member0` through `fixture/member4` and `fixture/judge` to match the test.
+
+## 📚 Complete scenario inventory
+
+`mock_openrouter --list` is authoritative. Some scenarios are specialized regression
+fixtures rather than general-purpose rooms. The table above explains the common
+ones; all accepted names are preserved here for discovery.
+
+<details>
+<summary>🧪 Exact scenario names</summary>
+
+```text
+wizard-free-rate-limit
+wizard-free-account-quota
+wizard-free-mixed-quota
+demo-captured-a
+demo-captured-a-exhausted-zero
+demo-captured-a-exhausted-two
+demo-captured-b
+demo-captured-partial
+happy
+chaos-chain
+chaos-chain-paid
+run13-patch-cycle
+patch-five-failover
+run12-paid-admission
+run12-paid-refusal
+run12-free-recovery
+chain-paid-8192
+nancy-all-format
+singleton-429
+patch-champion-429
+patch-format
+patch-length
+judge-429
+patch-all-429
+attack-degraded
+attack-unusable
+attack-single
+attack-fallback
+attack-unruled
+mcp-free
+ping-all-pass
+ready-shaky
+proof-cheap
+ready-repair
+ready-unusable
+ping-member-failed
+ping-rate-limited
+ping-timeout
+ping-timeout-response
+wizard-free
+wizard-recording-compact
+wizard-paid
+session-c-picker
+wizard-bad-key
+wizard-all-fail
+ping-free
+ping-mixed
+slow
+auth-401
+rate-429
+server-500
+malformed
+partial-stream
+stream-barrier
+catalog-down
+accounting-timeout
+one-member-offline
+human-steps
+fail-once-429
+fail-once-500
+soak
+large-plans
+peer-jury
+peer-showcase
+recording-showcase
+recording-compact
+```
+
+</details>
+
+```mermaid
+flowchart LR
+    A[Start loopback fixture] --> B[Read synthetic environment exports]
+    B --> C[Clear inherited configuration]
+    C --> D[Launch isolated room or headless client]
+    D --> E[Exercise workflow and save evidence]
+    E --> F[Stop fixture and remove temporary state]
+```
+
+The launcher intentionally ignores `CARGO_TARGET_DIR` and builds under this
+worktree's `target/`. Its `--run` option also expects binaries there. For a build
+kept entirely on an external drive, use the explicit binary paths in the
+[offline command runner](cli-offline-examples.md) instead of the launcher.
