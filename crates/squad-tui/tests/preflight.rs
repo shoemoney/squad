@@ -206,7 +206,7 @@ fn controls_bind_to_plan_identity_and_pending_state_blocks_them() {
     let view = debate(3, true, false, false, 10);
     assert!(
         view.text()
-            .ends_with("▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back")
+            .ends_with("▶ [Enter: Back (recommended)] · Y Run · Esc/n/q Back")
     );
     let Request::DebateConfirm { plan_id, .. } = actions::preflight(&view.plan, true) else {
         panic!()
@@ -297,34 +297,22 @@ fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
 }
 
 #[test]
-fn paid_confirmation_defaults_to_cancel_and_requires_literal_y() {
-    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-    use squad_tui::{app::App, fx::TerminalCaps};
-    for (code, approve) in [
-        (KeyCode::Enter, false),
-        (KeyCode::Esc, false),
-        (KeyCode::Char('n'), false),
-        (KeyCode::Char('y'), true),
-    ] {
-        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
-        app.guided.screen = None;
-        app.session
-            .snapshot
-            .preflights
-            .push(debate(3, true, false, false, 10).plan);
-        app.handle(
-            Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
-            std::time::Duration::ZERO,
-        );
-        assert!(
-            if approve {
-                matches!(app.pending, Some(Request::DebateConfirm { .. }))
-            } else {
-                matches!(app.pending, Some(Request::DebateCancel { .. }))
-            },
-            "{code:?}: {:?}",
-            app.pending
-        );
+fn confirmation_policy_inside_above_and_without_limit_at_both_sizes() {
+    use squad_tui::{fx::{ColorTier, ThemeMode}, theme::Theme};
+    let view = debate(3, true, false, false, 10);
+    for (width, height) in [(80, 24), (120, 36)] {
+        for (limit, run) in [(1.0, true), (0.01, false), (0.0, false), (f64::NAN, false)] {
+            assert_eq!(view.enter_runs(limit), run);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            squad_tui::widgets::preflight::render_themed_with_limit(
+                &view, "", area, &mut buffer,
+                &Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono), run, limit,
+            );
+            let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(text.contains(if run { "Run (recommended)" } else { "Back (recommended)" }), "{text}");
+            assert!(text.contains("Esc"), "{text}");
+        }
     }
 }
 
@@ -335,10 +323,9 @@ fn over_limit_review_explains_y_and_keeps_enter_as_editing() {
         view.approval_reason(0.000001),
         "Y approval needed: above your $0.000001 limit."
     );
-    assert!(view.text().contains("Enter: Back to edit the request"));
+    assert!(view.text().contains("Enter: Back (recommended)"));
     let ordinary = squad_tui::help::topic(squad_tui::help::HelpContext::Confirm).summary;
-    assert!(ordinary.contains("Ordinary plan: Enter goes back to edit"));
-    assert!(ordinary.contains("Recovery review: Enter approves"));
+    assert!(ordinary.contains("Enter runs work inside your limit and never approves work above it"));
     let followup = squad_tui::help::topic(squad_tui::help::HelpContext::FollowupConfirm).summary;
     assert!(followup.contains("within the confirmation limit"));
     assert!(followup.contains("Enter returns to the result even with Run highlighted"));
