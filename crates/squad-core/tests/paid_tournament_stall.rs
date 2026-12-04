@@ -154,7 +154,7 @@ impl StreamingPanel {
                             "reminder" | "reminder-fallback" => ("Noted".into(), "stop"),
                             _ => panic!("unknown scenario"),
                         };
-                        let mut payload=stream_body_chunked_with_identity(&text, finish, 1024, &generation, model);
+                        let mut payload=stream_body_chunked_with_identity(&text, finish, 1024, &generation, &model);
                         if scenario == "refusal" {
                             payload = event(serde_json::json!({"choices":[{"index":0,"delta":{"refusal":"I cannot comply"},"finish_reason":"content_filter"}]}));
                             payload.push_str(&event(serde_json::json!({"choices":[],"usage":usage()})));
@@ -175,7 +175,7 @@ impl StreamingPanel {
                             _=tokio::time::sleep(Duration::from_secs(8))=>{},
                             _=socket.read(&mut probe)=>{failed.fetch_add(1,Ordering::SeqCst);return;}
                         }
-                        if wire_chunk(&mut socket,&stream_body_chunked_with_identity("A complete supported bridge design.", "stop", 1024, &generation, model)).await.is_err(){failed.fetch_add(1,Ordering::SeqCst);return;}
+                        if wire_chunk(&mut socket,&stream_body_chunked_with_identity("A complete supported bridge design.", "stop", 1024, &generation, &model)).await.is_err(){failed.fetch_add(1,Ordering::SeqCst);return;}
                     }
                     let _=socket.write_all(b"0\r\n\r\n").await;
                 });
