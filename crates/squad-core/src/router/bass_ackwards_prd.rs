@@ -166,7 +166,9 @@ pub fn artifact(
 // with bounded documents instead of reserving three full 8K-token versions.
 fn visible_tokens(setup: &BassAckwardsPrdSetup, kind: &WorkKind) -> u32 {
     let ceiling = match setup.prd_words {
-        0..=600 => 2048,
+        0..=150 => 512,
+        151..=300 => 1024,
+        301..=600 => 2048,
         601..=1200 => 4096,
         _ => 8192,
     };
@@ -267,6 +269,56 @@ pub fn steps(
     }
     Ok(out)
 }
+/// Explicit summaries/stages share admission's full request envelope, including
+/// the separately emitted schema. Persist the smaller stage limits in setup so
+/// execution freezes the same visible output and document word limits as pricing.
+fn size_context_stages(
+    db: &Connection,
+    setup: &mut BassAckwardsPrdSetup,
+    pack: &crate::prompts::PromptPack,
+) -> Result<()> {
+    loop {
+        let mut fits = true;
+        for step in steps(setup, pack)? {
+            let binding = setup.models.get(&step.target).ok_or_else(invalid)?;
+            let (context, supported, max_output): (i64, String, Option<u32>) = db.query_row(
+                "SELECT context_length,supported_params_json,max_output FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )?;
+            let context = u64::from(super::bounds::catalog_limit(context)?);
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            let reasoning = if supported.iter().any(|p| p == "reasoning") {
+                super::bounds::reasoning_budget(constants::effective_effort(
+                    &step.kind,
+                    binding.effort,
+                ))
+            } else {
+                0
+            };
+            let visible = if let Some(limit) = max_output {
+                let Some(remaining) = limit.checked_sub(reasoning).filter(|n| *n > 0) else {
+                    // Keep the established model-parameter refusal in price().
+                    return Ok(());
+                };
+                step.visible.min(remaining)
+            } else {
+                step.visible
+            };
+            let envelope = super::bounds::request_envelope(&step, visible, reasoning, context);
+            // A zero remaining budget cannot make an oversized fixed envelope fit.
+            if envelope.required(0) > context || step.data > envelope.data_budget(context) {
+                fits = false;
+            }
+        }
+        if fits || setup.prd_words <= 150 {
+            return Ok(());
+        }
+        setup.prd_words = (setup.prd_words / 2).max(150);
+        setup.plan_words = setup.plan_words.min(setup.prd_words);
+    }
+}
+
 /// A refused PRD still owns durable typed material for Retry, model changes and resume.
 fn retain_source(
     tx: &Transaction<'_>,
@@ -427,6 +479,9 @@ pub fn prepare(
             .chain(std::iter::once(config.judge.model.clone()))
             .collect(),
     };
+    if summary_context != i64::MAX || end_result.contains("[Staged PRD:") {
+        size_context_stages(tx, &mut setup, &pack)?;
+    }
     let source = squad_protocol::followup::saved_followup_source(input.text.as_str());
     let retained = retained_merge_for_source(
         tx,

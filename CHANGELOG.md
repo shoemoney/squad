@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Context-sized PRD summaries and stages subtract the same prompt and separately emitted schema allowance used by request admission, then freeze smaller stage limits that fit the selected models.
+
 - **Fixed:** Stopping an interrupted Census makes each already accepted hunt readable once without resending the unknown request or advancing the blocked pass.
 
 - **Fixed:** Recognize both daily free-request resources, including the real high-balance allowance, in HTTP headers, provider messages and saved pauses; unrelated prefixed and per-minute resources stay ordinary throttles.
