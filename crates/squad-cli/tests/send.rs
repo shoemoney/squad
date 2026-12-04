@@ -645,7 +645,14 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
                 preflight: preflight(kind),
                 cursor: Cursor::new(1).unwrap(),
             });
-        let mut options = args("@all hello", true, false);
+        let message = match kind {
+            ContestKind::Crosscheck => "@all $crosscheck Plan a release\n--\nKeep existing data",
+            ContestKind::Census => "@all $census Plan a release",
+            ContestKind::Survey => "@all $survey Plan a release",
+            ContestKind::Probe => "@all $probe Plan a release",
+            _ => unreachable!("test covers four mode inputs"),
+        };
+        let mut options = args(message, true, false);
         options.yes = true;
         let (code, _, _) = send(&room, &options, None).await;
         assert_eq!(code, 0, "{kind:?}");

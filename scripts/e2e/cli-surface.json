@@ -1101,6 +1101,51 @@
   },
   {
     "area": "cli",
+    "feature": "squad sessions recover",
+    "id": "cli.command.squad.sessions.recover"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover <id>",
+    "id": "cli.arg.squad.sessions.recover.id"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --action",
+    "id": "cli.arg.squad.sessions.recover.action"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --action restore",
+    "id": "cli.value.squad.sessions.recover.action.restore"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --action finish",
+    "id": "cli.value.squad.sessions.recover.action.finish"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --action later",
+    "id": "cli.value.squad.sessions.recover.action.later"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --with-files",
+    "id": "cli.arg.squad.sessions.recover.with_files"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --help / -h",
+    "id": "cli.arg.squad.sessions.recover.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions recover --version / -V",
+    "id": "cli.arg.squad.sessions.recover.version"
+  },
+  {
+    "area": "cli",
     "feature": "squad sessions list",
     "id": "cli.command.squad.sessions.list"
   },
@@ -1173,6 +1218,11 @@
     "area": "cli",
     "feature": "squad sessions help",
     "id": "cli.command.squad.sessions.help"
+  },
+  {
+    "area": "cli",
+    "feature": "squad sessions help recover",
+    "id": "cli.command.squad.sessions.help.recover"
   },
   {
     "area": "cli",
@@ -1408,6 +1458,11 @@
     "area": "cli",
     "feature": "squad help sessions",
     "id": "cli.command.squad.help.sessions"
+  },
+  {
+    "area": "cli",
+    "feature": "squad help sessions recover",
+    "id": "cli.command.squad.help.sessions.recover"
   },
   {
     "area": "cli",

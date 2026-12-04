@@ -526,6 +526,40 @@ def session_delete(room):
     assert external.read_bytes()==external_bytes
 
 
+@case('session_recover')
+def session_recover(room):
+    room.invoke('send', '@member0 Save an interrupted retirement fixture', '--json', json_output=True)
+    session = room.invoke('sessions', '--json', json_output=True)[0]['sessions'][0]
+    identifier = session['id']
+    prefix = identifier[:8]
+    directory = Path(session['storePath']).parent
+    receipt = directory / '.deleted'
+    pending = f'squad-delete-pending-v1:{identifier}\n'
+    room.env.pop('OPENROUTER_API_KEY', None)
+    room.env['OPENROUTER_BASE_URL'] = 'http://127.0.0.1:9'
+
+    def mark_pending():
+        fd = os.open(receipt, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as file:
+            file.write(pending)
+
+    mark_pending()
+    later = room.invoke('sessions', 'recover', prefix, '--action', 'later', '--json', json_output=True)
+    assert 'Left unchanged' in later[0]['message'] and receipt.read_text() == pending
+    restored = room.invoke('sessions', 'recover', prefix, '--action', 'restore', '--json', json_output=True)
+    assert 'Restored session' in restored[0]['message'] and not receipt.exists()
+    assert (directory / 'squad.db').is_file()
+    (directory / 'keep.md').write_text('session-owned file')
+    mark_pending()
+    finished = room.invoke('sessions', 'recover', prefix, '--action', 'finish', '--with-files',
+                           '--json', json_output=True)
+    assert 'Billing evidence retained' in finished[0]['message'] and not directory.exists()
+    ledger = room.data / 'deleted-sessions' / identifier / 'ledger.db'
+    with sqlite3.connect(ledger) as db:
+        assert db.execute('SELECT deleted FROM session_lifecycle').fetchone() == (1,)
+        assert db.execute('SELECT COUNT(*) FROM events').fetchone() == (0,)
+
+
 @case('invalid_arguments')
 def invalid_arguments(room):
     for args in [('--unknown',), ('send',), ('send', '--quote', '0', '@all hi'),
