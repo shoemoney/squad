@@ -1,0 +1,14 @@
+.E..
+======================================================================
+ERROR: test_runtime_proof_cannot_rescue_failure_or_missing_row (test_contract_rows.ContractRows.test_runtime_proof_cannot_rescue_failure_or_missing_row)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/test_contract_rows.py", line 30, in test_runtime_proof_cannot_rescue_failure_or_missing_row
+    result=gate.apply_shipping_proofs(dict(features=features),proof,['env.APPDATA'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_release' has no attribute 'apply_shipping_proofs'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+FAILED (errors=1)

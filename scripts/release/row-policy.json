@@ -1218,7 +1218,9 @@
     },
     "env.APPDATA": {
       "owner": "cli",
-      "execution": "shipping"
+      "execution": "shipping",
+      "shipping_adapter": "scripts/release/cli_platform_rows.py",
+      "reason": "Windows-only path selection, but Unix shared collect_environment rejects non-UTF8 values; this variable is read on supported targets, so no platform exemption."
     },
     "env.CLICOLOR": {
       "owner": "cli",
@@ -1242,7 +1244,9 @@
     },
     "env.LOCALAPPDATA": {
       "owner": "cli",
-      "execution": "shipping"
+      "execution": "shipping",
+      "shipping_adapter": "scripts/release/cli_platform_rows.py",
+      "reason": "Windows-only path selection, but Unix shared collect_environment rejects non-UTF8 values; this variable is read on supported targets, so no platform exemption."
     },
     "env.NO_COLOR": {
       "owner": "cli",
@@ -5022,7 +5026,9 @@
     },
     "data-older-binary-newer-schema": {
       "owner": "mcp-data",
-      "execution": "shipping"
+      "execution": "shipping",
+      "shipping_adapter": "scripts/release/mcp_contract_rows.py:newer_schema",
+      "reason": "Candidate opens its own schema N+1: upgrade refusal before any store/index byte change is mandatory, never not-applicable."
     },
     "data-option-export-id": {
       "owner": "mcp-data",
@@ -5426,7 +5432,18 @@
     },
     "mcp-material-directory-swap": {
       "owner": "mcp-data",
-      "execution": "shipping"
+      "execution": "shipping",
+      "approval_gap": {
+        "status": "NOT_APPROVED",
+        "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+        "proposed_hooks": [
+          "SQUAD_E2E_RACE_BARRIER"
+        ],
+        "reason": "Deterministically pause between path-policy validation and descriptor traversal to test a swapped directory; shipping build has no barrier.",
+        "proposed_shipping_counterpart": "mcp-path-rules",
+        "required_shipping_journey": "Run paths_case on stdio and HTTP with a symlink to an outside sentinel: INVALID_REFERENCE, no outside content and no provider completion; also accept a normal allowed file. Pin a passing qualified candidate observation first.",
+        "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+      }
     },
     "mcp-option-mcp-allow-path": {
       "owner": "mcp-data",
@@ -6154,7 +6171,12 @@
     },
     "mcp-output-presence-error-code": {
       "owner": "mcp-data",
-      "execution": "shipping"
+      "execution": "shipping",
+      "approval_gap": {
+        "status": "GAP",
+        "reason": "None omission is reachable on MCP; Some(MODEL_UNAVAILABLE) requires unavailable seats, while MCP disables startup probes and refuses missing-model startup. No platform exemption.",
+        "required_product_change": "Expose a supported unavailable-seat presence with non-null errorCode through MCP roster/result without hidden probes; or have its owner explicitly revise the inventory to the reachable omission/refusal contract. Current broad Option field row stays GAP; omission alone does not prove Some serialization."
+      }
     },
     "mcp-output-presence-nick": {
       "owner": "mcp-data",
@@ -6386,7 +6408,20 @@
     },
     "mcp-output-task-error": {
       "owner": "mcp-data",
-      "execution": "shipping"
+      "execution": "shipping",
+      "approval_gap": {
+        "status": "NOT_APPROVED",
+        "reviewed_source": "8fb0bcad87ffa2653e1b204f7991456a3a0c183f",
+        "proposed_hooks": [
+          "SQUAD_E2E_TASK_PENDING",
+          "SQUAD_E2E_CLOCK_FILE",
+          "macOS monotonic clock interposition"
+        ],
+        "reason": "Hold a task pending and advance monotonic time to the unchanged 1800000ms SDK TTL; shipping builds lack the pending hook.",
+        "proposed_shipping_counterpart": "none approved: task status/completion/cancel does not observe error",
+        "required_shipping_journey": "Use a supported admitted multi-round review with ordinary delayed loopback responses and enough work to remain pending for real 1800000ms; each response must stay within the provider timeout. A single hung request or existing ten-second catalog hold is insufficient. Check working before TTL and failed plus nonempty SDK error after it on both transports, without time acceleration, pending hooks or changed TTL. No such workload has passed yet; if production bounds prevent it, the owner must define a reachable error-field contract instead.",
+        "missing": "No passing observation on qualified supplied candidate; execution remains shipping, not development."
+      }
     },
     "mcp-output-task-lastupdatedat": {
       "owner": "mcp-data",

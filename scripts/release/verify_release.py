@@ -149,6 +149,28 @@ def cli_features(raw, expected):
     return dict(raw, features=[r for r in items if r not in delegated], owner_delegations=delegated)
 
 
+def apply_shipping_proofs(raw, proofs, required):
+    original = raw.get('features', {})
+    ids = [r['id'] for r in original] if isinstance(original, list) else list(original)
+    normalize(raw, ids)  # duplicate check before conversion
+    original = {r['id']:r for r in original} if isinstance(original,list) else dict(original)
+    observed = proofs.get('features', {})
+    if set(observed) != set(required):
+        raise RuntimeError('shipping contract proof row set differs from required set')
+    for identifier in required:
+        prior = dict(original.get(identifier, {}))
+        proof = dict(observed[identifier])
+        proof['legacy_inventory_projection'] = prior
+        if not prior or prior.get('status') in ('FAIL', 'NOT_RUN', 'GAP', 'XFAIL'):
+            proof['shipping_contract_observation'] = dict(observed[identifier])
+            proof['status'] = prior.get('status', 'NOT_RUN')
+        if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
+            proof.update(status='NOT_RUN',detail='required shipping proof did not execute')
+        proof['area'] = 'cli'
+        original[identifier] = proof
+    return dict(raw, features=original)
+
+
 def normalize(raw, inventory, exemptions=None, platform_name=None):
     """Keep all source rows, including rows omitted by prerequisite failures."""
     features = raw.get('features', {})
@@ -390,6 +412,7 @@ class Verification:
             ['git', '-C', ROOT, 'rev-parse', source_ref + '^{commit}'], text=True).strip()
         self.policies = json.loads(sp.check_output(['git', '-C', ROOT, 'show', source_ref + ':scripts/release/row-policy.json'], text=True), object_pairs_hook=unique_object)
         self.data['row_policy_commit'] = self.data['release_tag_commit']
+        self.data['execution_approval_gaps'] = {name:{key:row['approval_gap'] for key,row in rows.items() if 'approval_gap' in row} for name,rows in self.policies.items()}
         self.data['release_source_evidence'] = ('Local candidate source commit; unpublished rehearsal' if self.args.artifacts_dir else 'Tag commit and mandatory embedded shipping commit must match')
         self.data['rehearsal'] = bool(self.args.artifacts_dir)
         self.data['relaxations'] = self.args.relaxations
@@ -760,6 +783,8 @@ class Verification:
                 if self.data.get('release_tag_commit'):
                     cmd += ['--source-commit', self.data['release_tag_commit']]
                 dest = self.report / 'tui/results.json'
+            if name == 'mcp-data':
+                cmd = [sys.executable, tree / 'scripts/release/mcp_contract_rows.py', self.bin]
             old = self.data['suites'][name]
             started = time.monotonic()
             try:
@@ -768,11 +793,20 @@ class Verification:
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed before suite execution')
                 rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
+                if digest(self.bin) != self.data['binary_sha256']:
+                    raise RuntimeError('Installed binary changed during suite execution')
                 raw = json.loads(dest.read_text(), object_pairs_hook=unique_object) if dest.is_file() else {}
                 if raw:
                     check_candidate(raw, self.bin, self.data['binary_sha256'])
                 if name == 'cli':
                     raw = cli_features(raw, old['rows'])
+                    proof_file = self.report / 'cli-platform-contracts.json'
+                    proof_rc = self.run([sys.executable, tree / 'scripts/release/cli_platform_rows.py', self.bin, '--output', proof_file],
+                                        'cli-platform-contracts.log', suiteenv, cwd=tree, timeout=180)
+                    proof = json.loads(proof_file.read_text(), object_pairs_hook=unique_object) if proof_file.exists() else {}
+                    check_candidate(proof, self.bin, self.data['binary_sha256'])
+                    raw = apply_shipping_proofs(raw, proof, ['env.APPDATA', 'env.LOCALAPPDATA'])
+                    self.check('cli-platform-contracts', 'FAIL' if proof_rc else 'PASS', 'Runnable shared Unix non-UTF8 environment guard; no platform waiver')
                 try:
                     raw, devrc = self.development_rows(name, raw, suiteenv, tree)
                 except Exception as error:
