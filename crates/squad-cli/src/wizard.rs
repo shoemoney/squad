@@ -27,7 +27,16 @@ mod scan_plan;
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
 use squad_tui::wizard::{render_key_at_destination as render_key_at, setup_theme};
 pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
-    if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
+    validate_key_inner(base, key).await.map_err(|message| {
+        crate::failure::render(squad_protocol::ErrorCode::CONFIG_INVALID, &message)
+    })
+}
+
+async fn validate_key_inner(base: &str, key: &str) -> Result<bool, String> {
+    if key.trim() != key
+        || key.is_empty()
+        || key.chars().any(|ch| ch.is_control() || ch.is_whitespace())
+    {
         return Err("Paste a key without whitespace.".into());
     }
     let url = reqwest::Url::parse(base).map_err(|_| "Invalid provider URL.")?;
@@ -50,23 +59,25 @@ pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
         .header(reqwest::header::AUTHORIZATION, header)
         .send()
         .await
-        .map_err(|_| "Could not reach OpenRouter; check connectivity and retry.")?;
+        .map_err(|_| "Network request failed during the free account check.")?;
     if !response.status().is_success() {
         return Err(match response.status().as_u16() {
-            401 | 403 => "Key rejected; create or paste another key.",
-            429 => "Rate limited; wait and try again.",
-            _ => "Provider error; try again.",
+            401 => crate::failure::KEY_REFUSED,
+            403 => crate::failure::ACCESS_REFUSED,
+            429 => "The provider is rate limiting this request.",
+            500..=599 => "OpenRouter's account check service is temporarily unavailable.",
+            _ => "OpenRouter could not complete this account check.",
         }
         .into());
     }
     let value: serde_json::Value = response
         .json()
         .await
-        .map_err(|_| "Invalid key response; retry.")?;
+        .map_err(|_| "OpenRouter returned an unreadable account check response.")?;
     let data = value
         .get("data")
         .filter(|v| v.is_object())
-        .ok_or("Invalid key response; retry.")?;
+        .ok_or("OpenRouter returned an unreadable account check response.")?;
     Ok(data["is_free_tier"].as_bool().unwrap_or(false)
         || data["limit_remaining"].as_f64().is_some_and(|n| n <= 0.0))
 }

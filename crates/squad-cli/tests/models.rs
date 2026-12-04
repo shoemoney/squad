@@ -32,7 +32,7 @@ fn missing_cache_does_not_create_a_database_or_runtime_lock() {
     assert!(
         squad_cli::models::run(temp.path(), None)
             .unwrap()
-            .contains("Open the room")
+            .contains("Inspect model availability")
     );
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }

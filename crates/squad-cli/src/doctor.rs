@@ -1,3 +1,4 @@
+use squad_protocol::ErrorCode;
 use std::{ffi::OsString, fmt::Write};
 
 use squad_protocol::config::{ConfigError, EffectiveEnvironment, LoadOptions, SquadConfig};
@@ -127,11 +128,26 @@ pub fn run(
                 );
             }
             for error in errors {
-                let _ = writeln!(
-                    text,
-                    "Configuration: FAIL - {error}\nFix: {}",
-                    squad_cli::onboarding::config_fix(error, options)
-                );
+                if matches!(
+                    error,
+                    ConfigError::MissingApiKey | ConfigError::InvalidApiKey
+                ) {
+                    let rendered = squad_cli::failure::render(
+                        if *error == ConfigError::MissingApiKey {
+                            ErrorCode::CREDENTIALS_MISSING
+                        } else {
+                            ErrorCode::CONFIG_INVALID
+                        },
+                        &error.to_string(),
+                    );
+                    let _ = writeln!(text, "Configuration: FAIL - {rendered}");
+                } else {
+                    let _ = writeln!(
+                        text,
+                        "Configuration: FAIL - {error}\nFix: {}",
+                        squad_cli::onboarding::config_fix(error, options)
+                    );
+                }
             }
             if errors.iter().any(|error| {
                 matches!(
@@ -319,6 +335,7 @@ pub fn run(
             "PASS"
         }
     );
+    let text = squad_cli::failure::diagnostic_report(&text);
     Report {
         text,
         code: u8::from(other_failed || missing_key_only),
@@ -334,14 +351,18 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         .build()
     else {
         return Report {
-            text: "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n".into(),
+            text: squad_cli::failure::diagnostic_report(
+                "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n",
+            ),
             code: 1,
             missing_key_only: false,
         };
     };
     let Ok(base) = reqwest::Url::parse(&config.openrouter_base_url) else {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
+            text: squad_cli::failure::diagnostic_report(
+                "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+            ),
             code: 1,
             missing_key_only: false,
         };
@@ -353,14 +374,18 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         || base.fragment().is_some()
     {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
+            text: squad_cli::failure::diagnostic_report(
+                "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+            ),
             code: 1,
             missing_key_only: false,
         };
     }
     let Ok(authorization) = config.openrouter_api_key.authorization_header() else {
         return Report {
-            text: "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n".into(),
+            text: squad_cli::failure::diagnostic_report(
+                "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n",
+            ),
             code: 1,
             missing_key_only: false,
         };
@@ -397,10 +422,21 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
                 }
             }
             Ok(response) => {
-                let _ = writeln!(text, "{label}: FAIL - HTTP {}", response.status().as_u16());
-                if response.status().as_u16() == 401 || response.status().as_u16() == 403 {
-                    fix = "replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then rerun squad doctor --online.";
-                }
+                let status = response.status().as_u16();
+                let (code, cause) = match status {
+                    401 => (ErrorCode::CONFIG_INVALID, squad_cli::failure::KEY_REFUSED),
+                    403 => (
+                        ErrorCode::CONFIG_INVALID,
+                        squad_cli::failure::ACCESS_REFUSED,
+                    ),
+                    _ => (
+                        ErrorCode::UNAVAILABLE,
+                        "OpenRouter could not complete this account check.",
+                    ),
+                };
+                let rendered = squad_cli::failure::render(code, cause);
+                let _ = writeln!(text, "{label}: FAIL - {rendered}\ndetails: HTTP {status}");
+                fix = "";
                 true
             }
             Err(_) => {
@@ -409,13 +445,16 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
             }
         };
         if check_failed {
-            let _ = writeln!(text, "Fix: {fix}");
+            if !fix.is_empty() {
+                let _ = writeln!(text, "Fix: {fix}");
+            }
             failed = true;
         }
     }
     text.push_str(
         "Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.\n",
     );
+    let text = squad_cli::failure::diagnostic_report(&text);
     Report {
         text,
         code: u8::from(failed),
@@ -601,7 +640,21 @@ mod tests {
                 .iter()
                 .position(|line| line.starts_with(label))
                 .expect(&report.text);
-            assert!(lines[i + 1].starts_with("Fix:"), "{}", report.text);
+            let block = lines[i + 1..]
+                .iter()
+                .take_while(|line| !line.contains(": FAIL - "))
+                .copied()
+                .collect::<Vec<_>>();
+            assert!(
+                block.iter().any(|line| line.starts_with("1. Recommended")),
+                "{}",
+                report.text
+            );
+            assert!(
+                block.iter().any(|line| line.starts_with("Fix:")),
+                "{}",
+                report.text
+            );
         }
         assert!(!report.text.contains("offline-fixture-key"));
     }
@@ -663,12 +716,12 @@ mod tests {
             true,
         );
         assert_eq!(report.code, 1);
+        assert!(report.text.contains("No OpenRouter key is configured."));
         assert!(
             report
                 .text
-                .contains(&ConfigError::MissingApiKey.to_string())
+                .contains("Credential presence: FAIL - No OpenRouter key is configured.")
         );
-        assert!(report.text.contains("Credential presence: FAIL - missing"));
         assert!(report.text.contains("Data directory: FAIL"));
         assert!(report.text.contains("Terminal capabilities:"));
         assert!(report.text.contains("SQUAD_REASONING_EFFORT_<NICK>"));

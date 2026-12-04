@@ -196,8 +196,12 @@ Prebuilt releases exist for:
   - macOS on Apple silicon (arm64)
   - Linux x86_64 with glibc $MIN_GLIBC or newer
 
-To run it anywhere else, build from source:
-  git clone https://github.com/$REPO && cd squad && ./setup.sh
+No supported installer exists for this platform. setup.sh supports only the platforms above.
+1. Recommended: use one of the supported machines above and rerun this installer.
+2. Review manual source-build prerequisites (support is not guaranteed):
+   https://github.com/$REPO/blob/main/README.md
+3. Exit; nothing was installed.
+This installer made no model call and created no model charge.
 EOF
   exit 1
 }

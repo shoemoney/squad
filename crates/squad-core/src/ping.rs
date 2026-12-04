@@ -177,6 +177,9 @@ impl PingResult {
         if self.detail.contains("ignored an implausible daily reset") {
             return "Daily free quota reached. Squad ignored an implausible reset time; retry later or choose another model.".into();
         }
+        if self.detail.starts_with("no access; key rejected") {
+            return "OpenRouter rejected this key. Replace or correct it before another model check.".into();
+        }
         if self.detail == "no access; needs credits" && !self.price_known && !self.free {
             return "This paid model needs account credits. Add them at openrouter.ai/credits."
                 .into();
@@ -202,11 +205,52 @@ impl PingResult {
             .map_or_else(|| "Answered".into(), |kind| kind.sentence().into())
     }
     pub fn line(&self) -> String {
+        let nick = squad_protocol::public_failure::redact_text(&self.nick);
+        if self.ok {
+            let cache = self.cached_age_seconds.map_or_else(String::new, |age| {
+                format!(" (checked {} min ago)", age / 60)
+            });
+            return format!("{nick}: the model check answered.{cache}");
+        }
+        let cause = if self
+            .detail
+            .starts_with("connection failed before a request was sent")
+        {
+            squad_protocol::public_failure::NOT_SENT
+        } else if self.detail.starts_with("no access; key rejected") {
+            "Key rejected; OpenRouter refused this key."
+        } else {
+            self.failure()
+                .map_or("The model check did not complete.", FailureKind::sentence)
+        };
+        let recommended = match self.failure() {
+            Some(FailureKind::NoAccess) => {
+                "Inspect and correct the key/account permissions before another model check: https://openrouter.ai/settings"
+            }
+            Some(FailureKind::NeedsCredits) => {
+                "Inspect credits and key limits without starting a call: https://openrouter.ai/settings/credits"
+            }
+            Some(FailureKind::TimedOut | FailureKind::Connection) => {
+                "Inspect provider usage before considering another call: https://openrouter.ai/activity"
+            }
+            _ => "Inspect the local model list and settings without running checks: squad catalog",
+        };
+        let cost = if self
+            .detail
+            .starts_with("connection failed before a request was sent")
+            || self.failure() == Some(FailureKind::NotChecked)
+        {
+            "No model call was started for this check; no new provider charge is possible for this attempt."
+        } else if matches!(
+            self.failure(),
+            Some(FailureKind::TimedOut | FailureKind::Connection)
+        ) {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        } else {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        };
         format!(
-            "{}{}: {}",
-            self.nick,
-            if self.free { " [free]" } else { "" },
-            self.detail
+            "{nick}: {cause}\n1. Recommended: {recommended}\n2. Edit model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings.\n{cost}"
         )
     }
 }
@@ -217,6 +261,19 @@ pub struct PingReport {
     pub notice: Option<String>,
 }
 impl PingReport {
+    pub fn charge_message(&self) -> &'static str {
+        if self.models.iter().all(|model| {
+            !model.ok
+                && (model.failure() == Some(FailureKind::NotChecked)
+                    || model
+                        .detail
+                        .starts_with("connection failed before a request was sent"))
+        }) {
+            squad_protocol::public_failure::NO_MODEL_CHARGE
+        } else {
+            squad_protocol::public_failure::UNKNOWN_CHARGE
+        }
+    }
     pub fn can_continue(&self) -> bool {
         self.models.iter().any(|m| m.nick != "judge" && m.ok)
             && self.models.iter().any(|m| m.nick == "judge" && m.ok)
@@ -285,7 +342,7 @@ fn reason(error: &TransportError) -> String {
         TransportError::Failure { kind, .. } => {
             use squad_agents::openrouter::ProviderFailureKind as Kind;
             let prefix = match kind {
-                Kind::BadKey => "no access",
+                Kind::BadKey => "no access; key rejected",
                 Kind::NoCredits => "no access; needs credits",
                 Kind::BudgetExceeded => "no access; account budget reached",
                 Kind::PermissionDenied => "no access; permission denied",
@@ -333,7 +390,10 @@ fn reason(error: &TransportError) -> String {
         }
         TransportError::ModelNotFound => failure_detail(Some(404), ""),
         TransportError::Provider(code) => failure_detail(*code, ""),
-        TransportError::Network | TransportError::RequestNotSent | TransportError::Disconnected => {
+        TransportError::RequestNotSent => {
+            "connection failed before a request was sent; no provider call started".into()
+        }
+        TransportError::Network | TransportError::Disconnected => {
             "connection failed; check your connection, then retry".into()
         }
         _ => failure_detail(error.http_status(), &format!("{error:?}")),
@@ -1424,5 +1484,19 @@ mod startup_price_ceiling_tests {
         );
         assert_eq!(body["max_tokens"], 2048);
         assert_eq!(observed_hold.load(std::sync::atomic::Ordering::SeqCst), 411);
+    }
+}
+
+#[cfg(test)]
+mod public_check_line_tests {
+    #[test]
+    fn model_check_failure_has_a_nonspending_recommendation_and_no_provider_body() {
+        let result: super::PingResult = serde_json::from_value(serde_json::json!({"nick":"member","model":"fixture/model","free":false,"ok":false,"detail":"no access sk-or-v1-private Bearer token","response":null,"latencyMs":1,"cachedAgeSeconds":null})).unwrap();
+        let text = result.line();
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("permissions"));
+        assert!(text.contains("3. Exit"));
+        assert!(!text.contains("sk-or-v1-private"));
+        assert!(!text.contains("Bearer token"));
     }
 }

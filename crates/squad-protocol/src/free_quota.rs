@@ -82,6 +82,10 @@ fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
         return None;
     }
     let value: serde_json::Value = serde_json::from_str(error.provider_message.as_deref()?).ok()?;
+    reset_metadata(&value)
+}
+
+fn reset_metadata(value: &serde_json::Value) -> Option<serde_json::Value> {
     let meta = value.pointer("/error/metadata")?;
     if meta.get("limit_source").and_then(serde_json::Value::as_str)
         != Some("openrouter_free_tier_daily")
@@ -97,9 +101,25 @@ fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
 
 pub const IGNORED_RESET_LINE: &str = "Squad ignored an implausible daily free-quota reset time. Retry later with the same limits (recommended); resume with squad -r and review a paid quote; or cancel and keep the saved session.";
 
+/// Retain only validated quota facts, never the upstream message or body.
+pub fn public_metadata(status: Option<u16>, raw: &str) -> Option<String> {
+    if status != Some(429) {
+        return None;
+    }
+    let value = serde_json::from_str::<serde_json::Value>(raw).ok()?;
+    let meta = reset_metadata(&value)?;
+    let received = meta.get("quota_received_ms").and_then(reset_millis)
+        .unwrap_or_else(|| chrono::Utc::now().timestamp_millis());
+    let reset = metadata_reset_at(&meta, received);
+    Some(serde_json::json!({"error":{"message":"Account daily free-request quota exhausted","metadata":{
+        "limit_source":"openrouter_free_tier_daily", "quota_reset_ms":reset,
+        "quota_received_ms":received, "quota_reset_ignored":has_implausible_reset(&meta, received)
+    }}}).to_string())
+}
+
 pub fn line(reset: DateTime) -> String {
     format!(
-        "Account daily free-request quota exhausted; completed work is saved. Resets {}. Wait and resume this session later with squad -r, review a quote for paid members in the resumed session, or quit.",
+        "Account daily free-request quota exhausted; completed work is saved. Resets {}. \n1. Recommended: keep the saved session and inspect usage without another call: https://openrouter.ai/activity\n2. After the reset, review settings before choosing whether to resume this session with squad -r; paid work needs a new approval.\n3. Quit; keep completed work.",
         reset
             .with_timezone(&chrono::Local)
             .format("%Y-%m-%d %H:%M:%S %Z (%:z)")

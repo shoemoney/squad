@@ -165,7 +165,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "Run it again"
+            "Recommended: review retained evidence"
         }),
         "missing action: {text}"
     );
@@ -583,13 +583,13 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Draft kept for editing.\n\n▶ Enter: send the edited draft as chat.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
+        "Draft kept for editing.\n\nRecommended: review retained evidence before another call.\n\n▶ Enter: send the edited draft as chat; new calls may cost money.\n\nModels: type /models, press Enter, then r to retry.\n\nCredits: open openrouter.ai/credits.\n\nEsc: dismiss · Ctrl+C: quit"
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
     let other = state("debate", ContestId::new(), "FAILED", 2);
     let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
-    assert!(other[2].starts_with("Run it again"));
+    assert!(other[2].starts_with("Recommended: review retained evidence"));
 }
 
 #[tokio::test]
@@ -1853,4 +1853,27 @@ fn census_plan_pause_is_human_waiting_with_exact_replacement_guidance() {
         session.latest_lifecycle().unwrap().status,
         LifecycleStatus::Complete
     );
+}
+
+#[test]
+fn failed_contest_recovery_withholds_unknown_terminal_diagnostics() {
+    let failed = state("debate", ContestId::new(), "FAILED", 2);
+    for reason in [
+        "sk-or-v1-private-key-0123456789",
+        "Bearer private-token",
+        "JUDGE_INVALID_VERDICT",
+    ] {
+        let mut value = serde_json::to_value(&failed).unwrap();
+        value["state"]["terminalReason"] = json!(reason);
+        let state = serde_json::from_value(value).unwrap();
+        let text = squad_tui::widgets::contest_status::terminal_lines(&state)
+            .unwrap()
+            .join("\n");
+        assert!(!text.contains(reason));
+        assert!(text.contains("Recommended: review retained"));
+        assert!(text.contains("q: keep work"));
+        if reason == "JUDGE_INVALID_VERDICT" {
+            assert!(text.contains("usable decision"));
+        }
+    }
 }

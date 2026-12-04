@@ -824,7 +824,10 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
     let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
     let said = bad.status.to_string();
     assert!(
-        said == "Could not read descriptions. Using included ones. Model list is current.",
+        said.starts_with(
+            "Could not read descriptions. Using included ones. Model list is current."
+        ) && said.contains("Recommended:")
+            && said.contains("no new provider charge"),
         "{said}"
     );
     assert!(
@@ -1572,7 +1575,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &[if unpriced {
                     "Squad could not confirm the price of 1 model, so it cannot tell which are free and ticks none."
                 } else {
-                    "Press r to fetch the list again. If it keeps happening, press Esc to check your key."
+                    "Esc: Recommended — leave and inspect the catalog without model calls: squad catalog."
                 }],
             );
         }
@@ -1600,7 +1603,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 check(
                     &buf,
                     &[
-                        "Enter/r Retry check",
+                        "Enter/r New check; paid approval required",
                         "q Quit",
                         "? Help",
                         "m Choose different models",
@@ -1895,10 +1898,10 @@ fn crowded_later_check_keeps_each_reason_names_and_all_available_actions() {
                 );
             }
             for action in [
-                "> Enter/r  Retry the check",
+                "q/Esc: Recommended — leave; inspect settings before another call",
                 "m        Choose different models",
                 "a        Add credits",
-                "q        Quit",
+                "q Quit",
             ] {
                 assert!(frame.contains(action), "{action}: {frame}");
             }
@@ -2112,11 +2115,11 @@ fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
         );
         let frame = text(&buf);
         for choice in [
-            "> Enter/r  Retry the check",
+            "q/Esc: Recommended — leave; inspect settings before another call",
             "m        Choose different models",
             "c        Continue without the failed ones",
             "a        Add credits",
-            "q        Quit",
+            "q Quit",
         ] {
             assert!(frame.contains(choice), "{choice}: {frame}");
         }

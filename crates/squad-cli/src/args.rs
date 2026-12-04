@@ -528,9 +528,14 @@ impl FromArgMatches for Export {
     }
 }
 
-/// Keep clap's diagnostic and add a copyable, command-specific recovery line.
+/// Render argument failures without reflecting rejected values; help is separate.
 pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
-    argument_error_with_values(error, args, true)
+    let presentation = crate::failure::render(
+        squad_protocol::ErrorCode::INVALID_COMMAND,
+        "A command-line option or value is not accepted.",
+    );
+    let help = argument_error_with_values(error, args, false);
+    format!("{presentation}\n\nCommand help (no work submitted):\n{help}")
 }
 
 fn argument_error_with_values(
@@ -649,7 +654,7 @@ impl Cli {
         let args = std::env::args_os()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect::<Vec<_>>();
-        let text = argument_error_with_values(&error, &args, !json);
+        let text = argument_error(&error, &args);
         if json {
             let _ = crate::output::Output {
                 quiet: false,

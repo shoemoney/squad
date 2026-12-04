@@ -485,20 +485,21 @@ pub fn render(
         let _ = writeln!(out, "PRD saved to {}\n", saved.path);
     }
     if let Some(r) = report {
-        if let Some(e) = r.save_error {
+        if let Some(_error) = r.save_error {
             let _ = writeln!(
                 out,
-                "Could not save the PRD. Use /export bass_ackwards_prd {id}.\n{e}\n"
+                "The PRD was generated, but its output file was not saved.\n1. Recommended: recover this existing result without another model call: /export bass_ackwards_prd {id}\n2. Choose a writable destination before copying the retained result.\n3. Exit; keep the saved run.\nReference: contest {id}\n{}\n",
+                squad_protocol::public_failure::UNKNOWN_CHARGE
             );
         }
         out.push_str(&r.markdown);
     }
-    out.push_str("\n## Full contest record\n");
-    for (kind, body) in records {
-        let _ = write!(
+    out.push_str("\n## Saved contest references\n");
+    for (index, _) in records.into_iter().enumerate() {
+        let _ = writeln!(
             out,
-            "\n### {kind}\n\n```json\n{}\n```\n",
-            serde_json::to_string_pretty(&body).map_err(|_| super::ExportError::InvalidSnapshot)?
+            "Record {} in retained contest {id}. Technical payloads are omitted from shareable exports.",
+            index + 1
         );
     }
     Ok(out)

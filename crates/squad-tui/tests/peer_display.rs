@@ -389,7 +389,7 @@ fn retained_champion_text_and_label_are_preserved_without_reclassification() {
 }
 
 #[test]
-fn provider_raw_diagnostic_is_available_in_f7_details_at_80_columns() {
+fn provider_cause_and_charge_replace_raw_diagnostics_in_f7_at_80_columns() {
     for jury in [TournamentJury::Judge, TournamentJury::Peers] {
         let id = ContestId::new();
         let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
@@ -459,7 +459,14 @@ fn provider_raw_diagnostic_is_available_in_f7_details_at_80_columns() {
                 text.contains("Provider diagnostics") && text.contains("F7"),
                 "{text}"
             );
-            assert_eq!(text.contains("RAW_PROVIDER_DETAIL"), expanded, "{text}");
+            assert!(!text.contains("RAW_PROVIDER_DETAIL"), "{text}");
+            assert!(!text.contains("FixtureCloud"), "{text}");
+            assert_eq!(
+                text.contains("provider rejected the request"),
+                expanded,
+                "{text}"
+            );
+            assert_eq!(text.contains("Cost unknown:"), expanded, "{text}");
         }
     }
 }

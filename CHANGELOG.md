@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Route legacy argument errors and partial startup-check reports through the shared CLI failure presentation, withholding rejected values and private diagnostics.
+
 - Explain saved-work and charge uncertainty after a closed CLI feed; show labelled budget-argument repairs.
 
 - Show the selected participants before human planning-stage approval. JSON and quiet output retain their structured contracts.
@@ -128,6 +130,18 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Label PRD stage spend from reconciled attempt microdollars and disclose unresolved receipts.
 
 ### First run and setup
+
+- **Fixed:** Clean historical failures at the terminal presentation boundary, remove duplicate diagnostic fields and paid retry remedies from shared error records, and retain charge disclosures in exports and judge failures. Keep sibling live output intact while cleaning replayed failures.
+- **Fixed:** Review complete source files across product crates for diagnostic bypasses, retain numeric refusal facts and command-specific argument help, and use the shared human money formatter for failure amounts.
+
+- **Fixed:** Preserve specific CLI failure causes, route diagnostic and session notices through labelled recovery, and recommend inspection before any new paid work. Mask nested errors, verbose diagnostics and shared exports; retain safe quota-reset facts and failure references without provider bodies.
+- **Fixed:** Make startup, input, catalog fallback and saved-output recovery actionable; distinguish requests never sent, reconciled proof charges and calls awaiting final receipts. Guard new CLI output/error return sites for presentation review.
+
+- **Fixed:** Keep provider bodies from changing the diagnosed cause, show account-check failures through the CLI recovery boundary, disclose uncertain startup-check charges, and reject whitespace inside a key before checking it.
+
+- **Fixed:** Route CLI command and event failures through one private-data-safe presentation boundary, with recommended recovery choices, first-run commands and usage readback before retrying interrupted work.
+
+- **Fixed:** Explain unsupported installer platforms without directing them into an unsupported setup script; distinguish access restrictions from rejected keys and stop promising a rate-limit reset.
 
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 

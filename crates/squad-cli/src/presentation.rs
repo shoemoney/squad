@@ -23,10 +23,14 @@ pub fn text(source: &str) -> String {
     while at < source.len() {
         let rest = &source[at..];
         let mut replaced = false;
+        let line_prefix = source[..at].rsplit('\n').next().unwrap_or("");
+        let copyable_reference =
+            line_prefix.trim_start().starts_with("Reference:") || line_prefix.contains("squad -r ");
         for size in [36, 32] {
             if let Some(candidate) = rest.get(..size)
                 && candidate.is_ascii()
                 && uuid::Uuid::parse_str(candidate).is_ok()
+                && !copyable_reference
                 && (at == 0 || !source.as_bytes()[at-1].is_ascii_alphanumeric())
                 && rest.as_bytes().get(size).is_none_or(|c| !c.is_ascii_alphanumeric())
                 // A real saved path must remain copyable, even if chosen by the user.
@@ -117,6 +121,18 @@ mod tests {
             text(&format!("Saved: /tmp/report-{id}.md")),
             format!("Saved: /tmp/report-{id}.md")
         );
+    }
+    #[test]
+    fn failure_references_and_recovery_commands_keep_the_actual_session_id() {
+        let id = "01900000-0000-7000-8000-000000000001";
+        let message = crate::failure::render_with_session(
+            squad_protocol::ErrorCode::PROVIDER_TIMEOUT,
+            "",
+            Some(id),
+        );
+        let shown = text(&message);
+        assert!(shown.contains(&format!("Reference: selected session {id}")));
+        assert!(shown.contains(&format!("squad -r {id} export room")));
     }
     #[test]
     fn machine_metadata_is_not_a_human_json_fallback() {

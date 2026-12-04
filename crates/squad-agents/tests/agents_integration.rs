@@ -540,10 +540,14 @@ async fn provider_http_error_status_and_message_reach_failure_record_without_sec
         .expect("failure submitted");
     assert_eq!(error.code, ErrorCode::PROVIDER_ERROR);
     assert_eq!(error.provider_status, Some(400));
-    assert_eq!(
-        error.text.as_str(),
-        "alice's provider rejected the request: Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified. The request was rejected. Edit it before trying again"
+    assert!(
+        error
+            .text
+            .as_str()
+            .starts_with("The provider rejected the request parameters.")
     );
+    assert!(error.text.as_str().contains("HTTP 400"));
+    assert!(!error.text.as_str().contains("reasoning.max_tokens"));
     let json = serde_json::to_string(&error).unwrap();
     assert!(json.contains("providerStatus") && json.contains("providerMessage"));
     assert!(!json.contains("header-secret") && !json.contains("Bearer"));
@@ -1356,7 +1360,7 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
     }
     task.await.unwrap().unwrap();
     let requests = fixture.requests.lock().unwrap().clone();
-    let notice = requests.iter().position(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, text, .. } if text.as_str() == "openai produced no output for 3 minutes; trying once more.")).unwrap();
+    let notice = requests.iter().position(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, text, .. } if text.as_str() == "openai: The provider produced no output for 3 minutes. Trying once more under this request's allowance. Already started calls may remain billable; inspect usage before approving further work.")).unwrap();
     let retry = requests
         .iter()
         .position(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))

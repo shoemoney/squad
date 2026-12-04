@@ -120,7 +120,7 @@ fn version_includes_build_identity_and_usage_errors_keep_suggestions() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert!(
-            text.contains("similar") || text.contains("did you mean"),
+            text.contains("not recognized") && text.contains("Recommended"),
             "{text}"
         );
         assert!(text.contains("--help"), "{text}");
@@ -228,4 +228,5 @@ fn json_argument_errors_never_echo_arbitrary_values_before_configuration_load() 
     let value: serde_json::Value = serde_json::from_str(&stdout).unwrap();
     assert!(value.to_string().contains("INVALID_COMMAND"), "{value}");
     assert!(stdout.contains("squad catalog prove --help"), "{stdout}");
+    assert!(stdout.contains("value is not accepted"), "{stdout}");
 }

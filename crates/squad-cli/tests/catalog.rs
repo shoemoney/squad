@@ -251,7 +251,8 @@ async fn unknown_model_at_startup_is_a_nonzero_configuration_error() {
         assert!(!out.status.success());
         let text = String::from_utf8(out.stderr).unwrap();
         assert!(
-            text.contains("Unknown OpenRouter model in SQUAD_MODEL_STALE"),
+            text.contains("This model name could not be resolved.")
+                && text.contains("Reference: configuration setting SQUAD_MODEL_STALE"),
             "{text}"
         );
     }

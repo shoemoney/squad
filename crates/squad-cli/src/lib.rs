@@ -18,6 +18,7 @@ pub mod cost;
 pub mod deferred;
 pub mod diagnostics;
 pub mod explain;
+pub mod failure;
 pub mod export;
 pub mod interruption;
 pub mod lifecycle;

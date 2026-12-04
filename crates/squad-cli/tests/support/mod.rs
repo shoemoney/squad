@@ -42,6 +42,7 @@ pub struct FakeRoom {
     pub fail_shutdown: Cell<bool>,
     pub stall_stop: Cell<bool>,
     pub close_feed: Cell<bool>,
+    pub checks: Option<squad_core::ping::PingReport>,
     pub feed: broadcast::Sender<FeedItem>,
 }
 impl Default for FakeRoom {
@@ -61,11 +62,13 @@ impl Default for FakeRoom {
             fail_shutdown: Cell::new(false),
             stall_stop: Cell::new(false),
             close_feed: Cell::new(false),
+            checks: None,
             feed: broadcast::channel(1).0,
         }
     }
 }
 impl RoomApi for FakeRoom {
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> { self.checks.clone() }
     type State = State;
     async fn submit(&self, request: Request) -> RequestResult {
         if self.stall_stop.get() && matches!(request, Request::Stop { .. }) {

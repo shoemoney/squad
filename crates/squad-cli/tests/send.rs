@@ -84,7 +84,24 @@ async fn typed_results_preserve_partial_exit_and_forfeits_remain_provider_failur
                 }
                 if json_output {
                     let records = lines(&output);
-                    assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    if completed {
+                        assert_eq!(records[1]["event"], serde_json::to_value(retained).unwrap());
+                    } else {
+                        assert_eq!(
+                            records[1]["event"]["payload"]["outcome"]["status"],
+                            "forfeit"
+                        );
+                        assert_eq!(
+                            records[1]["event"]["payload"]["outcome"]["reasonCode"],
+                            "timeout"
+                        );
+                        assert!(
+                            records[1]["event"]["payload"]["outcome"]["text"]
+                                .as_str()
+                                .unwrap()
+                                .contains("Recommended")
+                        );
+                    }
                     assert_eq!(records[2]["event"]["kind"], "error");
                     assert!(errors.is_empty());
                 }
@@ -565,7 +582,18 @@ async fn preserved_admission_errors_and_daily_cap_text_reach_the_caller_unchange
     assert_eq!(code, 1);
     let record = &lines(&output)[0];
     assert_eq!(record["error"]["code"], "CONTEST_BUSY");
-    assert_eq!(record["error"]["message"], "A contest is already running");
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Recommended")
+    );
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("already")
+    );
 }
 
 #[tokio::test]
@@ -763,11 +791,12 @@ async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
             .unwrap()
             .contains("131072")
     );
-    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
+    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], false);
     assert_eq!(
         record["error"]["recovery"]["options"][1]["action"],
         "cancel"
     );
+    assert_eq!(record["error"]["recovery"]["options"][1]["selected"], true);
 }
 
 #[tokio::test]
@@ -786,13 +815,14 @@ async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_optio
         record["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("2 selected")
+            .contains("2 selected; at least 3 distinct configured members are required")
     );
     assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
     assert_eq!(
         record["error"]["recovery"]["options"][1]["action"],
         "cancel"
     );
+    assert_eq!(record["error"]["recovery"]["options"][1]["selected"], false);
 }
 
 #[tokio::test]
@@ -1127,4 +1157,18 @@ async fn closed_feed_names_billing_uncertainty_and_readback_before_retry() {
     }
     assert!(!error.retryable);
     assert_eq!(room.shutdowns.get(), 1);
+}
+
+#[tokio::test]
+async fn owner_handoff_partial_startup_choices_without_private_detail() {
+    let mut room = FakeRoom::default();
+    room.checks = Some(serde_json::from_value(json!({"models":[
+        {"nick":"alpha","model":"fixture/a","free":true,"priceKnown":true,"ok":true,"detail":"ok","response":null,"latencyMs":1,"cachedAgeSeconds":null},
+        {"nick":"beta","model":"fixture/b","free":true,"priceKnown":true,"ok":false,"detail":"unclassified PRIVATE-STARTUP sk-or-v1-PRIVATE-KEY","response":null,"latencyMs":1,"cachedAgeSeconds":null}
+    ]})).unwrap());
+    let (_, _, error) = send(&room, &args("@alpha hello", false, false), None).await;
+    for marker in ["Some model checks failed", "1. Recommended", "2.", "3. Exit"] {
+        assert!(error.contains(marker), "{error}");
+    }
+    assert!(!error.contains("PRIVATE-STARTUP") && !error.contains("PRIVATE-KEY"), "{error}");
 }

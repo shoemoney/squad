@@ -81,7 +81,7 @@ impl DailySpendView {
             money(self.pending),
             money(self.remaining()),
             if self.unknown_calls > 0 {
-                format!(" · {} unknown", self.unknown_calls)
+                format!(" · {} unknown-cost calls", self.unknown_calls)
             } else {
                 String::new()
             }
@@ -198,7 +198,7 @@ pub fn render_effect(
             money(view.pending),
             money(view.remaining()),
             if view.unknown_calls > 0 {
-                format!(" · {} unknown", view.unknown_calls)
+                format!(" · {} unknown-cost calls", view.unknown_calls)
             } else {
                 String::new()
             }
@@ -329,5 +329,20 @@ pub fn render_free(area: Rect, buf: &mut Buffer, replies: u32) -> BudgetRects {
     BudgetRects {
         labels: area,
         ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod public_charge_label_tests {
+    #[test]
+    fn unknown_calls_are_named_as_cost_uncertainty() {
+        let view = super::DailySpendView {
+            actual: Some(0),
+            pending: Some(0),
+            max: Some(1000000),
+            unknown_calls: 2,
+            ..Default::default()
+        };
+        assert!(view.labels().contains("2 unknown-cost calls"));
     }
 }

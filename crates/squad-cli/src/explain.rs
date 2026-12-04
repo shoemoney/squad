@@ -330,7 +330,13 @@ fn catalog(message: &str, retry: &str) -> Option<String> {
                 .collect::<String>()
         })
         .filter(|s| !s.is_empty());
-    if matches!(status.as_deref(), Some("401" | "403")) {
+    if status.as_deref() == Some("403") {
+        return Some(crate::failure::render(
+            ErrorCode::CONFIG_INVALID,
+            crate::failure::ACCESS_REFUSED,
+        ));
+    }
+    if status.as_deref() == Some("401") {
         return Some("OpenRouter key was refused while loading the model list.\nFix: replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then run squad doctor --online.".into());
     }
     let what = match (&status, detail.is_empty()) {

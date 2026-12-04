@@ -107,13 +107,8 @@ async fn wait_inner(
                     .saturating_duration_since(Instant::now())
                     .as_millis()
                     .div_ceil(1000);
-                return Err(super::TransportError::Failure {
-                    kind: super::ProviderFailureKind::RateLimited,
-                    status: Some(429),
-                    raw: String::new(),
-                    message: format!(
-                        "busy (rate limited): provider asked for {seconds} s; retry exceeds this call's deadline"
-                    ),
+                return Err(super::TransportError::RateLimitDeadline {
+                    seconds: u64::try_from(seconds).unwrap_or(u64::MAX),
                 });
             }
             if show_notice {
