@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Ordinary guided failures recommend the applicable Retry or Check Key action. Exhausted PRD finalization still recommends keeping saved work.
+
 - **Fixed:** Unknown PRD responses show the original transport cause and continue receipt reconciliation without publishing notices on a retired lease.
 
 - **Fixed:** Lost PRD finalizer responses remain unknown, with possible charges counted and private evidence retained; stale callbacks cannot label them unusable build specifications.

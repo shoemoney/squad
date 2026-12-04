@@ -1751,67 +1751,7 @@ impl App {
             menu.groups = vec![(0, "Recover".into())];
             menu.trail = None;
         }
-        let kept_failure = (!good
-            && !save_failed
-            && !saving
-            && matches!(
-                result.kind,
-                ContestKind::Tournament
-                    | ContestKind::BlowItUp
-                    | ContestKind::NegativeNancy
-                    | ContestKind::BassAckwardsPrd
-            ))
-        .then_some(result.id);
         self.apply_stage_failure_progress(&mut menu);
-        if let Some(contest) = kept_failure {
-            menu.title.push(self.recorded_failure_attempts(contest));
-            // Keep the explicit retry beside the safe default in the folded list.
-            if let Some(retry) = menu.options.iter().position(|row| row.key == 'r') {
-                let row = menu.options.remove(retry);
-                menu.options.insert(0, row);
-                menu.unavailable = menu
-                    .unavailable
-                    .into_iter()
-                    .map(|(index, reason)| {
-                        (
-                            if index == retry {
-                                0
-                            } else if index < retry {
-                                index + 1
-                            } else {
-                                index
-                            },
-                            reason,
-                        )
-                    })
-                    .collect();
-                menu.exit = menu
-                    .options
-                    .iter()
-                    .position(|row| row.action == Action::Leave)
-                    .expect("existing exit");
-            }
-            if let Some(keep) = menu
-                .options
-                .iter()
-                .position(|row| row.action == Action::Leave)
-            {
-                menu.selected = keep;
-                menu.groups = vec![(0, "Ways forward".into())];
-                menu.options[keep].label = "Keep what exists and stop (recommended)".into();
-                menu.options[keep].compact_label =
-                    Some("Keep what exists and stop (recommended)".into());
-            }
-            for row in &mut menu.options {
-                if row.key == 'r' {
-                    row.label = row.label.strip_prefix("Retry").map_or_else(
-                        || format!("Try again: {}", row.label),
-                        |tail| format!("Try again{tail}"),
-                    );
-                    row.compact_label = Some(row.label.clone());
-                }
-            }
-        }
         // Admitted material keeps its waiting forward row while saving. An
         // empty historical terminal state cannot gain a follow-up from its
         // diagnostic export; its default returns to working room choices.

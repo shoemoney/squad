@@ -25,14 +25,16 @@ fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
 }
-// Recovery remains available, but exercising it is an explicit choice.
+// Find the named choice and check that both the recommendation and the exit work.
 fn recovery_row(menu: &Menu<Action>, action: Action) -> &OptionRow<Action> {
-    assert_eq!(menu.options[menu.selected].action, Action::Leave);
+    assert!(!menu.unavailable.contains_key(&menu.selected));
+    assert_eq!(menu.options[menu.exit].action, Action::Leave);
     let (index, row) = menu
         .options
         .iter()
         .enumerate()
-        .find(|(_, row)| row.action == action)
+        .filter(|(_, row)| row.action == action)
+        .min_by_key(|(_, row)| row.key != 'r')
         .unwrap();
     assert!(
         !menu.unavailable.contains_key(&index),
@@ -653,7 +655,7 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("[q] →  Keep what exists and stop"));
+    assert!(text.contains("[q] →  Back to the room"));
     assert!(text.contains("Suggested path: Recover"));
     assert!(text.contains("normal prompt; result kept"));
 }
@@ -1646,7 +1648,7 @@ fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
 }
 
 #[test]
-fn failed_reply_and_revision_keep_by_default_and_name_explicit_retry_in_both_forms() {
+fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
     for action in [Action::Ask, Action::Patch] {
         let mut app = app();
         let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
@@ -1656,15 +1658,14 @@ fn failed_reply_and_revision_keep_by_default_and_name_explicit_retry_in_both_for
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, Action::Leave);
-        let retry = menu.options.iter().find(|row| row.key == 'r').unwrap();
+        assert_eq!(menu.options[menu.selected].key, 'r');
         let expected = if action == Action::Patch {
-            "Try again with Member1"
+            "Retry with Member1"
         } else {
-            "Try again with Member0"
+            "Retry with Member0"
         };
-        assert_eq!(retry.label, expected);
-        assert!(menu.compact().contains("Keep what exists"));
+        assert_eq!(menu.options[menu.selected].label, expected);
+        assert!(menu.compact().contains(&format!(">[r]{expected}")));
         if action == Action::Patch {
             let source = squad_tui::followup_sources::source(
                 app.now_what.result.as_ref().unwrap(),
@@ -3305,17 +3306,7 @@ fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(
             menu.options[menu.selected].action,
-            if matches!(
-                kind,
-                ContestKind::Tournament
-                    | ContestKind::BlowItUp
-                    | ContestKind::NegativeNancy
-                    | ContestKind::BassAckwardsPrd
-            ) {
-                Action::Leave
-            } else {
-                Action::Models
-            },
+            Action::Models,
             "{kind:?}"
         );
         assert!(!menu.unavailable.contains_key(&menu.selected));
@@ -4614,7 +4605,7 @@ fn review_tie_exhausted_prd_counts_recorded_attempts_without_counting_receipt_re
 }
 
 #[test]
-fn review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry() {
+fn ordinary_guided_failure_keeps_retry_and_exit_available() {
     for kind in [
         ContestKind::Tournament,
         ContestKind::BlowItUp,
@@ -4626,22 +4617,8 @@ fn review_tie_guided_failed_stage_defaults_to_keep_without_implicit_retry() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(
-            menu.options[menu.selected].action,
-            Action::Leave,
-            "{kind:?}"
-        );
-        assert!(
-            menu.options[menu.selected]
-                .label
-                .contains("Keep what exists")
-        );
-        assert!(menu.title.join(" ").contains("recorded work attempts"));
-        assert!(
-            menu.compact().contains("Try again"),
-            "retry must be visible beside Keep"
-        );
-        app.now_what_event(&key(KeyCode::Enter));
+        assert_eq!(menu.options[menu.selected].key, 'r', "{kind:?}");
+        assert_eq!(menu.options[menu.exit].action, Action::Leave, "{kind:?}");
         assert!(app.pending.is_none());
         assert!(!app.picker_requested);
     }

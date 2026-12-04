@@ -5,12 +5,12 @@ expression: text
  SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Plan-chain ceiling: 100 provider requests / 60 minutes. Saved work is kept at the ceiling; continuing needs explicit approval. The       │
+│ chosen price class stays fixed.                                                                                                          │
 │ Tournament · quote at start                                                                                                              │
 │ Enter the question or goal, paste a plan, or file:<path>.                                                                                │
 │ Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits                                                                     │
 │ $ / @: normal prompt · Ctrl+P commands · F1 help · Ctrl+G: expert/guided                                                                 │
-│                                                                                                                                          │
-│                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │

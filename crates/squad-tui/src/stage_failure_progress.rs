@@ -195,7 +195,7 @@ impl App {
                 .map(|(index, _)| index)
         };
         let selected = if partial_attack {
-            enabled(Action::Patch)
+            enabled(Action::Leave)
         } else if untried_patch {
             None
         } else if repeated || models_tried {
