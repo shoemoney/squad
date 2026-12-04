@@ -115,11 +115,14 @@ remain held as before.
   stack; the initial unwired function alone is not a product fix.
 - Store recovery-copy and schema-28 dependencies remain required before unified
   paid-stall/quota code. Version 28 also narrows the live Tournament seat index.
-- Core paid/quota branches are one unit at `63199e255`, verified on both remote
-  refs after review-four repairs. The owner reports final Workflow31 and six-package
-  all-target Clippy green, with explicit native crash/dispatcher limits. No full
-  workspace or independent clearance is claimed. The unit still contains held
-  Spend4dea; wait for reviewed one-admission and Store15d/beta-fixture8b69 inputs.
+- Core paid/quota branches are one unit at `26bc366b5`, verified on both remote
+  refs. It includes review-four repairs (Workflow31 and six-package Clippy green)
+  and the additive held-work API (core19/protocol2 and five-package consumer
+  Clippy green). The report preserves native crash/dispatcher limits; no workspace
+  or independent clearance is claimed. Held facts, selected-job quotes and scoped
+  cancellation are ready for the terminal caller lane. Unsupported work-scoped
+  paid mapping refuses pending one-admission. The unit still contains held Spend4dea;
+  wait for reviewed one-admission and Store15d/beta-fixture8b69 inputs.
 - Store robustness remains held for export overwrite, crash cleanup and writes
   before newer-format refusal. Do not claim recovery copies or migrations have
   shipped until the stack is merged and qualified.
