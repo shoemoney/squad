@@ -326,7 +326,15 @@ async fn cancelled_during_thinking_ack_never_polls_the_executor() {
     assert_eq!(accounts.len(), 1, "unstarted attempt must be settled once");
     assert_eq!(accounts[0].outcome, UsageOutcome::Cancelled);
     assert!(accounts[0].provider_request_id.is_none());
-    assert!(accounts[0].usage.is_none());
+    assert_eq!(
+        accounts[0].usage,
+        Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        }),
+        "a positively unsent attempt settles at known zero cost"
+    );
 }
 
 #[tokio::test(start_paused = true)]
