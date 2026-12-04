@@ -790,9 +790,17 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
         app.now_what.menu.is_some(),
         "the real event loop must open the menu"
     );
+    let menu = app.now_what.menu.as_ref().unwrap();
+    let navigated = menu.options[menu.selected].action;
+    app.rebuild_now_what();
+    let default_menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(
-        app.now_what.menu.as_ref().unwrap().selected,
-        1,
+        default_menu.options[default_menu.selected].action,
+        Action::BlowUp
+    );
+    assert_eq!(
+        navigated,
+        Action::Read,
         "Down must navigate the automatically opened result menu"
     );
     assert_eq!(
@@ -909,8 +917,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 app.now_what.menu.as_ref().unwrap().options
                     [app.now_what.menu.as_ref().unwrap().selected]
                     .action,
-                Action::Read,
-                "Finished saved work defaults to local reading"
+                Action::Prd,
+                "Nancy already ran; retain open findings and advance to the PRD"
             );
             assert!(
                 app.now_what
@@ -950,7 +958,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 .contains("-prd.md")
         );
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert!(menu.title[0].contains("PRD saved:"));
+        assert!(menu.title[0].starts_with("Models:"));
+        assert!(menu.title[1].contains("PRD saved:"));
         assert!(
             menu.options
                 .iter()

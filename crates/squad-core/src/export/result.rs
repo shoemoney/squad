@@ -47,7 +47,7 @@ pub struct ResultMeta {
     pub contest_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub contributor_changes: Vec<ContributorChange>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "super::advice::Provenance::is_unknown")]
     pub provenance: super::advice::Provenance,
 }
 
@@ -183,6 +183,7 @@ pub fn contributor_changes(
 
 pub fn reply_metadata(events: &[CommittedEnvelope], trigger: EventId, step: &str) -> ResultMeta {
     ResultMeta {
+        label: step.into(),
         contributor_changes: contributor_changes(events, None, Some(trigger), step),
         provenance: super::advice::reply_provenance(events, trigger),
         ..Default::default()
@@ -722,7 +723,7 @@ fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     body.insert_str(0, &format!("{memberships}\n\n"));
     let mut summary = format!(
         "{} {participation}. {}. {} unique claims: {} classified, {} unresolved; {} repeated band memberships.",
-        super::advice::SURVEY,
+        super::advice::SURVEY_SUMMARY,
         status.trim_end_matches('.'),
         claims.len(),
         unique,
@@ -1518,7 +1519,7 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         }
     }
     body.push_str(&doc.span(playbook, doc.secs.len()));
-    let opening = doc.find("Opening").map(|s| clean(&s.body));
+    let opening = doc.find("Opening").and_then(|s| first_prose(&s.body));
     let tables = doc.prefixed("TABLE ").count();
     let summary = format!(
         "{} A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
@@ -1527,9 +1528,16 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         opening.map_or(String::new(), |o| format!("; the playbook opens: {}", o))
     );
     let mut appendix = String::new();
-    for name in ["Role draw", "Outcome counts", "Packages"] {
-        if let Some(s) = doc.find(name) {
-            appendix.push_str(&sec_md(s, 0));
+    // The playbook is the synthesis; retain the actual offers and rehearsal
+    // exchanges beside it so readers can compare them with the original limits.
+    for section in &doc.secs[..playbook] {
+        if section.level > 1
+            && !matches!(
+                section.title.as_str(),
+                "Our side" | "Strategy sheet" | "Public scenario" | "Assumptions to confirm"
+            )
+        {
+            appendix.push_str(&sec_md(section, 0));
         }
     }
     Some(Parts {
@@ -2529,7 +2537,30 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let full = full
         .split_once(RECORD_HEADING)
         .map_or(full, |(_, record)| record);
-    let named = full.to_owned();
+    let full = strip_saved_line(strip_note(full));
+    // The second line is an app-owned header field, never an answer body.
+    // Authored prose, including fake metadata, stays in literal answer blocks.
+    let mut header = full.splitn(3, '\n');
+    let title = header.next().unwrap_or_default();
+    let field = header.next().unwrap_or_default();
+    let header_doc = (title.starts_with("# ")
+        && super::advice::Provenance::parse_header(field).is_some())
+    .then(|| parse(full));
+    let details = header_doc.as_ref().and_then(|doc| doc.index("Run details"));
+    let owned_header = details.is_some();
+    if let Some(details) = details
+        && let Some(doc) = &header_doc
+        && !doc.secs[details + 1..]
+            .iter()
+            .any(|section| section.title == "Document metadata")
+    {
+        return full.to_owned();
+    }
+    let named = if owned_header {
+        format!("{title}\n{}", header.next().unwrap_or_default())
+    } else {
+        full.to_owned()
+    };
     let mut doc = parse(strip_saved_line(strip_note(&named)));
     doc.secs
         .retain(|section| section.title != "Managed session provenance");
@@ -2736,7 +2767,8 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
                 )
             };
             prd = format!(
-                "{title}\n\n{}\n\n{changes}{rest}",
+                "{title}\n{}\n\n{}\n\n{changes}{rest}",
+                meta.provenance.line(),
                 summary_lines(&parts.summary)
             );
         }
@@ -2845,6 +2877,42 @@ pub(super) fn render_room(
     finish_saved(&compose(unrecognised(&doc, &meta), &meta), &meta)
 }
 
+/// Quote authored content with a fence it cannot close itself.
+pub fn literal_answer(source: &str) -> String {
+    let mut body = String::new();
+    super::readable::verbatim(&mut body, source);
+    body
+}
+
+/// A single authored reply stays literal beneath app-owned document metadata.
+pub fn render_reply(reply: &str, meta: &ResultMeta) -> String {
+    let mut meta = meta.clone();
+    if meta.label.is_empty() {
+        meta.label = "Saved answer".into();
+    }
+    if meta.topic.is_empty() {
+        meta.topic = "Accepted response".into();
+    }
+    let mut body = String::new();
+    super::readable::verbatim(&mut body, reply);
+    finish_saved(
+        &compose(
+            Parts {
+                summary: if meta.partial {
+                    "Partial model response. The retained response is included below."
+                } else {
+                    "Accepted model response. The complete response is included below."
+                }
+                .into(),
+                body,
+                appendix: String::new(),
+            },
+            &meta,
+        ),
+        &meta,
+    )
+}
+
 /// Answers collected from the room before a pick or a final result existed.
 pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
     let doc = parse(answers);
@@ -2873,11 +2941,7 @@ pub fn outcome_summary(markdown: &str) -> Option<String> {
     if !markdown.starts_with("# ") {
         return None;
     }
-    let summary = markdown
-        .split("\n\n")
-        .skip(1)
-        .find(|block| !block.trim_start().starts_with("Models: "))?
-        .trim();
+    let summary = markdown.split("\n\n").nth(1)?.trim();
     (!summary.is_empty() && !summary.starts_with('#'))
         .then(|| summary.split_whitespace().collect::<Vec<_>>().join(" "))
 }
@@ -2963,8 +3027,12 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     } else {
         ""
     };
-    let _ = write!(out, "# {prefix}{}: {topic}\n\n", meta.label);
-    let _ = writeln!(out, "{}\n", meta.provenance.line());
+    let _ = write!(
+        out,
+        "# {prefix}{}: {topic}\n{}\n\n",
+        meta.label,
+        meta.provenance.line()
+    );
     let _ = write!(out, "{}\n\n", summary_lines(&parts.summary));
     if !meta.contributor_changes.is_empty() {
         let _ = write!(

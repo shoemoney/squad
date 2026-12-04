@@ -1,10 +1,11 @@
 ---
 source: crates/squad-tui/tests/survey.rs
-assertion_line: 149
 expression: "snapshot(80, true)"
 ---
 Survey ─────────────────────────────────────────────────────────────────────────
   DEGRADED · missing ballots or revotes; see claim participation below
+  Model interpretation; verify attribution against recorded ballots, not the
+  narrative alone.
   SURVEY 01900000-0000-7000-8000-000000000001
   What would establish the claim?
   Source: new question
@@ -17,17 +18,37 @@ Survey ────────────────────────�
   Change evidence: A contrary measurement
   Survey claim map
   DEGRADED · missing ballots or revotes; see claim participation below
+  Model interpretation; verify attribution against recorded ballots, not the
+  narrative alone.
   Consensus
   • c1: Reasons on both sides are retained; consensus is not proof.
   Settling question: Which independent measurement settles the disagreement?
+  Recorded first ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Recorded second ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Change evidence:
+  A contrary measurement
   Contested
   • c1: Reasons on both sides are retained; consensus is not proof.
   Settling question: Which independent measurement settles the disagreement?
+  Recorded first ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Recorded second ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Change evidence:
+  A contrary measurement
   Lone insights
   None
   Lone dissents
   • c1: Reasons on both sides are retained; consensus is not proof.
   Settling question: Which independent measurement settles the disagreement?
+  Recorded first ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Recorded second ballot @alpha: AGREE
+  A reproducible observation supports this claim.
+  Change evidence:
+  A contrary measurement
   Rejected outliers · likely errors, verify
   None
   c1

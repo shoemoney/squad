@@ -1436,6 +1436,7 @@ impl App {
                         .widget_rows
                         .iter()
                         .position(|line| line.to_string().contains(&self.search.query))
+                        .map(|row| row + self.composed.prefix_rows(found.id))
                 });
             if let Some(record) =
                 self.session

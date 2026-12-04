@@ -105,7 +105,14 @@ fn leader_failure_keeps_last_good_plan_and_skipped_turn() {
     insta::assert_snapshot!("grill_leader_failure", t);
     v.state = "REBUILDING".into();
     v.reason = None;
-    v.scroll = 12;
+    v.scroll = 0;
+    let full = screen(&v, 40, 256).0;
+    v.scroll = full
+        .lines()
+        .position(|line| line.contains("PLAN v2"))
+        .unwrap()
+        .try_into()
+        .unwrap();
     let (t, _, _) = screen(&v, 40, 24);
     assert!(t.contains("PLAN v2"));
 }

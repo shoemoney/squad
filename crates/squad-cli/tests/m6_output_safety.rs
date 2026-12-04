@@ -15,7 +15,10 @@ fn human_final_and_errors_strip_terminal_controls() {
     output
         .error(None, squad_protocol::ErrorCode::NOT_READY, attack, false)
         .unwrap();
-    assert_eq!(String::from_utf8(stdout).unwrap(), "alpha: beforeafter\n");
+    assert_eq!(
+        String::from_utf8(stdout).unwrap(),
+        "Models: public/model · tier: unknown · Cross-check: unknown (independent\nverification unknown).\nalpha: beforeafter\n"
+    );
     assert_eq!(String::from_utf8(stderr).unwrap(), "beforeafter\n");
 }
 

@@ -197,6 +197,12 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
 
 #[tokio::test]
 async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
+    fn authored_reply(path: &std::path::Path) -> String {
+        let document = std::fs::read_to_string(path).unwrap();
+        assert!(document.lines().nth(1).unwrap().starts_with("Models:"));
+        let (_, source) = document.split_once("````markdown\n").unwrap();
+        source.split_once("````").unwrap().0.to_owned()
+    }
     let dir = tempfile::tempdir().unwrap();
     let mut app = app();
     let first = record(
@@ -220,7 +226,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
     let latest = job(&app, None, dir.path().into());
     saved(save::save_file(&room, latest).await);
     assert_eq!(
-        std::fs::read_to_string(dir.path().join("the-newest-reply-1.md")).unwrap(),
+        authored_reply(&dir.path().join("the-newest-reply-1.md")),
         "the newest reply\n"
     );
     let focused = save::plan(
@@ -233,7 +239,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
     .unwrap();
     saved(save::save_file(&room, focused).await);
     assert_eq!(
-        std::fs::read_to_string(dir.path().join("older-reply-1.md")).unwrap(),
+        authored_reply(&dir.path().join("older-reply-1.md")),
         "older reply\n"
     );
     app.session.snapshot.context.records.clear();
@@ -777,4 +783,73 @@ fn saved_location_survives_resume_in_another_directory_and_reports_missing_files
             .location()
             .contains("file missing; use /save to save a fresh copy here")
     );
+}
+
+#[tokio::test]
+async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
+    let dir = tempfile::tempdir().unwrap();
+    let original =
+        "# Authored title\nMAX_RETRIES M1.P2.L3\n01900000-0000-7000-8000-000000000001\npress Enter";
+    let mut meta = squad_core::export::result::ResultMeta::default();
+    meta.provenance
+        .models
+        .insert("fixture/accepted".into(), Some(false));
+    let saved = save::save_artifact(
+        &Stub(String::new()),
+        SaveJob {
+            request_id: EventId::new(),
+            source: save::SaveSource::Text(original.into()),
+            mode: "message".into(),
+            kind: None,
+            prompt: "Question".into(),
+            explicit: Some(dir.path().join("answer.md")),
+            cwd: dir.path().into(),
+            meta,
+        },
+    )
+    .await
+    .unwrap();
+    let document = std::fs::read_to_string(saved.path).unwrap();
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap_or_default()
+            .starts_with("Models: fixture/accepted · tier: paid"),
+        "{document}"
+    );
+    assert!(document.contains(original), "{document}");
+    assert!(
+        document.contains("````markdown\n# Authored title"),
+        "{document}"
+    );
+}
+
+#[test]
+fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text() {
+    let original = "MAX_RETRIES M1.P2.L3 press Enter";
+    let document = squad_tui::plan_chain::patch_document(original, None);
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap_or_default()
+            .starts_with("Models: unknown · tier: unknown"),
+        "{document}"
+    );
+    assert!(document.contains(original));
+    let mut meta = squad_core::export::result::ResultMeta::default();
+    meta.provenance
+        .models
+        .insert("fixture/accepted".into(), Some(false));
+    let document = squad_tui::plan_chain::patch_document_with_metadata(original, None, &meta);
+    assert!(
+        document
+            .lines()
+            .nth(1)
+            .unwrap()
+            .starts_with("Models: fixture/accepted · tier: paid")
+    );
+    assert_eq!(document.matches("Models:").count(), 1);
+    assert!(document.contains(original));
 }

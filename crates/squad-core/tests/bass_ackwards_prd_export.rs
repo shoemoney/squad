@@ -79,7 +79,7 @@ fn house_style_includes_check_findings_and_positions_not_keys() {
         },
     );
     assert!(
-        shareable.starts_with("# Status page\n\n")
+        shareable.starts_with("# Status page\nModels: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).\n\n")
             && shareable.contains("## Overview\n\nA hosted public page with alerts.")
     );
     let opening = shareable.lines().take(20).collect::<Vec<_>>().join("\n");

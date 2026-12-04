@@ -371,7 +371,19 @@ async fn six_members_ten_calls_and_locked_visibility() {
     assert!(export.contains("Prediction matrix"));
     assert!(export.contains("Inseparable"));
     assert!(export.contains("Procedure"));
-    assert!(!export.contains("fixture/member"));
+    let (human, metadata) = export
+        .split_once("\n### Document metadata\n\n```json\n")
+        .unwrap();
+    assert!(!human.contains("fixture/member"));
+    let metadata = metadata.trim().strip_suffix("```").unwrap().trim();
+    let metadata: squad_core::export::result::ResultMeta = serde_json::from_str(metadata).unwrap();
+    let saved = squad_core::export::result::render(&export, ContestKind::Probe, &metadata);
+    let mut document = saved.splitn(3, '\n');
+    assert!(document.next().unwrap().starts_with("# "));
+    let provenance = document.next().unwrap();
+    assert!(squad_core::export::advice::Provenance::parse_header(provenance).is_some());
+    assert!(provenance.contains("fixture/member"));
+    assert!(!document.next().unwrap().contains("fixture/member"));
     let captured = f.fake.server.received_requests().await.unwrap();
     let requests = captured
         .iter()

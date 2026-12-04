@@ -50,6 +50,8 @@ UNSURE:
 
 DEGRADED · missing ballots or revotes; see claim participation below
 
+Model interpretation; verify attribution against recorded ballots, not the narrative alone.
+
 ### Consensus
 
 None
@@ -70,6 +72,33 @@ None
 
 - “The proposal is feasible.”: Likely error: verify with an independent load test.
   Settling question: Which load profile matches production?
+
+Recorded first ballot @alpha: AGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+
+Recorded first ballot @beta: DISAGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+
+Recorded second ballot @alpha: DISAGREE
+
+````markdown
+The capacity measurement matters.
+````
+
+Change evidence:
+
+````markdown
+A successful load test would change my mind.
+````
+
 ### “The proposal is feasible.”
 
 First: AGREE 1 · DISAGREE 1 · UNSURE 0 · MISSING 0

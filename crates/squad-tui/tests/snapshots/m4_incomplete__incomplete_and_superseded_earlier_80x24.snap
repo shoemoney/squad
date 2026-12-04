@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/m4_incomplete.rs
+expression: earlier
+---
+ SQUAD / New room
+Free · paid requests disabled · request limits apply
+No members · /models to choose
+ claude · superseded
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
+     ⟳ Replaced by @claude. This earlier attempt is kept for reference.
+   First attempt answer
+
+ grok · incomplete · failed
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
+   Half an ans
+   — Output stopped: this reply did not finish.
+
+ gemini · incomplete · cancelled
+     Models: unknown · tier: unknown · Cross-check: unknown (independent
+     verification unknown).
+   Stopped early
+   — Output stopped: cancelled before it finished.
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

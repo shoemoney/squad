@@ -131,6 +131,8 @@ fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
                 out.push("PREP".into());
                 out.extend(prep);
             }
+            out.push(squad_core::export::advice::NEGOTIATE.into());
+            out.push(format!("Original our-side limits: {}", r.setup.our_side));
             let columns = r
                 .tables
                 .iter()
@@ -157,6 +159,8 @@ fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
                 .collect::<Vec<_>>();
             out.extend(layout(columns, width));
             out.push("PLAYBOOK".into());
+            out.push(squad_core::export::advice::NEGOTIATE.into());
+            out.push(format!("Original our-side limits: {}", r.setup.our_side));
             if r.no_rehearsal_evidence {
                 out.push("No rehearsal evidence".into());
             }

@@ -3,6 +3,11 @@ source: crates/squad-tui/tests/widget_grill.rs
 expression: "screen(&before, 80, 30).0"
 ---
 ▾ GRILL · questioning
+Untested model procedure. Model questioning does not establish that commands are
+safe or that backup/restore works. Inspect paths and permissions and test on
+disposable data before use. Retention counts, availability, integrity and
+transfer success are proposed, not measured; checksums alone do not establish
+authenticity.
 Leader @alpha · grillers beta
 Costs
 Shared floor: leader and grillers receive committed plans, questions and
@@ -13,8 +18,10 @@ GRILL ROUND 1
 beta ▸ grills ▸ alpha · complete
 Angle: cost
 Q: Who pays?
+Untested model procedure; safety and backup/restore are not verified.
 A: Users pay
 Plan changes: Add pricing
 ▾ PLAN v1 · latest
+Untested model procedure; safety and backup/restore are not verified.
 Original plan
 ▸ QUESTION-AND-ANSWER APPENDIX

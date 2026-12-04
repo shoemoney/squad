@@ -5,10 +5,10 @@ expression: output
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 Members · claude · fable · openai · gemini · grok · muse · perplexity
-   time in the same rehearsal. Fail the release if either regresses. Keep the
-   writer small, keep input immediate, and let a deterministic demo prove the
-   product before a real provider is connected.
 
+     Models: demo/judge · tier: unknown · Cross-check: recorded model review (
+
+     independent verification unknown).
  ╭─────────────────────────────────────────────────────────────────────────────╮
  │VERDICT                                                                      │
  │Winner: @claude                                                              │

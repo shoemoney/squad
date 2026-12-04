@@ -148,7 +148,8 @@ pub fn report(r: &NegotiateReport) -> String {
     if let Some(b) = &r.brief {
         out.push_str("\n## Strategy sheet\n\n");
         super::readable::verbatim(&mut out, b.strategy_sheet.as_str());
-        let _ = writeln!(out, "\n## Public scenario\n\n{}", b.public_scenario);
+        out.push_str("\n## Public scenario\n\n");
+        super::readable::verbatim(&mut out, b.public_scenario.as_str());
         section(
             &mut out,
             "Assumptions to confirm",
@@ -192,11 +193,14 @@ pub fn report(r: &NegotiateReport) -> String {
         }
     }
     if let Some(p) = &r.playbook {
-        let _ = writeln!(
-            out,
-            "\n## PLAYBOOK\n\n### Opening\n\n{}\n\n### Walk-away line\n\n{}",
-            p.opening, p.walk_away_line
-        );
+        out.push_str("\n## PLAYBOOK\n\n");
+        out.push_str(super::advice::NEGOTIATE);
+        out.push_str("\n\nOriginal our-side limits:\n\n");
+        super::readable::verbatim(&mut out, r.setup.our_side.as_str());
+        out.push_str("\n### Opening\n\n");
+        super::readable::verbatim(&mut out, p.opening.as_str());
+        out.push_str("\n### Walk-away line\n\n");
+        super::readable::verbatim(&mut out, p.walk_away_line.as_str());
         section(&mut out, "Anchors", &p.anchors);
         section(
             &mut out,
@@ -228,7 +232,7 @@ pub fn report(r: &NegotiateReport) -> String {
                 .is_some_and(|n| !n.unrealistic_concessions.is_empty());
             let _ = writeln!(
                 out,
-                "\nTable {} accepted deal: hidden reservation breach flagged by judge: {}.",
+                "\nTable {} accepted deal: hidden reservation breach flagged by judge: {}. Compliance with original limits is unverified.",
                 t.table, flagged
             );
         }

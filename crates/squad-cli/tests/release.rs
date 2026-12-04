@@ -580,7 +580,7 @@ async fn send_text_and_json_output_and_exit_codes() {
     .await;
     assert_eq!(human.status.code(), Some(0), "{human:?}");
     assert!(
-        text(&human).starts_with("a: Release answer\n"),
+        text(&human).starts_with("Models: fixture/reasoner-v1 · tier: unknown · Cross-check: unknown (independent\nverification unknown).\na: Release answer\n"),
         "{}",
         text(&human)
     );

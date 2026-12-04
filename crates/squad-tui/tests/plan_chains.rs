@@ -222,7 +222,7 @@ fn patch_preserves_ledger_and_recommends_nancy_while_findings_remain() {
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Read);
+    assert_eq!(m.options[m.selected].action, Action::Nancy);
     let nancy = m
         .options
         .iter()

@@ -212,8 +212,8 @@ fn saved_nancy_and_prd_defaults_advance_even_with_open_findings() {
         a.now_what.result = Some(r);
         a.rebuild_now_what();
         let menu = a.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, Action::Read);
-        assert!(menu.options.iter().any(|row| row.action == next));
+        assert_eq!(menu.options[menu.selected].action, next);
+        assert!(menu.options.iter().any(|row| row.action == Action::Read));
         screen(&mut a, name);
         if next == Action::Read {
             a.now_what_event(&Event::Key(KeyEvent::new(
@@ -368,7 +368,8 @@ fn completed_chain_steps_are_not_preselected_again_but_failed_attempts_are_retry
             a.rebuild_now_what();
             let menu = a.now_what.menu.as_ref().unwrap();
             if status == LifecycleStatus::Complete {
-                assert_eq!(menu.options[menu.selected].action, Action::Read, "{label}");
+                assert_eq!(menu.options[menu.selected].action, next, "{label}");
+                assert!(menu.options.iter().any(|row| row.action == Action::Read));
                 assert!(menu.options.iter().any(|row| row.action == next), "{label}");
             } else {
                 assert_eq!(menu.options[menu.selected].key, 'r', "{label}/{status:?}");

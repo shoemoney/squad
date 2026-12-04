@@ -909,7 +909,7 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        assert_eq!(menu.options[menu.selected].action, Action::Prd);
         assert!(menu.options.iter().any(|row| row.action == Action::Prd));
         assert!(
             app.now_what
@@ -1567,7 +1567,12 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        assert_eq!(menu.options[menu.selected].action, suggested);
+        assert!(
+            menu.options
+                .iter()
+                .any(|option| option.action == Action::Read)
+        );
         let suggested_index = menu
             .options
             .iter()
@@ -4097,7 +4102,12 @@ fn blind_f4_completed_results(width: u16, height: u16) {
         result.saved.as_mut().unwrap().markdown = markdown.into();
         app.now_what.result = Some(result);
         app.rebuild_now_what();
-        let menu = app.now_what.menu.as_ref().unwrap();
+        let menu = app.now_what.menu.as_mut().unwrap();
+        menu.selected = menu
+            .options
+            .iter()
+            .position(|option| option.action == Action::Read)
+            .unwrap();
         assert_eq!(menu.options[menu.selected].action, Action::Read);
         let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
         menu.render(
@@ -4113,6 +4123,10 @@ fn blind_f4_completed_results(width: u16, height: u16) {
             .collect::<Vec<_>>()
             .join("\n");
         let words = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            words.contains("Models:") && words.contains("tier: unknown"),
+            "{screen}"
+        );
         assert!(!words.contains("below"), "{width}x{height}: {screen}");
         let guidance = if kind == ContestKind::BassAckwardsPrd {
             "Choose Read the PRD to review structure checks"

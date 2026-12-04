@@ -162,10 +162,10 @@ fn render_named(
         }
         EnvelopePayload::SurveyReport(s) => {
             out.push_str("## Survey claim map\n\n");
-            writeln!(out, "{}\n", super::advice::SURVEY).ok()?;
             if let Some(summary) = s.participation_summary() {
                 writeln!(out, "{summary}\n").ok()?;
             }
+            writeln!(out, "{}\n", super::advice::SURVEY).ok()?;
             for (label, entries) in [
                 ("Consensus", &s.report.consensus),
                 ("Contested", &s.report.contested),

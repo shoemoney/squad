@@ -603,6 +603,14 @@ impl App {
 /// The model's disposition tags remain in the room evidence; the saved patch
 /// presents each risk once by title instead of exposing its internal ledger ID.
 pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
+    patch_document_with_metadata(text, chain, &Default::default())
+}
+
+pub fn patch_document_with_metadata(
+    text: &str,
+    chain: Option<&PlanChain>,
+    meta: &squad_core::export::result::ResultMeta,
+) -> String {
     let mut body = Vec::new();
     let mut ledger = String::new();
     let mut dispositions = BTreeMap::new();
@@ -635,9 +643,11 @@ pub fn patch_document(text: &str, chain: Option<&PlanChain>) -> String {
             ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
         }
     }
+    let answer = squad_core::export::result::literal_answer(body.join("\n").trim());
     format!(
-        "# Patched plan\n\n{}\n{}",
-        body.join("\n").trim(),
+        "# Patched plan\n{}\n\nAccepted revision of the source plan.\nThe complete revision and retained risks follow.\n\n## Full result\n\n{}\n{}",
+        meta.provenance.line(),
+        answer,
         squad_core::export::bass_ackwards_prd::readable_risks(&ledger)
     )
 }

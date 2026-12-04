@@ -4,24 +4,22 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · 5.5            responsive presentation should share one test harness.
-ready                   Round 3 · @claude
-1 win, 0 losses         Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-fable · 5.2             reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+claude · 5.5            reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
 ready                   contract: durability is the foundation, and latency is how people experience it.
-openai · 6.2-sol        Round 3 · @openai
-ready                   Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-0 wins, 1 loss          release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-gemini · 4-neon         product before a real provider is connected.
+1 win, 0 losses         Round 3 · @openai
+fable · 5.2             Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+ready                   release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+openai · 6.2-sol        product before a real provider is connected.
 ready                   /save · /export debate · F7 details
-grok · 4.7
+0 wins, 1 loss
+gemini · 4-neon           Models: demo/judge · tier: unknown · Cross-check: recorded model review (independent verification unknown).
 ready                 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-muse · muse-wonder    │VERDICT                                                                                                             │
+grok · 4.7            │VERDICT                                                                                                             │
 ready                 │Winner: @claude                                                                                                     │
-perplexity · sonar-…  │Weighted score                                                                                                      │
+muse · muse-wonder    │Weighted score                                                                                                      │
 ready                 │claude 8.00 : 7.00 openai                                                                                           │
-                      │Round tally 24 : 21 · Judge: judge                                                                                  │
-                      │Decision                                                                                                            │
+perplexity · sonar-…  │Round tally 24 : 21 · Judge: judge                                                                                  │
+ready                 │Decision                                                                                                            │
                       │Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
                       │responsive room that survives restarts.                                                                             │
                       │Takeaway · What to steal from the loser                                                                             │
@@ -30,9 +28,11 @@ ready                 │claude 8.00 : 7.00 openai                              
                       ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
                       grok · complete
+                          Models: x-ai/grok-4.7 · tier: unknown · Cross-check: unknown (independent verification unknown).
                         Grill me on this plan: ship one writer, one reducer, and a twelve-stream release gate. Ask what happens when the
                         writer stalls; my answer is bounded backpressure and visible pending receipts, never a frozen keyboard.
 
+                          Models: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).
                       CHOOSE WHO GETS GRILLED
                       > [Enter] Use @grok · or type names · Esc to cancel
                       Adding text sends an ordinary message; quotes are not picks.

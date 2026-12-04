@@ -62,7 +62,11 @@ fn rank1_grill_procedures_are_unverified_in_summary_sources_and_live_plans() {
             &squad_tui::fx::Palette::new(ColorTier::NoColor),
         );
         let visible = words(&screen(&buffer, width));
-        assert!(visible.contains("Untested model procedure"), "{visible}");
+        assert!(
+            visible.matches("Untested model procedure").count() >= 3,
+            "{visible}"
+        );
+        assert!(visible.contains("SELECTED FINAL PLAN"), "{visible}");
     }
 }
 
@@ -113,16 +117,18 @@ fn rank2_debug_discloses_unrun_model_procedure_and_original_limits() {
         full.find("No data changes. No external services.").unwrap()
             < full.find("RUN THE TEST").unwrap()
     );
-    let mut view = squad_tui::widgets::debugging::View::default();
-    view.state = Some(DebuggingState {
-        contest_id: artifact.contest_id,
-        state_version: 1,
-        state: DebuggingStatus::Complete,
-        step_id: None,
-        round: 1,
-        artifact_event_ids: vec![],
-        terminal_reason: None,
-    });
+    let mut view = squad_tui::widgets::debugging::View {
+        state: Some(DebuggingState {
+            contest_id: artifact.contest_id,
+            state_version: 1,
+            state: DebuggingStatus::Complete,
+            step_id: None,
+            round: 1,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        }),
+        ..Default::default()
+    };
     let mut artifact = artifact;
     artifact.body = Some(serde_json::to_value(report).unwrap());
     view.artifacts.insert(EventId::new(), artifact);
@@ -269,11 +275,14 @@ fn rank5_negotiate_limits_and_unchecked_compliance_survive_summary_and_screen() 
         "setup":{"packVersion":"fixture","ourSide":"Pay within 15 days","counterpart":"Predictable payment","participants":["a","b","c","d"],"models":{},"prompts":{},"rounds":1,"tables":[],"roomWords":500,"planWords":1200,"redactionTokens":[]},
         "maps":{},"brief":null,"packages":{},
         "tables":[{"table":1,"negotiator":"a","counterpart":"b","roundsUsed":1,"outcome":"deal","turns":[{"table":1,"round":1,"actor":"b","counterpart":true,"body":{"message":"Pay in 30 days","response":"accept","counterOffer":null,"violatedInterest":null}}]}],
-        "playbook":null,"counts":{"deal":1},"skipped":[],"noRehearsalEvidence":false
+        "playbook":{"opening":"Ask for the delivery date","walkAwayLine":"Prefer fallback","anchors":[],"concessionLadder":[],"objections":[],"zopaMap":[],"questionsToAsk":[],"dependsOnAssumptions":[],"tableNotes":[]},"counts":{"deal":1},"skipped":[],"noRehearsalEvidence":false
     })).unwrap();
     let full = squad_core::export::negotiate::report(&report);
     assert!(full.contains("Our-side limits may have been inferred"));
     assert!(full.contains("Pay in 30 days")); // Preserve the accepted wrong offer.
+    let shareable = saved(&full, ContestKind::Negotiate);
+    assert!(shareable.contains("Pay in 30 days"), "{shareable}");
+    assert!(shareable.contains("Pay within 15 days"), "{shareable}");
     assert!(full.find("Pay within 15 days").unwrap() < full.find("Pay in 30 days").unwrap());
     let mut artifact = artifact_fixture("debug", "debug.report");
     artifact.kind = Some(ContestKind::Negotiate);
@@ -301,7 +310,8 @@ fn rank8_crosscheck_retains_source_plan_and_qualifies_coverage() {
                 None
             }
         })
-        .unwrap();
+        .unwrap()
+        .clone();
     let setup = CrosscheckSetup {
         contest_id: report.contest_id,
         plan_id: report.plan_id,
@@ -323,6 +333,7 @@ fn rank8_crosscheck_retains_source_plan_and_qualifies_coverage() {
     assert!(document.contains("Coverage ledger"));
     let view = squad_tui::widgets::crosscheck::CrosscheckView {
         setup: Some(setup),
+        report: Some(report),
         ..Default::default()
     };
     for (width, height) in [(80, 24), (120, 36)] {
@@ -365,13 +376,14 @@ fn rank4_committed_model_and_unknown_tier_precede_advice() {
     assert!(document.contains("tier: unknown"));
     assert!(document.find("Models:").unwrap() < document.find("Model interpretation").unwrap());
     visible_copy(
-        &document.lines().skip(2).collect::<Vec<_>>().join("\n"),
+        &document.lines().skip(1).collect::<Vec<_>>().join("\n"),
         "tier: unknown",
     );
 }
 
 #[test]
-fn rank4_tier_uses_retained_exact_slug_prices_and_never_billed_cost_or_nickname() {
+fn rank4_tier_uses_only_exact_work_and_model_frozen_prices() {
+    use squad_core::export::advice::{WorkPrice, provenance_with_prices};
     use squad_protocol::*;
     let payloads = captured_payloads("survey");
     let report = payloads
@@ -384,60 +396,63 @@ fn rank4_tier_uses_retained_exact_slug_prices_and_never_billed_cost_or_nickname(
             }
         })
         .unwrap();
-    let base = squad_core::router::envelope(
-        EventId::new(),
-        Actor::System,
-        vec![Recipient::Me],
-        EnvelopePayload::SurveyReport(report.clone()),
-    );
-    let mut event = CommittedEnvelope {
-        base: base.base,
-        content: base.content,
-        commit: CommitFields {
-            seq: Cursor::new(1).unwrap(),
-            accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
-            commit_index: 0,
-            commit_size: 1,
-        },
-    };
-    if let EnvelopePayload::SurveyReport(r) = &mut event.content {
-        if let Some(usage) = &mut r.completed.usage {
-            usage.cost_usd = Some(0.0);
-        }
-    }
-    let mut model = Model {
-        nick: Actor::Member("free_nickname".parse().unwrap()),
-        requested_slug: "old/free:free".parse().unwrap(),
-        resolved_slug: report.completed.model.clone(),
-        roster_order: Some(0),
-        context_length: 10000,
-        pricing: serde_json::json!({"prompt":"0.001","completion":"0.002"}),
-        resolved_at: "2020-01-01T00:00:00Z".parse().unwrap(),
-    };
-    let facts = |model: &Model| {
-        squad_core::export::advice::provenance_with_models(
-            std::slice::from_ref(&event),
-            Some(report.contest_id),
-            None,
-            std::slice::from_ref(model),
-        )
-    };
-    // The actual composed result card puts app metadata before its widget rows.
-    let mut session = squad_tui::session::Session::default();
+    let prices = payloads
+        .iter()
+        .filter_map(|p| match p {
+            EnvelopePayload::SurveyClaims(r) => Some(WorkPrice {
+                work_id: r.completed.generation.work_id,
+                model: r.completed.model.to_string(),
+                free: false,
+            }),
+            EnvelopePayload::SurveyReport(r) => Some(WorkPrice {
+                work_id: r.completed.generation.work_id,
+                model: r.completed.model.to_string(),
+                free: false,
+            }),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
     let events = payloads
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let mut e = event.clone();
-            e.base.id = EventId::new();
-            e.content = p.clone();
-            e.commit.seq = Cursor::new(i as i64 + 1).unwrap();
-            e
+            let source = squad_core::router::envelope(
+                EventId::new(),
+                Actor::System,
+                vec![Recipient::Me],
+                p.clone(),
+            );
+            CommittedEnvelope {
+                base: source.base,
+                content: source.content,
+                commit: CommitFields {
+                    seq: Cursor::new(i as i64 + 1).unwrap(),
+                    accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
         })
-        .collect();
+        .collect::<Vec<_>>();
+    let facts = |prices: &[WorkPrice]| {
+        provenance_with_prices(&events, Some(report.contest_id), None, prices).line()
+    };
+    visible_copy(&facts(&prices), "tier: paid");
+    let mut free = prices.clone();
+    free.iter_mut().for_each(|p| p.free = true);
+    visible_copy(&facts(&free), "tier: free");
+    let mut wrong = prices.clone();
+    wrong.iter_mut().for_each(|p| p.work_id = WorkId::new());
+    assert!(facts(&wrong).contains("tier: unknown"));
+    wrong = prices.clone();
+    wrong
+        .iter_mut()
+        .for_each(|p| p.model = "another/model".into());
+    assert!(facts(&wrong).contains("tier: unknown"));
+    let mut session = squad_tui::session::Session::default();
     session.restore(squad_tui::session::RoomSnapshot {
         events,
-        models: vec![model.clone()],
+        document_prices: prices,
         ..Default::default()
     });
     for (width, height) in [(80, 24), (120, 36)] {
@@ -455,22 +470,201 @@ fn rank4_tier_uses_retained_exact_slug_prices_and_never_billed_cost_or_nickname(
             &mut buffer,
             &palette,
         );
-        let visible = words(&screen(&buffer, width));
+        let text = screen(&buffer, width);
+        let normalized = words(&text);
         assert!(
-            visible.contains(&format!("Models: {}", report.completed.model)),
-            "{visible}"
+            normalized.contains(&format!("Models: {}", report.completed.model)),
+            "{text}"
         );
-        assert!(visible.contains("tier: paid"), "{visible}");
+        assert!(normalized.contains("tier: paid"), "{text}");
+        let card = composed.transcript.message(id).unwrap();
+        if let Some((row, line)) = card
+            .widget_rows
+            .iter()
+            .enumerate()
+            .find(|(_, line)| !line.to_string().trim().is_empty())
+        {
+            let rect = composed.graphic_rect(id, Rect::new(0, row as u16, 1, 1), top, area);
+            assert!(
+                words(text.lines().nth(rect.y as usize).unwrap())
+                    .contains(&words(&line.to_string())),
+                "graphic points at metadata instead of its widget: {text}"
+            );
+        }
     }
-    let paid = facts(&model).line();
-    assert!(paid.contains("tier: paid"), "{paid}");
-    assert!(!paid.contains("old/free") && !paid.contains("free_nickname"));
-    visible_copy(&paid, "tier: paid");
-    model.pricing = serde_json::json!({"prompt":"0","completion":"0"});
-    visible_copy(&facts(&model).line(), "tier: free");
-    model.resolved_at = "2099-01-01T00:00:00Z".parse().unwrap();
-    assert!(facts(&model).line().contains("tier: unknown"));
-    model.resolved_at = "2020-01-01T00:00:00Z".parse().unwrap();
-    model.resolved_slug = "another/model".parse().unwrap();
-    assert!(facts(&model).line().contains("tier: unknown"));
+}
+#[test]
+fn rank4_all_nineteen_saved_writers_include_provenance_before_outcome() {
+    for mode in [
+        "debate",
+        "tournament",
+        "grill",
+        "census",
+        "crosscheck",
+        "survey",
+        "probe",
+        "forge",
+        "tune",
+        "bass_ackwards_prd",
+        "forecast",
+        "decide",
+        "negotiate",
+        "blow_it_up",
+        "negative_nancy",
+        "readback",
+        "debug",
+        "trace",
+        "rank",
+    ] {
+        let kind: ContestKind =
+            serde_json::from_value(serde_json::Value::String(mode.into())).unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "../squad-core/tests/fixtures/results/{mode}.healthy.md"
+        ));
+        let document = saved(&std::fs::read_to_string(path).unwrap(), kind);
+        let resaved = result::render(&document, kind, &ResultMeta::default());
+        assert_eq!(
+            resaved
+                .lines()
+                .filter(|line| line.starts_with("Models: "))
+                .count(),
+            1,
+            "{mode}: {resaved}"
+        );
+        assert!(document.contains("Models: "), "{mode}: {document}");
+        assert!(
+            document.find("Models: ").unwrap()
+                < document
+                    .find(
+                        &result::outcome_summary(&document)
+                            .unwrap()
+                            .split_whitespace()
+                            .take(3)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    )
+                    .unwrap_or(usize::MAX),
+            "{mode}: {document}"
+        );
+    }
+}
+#[test]
+fn rank4_unscored_round_does_not_claim_a_model_review() {
+    use squad_protocol::*;
+    let mut facts = squad_core::export::advice::Provenance::default();
+    facts.observe(&EnvelopePayload::DebateRoundScore(DebateRoundScore {
+        debate_id: ContestId::new(),
+        case_id: CaseId::new(),
+        round: 1,
+        scores: None,
+        tally: Default::default(),
+        reason: Some("Judge unavailable".parse().unwrap()),
+    }));
+    assert!(facts.line().contains("Cross-check: unknown"));
+}
+
+#[test]
+fn rank1_live_source_selection_uses_its_own_grill_not_an_older_run() {
+    use squad_protocol::*;
+    let captured = captured_payloads("survey");
+    let completed = captured
+        .iter()
+        .find_map(|p| {
+            if let EnvelopePayload::SurveyReport(r) = p {
+                Some(r.completed.clone())
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let source_id = completed.generation.message_id;
+    let question = MessageId::new();
+    let contest = ContestId::new();
+    let nick: MemberNick = "member0".parse().unwrap();
+    let setup = |contest_id, source_message_id| {
+        EnvelopePayload::GrillSetup(GrillSetup {
+            contest_id,
+            source_message_id,
+            leader: nick.clone(),
+            grillers: vec!["member1".parse().unwrap()],
+            initial_plan: "Propose a restore drill.".into(),
+            focus: String::new(),
+            total_rounds: 1,
+        })
+    };
+    let payloads = [
+        setup(ContestId::new(), MessageId::new()),
+        EnvelopePayload::MessageFinal(Completion {
+            completed,
+            in_reply_to_message_id: question,
+            content: "Propose a restore drill.".into(),
+        }),
+        EnvelopePayload::ContestState(ContestState::Selection(ContestSelectionState {
+            contest_id: contest,
+            kind: ContestKind::Grill,
+            state: ContestSelectionStatus::AwaitingPick,
+            state_version: 1,
+            question_message_id: question,
+            addressed: vec![nick.clone()],
+            answers: vec![ContestAnswer {
+                nick: nick.clone(),
+                message_id: source_id,
+                text: "Propose a restore drill.".into(),
+            }],
+            required_picks: 1,
+        })),
+        setup(contest, source_id),
+    ];
+    let events = payloads
+        .into_iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let actor = if matches!(p, EnvelopePayload::MessageFinal(_)) {
+                Actor::Member(nick.clone())
+            } else {
+                Actor::System
+            };
+            let e = squad_core::router::envelope(EventId::new(), actor, vec![Recipient::Me], p);
+            CommittedEnvelope {
+                base: e.base,
+                content: e.content,
+                commit: CommitFields {
+                    seq: Cursor::new(i as i64 + 1).unwrap(),
+                    accepted_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
+        })
+        .collect();
+    let mut session = squad_tui::session::Session::default();
+    session.restore(squad_tui::session::RoomSnapshot {
+        events,
+        ..Default::default()
+    });
+    for (width, height) in [(80, 24), (120, 36)] {
+        let palette = squad_tui::fx::Palette::new(ColorTier::NoColor);
+        let mut composed = squad_tui::composed::Composed::default();
+        composed.prepare(&session, width, &palette);
+        let card = composed.transcript.message(source_id).unwrap();
+        assert_eq!(card.source, "Propose a restore drill.");
+        let labels = card
+            .before_body
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(labels.contains("Selected source proposal"), "{labels}");
+        assert!(!labels.contains("Unselected source proposal"), "{labels}");
+        let area = Rect::new(0, 0, width, height);
+        let mut buffer = Buffer::empty(area);
+        squad_tui::widgets::transcript::render(
+            &composed.transcript,
+            composed.transcript.start_row(source_id).unwrap(),
+            area,
+            &mut buffer,
+            &palette,
+        );
+        assert!(words(&screen(&buffer, width)).contains("Selected source proposal"));
+    }
 }

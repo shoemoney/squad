@@ -67,6 +67,7 @@ pub struct RoomSnapshot {
     pub context: ParseContext,
     pub participants: Vec<Presence>,
     pub models: Vec<Model>,
+    pub document_prices: Vec<squad_core::export::advice::WorkPrice>,
     pub preflights: Vec<PendingPreflight>,
     pub cancelled_admissions: BTreeMap<ContestId, UserMessageInput>,
     pub daily_spend: DailySpendView,

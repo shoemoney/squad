@@ -161,6 +161,7 @@ impl RoomPort for RoomHandle {
             };
             let mut view = snapshot(&self.state().await, events);
             view.cancelled_admissions = self.cancelled_admission_inputs().await.unwrap_or_default();
+            view.document_prices = self.document_prices().await.unwrap_or_default();
             view
         })
     }

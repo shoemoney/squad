@@ -60,9 +60,6 @@ impl SurveyView {
         if !text.is_empty() {
             text.push_str("\n\n");
         }
-        if let Some(summary) = self.report().and_then(SurveyReport::participation_summary) {
-            text.insert_str(0, &format!("{summary}\n\n"));
-        }
         let claims = self
             .artifacts
             .iter()
@@ -74,6 +71,9 @@ impl SurveyView {
             .unwrap_or(&[]);
         if self.report().is_some() {
             text.insert_str(0, &format!("{}\n\n", squad_core::export::advice::SURVEY));
+        }
+        if let Some(summary) = self.report().and_then(SurveyReport::participation_summary) {
+            text.insert_str(0, &format!("{summary}\n\n"));
         }
         let ballots = self
             .artifacts

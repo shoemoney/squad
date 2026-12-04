@@ -269,9 +269,32 @@ pub async fn standalone_chain_documents() -> Vec<(String, String)> {
     let EnvelopePayload::MessageFinal(message) = &patched.content else {
         panic!("patch reply missing")
     };
+    let events = squad_store::events::page(&f.db, None, usize::MAX).unwrap();
+    let meta = squad_core::export::result::reply_metadata(
+        &events,
+        message.completed.generation.trigger_event_id,
+        "Patch",
+    );
+    let patch =
+        squad_tui::plan_chain::patch_document_with_metadata(message.content.as_str(), None, &meta);
+    let saved_patch = squad_tui::save::save_artifact(
+        &f.room,
+        squad_tui::save::SaveJob {
+            request_id: EventId::new(),
+            source: squad_tui::save::SaveSource::Text(patch),
+            mode: "message".into(),
+            kind: None,
+            prompt: "Patched plan".into(),
+            explicit: Some(f._root.path().join("chain-patch.md")),
+            cwd: f._root.path().into(),
+            meta,
+        },
+    )
+    .await
+    .unwrap();
     documents.push((
         "chain-patch".into(),
-        squad_tui::plan_chain::patch_document(message.content.as_str(), None),
+        std::fs::read_to_string(saved_patch.path).unwrap(),
     ));
     f.follow(
         FollowupMode::NegativeNancy,

@@ -6,6 +6,7 @@ pub const GRILL: &str = "Untested model procedure. Model questioning does not es
 pub const DEBUG_SUMMARY: &str = "Model procedure; not run or safety-verified by Squad.";
 pub const DEBUG: &str = "This procedure and its safety classification come from a model and have not been run or independently checked by Squad. Check the procedure against the original limits before running it.";
 
+pub const SURVEY_SUMMARY: &str = "Model interpretation unverified.";
 pub const SURVEY: &str =
     "Model interpretation; verify attribution against recorded ballots, not the narrative alone.";
 
@@ -25,6 +26,9 @@ pub struct Provenance {
     pub model_review: bool,
 }
 impl Provenance {
+    pub fn is_unknown(&self) -> bool {
+        self.models.is_empty() && !self.model_review
+    }
     pub fn line(&self) -> String {
         let models = if self.models.is_empty() {
             "unknown · tier: unknown".into()
@@ -53,10 +57,45 @@ impl Provenance {
             }
         )
     }
+
+    /// Decode only the canonical app-owned document-header field.
+    pub fn parse_header(line: &str) -> Option<Self> {
+        let (models, review) = line
+            .strip_prefix("Models: ")?
+            .split_once(" · Cross-check: ")?;
+        let model_review = match review {
+            "recorded model review (independent verification unknown)." => true,
+            "unknown (independent verification unknown)." => false,
+            _ => return None,
+        };
+        let mut facts = Self {
+            models: Default::default(),
+            model_review,
+        };
+        if models != "unknown · tier: unknown" {
+            for item in models.split("; ") {
+                let (model, tier) = item.rsplit_once(" · tier: ")?;
+                if model.is_empty() || model.contains(['\n', '\r']) {
+                    return None;
+                }
+                let tier = match tier {
+                    "free" => Some(true),
+                    "paid" => Some(false),
+                    "unknown" => None,
+                    _ => return None,
+                };
+                facts.models.insert(model.into(), tier);
+            }
+        }
+        (facts.line() == line).then_some(facts)
+    }
     pub fn observe(&mut self, payload: &EnvelopePayload) {
         // Inspect only protocol-owned generation metadata, never a report body,
         // model prose, a nickname or the amount billed for this request.
         if let EnvelopePayload::UsageRecord(usage) = payload {
+            if usage.outcome != UsageOutcome::Completed {
+                return;
+            }
             let model = usage
                 .response_model
                 .as_ref()
@@ -73,14 +112,14 @@ impl Provenance {
                 | EnvelopePayload::CrosscheckReview(_)
                 | EnvelopePayload::CrosscheckAudit(_)
                 | EnvelopePayload::CrosscheckRuling(_)
-                | EnvelopePayload::TournamentRanking(_)
                 | EnvelopePayload::Verdict(_)
-                | EnvelopePayload::DebateRoundScore(_)
                 | EnvelopePayload::GrillQuestion(_)
                 | EnvelopePayload::GrillAnswer(_)
                 | EnvelopePayload::CaseRuling(_)
                 | EnvelopePayload::CensusRating(_)
-        ) || matches!(payload, EnvelopePayload::ContestArtifact(a) if matches!(a.artifact_kind.as_str(), "forge.judge" | "decide.judge" | "decide.robustness"));
+        ) || matches!(payload, EnvelopePayload::DebateRoundScore(score) if score.scores.is_some())
+            || matches!(payload, EnvelopePayload::TournamentRanking(r) if r.ranking.iter().any(|rank|rank.score.is_some()) || r.peer.as_ref().is_some_and(|peer|peer.ballots.iter().any(|ballot|ballot.response.is_some())))
+            || matches!(payload, EnvelopePayload::ContestArtifact(a) if matches!(a.artifact_kind.as_str(), "forge.judge" | "decide.judge"));
     }
 }
 fn generation(payload: &EnvelopePayload) -> Option<&CompletedGeneration> {
@@ -155,76 +194,188 @@ pub fn provenance(
     facts
 }
 
-/// Pricing is usable only for the exact accepted slug and a retained resolution
-/// no later than that response. A later roster/catalog refresh is not history.
-pub fn provenance_with_models(
+/// Only immutable invocation snapshots can classify an accepted response.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct WorkPrice {
+    pub work_id: WorkId,
+    pub model: String,
+    pub free: bool,
+}
+fn response(payload: &EnvelopePayload) -> Option<(WorkId, &str)> {
+    if let Some(g) = generation(payload) {
+        return Some((g.generation.work_id, g.model.as_str()));
+    }
+    match payload {
+        EnvelopePayload::UsageRecord(u) if u.outcome == UsageOutcome::Completed => Some((
+            u.work_id,
+            u.response_model.as_ref().unwrap_or(&u.model).as_str(),
+        )),
+        EnvelopePayload::DebateTurn(t) => {
+            if let DebateTurnOutcome::Completed { model, .. } = &t.outcome {
+                Some((t.generation.work_id, model.as_str()))
+            } else {
+                None
+            }
+        }
+        EnvelopePayload::TournamentEntry(t) => {
+            if let DebateTurnOutcome::Completed { model, .. } = &t.outcome {
+                Some((t.generation.work_id, model.as_str()))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+pub fn provenance_with_prices(
     events: &[CommittedEnvelope],
     contest: Option<ContestId>,
     message: Option<MessageId>,
-    models: &[Model],
+    prices: &[WorkPrice],
 ) -> Provenance {
     let mut facts = provenance(events, contest, message);
-    for (slug, tier) in &mut facts.models {
-        let earliest = events.iter().filter(|e| {
-            generation(&e.content).is_some_and(|g| g.model.as_str() == slug && message.is_none_or(|m|g.generation.message_id == m))
-                || (message.is_none() && recorded_model(&e.content).is_some_and(|model|model.as_str()==slug))
-                || matches!(&e.content, EnvelopePayload::UsageRecord(u) if u.response_model.as_ref().unwrap_or(&u.model).as_str()==slug && message.is_none())
-        }).map(|e|e.base.created_at).min();
-        let prices: BTreeSet<_> = models
-            .iter()
-            .filter(|m| {
-                m.resolved_slug.as_str() == slug && earliest.is_some_and(|at| m.resolved_at <= at)
-            })
-            .filter_map(|m| {
-                let rates = ["prompt", "completion"].map(|key| {
-                    m.pricing
-                        .get(key)
-                        .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
-                        .filter(|n| n.is_finite() && *n >= 0.0)
-                });
-                (rates.iter().all(Option::is_some)).then(|| pricing_is_free(&m.pricing))
-            })
-            .collect();
-        *tier = (prices.len() == 1).then(|| *prices.first().expect("one tier"));
+    let message_work = message.and_then(|id| {
+        events.iter().find_map(|e| {
+            generation(&e.content)
+                .filter(|g| g.generation.message_id == id)
+                .map(|g| g.generation.work_id)
+        })
+    });
+    let contest_work = events
+        .iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::WorkState(w) if w.contest_id == contest && contest.is_some() => {
+                Some(w.work_id)
+            }
+            _ => None,
+        })
+        .collect::<BTreeSet<_>>();
+    for (model, tier) in &mut facts.models {
+        let work=events.iter().filter_map(|e| {
+            let (work,slug)=response(&e.content)?;
+            let selected=if message.is_some() {Some(work)==message_work} else if let Some(id)=contest {super::contest_id(&e.content)==Some(id) || contest_work.contains(&work) || matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.contest_id==Some(id))} else {true};
+            (selected && slug==model).then_some(work)
+        }).collect::<BTreeSet<_>>();
+        let mut observed = BTreeSet::new();
+        let complete = !work.is_empty()
+            && work.iter().all(|work| {
+                let found = prices
+                    .iter()
+                    .filter(|p| p.work_id == *work && p.model == *model)
+                    .map(|p| p.free)
+                    .collect::<BTreeSet<_>>();
+                if found.len() != 1 {
+                    return false;
+                }
+                observed.extend(found);
+                true
+            });
+        *tier = (complete && observed.len() == 1).then(|| *observed.first().expect("one tier"));
     }
     facts
 }
-/// Read retained resolution metadata, never consult the mutable catalog.
-pub fn retained_models(db: &rusqlite::Connection) -> squad_store::Result<Vec<Model>> {
-    let mut query = db.prepare("SELECT nick,role,roster_order,requested_slug,resolved_slug,context_length,pricing_json,resolved_at FROM models")?;
-    let rows = query.query_map([], |r| {
+fn priced(work: WorkId, model: &serde_json::Value) -> Option<WorkPrice> {
+    let slug = model["id"].as_str()?;
+    let pricing = &model["pricing"];
+    for key in ["prompt", "completion"] {
+        let value = pricing[key]
+            .as_f64()
+            .or_else(|| pricing[key].as_str()?.parse().ok())?;
+        if !value.is_finite() || value < 0.0 {
+            return None;
+        }
+    }
+    Some(WorkPrice {
+        work_id: work,
+        model: slug.into(),
+        free: pricing_is_free(pricing),
+    })
+}
+/// Read protected engine invocation metadata, never catalog/roster state or
+/// arbitrary model prose. Context, trigger and work identity must all match.
+pub fn retained_prices(db: &rusqlite::Connection) -> squad_store::Result<Vec<WorkPrice>> {
+    let mut result = Vec::new();
+    let mut query=db.prepare("SELECT w.work_id, CASE WHEN json_valid(h.content) THEN json_extract(h.content,'$.model') END FROM work w JOIN history h ON h.context_id=w.context_id AND h.origin_event_id=w.trigger_event_id AND h.pos<=w.history_through WHERE h.projection_key IN ('forge.step','negotiate.step','readback.step','debug.step','rank.step','trace.step','tune.input','bass_ackwards_prd.step') OR h.projection_key LIKE 'forecast.input:%'")?;
+    for row in query.query_map([], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+    })? {
+        let (work, raw) = row?;
+        if let (Ok(work), Some(raw)) = (work.parse(), raw)
+            && let Ok(model) = serde_json::from_str(&raw)
+            && let Some(price) = priced(work, &model)
+        {
+            result.push(price);
+        }
+    }
+    // Grill freezes a complete model snapshot by logical seat at admission.
+    let mut query=db.prepare("SELECT w.work_id,w.target,json_extract(m.map_json,'$.models') FROM work w JOIN contest_private_maps m ON m.contest_id=w.contest_id AND m.scope_key='grill.provenance'")?;
+    for row in query.query_map([], |r| {
         Ok((
             r.get::<_, String>(0)?,
             r.get::<_, String>(1)?,
-            r.get::<_, Option<u32>>(2)?,
-            r.get::<_, String>(3)?,
-            r.get::<_, String>(4)?,
-            r.get::<_, i64>(5)?,
-            r.get::<_, String>(6)?,
-            r.get::<_, String>(7)?,
+            r.get::<_, String>(2)?,
         ))
-    })?;
-    rows.map(|row| {
-        let (nick, role, order, requested, resolved, length, pricing, at) = row?;
-        let invalid = || squad_store::StoreError::Unavailable;
-        Ok(Model {
-            nick: if role == "judge" {
-                Actor::Judge
+    })? {
+        let (work, target, raw) = row?;
+        if let (Ok(work), Ok(models)) = (
+            work.parse(),
+            serde_json::from_str::<serde_json::Value>(&raw),
+        ) {
+            let entry = &models[&target];
+            let model =
+                serde_json::json!({"id":entry["binding"]["model"],"pricing":entry["pricing"]});
+            if let Some(price) = priced(work, &model) {
+                result.push(price);
+            }
+        }
+    }
+    // The older Debate plan retains fee/token rates, enough to establish paid
+    // pricing. Zero partial rates cannot establish free pricing.
+    let mut query=db.prepare("SELECT w.work_id,w.target,c.plan_json FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE c.kind='debate' AND c.plan_json IS NOT NULL AND json_extract(w.scheduling_meta,'$.planId')=c.plan_id")?;
+    for row in query.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
+    })? {
+        let (work, target, raw) = row?;
+        if let (Ok(work), Ok(plan)) = (
+            work.parse(),
+            serde_json::from_str::<crate::orchestrator::types::DebatePlan>(&raw),
+        ) {
+            let model = if target == "judge" {
+                plan.judge.as_ref()
             } else {
-                Actor::Member(nick.parse().map_err(|_| invalid())?)
-            },
-            requested_slug: requested.parse().map_err(|_| invalid())?,
-            resolved_slug: resolved.parse().map_err(|_| invalid())?,
-            roster_order: order,
-            context_length: u64::try_from(length).map_err(|_| invalid())?,
-            pricing: serde_json::from_str(&pricing)?,
-            resolved_at: at.parse().map_err(|_| invalid())?,
-        })
-    })
-    .collect()
+                plan.members
+                    .iter()
+                    .find(|m| m.nick.as_ref().is_some_and(|nick| nick.as_str() == target))
+            };
+            if let Some(model) = model
+                && [
+                    model.fixed_usd_per_call,
+                    model.input_usd_per_million,
+                    model.output_usd_per_million,
+                ]
+                .iter()
+                .any(|rate| rate.is_finite() && *rate > 0.0)
+            {
+                result.push(WorkPrice {
+                    work_id: work,
+                    model: model.resolved_slug.clone(),
+                    free: false,
+                });
+            }
+        }
+    }
+    Ok(result)
 }
 
-pub fn case_provenance(events: &[CommittedEnvelope], case: CaseId, models: &[Model]) -> Provenance {
+pub fn case_provenance(
+    events: &[CommittedEnvelope],
+    case: CaseId,
+    prices: &[WorkPrice],
+) -> Provenance {
     let selected = events
         .iter()
         .filter(|e| {
@@ -234,7 +385,7 @@ pub fn case_provenance(events: &[CommittedEnvelope], case: CaseId, models: &[Mod
         })
         .cloned()
         .collect::<Vec<_>>();
-    provenance_with_models(&selected, None, None, models)
+    provenance_with_prices(&selected, None, None, prices)
 }
 
 pub fn reply_provenance(events: &[CommittedEnvelope], trigger: EventId) -> Provenance {
@@ -255,4 +406,20 @@ pub fn reply_provenance(events: &[CommittedEnvelope], trigger: EventId) -> Prove
         .cloned()
         .collect::<Vec<_>>();
     provenance(&selected, None, None)
+}
+
+pub fn event_provenance(
+    events: &[CommittedEnvelope],
+    event: &CommittedEnvelope,
+    prices: &[WorkPrice],
+) -> Provenance {
+    let message = match &event.content {
+        EnvelopePayload::MessageFinal(r) | EnvelopePayload::AgentReply(r) => {
+            Some(r.completed.generation.message_id)
+        }
+        EnvelopePayload::Verdict(r) => Some(r.completed.generation.message_id),
+        EnvelopePayload::CaseRuling(r) => Some(r.completed.generation.message_id),
+        _ => None,
+    };
+    provenance_with_prices(events, super::contest_id(&event.content), message, prices)
 }

@@ -8,9 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- Qualify model advice and coverage, retain source proposals, limits and Survey ballots, and show committed model provenance beside saved and live results.
+- Save standalone documents with accepted evidence, readable labels and persistent locations; qualify model advice, expose ballots and model provenance, and give completion menus explicit reader guidance.
 
-- Make saved documents standalone, preserve accepted evidence and readable labels, and retain saved locations across resume; make finished-result menus default to Read with explicit reader guidance.
 ### PRD quality
 
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.

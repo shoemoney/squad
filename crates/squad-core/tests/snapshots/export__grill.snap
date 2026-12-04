@@ -14,9 +14,13 @@ expression: grill
 
 ## grill · completed
 
+Untested model procedure. Model questioning does not establish that commands are safe or that backup/restore works. Inspect paths and permissions and test on disposable data before use. Retention counts, availability, integrity and transfer success are proposed, not measured; checksums alone do not establish authenticity.
+
 ## Plan · version 1 · alpha
 
 Draft
+
+Untested model procedure. Model questioning does not establish that commands are safe or that backup/restore works. Inspect paths and permissions and test on disposable data before use. Retention counts, availability, integrity and transfer success are proposed, not measured; checksums alone do not establish authenticity.
 
 ## Final plan · version 2 · alpha
 
@@ -27,6 +31,8 @@ Revised plan
 ## Round 1 · beta asks
 
 What about cost?
+
+Untested model procedure. Model questioning does not establish that commands are safe or that backup/restore works. Inspect paths and permissions and test on disposable data before use. Retention counts, availability, integrity and transfer success are proposed, not measured; checksums alone do not establish authenticity.
 
 ## alpha answers
 

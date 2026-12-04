@@ -57,7 +57,26 @@ pub struct HumanContext {
     survey_claims: std::collections::BTreeMap<String, String>,
     survey_ballots: Vec<(bool, squad_protocol::SurveyVote)>,
     progress_shown: bool,
-    provenance: squad_core::export::advice::Provenance,
+    events: Vec<CommittedEnvelope>,
+    prices: Vec<squad_core::export::advice::WorkPrice>,
+}
+
+impl HumanContext {
+    pub fn set_prices(&mut self, prices: Vec<squad_core::export::advice::WorkPrice>) {
+        self.prices = prices;
+    }
+    pub fn observe(&mut self, event: &CommittedEnvelope) {
+        if self
+            .events
+            .last()
+            .is_none_or(|last| last.base.id != event.base.id)
+        {
+            self.events.push(event.clone());
+        }
+    }
+    fn trust_line(&self, event: &CommittedEnvelope) -> String {
+        squad_core::export::advice::event_provenance(&self.events, event, &self.prices).line()
+    }
 }
 
 pub struct Output<'a> {
@@ -68,9 +87,25 @@ pub struct Output<'a> {
 }
 impl Output<'_> {
     pub fn human_pending(&mut self, pending: &parser::PendingHuman) -> io::Result<()> {
+        self.human_pending_with_context(pending, &HumanContext::default())
+    }
+    pub fn human_pending_with_context(
+        &mut self,
+        pending: &parser::PendingHuman,
+        context: &HumanContext,
+    ) -> io::Result<()> {
         if self.json {
             self.record(json!({"type":"contest.awaiting_human","contestId":pending.contest_id,"pending":pending}))
         } else {
+            self.human_line(
+                &squad_core::export::advice::provenance_with_prices(
+                    &context.events,
+                    Some(pending.contest_id),
+                    None,
+                    &context.prices,
+                )
+                .line(),
+            )?;
             self.human_line(&format!(
                 "{}: waiting for your answer.",
                 squad_protocol::human::label(&pending.kind)
@@ -277,7 +312,7 @@ impl Output<'_> {
             writeln!(self.stderr, "Collecting results. Press Ctrl+C to cancel.")?;
             context.progress_shown = true;
         }
-        context.provenance.observe(&event.content);
+        context.observe(event);
         if let EnvelopePayload::SurveyVote(vote) | EnvelopePayload::SurveyRevote(vote) =
             &event.content
         {
@@ -286,6 +321,24 @@ impl Output<'_> {
                 vote.clone(),
             ));
         }
+        let value = serde_json::to_value(event)?;
+        let kind = value["kind"].as_str().unwrap_or("");
+        if matches!(
+            &event.content,
+            EnvelopePayload::MessageFinal(_)
+                | EnvelopePayload::AgentReply(_)
+                | EnvelopePayload::Verdict(_)
+                | EnvelopePayload::CaseRuling(_)
+                | EnvelopePayload::GrillPlan(_)
+                | EnvelopePayload::GrillAnswer(_)
+                | EnvelopePayload::GrillComplete(_)
+        ) || kind.ends_with(".report")
+            || kind.ends_with(".verdict")
+            || kind.ends_with(".champion")
+            || matches!(&event.content, EnvelopePayload::ContestArtifact(a) if matches!(a.audience, Some(ArtifactAudience::Human)))
+        {
+            self.human_line(&context.trust_line(event))?;
+        }
         if matches!(
             &event.content,
             EnvelopePayload::GrillPlan(_)
@@ -293,18 +346,6 @@ impl Output<'_> {
                 | EnvelopePayload::GrillComplete(_)
         ) {
             self.human_line(squad_core::export::advice::GRILL)?;
-        }
-        let value = serde_json::to_value(event)?;
-        let kind = value["kind"].as_str().unwrap_or("");
-        if matches!(
-            &event.content,
-            EnvelopePayload::MessageFinal(_) | EnvelopePayload::AgentReply(_)
-        ) || kind.ends_with(".report")
-            || kind.ends_with(".verdict")
-            || kind.ends_with(".champion")
-            || matches!(&event.content, EnvelopePayload::ContestArtifact(a) if matches!(a.audience, Some(ArtifactAudience::Human)))
-        {
-            self.human_line(&context.provenance.line())?;
         }
         let payload = &value["payload"];
         let author = value["sender"].as_str().unwrap_or("system");

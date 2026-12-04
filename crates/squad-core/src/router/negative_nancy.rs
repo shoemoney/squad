@@ -703,11 +703,11 @@ fn complete_stage(
             &setup.target,
             false,
         );
-        meta.provenance = crate::export::advice::provenance_with_models(
+        meta.provenance = crate::export::advice::provenance_with_prices(
             &events,
             Some(s.contest_id),
             None,
-            &crate::export::advice::retained_models(tx)?,
+            &crate::export::advice::retained_prices(tx)?,
         );
         meta.session_id = crate::export::managed_session_id(tx);
         meta.contributor_changes = changes;

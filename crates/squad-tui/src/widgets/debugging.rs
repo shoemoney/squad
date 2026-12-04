@@ -2,7 +2,7 @@
 
 use squad_protocol::*;
 pub fn lines(s: &DebuggingState) -> Vec<String> {
-    vec![
+    let mut out = vec![
         "DEBUG".into(),
         format!(
             "ROUND {} · {}",
@@ -20,7 +20,15 @@ pub fn lines(s: &DebuggingState) -> Vec<String> {
             .as_ref()
             .map(|reason| squad_protocol::human::humanize(reason.as_str()))
             .unwrap_or_default(),
-    ]
+    ];
+    if s.state == DebuggingStatus::AwaitingHuman {
+        out.extend([
+            "Original limits: unavailable in the phase record; review the original request and recorded procedure.".into(),
+            squad_core::export::advice::DEBUG.into(),
+            "RUN THE TEST · answer pending · /answer O1 <what you saw>".into(),
+        ]);
+    }
+    out
 }
 
 #[derive(Debug, Clone, Default)]

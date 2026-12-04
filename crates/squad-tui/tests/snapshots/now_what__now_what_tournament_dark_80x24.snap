@@ -2,6 +2,8 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
+Models: unknown · tier: unknown · Cross-check: unknown (independent verification
+unknown).                                                                       
 🏆  Congratulations! Member0 is your champion.                                   
 Result ready. Read the report for its outcome and evidence.                     
 Saved to shoe-marketplace-plan.md (file missing; use /save to save a fresh copy 
@@ -9,15 +11,13 @@ here)
 Now what?                                                                       
 [Tournament] → Blow it up → Patch → Negative Nancy → PRD                        
                                                                                 
-> [v] ▤  Read the result · free                                                 
-  [b] 💣  Blow it up · quote at start                                            
+> [b] 💣  Blow it up · quote at start                                            
+  [v] ▤  Read the result · free                                                 
   [n] !  Negative Nancy · quote at start                                        
   [q] →  Back to the room · free                                                
   More actions · Enter expands · Tab folds                                      
                                                                                 
-    Open the saved report                                                       
-                                                                                
-                                                                                
+    Everyone attacks the plan; keep the holes that survive                      
                                                                                 
                                                                                 
                                                                                 

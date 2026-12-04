@@ -333,11 +333,11 @@ fn run_meta(
     partial: bool,
 ) -> ResultMeta {
     let mut meta = result::metadata(&session.snapshot.events, id, kind, prompt, partial);
-    meta.provenance = squad_core::export::advice::provenance_with_models(
+    meta.provenance = squad_core::export::advice::provenance_with_prices(
         &session.snapshot.events,
         Some(id),
         None,
-        &session.snapshot.models,
+        &session.snapshot.document_prices,
     );
     if session.snapshot.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentSetup(s) if s.contest_id == id && s.jury == TournamentJury::Peers)) {
         meta.cost_usd = peer::cost(&session.snapshot.events, id);
@@ -526,10 +526,14 @@ async fn prepare_artifact(
             result::render_answers(text, &meta)
         }
         (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
-            let mut document =
-                squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n";
-            result::append_contributor_changes(&mut document, &meta.contributor_changes);
-            result::finish_saved(&document, &meta)
+            if meta.label == "Patch" {
+                // This branch receives the app-owned Patch document builder.
+                let mut document = text.clone();
+                result::append_contributor_changes(&mut document, &meta.contributor_changes);
+                result::finish_saved(&document, &meta)
+            } else {
+                result::render_reply(text, &meta)
+            }
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
             result::render(&md, kind, &meta)

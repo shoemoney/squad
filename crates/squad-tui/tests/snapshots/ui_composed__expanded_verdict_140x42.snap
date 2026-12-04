@@ -4,22 +4,23 @@ expression: expanded
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · 5.5          ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-ready                 │VERDICT                                                                                                             │
-1 win, 0 losses       │Winner: @claude                                                                                                     │
-fable · 5.2           │Weighted score                                                                                                      │
-ready                 │claude 8.00 : 7.00 openai                                                                                           │
-openai · 6.2-sol      │Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
-ready                 │Decision                                                                                                            │
-0 wins, 1 loss        │Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-gemini · 4-neon       │responsive room that survives restarts.                                                                             │
-ready                 │Takeaway · What to steal from the loser                                                                             │
-grok · 4.7            │• Bounded input-first scheduling                                                                                    │
-ready                 │Criteria · scale 1–10                claude             openai                                                      │
-muse · muse-wonder    │Fit                                    8/10               7/10                                                      │
-ready                 │@claude: A concrete, testable proposal supported by the discussion.                                                 │
-perplexity · sonar-…  │@openai: A concrete, testable proposal supported by the discussion.                                                 │
-ready                 │Feasibility                            8/10               7/10                                                      │
+claude · 5.5              Models: demo/judge · tier: unknown · Cross-check: recorded model review (independent verification unknown).
+ready                 ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+1 win, 0 losses       │VERDICT                                                                                                             │
+fable · 5.2           │Winner: @claude                                                                                                     │
+ready                 │Weighted score                                                                                                      │
+openai · 6.2-sol      │claude 8.00 : 7.00 openai                                                                                           │
+ready                 │Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
+0 wins, 1 loss        │Decision                                                                                                            │
+gemini · 4-neon       │Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+ready                 │responsive room that survives restarts.                                                                             │
+grok · 4.7            │Takeaway · What to steal from the loser                                                                             │
+ready                 │• Bounded input-first scheduling                                                                                    │
+muse · muse-wonder    │Criteria · scale 1–10                claude             openai                                                      │
+ready                 │Fit                                    8/10               7/10                                                      │
+perplexity · sonar-…  │@claude: A concrete, testable proposal supported by the discussion.                                                 │
+ready                 │@openai: A concrete, testable proposal supported by the discussion.                                                 │
+                      │Feasibility                            8/10               7/10                                                      │
                       │@claude: A concrete, testable proposal supported by the discussion.                                                 │
                       │@openai: A concrete, testable proposal supported by the discussion.                                                 │
                       │Originality                            8/10               7/10                                                      │
@@ -38,7 +39,6 @@ ready                 │Feasibility                            8/10            
                       │@claude: 8/10 · Clear durability contract                                                                           │
                       │@openai: 7/10 · Strong responsiveness argument                                                                      │
                       ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-
 
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

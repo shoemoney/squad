@@ -479,6 +479,7 @@ async fn sigint_during_startup_is_also_a_clean_130() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records() {
+    let provenance = regex::Regex::new(r"(?s)Models: .*?verification\s+unknown\)\.\n").unwrap();
     // Neutral reply content keeps the provider-model guard independent of the
     // older privacy fixture, whose answer deliberately spells its own model ID.
     let server = wiremock::MockServer::start().await;
@@ -547,6 +548,26 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
                 assert!(stdout.contains("Completed."), "{stdout}");
                 assert!(stdout.contains("Usage: 6 calls; known cost $"), "{stdout}");
             }
+            let labels = provenance
+                .find_iter(&stdout)
+                .map(|found| found.as_str())
+                .collect::<Vec<_>>();
+            if !quiet {
+                assert_eq!(labels.len(), 6, "{stdout}");
+                for member in 0..6 {
+                    assert_eq!(
+                        labels
+                            .iter()
+                            .filter(|label| label.starts_with(&format!(
+                                "Models: fixture/member{member} · tier: unknown"
+                            )))
+                            .count(),
+                        1,
+                        "{stdout}"
+                    );
+                }
+            }
+            let answer_output = provenance.replace_all(&stdout, "");
             for forbidden in [
                 "cursor",
                 "workId",
@@ -562,7 +583,12 @@ async fn plain_and_dumb_send_show_replies_and_summary_without_internal_records()
                 "[user.message]",
                 "\x1b",
             ] {
-                assert!(!stdout.contains(forbidden), "{forbidden}: {stdout}");
+                let checked = if forbidden == "fixture/member" {
+                    answer_output.as_ref()
+                } else {
+                    stdout.as_str()
+                };
+                assert!(!checked.contains(forbidden), "{forbidden}: {stdout}");
                 assert!(!stderr.contains(forbidden), "{forbidden}: {stderr}");
             }
         }

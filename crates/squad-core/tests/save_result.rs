@@ -234,7 +234,7 @@ fn resaving_a_legacy_prd_moves_its_serialized_input_out_of_the_deliverable() {
         },
     );
     assert!(
-        saved.starts_with("# Queue PRD\n\n")
+        saved.starts_with("# Queue PRD\nModels: unknown · tier: unknown · Cross-check: unknown (independent verification unknown).\n\n")
             && saved.contains("A durable queue with fenced workers.")
     );
     let opening = saved.lines().take(20).collect::<Vec<_>>().join("\n");

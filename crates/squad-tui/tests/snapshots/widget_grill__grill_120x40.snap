@@ -3,6 +3,9 @@ source: crates/squad-tui/tests/widget_grill.rs
 expression: t
 ---
 ▾ GRILL · complete
+Untested model procedure. Model questioning does not establish that commands are safe or that backup/restore works.
+Inspect paths and permissions and test on disposable data before use. Retention counts, availability, integrity and
+transfer success are proposed, not measured; checksums alone do not establish authenticity.
 Leader @grok · grillers claude, gemini
 Stress-test the rollout plan.
 Shared floor: leader and grillers receive committed plans, questions and answers. Non-participants receive nothing.
@@ -12,6 +15,7 @@ GRILL ROUND 1
 claude ▸ grills ▸ grok · complete
 Angle: rollback
 Q: What if verification fails?
+Untested model procedure; safety and backup/restore are not verified.
 A: Revert the release.
 Plan changes: Add a rollback checkpoint.
 GRILL ROUND 2
@@ -20,12 +24,15 @@ Angle: operability
 PASS · No further questions.
 ▸ PLAN v1
 ▾ PLAN v2 · latest
+Untested model procedure; safety and backup/restore are not verified.
 Stage, verify, publish. Revert on failure.
-FINAL PLAN
+SELECTED FINAL PLAN
+Untested model procedure; safety and backup/restore are not verified.
 Stage, verify, publish. Revert on failure.
 SURVIVED
 ▾ QUESTION-AND-ANSWER APPENDIX
 Round 1 · @claude → @grok
 Q: What if verification fails?
+Untested model procedure; safety and backup/restore are not verified.
 A: Revert the release.
 Plan changes: Add a rollback checkpoint.

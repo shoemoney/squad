@@ -182,7 +182,7 @@ fn completion_menu_summary(summary: &str, prd: bool) -> String {
 }
 
 /// One ordered chain table owns breadcrumb position and suggested next work.
-/// Finished saved results default to Read; failures retain their recovery defaults.
+/// Guided chains retain their next-work default; report modes lead with Read.
 fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     const STEPS: [(&str, Action, Action); 5] = [
         ("plan", Action::BlowUp, Action::BlowUp),
@@ -899,10 +899,19 @@ impl App {
         if next.exists() {
             next = crate::actions::next_export_path(&next);
         }
+        let meta = squad_core::export::result::reply_metadata(
+            &self.session.snapshot.events,
+            trigger,
+            if action == Action::Patch {
+                "Patch"
+            } else {
+                "Follow-up answer"
+            },
+        );
         let job = SaveJob {
             request_id: EventId::new(),
             source: save::SaveSource::Text(if action == Action::Patch {
-                crate::plan_chain::patch_document(&text, prior.chain.as_ref())
+                crate::plan_chain::patch_document_with_metadata(&text, prior.chain.as_ref(), &meta)
             } else {
                 text
             }),
@@ -911,15 +920,7 @@ impl App {
             prompt: prior.question,
             cwd: path.parent()?.to_path_buf(),
             explicit: Some(next),
-            meta: squad_core::export::result::reply_metadata(
-                &self.session.snapshot.events,
-                trigger,
-                if action == Action::Patch {
-                    "Patch"
-                } else {
-                    "Follow-up answer"
-                },
-            ),
+            meta,
         };
         self.now_what.retry_save = Some((id, job.clone()));
         self.now_what.saving = true;
@@ -1254,7 +1255,26 @@ impl App {
         } else {
             headline
         };
-        let mut title = vec![headline];
+        let trust = result
+            .saved
+            .as_ref()
+            .and_then(|saved| saved.markdown.lines().nth(1))
+            .filter(|line| line.starts_with("Models: "))
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                squad_core::export::advice::provenance_with_prices(
+                    &self.session.snapshot.events,
+                    Some(result.id),
+                    None,
+                    &self.session.snapshot.document_prices,
+                )
+                .line()
+            });
+        let mut title = if good && deterministic.is_none() {
+            vec![trust, headline]
+        } else {
+            vec![headline, trust]
+        };
         if let Some((id, reminder)) = &self.now_what.resume_reminder
             && *id == result.id
         {
@@ -1592,7 +1612,7 @@ impl App {
             Action::Models
         } else if !good {
             retry
-        } else if result.saved.is_some() {
+        } else if review_first_result(result) {
             Action::Read
         } else {
             next
