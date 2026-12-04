@@ -1,0 +1,9 @@
+{
+  "build_directory_removed": true,
+  "artifact_directory_removed": true,
+  "temporary_formula_directory_removed": true,
+  "sandboxes_removed": true,
+  "homebrew_list_diff_empty": true,
+  "homebrew_tap_diff_empty": true,
+  "owned_worktree_registrations_removed": true
+}

@@ -1,0 +1,36 @@
+ SQUAD / Design a bounded offline queue
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.44 · remaining $198.55 · 5 unknown
+member0 · 0           me · complete
+replying                Design a bounded offline queue
+rate n/a · q0
+member1 · 1           ▾ TOURNAMENT · ANSWERING
+replying              Design a bounded offline queue
+rate n/a · q0         Judge fixture/judge · round 1 · survivors member0, member1, member2, member3, perplexity
+member2 · 2           @member0
+replying              @member1
+rate n/a · q0         @member2
+member3 · 3           @member3
+replying              @perplexity
+rate n/a · q0         ▾ ROUND 1 · 5 REMAIN
+perplexity · sonar-…  @member0 · waiting
+replying
+rate n/a · q0         @member1 · waiting
+
+                      @member2 · waiting
+
+                      @member3 · waiting
+
+                      @perplexity · waiting
+
+
+
+
+
+
+
+
+  member1: this attempt 0:01 / 10 min · ▶ Wait · /stop cancels
+▶ [Enter: keep running] · Esc again within 2 s: stop contest · Ctrl+C: cancel work · F7 details · Esc stop
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

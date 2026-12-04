@@ -1,0 +1,18 @@
+{
+  "quarantine": "0083;6b126e78;Safari;F45A09B6-0E18-420C-BB1A-8CF5DCDC5B08",
+  "extraction": "Archive Utility via open -a",
+  "home": "/Users/shoemoney/squad-build/release-verifier-mac/browser/home",
+  "open": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "extracted": true,
+  "attributes": "com.apple.quarantine: 0083;6b126e78;Safari;F45A09B6-0E18-420C-BB1A-8CF5DCDC5B08\n",
+  "signature": "Executable=/Users/shoemoney/squad-build/release-verifier-mac/browser/squad-cli-aarch64-apple-darwin/squad\nIdentifier=squad\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20400 size=758792 flags=0x20002(adhoc,linker-signed) hashes=23709+0 location=embedded\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements=none\n",
+  "run": {
+    "timeout": true
+  },
+  "extractedBinarySha256": "9bb41681ddec7e479301ed4f4e5959da695687327c71e0136cad8e2c2b064e48",
+  "matchesShippingBinary": true
+}

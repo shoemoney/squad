@@ -1,0 +1,1 @@
+{"members":[{"nick":"member0","model":"fixture/member0","effort":null},{"nick":"member1","model":"fixture/member1","effort":null},{"nick":"member2","model":"fixture/member2","effort":null},{"nick":"member3","model":"fixture/member3","effort":null},{"nick":"perplexity","model":"perplexity/sonar-pro-search","effort":null}],"judge":"fixture/judge","judge_effort":"high","paid":true}

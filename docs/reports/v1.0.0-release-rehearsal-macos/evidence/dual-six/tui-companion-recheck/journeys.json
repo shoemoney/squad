@@ -1,0 +1,66 @@
+[
+  {
+    "journey": "slice-d:result-ask-80x24",
+    "feature_ids": [
+      "tui-result-action-ask"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 12.434
+  },
+  {
+    "journey": "slice-d:result-ask-120x36",
+    "feature_ids": [
+      "tui-result-action-ask"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.15
+  },
+  {
+    "journey": "slice-d:result-forge-80x24",
+    "feature_ids": [
+      "tui-result-action-back",
+      "tui-result-action-forge",
+      "tui-result-action-leave"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.253
+  },
+  {
+    "journey": "slice-d:result-grill-80x24",
+    "feature_ids": [
+      "tui-result-action-grill"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.268
+  },
+  {
+    "journey": "slice-d:result-forge-120x36",
+    "feature_ids": [
+      "tui-result-action-back",
+      "tui-result-action-forge",
+      "tui-result-action-leave"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.886
+  },
+  {
+    "journey": "slice-d:result-grill-120x36",
+    "feature_ids": [
+      "tui-result-action-grill"
+    ],
+    "status": "PASS",
+    "error": null,
+    "defect": null,
+    "seconds": 14.93
+  }
+]

@@ -1,0 +1,4 @@
+/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/target/distrib/squad-cli-aarch64-apple-darwin.tar.xz
+com.apple.provenance: 
+/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/target/distrib/squad-cli-aarch64-apple-darwin/squad
+com.apple.provenance: 

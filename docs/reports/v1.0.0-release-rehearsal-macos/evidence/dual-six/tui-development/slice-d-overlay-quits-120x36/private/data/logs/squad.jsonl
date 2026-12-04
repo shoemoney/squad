@@ -1,0 +1,8 @@
+{"fields":{"message":"CLI initialized"},"level":"INFO","name":"event crates/squad-cli/src/main.rs:903","spans":[],"target":"squad","timestamp_ms":1796372956032}
+{"fields":{"eligible":0,"epoch":1,"interrupted":0,"message":"Room recovery committed"},"level":"INFO","name":"event crates/squad-core/src/router/recovery.rs:53","spans":[],"target":"squad_core::router::recovery","timestamp_ms":1796372956216}
+{"fields":{"message":"CLI initialized"},"level":"INFO","name":"event crates/squad-cli/src/main.rs:903","spans":[],"target":"squad","timestamp_ms":1796372961683}
+{"fields":{"eligible":0,"epoch":1,"interrupted":0,"message":"Room recovery committed"},"level":"INFO","name":"event crates/squad-core/src/router/recovery.rs:53","spans":[],"target":"squad_core::router::recovery","timestamp_ms":1796372961715}
+{"fields":{"message":"CLI initialized"},"level":"INFO","name":"event crates/squad-cli/src/main.rs:903","spans":[],"target":"squad","timestamp_ms":1796372969057}
+{"fields":{"eligible":0,"epoch":1,"interrupted":0,"message":"Room recovery committed"},"level":"INFO","name":"event crates/squad-core/src/router/recovery.rs:53","spans":[],"target":"squad_core::router::recovery","timestamp_ms":1796372969093}
+{"fields":{"message":"CLI initialized"},"level":"INFO","name":"event crates/squad-cli/src/main.rs:903","spans":[],"target":"squad","timestamp_ms":1796372975083}
+{"fields":{"eligible":0,"epoch":1,"interrupted":0,"message":"Room recovery committed"},"level":"INFO","name":"event crates/squad-core/src/router/recovery.rs:53","spans":[],"target":"squad_core::router::recovery","timestamp_ms":1796372975119}

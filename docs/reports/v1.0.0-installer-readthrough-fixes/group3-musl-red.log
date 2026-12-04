@@ -1,0 +1,84 @@
+PASS preflight/uname
+PASS preflight/mkdir
+PASS preflight/mktemp
+PASS preflight/rm
+PASS preflight/cp
+PASS preflight/mv
+PASS preflight/chmod
+PASS preflight/tar
+PASS preflight/xz
+PASS preflight/curl
+PASS preflight/sha256sum
+SKIP preflight/ldd: skipped on macOS: needs ldd
+PASS install/only-declared-tools
+PASS install/embedded-xz-without-external-command
+PASS install/macos-system-tar-no-xz
+PASS install/refuse-directory-destination
+PASS download/failure-keeps-existing-copy
+PASS profile/unwritable-explains-installed-state
+PASS checksum/blank-and-comment-lines
+PASS checksum/first-field
+PASS checksum/digest-only-no-final-newline
+PASS checksum/uppercase
+PASS checksum/crlf
+PASS checksum/mismatch
+PASS checksum/63-digits
+PASS checksum/65-digits
+PASS checksum/non-hex
+PASS checksum/comments-only
+PASS checksum/empty
+PASS checksum/shasum-fallback
+PASS uninstall/runnable-quoted-custom-dir
+PASS uninstall/default-absent
+PASS uninstall/explicit-absent
+PASS profile/zsh-effective-home-advice
+PASS profile/zsh-effective-home-write
+PASS profile/zsh-traversal
+PASS profile/zsh-symlink
+PASS profile/home-unset-explicit-dir
+PASS help/no-cat
+PASS platform/unsupported
+SKIP platform/musl: skipped on macOS: needs ldd
+SKIP platform/old-glibc: skipped on macOS: needs ldd
+PASS platform/rosetta-needs-sysctl
+PASS latest/curl-no-text-tools
+PASS latest/wget-no-text-tools
+PASS latest/api-fallback-no-text-tools
+PASS F1/manual-download-failure
+PASS F1/manual-checksum-failure
+PASS F6/bash-guard
+PASS F9/invocation-truncation
+PASS F2/downgrade-100.0.0
+PASS F2/downgrade-99.89.0
+PASS F2/downgrade-99.88.78
+PASS F2/downgrade-99.88.77
+PASS F2/downgrade-99.88.77-beta.10
+PASS F2/downgrade-99.88.77-beta.x
+PASS F3/loader-failure
+PASS F3/noexec-staging
+PASS F4/install-managed-link
+PASS F4/uninstall-managed-link
+PASS F4/broken-managed-link
+PASS F4/override-install-managed-link
+PASS F4/override-uninstall-managed-link
+PASS F8/broken-uninstall-explicit-override
+PASS F8/force-skips-broken-probe
+PASS F5/installer-intel
+PASS F5/setup-intel
+PASS F5/installer-arm64
+PASS F5/setup-arm64
+PASS F5/installer-git-bash
+PASS F5/setup-git-bash
+PASS F5/musl
+FAIL F5/setup-musl-with-package-manager: unsupported route promised verification
+Platform: Linux/x86_64; package manager: apt-get
+
+PASS F7/choices-prerequisite
+PASS F7/choices-checksum
+PASS F7/choices-download
+PASS F7/choices-profile
+PASS F7/choices-path
+PASS F7/choices-argument
+PASS F6/exact-quoted-retry
+
+Offline installer contracts: 76 passed, 1 failed, 3 skipped

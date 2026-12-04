@@ -1,0 +1,5 @@
+#!/usr/bin/env python3
+import sys,shutil
+from pathlib import Path
+args=sys.argv[1:]; url=next(x for x in args if x.startswith('https://')); dest=args[args.index('-o')+1]
+shutil.copyfile(Path('/home/shoemoney/squad-rehearsal-1.0.0/sidecars')/url.rsplit('/',1)[-1],dest)

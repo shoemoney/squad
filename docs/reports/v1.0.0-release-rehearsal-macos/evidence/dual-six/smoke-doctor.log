@@ -1,0 +1,32 @@
+$ /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/.local/bin/squad doctor
+Configuration: FAIL - OPENROUTER_API_KEY is required. Add it to .env or the process environment.
+Fix: set OPENROUTER_API_KEY using the setup instructions.
+Run `squad setup` in an interactive terminal for guided setup.
+Get a key: https://openrouter.ai/keys
+OS config file: /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/Library/Application Support/squad/.env
+Setup file: /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/Library/Application Support/squad/.env
+Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+KEY='your-key-here'
+K='/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/Library/Application Support/squad/.env'
+mkdir -p '/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/Library/Application Support/squad'
+if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+Check: squad doctor
+Credential presence: FAIL - missing
+Fix: follow the configuration guidance above, or run squad setup.
+Online checks not run (use --online).
+Data directory: PASS - writable - /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/home/Library/Application Support/squad
+Data directory mode: 0700
+Terminal capabilities: PASS - headless commands available; unsuitable for TUI (noninteractive commands remain usable); colour: 256 colours; size: 80x24
+Database version: PASS - no database yet; created on first session.
+Store integrity: no store yet.
+Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+Model identity: no recorded attempts.
+Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+Cached model resolution:
+No startup snapshot. Open the room to resolve models.
+
+Model catalog: Model list updates are off. Using the list on this computer.
+Overall: FAIL
+Most important next step: set OPENROUTER_API_KEY using the setup instructions. Then rerun `squad doctor`.

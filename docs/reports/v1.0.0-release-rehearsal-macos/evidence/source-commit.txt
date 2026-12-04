@@ -1,0 +1,7 @@
+tree af3b05c6f968bd1af96081a19662e472edb0234b
+parent 25063aa5d348d3ec4652d0311df8e2f91390c85c
+parent 8db7fb8bb0ab9893f0c53d8f3e39776157a474d3
+author Shoe Money <jeremy@shoemoney.com> 1796368142 -0600
+committer Shoe Money <jeremy@shoemoney.com> 1796368142 -0600
+
+Merge remote-tracking branch 'origin/release-1.0.0' into fix/v1.0.0-release-verifier-mac

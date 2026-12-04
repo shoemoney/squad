@@ -1,0 +1,24 @@
+Negative Nancy revised and tested the plan
+18 failure reasons remain. Review the findings before using the revised plan.
+member0 returned an unusable reply; that reply did not contribute to the result.
+member1 returned an unusable reply; that reply did not contribute to the result.
+This describes the Nancy stage only.
+18 surviving findings, 19 fixed in the plan chain. This Nancy stage: 18 open
+reasons; 0 earlier findings are retained.
+Saved to no-consensus-design-1-nancy.md
+Now what?
+Tournament → Blow it up → Patch → [Negative Nancy] → PRD
+
+> [w] ▤  Write the PRD (build spec) · quote at start
+  [b] 💣 Blow it up · quote at start
+  [n] !  Negative Nancy · quote at start
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Turn everything so far into a build spec and save it
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

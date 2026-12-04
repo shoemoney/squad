@@ -1,0 +1,14 @@
+127.0.0.1 - - [04/Dec/2026 01:12:49] "GET /squad-cli-aarch64-apple-darwin.tar.xz HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 01:12:49] code 404, message File not found
+127.0.0.1 - - [04/Dec/2026 01:12:49] "GET /squad-cli-aarch64-apple-darwin.tar.xz.sha256 HTTP/1.1" 404 -
+uninstall: PASS: exit 0; retained config/data: []; unexpected: []
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/docs/reports/v1.0.0-release-rehearsal-macos/evidence/clean-install.py", line 22, in <module>
+    c.install()
+    ~~~~~~~~~^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/verify_release.py", line 303, in install
+    self.fetch(base + '/' + filename, self.work / filename)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/scripts/release/verify_release.py", line 249, in fetch
+    raise RuntimeError(f'download failed ({rc}): {url}')
+RuntimeError: download failed (22): http://127.0.0.1:49102/squad-cli-aarch64-apple-darwin.tar.xz.sha256

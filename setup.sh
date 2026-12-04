@@ -7,7 +7,7 @@ usage() {
     cat <<'HELP'
 Usage: ./setup.sh [--yes] [--runtime-only] [--dev-tools] [--config-dir] [--no-build] [--help]
 
-Supported platforms: macOS arm64 (Homebrew), Linux x64 (apt-get or dnf).
+Supported platforms: macOS arm64 (Homebrew), glibc Linux x64 (apt-get or dnf).
 Ensures a C toolchain, pkg-config, git and curl; installs rustup and the
 repository's pinned Rust toolchain with clippy and rustfmt; installs
 optional dev tools with --dev-tools; creates a private .env only if absent;
@@ -61,6 +61,14 @@ privileged() {
     "${command[@]}"
 }
 
+unsupported_setup() {
+    die "Unsupported platform: $os/$arch. There is no verified setup/build route here.
+Linux ARM64 and musl builds are planned for 2.0. Intel Mac and Windows/Git Bash remain unverified.
+A — Use macOS arm64 or a supported glibc Linux x64 distribution (recommended).
+B — Advanced manual source compilation is unverified; read docs/install.md prerequisites. This setup helper cannot support this platform.
+C — Cancel; nothing installed."
+}
+
 os=$(uname -s)
 arch=$(uname -m)
 case "$os/$arch" in
@@ -69,15 +77,22 @@ case "$os/$arch" in
         command -v brew >/dev/null || die 'Install Homebrew (https://brew.sh), then re-run setup.'
         ;;
     Linux/x86_64)
+        for setup_loader in /lib/ld-musl-*; do
+            [[ ! -e $setup_loader ]] || unsupported_setup
+        done
+        if command -v ldd >/dev/null; then
+            setup_libc=$(ldd --version 2>&1 || true)
+            case "$setup_libc" in *musl*|*Musl*) unsupported_setup ;; esac
+        fi
         if command -v apt-get >/dev/null; then
             manager=apt-get
         elif command -v dnf >/dev/null; then
             manager=dnf
         else
-            die 'Linux x64 requires apt-get or dnf. With Rust installed, use cargo install --path crates/squad-cli.'
+            unsupported_setup
         fi
         ;;
-    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64 (apt-get or dnf). With Rust installed, use cargo install --path crates/squad-cli." ;;
+    *) unsupported_setup ;;
 esac
 printf 'Platform: %s/%s; package manager: %s\n' "$os" "$arch" "$manager"
 

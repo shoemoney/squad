@@ -1,0 +1,6 @@
+{
+  "sourceCommit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+  "archiveSha256": "c18a7b8cfbd0853fd1f33628428688148988bac34bd0bf35589ace394ddab5cb",
+  "binarySha256": "9bb41681ddec7e479301ed4f4e5959da695687327c71e0136cad8e2c2b064e48",
+  "binaryVersion": "squad 1.0.0 (commit e89e8f21bedd3fbd51eb21ce1bc2a46586497267; built 2026-12-04T07:35:36Z; target aarch64-apple-darwin)"
+}

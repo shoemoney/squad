@@ -1,0 +1,6 @@
+
+running 1 test
+test guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 13.09s
+

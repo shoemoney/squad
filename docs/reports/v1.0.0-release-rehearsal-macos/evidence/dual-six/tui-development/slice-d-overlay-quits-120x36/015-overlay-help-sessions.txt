@@ -1,0 +1,36 @@
+
+          ┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+          ┃ Sessions                                                                                         ┃
+          ┃ What can I do here?                                                                              ┃
+          ┃ Your terminal did not report its background colour, so the dark theme is in use. If text is hard ┃
+          ┃ to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).                                   ┃
+          ┃ List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches.     ┃
+          ┃ Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to      ┃
+          ┃ delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also  ┃
+          ┃ removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is    ┃
+          ┃ retained. Switch rooms before deleting the currently open session. Finish or /stop active work   ┃
+          ┃ and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q   ┃
+          ┃ close without switching.                                                                         ┃
+          ┃ Local keys                                                                                       ┃
+          ┃ F1: Help                                                                                         ┃
+          ┃ Ctrl+C: Exit                                                                                     ┃
+          ┃ /sessions: List and switch sessions                                                              ┃
+          ┃ Related topics                                                                                   ┃
+          ┃ /help composer: Room composer                                                                    ┃
+          ┃ g: Global keys                                                                                   ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃                                                                                                  ┃
+          ┃ Topics: Sessions · / search · Tab index                                                          ┃
+          ┃ 1-18 of 18 · end                                                                                 ┃
+          ┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+

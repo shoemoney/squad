@@ -1,0 +1,2 @@
+$ /Users/shoemoney/squad-build/release-verifier-mac/venv/bin/python3 /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-rz137gep/source-mcp-data/scripts/e2e/fetch-v080.py /Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-rz137gep/migration-fixture
+/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-rz137gep/migration-fixture/squad-cli-aarch64-apple-darwin/squad

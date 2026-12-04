@@ -1,0 +1,10 @@
+{
+  "remove_attribute": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "run": {
+    "timeout": true
+  }
+}

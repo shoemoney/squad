@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "artifacts": {
+    "binary": {
+      "role": "binary",
+      "version": "1.0.0",
+      "sourceCommit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+      "sourceEvidence": "embedded build metadata",
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/development-squad",
+      "snapshot": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/tmp/squad-e2e-binary-ilx02m5t/squad",
+      "sha256": "414acc90efb543638a38ca0be10dd519d69b6b3da7db8e707a7909a00731bdbc"
+    },
+    "fixture": {
+      "role": "fixture",
+      "sourceCommit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+      "version": "1.0.0",
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/fixture/mock_openrouter",
+      "snapshot": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/tmp/squad-e2e-binary-ilx02m5t/mock_openrouter",
+      "sha256": "8181ee22a47176922afcd63d3e6ea0a1c8529997903e83e0794b3691fce2954c",
+      "sourceFingerprint": "55aedcc9aafce05a0e396ecf18bfb29eb8d6c742c339ac24d3c40561ab015042"
+    },
+    "companion": {
+      "role": "companion",
+      "sourceCommit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267",
+      "version": "1.0.0",
+      "path": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/supplied-mcp_tests",
+      "snapshot": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/tmp/squad-e2e-binary-ilx02m5t/mcp-companion",
+      "sha256": "355b8df41c47f14f30e1e60cc9a28112cc3c106bf66d42c88238515110576522",
+      "sourceFingerprint": "55aedcc9aafce05a0e396ecf18bfb29eb8d6c742c339ac24d3c40561ab015042"
+    }
+  },
+  "negativeChecks": [],
+  "deleteSafetyEvidence": [],
+  "transports": {
+    "mcp-output-task-error": {
+      "stdio": {
+        "status": "PASS"
+      },
+      "http": {
+        "status": "PASS"
+      }
+    },
+    "mcp-material-directory-swap": {
+      "stdio": {
+        "status": "PASS"
+      },
+      "http": {
+        "status": "PASS"
+      }
+    }
+  },
+  "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-46jghv_n/development-squad",
+  "executionSnapshot": true,
+  "completeInventory": false,
+  "diagnosticFilter": "^(?:mcp\\-output\\-task\\-error|mcp\\-material\\-directory\\-swap)$",
+  "seededFault": null,
+  "inputMode": "SQUAD_BIN",
+  "needsDevBuildCount": 0,
+  "binarySha256": "414acc90efb543638a38ca0be10dd519d69b6b3da7db8e707a7909a00731bdbc",
+  "features": {
+    "data-e2e-prerequisites": {
+      "status": "PASS",
+      "seconds": 6.296
+    },
+    "mcp-output-task-error": {
+      "status": "PASS",
+      "seconds": 1.262,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-material-directory-swap": {
+      "status": "PASS",
+      "seconds": 0.662,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    }
+  },
+  "historicalSchemaShapes": {},
+  "releasedUpgrade": {},
+  "outputFieldEvidence": {
+    "mcp-output-task-taskid": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-status": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-createdat": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-lastupdatedat": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-ttlms": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-pollintervalms": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-resulttype": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-task-error": [
+      "mcp-output-task-error"
+    ],
+    "mcp-output-message": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-fix": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-code": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-options": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-label": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-description": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-selected": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-call": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-name": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-arguments": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-path": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-rounds": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-action": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoverydecision-options": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-label": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-action": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-key": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-key": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoveryoption-selected": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recoverydecision-details": [
+      "mcp-material-directory-swap"
+    ],
+    "mcp-output-recovery": [
+      "mcp-material-directory-swap"
+    ]
+  }
+}

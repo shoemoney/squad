@@ -1,0 +1,10 @@
+squad-cli-x86_64-unknown-linux-gnu/
+squad-cli-x86_64-unknown-linux-gnu/squad.fish
+squad-cli-x86_64-unknown-linux-gnu/README.md
+squad-cli-x86_64-unknown-linux-gnu/CHANGELOG.md
+squad-cli-x86_64-unknown-linux-gnu/_squad
+squad-cli-x86_64-unknown-linux-gnu/squad
+squad-cli-x86_64-unknown-linux-gnu/NOTICE
+squad-cli-x86_64-unknown-linux-gnu/squad.1
+squad-cli-x86_64-unknown-linux-gnu/LICENSE
+squad-cli-x86_64-unknown-linux-gnu/squad.bash

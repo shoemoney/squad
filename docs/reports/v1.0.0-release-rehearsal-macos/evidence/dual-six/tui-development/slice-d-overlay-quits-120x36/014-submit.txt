@@ -1,0 +1,36 @@
+
+  ┌Sessions · Esc / q close──────────────────────────────────────────────────────────────────────────────────────────┐
+  │Drafts stay with their sessions while this app is open.                                                           │
+  │> (no prompt) · 2026-12-04T08:29:29Z · chat · $0.0000                                                             │
+  │Selected: (no prompt) · 2026-12-04T08:29:29Z · chat · $0.0000                                                     │
+  │Session ID: 01a2402c-0362-772d-949c-55bf676646e8                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  │                                                                                                                  │
+  └↑/↓ choose · Enter switch · r rename · d delete · F1 help · Ctrl+C exit───────────────────────────────────────────┘
+

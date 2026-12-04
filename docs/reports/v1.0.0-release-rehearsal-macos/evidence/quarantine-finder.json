@@ -1,0 +1,10 @@
+{
+  "finder-open": {
+    "timeout": true
+  },
+  "screenshot": {
+    "exit": 1,
+    "stdout": "",
+    "stderr": "could not create image from display\n"
+  }
+}

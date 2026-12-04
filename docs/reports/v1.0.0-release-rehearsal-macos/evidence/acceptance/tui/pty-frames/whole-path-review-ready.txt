@@ -1,0 +1,24 @@
+┏ Whole guided path · before paid work ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Tournament: Likely $0.17; at most $0.25                                      ┃
+┃ Remaining $200.00. Planned full-attempt bounds: $14.05.                      ┃
+┃ PRD projection uses partial source coverage; approval is required later.     ┃
+┃   1/f Free models · $0; keep the brief                                       ┃
+┃   2/c Choose cheaper paid models; keep the brief                             ┃
+┃ > 3/t Continue to the paid tournament                                        ┃
+┃   4/q Cancel · keep the brief                                                ┃
+┃                                                                              ┃
+┃ tournament: first-pass bound $0.68; all attempts $4.40                       ┃
+┃ attack: first-pass bound $1.01; all attempts $2.47                           ┃
+┃ patch: first-pass bound $0.31; all attempts $0.65                            ┃
+┃ nancy: first-pass bound $1.59; all attempts $3.62                            ┃
+┃ prd: first-pass bound $1.10; all attempts $2.91                              ┃
+┃ Future source sizes are projected from output ceilings; each stage is        ┃
+┃ checked again. These are bounds, not charges.                                ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ ↑/↓ Choose · Enter Use selected · Esc/q Cancel · F1 Help                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

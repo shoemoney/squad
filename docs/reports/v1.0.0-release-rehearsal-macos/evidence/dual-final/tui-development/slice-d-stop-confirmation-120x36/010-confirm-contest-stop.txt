@@ -1,0 +1,36 @@
+tournament · Stopped
+This tournament stopped before it produced a final result. Everything it had produced by then is listed below; nothing
+here is a verdict.
+Saved to design-a-bounded-off-partial-1.md
+The contest ended before all work finished.
+Now what?
+Suggested path: Recover → Review result → Write the PRD
+
+> [r] ↻  Retry with Member0, Member1, Member2, Member3, Perplexity · priced when you start
+  [b] 💣 Blow it up · unavailable
+  [n] !  Negative Nancy · unavailable
+  [q] →  Back to the room · free
+  More actions · Enter expands · Tab folds
+
+    Run the admitted material with the current room members
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept

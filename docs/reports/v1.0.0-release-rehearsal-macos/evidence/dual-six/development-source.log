@@ -1,0 +1,2 @@
+$ git diff --exit-code HEAD --
+$ git diff --exit-code HEAD --

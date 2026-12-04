@@ -1,0 +1,24 @@
+{
+  "diagnostic": true,
+  "selectedJourneys": [
+    "slice-d:result-ask-80x24",
+    "slice-d:result-ask-120x36",
+    "slice-d:result-forge-80x24",
+    "slice-d:result-forge-120x36",
+    "slice-d:result-grill-80x24",
+    "slice-d:result-grill-120x36"
+  ],
+  "executedJourneys": {
+    "slice-d:result-ask-80x24": "PASS",
+    "slice-d:result-ask-120x36": "PASS",
+    "slice-d:result-forge-80x24": "PASS",
+    "slice-d:result-grill-80x24": "PASS",
+    "slice-d:result-forge-120x36": "PASS",
+    "slice-d:result-grill-120x36": "PASS"
+  },
+  "exit": 0,
+  "explanation": "Diagnostic subset exits 0 for its six executed passing journeys; all unselected feature rows remain NOT_RUN in this raw diagnostic report. Full owner verdict is not waived.",
+  "binary": "/Users/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-release-veri-5092d55493c1b4c6/.release-sandboxes/squad-release-ujp5cp4_/development-squad",
+  "sha256": "bb6956276e3e647c681fbcfd57a3054d4c09528625c36d6e98986f93420e6e4c",
+  "sourceCommit": "e89e8f21bedd3fbd51eb21ce1bc2a46586497267"
+}

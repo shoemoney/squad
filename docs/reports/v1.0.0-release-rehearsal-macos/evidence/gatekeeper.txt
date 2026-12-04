@@ -1,0 +1,1 @@
+target/distrib/squad-cli-aarch64-apple-darwin/squad: rejected
