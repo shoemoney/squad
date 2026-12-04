@@ -433,6 +433,7 @@ pub(crate) fn try_next(
             )
             .optional()?;
         if let Some(reset) = quota_reset {
+            crate::orchestrator::watchdog::suspend_quota_deadlines_in(tx, group.accepted_at)?;
             if !quota_announced {
                 group.push(
                     tx,

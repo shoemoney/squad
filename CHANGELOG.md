@@ -36,6 +36,9 @@ Changes since v0.9.0-beta.1.
 
 ### Money and limits
 
+- **Fixed:** Supply approved paid model capabilities to retained executor inputs.
+- **Fixed:** Keep one saved reply retry and retain Patch authors through quota pauses.
+
 - **Fixed:** Report resumed questions and participation from current assignments, with explicit quota-paused status and preserved attempt history.
 
 - **Fixed:** Keep unstarted Crosscheck work resumable through daily quota waits and reopening; start its execution deadline only when the resumed attempt runs.
@@ -1199,5 +1202,3 @@ are attached to the GitHub Release with SHA-256 checksums.
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
 
-- Paid quota continuation supplies approved model capabilities to retained executor inputs.
-- Quota-paused replies keep one retry and remain eligible Patch authors after reset.
