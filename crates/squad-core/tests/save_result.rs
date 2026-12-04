@@ -320,9 +320,11 @@ fn findings_keep_distinct_evidence_and_do_not_repeat_titles_in_any_saved_result_
         "Reasons this will fail\n\nOne risk remains.\n\n### high · R1 · {title} · 1 members · fixed\nAlready raised: 0\n\n- @alpha, before revision round 1: {title}.\n\nREVISED PLAN\n\nUse a fenced queue.\n\nWhat the revision fixed\n- R1 · addressed: Fence stale writes.\n\n## Target snapshot\nOriginal plan\n"
     );
     let saved = result::render(&full, NegativeNancy, &meta(false));
-    let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+    let (main, history) = saved.split_once("## Supporting evidence").unwrap();
     assert_eq!(main.matches(title).count(), 1, "{main}");
     assert!(main.contains("Raised by alpha.") && main.contains("Fence stale writes."));
+    assert!(history.contains("Evidence from @alpha, before revision round 1:"));
+    assert!(history.contains(&format!("{title}.")));
 }
 
 #[test]
@@ -486,6 +488,13 @@ fn nancy_evidence_uses_stage_and_round_rather_than_serialization_order() {
     let saved = result::render(source, ContestKind::NegativeNancy, &ResultMeta::default());
     assert!(saved.contains("Latest observed qualification."));
     assert!(saved.contains("Latest evidence: after revision round 2."));
-    assert!(!saved.contains("Old original-plan evidence."));
-    assert!(!saved.contains("Earlier revised-plan evidence."));
+    let (current, history) = saved.split_once("## Supporting evidence").unwrap();
+    assert!(current.contains("Latest observed qualification."));
+    assert!(current.contains("Latest evidence: after revision round 2."));
+    assert!(!current.contains("Old original-plan evidence."));
+    assert!(!current.contains("Earlier revised-plan evidence."));
+    assert!(history.contains("Evidence from @alpha, before revision round 5:"));
+    assert!(history.contains("Old original-plan evidence."));
+    assert!(history.contains("Evidence from @alpha, after revision round 1:"));
+    assert!(history.contains("Earlier revised-plan evidence."));
 }

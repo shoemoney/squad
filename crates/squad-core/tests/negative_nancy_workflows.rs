@@ -351,8 +351,8 @@ async fn rounds_1_3_5_complete_dedupe_export_and_settle_below_reservation() {
                 "before"
             };
             assert!(saved.contains(&format!(
-                "Evidence from {stage} revision round {}:",
-                occurrence.round
+                "Evidence from @{}, {stage} revision round {}:",
+                occurrence.member, occurrence.round
             )));
         }
         let db = f.db();

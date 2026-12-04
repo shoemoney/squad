@@ -1367,6 +1367,7 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
     let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
     let mut addressed = String::new();
     let mut open = String::new();
+    let mut history = String::new();
     // The revised plan can contain its own Markdown headings, so it may span
     // several parsed sections (or the preamble when there are no findings).
     let source = format!(
@@ -1442,17 +1443,28 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
         let stage = latest
             .map(|rest| rest.split_once(':').map_or(rest, |(label, _)| label).trim())
             .unwrap_or("stage not recorded");
-        let mut line = format!(
+        let line = format!(
             "- {caption}{who} Author proposes to address: {handling} Latest evidence: {stage}.\n"
         );
-        // Keep every accepted round, not only the latest description used in the
-        // risk summary. The native file no longer appends the live report.
-        for occurrence in occurrences {
-            let (stage, detail) = occurrence
-                .split_once(": ")
-                .unwrap_or((occurrence, "No additional evidence recorded."));
-            let _ = writeln!(line, "\nEvidence from {}:\n", stage.trim());
-            super::readable::verbatim(&mut line, detail);
+        // Historical evidence is supporting material, not the current risk
+        // summary: preserve all accepted words without presenting stale evidence
+        // as the latest observation or repeating the risk's title in the summary.
+        let _ = writeln!(history, "\n### Evidence history — {}\n", fields[2]);
+        for occurrence in section
+            .body
+            .lines()
+            .take_while(|line| *line != "REVISED PLAN")
+        {
+            if let Some((member, rest)) = occurrence
+                .strip_prefix("- @")
+                .and_then(|line| line.split_once(','))
+            {
+                let (stage, detail) = rest
+                    .split_once(": ")
+                    .unwrap_or((rest, "No additional evidence recorded."));
+                let _ = writeln!(history, "\nEvidence from @{}, {}:\n", member, stage.trim());
+                super::readable::verbatim(&mut history, detail);
+            }
         }
         if fields[4].to_lowercase().contains("fixed")
             || fields[4].contains("author proposes to address")
@@ -1474,10 +1486,11 @@ fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
         "### Revised plan\n\n{}\n\n### Risks the author proposes to address\n\n{addressed}\n### Risks still open\n\n{open}",
         quoted_plan
     );
-    let appendix = doc
+    let mut appendix = doc
         .find("Target snapshot")
         .map(|s| sec_md(s, 0))
         .unwrap_or_default();
+    appendix.push_str(&history);
     Some(Parts {
         summary,
         body: squeeze(&body),
