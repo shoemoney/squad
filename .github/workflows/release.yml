@@ -82,7 +82,9 @@ jobs:
       - name: Validate release version and changelog before building
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/release-notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
+        run: |
+          python3 scripts/release/prepare_inventory.py
+          python3 scripts/release-notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
       - id: plan
         run: |
           dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
@@ -149,6 +151,9 @@ jobs:
           ${{ matrix.packages_install }}
       - name: Build artifacts
         run: |
+          # Source-pinned inventory is generated on every clean build checkout.
+          nice -n 15 cargo test -p squad-cli --test e2e_inventory every_parser
+          python3 scripts/release/prepare_inventory.py
           # Actually do builds and make zips and whatnot
           dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
           echo "dist ran successfully"
@@ -205,6 +210,7 @@ jobs:
       - id: cargo-dist
         shell: bash
         run: |
+          python3 scripts/release/prepare_inventory.py
           dist build ${{ needs.plan.outputs.tag-flag }} --output-format=json "--artifacts=global" > dist-manifest.json
           echo "dist ran successfully"
 

@@ -12,7 +12,7 @@ installers = []
 # Target platforms to build apps for (Rust target-triple syntax)
 targets = ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
 # Extra static files to include in each App (path relative to this Cargo.toml's dir)
-include = ["README.md", "LICENSE", "NOTICE", "dist/cli/squad.bash", "dist/cli/_squad", "dist/cli/squad.fish", "dist/cli/squad.1"]
+include = ["README.md", "LICENSE", "NOTICE", "dist/cli/squad.bash", "dist/cli/_squad", "dist/cli/squad.fish", "dist/cli/squad.1", "target/release-inventory/cli-inventory.json"]
 # The archive format to use for non-windows builds (defaults .tar.xz)
 unix-archive = ".tar.xz"
 # Checksums to generate for each App

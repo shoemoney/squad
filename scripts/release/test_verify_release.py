@@ -83,6 +83,14 @@ class Contract(unittest.TestCase):
             self.assertEqual(summary['status'], 'FAIL')
             self.assertIn(status, summary['counts'])
 
+    def test_supplementary_pass_cannot_rescue_zero_product_passes(self):
+        raw=dict(features=dict(one=dict(status='NOT_APPLICABLE',reason='platform')),
+                 additional_observations=dict(extra=dict(status='PASS')))
+        summary=verify.normalize(raw,['one'],dict(one={'Darwin/arm64':'platform'}),'Darwin/arm64')
+        self.assertEqual(summary['status'],'FAIL')
+        self.assertEqual(summary['product_counts'],{'NOT_APPLICABLE':1})
+        self.assertEqual(summary['expected_row_count'],1)
+
     def test_development_commit_must_equal_candidate(self):
         commit = '1' * 40
         verify.development_identity('squad 1.0.0 (commit ' + commit + '; built now)', commit, 'v1.0.0')

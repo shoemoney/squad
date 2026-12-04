@@ -1547,6 +1547,18 @@
     "verb.reserved.vote": {
       "owner": "cli",
       "execution": "shipping"
+    },
+    "cli.exit.7": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.output.notices": {
+      "owner": "cli",
+      "execution": "shipping"
+    },
+    "cli.quota.pause-resume": {
+      "owner": "cli",
+      "execution": "shipping"
     }
   },
   "tui": {

@@ -130,6 +130,11 @@ def validate_policy(policy, ids):
             raise RuntimeError('development policy requires hooks, reason and shipping counterpart: ' + identifier)
 
 
+def check_inventory_manifest(actual, expected):
+    if not expected or actual != expected:
+        raise RuntimeError('packaged CLI inventory differs from tagged source/policy pin')
+
+
 def cli_features(raw, expected):
     # Validate the complete observation set before any ownership projection.
     features = raw.get('features', {})
@@ -180,6 +185,7 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
             row['detail'] = 'Unexpected row outside tagged inventory'
         row['status'] = status
         rows[identifier] = row
+    product_counts = dict(collections.Counter(r['status'] for r in rows.values()))
     for identifier, observation in raw.get('additional_observations', {}).items():
         row = dict(observation)
         row['status'] = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
@@ -195,8 +201,9 @@ def normalize(raw, inventory, exemptions=None, platform_name=None):
             if 'review-state' not in explanation or not any(word in explanation for word in ('absent', 'unavailable', 'missing')):
                 missing_support.append(identifier)
     skipped = sum(n for s, n in counts.items() if s in ('NOT_RUN', 'SKIP', 'SKIPPED', 'DELEGATED'))
-    status = 'FAIL' if failures or missing_support or not counts.get('PASS') else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
-    return dict(status=status, counts=counts, skipped=skipped, failing_row_ids=failures,
+    status = 'FAIL' if failures or missing_support or not product_counts.get('PASS') else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
+    return dict(status=status, counts=counts, product_counts=product_counts, expected_row_count=len(inventory),
+                additional_observation_counts=dict(collections.Counter(r.get('status', 'NOT_RUN') for r in raw.get('additional_observations', {}).values())), skipped=skipped, failing_row_ids=failures,
                 missing_test_support_row_ids=missing_support,
                 needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)
 
@@ -398,6 +405,12 @@ class Verification:
             if sha != self.data['release_tag_commit']:
                 raise RuntimeError('suite source must equal candidate/tag commit; --suite-ref cannot relax this')
             table = tree / 'docs/e2e' / SUITES[name][2]
+            if name == 'cli':
+                table = self.work / 'inventory-cli' / 'FEATURES.md'
+                if self.run([sys.executable, tree / 'scripts/release/prepare_inventory.py', '--root', tree, '--output', table],
+                            'inventory-cli.log', self.netenv, cwd=tree):
+                    raise RuntimeError('CLI inventory generation/policy validation failed; see inventory-cli.log')
+                self.data['cli_inventory_manifest'] = json.loads(table.with_name('cli-inventory.json').read_text(), object_pairs_hook=unique_object)
             ids = inventory(table, name) if table.exists() else []
             if not ids:
                 raise RuntimeError(f'{name} inventory absent from {ref}; integrate the owner suite or supply --suite-ref {name}=REVIEWED_SHA')
@@ -525,6 +538,10 @@ class Verification:
         if self.run(['/usr/bin/tar', '-xJf', self.work / archive, '-C', self.work], 'install.log', append=True):
             raise RuntimeError('archive extraction failed')
         reference = self.work / ('squad-cli-' + target) / 'squad'
+        packaged_inventory = reference.parent / 'cli-inventory.json'
+        manifest = json.loads(packaged_inventory.read_text(), object_pairs_hook=unique_object)
+        check_inventory_manifest(manifest, self.data.get('cli_inventory_manifest'))
+        self.check('packaged-cli-inventory', 'PASS', digest(packaged_inventory))
         self.data['binary_sha256'] = digest(reference)
         method = self.args.method
         if method == 'installer':
