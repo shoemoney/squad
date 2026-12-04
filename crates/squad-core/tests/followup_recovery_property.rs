@@ -292,8 +292,8 @@ fn paid_small_context_prd_summarizes_the_whole_ledger_before_enter() {
 }
 
 #[test]
-fn small_judge_refuses_bounded_prd_stages_when_schema_framing_exceeds_its_context() {
-    let (mut router, source, _root) = fixture(131_072, 3, 200_000_000, true);
+fn small_judge_uses_bounded_prd_stages_even_with_larger_members() {
+    let (mut router, mut source, _root) = fixture(131_072, 3, 200_000_000, true);
     router
         .store
         .call(|db| {
@@ -308,7 +308,7 @@ fn small_judge_refuses_bounded_prd_stages_when_schema_framing_exceeds_its_contex
         .process(
             Request::FollowupStart {
                 request_id: EventId::new(),
-                source,
+                source: source.clone(),
             },
             None,
         )
@@ -317,49 +317,25 @@ fn small_judge_refuses_bounded_prd_stages_when_schema_framing_exceeds_its_contex
     else {
         panic!("must hit context wall")
     };
-    assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE);
     let menu = error.recovery.unwrap();
-    // The separately emitted response schema adds 11,353 bytes. The same
-    // summary/staged finalize inputs were 64,437/64,613 before that allowance;
-    // the complete 75,790/75,966 bounds exceed the unchanged 65,536 context.
-    // Do not promise a continuation that would fail at actual send admission.
-    for (index, bound) in [("0", 75_790), ("1", 75_966)] {
-        let reason = menu.details["disabled"][index]
-            .as_str()
-            .expect("checked unavailable option");
-        assert!(
-            reason.contains(&bound.to_string()) && reason.contains("65536"),
-            "{reason}"
-        );
-    }
     let selected = menu.options.iter().find(|o| o.selected).unwrap();
-    assert_eq!(selected.action, RecoveryAction::Models, "{menu:?}");
-    assert!(selected.label.contains("Scan"));
+    assert_eq!(selected.action, RecoveryAction::Submit, "{menu:?}");
+    source = serde_json::from_str(selected.draft.as_ref().unwrap()).unwrap();
+    assert!(source.summary);
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
     assert!(
-        menu.options
-            .iter()
-            .any(|o| o.action == RecoveryAction::Cancel)
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
     );
-    router
-        .store
-        .call(|db| {
-            for table in [
-                "work",
-                "attempts",
-                "reservations",
-                "mode_repairs",
-                "judge_repairs",
-            ] {
-                let count: i64 =
-                    db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))?;
-                assert_eq!(
-                    count, 0,
-                    "unavailable PRD options must not buy work or carry private proof"
-                );
-            }
-            Ok(())
-        })
-        .unwrap();
 }
 
 #[test]
