@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Publish private saved documents and exports atomically; interrupted writes preserve existing files and never expose a partial new document.
+
 ### CLI contracts
 
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.

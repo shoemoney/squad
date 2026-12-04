@@ -37,23 +37,7 @@ pub fn run(
 }
 
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(false);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-    }
-    let mut file = options.open(path)?;
-    // Tighten an existing destination before private content reaches its inode.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-    }
-    file.set_len(0)?;
-    file.write_all(bytes)?;
-    file.flush()
+    squad_store::document::write_private(path, bytes, true)
 }
 
 /// JSON paths must preserve the original filesystem name. json!(Path) panics
