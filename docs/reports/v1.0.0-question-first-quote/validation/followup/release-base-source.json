@@ -1,0 +1,21 @@
+{
+  "releaseBase": "d3577a5e9",
+  "questionFirstQuoteModuleAbsent": true,
+  "checks": [
+    {
+      "file": "crates/squad-core/src/router/mod.rs",
+      "matchesReleaseBase": true,
+      "sha256": "1234eac18e928e0ae1ccbef82b75e2dd5402ea5470500fc1e6908903a0bc3a59"
+    },
+    {
+      "file": "crates/squad-tui/src/event_loop.rs",
+      "matchesReleaseBase": true,
+      "sha256": "0f9c513a48f7619ace26d0c9c975931e633f13e92c45938f0d6347717429cc16"
+    },
+    {
+      "file": "crates/squad-tui/tests/now_what_workflows.rs",
+      "matchesReleaseBase": true,
+      "sha256": "1a8d777805816451e79796e0a8d507c2797ff61181c7605b4cd9265574335a2b"
+    }
+  ]
+}
