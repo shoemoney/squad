@@ -5,6 +5,43 @@ use squad_protocol::{DateTime, ExecutionGrant};
 use squad_store::accounting::{GenerationHold, NativePacingState};
 use tokio_util::sync::CancellationToken;
 
+// A live owner spans the interval between physical scopes, when the durable
+// generation deliberately has no activeStart. A new lease or process never
+// inherits local ownership.
+type NativeOwnerKey = (squad_protocol::WorkId, u32, u64, u64);
+fn owner_key(grant: &ExecutionGrant) -> NativeOwnerKey {
+    (
+        grant.work.work_id,
+        grant.work.attempt,
+        grant.epoch,
+        grant.fence,
+    )
+}
+fn native_owners() -> &'static std::sync::Mutex<std::collections::HashSet<NativeOwnerKey>> {
+    static OWNERS: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashSet<NativeOwnerKey>>,
+    > = std::sync::OnceLock::new();
+    OWNERS.get_or_init(Default::default)
+}
+struct LiveNativeOwner(NativeOwnerKey);
+impl LiveNativeOwner {
+    fn acquire(key: NativeOwnerKey) -> Option<Self> {
+        native_owners()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(key)
+            .then(|| Self(key))
+    }
+}
+impl Drop for LiveNativeOwner {
+    fn drop(&mut self) {
+        native_owners()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.0);
+    }
+}
+
 /// The historical native path admitted an initial POST and three 429 retries
 /// (pre-3abd79123 openrouter.rs rate_retries < 3). Each now needs its own grant.
 pub const NATIVE_SEND_LIMIT: u32 = squad_protocol::constants::MAX_RATE_LIMIT_SENDS;
@@ -68,6 +105,26 @@ pub fn decide_native_send_in(
     policy: &AdmissionPolicy,
     approval: Option<ApprovalToken>,
 ) -> NativeSendDecision {
+    decide_owned_native_send_in(tx, run, grant, request, policy, approval, None)
+}
+fn decide_owned_native_send_in(
+    tx: &Transaction<'_>,
+    run: &mut RunBudget,
+    grant: &ExecutionGrant,
+    request: ChatRequest,
+    policy: &AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+    continuation: Option<NativeOwnerKey>,
+) -> NativeSendDecision {
+    let key = owner_key(grant);
+    if continuation != Some(key)
+        && native_owners()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(&key)
+    {
+        return NativeSendDecision::Refuse(Refusal::StaleWork);
+    }
     if tx.execute_batch("SAVEPOINT squad_native_send").is_err() {
         return NativeSendDecision::Refuse(Refusal::InvalidDailyState);
     }
@@ -310,6 +367,17 @@ fn decide(
     }
     // The stored deadline includes any earned wait credit. The caller's
     // independent strict deadline is applied by the transport.
+    let strict_deadline = grant
+        .deadline
+        .zip(pacing.deadline)
+        .filter(|(requested, saved)| requested < saved)
+        .map(|(requested, _)| {
+            tokio::time::Instant::now()
+                + requested
+                    .signed_duration_since(now)
+                    .to_std()
+                    .unwrap_or_default()
+        });
     live_grant.deadline = pacing.deadline;
     Ok(NativeSendDecision::Run(NativeSendGrant {
         permit: RunPermit {
@@ -323,7 +391,7 @@ fn decide(
         grant: Box::new(live_grant),
         request: Box::new(request),
         run_id: run.id.clone(),
-        strict_deadline: None,
+        strict_deadline,
         pacing,
     }))
 }
@@ -418,6 +486,7 @@ struct NativeLoopState {
     // Drop the physical scope first, then enqueue generation cleanup behind it.
     inner: Option<EventStream>,
     _cleanup: NativeCleanup,
+    ownership: LiveNativeOwner,
 }
 impl NativeLoopState {
     fn retain_for_review(&mut self) {
@@ -454,6 +523,21 @@ impl AdmissionOwner {
             strict_deadline,
             pacing: saved_pacing,
         } = initial;
+        let Some(ownership) = LiveNativeOwner::acquire(owner_key(&grant)) else {
+            let id = permit.id.clone();
+            let _ = self
+                .store
+                .call(move |db| Ok(super::abandon_prepared(db, &id)));
+            return Box::pin(futures::stream::once(async {
+                StreamEvent::AttemptFailed {
+                    attempt: 1,
+                    error: TransportError::AdmissionRefused {
+                        message: Refusal::StaleWork.message().into(),
+                        receipt_id: None,
+                    },
+                }
+            }));
+        };
         let now = chrono::Utc::now();
         let class = deadline_class(&request);
         if let Some(until) = saved_pacing.retry_not_before_ms {
@@ -489,6 +573,7 @@ impl AdmissionOwner {
                 failed: false,
                 awaiting_review: false,
             },
+            ownership,
         };
         let owner = self.clone();
         let client = client.clone();
@@ -564,10 +649,11 @@ impl AdmissionOwner {
                 }
                 let grant_next=grant.clone();let request_next=request.as_ref().clone();let run_next=run_id.clone();
                 let policy=owner.policy_snapshot();
+                let custody=state.ownership.0;
                 let next=owner.store.call(move|db| {
                     let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
                     let mut run=RunBudget {id:run_next};
-                    let decision=decide_native_send_in(&tx,&mut run,&grant_next,request_next,&policy,None);
+                    let decision=decide_owned_native_send_in(&tx,&mut run,&grant_next,request_next,&policy,None,Some(custody));
                     checkpoint("native_send.before_commit");
                     tx.commit()?;
                     checkpoint("native_send.after_commit");
@@ -633,7 +719,6 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
         let run = self.run.clone();
         Box::pin(async_stream::stream! {
             if cancel.is_cancelled() {
-                owner.release_native_later(grant);
                 yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::Cancelled};return;
             }
             let policy=owner.policy_snapshot();let current=grant.clone();
@@ -650,7 +735,10 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                 Ok(NativeSendDecision::Run(mut send))=>{
                     // A caller cutoff is distinct from a generation deadline,
                     // which retains legitimate tournament cooldown credit.
-                    send.strict_deadline=deadline;
+                    send.strict_deadline=match (send.strict_deadline,deadline) {
+                        (Some(a),Some(b))=>Some(a.min(b)),
+                        (a,b)=>a.or(b),
+                    };
                     let mut stream=send.start_provider(&owner,&client,cancel);
                     while let Some(event)=stream.next().await {yield event;}
                 },
@@ -660,12 +748,10 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
                     yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
-                    owner.release_native_later(grant);
-                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:reason.message().into(),receipt_id:None}};
                 },
                 Err(_)=>{
-                    owner.release_native_later(grant);
-                    yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};
+                        yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AccountingFailed {message:"The native send was not admitted. [r] Reopen for recovery (recommended); [b] Reconcile billing; [Esc] Cancel.".into()}};
                 },
             }
         })

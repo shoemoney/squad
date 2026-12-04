@@ -780,7 +780,7 @@ async fn owned_final_gate_review_can_resume_after_cleanup() {
     };
     let first_id = first.start_id().to_owned();
     tx.commit().unwrap();
-    let owner = AdmissionOwner::new(store, policy.clone());
+    let owner = AdmissionOwner::new(store.clone(), policy.clone());
     policy.confirmation_threshold_micros = 0;
     owner.set_policy(policy.clone());
     let mock = wiremock::MockServer::start().await;
@@ -809,6 +809,30 @@ async fn owned_final_gate_review_can_resume_after_cleanup() {
         )
         .unwrap();
     assert_eq!(state, "abandoned");
+    // A second owner cannot dispose of the paused generation merely because
+    // its own mismatched request was refused.
+    let competing = AdmissionOwner::new(store, policy.clone());
+    let run = RunBudget::open(&mut db, "owned-final-gate-review", None).unwrap();
+    let sender = competing.native_generation_sender(run);
+    let mut wrong_request = request();
+    wrong_request.model = "fixture/not-the-approved-model".into();
+    let refusal = sender
+        .stream(
+            client.clone(),
+            wrong_request,
+            grant.clone(),
+            CancellationToken::new(),
+            None,
+        )
+        .collect::<Vec<_>>()
+        .await;
+    assert!(
+        refusal
+            .iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { .. }))
+    );
+    competing.flush_cleanup().unwrap();
+    assert!(mock.received_requests().await.unwrap().is_empty());
     let approval = lookup_review(&db, id).unwrap().accept(&db).unwrap();
     let tx = db.transaction().unwrap();
     let mut run = RunBudget::open_in(&tx, "owned-final-gate-review", None).unwrap();
@@ -1269,4 +1293,194 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
         let body: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
         assert_eq!(body["model"], "fixture/native");
     }
+}
+
+#[tokio::test]
+async fn direct_native_cutoff_cannot_be_widened_by_the_saved_deadline() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    let (_dir, store, mut db, mut grant) = fixture();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    tx.execute(
+        "UPDATE work SET execution_deadline=?",
+        [(now + chrono::Duration::seconds(60)).to_rfc3339()],
+    )
+    .unwrap();
+    let req = request();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    grant.deadline = Some(now - chrono::Duration::milliseconds(1));
+    let mut run = RunBudget::open_in(&tx, "direct-shorter-cutoff", None).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req, &policy, None)
+    else {
+        panic!("a prepared grant is checked again at polling")
+    };
+    let id = send.start_id().to_owned();
+    tx.commit().unwrap();
+    let server = wiremock::MockServer::start().await;
+    let client = OpenRouterClient::new(
+        &format!("{}/direct-cutoff/api/v1/", server.uri()),
+        "fixture",
+    )
+    .unwrap();
+    let owner = AdmissionOwner::new(store, policy);
+    let events = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        send.start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    owner.flush_cleanup().unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
+        "{events:?}"
+    );
+    assert!(server.received_requests().await.unwrap().is_empty());
+    let state: String = db
+        .query_row(
+            "SELECT state FROM admission_starts WHERE start_id=?",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "abandoned");
+}
+
+#[tokio::test]
+async fn competing_admission_cannot_take_the_gap_after_a_committed_zero() {
+    use futures::StreamExt;
+    use rusqlite::trace::{TraceEvent, TraceEventCodes};
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use std::{sync::mpsc, time::Duration};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+
+    let (_dir, store, mut db, mut grant) = fixture();
+    let req = request();
+    let now = chrono::Utc::now();
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let policy = AdmissionPolicy {
+        daily_limit_micros: 1_000_000,
+        confirmation_threshold_micros: 1_000_000,
+        force_review: false,
+    };
+    let tx = db.transaction().unwrap();
+    prepare_native_generation_in(
+        &tx,
+        &mut grant,
+        now,
+        &day,
+        Some(squad_agents::context::estimate_request(&req)),
+        1_000_000,
+    )
+    .unwrap();
+    let mut run = RunBudget::open_in(&tx, "native-custody", None).unwrap();
+    let NativeSendDecision::Run(send) =
+        decide_native_send_in(&tx, &mut run, &grant, req.clone(), &policy, None)
+    else {
+        panic!("first grant")
+    };
+    tx.commit().unwrap();
+
+    let (zero_is_durable, pause) = mpsc::sync_channel(0);
+    let (competed, resume) = mpsc::sync_channel(0);
+    let tripped = std::sync::atomic::AtomicBool::new(false);
+    let saw_zero = std::sync::atomic::AtomicBool::new(false);
+    use std::sync::atomic::Ordering::SeqCst;
+    store
+        .call(move |db| {
+            db.trace_v2(
+                TraceEventCodes::SQLITE_TRACE_STMT | TraceEventCodes::SQLITE_TRACE_PROFILE,
+                Some(move |event: TraceEvent<'_>| match event {
+                    TraceEvent::Stmt(_, sql) if sql.contains("SET generation_no_charge=1") => {
+                        saw_zero.store(true, SeqCst);
+                    }
+                    TraceEvent::Profile(statement, _)
+                        if statement.sql().eq_ignore_ascii_case("COMMIT")
+                            && saw_zero.swap(false, SeqCst)
+                            && !tripped.swap(true, SeqCst) =>
+                    {
+                        zero_is_durable.send(()).unwrap();
+                        resume.recv_timeout(Duration::from_secs(5)).unwrap();
+                    }
+                    _ => (),
+                }),
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let path = std::path::PathBuf::from(db.path().unwrap());
+    let competing = std::thread::spawn(move || {
+        pause.recv_timeout(Duration::from_secs(10)).unwrap();
+        let mut competing_db = Connection::open(path).unwrap();
+        let tx = competing_db
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        let runs: i64 = tx.query_row("SELECT COUNT(*) FROM admission_starts WHERE state='settled' AND generation_no_charge=1",[],|row|row.get(0)).unwrap();
+        assert_eq!(runs, 1);
+        let outcome = decide_native_send_in(&tx, &mut run, &grant, req, &policy, None);
+        // Keep the source unmodified even on a regression, so the winner can
+        // independently show that the normal second send still works.
+        tx.rollback().unwrap();
+        competed.send(()).unwrap();
+        matches!(outcome, NativeSendDecision::Refuse(_))
+    });
+    let server = MockServer::start().await;
+    let counter = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    Mock::given(method("POST")).respond_with(move |_: &wiremock::Request| {
+        if counter.fetch_add(1,SeqCst)==0 {
+            ResponseTemplate::new(429).insert_header("retry-after","0").set_body_json(serde_json::json!({"error":{"code":429,"message":"rate limited"}}))
+        } else {
+            ResponseTemplate::new(200).insert_header("content-type","text/event-stream")
+                .set_body_string("data: {\"id\":\"custody-winner\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n")
+        }
+    }).mount(&server).await;
+    let client = OpenRouterClient::new(
+        &format!("{}/between-scopes/api/v1/", server.uri()),
+        "fixture",
+    )
+    .unwrap();
+    let owner = AdmissionOwner::new(
+        store,
+        AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 1_000_000,
+            force_review: false,
+        },
+    );
+    let events = tokio::time::timeout(
+        Duration::from_secs(15),
+        send.start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>(),
+    )
+    .await
+    .unwrap();
+    assert!(
+        competing.join().unwrap(),
+        "only the live physical owner can advance the sequence"
+    );
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, StreamEvent::Complete { .. })),
+        "{events:?}"
+    );
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
 }
