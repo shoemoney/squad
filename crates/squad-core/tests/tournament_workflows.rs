@@ -2206,6 +2206,16 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         matches!(approval, RequestResult::Accepted { .. }),
         "{approval:?}"
     );
+    let saved_cap: i64 = f
+        .db()
+        .query_row(
+            "SELECT json_extract(plan_json,'$.base.settings.remainingBudgetCapMicros')
+         FROM contests WHERE contest_id=?",
+            [&contest],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(saved_cap, ceiling);
     let resolved_round_two = || {
         f.db().query_row(
         "SELECT EXISTS(SELECT 1 FROM work WHERE target='member0' AND kind='reply' AND round=2
@@ -2225,6 +2235,43 @@ async fn held_paid_tournament_later_round(raise_price: bool) {
         assert_eq!(
             (state.as_str(), error.as_deref(), sends),
             ("failed", Some("DAILY_MAX_REACHED"), 0)
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id)
+                 WHERE w.target='member0' AND w.kind='reply' AND w.round=2",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            0,
+        );
+        f.wait(|| f.terminal("FAILED")).await;
+        let menu: String = db
+            .query_row(
+                "SELECT payload FROM events WHERE kind='error'
+             AND json_extract(payload,'$.recovery.details.tournamentRecovery')=true
+             ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let menu: ErrorPayload = serde_json::from_str(&menu).unwrap();
+        let options = menu.recovery.unwrap().options;
+        assert!(
+            options
+                .iter()
+                .any(|item| item.label.contains("Review a new quote") && item.draft.is_some())
+        );
+        assert!(
+            options
+                .iter()
+                .any(|item| item.selected && item.label.contains("keep saved answers"))
+        );
+        assert!(
+            options
+                .iter()
+                .any(|item| item.action == RecoveryAction::Cancel)
         );
     } else {
         assert_eq!((state.as_str(), sends), ("completed", 1));
