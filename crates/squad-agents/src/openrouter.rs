@@ -2314,7 +2314,7 @@ mod setup_quota_header_tests {
                 .send()
                 .await
                 .unwrap();
-            let error = client.http_error(response).await;
+            let error = client.http_error(response, true).await;
             assert_eq!(
                 error.failure_kind(),
                 Some(ProviderFailureKind::FreeQuotaExhausted)
@@ -2467,7 +2467,7 @@ mod exact_daily_identity_tests {
             .send()
             .await
             .unwrap();
-        let error = client.http_error(response).await;
+        let error = client.http_error(response, true).await;
         server.verify().await;
         error
     }
