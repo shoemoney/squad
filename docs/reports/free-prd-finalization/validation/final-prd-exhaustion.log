@@ -1,0 +1,46 @@
+   Compiling hashbrown v0.17.2
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling vcpkg v0.2.15
+   Compiling crc32fast v1.5.6
+   Compiling pkg-config v0.3.34
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling fallible-iterator v0.3.0
+   Compiling cpufeatures v0.2.17
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling byteorder v1.5.0
+   Compiling fs2 v0.4.3
+   Compiling console v0.16.6
+   Compiling similar v2.7.0
+   Compiling unicode-width v0.2.3
+   Compiling miniz_oxide v0.9.1
+   Compiling libsqlite3-sys v0.39.1
+   Compiling indexmap v2.14.2
+   Compiling hashlink v0.12.2
+   Compiling flate2 v1.1.11
+   Compiling insta v1.49.0
+   Compiling zip v0.6.6
+   Compiling h2 v0.4.21
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling figlet-rs v1.0.0
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling hyper v1.13.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling wiremock v0.6.5
+   Compiling reqwest v0.12.28
+   Compiling squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-agents)
+   Compiling rusqlite v0.41.1
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-store)
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.56s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-3afd49906444832b)
+
+running 1 test
+test revision_exhaustion_saves_last_good_version_and_keeps_failure ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 16.76s
+

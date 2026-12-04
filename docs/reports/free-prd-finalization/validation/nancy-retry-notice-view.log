@@ -1,0 +1,24 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+warning: ignoring -C extra-filename flag due to -o flag
+
+error[E0433]: cannot find `free_quota` in `squad_protocol`
+  --> crates/squad-tui/src/free_quota.rs:27:31
+   |
+27 |     let now = squad_protocol::free_quota::now();
+   |                               ^^^^^^^^^^ could not find `free_quota` in `squad_protocol`
+
+error[E0433]: cannot find `free_quota` in `squad_protocol`
+  --> crates/squad-tui/src/free_quota.rs:38:47
+   |
+38 |                     .and_then(squad_protocol::free_quota::reset)
+   |                                               ^^^^^^^^^^ could not find `free_quota` in `squad_protocol`
+
+error[E0433]: cannot find `free_quota` in `squad_protocol`
+   --> crates/squad-tui/src/free_quota.rs:101:157
+    |
+101 | ...a help\n\n{}\n{}", squad_protocol::free_quota::line(reset), choices, approval, quote.unwrap_or(""), app.notice.as_deref().or(app...
+    |                                       ^^^^^^^^^^ could not find `free_quota` in `squad_protocol`
+
+For more information about this error, try `rustc --explain E0433`.
+warning: `squad-tui` (lib) generated 1 warning
+error: could not compile `squad-tui` (lib) due to 3 previous errors; 1 warning emitted

@@ -1,0 +1,419 @@
+{
+  "source": "origin/test/v1.0.0-first-run-rehearsal-c1:docs/reports/first-run-rehearsal-c1/A-80x24/runtime-audit.json",
+  "attempts": [
+    {
+      "work_id": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+      "attempt": 1,
+      "target": "judge",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "started_at": "2026-12-04T07:27:20.437409791+00:00",
+      "ended_at": "2026-12-04T07:27:34.966471216+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 18489,
+        "outputTokens": 3199,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free"
+            ],
+            "prdFailedJudgeModel": "baidu/ernie-5.5-flash-preview:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+      "attempt": 2,
+      "target": "judge",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "started_at": "2026-12-04T07:27:34.972993220+00:00",
+      "ended_at": "2026-12-04T07:27:46.050312131+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 19799,
+        "outputTokens": 2134,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free"
+            ],
+            "prdFailedJudgeModel": "baidu/ernie-5.5-flash-preview:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff3-516b-7535-8d9a-ce0748a1ffc7",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+      "attempt": 1,
+      "target": "judge",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "started_at": "2026-12-04T07:27:46.067965271+00:00",
+      "ended_at": "2026-12-04T07:28:30.742314382+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 19827,
+        "outputTokens": 2415,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+      "attempt": 2,
+      "target": "judge",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "started_at": "2026-12-04T07:28:30.749687362+00:00",
+      "ended_at": "2026-12-04T07:29:43.713932454+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 20755,
+        "outputTokens": 3122,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff3-b588-7372-82f1-a86b6b41f40f",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+      "attempt": 1,
+      "target": "judge",
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "started_at": "2026-12-04T07:29:43.727957964+00:00",
+      "ended_at": "2026-12-04T07:30:32.125874495+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 19839,
+        "outputTokens": 5189,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+      "attempt": 2,
+      "target": "judge",
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "started_at": "2026-12-04T07:30:32.133278506+00:00",
+      "ended_at": "2026-12-04T07:31:13.914303752+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 21211,
+        "outputTokens": 4953,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff5-8127-7351-b270-e8d3c2e97341",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+      "attempt": 1,
+      "target": "judge",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "started_at": "2026-12-04T07:31:13.927004012+00:00",
+      "ended_at": "2026-12-04T07:32:03.178554186+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 19827,
+        "outputTokens": 4960,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free",
+              "nvidia/nemotron-3.5-super-vl:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3.5-super-vl:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    },
+    {
+      "work_id": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+      "attempt": 2,
+      "target": "judge",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "started_at": "2026-12-04T07:32:03.208190811+00:00",
+      "ended_at": "2026-12-04T07:32:49.405563437+00:00",
+      "outcome": "completed",
+      "reported_cost_micros": 0,
+      "unresolved": 0,
+      "usage_json": {
+        "inputTokens": 20767,
+        "outputTokens": 5163,
+        "costUsd": 0.0
+      },
+      "kind": "bass_ackwards_prd.finalize",
+      "contest_id": "01a23fea-2941-7307-93cb-868e0c77f47e",
+      "error_json": {
+        "recovery": {
+          "options": [
+            {
+              "key": "m",
+              "label": "Choose another judge",
+              "selected": true,
+              "action": "models"
+            },
+            {
+              "key": "q",
+              "label": "Keep the saved work and return",
+              "selected": false,
+              "action": "cancel"
+            }
+          ],
+          "details": {
+            "failedJudgeModels": [
+              "baidu/ernie-5.5-flash-preview:free",
+              "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+              "nvidia/nemotron-3-ultra-550b-a55b:free",
+              "nvidia/nemotron-3.5-super-vl:free"
+            ],
+            "prdFailedJudgeModel": "nvidia/nemotron-3.5-super-vl:free",
+            "prdJudgeStage": "bass_ackwards_prd.finalize"
+          }
+        },
+        "code": "JUDGE_INVALID_MODE_OUTPUT",
+        "text": "This member could not supply a usable build specification. Review the saved work, retry with another member, or leave.",
+        "retryable": false,
+        "relatedEventId": "01a23ff3-5161-76ca-97b9-b3d41a59b865",
+        "workId": "01a23ff6-e17e-73dc-8037-525ea9c5d1bf",
+        "caseId": "01a23ff3-516b-7535-8d9a-ce0606a3c647",
+        "contestId": "01a23fea-2941-7307-93cb-868e0c77f47e"
+      }
+    }
+  ],
+  "rejectedResponseBodiesRetained": 0,
+  "errorEvidenceScope": "error_json is the latest work-level error joined to both attempts; first-attempt reasons were not retained individually"
+}

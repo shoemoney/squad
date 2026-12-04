@@ -1,0 +1,36 @@
+{
+  "freeRequestsUsed": 0,
+  "paidRequestsUsed": 0,
+  "keyFetched": false,
+  "credentialPrefixMatches": 0,
+  "rejectedModelOutputsRetained": 0,
+  "originalRejectionCauseProven": false,
+  "tests": {
+    "final-agents.log": [
+      "prd_validation_failure_names_the_rejecting_check",
+      "prd_cutoff_failure_retains_diagnostic_with_bounded_single_line_text"
+    ],
+    "final-prd-exhaustion.log": [
+      "revision_exhaustion_saves_last_good_version_and_keeps_failure"
+    ],
+    "final-retained-input.log": [
+      "retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards"
+    ],
+    "final-nancy-workflow.log": [
+      "exhausted_revision_author_fails_over_and_preserves_completed_critiques"
+    ],
+    "final-nancy-view.log": [
+      "revision_failure_stays_visible_while_retry_timer_restarts"
+    ]
+  },
+  "focusedTestCount": 6,
+  "fmt": "passed",
+  "clippy": "passed; squad-agents, squad-core, squad-tui; all targets; warnings denied",
+  "target": "isolated; compiler wrapper disabled",
+  "hardwareBoost": "0",
+  "remaining": [
+    "real rejected-output fixtures and cause-specific regression",
+    "bounded finalization-only recovery and quoted paid menu owner hook",
+    "free-only live finalization replay after prerequisite output-fixture regression"
+  ]
+}
