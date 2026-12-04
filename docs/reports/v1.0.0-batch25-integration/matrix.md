@@ -168,3 +168,23 @@ Read-only inventory on repairbe8d5e1a6 found six whole-cent human-display expect
 The five CLI sites call `assert_prices_drawn` at line35, which constructs `format!("${amount:.6}")` after actual UI drawing at80x24/120x36. That shared expectation is the central point to reconcile while preserving all three exact amount checks and display receipts. The unchanged line890 remains the two-decimal product-regression detector.
 
 Separate human sub-cent expectations are MCP line887 `$0.000001` (d247ee181), Probe line841 the same remainder/limit and Survey line664 `$0.001000` (305da1a73). They are not whole-cent findings, but the eventual first-two-significant-digit formatter may require their display expectations to change. Machine JSON prices, exact quote/authority values and microdollar accounting checks retain their original precision. No Cargo, provider calls or runtime verification was performed for this static inventory.
+
+## Gate26 completed exploratory result
+
+Pinned3ba9f3101513da1ca0816c255b40b4192112bb72 completed the exact standard gate, no fail-fast, at2026-12-04T14:46:50.569634Z. Formatting and strict all-target workspace Clippy passed. The full test run returned101: **5,082 top-level passed,4 failed,17 ignored**, across482 targets including all seven doctest groups. Emitted summaries show5,084/6/17 because PTY children repeat two successes and two failures; those are not extra top-level tests. See `gate26.json` and complete `gate26-execution.json`, both pinned to the immutable raw-log SHA.
+
+| Package | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| agents | 246 | 0 | 0 |
+| CLI | 793 | 3 | 2 |
+| core | 1,118 | 0 | 0 |
+| protocol | 1,191 | 0 | 0 |
+| store | 167 | 0 | 1 |
+| test-support | 1 | 0 | 0 |
+| TUI | 1,566 | 1 | 14 |
+
+The four failing tests are exactly the two PTY follow-ups above, P4 whole-cent price formatting, and the owner's stale `guided_full_price_80x24` snapshot in `guided_visibility::guided_complete_prices_and_controls_share_supported_frames`. Root read and archived the snapshot diff but did not regenerate it; the restored upper-bound heading and rows explain that diff. Its owner refreshes it after the formatter repair.
+
+All29 core targets missed by gate25 and all previously unrun crate/doc groups now completed. Both known long workflow cases passed here with unchanged deadlines and no timeout multiplier. Both installer-contract tests (`m6_setup`, `ux_r5_install`) passed on dev3; dev2's stray musl loader is separately routed. No additional product cause emerged in this run.
+
+This is **not qualification**. The next words head must contain durable replacement-seat projection across reopen/resync and the new money formatter; the two PTY adaptations also need execution in that successor. No trunk push, post-gate scripts, fresh CLI acceptance or live calls were performed on this red exploratory head. The core owner's reserved build turn follows the final release; root has no Cargo queued.

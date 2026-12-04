@@ -1,0 +1,70 @@
+{
+  "source": "3ba9f3101513da1ca0816c255b40b4192112bb72",
+  "tree": "5a1dea82932e8431acdd63bf2c57b9837bb4d68d",
+  "status": "COMPLETED EXPLORATORY RED; NOT QUALIFIED",
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "started_utc": "2026-12-04T14:14:54.996701+00:00",
+  "finished_utc": "2026-12-04T14:46:50.569634+00:00",
+  "elapsed_seconds": 1915.572933,
+  "exit_code": 101,
+  "format": "passed",
+  "clippy_workspace_all_targets_deny_warnings": "passed",
+  "top_level_targets": {
+    "target_blocks": 482,
+    "passed": 5082,
+    "failed": 4,
+    "ignored": 17
+  },
+  "emitted_summary_counts": {
+    "passed": 5084,
+    "failed": 6,
+    "ignored": 17
+  },
+  "duplicate_summary_warning": "PTY subprocess reports explain2extraPASS+2extraFAIL; use top-level5082/4/17",
+  "failures": [
+    {
+      "package": "squad-cli",
+      "target": "pty",
+      "test": "guided_pty::patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd",
+      "class": "deliberate savedpaid consent recommendation; testrepair18be8d6d0 runtimeUNRUN"
+    },
+    {
+      "package": "squad-cli",
+      "target": "pty",
+      "test": "guided_pty::resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop",
+      "class": "deliberate safe unfunded Enter default; testrepairbe8d5e1a6 runtimeUNRUN"
+    },
+    {
+      "package": "squad-cli",
+      "target": "stage_admission",
+      "test": "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+      "class": "P4wholecent human precision productregression; unchangedline890"
+    },
+    {
+      "package": "squad-tui",
+      "target": "guided_visibility",
+      "test": "guided_complete_prices_and_controls_share_supported_frames",
+      "class": "owner staleguided_full_price_80x24 golden afterP1; rootdidnotregenerate"
+    }
+  ],
+  "known_workflow_cases": "both passed withoriginaldeadlines/no multiplier",
+  "dev3_installer_tests": "m6_setup andux_r5_install passed; dev2strayloaderconditionseparate",
+  "source_finalization": "await nextwordsheadwithdurablelineage+moneyformatter andcoordinatorruling",
+  "trunk_push": "NOT AUTHORIZED/NOT DONE",
+  "post_gate_scripts_and_fresh_cli": "NOT RUN onthisexploratoryredhead",
+  "raw_log_sha256": "113709e44cd29631c484064c020951f55a491e8c47bd951ed7a0b7e441c146f0",
+  "target_ledger": "gate26-execution.json"
+}
