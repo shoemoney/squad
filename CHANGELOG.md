@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Publish matching held-work release facts for manual reopening and explicit paid approval, retaining original reset evidence and distinguishing eligibility from a provider start.
+
+- **Fixed:** Targeted paid continuation requires the selected job to remain held, includes saved future Survey and other native bindings, and clearly prices all held seats in the whole contest.
+
 - **Changed:** New Forecast revision prompts describe the admitted task without once-only execution wording; previously saved prompt sources remain frozen.
 
 - **Fixed:** Treat only exact daily-allowance identifiers as an account-wide pause; similarly named per-minute resources remain ordinary rate limits, including saved legacy errors.

@@ -50,6 +50,7 @@ fn held_work_facts_keep_fallback_checks_distinct_from_provider_resets() {
         check_after: Some(received + chrono::Duration::hours(1)),
         reset_kind: FreeQuotaResetKind::Fallback,
         state: FreeQuotaHoldState::Held,
+        release_reason: None,
     };
     let error: ErrorPayload = serde_json::from_value(serde_json::json!({
         "code":"RATE_LIMITED","text":"Keep saved (recommended)","retryable":false,

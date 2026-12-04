@@ -14,6 +14,9 @@ pub struct FreeQuotaHoldFacts {
     pub check_after: Option<DateTime>,
     pub reset_kind: FreeQuotaResetKind,
     pub state: FreeQuotaHoldState,
+    /// Why a hold became eligible; absent in older saved facts and while held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_reason: Option<FreeQuotaReleaseReason>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -29,6 +32,15 @@ pub enum FreeQuotaResetKind {
 pub enum FreeQuotaHoldState {
     Held,
     Rearmed,
+}
+
+/// Additive release provenance. Existing Held/Rearmed states stay readable.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FreeQuotaReleaseReason {
+    ProviderReset,
+    ManualReopen,
+    PaidApproval,
 }
 
 impl FreeQuotaHoldFacts {

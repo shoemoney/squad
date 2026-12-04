@@ -804,3 +804,120 @@ fn unit_hold_screen_legacy_saved_marker_backfills_facts_once_before_reset() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn unit_hold_screen_manual_fallback_and_unknown_reopen_publish_matching_release_once() {
+    for fallback in [true, false] {
+        let store = Store::open(":memory:").unwrap();
+        let receipt =
+            DateTime::from_timestamp_millis(chrono::Utc::now().timestamp_millis()).unwrap();
+        let check = receipt + chrono::Duration::hours(1);
+        let work = fixture(&store, receipt);
+        let marker = store
+            .call(move |db| {
+                let id = EventId::new();
+                let mut marker = None;
+                squad_store::commit::commit(
+                    db,
+                    id,
+                    "manual-release-fixture",
+                    &id.to_string(),
+                    |tx, group| {
+                        group.accepted_at = receipt;
+                        let mut meta: serde_json::Value =
+                            serde_json::from_str(&tx.query_row::<String, _, _>(
+                                "SELECT scheduling_meta FROM work WHERE work_id=?",
+                                [work.to_string()],
+                                |row| row.get(0),
+                            )?)?;
+                        meta["quotaAutomaticHold"] = true.into();
+                        meta["quotaAutomaticReplacements"] = 3.into();
+                        meta["quotaFirstPauseMs"] = receipt.timestamp_millis().into();
+                        if fallback {
+                            meta["quotaResumeAtMs"] = check.timestamp_millis().into();
+                            meta["quotaResumeReceivedMs"] = receipt.timestamp_millis().into();
+                            meta["quotaResumeKind"] = "fallback".into();
+                        }
+                        tx.execute(
+                            "UPDATE work SET runnable=0,scheduling_meta=? WHERE work_id=?",
+                            rusqlite::params![serde_json::to_string(&meta)?, work.to_string()],
+                        )?;
+                        marker = Some(group.push(
+                            tx,
+                            super::super::envelope(
+                                id,
+                                Actor::System,
+                                vec![Recipient::Me],
+                                EnvelopePayload::SystemNotice(SystemNotice {
+                                    code: Text::new("FREE_QUOTA_AUTOMATIC_LIMIT").unwrap(),
+                                    text: Text::diagnostic("Saved free hold; wait is recommended"),
+                                    work_id: Some(work),
+                                    debate_id: None,
+                                    case_id: None,
+                                    contest_id: None,
+                                }),
+                            ),
+                        )?);
+                        Ok(group.accepted(id))
+                    },
+                )?;
+                Ok(marker.unwrap())
+            })
+            .unwrap();
+        let mut router = super::super::Router::new(
+            store.clone(),
+            vec!["alice".parse().unwrap()],
+            BTreeMap::new(),
+            1_000_000,
+        )
+        .unwrap();
+        super::super::quota_limits::resume_after_reset(
+            &mut router,
+            receipt + chrono::Duration::minutes(1),
+        )
+        .unwrap();
+        store.call(move |db| {
+            let raw:String=db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|row|row.get(0))?;
+            let error:ErrorPayload=serde_json::from_str(&raw)?;
+            assert_eq!(error.recovery.unwrap().details["freeQuotaHold"]["state"],"held");
+            assert!(!squad_store::work::record(db,work)?.unwrap().runnable);
+            Ok(())
+        }).unwrap();
+        let release = check + chrono::Duration::seconds(1);
+        super::super::recovery::recover_on_open_mode(&store, OpenMode::Interactive, release)
+            .unwrap();
+        super::super::recovery::recover_on_open_mode(
+            &store,
+            OpenMode::Interactive,
+            release + chrono::Duration::seconds(1),
+        )
+        .unwrap();
+        store.call(move |db| {
+            let raw:String=db.query_row("SELECT payload FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|row|row.get(0))?;
+            let error:ErrorPayload=serde_json::from_str(&raw)?;
+            let facts=&error.recovery.unwrap().details["freeQuotaHold"];
+            assert_eq!(facts["state"],"rearmed","runnable saved work must not still publish Held after interactive reopen");
+            assert_eq!(facts["releaseReason"],"manualReopen");
+            assert_eq!(facts["markerSeq"],json!(marker));
+            assert!(facts["expectedResetAt"].is_null(),"manual reopen cannot invent a provider reset");
+            if fallback {
+                assert_eq!(facts["resetKind"],"fallback");
+                assert_eq!(facts["checkAfter"],json!(check));
+                assert_eq!(facts["resetReceivedAt"],json!(receipt));
+            } else {
+                assert_eq!(facts["resetKind"],"unknown");
+                assert!(facts["checkAfter"].is_null());
+                assert!(facts["resetReceivedAt"].is_null());
+            }
+            let notice_seq:i64=db.query_row("SELECT seq FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|row|row.get(0))?;
+            let fact_seq:i64=db.query_row("SELECT seq FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='rearmed'",[work.to_string()],|row|row.get(0))?;
+            let commits:i64=db.query_row("SELECT COUNT(DISTINCT commit_start_seq) FROM events WHERE seq IN (?,?)",rusqlite::params![notice_seq,fact_seq],|row|row.get(0))?;
+            assert_eq!(commits,1,"release notice/facts must be one durable group");
+            assert!(squad_store::work::record(db,work)?.unwrap().runnable);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM attempts WHERE work_id=?",[work.to_string()],|row|row.get::<_,i64>(0))?,0);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.status')='running'",[work.to_string()],|row|row.get::<_,i64>(0))?,0);
+            assert_eq!(db.query_row("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_REARMED' AND json_extract(payload,'$.workId')=?",[work.to_string()],|row|row.get::<_,i64>(0))?,1);
+            Ok(())
+        }).unwrap();
+    }
+}

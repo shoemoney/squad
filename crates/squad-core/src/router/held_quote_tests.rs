@@ -495,3 +495,311 @@ fn selected_held_quote_refuses_missing_frozen_future_judge_without_spending() {
         Ok(())
     });
 }
+
+fn active_daily_pause(
+    tx: &rusqlite::Transaction<'_>,
+    group: &CommitGroup,
+    work: WorkId,
+) -> Result<()> {
+    let error = super::super::error(
+        ErrorCode::RATE_LIMITED,
+        "Account daily free allowance exhausted",
+    );
+    let mut error = error;
+    error.provider_status = Some(429);
+    error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day", "metadata":{
+        "limit_source":"openrouter_free_tier_daily", "quota_received_ms":group.accepted_at.timestamp_millis(),
+        "quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()
+    }}}).to_string());
+    tx.execute(
+        "UPDATE work SET status='failed',error_json=? WHERE work_id=?",
+        params![serde_json::to_string(&error)?, work.to_string()],
+    )?;
+    assert!(squad_store::free_quota::active(tx, group.accepted_at)?.is_some());
+    Ok(())
+}
+
+#[test]
+fn unit_review5_held_quote_rejects_selected_nonheld_work_even_during_account_pause() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE work_id=?",[j.seat.to_string()])?;
+        let saved = snapshot(tx, j.seat)?;
+        assert!(
+            paid_targeted(
+                tx,
+                group,
+                EventId::new(),
+                None,
+                Some(j.contest),
+                Some(j.seat),
+                1_000_000
+            )
+            .is_err(),
+            "an account pause cannot turn the selected nonheld seat into held work"
+        );
+        assert_eq!(snapshot(tx, j.seat)?, saved);
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review5_held_quote_rejects_nonheld_contest_even_during_account_pause() {
+    fixture(|tx, group, j| {
+        active_daily_pause(tx, group, j.ordinary)?;
+        tx.execute("UPDATE work SET runnable=1,scheduling_meta=json_remove(scheduling_meta,'$.quotaAutomaticHold') WHERE contest_id=?",[j.contest.to_string()])?;
+        assert!(
+            paid_targeted(
+                tx,
+                group,
+                EventId::new(),
+                None,
+                Some(j.contest),
+                None,
+                1_000_000
+            )
+            .is_err(),
+            "contest selection requires that contest's own current held work"
+        );
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM contest_private_maps WHERE scope_key LIKE 'quota.paid%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0
+        );
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review5_held_survey_quote_reads_saved_future_judge_bindings() {
+    fixture(|tx, group, j| {
+        tx.execute(
+            "UPDATE contests SET kind='survey' WHERE contest_id=?",
+            [j.contest.to_string()],
+        )?;
+        tx.execute(
+            "DELETE FROM contest_private_maps WHERE contest_id=? AND scope_key='forge.setup'",
+            [j.contest.to_string()],
+        )?;
+        for (slug, price) in [
+            ("fixture/survey-judge:free", "0"),
+            ("fixture/survey-judge", "0.000002"),
+        ] {
+            tx.execute(
+                "INSERT INTO catalog VALUES (?,10000,4096,?,'[]',?)",
+                params![
+                    slug,
+                    serde_json::json!({"prompt":price,"completion":price}).to_string(),
+                    group.accepted_at.to_rfc3339()
+                ],
+            )?;
+        }
+        let setup = SurveySetup {
+            contest_id: j.contest,
+            question_message_id: MessageId::new(),
+            question: Text::new("Frozen survey question").unwrap(),
+            participants: vec!["alice".parse().unwrap()],
+            answers: vec![],
+            collect: true,
+        };
+        tx.execute(
+            "INSERT INTO survey_sources VALUES (?,?)",
+            params![j.contest.to_string(), serde_json::to_string(&setup)?],
+        )?;
+        squad_store::contest_steps::private_map(
+            tx,
+            j.contest,
+            "survey.bindings",
+            &serde_json::json!({
+                "alice":{"model":"fixture/selected:free","effort":"low"},
+                "judge":{"model":"fixture/survey-judge:free","effort":"low"}
+            }),
+        )?;
+        assert_eq!(
+            tx.query_row(
+                "SELECT COUNT(*) FROM work WHERE contest_id=? AND target='judge'",
+                [j.contest.to_string()],
+                |r| r.get::<_, i64>(0)
+            )?,
+            0,
+            "future judge has no allocated work row yet"
+        );
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let raw: String = tx.query_row(
+            "SELECT map_json FROM contest_private_maps WHERE scope_key=?",
+            [format!("{QUOTE_PREFIX}{}", latest_quote(tx)?)],
+            |r| r.get(0),
+        )?;
+        let quote: serde_json::Value = serde_json::from_str(&raw)?;
+        assert_eq!(
+            quote["mapping"]["fixture/survey-judge:free"],
+            "fixture/survey-judge"
+        );
+        assert_eq!(quote["amountMicros"], 160_000);
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review5_held_quote_names_whole_contest_and_releases_both_selected_seats() {
+    fixture(|tx, group, j| {
+        tx.execute("UPDATE work SET contest_id=?1,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?1) WHERE work_id=?2",params![j.contest.to_string(),j.ordinary.to_string()])?;
+        let mut markers = Vec::new();
+        for work in [j.seat, j.ordinary] {
+            let marker:i64=tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0))?;
+            markers.push((work, Cursor::new(marker).unwrap()));
+            let error: ErrorPayload = serde_json::from_value(
+                serde_json::json!({"code":"RATE_LIMITED","text":"Wait with saved work (recommended)","retryable":false,"workId":work,"contestId":j.contest,"recovery":{"options":[],"details":{"freeQuotaHold":{
+                    "workId":work,"markerEpoch":1,"markerSeq":Cursor::new(marker).unwrap(),"expectedResetAt":null,"resetReceivedAt":null,"checkAfter":null,"resetKind":"unknown","state":"held"
+                }}}}),
+            )?;
+            group.push(
+                tx,
+                envelope(
+                    EventId::new(),
+                    Actor::System,
+                    vec![Recipient::Me],
+                    EnvelopePayload::Error(error),
+                ),
+            )?;
+        }
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let quote = latest_quote(tx)?;
+        let preview:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')=? ORDER BY seq DESC LIMIT 1",[format!("FREE_QUOTA_PAID_QUOTE:{quote}")],|r|r.get(0))?;
+        assert!(
+            preview.contains("whole contest") && preview.contains("all held seats"),
+            "the selected row must not imply a per-seat conversion: {preview}"
+        );
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            Some(quote),
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        for work in [j.seat, j.ordinary] {
+            let record = squad_store::work::record(tx, work)?.unwrap();
+            assert!(
+                record.runnable,
+                "approval releases this selected logical contest's held seats"
+            );
+            let meta: serde_json::Value = serde_json::from_str(&snapshot(tx, work)?)?;
+            assert!(meta.get("quotaAutomaticHold").is_none());
+        }
+        for (work, marker) in markers {
+            let facts:String=tx.query_row("SELECT json_extract(payload,'$.recovery.details.freeQuotaHold') FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0))?;
+            let facts: serde_json::Value = serde_json::from_str(&facts)?;
+            assert_eq!(facts["markerSeq"], serde_json::json!(marker));
+            assert_eq!(
+                facts["state"], "rearmed",
+                "paid approval must retire the actual held marker before provider start"
+            );
+            assert_eq!(facts["releaseReason"], "paidApproval");
+            assert_eq!(tx.query_row("SELECT COUNT(*) FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='rearmed'",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        }
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.status')='running'",[],|r|r.get::<_,i64>(0))?,0,"paid approval publishes eligibility, not provider execution");
+        let approved:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_PAID_APPROVED' ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+        assert!(approved.contains("whole contest") && approved.contains("all held seats"));
+        Ok(())
+    });
+}
+
+#[test]
+fn unit_review5_held_paid_approval_retires_both_markers_before_provider_start() {
+    fixture(|tx, group, j| {
+        tx.execute("UPDATE work SET contest_id=?1,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?1) WHERE work_id=?2",params![j.contest.to_string(),j.ordinary.to_string()])?;
+        let mut markers = Vec::new();
+        for work in [j.seat, j.ordinary] {
+            let marker:i64=tx.query_row("SELECT seq FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_AUTOMATIC_LIMIT' AND json_extract(payload,'$.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0))?;
+            markers.push((work, Cursor::new(marker).unwrap()));
+            let error: ErrorPayload = serde_json::from_value(
+                serde_json::json!({"code":"RATE_LIMITED","text":"Wait with saved work (recommended)","retryable":false,"workId":work,"contestId":j.contest,"recovery":{"options":[],"details":{"freeQuotaHold":{
+                    "workId":work,"markerEpoch":1,"markerSeq":Cursor::new(marker).unwrap(),"expectedResetAt":null,"resetReceivedAt":null,"checkAfter":null,"resetKind":"unknown","state":"held"
+                }}}}),
+            )?;
+            group.push(
+                tx,
+                envelope(
+                    EventId::new(),
+                    Actor::System,
+                    vec![Recipient::Me],
+                    EnvelopePayload::Error(error),
+                ),
+            )?;
+        }
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            None,
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        let quote = latest_quote(tx)?;
+        let preview:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')=? ORDER BY seq DESC LIMIT 1",[format!("FREE_QUOTA_PAID_QUOTE:{quote}")],|r|r.get(0))?;
+        assert!(!preview.is_empty());
+        paid_targeted(
+            tx,
+            group,
+            EventId::new(),
+            Some(quote),
+            Some(j.contest),
+            Some(j.seat),
+            1_000_000,
+        )?;
+        for work in [j.seat, j.ordinary] {
+            let record = squad_store::work::record(tx, work)?.unwrap();
+            assert!(
+                record.runnable,
+                "approval releases this selected logical contest's held seats"
+            );
+            let meta: serde_json::Value = serde_json::from_str(&snapshot(tx, work)?)?;
+            assert!(meta.get("quotaAutomaticHold").is_none());
+        }
+        for (work, marker) in markers {
+            let facts:String=tx.query_row("SELECT json_extract(payload,'$.recovery.details.freeQuotaHold') FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? ORDER BY seq DESC LIMIT 1",[work.to_string()],|r|r.get(0))?;
+            let facts: serde_json::Value = serde_json::from_str(&facts)?;
+            assert_eq!(facts["markerSeq"], serde_json::json!(marker));
+            assert_eq!(
+                facts["state"], "rearmed",
+                "paid approval must retire the actual held marker before provider start"
+            );
+            assert_eq!(facts["releaseReason"], "paidApproval");
+            assert_eq!(tx.query_row("SELECT COUNT(*) FROM events WHERE kind='error' AND json_extract(payload,'$.recovery.details.freeQuotaHold.workId')=? AND json_extract(payload,'$.recovery.details.freeQuotaHold.state')='rearmed'",[work.to_string()],|r|r.get::<_,i64>(0))?,1);
+        }
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM events WHERE kind='work.state' AND json_extract(payload,'$.status')='running'",[],|r|r.get::<_,i64>(0))?,0,"paid approval publishes eligibility, not provider execution");
+        let approved:String=tx.query_row("SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='FREE_QUOTA_PAID_APPROVED' ORDER BY seq DESC LIMIT 1",[],|r|r.get(0))?;
+        assert!(!approved.is_empty());
+        Ok(())
+    });
+}
