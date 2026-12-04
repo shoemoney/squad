@@ -39,40 +39,11 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ## 📚 Contents
 
-<table>
-<tr>
-<td valign="top" width="33%">
-
-**🌱 Start**<br>
-[🚦 What's new](#-whats-new)<br>
-[🥋 Why it is different](#-why-it-is-different)<br>
-[💡 Core ideas](#-core-ideas)<br>
-[🧠 How it works](#-how-it-works)<br>
-[🚀 Quick start](#-quick-start)
-
-</td>
-<td valign="top" width="33%">
-
-**🧭 Explore**<br>
-[🧭 The guided chain](#-the-guided-chain)<br>
-[🥊 All 19 modes](#-modes)<br>
-[📖 Read the result](#-read-the-result)<br>
-[🔌 Tool server](#-tool-server-for-coding-agents)
-
-</td>
-<td valign="top" width="33%">
-
-**📚 Reference**<br>
-[💸 Pricing and limits](#-pricing-and-limits)<br>
-[🛟 Member fail-over](#-member-fail-over)<br>
-[🎹 Commands](#-command-reference)<br>
-[📦 Platforms](#-platform-grid)<br>
-[🔧 Troubleshooting](#-troubleshooting)<br>
-[📍 Roadmap](#-roadmap) · [🧪 Evidence](#-evidence-and-limits)
-
-</td>
-</tr>
-</table>
+| | |
+|:--|:--|
+| **🌱 Start** | [🚦 What's new](#-whats-new) · [🥋 Why it is different](#-why-it-is-different) · [💡 Core ideas](#-core-ideas) · [🧠 How it works](#-how-it-works) · [🚀 Quick start](#-quick-start) |
+| **🧭 Explore** | [🧭 The guided chain](#-the-guided-chain) · [🥊 All 19 modes](#-modes) · [📖 Read the result](#-read-the-result) · [🔌 Tool server](#-tool-server-for-coding-agents) |
+| **📚 Reference** | [💸 Pricing and limits](#-pricing-and-limits) · [🛟 Member fail-over](#-member-fail-over) · [🎹 Commands](#-command-reference) · [📦 Platforms](#-platform-grid) · [🔧 Troubleshooting](#-troubleshooting) · [📍 Roadmap](#-roadmap) · [🧪 Evidence](#-evidence-and-limits) |
 
 ## 🚦 What's new
 
