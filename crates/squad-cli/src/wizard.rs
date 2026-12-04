@@ -22,6 +22,7 @@ use std::{
     time::Duration,
 };
 
+mod scan_admission;
 mod scan_plan;
 
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
@@ -1029,8 +1030,25 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let paid_judge = scan_judge_model(&catalog, existing, true)?;
         let paid_plan =
             scan_plan::ScanPlan::build(metadata.clone(), &candidates, &paid_judge, true);
+        let mut paid_admission = if !free_only && paid_plan.paid_roles > 0 {
+            match scan_admission::ScanAdmission::prepare(&scan, &paid_plan.snapshot) {
+                Ok(admission) => Some(admission),
+                Err(reason) => {
+                    validated = false;
+                    status = format!(
+                        "Scan refused: {reason}. No checks sent; Enter retries, Esc returns."
+                    );
+                    continue 'setup;
+                }
+            }
+        } else {
+            None
+        };
         if !free_only {
-            let estimate = paid_plan.consent(scan.budget.daily_max_usd);
+            let estimate = match &paid_admission {
+                Some(admission) => admission.quote_text()?,
+                None => paid_plan.consent(scan.budget.daily_max_usd),
+            };
             let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
@@ -1044,13 +1062,24 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 );
                 terminal
                     .draw(|f| {
-                        squad_tui::wizard::render_scan_consent_with_default(
-                            &theme,
-                            f.area(),
-                            f.buffer_mut(),
-                            &estimate,
-                            include_paid,
-                        );
+                        if include_paid
+                            && paid_admission
+                                .as_ref()
+                                .is_some_and(|a| a.requires_approval())
+                        {
+                            if let Some(admission) = &paid_admission {
+                                // The quote was checked before drawing; no provider call occurs here.
+                                let _ = admission.render(&theme, f.area(), f.buffer_mut());
+                            }
+                        } else {
+                            squad_tui::wizard::render_scan_consent_with_default(
+                                &theme,
+                                f.area(),
+                                f.buffer_mut(),
+                                &estimate,
+                                include_paid,
+                            );
+                        }
                         if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
                                 help,
@@ -1089,7 +1118,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     continue 'setup;
                 }
                 if let Event::Key(event) = input
-                    && event.kind != KeyEventKind::Release
+                    && event.kind == KeyEventKind::Press
+                    && event.modifiers.is_empty()
                 {
                     match event.code {
                         bindings::HELP_QUESTION | bindings::HELP_FUNCTION => {
@@ -1098,8 +1128,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             );
                             help.notice = Some(format!(
                                 "{} Esc or q returns to key entry.\n{estimate}",
-                                if include_paid {
-                                    "This saved room uses paid models. Enter or a includes paid models; f checks only free models."
+                                if include_paid
+                                    && paid_admission
+                                        .as_ref()
+                                        .is_some_and(|a| a.requires_approval())
+                                {
+                                    "Enter/Esc/q goes Back without checks. Only a accepts this exact review; f checks only free models. A refusal cannot be overridden."
+                                } else if include_paid {
+                                    "The shared admission policy allows this exact scan. Enter runs; f checks only free models."
                                 } else {
                                     "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below."
                                 }
@@ -1110,8 +1146,22 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                             include_paid = false;
                             break;
                         }
-                        bindings::ENTER => break,
+                        bindings::ENTER => {
+                            if include_paid
+                                && let Some(admission) = &mut paid_admission
+                                && !admission.start_key(KeyCode::Enter)?
+                            {
+                                validated = false;
+                                continue 'setup;
+                            }
+                            break;
+                        }
                         bindings::APPROVE_PAID => {
+                            if let Some(admission) = &mut paid_admission
+                                && !admission.start_key(KeyCode::Char('a'))?
+                            {
+                                continue;
+                            }
                             include_paid = true;
                             break;
                         }
@@ -1123,6 +1173,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     }
                 }
             }
+        }
+        if !include_paid {
+            paid_admission = None;
         }
         let preserve_room_judge =
             existing.is_some_and(|config| include_paid || judge_is_free(config));
@@ -1170,11 +1223,18 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
         let mut screen = squad_tui::startup::StartupScreen::for_setup(&scan);
         screen.set_catalog_status(Some(crate::catalog::status_line(&catalog, &base)));
         let started = std::time::Instant::now();
-        let check = squad_core::ping::diagnose_snapshot_with_progress(
-            &scan,
-            &scan_plan.snapshot,
-            &progress,
-        );
+        let check = async {
+            if let Some(admission) = &mut paid_admission {
+                admission.run(&scan, &progress).await
+            } else {
+                squad_core::ping::diagnose_snapshot_with_progress(
+                    &scan,
+                    &scan_plan.snapshot,
+                    &progress,
+                )
+                .await
+            }
+        };
         tokio::pin!(check);
         let mut scan_help: Option<squad_tui::widgets::help::HelpState> = None;
         let mut completed_scan = None;
@@ -4156,35 +4216,88 @@ mod session_c_judge_tests {
             ));
         }
     }
-    #[test]
-    #[ignore = "Row 21: red regression; waiting for revised shared admission signature"]
-    fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
+    #[tokio::test]
+    async fn row21_saved_paid_scan_enter_requires_fresh_above_threshold_approval() {
+        use squad_agents::resolver::{CatalogSnapshot, Model};
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"scan-fixture","choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2,"cost":0.1}}))).mount(&server).await;
         let root = tempfile::tempdir().unwrap();
         let (_, mut config) = room(root.path());
+        config.openrouter_base_url = format!("{}/api/v1/", server.uri());
+        config.budget.daily_max_usd = 5.;
         config.budget.debate_confirm_usd = 0.01;
         std::fs::write(config.data_dir.join("session-roster.json"),serde_json::to_vec(&serde_json::json!({"members":[],"judge":config.judge.model,"judge_effort":config.judge.reasoning_effort,"paid":true})).unwrap()).unwrap();
-        let paid_default = session_scan_includes_paid(Some(&config), false);
-        assert!(paid_default, "fixture must reopen a paid room");
-        for (width, height) in [(80, 24), (160, 50)] {
+        assert!(session_scan_includes_paid(Some(&config), false));
+        let model = Model {
+            id: "fixture/paid".into(),
+            context_length: 100000,
+            output_limit: 4096,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0","completion":"0","request":"0.1"}),
+        };
+        let snapshot = CatalogSnapshot {
+            fetched_at: 1,
+            models: BTreeMap::from([(model.id.clone(), model)]),
+        };
+        let plan = scan_plan::ScanPlan::build(snapshot, &[], "fixture/paid", true);
+        let mut gate = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(gate.requires_approval());
+        for (width, height) in [(80, 24), (120, 36)] {
             let area = ratatui::layout::Rect::new(0, 0, width, height);
             let mut buffer = ratatui::buffer::Buffer::empty(area);
-            squad_tui::wizard::render_scan_consent_with_default(
+            scan_admission::render_review(
                 &setup_theme(None),
                 area,
                 &mut buffer,
-                "Fresh scan: at most $0.50; confirmation threshold $0.01",
-                paid_default,
+                &gate.quote_text().unwrap(),
             );
             let screen = buffer
                 .content
                 .iter()
-                .map(|cell| cell.symbol())
+                .map(|c| c.symbol())
                 .collect::<String>();
-            assert!(
-                screen.contains("> Enter/f Free scan: $0.00 (recommended)"),
-                "Enter must not approve the paid scan above threshold: {screen}"
-            );
+            assert!(screen.contains("Back (recommended)"), "{screen}");
+            assert!(!gate.start_key(KeyCode::Enter).unwrap());
+            assert!(gate.run(&config, &|_| {}).await.is_err());
+            assert!(server.received_requests().await.unwrap().is_empty());
         }
+        assert!(gate.start_key(KeyCode::Char('a')).unwrap());
+        gate.run(&config, &|_| {}).await.unwrap();
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        assert!(
+            gate.run(&config, &|_| {}).await.is_err(),
+            "a consumed scan cannot be replayed"
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 3);
+        drop(gate);
+        // Durable prior paid choice, rather than a caller-supplied price class.
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT").unwrap();
+        db.execute(
+            "INSERT OR REPLACE INTO startup_resolution VALUES(1,?)",
+            [serde_json::json!({"roomProbeChoices":{"paid":{"fixture/paid":true}}}).to_string()],
+        )
+        .unwrap();
+        drop(db);
+        config.budget.debate_confirm_usd = 1.;
+        let mut within = scan_admission::ScanAdmission::prepare(&config, &plan.snapshot).unwrap();
+        assert!(!within.requires_approval());
+        assert!(within.start_key(KeyCode::Enter).unwrap());
+        drop(within); // cancels an automatically funded but definitely unstarted job
+        let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+        let held: i64 = db
+            .query_row(
+                "SELECT COALESCE(SUM(held_micros),0) FROM admission_jobs",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(held, 0, "Back/drop must release unused funding");
     }
     #[test]
     fn empty_judge_menu_names_its_real_enter_action() {

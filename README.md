@@ -247,7 +247,7 @@ The one-line installer selects the latest **published stable release**. Run `squ
 
 The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
 
-Setup marks its recommended action separately from the cursor. Saved and new key checks can be cancelled with Esc to return to key entry.
+Setup shows an exact paid-scan maximum. When a fresh review is required, Enter goes Back and `a` approves that exact scan; each check consumes its own admitted permit. Setup marks its recommended action separately from the cursor. Saved and new key checks can be cancelled with Esc to return to key entry.
 
 Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
 

@@ -77,15 +77,12 @@ pub(super) fn for_report(report: &PingReport, observed_at: DateTime<Utc>) -> Opt
         .iter()
         .filter(|result| {
             let text = result.detail.to_ascii_lowercase();
-            text.contains("free-models-per-day") || text.contains("daily free-model quota")
+            squad_protocol::free_quota::is_daily_identifier(&text)
         })
         .collect::<Vec<_>>();
-    let known_midnight_policy = daily.iter().any(|result| {
-        result
-            .detail
-            .to_ascii_lowercase()
-            .contains("free-models-per-day")
-    });
+    let known_midnight_policy = daily
+        .iter()
+        .any(|result| squad_protocol::free_quota::is_daily_identifier(&result.detail));
     let resets = daily
         .iter()
         .filter_map(|result| {
@@ -160,6 +157,27 @@ mod tests {
     }
     fn observed() -> DateTime<Utc> {
         "2026-12-03T23:30:00Z".parse().unwrap()
+    }
+    #[test]
+    fn real_daily_identifiers_exclude_lookalikes() {
+        for name in [
+            "free-models-per-day",
+            "free-models-per-day-high-balance",
+            "free-models-per-min",
+            "free-models-per-day-high-balance-preview",
+            "not-free-models-per-day",
+        ] {
+            let detail = format!("rate limited; {name}");
+            let notice = for_report(&report(&[(&detail, false)]), observed()).unwrap();
+            assert_eq!(
+                notice.account_daily,
+                matches!(
+                    name,
+                    "free-models-per-day" | "free-models-per-day-high-balance"
+                ),
+                "{name}"
+            );
+        }
     }
     #[test]
     fn ordinary_all_free_429s_do_not_invent_daily_account_quota_or_reset() {

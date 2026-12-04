@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Setup scans use exact shared-admission quotes and single-use probe permits. Saved paid rooms require explicit approval for a new review; plain Enter goes Back. Daily quota messages recognize only the two published whole identifiers.
+
 - **Fixed:** Recommendations stay on option rows during scrolling; failed saved results default to free reading. Empty judge, focused editing, long participant and pending quote controls match their actual actions.
 
 - **Fixed:** Keep menu recommendations pinned while scrolling, prefer keeping or reading retained work over new paid steps, and use a distinct Wait action while saving diagnostics. Recovery, scanning and accounting screens name their safe default; reply guidance names the required focus.
