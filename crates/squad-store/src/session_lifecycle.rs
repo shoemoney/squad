@@ -2,10 +2,12 @@
 //! the room lease. Daily accounting survives retirement in the same database.
 use rusqlite::Connection;
 
-// Lifecycle owner: session_lifecycle. Billing owner: every other entry;
+// Lifecycle/store owner: session_lifecycle and upgrade_notice_pending.
+// Billing owner: every other entry;
 // these contain only totals, holds, receipt evidence and spending admission facts.
 const RETAINED_TABLES: &[&str] = &[
     "session_lifecycle",
+    "upgrade_notice_pending",
     "spend_daily",
     "attempts",
     "reservations",

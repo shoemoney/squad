@@ -807,3 +807,22 @@ fn recovery_intent_callback_does_not_run_when_the_room_is_busy() {
     assert!(!called.get());
     assert_eq!(std::fs::read(marker).unwrap(), b"squad-delete-p");
 }
+
+#[test]
+fn committed_upgrade_persists_pending_notice_without_a_writer_or_display() {
+    let (_root, path, mut db) = fixture(26);
+    let notice = migrate_with_notice(&mut db).unwrap().unwrap();
+    let (from, to, bytes): (i64, i64, Vec<u8>) = db.query_row(
+        "SELECT from_version,to_version,recovery_path FROM upgrade_notice_pending WHERE singleton=1", [],
+        |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+    assert_eq!((from, to), (26, 28));
+    assert_eq!(bytes, notice.recovery_copy.as_os_str().as_encoded_bytes());
+    drop(db);
+    let db = crate::open(&path).unwrap();
+    assert_eq!(
+        db.query_row("SELECT COUNT(*) FROM upgrade_notice_pending", [], |r| r
+            .get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
+}
