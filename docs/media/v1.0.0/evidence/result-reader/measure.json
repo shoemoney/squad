@@ -1,0 +1,20 @@
+{
+  "name": "result-reader",
+  "seconds": 12.04,
+  "width": 1312,
+  "height": 900,
+  "gif_bytes": 542691,
+  "mp4_bytes": 416022,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "977efc7f616c510f8d300497e99d296b749319c33d851dd5d8fdfe92f4e1c2ce",
+    ".mp4": "03eb6ded458c157ebd468e9ece7a9c0db8b3e48afcedc7d61d3c69c480d5a444"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed"
+}
