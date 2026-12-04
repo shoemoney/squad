@@ -12,41 +12,16 @@ otherwise. Interactive setup and screen commands require a terminal.
 | [Modes](#squad-modes) | [Plan](#squad-run) | [Themes](#squad-theme) |
 | [Sessions](#squad-sessions) | [Exports](#squad-export) | [MCP](#squad-mcp) |
 | [Doctor](#squad-doctor) | [Models](#squad-models) | [Catalog](#squad-catalog) |
-| [1.0 session management](#session-management-10) | [Completions](#squad-completions) | [Manual](#squad-man) |
+| [Session management](#session-management) | [Completions](#squad-completions) | [Manual](#squad-man) |
 
 ```mermaid
 mindmap
   root((squad))
     Inspect
-      modes
-      models
-      sessions
-        list
-        rename
-        delete
-      doctor
     Work
-      send
-      run plan
-      export
-        room
-        results by mode
     Configure
-      setup
-      theme
-        list
-        new
-      catalog
-        prove
     Integrate
-      mcp
-      completions
-      man
 ```
-
-The session-management children above are 1.0 behavior described in the
-[session management section](#session-management-10); the captured help below
-reflects this checkout before that branch is merged.
 
 | Exit | Meaning |
 | --- | --- |
@@ -1870,7 +1845,11 @@ Proven models passed recorded ballot, attack, ruling and revision checks. Ready 
 
 | Command | Purpose |
 | --- | --- |
-| [`squad sessions`](#squad-sessions) | List your sessions, newest first, with the id to resume each one |
+| [`squad sessions`](#squad-sessions) | List, rename or delete saved sessions (files are kept unless requested) |
+| [`squad sessions list`](#squad-sessions-list) | List saved sessions (also the default for `squad sessions`) |
+| [`squad sessions rename`](#squad-sessions-rename) | Change a display name without rewriting conversation history |
+| [`squad sessions delete`](#squad-sessions-delete) | Delete conversation data, retaining daily spend and exported files |
+| [`squad sessions help`](#squad-sessions-help) | List, rename or delete saved sessions (files are kept unless requested) |
 
 <details>
 <summary>📖 Arguments, flags and examples</summary>
@@ -1912,7 +1891,14 @@ Examples:
 Deletion keeps daily spend and external exports. Without --yes, a terminal confirmation is required. Names contain 1 to 256 characters.
 ```
 
-## `squad sessions list`
+</details>
+
+<a id="squad-sessions-list"></a>
+
+## 🧰 `squad sessions list`
+
+<details>
+<summary>📖 Arguments, flags and examples</summary>
 
 ```text
 List saved sessions (also the default for `squad sessions`)
@@ -1942,7 +1928,14 @@ Examples:
   squad sessions list --json
 ```
 
-## `squad sessions rename`
+</details>
+
+<a id="squad-sessions-rename"></a>
+
+## 🧰 `squad sessions rename`
+
+<details>
+<summary>📖 Arguments, flags and examples</summary>
 
 ```text
 Change a display name without rewriting conversation history
@@ -1976,7 +1969,14 @@ Examples:
   squad sessions rename <short-id> "Project notes" --json
 ```
 
-## `squad sessions delete`
+</details>
+
+<a id="squad-sessions-delete"></a>
+
+## 🧰 `squad sessions delete`
+
+<details>
+<summary>📖 Arguments, flags and examples</summary>
 
 ```text
 Delete conversation data, retaining daily spend and exported files
@@ -2013,7 +2013,14 @@ Examples:
 Enter keeps the session at the terminal prompt. JSON never prompts and requires --yes. Daily spend and external exports are retained.
 ```
 
-## `squad sessions help`
+</details>
+
+<a id="squad-sessions-help"></a>
+
+## 🧰 `squad sessions help`
+
+<details>
+<summary>📖 Arguments, flags and examples</summary>
 
 ```text
 List, rename or delete saved sessions (files are kept unless requested)
@@ -2164,12 +2171,12 @@ Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials;
 </details>
 
 <a id="session-management-10"></a>
+<a id="session-management"></a>
 
-## 🗂️ Session management in 1.0
+## 🗂️ Session management
 
-These release commands are verified against the code and tests on
-`origin/feat/v1.0.0-session-rename-delete`. They are not in the captured binary's
-help yet. This branch was read without merging it.
+List, rename and delete saved sessions from the shell or the session picker.
+See [session management](session-management.md) for file retention and recovery.
 
 | Command | Arguments and flags | Behavior |
 | --- | --- | --- |
