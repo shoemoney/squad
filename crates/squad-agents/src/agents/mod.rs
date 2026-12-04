@@ -280,18 +280,12 @@ pub async fn stream_attempt(
         account.attribution(grant, pass);
     }
     account.submit(context.submit.as_ref()).await?;
-    let authorized_deadline = grant.deadline.map(|deadline| {
-        let now = tokio::time::Instant::now();
-        // An unrepresentable saved deadline expires immediately, through the timeout path.
-        now.checked_add((deadline - chrono::Utc::now()).to_std().unwrap_or_default())
-            .unwrap_or(now)
-    });
     let ExecutionPolicy::SingleAttempt(class) = request.policy else {
         unreachable!("attempt policy")
     };
     let limits_text = class.footer(request.supports_reasoning);
     let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
-    let mut stream = client.stream_until(request, cancel.clone(), authorized_deadline);
+    let mut stream = client.stream_leased_native_generation(request, grant.clone(), cancel.clone());
     let mut last_activity = tokio::time::Instant::now();
     let mut got_activity = false;
     let mut warned = false;
@@ -568,7 +562,16 @@ pub async fn failed_detail(
     transport: Option<&TransportError>,
     detail: Option<&str>,
 ) -> Result<(), ReaderError> {
-    let code = if transport.and_then(TransportError::failure_kind)
+    let admission_refusal = match transport {
+        Some(TransportError::AdmissionRefused {
+            message,
+            receipt_id,
+        }) => Some((message, receipt_id)),
+        _ => None,
+    };
+    let code = if admission_refusal.is_some() {
+        ErrorCode::COST_UNKNOWN
+    } else if transport.and_then(TransportError::failure_kind)
         == Some(crate::openrouter::ProviderFailureKind::FreeQuotaExhausted)
     {
         ErrorCode::RATE_LIMITED
@@ -592,6 +595,7 @@ pub async fn failed_detail(
     };
     let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
     let retryable = grant.work.kind == WorkKind::Reply
+        && admission_refusal.is_none()
         && !rejected
         && code != ErrorCode::CONTEXT_TOO_LARGE
         && transport
@@ -604,7 +608,9 @@ pub async fn failed_detail(
         ErrorCode::CONTEXT_TOO_LARGE => "The material is too large for this model",
         _ => "The model could not finish this step",
     };
-    let text = if let Some(detail) = detail {
+    let text = if let Some((message, _)) = admission_refusal {
+        message.clone()
+    } else if let Some(detail) = detail {
         detail.to_owned()
     } else if code == ErrorCode::MODE_INVALID_OUTPUT
         && grant.work.context_id.0.starts_with("followup:")
@@ -647,6 +653,43 @@ pub async fn failed_detail(
     } else {
         text
     };
+    let recovery = admission_refusal.map(|(_, receipt)| RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "r".into(),
+                label: if receipt.is_some() {
+                    "Review exact quote (recommended)"
+                } else {
+                    "Review request and budget (recommended)"
+                }
+                .into(),
+                selected: true,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "m".into(),
+                label: "Choose cheaper or free models".into(),
+                selected: false,
+                action: RecoveryAction::Models,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Esc".into(),
+                label: "Cancel and keep saved work".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+        ],
+        details: receipt.as_ref().map_or_else(
+            || serde_json::json!({}),
+            |id| serde_json::json!({"receiptId":id}),
+        ),
+    });
     acknowledged(
         context
             .submit
@@ -672,7 +715,7 @@ pub async fn failed_detail(
                     contest_id: grant.work.contest_id,
                     provider_status,
                     provider_message,
-                    recovery: None,
+                    recovery,
                 },
             })
             .await,

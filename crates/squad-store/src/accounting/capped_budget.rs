@@ -56,7 +56,19 @@ pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) 
     let (old_day,mut remaining):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",params![key,cap.plan.to_string(),cap.contest.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
     let (reported, estimated) = settled_cost_totals(db, Some(cap.contest), None)?;
     let spent = reported.saturating_add(estimated);
-    let started:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE contest_id=? AND attempt IS NOT NULL",[cap.contest.to_string()],|row|row.get(0))?;
+    // A native wire borrows its cash from the legacy generation reservation.
+    // Its prepared/in-flight exposure still consumes this immutable stage cap.
+    // Settled wires are already projected into attempts; abandoned shares return
+    // to reservations. Sum individual integers in Rust to avoid SQLite overflow.
+    let mut query=db.prepare("SELECT amount_micros FROM reservations WHERE contest_id=?1 AND attempt IS NOT NULL UNION ALL SELECT s.amount_micros FROM admission_starts s JOIN attempts a ON a.work_id=s.generation_work_id AND a.attempt=s.generation_attempt WHERE a.contest_id=?1 AND s.state IN ('prepared','sending','unknown')")?;
+    let mut started = 0i64;
+    for row in query.query_map([cap.contest.to_string()], |row| row.get::<_, i64>(0))? {
+        let amount = row?;
+        if amount < 0 {
+            return Err(invalid("Invalid capped physical exposure"));
+        }
+        started = started.saturating_add(amount);
+    }
     if spent < 0 || started < 0 || remaining < 0 {
         return Err(invalid("Invalid capped plan balance"));
     }
