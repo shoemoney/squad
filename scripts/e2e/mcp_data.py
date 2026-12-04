@@ -363,6 +363,16 @@ def validate_output(value, home):
     for key in value:
         identifier = "mcp-output-" + key.lower().replace("_", "-")
         check(f"| `{identifier}` |" in INVENTORY_TEXT, f"unlisted structured output field: {identifier}")
+    if "billingNotices" in value:
+        notices=value["billingNotices"]
+        check(isinstance(notices,list),"billingNotices must be an array")
+        output_proof("billingNotices")
+        for notice in notices:
+            check(isinstance(notice,dict),"billing notice must be an object")
+            check(notice.get("code") in ("BILLING_CONSERVATIVE_FINALIZATION","BILLING_CORRECTION_OVER_LIMIT","BILLING_COST_CORRECTED"),"unknown retained billing notice")
+            check(isinstance(notice.get("text"),str) and notice["text"],"billing notice text missing")
+            uuid.UUID(notice["eventId"]);timestamp(notice["acceptedAt"])
+            output_proof("eventId");output_proof("acceptedAt")
     if "room" in value:
         check(value["room"] == "main", "unknown room identity")
         output_proof("room")
@@ -2099,6 +2109,29 @@ async def existing_mcp_case():
         artifact_identity.verify_companion_result(text, COMPANION_TEST_NAMES)
 
 
+async def billing_notices_case(transport):
+    with tempfile.TemporaryDirectory(prefix="squad-billing-notices-") as directory:
+        home=Path(directory)
+        async with Provider() as provider, Server(home,provider,transport) as server:
+            await server.tool("squad_roster",{})
+            with database(home) as reader:
+                filename=reader.execute("PRAGMA database_list").fetchone()[2]
+            with sqlite3.connect(filename) as db:
+                epoch,seq=db.execute("SELECT epoch,next_event_seq FROM room_meta").fetchone()
+                for code in ("BILLING_CONSERVATIVE_FINALIZATION","BILLING_CORRECTION_OVER_LIMIT","BILLING_COST_CORRECTED"):
+                    event=str(uuid.uuid4());now=datetime.now().astimezone().isoformat()
+                    payload=json.dumps({"code":code,"text":"Retained billing fixture: review the receipt or stop."})
+                    db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,causation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES (?,?,'main',?,1,'system.notice',?,NULL,'system','[\"me\"]',?,?,?,?,0,1)",(seq,event,epoch,event,payload,now,now,seq))
+                    seq+=1
+                db.execute("UPDATE room_meta SET next_event_seq=?",(seq,))
+            for name,args,error in (("squad_roster",{},False),("squad_contest_status",{"run_id":"invalid"},True),(DIRECT[0],{"subject":"plan","path":"also-a-path"},True),(DIRECT[0],{"unexpected":True},True)):
+                value=await server.tool(name,args,error=error)
+                notices=value["billingNotices"]
+                check({notice["code"] for notice in notices}=={"BILLING_CONSERVATIVE_FINALIZATION","BILLING_CORRECTION_OVER_LIMIT","BILLING_COST_CORRECTED"},"saved billing notices were not retained on "+name)
+                check(all("Retained billing fixture" in notice["text"] for notice in notices),"billing text changed")
+            check(not await provider.traffic(),"billing inspection started provider generation")
+
+
 async def fields_case(transport):
     with tempfile.TemporaryDirectory(prefix="squad-fields-") as directory:
         async with Provider() as provider, Server(directory, provider, transport,
@@ -2869,6 +2902,7 @@ async def main():
         await case(f"mcp-{transport}-attack-recovery", attack_recovery_case, transport)
         await case(f"mcp-{transport}-rich-report", rich_report_case, transport)
         await case(f"mcp-{transport}-ceiling", ceiling_case, transport)
+        await case(f"mcp-{transport}-billing-notices", billing_notices_case, transport)
         await case(f"mcp-{transport}-fields", fields_case, transport)
         await case(f"mcp-{transport}-result-read", delivery_case, transport)
         await case(f"mcp-{transport}-delivery-quota", delivery_case, transport, True)

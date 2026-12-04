@@ -4030,6 +4030,12 @@ async fn shipped_task_argument_failure_has_failed_status_and_error() {
 }
 
 const PRIVATE_ATTEMPT_CANARY: &str = "REJECTED_PRIVATE_ATTEMPT_CANARY_8d70c2";
+const PRIVATE_REPAIR_CANARIES: [&str; 4] = [
+    "MODE_REJECTED_CANARY_83d0",
+    "MODE_VALIDATION_CANARY_83d0",
+    "JUDGE_REJECTED_CANARY_83d0",
+    "JUDGE_VALIDATION_CANARY_83d0",
+];
 
 fn assert_no_private_attempt_material(response: &Value) {
     // Check the entire client envelope, including both MCP result mirrors,
@@ -4043,6 +4049,20 @@ fn assert_no_private_attempt_material(response: &Value) {
         !wire.contains("privateAttemptResults"),
         "private proof field reached client"
     );
+    for marker in PRIVATE_REPAIR_CANARIES.into_iter().chain([
+        "mode_repairs",
+        "judge_repairs",
+        "rejected_output",
+        "validation_errors",
+        "validation_errors_json",
+        "rejectedOutput",
+        "validationErrors",
+    ]) {
+        assert!(
+            !wire.contains(marker),
+            "private repair material reached client: {marker}"
+        );
+    }
 }
 
 fn seed_private_attempt_material(root: &Path) -> usize {
@@ -4056,6 +4076,8 @@ fn seed_private_attempt_material(root: &Path) -> usize {
         changed as i64, stored,
         "fixture must actually seed the private work metadata"
     );
+    db.execute("INSERT INTO mode_repairs(work_id,attempt,rejected_output,validation_errors_json) SELECT work_id,3,?1,?2 FROM work WHERE true ON CONFLICT(work_id,attempt) DO UPDATE SET rejected_output=excluded.rejected_output,validation_errors_json=excluded.validation_errors_json",rusqlite::params![PRIVATE_REPAIR_CANARIES[0],json!([PRIVATE_REPAIR_CANARIES[1]]).to_string()]).unwrap();
+    db.execute("INSERT INTO judge_repairs(work_id,attempt,case_id,rejected_output,validation_errors_json) SELECT w.work_id,3,w.case_id,?1,?2 FROM work w JOIN cases c ON c.case_id=w.case_id WHERE true ON CONFLICT(work_id,attempt) DO UPDATE SET rejected_output=excluded.rejected_output,validation_errors_json=excluded.validation_errors_json",rusqlite::params![PRIVATE_REPAIR_CANARIES[2],json!([PRIVATE_REPAIR_CANARIES[3]]).to_string()]).unwrap();
     usize::try_from(stored).unwrap()
 }
 
@@ -4176,15 +4198,102 @@ async fn private_attempt_proofs_never_leave_status_result_summary_or_task_cache(
             seed_private_attempt_material(root.path()) > legacy_rows,
             "task fixture must seed new review work too"
         );
+        let selected =
+            squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+        for (table, output, errors) in [
+            (
+                "mode_repairs",
+                PRIVATE_REPAIR_CANARIES[0],
+                PRIVATE_REPAIR_CANARIES[1],
+            ),
+            (
+                "judge_repairs",
+                PRIVATE_REPAIR_CANARIES[2],
+                PRIVATE_REPAIR_CANARIES[3],
+            ),
+        ] {
+            let count:i64=db.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE rejected_output=? AND json_extract(validation_errors_json,'$[0]')=?"),[output,errors],|row|row.get(0)).unwrap();
+            assert!(count > 0, "fixture must populate {table}");
+        }
         client.call("tasks/get", json!({"taskId":id})).await;
         client
             .call("tasks/update", json!({"taskId":id,"inputResponses":{}}))
             .await;
         client.call("tasks/cancel", json!({"taskId":id})).await;
         client.tool("squad_contests_list", json!({})).await;
-        for run in runs {
-            client.tool("squad_contest_result", run).await;
+        for run in &runs {
+            client.tool("squad_contest_result", run.clone()).await;
         }
+        for tool in DIRECT_TOOLS {
+            seed_private_attempt_material(root.path());
+            client.tool(tool, direct_args(tool)).await;
+        }
+        // Core owns producing the Forfeit text. Seed that durable public card
+        // here to test the real MCP projection, alongside private judge repairs.
+        let run = runs.last().unwrap();
+        let original = client.tool("squad_contest_result", run.clone()).await;
+        let contest = original["contestId"].as_str().unwrap();
+        let champion = original["champion"].as_str().unwrap();
+        let (seq,payload):(i64,String)=db.query_row("SELECT seq,payload FROM events WHERE kind='tournament.entry' AND json_extract(payload,'$.contestId')=? AND json_extract(payload,'$.entrant')<>? ORDER BY seq LIMIT 1",[contest,champion],|row|Ok((row.get(0)?,row.get(1)?))).unwrap();
+        for cause in ["declined", "cut-off", "filtered"] {
+            let own = format!("OWN_FORFEIT_RESPONSE_{cause}_91f3");
+            let mut entry: Value = serde_json::from_str(&payload).unwrap();
+            entry["outcome"] = json!({"status":"forfeit","reasonCode":"error","text":format!("{cause}. Original response:\n{own}")});
+            db.execute(
+                "UPDATE events SET payload=? WHERE seq=?",
+                rusqlite::params![entry.to_string(), seq],
+            )
+            .unwrap();
+            let result = client.tool("squad_contest_result", run.clone()).await;
+            let markdown = result["markdown"].as_str().unwrap();
+            assert_eq!(
+                markdown.matches(&own).count(),
+                1,
+                "own response belongs only in its Forfeit card"
+            );
+            let at = markdown.find(&own).unwrap();
+            let card = &markdown[..at];
+            assert!(
+                card.rfind("Forfeit")
+                    .is_some_and(|start| card[start..].contains("Original response")),
+                "{markdown}"
+            );
+            let mut other = result.clone();
+            other.as_object_mut().unwrap().remove("markdown");
+            assert!(
+                !other.to_string().contains(&own),
+                "own rejected response escaped outside its card"
+            );
+            for tool in ["squad_contest_status", "squad_contest_cancel"] {
+                assert!(
+                    !client
+                        .tool(tool, run.clone())
+                        .await
+                        .to_string()
+                        .contains(&own)
+                );
+            }
+            assert!(
+                !client
+                    .tool("squad_contests_list", json!({}))
+                    .await
+                    .to_string()
+                    .contains(&own)
+            );
+            assert!(
+                !client
+                    .call("tasks/get", json!({"taskId":id}))
+                    .await
+                    .to_string()
+                    .contains(&own)
+            );
+        }
+        db.execute(
+            "UPDATE events SET payload=? WHERE seq=?",
+            rusqlite::params![payload, seq],
+        )
+        .unwrap();
         client.finish().await;
     }
 }
