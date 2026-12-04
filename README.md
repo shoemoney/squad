@@ -1,228 +1,337 @@
 <div align="center">
 
 <a id="top"></a>
-<img src="docs/media/banner.svg" alt="Squad terminal banner with model seats" width="100">
+<img src="docs/media/banner.svg" alt="Squad: the word SQUAD in terminal pixels above six model seats" height="110">
 
-![Status](https://img.shields.io/badge/status-prerelease-orange)
-![Version](https://img.shields.io/badge/version-0.9.0--beta.1-blue)
-![Language](https://img.shields.io/badge/language-Rust-orange)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Linux%20x64-purple)
+![Status: prerelease](https://img.shields.io/badge/status-prerelease-orange)
+![Latest published release: 0.9.0-beta.1](https://img.shields.io/badge/latest-0.9.0--beta.1-blue)
+![Next: 1.0.0 in qualification](https://img.shields.io/badge/1.0.0-in%20qualification-yellow)
+![Language: Rust](https://img.shields.io/badge/Rust-b7410e?logo=rust&logoColor=white)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![Platforms: macOS arm64 and Linux x64](https://img.shields.io/badge/macOS%20arm64%20%7C%20Linux%20x64-informational)
 
 </div>
 
-😖 **Pain:** One answer. Is it best?
+😖 **Pain:** I asked one AI for a plan and got one confident answer. I cannot tell if it is any good, and checking means pasting it into other chats and reconciling by hand.
 
-✨ **Potential:** Independent answers. A plan that survives critique.
+✨ **Potential:** What if several models each answered on their own, ranked each other blind, and the winner was then attacked, patched and written up while you pressed Enter?
 
-✅ **Proof:** **$1.15** ([supplied run](docs/live-run-costs.md)). Demo: synthetic offline answers.
-
-**Squad: models compete in your terminal through OpenRouter.**
+✅ **Proof:** a full guided chain, question to saved PRD, completed on real models for **$0.29** (Cheap class, 1.0 candidate, measured 2026-12-03). Install the latest stable release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-![Current beta offline tournament: blind entries, peer scores, elimination and champion; synthetic answers](docs/media/v0.9.0/hero.gif)
+![Terminal recording of a peer-voted blind tournament: contrasting entries, an elimination, a named champion and a saved result. Synthetic offline fixture.](docs/media/v1.0.0/hero.gif)
 
-Independent entries become a named champion. **Synthetic offline fixture.**
+<sub>🎞️ Recording of the 1.0 candidate build on the synthetic offline fixture: the behavior is real, the answers and prices are synthetic. [Open the GIF file](docs/media/v1.0.0/hero.gif)</sub>
 
-![Existing champion crop: Claude wins and the result is saved](docs/media/v0.9.0/evidence/hero/window-sources/champion-panel-0.png)
+---
 
-**Champion: Claude. Result saved.** [Open full-size recording](docs/media/v0.9.0/hero.gif).
+**🥊 Squad: several AI models work the same task in one terminal room, compete, and hand you a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions kept in local SQLite, 19 modes, a 34-model catalog (11 free, 23 paid), 4,000+ automated tests.
 
-**Many minds, one room, a plan you can take away.**
+> 🧪 **Prerelease.** The latest published release is **v0.9.0-beta.1**. The one-line installer installs the latest **stable** release, v0.8.0. **1.0.0 is in release qualification and is not released.** Everything marked 🆕 is on the 1.0 candidate branch, not in a published build. [Which version do I get?](docs/install.md)
 
-> 🧪 **Prerelease:** this branch reports **0.9.0-beta.1**. The installer and Homebrew select published stable releases, which can be older. [Version choices](docs/install.md) · [Recording provenance](docs/media/v0.9.0/index.md).
+## 📚 Contents
 
-## What’s new in 0.9.0-beta.1
+| | |
+|:--|:--|
+| **🌱 Start** | [🚀 Quick start](#-quick-start) · [🧭 The guided chain](#-the-guided-chain) · [💡 How it works](#-how-it-works) · [🥋 Why it is different](#-why-it-is-different) |
+| **🧭 Explore** | [🥊 All 19 modes](#-modes) · [📖 Read the result](#-read-the-result) · [🧰 Around the room](#-around-the-room) · [🔌 Tool server](#-tool-server-for-coding-agents) |
+| **📚 Reference** | [💸 Pricing and limits](#-pricing-and-limits) · [🛟 Member fail-over](#-member-fail-over) · [🎹 Commands](#-command-reference) · [📦 Platforms](#-platform-grid) · [🔧 Troubleshooting](#-troubleshooting) · [🚦 What's new](#-whats-new) · [📍 Roadmap](#-roadmap) · [🧪 Evidence](#-evidence-and-limits) |
 
-The prerelease adds checked guided recovery, state-preserving help, clearer saved results and member fail-over. Press `d` in a saved reader for technical details, F7 for earlier notices, and F1 for help. Ctrl+C cancels active work first and quits when idle; Esc returns to the previous choice. Credential reflection is redacted from provider and MCP results. [Changelog](CHANGELOG.md).
+## 🚀 Quick start
 
-## 🗺️ Contents
+**Today, with the latest stable release (v0.8.0).** You need:
 
-<details open>
-<summary>📋 Navigation</summary>
+| 🧰 Before you start | |
+|:--|:--|
+| 💻 A machine | macOS arm64, or Linux x64 with glibc 2.35+ |
+| 🛠️ Tools | Bash, curl, CA certificates, tar (plus xz if tar lacks it), `sha256sum` or macOS `shasum` |
+| 🖥️ A terminal | At least 80 columns by 24 rows |
+| 🔑 An OpenRouter key | [openrouter.ai/keys](https://openrouter.ai/keys). Free models work with no card, but still need a key |
 
-| Start | Explore | Reference |
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+squad --version
+squad setup
+squad
+```
+
+> 👀 **You should see:** `squad --version` prints the v0.8.0 version. `squad setup` opens a key entry screen and a model picker: paste your key, choose free models and a free judge for a first try, and save the roster. `squad` then opens the start menu: **Build a plan**, **Break something**, **Just chat**.
+
+**Your first plan:** choose **Build a plan**, pick **Tournament**, type a question, choose participants, read the checked summary and press Enter. The reader shows the saved file name. `/save [path]` saves the result somewhere you choose; a finished PRD gets a `-prd.md` name. Sessions live under `~/.local/share/squad` on Linux and `~/Library/Application Support/squad` on macOS. `squad -r` resumes the newest session; a bare `squad` starts a new one. [Walkthrough](docs/getting-started.md)
+
+| 📥 Other ways to install | Command or page |
+|:--|:--|
+| 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
+| 🧪 The published beta, in its own folder (optional) | `bash install.sh --version v0.9.0-beta.1 --dir "$HOME/.local/bin/squad-beta"` after downloading `install.sh`; see the [install guide](docs/install.md) |
+| 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
+
+### 🆕 Coming in 1.0
+
+| | Today (v0.8.0) | 🆕 1.0 candidate |
 |:--|:--|:--|
-| [Why Squad](#-why-it-is-different) | [Guided chain](#-the-guided-chain) | [Pricing and limits](#-pricing-and-limits) |
-| [How it works](#-how-it-works) | [All 19 modes](#-modes) | [Fail-over](#-member-fail-over) |
-| [Install](#-platform-grid) · [First run](#-quick-start) | [MCP server](#-tool-server-for-coding-agents) | [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap) |
+| 🚪 **First run** | Run `squad setup`, then `squad` | `squad` on a fresh machine opens setup by itself |
+| 🔑 **Key** | Key entry screen and model picker | Masked key entry, a key check, then roster choice. The key is saved only when you finish setup or explicitly choose to save it |
+| 🎚️ **Paid presets** | Choose models yourself | **Cheap**, **Mid** (default) and **Premium** presets, prices shown |
+| 💸 **Price prompt** | A cost preview before paid contests | A likely and a maximum price before each paid chain step ([details](#-pricing-and-limits)) |
+
+![Terminal recording of first-run setup on a fresh home: automatic setup, a masked key, a key check, a model roster and an explicit save. Synthetic offline fixture.](docs/media/v1.0.0/setup.gif)
+
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture (placeholder key, no provider calls). [Open the GIF file](docs/media/v1.0.0/setup.gif)</sub>
+
+## 🧭 The guided chain
+
+The headline journey. Enter moves forward at every step.
+
+```mermaid
+flowchart TD
+    T[🏆 Tournament] --> B[💣 Blow it up]
+    B --> P[🩹 Patch]
+    P --> N[💁 Negative Nancy]
+    N --> R[📋 Write the PRD]
+    R --> F[(📄 Saved PRD)]
+```
+
+<sub>In words: Tournament, then Blow it up, then Patch, then Negative Nancy, then Write the PRD, ending in a saved PRD file.</sub>
+
+| Step | What happens |
+|:--|:--|
+| 🏆 **Tournament** | Pick a question and participants; blind entries compete to a champion |
+| 💣 **Blow it up** | Attack the winner and read the findings that survive |
+| 🩹 **Patch** | Revise the plan against those findings |
+| 💁 **Negative Nancy** | Attack, rewrite and attack again |
+| 📋 **Write the PRD** | Turn the material into a dependency-ordered document and save it |
+
+Follow the highlighted action after each result. You can jump to Write the PRD earlier or open More actions. Refusals can offer a smaller summary, a staged PRD, different models or an editable brief; each change is checked again before anything is sent.
+
+![Terminal recording of the full guided chain: start menu, a whole-path price review, Blow it up, Patch, Negative Nancy and a saved PRD. Synthetic offline fixture.](docs/media/v1.0.0/chain.gif)
+
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture, from Build a plan through the price review to the saved PRD. [Open the GIF file](docs/media/v1.0.0/chain.gif)</sub>
+
+<details>
+<summary>🎬 The start menu</summary>
+
+![Terminal recording of the start menu: Build a plan, Break something and Just chat, then the guided mode choices. Synthetic offline fixture.](docs/media/v1.0.0/start-menu.gif)
+
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/start-menu.gif)</sub>
+
+</details>
+
+## 💡 How it works
+
+The tournament starts blind. Later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.
+
+| 💡 Idea | What it means |
+|:--|:--|
+| 🥊 **Compete** | Models answer independently, rank each other blind, and the weakest is eliminated until one champion remains |
+| 💣 **Challenge** | The champion is attacked, patched and attacked again before you rely on it |
+| 💾 **Save** | Sessions live in local SQLite; results and PRDs save as files |
+| 💸 **Spend safely** | A price is shown before paid work; a daily limit applies; free models cost nothing |
+| 🛟 **Recover** | When a member fails, another takes the role over |
+| 🔌 **Plug in** | The same room is available to coding agents as a tool server |
+
+<details>
+<summary>🔍 One request, step by step</summary>
+
+1. You type a question and choose participants.
+2. Squad shows a likely and a maximum price for paid work.
+3. You press Enter to run it.
+4. The room commits the work to SQLite.
+5. Members get independent assignments through OpenRouter.
+6. Entries and critiques come back and are persisted.
+7. You read the result and choose the next step.
+
+[Mechanism checks and offline verification](docs/install-proof/README.md)
 
 </details>
 
 ## 🥋 Why it is different
 
-<details open>
-<summary>📋 Comparison</summary>
-
-| With one chat | With Squad |
+| 💬 With one chat | 🥊 With Squad |
 |:--|:--|
-| You ask for another opinion yourself | Members draft independent tournament entries before seeing competitors' work |
+| You ask for another opinion yourself | Members draft independent tournament entries before seeing each other's work |
 | You reconcile competing answers | Blind rankings and elimination produce a champion; critiques drive revisions |
-| You ask whether the plan is safe | Blow it up and Negative Nancy challenge it explicitly |
+| You ask whether the plan is safe | Blow it up and Negative Nancy attack it on purpose |
 | You copy the answer into the next prompt | Guided follow-ups carry saved material into the next step |
-| You assemble the document yourself | Write the PRD works backward from the result and saves a document |
-| You track each call's cost elsewhere | Preflight estimates, reservations and a daily ledger live in the room |
+| You assemble the document yourself | Write the PRD works backward from the result and saves a file |
+| You track each call's cost elsewhere | A price shows before paid work, with a daily ledger in the room |
+| One model fails and the chat is over | Another member takes the role over and the result says so |
+| You need a card to try it | Free models work with no card |
 
-</details>
-
-Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks supplied sources; it does not independently research the web.
-
-## 💡 Core ideas
-
-```mermaid
-mindmap
-  root((Squad))
-    Draft
-    Challenge
-    Save
-```
-
-## 🧠 How it works
-
-The tournament starts blind; later rounds deliberately share anonymous critiques. Other modes have their own visibility rules.
-
-```mermaid
-flowchart TD
-    Q[Question] --> E[Independent drafts]
-    E --> B[Blind ranking]
-    B --> W[Champion]
-    W --> P[Attack, patch, save]
-```
-
-<details>
-<summary>🔍 Follow one request</summary>
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant Room
-    participant Store as SQLite
-    participant Models as OpenRouter models
-    You->>Room: Question and approved settings
-    Room->>Store: Commit work
-    Room->>Models: Independent assignments
-    Models-->>Room: Entries and critiques
-    Room->>Store: Persist results
-    Room-->>You: Read result and choose next step
-```
-
-</details>
-
-The app sends model requests through OpenRouter and persists room events in SQLite. [Mechanism checks and offline verification](docs/install-proof/README.md) · [Mode reference](docs/modes/README.md).
-
-## 🧭 The guided chain
-
-![Current beta start menu: Build a plan, Break something, Just chat and mode preview; offline synthetic fixture](docs/media/v0.9.0/start-menu.gif)
-
-Choose Build a plan, Break something or Just chat. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/start-menu.gif).
-
-
-<details open>
-<summary>📋 Chain steps</summary>
-
-| Step | What happens |
-|:--|:--|
-| **Build a plan** | Pick a tournament or another planning mode; enter the question and choose participants |
-| **Blow it up** | Challenge the saved plan and read the surviving findings |
-| **Patch the holes** | Revise the plan against those findings |
-| **Negative Nancy** | Attack, rewrite and attack again |
-| **Write the PRD** | Turn the current material into a dependency-ordered document; read the saved result |
-
-</details>
-
-Follow the highlighted action after each result. You can choose Write the PRD earlier or open More actions. Refusals can offer a smaller summary, staged PRD, different models or an editable brief; each changes what is admitted and is checked again before dispatch.
-
-![Offline chain: stale-worker finding, fenced-write patch and saved PRD headings; synthetic responses from Squad 0.9.0-beta.1](docs/media/v0.9.0/chain.gif)
-
-The default chain ends in a saved PRD and reader. **Synthetic offline fixture.**
-
-![Existing PRD overview crop: Save jobs. Fence writes. Bound retries.](docs/media/v0.9.0/evidence/chain/window-sources/prd-panel-1.png)
-
-**Saved PRD overview:** Save jobs. Fence writes. Bound retries. [Open full-size recording](docs/media/v0.9.0/chain.gif).
+> ⚠️ Agreement does not establish truth. Peer judging and a separate judge can both miss mistakes. Trace checks the sources you supply; it does not research the web.
 
 ## 🥊 Modes
 
-🏆 Build: Tournament · 💣 Challenge: Blow it up · 📋 Finish: Bass Ackwards PRD.
+19 ways to put models in a room. Run `squad modes` for the offline inventory.
 
-<details>
-<summary>🥊 All 19 modes</summary>
+<details open>
+<summary>🥊 All 19 modes, grouped</summary>
+
+**🏆 Compete**
 
 | Mode | What you get |
 |:--|:--|
 | 🥊 Debate · `$debate` | Two members argue; an optional judge scores and rules. |
 | 🏆 Tournament · `$tournament` | Blind entries compete through elimination; peers or a judge rank them. |
+| 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
+| 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
+
+**💣 Challenge a plan**
+
+| Mode | What you get |
+|:--|:--|
 | 🧊 Grill · `$grill` | Cross-examine a lead plan, then rebuild it. |
 | 📋 Census · `$census` | Find omissions in a plan, with a pause for your revision. |
 | ✅ Crosscheck · `$crosscheck` | Check a plan against a goal and challenge the findings. |
-| 📊 Survey · `$survey` | Collect independent perspectives and group the answers. |
-| 🔬 Probe · `$probe` | Compare explanations and propose checks that distinguish them. |
-| 🔨 Forge · `$forge` | Draft alternatives, critique them and test a fusion. |
-| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |
-| ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
-| 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
 | 💣 Blow it up · `$blow_it_up` | Attack a plan, challenge the attacks and rank surviving findings. |
-| 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. |
+| 💁 Negative Nancy · `$negative_nancy` | List reasons a plan fails, revise it, then attack again. Also accepts `$why_it_fails`. |
+
+**🔨 Build and explore**
+
+| Mode | What you get |
+|:--|:--|
+| 🔨 Forge · `$forge` | Draft alternatives, critique them and test a fusion. |
+| 🔬 Probe · `$probe` | Compare explanations and propose checks that distinguish them. |
+| ⚖️ Decide · `$decide` | Score options against a rubric and inspect sensitivity. |
+| 🔮 Forecast · `$forecast` | Pool forecasts for a dated yes/no question and expose cruxes. |
+| 🤝 Negotiate · `$negotiate` | Rehearse hypothetical negotiations and save a playbook. |
+| 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
+
+**🔍 Check evidence and specs**
+
+| Mode | What you get |
+|:--|:--|
 | 📖 Readback · `$readback` | Surface conflicting readings of a spec and ask you to resolve them. |
 | 🐛 Debug · `$debug` | Narrow a failure using tests you run and results you supply. |
 | 🔍 Trace · `$trace` | Audit claims against a source packet you supply. |
-| 🏅 Rank · `$rank` | Order supplied items through pair comparisons and audit cycles. |
 | 🎛️ Tune · `$tune` | Compare prompt revisions on a frozen suite with held-out cases. |
-| 🍑 Bass Ackwards PRD · `$bass_ackwards_prd` | Work backward from the finished result to a saved PRD. |
 
 </details>
 
-Use `squad modes` for the offline inventory. [Input formats and detailed mode pages](docs/modes/README.md). Negative Nancy also accepts `$why_it_fails`.
+[Input formats and detailed mode pages](docs/modes/README.md)
+
+<details>
+<summary>🎞️ Earlier builds: beta recordings and older per-mode clips</summary>
+
+Recorded on earlier builds, so screens differ from the 1.0 candidate. All on the synthetic offline fixture unless the [demo page](docs/demo.md) says live.
+
+**0.9.0-beta.1 (published prerelease):** [hero](docs/media/v0.9.0/hero.gif) · [start menu](docs/media/v0.9.0/start-menu.gif) · [chain](docs/media/v0.9.0/chain.gif) · [result reader](docs/media/v0.9.0/result-reader.gif) · [fail-over](docs/media/v0.9.0/member-failover.gif) · [setup](docs/media/v0.9.0/setup.gif)
+
+**v0.1.0 to v0.5.0:** [Tournament](docs/media/tournament.gif) · [Peer-voted tournament](docs/media/tournament-peers.gif) · [Debate](docs/media/debate.gif) · [Grill](docs/media/grill.gif) · [Census](docs/media/census.gif) · [Crosscheck](docs/media/crosscheck.gif) · [Survey](docs/media/survey.gif) · [Probe](docs/media/probe.gif) · [Forge](docs/media/forge.gif) · [Forecast](docs/media/forecast.gif) · [Decide](docs/media/decide.gif) · [Negotiate](docs/media/negotiate.gif) · [Blow it up](docs/media/blow_it_up.gif) · [Readback](docs/media/readback.gif) · [Debug](docs/media/debug.gif) · [Trace](docs/media/trace.gif) · [Rank](docs/media/rank.gif) · [Tune](docs/media/tune.gif) · [Bass Ackwards PRD](docs/media/bass_ackwards_prd.gif)
+
+</details>
 
 ## 📖 Read the result
 
-![Current beta saved-result reader: filename, champion, answer, rankings and navigation; offline synthetic fixture](docs/media/v0.9.0/result-reader.gif)
+![Terminal recording of the saved-result reader showing a Readback result: sections, a convergence table and scrolling. Synthetic offline fixture.](docs/media/v1.0.0/result-reader.gif)
 
-Read the saved answer before opening supporting details. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/result-reader.gif).
+<sub>🎞️ 1.0 candidate on the synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/result-reader.gif)</sub>
 
-The saved document leads with the result. Supporting evidence and Run details stay available. [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files).
+The saved document leads with the answer. Supporting evidence and Run details stay one keypress away: press `d` for technical details. [Sessions and saved files](docs/getting-started.md#-sessions-and-saved-files)
+
+## 🧰 Around the room
+
+<details open>
+<summary>🗂️ Sessions: reopen an earlier room</summary>
+
+![Terminal recording of the session picker and reopening an earlier tournament room. Synthetic offline fixture.](docs/media/v1.0.0/sessions.gif)
+
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. `squad sessions` lists them; `squad -r` resumes the newest. [Open the GIF file](docs/media/v1.0.0/sessions.gif)</sub>
+
+</details>
+
+<details>
+<summary>🆘 Help: F1 on any screen</summary>
+
+![Terminal recording of context help and the global key reference. Synthetic offline fixture.](docs/media/v1.0.0/help.gif)
+
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. [Open the GIF file](docs/media/v1.0.0/help.gif)</sub>
+
+</details>
+
+<details>
+<summary>🎨 Themes: live previews</summary>
+
+![Terminal recording of live theme previews in the same room. Synthetic offline fixture.](docs/media/v1.0.0/themes.gif)
+
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. `squad theme` lists or creates themes. [Open the GIF file](docs/media/v1.0.0/themes.gif)</sub>
+
+</details>
 
 ## 💸 Pricing and limits
 
-<details open>
-<summary>📋 Cost preview</summary>
+### 🔒 The price rules
 
-| Before you start | What it means |
+🆕 **1.0 candidate behavior, verified in live acceptance on 2026-12-03 and still in qualification.** It is not how the published v0.8.0 or the beta behave. Evidence: rounds five and five-b of the [live acceptance report](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md), where all five paid stages (Tournament, Blow it up, Patch, Negative Nancy, PRD) showed a numeric likely and maximum price and the chosen class held stage by stage.
+
+| 🔒 Rule | What it means |
 |:--|:--|
-| **Expected cost** | A forecast based on the selected models and work; not a fixed price |
-| **Upper bound / reservation** | Conservative headroom including bounded attempts; not the expected bill |
-| **Confirmation** | Expected cost above **$2** requires approval by default; guided setup also shows a checked summary |
-| **Daily limit** | Default **$150**; each attempt must fit its reservation before dispatch |
-| **Free roster** | Setup offers free models and a free judge; an OpenRouter key is still required. Availability, rate limits and context sizes vary |
+| 🏷️ **Quote first** | Every paid step shows a likely price and a maximum price before it runs |
+| ⏎ **Enter stays inside your limit** | Enter runs work within your limit and never approves work above it |
+| 🎚️ **Enter never changes your class** | The price class you picked stays until you change it |
+| 🆓 **Free needs no card** | Free models work with no card, subject to provider rate limits |
+
+| 🎚️ Paid preset | Idea |
+|:--|:--|
+| 🪙 **Cheap** | Three proven models at the lower end of the price range |
+| 💰 **Mid** (default) | Three proven models around the middle of the price range |
+| 💎 **Premium** | Three proven models at the upper end of the price range |
+
+The sets can overlap; their prices are shown before you pick.
+
+![Terminal recording of the price prompts: a whole-path review before paid work, an affordable run, and a follow-up quote offered as a capped run with Run this step selected. Synthetic offline fixture.](docs/media/v1.0.0/price-prompt.gif)
+
+<sub>🎞️ 1.0 candidate, synthetic offline fixture, synthetic prices. The first prompt shows a whole-chain worst case above the $0.50 limit and offers to run one stage at a time. The last shows a follow-up with likely $0.07 and uncapped maximum $0.89 offered with a $0.50 hard remaining-budget cap, so calls stop before exceeding it and the result may be partial; **Run this step** is the selected line and **Back to my result** is free. [Open the GIF file](docs/media/v1.0.0/price-prompt.gif)</sub>
+
+### 📏 Measured on real models, 2026-12-03
+
+| 🎚️ Class | Full chain, question to saved PRD | What the figure includes |
+|:--|:--|:--|
+| 🪙 **Cheap** | **$0.293141** | Tournament, Blow it up, Patch, Negative Nancy and PRD, with Enter only (live acceptance round three) |
+| 💰 **Mid** | **$0.859450** | The same five stages, plus **$0.064547** of paid setup (round five-b). Stages: Tournament $0.087156, Blow it up $0.061356, Patch $0.009166, Negative Nancy $0.292955, PRD $0.344270 |
+
+> 🧐 **What these runs prove:** the workflow completes to a saved PRD and what it costs. They do not prove the PRD is good: round three's quality check failed, and round five-b's PRD covered the whole build but its "risks addressed" contradicted its final tasks. Document quality is part of 1.0 qualification.
+
+One run each; prices move, so the quote the app shows before each step is the number to trust. [Receipts, pinned to a commit](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) · [Cost detail](docs/costs.md)
+
+<details>
+<summary>⚙️ Defaults and settings</summary>
+
+| Setting | Default | Effect |
+|:--|:--|:--|
+| `SQUAD_DEBATE_CONFIRM_USD` | `2` | Expected cost above this needs approval |
+| `SQUAD_DAILY_MAX_USD` | `150` | Daily spending limit; each attempt must fit its reservation before dispatch |
+
+A reservation is headroom, not a charge. A run can start and later stop at the daily limit, and unknown receipts can hold reserved funds until reconciled. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. [Pricing, free setup and limits](docs/pricing-and-limits.md)
 
 </details>
-
-Settings: `SQUAD_DEBATE_CONFIRM_USD` controls confirmation; `SQUAD_DAILY_MAX_USD` controls the daily limit. [Full settings and explanations](docs/pricing-and-limits.md).
-
-Paid models spend your OpenRouter credit. When the likely cost fits but the full reservation does not, a stage can offer a hard remaining-budget ceiling; its warning explains that work may stop and the result may be partial. A run can start and later stop at the daily limit; approval does not guarantee completion. Unknown receipts can retain reserved funds until reconciled. [Pricing, free setup and limits](docs/pricing-and-limits.md) · [Historical measured costs](docs/costs.md).
 
 ## 🛟 Member fail-over
 
-![Current beta free preview, Gemini failure, OpenAI takeover and completed patch; offline synthetic fixture](docs/media/v0.9.0/member-failover.gif)
+When a model fails, refuses or returns nothing usable, another member takes over the role automatically, and the result says so.
 
-Gemini fails; OpenAI takes over the patch and finishes. **Synthetic offline fixture.**
+```mermaid
+stateDiagram-v2
+    [*] --> Working
+    Working --> Done: usable answer
+    Working --> Failed: fails or empty
+    Failed --> Takeover: another member
+    Takeover --> Working: same role
+    Takeover --> Partial: none left
+    Done --> [*]
+    Partial --> [*]
+```
 
-![Existing native-size crop: Gemini failed](docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-0.png)
+<sub>In words: a failed role passes to another member with the same input; if no eligible member is left, the result can be partial.</sub>
 
-![Existing native-size crop: OpenAI is patching](docs/media/v0.9.0/evidence/member-failover/window-sources/takeover-panel-1.png) [Open full-size recording](docs/media/v0.9.0/member-failover.gif).
+![Terminal recording of member fail-over: a free patch step, Gemini failing, Claude taking over, completion and the saved patch reader. Synthetic offline fixture.](docs/media/v1.0.0/member-failover.gif)
 
+<sub>🎞️ 1.0 candidate, synthetic offline fixture. Gemini fails, Claude takes over and finishes the patch; the saved patch reader itself does not name the member who took over. [Open the GIF file](docs/media/v1.0.0/member-failover.gif)</sub>
 
-When an eligible step exhausts its attempts, Squad can replace the failed model with another room member, preserving the role and input. Paid replacements must fit the original call bound; free replacements stay free. Completed work is retained and recovery is disclosed.
-
-<details>
-<summary>Where replacement stops</summary>
-
-A peer ballot stays with its assigned voter, and Tune keeps its frozen executor. An exhausted roster can still leave a failed or partial result. Multi-member stages can retain disclosed missing replies. [Recovery details](docs/troubleshooting.md).
-
-</details>
+Paid replacements must fit the original call bound; free replacements stay free. Completed work is kept and the recovery is disclosed. A peer ballot stays with its assigned voter, and Tune keeps its frozen executor; an exhausted roster can still leave a failed or partial result. [Recovery details](docs/troubleshooting.md)
 
 ## 🔌 Tool server for coding agents
 
@@ -230,52 +339,49 @@ A peer ballot stays with its assigned voter, and Tune keeps its frozen executor.
 squad mcp
 ```
 
-Use the same roster and daily budget from a coding client over stdio or authenticated Streamable HTTP. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
+Your coding client connects over stdio or authenticated Streamable HTTP and uses the same roster and daily budget. Direct review tools cover tournament, Grill, Forge, Blow it up and Negative Nancy. Paid direct reviews require an explicit `max_usd`; legacy self-confirmation is a separate opt-in.
 
-[Server, cost authorization and limitations](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md).
+![Terminal recording of a scripted client starting the tool server, listing 13 tools and reading the roster. Synthetic offline fixture.](docs/media/v1.0.0/tool-server.gif)
 
-## 🚀 Quick start
+<sub>🎞️ 1.0 candidate, synthetic offline fixture: a small script initializes the server, lists 13 tools and calls the roster tool. [Open the GIF file](docs/media/v1.0.0/tool-server.gif)</sub>
 
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad setup
-squad
-```
+[Server, cost authorization and limits](docs/mcp.md) · [Client configurations](docs/mcp-clients.md) · [Offline examples](docs/mcp-fixture-examples.md)
 
-The one-line installer selects the latest **published stable release**. Run `squad --version` and select its tag on GitHub for the matching documentation.
+## 🎹 Command reference
 
-The default stable install needs explicit `squad setup` first: you should see key entry and the model picker. On this beta, a fresh interactive `squad` opens model setup even when your key is already in the environment. Choose the free roster, save the selection, choose Build a plan, and enter a question. Do not paste a key into a room message.
+![Terminal recording of the command line: version, doctor diagnostics and the available modes. Synthetic offline fixture.](docs/media/v1.0.0/command-line.gif)
 
-Paid setup offers Cheap, Mid and Premium presets and defaults to Mid: three proven models around the middle of the available price range. The sets can overlap; their prices are shown. Before the first paid tournament, review the forecast for the whole five-stage chain.
-
-Concrete fallback IDs are listed in the [configuration example](.env.example). The default free judge is Ernie, selected from its recorded judging evidence; this does not claim complete catalog proof.
-
-![Offline setup: masked fixture key followed by free model roster in the current beta](docs/media/v0.9.0/setup.gif)
-
-The key is masked; setup then offers the free roster. **Synthetic offline fixture.** [Open full-size recording](docs/media/v0.9.0/setup.gif).
-
-[First-run walkthrough and keys](docs/getting-started.md). `squad doctor` checks setup offline; `squad -r` resumes the newest session. Use `squad -r <session-id>` or `squad --resume <session-id>` to select a known session. A bare `squad` starts a new session.
-
-## ⌨️ Command reference
-
-<details open>
-<summary>📋 Commands</summary>
+<sub>🎞️ 1.0 candidate, synthetic offline fixture: `squad --version`, `squad doctor` and `squad modes`. [Open the GIF file](docs/media/v1.0.0/command-line.gif)</sub>
 
 | Command | Purpose |
 |:--|:--|
+| `squad` | Open the room (and setup on a fresh machine 🆕) |
+| `squad setup` | Configure a key and roster |
 | `squad modes` | List available modes offline |
 | `squad run` | Run a planning chain headless |
-| `squad theme` | List or create themes |
-| `squad setup` | Configure a key and roster |
-| `squad mcp` | Serve the tool protocol |
 | `squad send` | Submit a room message |
+| `squad mcp` | Serve the tool protocol |
 | `squad export` | Export saved results |
 | `squad catalog` | Browse the model catalog |
 | `squad models` | Print the roster |
 | `squad sessions` | List saved sessions |
 | `squad doctor` | Check setup |
+| `squad theme` | List or create themes |
 | `squad help` | Show command help |
+
+<details>
+<summary>⌨ Keys in the room</summary>
+
+| Key | Effect |
+|:--|:--|
+| F1 | Context help |
+| Ctrl+P | Command palette |
+| Ctrl+G | Toggle expert and guided presentation |
+| Ctrl+C while working | Cancel current work, then follow the recovery choices |
+| Ctrl+C while idle | Exit |
+| Esc | Return to the previous choice |
+
+Headless: `squad send '@all What should this release include?' --yes --json`. `--yes` approves the cost confirmation, not unlimited spending; the daily cap still applies.
 
 </details>
 
@@ -283,74 +389,77 @@ Generated from the branch binary's `--help`; [captured output](docs/install-proo
 
 ## 📦 Platform grid
 
-<details open>
-<summary>📋 Platforms</summary>
+| 🍎 macOS arm64 | 🐧 Linux x64 | 🦀 Source | ⏳ Not shipped |
+|:--|:--|:--|:--|
+| [Installer or archive](docs/install.md) | [Installer or archive](docs/install.md), glibc 2.35+ | [Locked build](docs/install.md#from-source), Rust 1.99.1 | Intel Mac, Windows, Linux arm64, musl/Alpine. See the [roadmap](ROADMAP.md) |
 
-| Platform | Install |
-|:--|:--|
-| macOS arm64 | [Installer or archive](docs/install.md) |
-| Linux x64 | [Installer or archive](docs/install.md) |
-| Source | [Locked build](docs/install.md#from-source) |
-
-</details>
-
-Prerequisites: Bash, curl (or wget), CA certificates, tar (plus xz when tar lacks built-in support) and a SHA-256 tool (`sha256sum` or macOS `shasum`). Standard utilities and platform-specific checks are listed in [the install guide](docs/install.md#-prerequisites). No awk is required. Installer and demo recovery examples are in [the install guide](docs/install.md). Missing commands are diagnosed before download. Keep the printed `--dir` when uninstalling a custom location. Linux needs glibc **2.35+**. Source needs Git, Rust **1.99.1** and a C compiler/linker (Xcode Command Line Tools on macOS).
-
-No prebuilt Intel Mac, Windows, Linux arm64 or musl/Alpine release is supplied. Those platforms are not verified here. Homebrew installs the published stable formula, currently v0.8.0; the tap has no beta formula. Use a published release tag with the installer, or build this beta branch from source. [Copy-paste instructions and install transcripts](docs/install.md).
+Homebrew installs the published stable formula; the tap has no beta formula. No awk is required, and missing commands are diagnosed before anything downloads. Source needs Git, Rust 1.99.1 and a C compiler and linker (Xcode Command Line Tools on macOS). [Copy-paste instructions and install transcripts](docs/install.md)
 
 ## 🔧 Troubleshooting
 
-<details open>
-<summary>📋 Recovery</summary>
-
-| You see | Next step |
+| 🚨 You see | ✅ Next step |
 |:--|:--|
-| Key required / rejected | Use setup to add or replace your OpenRouter key |
+| Key required or rejected | Run `squad setup` to add or replace your OpenRouter key |
 | `DAILY_MAX_REACHED` | Reduce the work or use cheaper models; inspect spend and reservations before raising the daily cap |
-| `COST_UNKNOWN` | Refresh/check catalog pricing; Squad refuses an unpriceable attempt |
+| `COST_UNKNOWN` | Refresh and check catalog pricing; Squad refuses an unpriceable attempt |
 | Room already open | Close the process using that session, or start a separate session |
-| Context too large | Choose an offered summary/staged recovery or reduce supplied material |
+| Context too large | Choose an offered summary or staged recovery, or reduce the supplied material |
 | `Terminal too small` | Resize to at least **80×24** |
 | Plain mode explains headless alternatives | Use `squad modes`, `squad send` or MCP; plain mode is not the full interactive wizard |
 
-</details>
+[Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md)
 
-[Real error messages and recovery commands](docs/troubleshooting.md) · [Terminal support](docs/terminal-support.md) · [Accessibility and scripting](docs/accessibility-and-scripting.md).
+## 🚦 What's new
+
+| | 📦 Published now: `v0.9.0-beta.1` (prerelease) | 🆕 Coming in 1.0 (candidate, not released) |
+|:--|:--|:--|
+| 🧭 **Journey** | Start menu, guided chain from Tournament to a saved PRD, checked recovery | Same chain, with a price quote at every paid step |
+| 🛟 **Recovery** | Member fail-over, state-preserving help, clearer saved results | Setup keeps your key out of the file unless you choose to save it |
+| 💸 **Money** | Cost preview, daily limit, free roster | Cheap, Mid and Premium presets; likely and maximum price before every paid step |
+| 🚪 **First run** | `squad setup`, then `squad` | `squad` on a fresh machine opens setup by itself |
+| 🛠️ **Installer** | macOS arm64 and Linux x64 | Hardened for a stock machine, checked in CI |
+
+[Changelog](CHANGELOG.md) · [Beta notes](docs/release/notes-v0.9.0-beta.1.md) · [1.0 notes (draft)](docs/release/notes-v1.0.0.md)
 
 ## 📍 Roadmap
 
 ```mermaid
 flowchart TD
-    D[Guided chain] --> V[Beta validation]
-    V --> R[Stable]
+    A[✅ Shipped] --> B[🔨 Now: 1.0.0]
+    B --> C[⬜ Next]
+    C --> D[⬜ Later]
 ```
 
+| When | What | Certainty |
+|:--|:--|:--|
+| ✅ **Shipped** | Guided chain, 19 modes, fail-over, tool server | Published as `v0.9.0-beta.1` |
+| 🔨 **Now** | 1.0.0: every mode completes on real free models, a stranger gets from install to a saved result, installers verified on clean machines | A commitment being finished: release qualification |
+| ⬜ **Next** | Linux ARM64 and static builds; a plain numbered interactive mode | Planned for the first releases after 1.0, already built and in verification; no dates |
+| ⬜ **Later** | Local models, coding-plan clients and mixed rooms; media tournaments; a web front end | Planned, no commitment |
+| 💭 **Exploring** | Sign in with OpenRouter instead of pasting a key | Not committed |
 
-<details open>
-<summary>📋 Release states</summary>
-
-| State | Work |
-|:--|:--|
-| ✅ Done | Guided chain and saved PRD — [green offline journey](docs/install-proof/refresh-offline-journeys.json); [scoped integration checks](docs/reports/v0.9.0-beta.1/report.md) |
-| 🔨 In progress | v0.9.0-beta.1 validation: readable results, checked recovery and member fail-over |
-| ⬜ Planned | 1.0 release after validation; broader platform and human accessibility verification |
-
-</details>
-
-[Beta release-note draft](docs/release/notes-v0.9.0-beta.1.md) · [1.0 release-note draft](docs/release/notes-v1.0.0.md) · [Changelog](CHANGELOG.md). These are plans, not release promises.
+➡️ **[The full roadmap](ROADMAP.md)**
 
 ## 🧪 Evidence and limits
 
-<details open>
-<summary>📋 Verification scope</summary>
-
-| Evidence | Scope |
+| 🔎 Evidence | Scope |
 |:--|:--|
+| [Live acceptance receipts](https://github.com/shoemoney/squad/blob/225c05835/docs/reports/v1.0.0-first-run-live.md) | Real-model chains behind the cost figures, pinned to a commit |
 | [Offline review kit](docs/review-kit/v2/README.md) | Executable recovery, setup and lifecycle journeys; synthetic providers |
-| [Integration and end-to-end journeys](docs/reports/v0.9.0-beta.1/report.md) | Revision-specific focused passes, recovery journeys and unresolved review findings |
-| [Security review](docs/reports/m6-ops-security.md) | Recorded operations/security checks at its stated revision |
-| [Recorded chain cost example](docs/live-run-costs.md) | Recorded real-model cost, separate from synthetic recordings |
+| [Integration and end-to-end journeys](docs/reports/v0.9.0-beta.1/report.md) | Revision-specific passes, recovery journeys and unresolved review findings |
+| [Security review](docs/reports/m6-ops-security.md) | Operations and security checks at their stated revision |
 | [Branch verification](docs/install-proof/README.md) | Install attempts, offline checks and remaining gaps |
+| [1.0 recording provenance](docs/media/v1.0.0/index.md) | Build, hashes and review of the recordings above |
+
+<details>
+<summary>🚧 Known limits</summary>
+
+- Every recording on this page is the synthetic offline fixture. They show behavior, not model quality or price. The 1.0 candidate recordings were made with a build that still reports version 0.9.0-beta.1.
+- A model can be wrong even when its peers agree. Review saved findings.
+- Context limits, invalid responses, unavailable models and the daily cap can prevent completion; summaries reduce coverage on purpose.
+- Free models need an OpenRouter key and can be rate limited or unavailable.
+- Human screen-reader and broader native-terminal verification are not finished.
+- The catalog ships 34 OpenRouter models (11 free, 23 paid); availability changes.
 
 </details>
 
@@ -360,10 +469,14 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## 🤝 Contributing
 
-🐛 [Report a bug](https://github.com/shoemoney/squad/issues) with your version, terminal and reproduction steps. Keep credentials and private prompts out of reports. Build with the pinned toolchain and run the relevant checks before proposing a change.
+🐛 [Report a bug](https://github.com/shoemoney/squad/issues) with your version, terminal and reproduction steps. Keep credentials and private prompts out of reports. 💡 Have a feature idea? Open an issue and read the [roadmap](ROADMAP.md) first. Build with the pinned toolchain and run the relevant checks before proposing a change.
 
 ---
 
-🥊 Bring a question. Leave with fewer untested assumptions.
+<div align="center">
 
-[Report a bug](https://github.com/shoemoney/squad/issues) · [Releases](https://github.com/shoemoney/squad/releases) · [Back to top](#top)
+🥊 **Bring a question. Leave with fewer untested assumptions.** 🥊
+
+[🐛 Report a bug](https://github.com/shoemoney/squad/issues) · [📦 Releases](https://github.com/shoemoney/squad/releases) · [📍 Roadmap](ROADMAP.md) · [⬆️ Back to top](#top)
+
+</div>
