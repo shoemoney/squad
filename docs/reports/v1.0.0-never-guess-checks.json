@@ -6,14 +6,15 @@
     "registered_tests": 1405,
     "ignored": 13,
     "second_full_run_failed_targets": [
-      "chain_d"
+      "chain_d",
+      "ux_c_layout"
     ],
-    "second_full_run_failures": 2,
+    "second_full_run_failures": 3,
     "complete_recheck": {
       "chain_d_passed": 9,
       "failed": 0
     },
-    "remaining_failures_after_rechecks": 0
+    "remaining_failures_after_rechecks": "ux_c_layout recheck pending"
   },
   "squad_cli": {
     "command": "cargo test -p squad-cli --no-fail-fast",
