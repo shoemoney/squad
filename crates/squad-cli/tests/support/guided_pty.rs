@@ -58,6 +58,14 @@ fn wait_for_after_whole_path_review(
                 first_stage,
                 "whole-path review repeated at a later stage: {what}"
             );
+            // PTY chunks may expose the title before the footer is painted.
+            // Keep every review assertion and the same wait deadline; never
+            // press Enter until the complete spending review is observable.
+            if !screen.contains("Enter Use selected")
+                || !screen.contains("Planned full-attempt bounds:")
+            {
+                return false;
+            }
             assert_forward_whole_path_review(screen);
             assert!(
                 !left_review.get(),

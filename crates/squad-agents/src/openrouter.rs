@@ -955,7 +955,7 @@ impl OpenRouterClient {
                 let mut got_activity = false;
                 let mut got_token = false;
                 let mut generation_started = false;
-                let error = loop {
+                let mut error = loop {
                     tokio::select! {
                         biased;
                         _ = cancel.cancelled() => break TransportError::Cancelled,
@@ -981,6 +981,15 @@ impl OpenRouterClient {
                     }
                 };
                 drop(call);
+                // With a hard price filter, no eligible endpoint does not prove
+                // that the model itself disappeared. Never retire it on that basis.
+                if body.pointer("/provider/max_price").is_some()
+                    && !generation_started && error.http_status() == Some(404)
+                    && error.provider_reason().is_some_and(|reason| reason.to_ascii_lowercase().contains("no endpoints found"))
+                    && let TransportError::Failure { kind, .. } = &mut error
+                {
+                    *kind = ProviderFailureKind::UnsupportedParameters;
+                }
                 if error.failure_kind() == Some(ProviderFailureKind::UnsupportedParameters)
                     && !generation_started && !optional_parameters_removed
                 {
@@ -1507,6 +1516,66 @@ mod tests {
         assert!((recorded - 0.0106269_f64).abs() < 1e-12);
         assert!(recorded > 0.003384);
         assert!(input * 0.02 / 1e6 + output * 0.20 / 1e6 < 0.003384);
+        server.verify().await;
+    }
+
+    #[tokio::test]
+    async fn price_filtered_404_keeps_the_model_available_without_relaxing_the_ceiling() {
+        use futures::StreamExt;
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{body_partial_json, method},
+        };
+        let server = MockServer::start().await;
+        let ceiling = json!({"prompt":0.02,"completion":0.20,"request":0});
+        Mock::given(method("POST"))
+            .and(body_partial_json(json!({"provider":{"max_price":ceiling}})))
+            .respond_with(
+                ResponseTemplate::new(404)
+                    .set_body_json(json!({"error":{"code":404,"message":"No endpoints found"}})),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+        let client = OpenRouterClient::new(&format!("{}/", server.uri()), "fixture")
+            .unwrap()
+            .with_price_limits(std::collections::BTreeMap::from([(
+                "fixture/model".into(),
+                ceiling,
+            )]));
+        let events = client
+            .stream(
+                ChatRequest {
+                    model: "fixture/model".into(),
+                    messages: vec![],
+                    visible_ceiling: 16,
+                    published_output_limit: 32,
+                    supports_reasoning: false,
+                    supports_structured_output: false,
+                    reasoning_effort: ReasoningEffort::Low,
+                    reasoning_explicit: false,
+                    response_format: None,
+                    policy: ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge),
+                },
+                CancellationToken::new(),
+            )
+            .collect::<Vec<_>>()
+            .await;
+        let error = events
+            .iter()
+            .find_map(|event| {
+                if let StreamEvent::AttemptFailed { error, .. } = event {
+                    Some(error)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        assert_eq!(
+            error.failure_kind(),
+            Some(ProviderFailureKind::UnsupportedParameters)
+        );
+        assert!(!error.missing_model());
         server.verify().await;
     }
 
