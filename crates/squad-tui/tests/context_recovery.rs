@@ -72,7 +72,8 @@ fn models_cancel_navigation_and_default_enter_are_real_actions() {
     let mut nav = app();
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
     recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    assert!(nav.picker_requested && nav.quit);
+    assert!(!nav.picker_requested && !nav.quit && nav.pending.is_none());
+    assert!(recovery::decision(&nav).is_none());
 }
 #[test]
 fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
@@ -512,7 +513,7 @@ fn empty_recovery_controls_get_a_safe_usable_exit_without_panicking() {
 }
 
 #[test]
-fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
+fn guided_explicit_shorter_plan_confirms_the_selected_allowance() {
     let mut app = app();
     app.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
     // This existing auto-confirmation contract is for a checked free room.
@@ -538,7 +539,7 @@ fn guided_enter_on_checked_shorter_plan_confirms_the_selected_allowance() {
         "@all @peers".into(),
     ));
     app.handle(
-        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        crossterm::event::Event::Key(KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE)),
         Duration::ZERO,
     );
     let Some(Request::UserMessage {
@@ -593,8 +594,23 @@ fn model_repair_carries_the_refused_context_requirement_across_restart() {
     error.recovery.as_mut().unwrap().details["contextFailures"] = serde_json::json!([
         {"requiredUpperBound":200000}, {"requiredUpperBound":250000}
     ]);
+    let model_key = error
+        .recovery
+        .as_ref()
+        .unwrap()
+        .options
+        .iter()
+        .find(|option| option.action == RecoveryAction::Models)
+        .unwrap()
+        .key
+        .chars()
+        .next()
+        .unwrap();
     a.session.error_payload = Some(error);
-    recovery::key(&mut a, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    recovery::key(
+        &mut a,
+        &KeyEvent::new(KeyCode::Char(model_key), KeyModifiers::NONE),
+    );
     assert!(a.picker_requested);
     let draft = squad_tui::room_adapter::RoomDraft::capture(&a);
     assert_eq!(draft.minimum_model_context, Some(250000));
@@ -1012,7 +1028,7 @@ fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirm
             .collect();
         assert!(recovery::key(
             &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE)
         ));
         let Some(Request::UserMessage {
             input,
@@ -1026,7 +1042,7 @@ fn guided_shorter_entry_repair_preserves_paid_chain_review_and_free_auto_confirm
         if let Some(paid) = paid {
             assert_eq!(
                 preconfirmed, !paid,
-                "repairing context cannot approve the unpaid whole-chain forecast; free repair retains its existing Enter-only path"
+                "repairing context cannot approve the unpaid whole-chain forecast; free repair retains its checked approval"
             );
         } else {
             assert!(

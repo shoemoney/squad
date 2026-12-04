@@ -666,9 +666,9 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         options.render(options_area, frame.buffer_mut());
     }
     Paragraph::new(if recovery.options.len() > 4 {
-        "↑/↓ inspect · Use option key · Enter/Esc cancel · Tab more · F1 help"
+        "Use option key · Enter/Esc cancel · Tab more · F1 help · Ctrl+C exit"
     } else {
-        "↑/↓ inspect · Use option key · Enter/Esc cancel · F1 help"
+        "Use option key · Enter/Esc cancel · PgUp/PgDn read · F1 help · Ctrl+C exit"
     })
     .render(
         Rect {

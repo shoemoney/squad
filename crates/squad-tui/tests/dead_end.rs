@@ -367,11 +367,11 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                 .collect();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(
-                flat.contains("Enter/r Retry check")
-                    && flat.contains("q Quit")
+                flat.contains("r New check; paid approval required")
+                    && flat.contains("Enter/q/Esc Leave")
                     && flat.contains("Help")
             );
-            assert!(flat.contains("> Enter/r Retry the check"));
+            assert!(flat.contains("Enter/q/Esc: Recommended"));
             assert!(flat.contains("m Choose different models"));
             assert!(!text.contains("fixture/"));
             assert_eq!(
