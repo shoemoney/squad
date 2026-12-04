@@ -4259,7 +4259,7 @@ fn stopped_prd_stage_app(saved: bool) -> App {
     app.session.snapshot.events.push(saved_followups::committed(
         EnvelopePayload::SystemNotice(SystemNotice {
             code: "PRD_STAGE_STOPPED".parse().unwrap(),
-            text: "PRD acceptance criteria stopped after two free models; shared requirements are missing.".parse().unwrap(),
+            text: "PRD acceptance criteria stopped: shared requirements are missing. Exact step inputs and completed sibling replies are saved; later PRD stages remain unfinished.".parse().unwrap(),
             work_id: None, debate_id: None, case_id: None, contest_id: Some(id),
         }),
     ));
@@ -4362,4 +4362,52 @@ fn retained_prd_step_paid_choice_is_explicit_and_recovered_menu_retires() {
             },
         )));
     assert!(!app.failed_prd_finalization());
+}
+
+#[test]
+fn retained_prd_free_choices_use_current_seat_history_instead_of_other_phases() {
+    let mut app = stopped_prd_stage_app(false);
+    let id = app.now_what.result.as_ref().unwrap().id;
+    app.session.snapshot.models.retain(|model| {
+        matches!(&model.nick, Actor::Judge)
+            || matches!(&model.nick, Actor::Member(nick) if nick.as_str() == "member0")
+    });
+    for (index, model) in app.session.snapshot.models.iter_mut().enumerate() {
+        model.resolved_slug = format!("fixture/free{index}").parse().unwrap();
+    }
+    app.session.error_payload = Some(serde_json::from_value(serde_json::json!({
+        "code":"JUDGE_INVALID_MODE_OUTPUT","text":"A different earlier phase failed on these models","retryable":false,
+        "workId":WorkId::new(),"contestId":id,
+        "recovery":{"options":[],"details":{"failedJudgeModels":["fixture/free0","fixture/free1"]}}
+    })).unwrap());
+    let artifact = |seats: serde_json::Value| {
+        saved_followups::committed(EnvelopePayload::ContestArtifact(
+        serde_json::from_value(serde_json::json!({"contestId":id,"stepId":StepId::new(),"artifactKind":"bass_ackwards_prd.recovery","sourceRefs":[],"data":{},"body":{"stage":"BUILDING_TREES","seats":seats}})).unwrap()
+    ))
+    };
+    app.session
+        .snapshot
+        .events
+        .push(artifact(serde_json::json!([
+            {"target":"member0","failedModels":["fixture/free0"]},
+            {"target":"member1","failedModels":["fixture/free1"]}
+        ])));
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options[menu.selected].action,
+        Action::Rematch,
+        "each seat has a different eligible free model; earlier failures cannot exhaust this seat"
+    );
+    assert!(!menu.unavailable.contains_key(&0));
+    app.session
+        .snapshot
+        .events
+        .push(artifact(serde_json::json!([
+            {"target":"member0","failedModels":["fixture/free0","fixture/free1"]}
+        ])));
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Leave);
+    assert!(menu.unavailable.contains_key(&0));
 }

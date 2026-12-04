@@ -122,12 +122,40 @@ impl App {
                 }
             }
         }
-        let fresh_free = self
-            .session
-            .snapshot
-            .models
-            .iter()
-            .any(|model| model.free() && !failed.contains(model.resolved_slug.as_str()));
+        // The current checkpoint is authoritative. Earlier phases can fail on
+        // models that are still untried for this logical seat.
+        let retained_seats = self.session.snapshot.events.iter().rev().find_map(|event| {
+            let EnvelopePayload::ContestArtifact(artifact) = &event.content else {
+                return None;
+            };
+            (artifact.contest_id == result_id
+                && artifact.artifact_kind.as_str() == "bass_ackwards_prd.recovery")
+                .then_some(artifact.body.as_ref())
+                .flatten()
+                .and_then(|body| body["seats"].as_array())
+                .filter(|seats| !seats.is_empty())
+        });
+        let fresh_free = retained_seats.map_or_else(
+            || {
+                self.session
+                    .snapshot
+                    .models
+                    .iter()
+                    .any(|model| model.free() && !failed.contains(model.resolved_slug.as_str()))
+            },
+            |seats| {
+                seats.iter().all(|seat| {
+                    seat["failedModels"].as_array().is_some_and(|failed| {
+                        self.session.snapshot.models.iter().any(|model| {
+                            model.free()
+                                && !failed
+                                    .iter()
+                                    .any(|slug| slug.as_str() == Some(model.resolved_slug.as_str()))
+                        })
+                    })
+                })
+            },
+        );
         let options = if retained_stage.is_some() {
             vec![
                 OptionRow { key:'r', label:"Retry the retained PRD step with another free model".into(), compact_label:Some("Retry this PRD step with a free model".into()), description:"Use an untried free model. Completed sibling replies and the failed seat's exact inputs stay kept; no completed work repeats.".into(), price:Some("$0".into()), action:Action::Rematch },
