@@ -1,0 +1,9 @@
+Runtime RED excerpt; frozen prompts and material omitted.
+Source: /tmp/first-run-d-confirmation-red-corrected.log
+SHA256: e2ed3041ce2706afa0652ca2f3e821a6e7a1637de9ed20fa04f19cd1552eeb85
+
+test d_shaped_nancy_quote_continue_is_the_only_stage_approval ... FAILED
+thread 'd_shaped_nancy_quote_continue_is_the_only_stage_approval' (3813938) panicked at crates/squad-cli/tests/stage_admission.rs:204:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.17s
+Returned PendingConfirmation, kind=NegativeNancy; estimate: DebateEstimate { estimated_usd: 0.686159, reserved_usd: 6.18911, remaining_usd: 18.84, model_calls: 31 }
+Assertion: the first explicit approval must start the same affordable frozen stage, rather than open a second cancel-default panel.

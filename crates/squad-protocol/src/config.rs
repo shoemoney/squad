@@ -415,11 +415,11 @@ impl LoadOptions {
 }
 
 pub const DEFAULT_MODELS: [(&str, &str); 7] = [
-    ("CLAUDE", "~anthropic/claude-opus-latest"),
-    ("FABLE", "~anthropic/claude-fable-latest"),
-    ("OPENAI", "~openai/gpt-sol-latest"),
+    ("CLAUDE", "anthropic/claude-opus-5.5"),
+    ("FABLE", "anthropic/claude-fable-5.2"),
+    ("OPENAI", "openai/gpt-6.2-sol"),
     ("GEMINI", "google/gemini-4-neon"),
-    ("GROK", "~x-ai/grok-latest"),
+    ("GROK", "x-ai/grok-4.7"),
     ("MUSE", "meta/muse-wonder"),
     ("PERPLEXITY", "perplexity/sonar-pro-search"),
 ];
@@ -866,7 +866,7 @@ impl EffectiveEnvironment {
             judge: JudgeConfig {
                 model: take!(
                     model(
-                        &get("SQUAD_JUDGE_MODEL", DEFAULT_MODELS[1].1),
+                        &get("SQUAD_JUDGE_MODEL", crate::roster::DEFAULT_FREE_JUDGE),
                         "SQUAD_JUDGE_MODEL"
                     ),
                     String::new()

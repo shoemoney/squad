@@ -1,0 +1,27 @@
+{
+  "source": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+  "releaseBase": "2475c59818b9b17a1479f9477197ad264800e796",
+  "status": "failed",
+  "queuedAt": "2026-12-03T22:16:18.319817+00:00",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "target": "/data/cache/targets/first-run-attack-recovery",
+  "jobs": 6,
+  "sharedLock": "/data/cache/targets/squad-dev3-cargo.lock",
+  "network": "offline fixtures; provider key unset",
+  "startedAt": "2026-12-03T22:16:18.372127+00:00",
+  "exitCode": 101,
+  "finishedAt": "2026-12-03T22:43:01.800469+00:00",
+  "headAfter": "5a142ea132ef8b8f0106d3bab159529102ca98fe",
+  "uniqueFailedTests": [
+    "every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices",
+    "every_onramp_state_keeps_warnings_and_controls_at_80_columns",
+    "every_patch_member_rate_limited_returns_to_failure_menu",
+    "fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster",
+    "full_and_short_plan_chains_write_prd_from_saved_context_after_resume",
+    "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "rate_limited_champion_fails_over_and_guided_chain_saves_prd",
+    "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ],
+  "retainedLog": "full-gate-3.log.gz",
+  "reportedPassed": 4042
+}

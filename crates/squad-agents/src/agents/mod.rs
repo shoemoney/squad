@@ -228,6 +228,12 @@ pub async fn stream_attempt(
     } else {
         grant.binding.effort
     };
+    // The Started grant may carry a smaller output allowance funded from the
+    // actual immutable prompt. Saved native material and profile defaults must
+    // not restore a larger wire request after that accounting decision.
+    if let Some(funded_visible) = grant.work.max_output_tokens {
+        request.visible_ceiling = request.visible_ceiling.min(funded_visible);
+    }
     let mut account = AttemptAccounting::new(
         grant,
         chrono::Utc::now(),

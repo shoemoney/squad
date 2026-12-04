@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running tests/pty.rs (/data/cache/targets/first-run-attack-recovery/debug/deps/pty-55a56b308ca5848f)
+
+running 1 test
+test session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_config ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 60 filtered out; finished in 2.63s
+

@@ -1,0 +1,395 @@
+Original question:
+Design a public status page for a model-routing API: what it shows, how incidents are declared and how customers are notified.
+
+Current best version:
+# Public Status Page for a Model-Routing API
+
+**In one paragraph:** A router's failures are usually partial: one model, one host, one region. Fallback hides them from some customers and not others. The page therefore reports **two success rates per model**: *direct*, which pinned customers experience, and *end-to-end*, which fallback-enabled customers experience. Model tiles update automatically from edge telemetry. Incidents are declared by any on-call engineer, or auto-acknowledged after 10 minutes if nobody acts. Every update includes a **workaround**. Customers are notified only about the models they actually use, through human channels (email, SMS, Slack) and machine channels (webhooks, JSON, in-band API headers).
+
+*Names, hosts and numbers are illustrative defaults to ship and tune later.*
+
+---
+
+## 1. Design principles
+
+| Principle | Why it matters for a router |
+|---|---|
+| **Measure at our edge** | Customers experience our gateway plus the upstream provider. Pod health and provider pages are not the truth. |
+| **Severity follows impact, not fault** | An upstream outage that breaks customer traffic is our incident. |
+| **Show pinned and fallback experiences separately** | One provider outage can mean 0% errors for one group and 100% for the other. |
+| **Actionable** | A customer should be able to decide "switch model, enable fallback, or wait?" from the page alone. |
+| **Acknowledge early** | Automation guarantees a public post even when humans are slow. |
+| **Machine-readable** | Every visible fact has a JSON, feed, webhook or header equivalent. |
+| **Independent hosting** | The page and its posting path survive our own outage. |
+
+---
+
+## 2. What the page shows
+
+### 2.1 Components
+
+```
+Platform (ours)
+├── Inference API / Gateway     [per region: us-east, eu-west, ap-southeast]
+├── Routing & Fallback
+├── Streaming (SSE)             [per region]
+├── Auth & API Keys
+├── Billing, Credits & Usage
+├── Rate Limiting
+├── Batch / Async · Webhooks & Log Export
+└── Dashboard & Account
+
+Providers & models (upstream)
+├── openai/gpt-4o               [hosts: openai-direct, azure]
+├── anthropic/claude-sonnet     [hosts: anthropic-direct, bedrock, vertex]
+├── meta-llama/llama-3.1-70b    [hosts: together, fireworks, self-hosted]
+└── … full catalog at /models
+```
+
+- **Main page:** platform components plus the **top 25 models by 7-day volume**, recomputed nightly rather than hand-curated.
+- **`/models`:** the full catalog, searchable by provider, host and status. It is generated automatically from the routing table.
+- **Stable URL per model** (e.g. `/models/openai/gpt-4o`), for bookmarking and per-model subscriptions.
+- **Per-region status** for gateway and streaming. Data-residency customers cannot fail over across regions, so they need their own region's status.
+
+### 2.2 Status vocabulary
+
+| Status | Meaning |
+|---|---|
+| Operational | Within published thresholds |
+| Degraded | Requests succeed, but latency or throughput is materially worse |
+| Partial outage | A meaningful share of requests fail, or a host, region or feature is down |
+| Major outage | Most or all requests fail |
+| Maintenance | Planned work in progress |
+
+Annotations appear beside the status:
+
+- **Fallback active:** the direct path is impaired, and fallback-enabled requests are being served by alternates.
+- **Upstream:** the provider is the root cause. This is attribution only and never lowers severity.
+- **Limited:** the model works with a temporary restriction (e.g. "context capped at 64k", "tool calls disabled").
+
+### 2.3 The core router signal: two success rates
+
+| Metric | Definition | Describes |
+|---|---|---|
+| **Direct success** | % of first attempts on this model/host that succeed | Customers who pin the model |
+| **End-to-end success** | % of requests for this model that got a successful response, including via fallback | Customers who allow fallback |
+
+A row reading **"Direct 72% · End-to-end 99.6% · Fallback active"** tells both audiences the truth at once.
+
+**Counted as failures:**
+- 5xx responses
+- timeouts (no first token in 60s)
+- mid-stream disconnects
+- upstream 429s surfaced to the customer
+- false 429s from our own limiter
+- truncated or empty completions returned with a 200
+
+**Excluded:** client-caused 4xx (bad request, invalid key, no credits). Content-policy refusals are also excluded and shown as a separate rate.
+
+### 2.4 Main page layout
+
+1. **Banner.** The worst current state, the recommended action, and freshness. Example: *"Partial outage on gpt-4o via openai-direct. Fallback-enabled requests unaffected; pinned ~28% errors. Updated 4 min ago."*
+2. **Active incidents.** Severity, state, affected scope, latest update, workaround, and "next update by".
+3. **Maintenance and model lifecycle.** Our maintenance, upstream maintenance windows, deprecations, and alias re-pointing (e.g. "`claude-sonnet-latest` moves to the new snapshot on 30 Apr").
+4. **Platform grid.** Status per component and region, with a 90-day uptime bar.
+5. **Model rows.** Each shows:
+   - status and annotations
+   - direct and end-to-end success (15 min)
+   - p50/p95 time-to-first-token
+   - median tokens/sec
+   - 24h sparkline
+6. **Platform metrics** (24h/7d/30d, with incident markers):
+   - gateway success
+   - **gateway overhead latency** (time we add)
+   - **fallback rate**
+7. **Incident history.** Filterable by component, model, severity, and ours vs. upstream.
+8. **Footer.** Subscribe, API and feed links, metric and threshold definitions, SLA link, and "hosted independently of production."
+
+### 2.5 Model detail page
+
+- 90-day history and the incidents that affected this model.
+- Both success rates, TTFT and tokens/sec at 1h, 24h, 7d and 30d.
+- **Per-host breakdown** (e.g. "bedrock partial; anthropic-direct healthy; traffic shifted").
+- **Error classes:** 5xx, timeouts, upstream 429, mid-stream drops, truncations.
+- **Routing:** the default fallback order and any current limits.
+- **Version log:** which upstream snapshot the slug resolves to, and when that last changed. This catches "it broke and nothing is red."
+
+### 2.6 Personal view (authenticated, in the dashboard)
+
+The public page stays org-agnostic. The **"My status"** view in the dashboard shows:
+
+- the org's own error rate and latency on the models it used in the last 30 days
+- whether its traffic is pinned or fallback-enabled, with the success number that applies highlighted
+- links to any public incident touching its usage
+
+This answers the question the public page can't: "is it the platform, or just me?"
+
+### 2.7 Deliberately omitted
+
+- Per-customer data (kept in the personal view).
+- Capacity figures, contract terms and internal hostnames.
+- **Percentages for low-traffic models.** Below 200 requests per 15 minutes, the row shows "Low traffic: probe-based".
+- Speculation about providers' internals.
+
+### 2.8 Machine-readable surfaces
+
+- **Unauthenticated, CDN-cached JSON** (30s TTL):
+  - `status.json`
+  - `components.json`
+  - `models.json`, with `direct_success`, `e2e_success`, `fallback_active`, `upstream` and `limited`
+  - `incidents.json`, `maintenance.json` and `lifecycle.json`
+- **RSS/Atom** feeds: global, per component, and per model.
+- **In-band signals** from the production API, so SDKs can fail over without polling:
+  - `X-Router-Incident` and `X-Router-Model-Status` response headers
+  - a `status` field on `GET /v1/models`
+  - an `incident_id` in error bodies
+- **Schema changes are additive only.** Breaking changes get a new path and 90 days' notice.
+
+---
+
+## 3. How status is measured
+
+### 3.1 Signals
+
+| Signal | Role |
+|---|---|
+| **Real traffic at our edge** | Primary. Computed per model × host × region over 5- and 15-minute windows. |
+| **Synthetic probes** | Every 60s for top-25 models and every 5 min for the rest. Sent from 3 regions through the public endpoint with real keys, so auth and billing are exercised. Primary signal for low-traffic models. Includes a temperature-0 known-answer check to catch silent version or quality changes. |
+| **External third-party probes** | Catch DNS, CDN, TLS and total-edge failures that internal telemetry can't see. |
+| **Provider status feeds** | Attribution and corroboration only. Never the sole basis, because they lag and under-report. |
+| **Support reports** | Wrong outputs and billing anomalies that metrics miss. |
+
+### 3.2 Tile thresholds (published, config in version control)
+
+| Status | Direct success (15 min) | Or |
+|---|---|---|
+| Degraded | < 99% | p95 TTFT > 2× its 7-day baseline for 10 min |
+| Partial | < 95% | p95 TTFT > 4× baseline, or one host or region down |
+| Major | < 50% | All hosts down |
+
+- **Platform components** use a stricter bar: Degraded below 99.9%.
+- **Reasoning models** get looser latency baselines.
+- **Hysteresis:** a tile returns to Operational only after 15 minutes within threshold, which prevents flapping.
+- **Tiles change automatically** and do not notify subscribers on their own. Incidents do (§4).
+- **Manual overrides** are allowed, e.g. for a correctness issue that produces no errors. They are flagged as manual in the JSON and the audit log.
+
+---
+
+## 4. How incidents are declared
+
+### 4.1 Severity
+
+| Sev | Definition | Examples |
+|---|---|---|
+| **SEV1** | Most customers cannot get responses, or there is a security, data or billing-integrity issue | Gateway down; all keys rejected; double-charging; cross-tenant exposure |
+| **SEV2** | Major outage of a platform component, a top provider, or fallback itself; **any correctness incident** | Streaming down in eu-west; all OpenAI models failing with fallback not covering; wrong model served |
+| **SEV3** | Partial outage of a model, host or provider, or degradation of a non-critical component | gpt-4o at 72% direct success with fallback covering; usage reporting delayed 1h |
+| **SEV4** | Informational | Low-traffic model down; upstream incident with no observed impact; deprecation notice |
+
+**Three overriding rules:**
+
+1. **Impact, not fault.** An uncovered upstream outage is SEV2, the same as our own.
+2. **Pinned customers count.** If a top-25 model's direct success stays below 50% for 10 minutes, the incident is SEV2 even when end-to-end success looks healthy. Between 50% and 95%, it is SEV3.
+3. **Correctness is SEV2 or higher and always disclosed, even with zero errors.** This covers a wrong model routed, truncated output, wrong token counts or charges, and an unannounced version swap.
+
+### 4.2 Triggers (any one)
+
+- A tile at Partial or worse for 10 minutes.
+- Synthetic probes failing from 2+ regions for 5 minutes.
+- 3+ independent customer reports of the same symptom within 15 minutes.
+- A provider declares an incident **and** our telemetry shows impact. Without impact, it becomes a SEV4 notice: "no customer impact observed."
+- Any confirmed security, data or billing-correctness issue.
+
+### 4.3 Procedure
+
+1. **Detect.** A trigger fires and pages on-call.
+2. **Auto-acknowledge.** If nobody acts within 10 minutes, the system publishes a templated "Investigating" post. Example: *"Investigating elevated errors on openai/gpt-4o. Fallback-enabled requests: 99.4% success. Next update by 14:45 UTC."*
+   - On-call may retract it within 5 minutes, and only for a confirmed measurement artifact.
+   - Retractions are logged and reviewed weekly.
+3. **Declare.** Any on-call engineer or support lead can declare, with no approval needed (e.g. `/incident declare` in Slack). **If unsure, pick the higher severity.** Downgrading is cheap; under-declaring is the failure we design against.
+4. **Assign roles.**
+   - The **Incident Commander** runs the fix.
+   - The **Communications Lead** owns the page and notifications.
+   - One person may hold both roles for SEV3/4. SEV1/2 require two people.
+5. **Post and update** on cadence. If nothing has changed, still post "Still investigating; next update by HH:MM UTC."
+6. **Re-grade** whenever impact changes, stating the reason publicly.
+7. **Resolve** after Monitoring, with UTC start and end times and impact figures. Then follow up (§6).
+
+**States:** Investigating → Identified → Mitigating → Monitoring (≥30 min for SEV1/2, ≥15 min otherwise) → Resolved.
+
+### 4.4 Timing commitments (published)
+
+| Sev | First post | Updates | Follow-up |
+|---|---|---|---|
+| SEV1 | ≤ 10 min | every 30 min | Public postmortem ≤ 5 business days |
+| SEV2 | ≤ 15 min | every 60 min | Public postmortem ≤ 10 business days |
+| SEV3 | ≤ 30 min | every 2 h or on change | Resolution summary |
+| SEV4 | best effort | on change | — |
+
+### 4.5 Update template (five required fields)
+
+- **Affected:** models, hosts, regions and request types (e.g. "streaming only").
+- **Impact, for both audiences.** Example: *"Pinned gpt-4o: ~28% return 502. Fallback-enabled: succeeding, +1.5s latency."*
+- **Workaround, mandatory when one exists.** Example: *"Set `"fallback": true` or route to `anthropic/claude-sonnet`."*
+- **Attribution**, when known, with a link to the provider's page. It is never phrased to suggest customers have no recourse.
+- **Next update by:** a UTC time.
+
+**Banned:**
+- "Some users may experience issues" when the scale is known.
+- Blame-shifting.
+- Editing past updates. Corrections are appended instead.
+
+### 4.6 Maintenance and lifecycle
+
+- **Our maintenance:** announced ≥72 hours ahead (≥7 days if there is downtime), with reminders at 24h and 1h.
+- **Upstream maintenance, deprecations and alias changes:** posted within one business day on the **Model lifecycle** feed.
+- **Retirement notices** state:
+  - the date
+  - a suggested replacement
+  - what happens afterwards: a `410` error, or an automatic reroute
+
+---
+
+## 5. How customers are notified
+
+### 5.1 Channels
+
+| Channel | When | Notes |
+|---|---|---|
+| Status page | Always | Source of truth; every channel links here |
+| Email | All sevs (SEV4 as optional digest) | Double opt-in, one-click unsubscribe |
+| SMS | SEV1/2 | Opt-in |
+| Webhooks | All events | HMAC-signed, idempotent `event_id`, retried for 24h, same schema as `incidents.json` |
+| Slack / Teams | By subscription | Per component or model |
+| RSS/Atom | All | Global, per component, per model |
+| In-band headers | While active | Lets client code fail over in real time |
+| Dashboard banner | While active | Only if the org used the affected models or regions in the last 7 days |
+| **Proactive email to affected orgs** | SEV1/2; correctness or billing at any sev | Sent to orgs with measured impact, even if not subscribed |
+| Account managers / shared Slack | SEV1/2 | Enterprise outreach within the first-post window |
+| Social media | SEV1 | Pointer to the page only |
+
+### 5.2 Subscriptions
+
+Customers can subscribe by:
+
+- everything
+- platform only
+- provider
+- model
+- region
+- minimum severity
+- lifecycle events
+
+**The default** pre-selected in the dashboard is a dynamic **"models my org used in the last 30 days"** subscription. Nobody can track 200 models by hand, and a static list drifts as usage changes.
+
+### 5.3 Rules
+
+- **Notify on:** declaration, severity change, state change, SEV1/2 cadence updates, and resolution.
+- **Don't notify** on tile flickers that never became incidents. Webhook users can opt in to raw `component.status_changed` events.
+- **Batch:** when 5+ models from one provider are affected, send one provider-level notice listing them.
+- **Deduplicate:** one message per update per subscriber.
+- **Timestamps:** UTC plus local time.
+- **Accessibility:** status is shown with icon plus text, never color alone; plain-text email alternative; WCAG 2.1 AA.
+
+### 5.4 Webhook payload
+
+```json
+{
+  "event_id": "evt_8f2c",
+  "event": "incident.updated",
+  "incident": {
+    "id": "inc_2025_0412",
+    "severity": "SEV3",
+    "state": "mitigating",
+    "attribution": "upstream",
+    "title": "Elevated errors on openai/gpt-4o via openai-direct",
+    "affected": { "components": ["models/openai/gpt-4o"],
+                  "hosts": ["openai-direct"], "regions": ["us-east", "eu-west"] },
+    "impact": { "direct_success": 0.72, "e2e_success": 0.996 },
+    "fallback_active": true,
+    "workaround": "Set \"fallback\": true or route to anthropic/claude-sonnet",
+    "started_at": "2025-04-12T14:03:00Z",
+    "next_update_by": "2025-04-12T16:12:00Z",
+    "url": "https://status.example.com/incidents/inc_2025_0412"
+  }
+}
+```
+
+---
+
+## 6. After the incident
+
+- **Resolution note (all sevs):** times, impact, cause, and any customer action needed.
+- **Public postmortem (SEV1/2):** timeline, quantified impact (pinned vs. fallback, models, regions, duration), root cause, and follow-ups with owners and dates. For upstream causes, it focuses on **our** response: did fallback hold, and how fast were detection and the first post?
+- **Billing:** charged-but-failed or truncated generations are credited automatically within 7 days. If fallback routed to a costlier model, the customer is billed at the requested model's rate unless documented fallback pricing says otherwise.
+- **SLA alignment:** page uptime uses the same telemetry and definitions as the SLA, so the page and the contract never disagree.
+
+---
+
+## 7. Worked example: upstream outage
+
+| UTC | Event |
+|---|---|
+| 14:03 | gpt-4o via openai-direct starts returning 5xx. Direct success is 72%; end-to-end holds at 99.5% via azure and claude-sonnet. |
+| 14:05 | Tile shows **Partial · Fallback active · Upstream (suspected)**. The provider's own page is still green. |
+| 14:08 | Probes fail in 3 regions and on-call is paged. Direct success is between 50% and 95%, so on-call declares **SEV3**. |
+| 14:12 | First post: pinned ~28% errors, fallback +1.4s, workaround, next update 16:12. Model subscribers get email and webhooks; headers turn on. |
+| 14:30 | Azure saturates: direct 45%, end-to-end 88%. Re-graded to **SEV2** under rule 2, with the reason stated. SMS goes out, affected orgs are emailed, enterprise customers are contacted, and cadence moves to 60 min. |
+| 14:41 | **Identified:** the provider confirms (linked). **Mitigating:** fallback weight shifts and self-hosted capacity is added. |
+| 15:20 | **Monitoring.** |
+| 15:55 | **Resolved**, with impact figures. Credits are queued. |
+| ≤10 days | Postmortem on why fallback saturated, with a capacity-headroom follow-up. |
+
+---
+
+## 8. Building and running it
+
+**Build vs. buy**
+
+- **Buy** a managed status-page product (e.g. Atlassian Statuspage, incident.io, instatus). It covers incidents, subscribers, email, SMS and RSS.
+- **Build** what those products don't model:
+  - a **status engine** that combines metrics, probes and feeds, then applies thresholds, hysteresis and auto-acknowledgment
+  - the direct/end-to-end metrics
+  - the `/models` catalog
+  - in-band headers
+  - the personal view
+
+  The engine pushes status to the vendor's API, so there is a single source of truth.
+
+**Resilience and governance**
+
+- **Independent hosting:** separate cloud account, DNS provider, CDN and registrable domain.
+- **Independent posting path:** vendor UI, CLI, or vaulted break-glass credentials, none of which depend on production SSO.
+- **Fallback page:** a static page on a second CDN for when the vendor is down.
+- **Audit log** of every status change, override, retraction and re-grade. Incidents are never deleted.
+- **Quarterly under-declaration review:** compare telemetry impact windows against declared incidents and fix the gaps.
+- **Quarterly game days:** rehearse the full flow, including with the vendor down and with SSO down.
+
+**Edge cases decided up front**
+
+| Situation | Handling |
+|---|---|
+| Provider page green, our telemetry red | Trust telemetry; declare; mark "suspected upstream" |
+| Provider outage, no impact on us | SEV4: "no customer impact observed" |
+| One customer's bad requests skew a model | Excluded as client errors; handled via support and the personal view |
+| Silent version swap or quality drop | Correctness incident (SEV2+) once probes confirm it |
+| Active security investigation | Minimal acknowledgment now; full disclosure after mitigation |
+
+---
+
+## 9. Rollout and success metrics
+
+| Phase | Weeks | Scope |
+|---|---|---|
+| 1 | 1–4 | Vendor page, platform components and top 25 models, manual incidents, email and RSS, published definitions and timing commitments |
+| 2 | 5–10 | Status engine with dual success rates, probes, `/models`, JSON API, webhooks, Slack, auto-acknowledgment |
+| 3 | 11–16 | In-band headers, personal view, "models I use" subscriptions, affected-org email, version log, quality probes |
+
+**Measure:**
+
+- First post within the commitment for 99% of incidents.
+- More than 95% of telemetry-detected impact windows covered by a declared incident.
+- Update-cadence adherence.
+- Support tickets per incident, which should trend down.
+- Webhook delivery above 99.9%.
+- Postmortem follow-up completion.

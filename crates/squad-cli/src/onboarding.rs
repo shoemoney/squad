@@ -147,13 +147,17 @@ pub fn perplexity_upgrade_notice(
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    match options.open(root.join("notice-v0.6.0-perplexity")) {
+    match options.open(root.join(format!(
+        "notice-v{}-default-roster",
+        env!("CARGO_PKG_VERSION")
+    ))) {
         Ok(file) => file.sync_all()?,
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(None),
         Err(error) => return Err(error),
     }
-    let mut notice = String::from(
-        "Squad 0.6.0 added @perplexity to the default roster and every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the previous six defaults:\n",
+    let mut notice = format!(
+        "Squad {} default roster includes @perplexity in every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the same roster without Perplexity:\n",
+        env!("CARGO_PKG_VERSION"),
     );
     for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
         if nick != "PERPLEXITY" {
