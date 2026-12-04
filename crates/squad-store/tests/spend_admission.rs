@@ -153,6 +153,30 @@ fn automatic_replacement_keeps_the_original_free_choice() {
 }
 
 #[test]
+fn legacy_replacement_never_manufactures_paid_choice() {
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let original = grant(event.base.id);
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":"0","completion":"0"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        squad_store::work::insert(&tx,&original.work,&original.binding,None)?;
+        tx.execute("UPDATE work SET scheduling_meta=json_remove(scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel') WHERE work_id=?",[original.work.work_id.to_string()])?;
+        let mut replacement=original.clone();replacement.work.work_id=WorkId::new();replacement.work.message_id=MessageId::new();
+        replacement.binding.model=Text::new("test/paid").unwrap();
+        tx.execute("INSERT INTO catalog VALUES ('test/paid',4096,512,?,'[]',?)",params![json!({"prompt":"0.000001","completion":"0.000002"}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+        tx.execute("UPDATE work SET status='failed' WHERE work_id=?",[original.work.work_id.to_string()])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.replacedBy',?) WHERE work_id=?",params![replacement.work.work_id.to_string(),original.work.work_id.to_string()])?;
+        squad_store::work::insert(&tx,&replacement.work,&replacement.binding,None)?;
+        tx.execute("UPDATE work SET attempt=1 WHERE work_id=?",[replacement.work.work_id.to_string()])?;
+        let error=a::start_priced(&tx,&replacement,chrono::Utc::now(),"2026-12-04",Some(20),1000000).unwrap_err();
+        assert!(error.to_string().contains("fresh quote"),"{error:?}");
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|row|row.get::<_,i64>(0))?,0);
+        tx.commit()?;Ok(())
+    }).unwrap();
+}
+
+#[test]
 fn legacy_free_or_recorded_paid_queued_work_remains_compatible() {
     for (rate, retain_paid_fact) in [("0", false), ("0.000001", true)] {
         let dir = tempfile::tempdir().unwrap();

@@ -1007,3 +1007,22 @@ fn paid_quote_refuses_changed_plan_material_mapping_or_price_before_spending() {
         }).unwrap();
     }
 }
+
+#[test]
+fn failover_inherits_missing_choice_and_exact_accepted_share() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        let mut group=squad_store::commit::CommitGroup::speculative(&tx)?;
+        let (id,work)=review_work(&tx,&mut group,WorkKind::RankExplain)?;
+        review_candidate(&tx,"bob",0,"fixture/paid")?;
+        tx.execute("UPDATE catalog SET pricing_json='{\"prompt\":\"0.000001\",\"completion\":\"0.000001\"}'",[])?;
+        tx.execute("UPDATE work SET scheduling_meta=json_set(json_remove(scheduling_meta,'$.selectedPriceClass'),'$.attemptReservationMicros',7000000)",[])?;
+        let failure=super::super::error(ErrorCode::RATE_LIMITED,"upstream busy");
+        assert!(try_next(&tx,&mut group,id,&work,&failure)?);
+        let (class,share):(String,i64)=tx.query_row("SELECT json_extract(scheduling_meta,'$.selectedPriceClass'),COALESCE(json_extract(scheduling_meta,'$.attemptReservationMicros'),-1) FROM work WHERE work_id<>?",[work.work_id.to_string()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+        assert_ne!(class,"paid","failover cannot manufacture paid consent");
+        assert_eq!(share,7000000,"original quote survives new identity exactly");
+        Ok(())
+    }).unwrap();
+}
