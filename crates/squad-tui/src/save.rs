@@ -494,6 +494,12 @@ async fn prepare_artifact(
     );
     let mut meta = job.meta.clone();
     meta.partial = partial;
+    // Native/text saves also obtain identity from the committed store export.
+    meta.session_id = room
+        .export(ExportScope::Room, None)
+        .await
+        .ok()
+        .and_then(|full| result::managed_session(&full));
     let mut prompt = job.prompt.clone();
     let exported = match &job.source {
         SaveSource::Export { scope, id } | SaveSource::Partial { scope, id } => {
@@ -517,7 +523,7 @@ async fn prepare_artifact(
             let mut document =
                 squad_protocol::human::deduplicate_finding_descriptions(text.trim()) + "\n";
             result::append_contributor_changes(&mut document, &meta.contributor_changes);
-            document
+            result::finish_saved(&document, &meta)
         }
         (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
             result::render(&md, kind, &meta)
@@ -607,13 +613,11 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
 /// Reuse a result already saved by /save or an earlier TUI session. Only files
 /// with this result's filename prefix and exact provenance marker are read.
 pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
-    let lookup = job.clone();
+    let (prepared, committed_meta, _, _) = prepare_artifact(room, &job).await?;
+    let mut lookup = job.clone();
+    lookup.meta = committed_meta;
     let existing = tokio::task::spawn_blocking(move || {
-        let contest = lookup.meta.contest_id.as_ref()?;
-        let marker = format!(
-            "Reference: `/export {} {contest}` (in the original room)",
-            lookup.meta.scope
-        );
+        let marker = result::reference_line(&lookup.meta)?;
         let prefix = slug(&lookup.prompt);
         let suffix = match lookup.kind {
             Some(ContestKind::BlowItUp) => Some("-blown-up"),
@@ -649,7 +653,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
     .await
     .map_err(|e| e.to_string())?;
     match existing {
-        Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
+        Some(saved) if prepared == saved.markdown => Ok(saved),
         _ => save_artifact(room, job).await,
     }
 }

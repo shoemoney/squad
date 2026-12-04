@@ -1041,9 +1041,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
                 && saved.contains("## Run details")
                 && !saved.contains("open Squad’s terminal UI")
                 && !saved.contains("choose Save (/save)")
-                && saved.trim_end().ends_with(&format!(
-                    "Reference: `/export {scope} {id}` (in the original room)"
-                )),
+                && !saved.contains("Reference: `/export"),
             "{scope}: {saved}"
         );
         // File and machine outputs each retain their exact owning projection.

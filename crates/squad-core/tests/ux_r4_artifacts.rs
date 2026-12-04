@@ -8,6 +8,7 @@ fn meta(scope: &str) -> ResultMeta {
         scope: scope.into(),
         topic: "Owning topic".into(),
         contest_id: Some(ID.into()),
+        session_id: Some("01900000-0000-7000-8000-000000000099".into()),
         rounds: Some(1),
         ..Default::default()
     }
@@ -24,9 +25,9 @@ fn appendix_export_targets_this_contest_even_after_another_run() {
     ] {
         let saved = result::render("# Report\n\nAccepted evidence\n", kind, &meta(scope));
         assert!(
-            saved.trim_end().ends_with(&format!(
-                "Reference: `/export {scope} {ID}` (in the original room)"
-            )),
+            saved
+                .trim_end()
+                .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`"),
             "{saved}"
         );
         assert!(
@@ -36,7 +37,7 @@ fn appendix_export_targets_this_contest_even_after_another_run() {
                 .unwrap()
                 .contains(ID)
         );
-        assert!(saved.contains("in the original room"), "{saved}");
+        assert!(!saved.contains(ID), "{saved}");
     }
 }
 

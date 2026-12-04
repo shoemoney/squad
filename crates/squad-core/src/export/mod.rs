@@ -23,6 +23,8 @@ pub trait ExportSource {
 
 #[derive(Debug, Clone, Default)]
 pub struct ExportSnapshot {
+    /// Identity persisted by the managed-session registry, never a contest ID.
+    pub session_id: Option<String>,
     pub events: Vec<CommittedEnvelope>,
     /// Explicit public projections of committed tournament/grill artifacts.
     /// Keys must identify an artifact/report event in `events`.
@@ -131,6 +133,12 @@ pub fn export(
     }
     let kind = scope_kind(&scope);
     let mut output = result::render_export(&body, kind);
+    if let Some(session_id) = &snapshot.session_id {
+        output.push_str(&format!(
+            "\n### Managed session provenance\n\n```json\n{}\n```\n",
+            serde_json::to_string(session_id).map_err(|_| ExportError::InvalidSnapshot)?
+        ));
+    }
     let originals = snapshot
         .events
         .iter()
@@ -187,7 +195,11 @@ pub fn saved_document(
     }
     let full = export(&Frozen(snapshot.clone()), scope.clone(), id)?;
     let Some(kind) = scope_kind(&scope) else {
-        return Ok(result::render_room(&full, &snapshot.events));
+        return Ok(result::render_room(
+            &full,
+            &snapshot.events,
+            snapshot.session_id.clone(),
+        ));
     };
     let id = id.ok_or(ExportError::ContestIdRequired)?;
     let meta = document_metadata(&snapshot, kind, id)?;
@@ -267,7 +279,7 @@ fn document_metadata(
             );
         }
     }
-    Ok(result::metadata(
+    let mut meta = result::metadata(
         &snapshot.events,
         id,
         kind,
@@ -275,7 +287,9 @@ fn document_metadata(
             .as_deref()
             .unwrap_or(&squad_protocol::human::label(&kind)),
         partial,
-    ))
+    );
+    meta.session_id.clone_from(&snapshot.session_id);
+    Ok(meta)
 }
 
 fn scope_kind(scope: &ExportScope) -> Option<ContestKind> {
@@ -1489,6 +1503,19 @@ impl ExportSource for squad_store::Store {
 fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSnapshot> {
     let tx = db.transaction()?;
     let events = squad_store::events::page(&tx, None, usize::MAX)?;
+    let session_id = tx
+        .prepare("SELECT id FROM session_meta ORDER BY created LIMIT 2")
+        .ok()
+        .and_then(|mut query| {
+            let ids = query
+                .query_map([], |row| row.get::<_, String>(0))
+                .ok()?
+                .collect::<Result<Vec<_>, _>>()
+                .ok()?;
+            (ids.len() == 1)
+                .then(|| ids[0].clone())
+                .filter(|id| uuid::Uuid::parse_str(id).is_ok())
+        });
     let mut tournament_labels = BTreeMap::new();
     for e in &events {
         if let EnvelopePayload::TournamentRanking(ranking) = &e.content {
@@ -1528,6 +1555,7 @@ fn store_snapshot(db: &mut rusqlite::Connection) -> squad_store::Result<ExportSn
     }
     tx.commit()?;
     Ok(ExportSnapshot {
+        session_id,
         events,
         tournament_labels,
         forge_candidates,

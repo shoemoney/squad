@@ -2426,6 +2426,8 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
         .map_or(full, |(_, record)| record);
     let named = full.to_owned();
     let mut doc = parse(strip_saved_line(strip_note(&named)));
+    doc.secs
+        .retain(|section| section.title != "Managed session provenance");
     if recovered_prd
         && !super::bass_ackwards_prd::has_input_coverage(&named)
         && let Some(title) = doc.secs.first_mut()
@@ -2678,25 +2680,53 @@ pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     )
 }
 
-fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
+/// The sole machine-shaped line in a saved document, only for a managed session.
+pub fn reference_line(meta: &ResultMeta) -> Option<String> {
+    let id = meta.session_id.as_ref()?;
+    uuid::Uuid::parse_str(id).ok()?;
+    Some(format!("Reference: `squad -r {id}`"))
+}
+
+/// Extract only the reserved, exporter-owned provenance section.
+pub fn managed_session(full: &str) -> Option<String> {
+    let doc = parse(strip_note(full));
+    let section = doc
+        .secs
+        .iter()
+        .rev()
+        .find(|s| s.title == "Managed session provenance")?;
+    let json = section
+        .body
+        .trim()
+        .strip_prefix("```json\n")?
+        .strip_suffix("\n```")?;
+    let id: String = serde_json::from_str(json).ok()?;
+    uuid::Uuid::parse_str(&id).ok()?;
+    Some(id)
+}
+
+pub fn finish_saved(markdown: &str, meta: &ResultMeta) -> String {
     let mut document = super::readable::saved_document(markdown);
-    if let Some(id) = &meta.contest_id {
-        let _ = write!(
-            document,
-            "\nReference: `/export {} {id}` (in the original room)\n",
-            meta.scope
-        );
+    if let Some(reference) = reference_line(meta) {
+        let _ = write!(document, "\n{reference}\n");
     }
     document
 }
 
 /// A room file is a readable conversation rather than a machine archive.
-pub(super) fn render_room(full: &str, events: &[CommittedEnvelope]) -> String {
+pub(super) fn render_room(
+    full: &str,
+    events: &[CommittedEnvelope],
+    session_id: Option<String>,
+) -> String {
     let mut doc = parse(strip_note(full));
+    doc.secs
+        .retain(|section| section.title != "Managed session provenance");
     if let Some(details) = doc.index("Run details") {
         doc.secs.truncate(details);
     }
     let meta = ResultMeta {
+        session_id,
         label: "Room transcript".into(),
         topic: "Accepted conversation".into(),
         scope: "room".into(),

@@ -652,3 +652,60 @@ fn wal_without_shared_memory_remains_readable_and_selectable() {
         42
     );
 }
+
+#[tokio::test]
+async fn saved_reference_reopens_authoritative_managed_session() {
+    let root = tempfile::tempdir().unwrap();
+    let managed = launch(root.path(), &["squad"]);
+    transcript(root.path(), &managed.data_dir).await;
+    let source = squad_core::export::StoreExportSource::new(managed.data_dir.join("squad.db"));
+    let saved = squad_core::export::saved_document(&source, ExportScope::Room, None).unwrap();
+    let reference = format!("Reference: `squad -r {}`", managed.id);
+    assert_eq!(saved.lines().last(), Some(reference.as_str()), "{saved}");
+    assert_eq!(saved.matches(&managed.id).count(), 1);
+    let reopened = launch(root.path(), &["squad", "-r", &managed.id]);
+    assert_eq!(reopened.data_dir, managed.data_dir);
+    let full = squad_core::export::export(&source, ExportScope::Room, None).unwrap();
+    assert_eq!(
+        squad_core::export::result::managed_session(&full).as_deref(),
+        Some(managed.id.as_str())
+    );
+    let mut cfg = config(root.path());
+    cfg.data_dir = reopened.data_dir.clone();
+    let (room, _server) = open(cfg, OpenMode::Interactive).await;
+    for (kind, body) in [
+        (
+            ContestKind::NegativeNancy,
+            "# Nancy\n\nAccepted revision.\n",
+        ),
+        (ContestKind::BassAckwardsPrd, "# PRD\n\nAccepted tasks.\n"),
+    ] {
+        let job = squad_tui::save::SaveJob {
+            request_id: EventId::new(),
+            source: squad_tui::save::SaveSource::Text(body.into()),
+            mode: kind.as_str().into(),
+            kind: Some(kind),
+            prompt: kind.as_str().into(),
+            explicit: None,
+            cwd: root.path().into(),
+            meta: squad_core::export::result::ResultMeta {
+                session_id: Some(ContestId::new().to_string()),
+                ..Default::default()
+            },
+        };
+        let native = squad_tui::save::save_artifact(&room, job.clone())
+            .await
+            .unwrap();
+        assert!(native.markdown.trim_end().ends_with(&reference));
+        assert!(!native.markdown.contains("Managed session provenance"));
+        let again = squad_tui::save::save_once(&room, job).await.unwrap();
+        assert_eq!(again.path, native.path);
+        assert_eq!(again.markdown, native.markdown);
+    }
+    room.shutdown().await.unwrap();
+    let unmanaged = squad_core::export::result::ResultMeta {
+        contest_id: Some(ContestId::new().to_string()),
+        ..Default::default()
+    };
+    assert!(squad_core::export::result::reference_line(&unmanaged).is_none());
+}

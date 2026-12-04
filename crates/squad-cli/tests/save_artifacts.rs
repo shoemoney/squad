@@ -236,8 +236,8 @@ fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
     let title = lines.next().unwrap();
     assert!(title.starts_with("# "), "{kind:?}: title first: {title}");
     assert!(
-        saved.contains("`/export "),
-        "{kind:?}: evidence export command missing"
+        !saved.contains("`/export ") && !saved.contains("Reference:"),
+        "{kind:?}: unmanaged room must not invent a reopen command"
     );
     if kind == ContestKind::BassAckwardsPrd {
         let exported_title = d.full.lines().find(|l| l.starts_with("# ")).unwrap();
@@ -357,11 +357,8 @@ macro_rules! golden {
                 "generated session metadata must stay out of the document"
             );
             assert!(
-                saved.trim_end().ends_with(&format!(
-                    "Reference: `/export {} {}` (in the original room)",
-                    name, d.contest
-                )),
-                "{saved}"
+                !saved.contains("Reference:"),
+                "Unmanaged room must not invent a session: {saved}"
             );
             d.room.shutdown().await.unwrap();
         }
@@ -685,8 +682,7 @@ fn standalone_gate_checks_generated_structure_and_preserves_authored_literals() 
     );
     assert!(!readability::standalone_violations("# Result\n\nComplete.\n\n## Run details\n\n```json\n{\"workId\":\"PROVIDER_ERROR\"}\n```\n").is_empty());
 
-    let reference =
-        "Reference: `/export rank 01900000-0000-7000-8000-000000000001` (in the original room)";
+    let reference = "Reference: `squad -r 01900000-0000-7000-8000-000000000001`";
     assert!(
         readability::standalone_violations(&format!("# Result\n\nDone.\n\n{reference}\n"))
             .is_empty()

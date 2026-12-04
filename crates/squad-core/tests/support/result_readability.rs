@@ -208,7 +208,8 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
         errors.push("machine follow-up admission in document".into());
     }
     // Exempt only the final exact footer, never a matching command elsewhere.
-    let footer = Regex::new(r"^Reference: `/export [a-z_]+ [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}` \(in the original room\)$").unwrap();
+    let footer =
+        Regex::new(r"^Reference: `squad -r [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`$").unwrap();
     let trimmed = markdown.trim_end_matches('\n');
     let checked = trimmed
         .lines()
@@ -233,6 +234,7 @@ pub fn standalone_violations(markdown: &str) -> Vec<String> {
                     heading.as_str(),
                     "Run details"
                         | "Document metadata"
+                        | "Managed session provenance"
                         | "How this was produced"
                         | "Full contest record"
                         | "Committed proposals and tally inputs"

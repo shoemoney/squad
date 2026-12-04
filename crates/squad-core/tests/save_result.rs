@@ -11,6 +11,7 @@ fn meta(partial: bool) -> ResultMeta {
         scope: "forecast".into(),
         topic: "Will the project launch by 2027-12-31?".into(),
         partial,
+        session_id: Some("01900000-0000-7000-8000-000000000099".into()),
         contest_id: Some("01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into()),
         ..Default::default()
     }
@@ -47,8 +48,11 @@ fn partial_forecast_renders_its_frame_in_human_terms_with_the_label_on_top() {
         "no UUID in the body: {main}"
     );
     assert!(
-        saved.contains("01a228a1-1f30-70dd-a385-6e9fd6dd5abd"),
-        "the appendix keeps the contest ID"
+        !saved.contains("01a228a1-1f30-70dd-a385-6e9fd6dd5abd")
+            && saved
+                .trim_end()
+                .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`"),
+        "only the final Reference keeps the managed session ID"
     );
 }
 
@@ -59,7 +63,11 @@ fn saved_title_opens_the_document_and_appendix_names_the_evidence_command() {
     let saved = result::render(PARTIAL_FORECAST, ContestKind::Forecast, &meta(true));
     let first = saved.lines().next().unwrap();
     assert!(first.starts_with("# Forecast:"), "{first}");
-    assert!(saved.contains("`/export forecast "));
+    assert!(
+        saved
+            .trim_end()
+            .ends_with("Reference: `squad -r 01900000-0000-7000-8000-000000000099`")
+    );
     assert!(!saved.contains("<details>") && saved.contains("## Run details"));
 }
 

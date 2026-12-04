@@ -741,7 +741,9 @@ async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = app();
     finished_forge(&mut app);
-    let room = Stub(FORGE_EXPORT.into());
+    let room = Stub(format!(
+        "{FORGE_EXPORT}\n### Managed session provenance\n\n```json\n\"01900000-0000-7000-8000-000000000099\"\n```\n"
+    ));
     let saved = save::save_artifact(&room, job(&app, None, dir.path().into()))
         .await
         .unwrap();
