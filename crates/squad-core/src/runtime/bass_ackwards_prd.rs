@@ -26,6 +26,11 @@ pub async fn execute(
     let request = registry
         .work_request(member, &model, grant)
         .map_err(ExecutionError::Transport)?;
+    let evidence = std::sync::Arc::new(squad_agents::prd_rejections::Evidence::new(
+        &config.data_dir,
+        config.openrouter_api_key.clone(),
+        grant,
+    ));
     // Reuse the executor's streaming, context guard, deadlines and repair path.
     // Only candidate document validation is supplied by core.
     let scoped = AgentContext {
@@ -43,12 +48,14 @@ pub async fn execute(
             trigger: grant.work.trigger_event_id,
             case: grant.work.case_id,
             contest: grant.work.contest_id,
+            evidence: Some(evidence.clone()),
         }),
     };
     squad_agents::agents::bass_ackwards_prd::BassAckwardsPrdExecutor {
         client: client.clone(),
         request,
         context_length: u64::from(model.context_length),
+        evidence: Some(evidence),
     }
     .execute(&scoped, grant.clone(), cancel)
     .await?;
@@ -62,6 +69,7 @@ struct QualitySubmit {
     trigger: EventId,
     case: Option<CaseId>,
     contest: Option<ContestId>,
+    evidence: Option<std::sync::Arc<squad_agents::prd_rejections::Evidence>>,
 }
 impl ExecutorSubmit for QualitySubmit {
     fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
@@ -80,6 +88,17 @@ impl ExecutorSubmit for QualitySubmit {
                     &self.kind, &self.data, body,
                 );
                 if !findings.is_empty() {
+                    let evidence = self
+                        .evidence
+                        .as_ref()
+                        .filter(|sink| sink.enabled())
+                        .map(|sink| sink.reject("quality", &findings, &body.to_string()));
+                    let explanation = squad_agents::prd_rejections::explanation(&findings[0]);
+                    let location = evidence
+                        .as_ref()
+                        .and_then(|value| value["path"].as_str())
+                        .map(|path| format!(" Full cause and reply: {path}."))
+                        .unwrap_or_default();
                     let detail = findings[0].split_whitespace().collect::<Vec<_>>().join(" ");
                     let detail: String = detail.chars().take(240).collect();
                     let repaired = self
@@ -117,7 +136,7 @@ impl ExecutorSubmit for QualitySubmit {
                             error: ErrorPayload {
                                 code: ErrorCode::JUDGE_INVALID_MODE_OUTPUT,
                                 text: Text::diagnostic(format!(
-                                    "PRD structure checks failed: {detail}"
+                                    "{explanation}. PRD structure checks failed: {detail}.{location}"
                                 )),
                                 retryable: false,
                                 related_event_id: Some(self.trigger),
@@ -128,7 +147,7 @@ impl ExecutorSubmit for QualitySubmit {
                                 retry_action: None,
                                 contest_id: self.contest,
                                 provider_status: None,
-                                recovery: None,
+                                recovery: evidence.map(squad_agents::prd_rejections::recovery),
                                 provider_message: None,
                             },
                         })
@@ -300,6 +319,31 @@ mod quality_submit_tests {
         for attempt in [1, limit] {
             let inner = Arc::new(CapturedSubmit::default());
             let work_id = WorkId::new();
+            let directory = tempfile::tempdir().unwrap();
+            let config = SquadConfig::load_with_env(
+                &squad_protocol::config::LoadOptions {
+                    env_file: None,
+                    data_dir: None,
+                    working_dir: directory.path().to_owned(),
+                    config_dir: None,
+                    default_data_dir: directory.path().to_owned(),
+                },
+                &std::collections::BTreeMap::from([(
+                    "OPENROUTER_API_KEY".into(),
+                    "fixture-key".into(),
+                )]),
+            )
+            .unwrap();
+            let evidence = Arc::new(squad_agents::prd_rejections::Evidence::for_attempt(
+                directory.path(),
+                config.openrouter_api_key,
+                work_id,
+                attempt,
+                "fixture/model".into(),
+                kind.clone(),
+            ));
+            let raw_reply = format!(" \n{}\n", serde_json::to_string_pretty(&body).unwrap());
+            evidence.remember(&raw_reply, FinishReason::Length);
             let submit = QualitySubmit {
                 inner: inner.clone(),
                 work: Arc::new(NoEarlierRepair),
@@ -308,6 +352,7 @@ mod quality_submit_tests {
                 trigger: EventId::new(),
                 case: None,
                 contest: Some(ContestId::new()),
+                evidence: Some(evidence),
             };
             let request = ExecutorRequest::Result {
                 work_id,
@@ -350,6 +395,30 @@ mod quality_submit_tests {
                 (work_id, attempt, 7, 9)
             );
             assert_eq!(error.code, ErrorCode::JUDGE_INVALID_MODE_OUTPUT);
+            assert!(
+                error.recovery.as_ref().is_some_and(|recovery| {
+                    recovery.details["prdRejectionEvidence"]["path"].is_string()
+                }),
+                "every rejected quality reply, including the exhausted attempt, needs private evidence"
+            );
+            let summary = &error.recovery.as_ref().unwrap().details["prdRejectionEvidence"];
+            let archive: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(summary["path"].as_str().unwrap()).unwrap())
+                    .unwrap();
+            assert_eq!(
+                archive["body"], raw_reply,
+                "quality must preserve exact transport bytes rather than reserialize the object"
+            );
+            assert_eq!(archive["finishReason"], "length");
+            assert_eq!(archive["attempt"], attempt);
+            assert_eq!(archive["layer"], "quality");
+            let findings =
+                crate::orchestrator::bass_ackwards_prd::quality_findings(&kind, &data, &body);
+            assert_eq!(archive["rules"], findings.join("\n"));
+            assert!(
+                summary.get("body").is_none(),
+                "raw reply must never enter session events or exports"
+            );
             assert!(
                 error
                     .text

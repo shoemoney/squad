@@ -88,6 +88,7 @@ pub mod catalog;
 pub mod context;
 pub mod judge;
 pub mod openrouter;
+pub mod prd_rejections;
 pub mod registry;
 pub mod resolver;
 pub mod wire_schema;

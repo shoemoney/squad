@@ -13,6 +13,7 @@ pub struct BassAckwardsPrdExecutor {
     pub client: OpenRouterClient,
     pub request: ChatRequest,
     pub context_length: u64,
+    pub evidence: Option<std::sync::Arc<crate::prd_rejections::Evidence>>,
 }
 impl WorkExecutor for BassAckwardsPrdExecutor {
     fn execute<'a>(
@@ -89,6 +90,9 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                     return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
                 }
             };
+            if let Some(evidence) = &self.evidence {
+                evidence.remember(&output.content, output.finish_reason.clone());
+            }
             let word_limit = material
                 .get("words")
                 .map(super::stored_usize)
@@ -165,6 +169,13 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
             // The shared retry policy uses this code to authorize a diagnostic repair
             // for either class of new-mode work (D75).
             let code = ErrorCode::JUDGE_INVALID_MODE_OUTPUT;
+            let evidence = self
+                .evidence
+                .as_ref()
+                .filter(|sink| sink.enabled())
+                .map(|sink| {
+                    sink.reject("protocol", std::slice::from_ref(&reason), &output.content)
+                });
             let repair = (!repaired
                 && grant.work.attempt
                     < if squad_protocol::bass_ackwards_prd::judge(kind) {
@@ -188,9 +199,10 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                         repair,
                         error: ErrorPayload {
                             code,
-                            text: validation_failure_text(
+                            text: validation_failure_text_with_evidence(
                                 output.finish_reason == FinishReason::Length,
                                 &reason,
+                                evidence.as_ref(),
                             ),
                             retryable: false,
                             related_event_id: Some(grant.work.trigger_event_id),
@@ -201,7 +213,7 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
-                            recovery: None,
+                            recovery: evidence.map(crate::prd_rejections::recovery),
                             provider_message: None,
                         },
                     })
@@ -220,16 +232,33 @@ pub fn prose_words(v: &Value) -> usize {
 
 /// Keep the rejecting check in the durable error, including the exhausted attempt.
 /// Repair records alone only preserve the first rejected reply.
+#[cfg(test)]
 fn validation_failure_text(cut_off: bool, reason: &str) -> Text {
+    validation_failure_text_with_evidence(cut_off, reason, None)
+}
+fn validation_failure_text_with_evidence(
+    cut_off: bool,
+    reason: &str,
+    evidence: Option<&Value>,
+) -> Text {
     let detail = reason.split_whitespace().collect::<Vec<_>>().join(" ");
     let detail: String = detail.chars().take(240).collect();
     let summary = if cut_off {
         "The answer was cut off"
     } else {
-        "The build specification failed validation"
+        crate::prd_rejections::explanation(reason)
     };
+    let location = evidence
+        .map(|evidence| {
+            if let Some(path) = evidence["path"].as_str() {
+                format!(" Full cause and reply: {path}.")
+            } else {
+                " Private reply evidence could not be saved; see F7 details.".into()
+            }
+        })
+        .unwrap_or_default();
     Text::diagnostic(format!(
-        "{summary}: {detail}. Review the saved work, choose another member, or leave."
+        "{summary}: {detail}.{location} Review the saved work, choose another member, or leave."
     ))
 }
 
