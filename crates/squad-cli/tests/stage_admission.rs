@@ -10,6 +10,36 @@ use squad_tui::{
 };
 use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
+// Paid consent requires the production UI to paint the complete current quote.
+// A buffer rendered directly from a menu does not create that display receipt.
+fn draw_review(app: &mut App, size: (u16, u16)) -> String {
+    app.handle(Event::Resize(size.0, size.1), Duration::ZERO);
+    let mut terminal =
+        ratatui::Terminal::new(ratatui::backend::TestBackend::new(size.0, size.1)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(app, frame, Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(usize::from(size.0))
+        .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn assert_prices_drawn(app: &mut App, size: (u16, u16), amounts: [f64; 3]) {
+    let visible = draw_review(app, size);
+    for amount in amounts {
+        let price = format!("${amount:.6}");
+        assert!(
+            visible.contains(&price),
+            "{size:?}: missing {price}: {visible}"
+        );
+    }
+}
+
 fn counts(store: &squad_store::Store) -> (i64, i64, i64, i64) {
     store
         .call(|db| {
@@ -29,6 +59,12 @@ fn counts(store: &squad_store::Store) -> (i64, i64, i64, i64) {
 
 #[test]
 fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
+    for size in [(80, 24), (120, 36)] {
+        d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size);
+    }
+}
+
+fn d_shaped_nancy_quote_continue_is_the_only_stage_approval_at_size(size: (u16, u16)) {
     let root = tempfile::tempdir().unwrap();
     let physical = [
         "anthropic/claude-haiku-5.5",
@@ -87,7 +123,7 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
         )))
         .collect();
     let store = squad_store::Store::open(":memory:").unwrap();
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.session.snapshot.context.roster = roster.clone();
     app.session.snapshot.models = roster
         .iter()
@@ -202,11 +238,25 @@ fn d_shaped_nancy_quote_continue_is_the_only_stage_approval() {
         estimate.reserved_usd > 0.5 && estimate.reserved_usd < estimate.remaining_usd,
         "synthetic paid quote must require and fit a real approval: {estimate:?}"
     );
+    let prices = [
+        estimate.estimated_usd,
+        estimate.reserved_usd,
+        estimate.remaining_usd,
+    ];
     app.acknowledge(quoted.result);
     assert!(
         app.pending.is_none(),
         "displaying the quote must not start work"
     );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.pending.is_none(),
+        "an undrawn quote cannot authorize Nancy"
+    );
+    assert_prices_drawn(&mut app, size, prices);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -277,6 +327,14 @@ fn inventory() -> [ContestKind; 19] {
 
 #[test]
 fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
+    for size in [(80, 24), (120, 36)] {
+        every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_size(size);
+    }
+}
+
+fn every_stage_second_review_is_forward_only_with_correlated_prior_approval_at_size(
+    size: (u16, u16),
+) {
     for kind in inventory() {
         for resumed in [false, true] {
             for prior_review in [false, true] {
@@ -326,7 +384,7 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                 };
                 for cancel in [false, true] {
                     let mut app =
-                        App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+                        App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
                     app.guided.enabled = false;
                     if prior_review {
                         let mode = match kind {
@@ -424,6 +482,15 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
                         "{kind:?} resumed={resumed}: presenting a bounded plan is read-only"
                     );
                     app.handle(
+                        Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                        Duration::ZERO,
+                    );
+                    assert!(
+                        app.pending.is_none(),
+                        "{kind:?}: an undrawn preflight cannot approve"
+                    );
+                    assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
+                    app.handle(
                         Event::Key(KeyEvent::new(
                             if cancel { KeyCode::Esc } else { KeyCode::Enter },
                             KeyModifiers::NONE,
@@ -492,7 +559,13 @@ fn every_stage_second_review_is_forward_only_with_correlated_prior_approval() {
 
 #[test]
 fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
-    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+    for size in [(80, 24), (120, 36)] {
+        guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size);
+    }
+}
+
+fn guided_paid_tournament_review_already_approves_its_exact_plan_once_at_size(size: (u16, u16)) {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
     app.guided.enabled = true;
     let contest_id = ContestId::new();
     let plan_id = PlanId::new();
@@ -509,6 +582,15 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
     });
     assert!(app.guided_chain_review.is_some());
     assert!(app.pending.is_none());
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(
+        app.pending.is_none(),
+        "an undrawn guided quote cannot approve"
+    );
+    assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
     app.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -530,6 +612,16 @@ fn guided_paid_tournament_review_already_approves_its_exact_plan_once() {
 
 #[test]
 fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices() {
+    for size in [(80, 24), (120, 36)] {
+        every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices_at_size(
+            size,
+        );
+    }
+}
+
+fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices_at_size(
+    size: (u16, u16),
+) {
     use squad_tui::now_what::Action;
     let cases = [
         (
@@ -601,7 +693,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             | FollowupMode::RepeatOriginal => true,
             FollowupMode::Patch | FollowupMode::Ask | FollowupMode::DebateRematch => false,
         };
-        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         app.guided.enabled = false;
         app.session.snapshot.context.roster = (0..4)
             .map(|i| format!("member{i}").parse().unwrap())
@@ -694,15 +786,23 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
             };
             assert_eq!(source.mode, mode);
             let proof = "ab".repeat(32);
-            // JSON permits this RED test to compile before the new optional
-            // authority field exists; current code discards it and fails the
-            // exact request-link assertion below at runtime.
+            // The synthetic router response retains exact request/fingerprint
+            // authority; human consent still requires the actual priced frame.
             let quote:RequestResult=serde_json::from_value(serde_json::json!({"Internal":{"FollowupQuote":{"estimate":{"estimatedUsd":4.68,"reservedUsd":10.38,"remainingUsd":18.84,"modelCalls":31},"approval":{"quoteRequestId":request_id,"fingerprint":proof}}}})).unwrap();
             app.acknowledge(quote);
             assert!(
                 app.pending.is_none(),
                 "{mode:?}: quoted work must still await human approval"
             );
+            app.handle(
+                Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(
+                app.pending.is_none(),
+                "{mode:?}: an undrawn quote cannot approve"
+            );
+            assert_prices_drawn(&mut app, size, [4.68, 10.38, 18.84]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
                 Duration::ZERO,
@@ -761,6 +861,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                     .iter()
                     .any(|line| line.contains("Likely $0.34; at most $1.25"))
             );
+            assert_prices_drawn(&mut app, size, [0.34, 1.25, 18.84]);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,
@@ -782,6 +883,7 @@ fn every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_pr
                 app.pending.is_none(),
                 "{mode:?}: sample-price review cannot dispatch work before approval"
             );
+            draw_review(&mut app, size);
             app.handle(
                 Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
                 Duration::ZERO,
