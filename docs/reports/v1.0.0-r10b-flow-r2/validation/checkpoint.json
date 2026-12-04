@@ -8,7 +8,8 @@
     "command": "flock ~/.cache/squad-dev4-cargo.lock env CARGO_BUILD_JOBS=16 nice -n 10 cargo fmt --all -- --check"
   },
   "remaining": [
-    "full squad-tui and squad-cli tests",
+    "two isolated TUI workflows",
+    "full squad-cli tests",
     "doctests",
     "guided PTYs ten times each",
     "target cleanup"
@@ -33,5 +34,22 @@
       "seconds": 11.309,
       "deadline_changed": false
     }
+  },
+  "tui": {
+    "source_head": "7c4256afd",
+    "selected": 1351,
+    "initial_passed": 1348,
+    "initial_failed": 3,
+    "skipped": 14,
+    "snapshot_followup": {
+      "reviewed_files": 2,
+      "change": "recommended label only",
+      "strict_test": "composed_screens",
+      "status": "passed"
+    },
+    "pending_isolated": [
+      "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts",
+      "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context"
+    ]
   }
 }

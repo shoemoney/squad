@@ -63,7 +63,7 @@ Checked waiting states:
 | Debug `AWAITING_HUMAN`, typed and generic | Human waiting; typed pending review continues with an unknown result; absent review cancels. |
 | Bass Ackwards PRD `AWAITING_HUMAN`, typed and generic | Human waiting; typed pending review accepts the review and advances/saves; absent review cancels. |
 | Generic `WAITING_FOR_HUMAN` / `HUMAN_REVIEW` aliases | Same human-wait classification and safe missing-review cancellation. |
-| Debate / Grill participant selection | Existing eligible-name default and cancel remain; insufficient eligible names retain their specific cancellation explanation. |
+| Debate / Grill `AWAITING_PICK` | Live selection and restored selection hydrate pick controls from committed state; eligible-name defaults and cancel remain, including the specific insufficient-participant explanation. Existing restored-pick and authoritative-eligibility tests were checked. |
 | All 19 modes with a committed human prompt | Card and F1 share the same recommended continuation and its explanation. |
 | Canonical terminal state with stale active/review snapshot | Result wins in lifecycle, cards and F1; Enter cannot submit a stale answer; starting a new mode remains possible. |
 
@@ -136,3 +136,16 @@ the existing keyboard-journey test. Read all six resulting input snapshot diffs:
 only the cue/action rows change, consuming one blank row. The strict guided-menu
 suite passes all 41 tests with snapshot updating disabled. The isolated PTY now passes in 11.309 seconds on the unchanged deadline. Full
 TUI and CLI qualification remains pending; no assertion or deadline was weakened.
+
+## Full TUI checkpoint
+
+Ran all 1,351 TUI tests with `review-state`: 1,348 passed, 14 skipped, three
+failed. One failure was the expected recommendation marker in two composed-pick
+snapshots. Read both diffs and accepted only that one-line label addition at
+80x24 and 140x42; `composed_screens` then passes with updates disabled.
+
+Two workflow cases hit their original 45-second follow-up completion guards
+under suite load: `realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts`
+and `offline_each_menu_option_chains_saves_and_uses_fresh_provider_context`.
+Each must be rerun alone before classifying these as product failures. No
+assertion, deadline or fixture material has changed.
