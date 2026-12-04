@@ -1,0 +1,13 @@
+{
+  "source_revision": "0dd4b95f5",
+  "claims": [
+    {
+      "claim": "Inventory, cell review and audit stages fan out to members. Normalization and ruling use the judge; extracting an omitted goal adds another judge request. Grid bounds limit work. The preflight distinguishes estimated spend from reserved money for bounded work and retries. Model prices, input size, output limits and failures affect actual spend. See [costs](../costs.md) for figures.",
+      "doc": "docs/modes/crosscheck.md:69",
+      "document_revision": "93a71f277",
+      "queue_id": "269fea66952e2799",
+      "source": "0dd4b95f5:crates/squad-core/src/router/crosscheck.rs:81; crates/squad-core/src/router/crosscheck.rs:130; crates/squad-core/src/orchestrator/crosscheck.rs:180; crates/squad-protocol/src/crosscheck.rs:113",
+      "verdict": "true on trunk"
+    }
+  ]
+}

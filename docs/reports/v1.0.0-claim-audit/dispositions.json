@@ -44338,6 +44338,12 @@
       "id": "065af7ef8a16c9bf",
       "classification": "not a product claim",
       "rule": "report-file"
+    },
+    {
+      "id": "269fea66952e2799",
+      "classification": "claim",
+      "source": "0dd4b95f5:crates/squad-core/src/router/crosscheck.rs:81; crates/squad-core/src/router/crosscheck.rs:130; crates/squad-core/src/orchestrator/crosscheck.rs:180; crates/squad-protocol/src/crosscheck.rs:113",
+      "verdict": "true on trunk"
     }
   ]
 }

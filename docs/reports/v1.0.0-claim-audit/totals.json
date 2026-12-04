@@ -1,16 +1,16 @@
 {
   "source_revision": "0dd4b95f5",
-  "located_rows": 2313,
+  "located_rows": 2314,
   "verdicts": {
-    "true on trunk": 2235,
+    "true on trunk": 2236,
     "true only on a named unmerged branch": 39,
     "false-fixed": 39
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 2648,
+  "candidate_lines_without_disposition": 2647,
   "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context.",
   "queue_document_revision": "93a71f277",
   "queue_candidates": 11340,
-  "queue_disposed": 8692
+  "queue_disposed": 8693
 }

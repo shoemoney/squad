@@ -4,11 +4,11 @@ Release snapshot `0dd4b95f5`. Historical statements are scoped to their recorded
 
 | Verdict | Located rows |
 |:--|--:|
-| true on trunk | 2235 |
+| true on trunk | 2236 |
 | true only on a named unmerged branch | 39 |
 | false-fixed | 39 |
 
-Queue: 8,692 of 11,340 candidates disposed; 2,648 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
+Queue: 8,693 of 11,340 candidates disposed; 2,647 remain. Structural dispositions are retained in `dispositions.json` and are not counted as true runtime claims.
 
 | Quoted claim | Document line | Primary source | Verdict | Scope |
 |:--|:--|:--|:--|:--|
@@ -1820,6 +1820,7 @@ Queue: 8,692 of 11,340 candidates disposed; 2,648 remain. Structural disposition
 | `/stop` ends active work. Human review steps have no automatic timeout answer. | docs/modes/crosscheck.md:55 | 0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:716 | true on trunk | Stop control; human-step silence not substituted as an answer |
 | After completion, `/accept &lt;cellId…&gt; -- &lt;reason&gt;` records acceptance of retained residual risks. This is optional and has no preselected acceptance; the model cannot accept risk for you. | docs/modes/crosscheck.md:61 | 0dd4b95f5:crates/squad-protocol/src/parser/parser.rs:727 | true on trunk | Explicit human residual-risk acceptance |
 | Accepted events and work stay in the session database. In the terminal UI, `/save crosscheck.md` writes a shareable Markdown result at that path relative to the current working directory. It includes the result, supporting evidence and run details; partial output is labelled. `/save` without a path chooses a numbered filename. `/export crosscheck` exports the fuller transcript and evidence. The TUI asks for a destination, initially `squad-export.md`: Enter writes the file, Esc cancels. This is distinct from saving the concise result. | docs/modes/crosscheck.md:63 | 0dd4b95f5:crates/squad-tui/src/save.rs:588 | true on trunk | Concise save path and numbering; export dialog default app.rs:667; saves relative to cwd |
+| Inventory, cell review and audit stages fan out to members. Normalization and ruling use the judge; extracting an omitted goal adds another judge request. Grid bounds limit work. The preflight distinguishes estimated spend from reserved money for bounded work and retries. Model prices, input size, output limits and failures affect actual spend. See &#91;costs&#93;(../costs.md) for figures. | docs/modes/crosscheck.md:69 | 0dd4b95f5:crates/squad-core/src/router/crosscheck.rs:81; crates/squad-core/src/router/crosscheck.rs:130; crates/squad-core/src/orchestrator/crosscheck.rs:180; crates/squad-protocol/src/crosscheck.rs:113 | true on trunk |  |
 | Address exactly two members for a direct debate; append `@judge` for scoring and a verdict. With no selected saved solutions, the engine obtains opening answers. `@all $debate &lt;question&gt;` collects answers first and asks you to pick two. | docs/modes/debate.md:15 | 0dd4b95f5:crates/squad-protocol/src/parser/errors.rs:224; parser.rs:1049–1340 | true on trunk | Parser recipient/segment shape; member minimum also owned by parser error definitions |
 | scripts/offline-room.sh --scenario happy | docs/modes/debate.md:20 | 0dd4b95f5:scripts/offline-room.sh:13 | true on trunk | Launcher scenario option; synthetic provider, not live behavior qualification |
 | Numbered rounds exchange both committed turns at the barrier. The final round includes closing arguments. Question-first Debate reuses the picked ordinary answers instead of generating another opening. `$ROUNDS` controls the numbered rounds. Round score totals are points, not rounds won. | docs/modes/debate.md:42 | 0dd4b95f5:crates/squad-protocol/src/parser/types.rs:405 | true on trunk | Mode-specific configured bound; default/range in constants/config |
