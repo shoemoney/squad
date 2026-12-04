@@ -254,6 +254,16 @@ pub(super) fn resolve(
         state.state = ContestSelectionStatus::Stopped;
         state.state_version = state.state_version.saturating_add(1);
         tx.execute("UPDATE contests SET active=0,state_json=?,state_version=?,plan_json=NULL,expires_at=NULL WHERE contest_id=?",params![serde_json::to_string(&state)?,i64::try_from(state.state_version).map_err(|_|stale())?,contest.to_string()])?;
+        let seq = g.push(
+            tx,
+            super::envelope(
+                id,
+                Actor::System,
+                vec![Recipient::Me],
+                EnvelopePayload::ContestState(ContestState::Selection(state)),
+            ),
+        )?;
+        squad_store::contests::associate(tx, contest, plan.kind, seq)?;
     }
     let seq = g.push(
         tx,
@@ -318,4 +328,32 @@ pub(super) fn cancel(
         max,
         Confirmation::Explicit,
     )
+}
+
+/// Retire expired reviews before native engines inspect their pending work.
+/// This commits no provider work and never changes another mode's plan.
+pub(crate) fn expire_pending(
+    router: &super::Router,
+) -> Result<Vec<squad_store::commit::CommitOutcome>> {
+    let now = chrono::Utc::now().to_rfc3339();
+    let pending=router.store.call(move |db| {
+        let mut q=db.prepare("SELECT contest_id,plan_id FROM contests WHERE active=1 AND json_extract(pending_request_json,'$.questionFirstQuote')=1 AND expires_at<=?")?;
+        Ok(q.query_map([now],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?)
+    })?;
+    let mut outcomes = Vec::new();
+    for (contest, plan) in pending {
+        let contest: ContestId = contest.parse().map_err(|_| stale())?;
+        let plan: PlanId = plan.parse().map_err(|_| stale())?;
+        let id = EventId::new();
+        let digest = squad_store::commit::digest(&("question-first-expiry", contest, plan))?;
+        let bindings = router.engine_bindings();
+        let config = router.engine_config.clone();
+        let max = router.daily_max;
+        outcomes.push(router.store.commit(id,"question-first-expiry".into(),digest,move |tx,g| {
+            let active:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND plan_id=? AND active=1 AND json_extract(pending_request_json,'$.questionFirstQuote')=1)",params![contest.to_string(),plan.to_string()],|r|r.get(0))?;
+            if !active {return Ok(g.accepted(id));}
+            resolve(tx,g,id,contest,plan,false,true,&bindings,config.as_ref(),max,Confirmation::Automatic)
+        })?);
+    }
+    Ok(outcomes)
 }

@@ -345,3 +345,31 @@ async fn expired_unaffordable_or_repriced_quote_never_forms_collection_requests(
         }
     }
 }
+
+#[tokio::test]
+async fn expired_question_first_quote_is_retired_on_restart_without_requests() {
+    for mode in ["debate", "grill"] {
+        let f = fixture(false).await;
+        let room = f.open(OpenMode::Interactive).await;
+        let quote = pending(
+            room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                .await,
+        );
+        let past = (chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339();
+        f.db().execute("UPDATE contests SET expires_at=?,plan_json=json_set(plan_json,'$.preflight.expiresAt',?) WHERE contest_id=?",rusqlite::params![past,past,quote.contest_id.to_string()]).unwrap();
+        room.shutdown().await.unwrap();
+        let room = f.open(OpenMode::Interactive).await;
+        let state = room.state().await;
+        assert!(
+            state.active_contest.is_none(),
+            "{mode}: expired quote left a phantom collection: {:?}",
+            state.active_contest
+        );
+        assert!(state.pending_preflights.is_empty());
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM contests WHERE active=1"), 0);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.preflight.result' AND json_extract(payload,'$.status')='expired'"),1);
+        assert!(f.fake.captured_bodies().await.is_empty());
+        room.shutdown().await.unwrap();
+    }
+}

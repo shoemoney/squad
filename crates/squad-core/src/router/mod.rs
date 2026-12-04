@@ -23,7 +23,7 @@ pub mod picks;
 mod prd_recovery;
 pub mod preflight;
 pub mod probe;
-mod question_first;
+pub(crate) mod question_first;
 mod question_first_quote;
 pub mod recovery;
 pub mod references;

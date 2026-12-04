@@ -55,15 +55,28 @@ and is not counted as a full pass.
 All 24 affected tests pass after this correction. Core doctests pass with zero
 cases. Final formatting passes; final lint and the full suite follow.
 
+## Quote expiry lifecycle
+
+A new regression showed that reopening an expired initial quote left an active
+collection with no work. The QuestionFirst expiry helper now retires only marked
+quotes at the existing engine startup/drive seam. It publishes the terminal
+selection state and preflight outcome so live and restored clients agree. The
+preflight deadline is unchanged. All 25 focused tests pass (57.540s), including
+the new expiry-restart case; no provider request is formed by expiry.
+
+This adds one isolated call in `Router::drive_contests`; native mode planning,
+allowance pause, failover and tournament recovery functions remain untouched.
+
 ## Functions touched
 
-Existing production functions only:
+Existing production functions:
 - `router::Router::process_request`: QuestionFirst admission and quote-specific confirm/cancel/expiry/stop dispatch.
 - `router::picks::collect`: activate the quoted contest identity, preserving the original question identity.
-- `router::picks::refresh`: leave an unaccepted quote untouched on unrelated completions.
+- `router::picks::refresh`: leave unaccepted quotes untouched on unrelated completions.
+- `orchestrator::driver::Router::drive_contests`: call only the QuestionFirst expiry helper before native mode drivers.
 
 New production functions:
-- `router::question_first`: `is_quote`, `prepare`, `resolve`, `stale`, `cancel`.
+- `router::question_first`: `is_quote`, `prepare`, `resolve`, `stale`, `cancel`, `expire_pending`.
 - `router::question_first_quote`: `invalid`, `zero`, `maximum`, `build`, `model`, `debate`, `grill`, `all_free`.
 
 New test functions and helpers in `tests/question_first_quote.rs`:
@@ -77,5 +90,6 @@ New test functions and helpers in `tests/question_first_quote.rs`:
 - `paid_under_threshold_collection_runs_automatically_with_a_whole_job_quote`
 - `pending_quote_survives_unrelated_reply_restart_and_can_cancel_without_collection`
 - `expired_unaffordable_or_repriced_quote_never_forms_collection_requests`
+- `expired_question_first_quote_is_retired_on_restart_without_requests`
 
 Existing test updated: `m5b_debate_audit::question_first_pick_confirms_frozen_sources_without_calling_provider`; it now accepts the initial quote before retaining every original frozen-source and later-approval assertion.
