@@ -266,54 +266,104 @@ fn retained_ledger_refusal_preserves_reason_and_existing_bytes() {
 
 #[test]
 fn doctor_does_not_disclose_opaque_models_or_derived_environment_locations() {
-    let root=tempfile::tempdir().unwrap();let home=root.path().join("DERIVED_ENV_LOCATION_CANARY_438");
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("DERIVED_ENV_LOCATION_CANARY_438");
     std::fs::create_dir(&home).unwrap();
-    std::fs::write(home.join(".env"),"SQUAD_ROUNDS=1\n").unwrap();
-    let output=Command::new(env!("CARGO_BIN_EXE_squad"))
-        .env_clear().envs(squad_test_support::isolated_process_environment())
-        .env("HOME",&home).env("OPENROUTER_API_KEY","fixture-key")
-        .env("SQUAD_MODEL_A","OPAQUE_MODEL_ARGUMENT_CANARY_613")
-        .env("SQUAD_PING","off").env("SQUAD_CATALOG","off")
-        .current_dir(&home).stdin(Stdio::null()).arg("--data-dir").arg(home.join("data"))
-        .args(["doctor","--json"]).output().unwrap();
-    assert!(output.status.success(),"{output:?}");assert!(output.stderr.is_empty());
-    for canary in ["DERIVED_ENV_LOCATION_CANARY_438","OPAQUE_MODEL_ARGUMENT_CANARY_613"] {assert_absent(root.path(),&output,canary);}
+    std::fs::write(home.join(".env"), "SQUAD_ROUNDS=1\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .envs(squad_test_support::isolated_process_environment())
+        .env("HOME", &home)
+        .env("OPENROUTER_API_KEY", "fixture-key")
+        .env("SQUAD_MODEL_A", "OPAQUE_MODEL_ARGUMENT_CANARY_613")
+        .env("SQUAD_PING", "off")
+        .env("SQUAD_CATALOG", "off")
+        .current_dir(&home)
+        .stdin(Stdio::null())
+        .arg("--data-dir")
+        .arg(home.join("data"))
+        .args(["doctor", "--json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty());
+    for canary in [
+        "DERIVED_ENV_LOCATION_CANARY_438",
+        "OPAQUE_MODEL_ARGUMENT_CANARY_613",
+    ] {
+        assert_absent(root.path(), &output, canary);
+    }
     assert!(String::from_utf8_lossy(&output.stdout).contains("rounds: 1"));
 }
 
 #[tokio::test]
 async fn rejected_model_reply_never_reaches_process_output_or_logs() {
-    use wiremock::{Mock,MockServer,ResponseTemplate,Request,matchers::method};
-    let server=MockServer::start().await;
-    let model="fixture/member0";
+    use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
+    let server = MockServer::start().await;
+    let model = "fixture/member0";
     Mock::given(method("GET")).respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{
         "id":model,"context_length":8192,"pricing":{"prompt":"0","completion":"0"},
         "top_provider":{"max_completion_tokens":1024},"architecture":{"input_modalities":["text"],"output_modalities":["text"]}
     }]}))).mount(&server).await;
-    let canary="REJECTED_MODEL_REPLY_CANARY_416";
+    let canary = "REJECTED_MODEL_REPLY_CANARY_416";
     Mock::given(method("POST")).respond_with(move |request:&Request| {
         let body:serde_json::Value=serde_json::from_slice(&request.body).unwrap();
         let response=serde_json::json!({"id":"gen-fixture-private-proof","model":body["model"],"choices":[{"index":0,"delta":{"role":"assistant","content":canary},"finish_reason":null}]});
         let end=serde_json::json!({"id":"gen-fixture-private-proof","model":body["model"],"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"cost":0.0}});
         ResponseTemplate::new(200).insert_header("content-type","text/event-stream").set_body_string(format!("data: {response}\n\ndata: {end}\n\ndata: [DONE]\n\n"))
     }).mount(&server).await;
-    for json in [false,true] {
-        let root=tempfile::tempdir().unwrap();
-        let mut child=tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
-        child.kill_on_drop(true).env_clear().envs(squad_test_support::isolated_process_environment())
-            .env("HOME",root.path()).env("OPENROUTER_API_KEY","fixture-key")
-            .env("OPENROUTER_BASE_URL",format!("{}/api/v1/",server.uri()))
-            .env("SQUAD_MODEL_MEMBER0",model).env("SQUAD_JUDGE_MODEL",model)
-            .env("SQUAD_PING","off").env("SQUAD_CATALOG","off").env("SQUAD_LOG_LEVEL","trace")
-            .current_dir(root.path()).stdin(Stdio::null()).args(["--env-file","/dev/null","--data-dir"]).arg(root.path().join("data"))
-            .args(["send","@member0 $patch Make the input clearer","--yes"]);
-        if json {child.arg("--json");}
-        let output=tokio::time::timeout(std::time::Duration::from_secs(30),child.output()).await.expect("local invalid reply must terminate").unwrap();
-        assert!(!output.status.success(),"a rejected model reply must fail: {output:?}");
-        assert_absent(root.path(),&output,canary);
-        let text=format!("{}{}",String::from_utf8_lossy(&output.stdout),String::from_utf8_lossy(&output.stderr));
-        assert!(text.contains("MODE_INVALID_OUTPUT")||text.contains("required format"),"{text}");
-        if json {assert!(output.stderr.is_empty());}
-        assert!(!server.received_requests().await.unwrap().is_empty());
+    for json in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
+        child
+            .kill_on_drop(true)
+            .env_clear()
+            .envs(squad_test_support::isolated_process_environment())
+            .env("HOME", root.path())
+            .env("OPENROUTER_API_KEY", "fixture-key")
+            .env("OPENROUTER_BASE_URL", format!("{}/api/v1/", server.uri()))
+            .env("SQUAD_MODEL_MEMBER0", model)
+            .env("SQUAD_JUDGE_MODEL", model)
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_CATALOG", "off")
+            .env("SQUAD_LOG_LEVEL", "trace")
+            .current_dir(root.path())
+            .stdin(Stdio::null())
+            .args(["--env-file", "/dev/null", "--data-dir"])
+            .arg(root.path().join("data"))
+            .args(["send", "@member0 $patch Make the input clearer", "--yes"]);
+        if json {
+            child.arg("--json");
+        }
+        let output = tokio::time::timeout(std::time::Duration::from_secs(30), child.output())
+            .await
+            .expect("local invalid reply must terminate")
+            .unwrap();
+        assert!(
+            !output.status.success(),
+            "a rejected model reply must fail: {output:?}"
+        );
+        assert_absent(root.path(), &output, canary);
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            text.contains("MODE_INVALID_OUTPUT") || text.contains("required format"),
+            "{text}"
+        );
+        if json {
+            assert!(output.stderr.is_empty());
+        }
+        assert!(
+            server
+                .received_requests()
+                .await
+                .unwrap()
+                .iter()
+                .any(|request| request.method.as_str() == "POST"),
+            "prove rejected provider work actually ran"
+        );
     }
 }

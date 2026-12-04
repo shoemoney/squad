@@ -30,6 +30,9 @@ pub enum PublicPhrase {
     ThemeExists,
     ThemeStorage,
     DataStorage,
+    SessionAccess,
+    SessionDatabaseBusy,
+    NewerSessionSchema,
     InvalidKey,
 }
 impl PublicPhrase {
@@ -72,7 +75,7 @@ impl PublicPhrase {
                 "Session name must contain 1 to 256 characters and no control characters."
             }
             DamagedSession => {
-                "Session store is damaged or missing. Fix: restore this store from backup (recommended), or run a bare squad to start a new session."
+                "Session store is damaged or missing.\nFix: restore this store from backup, or run a bare squad to start a new session.\nRestore (recommended): restore this store from backup.\nStart fresh: run a bare squad to start a new session."
             }
             SessionBusy => {
                 "Session is open in another room. Close it before deleting. Keep the session (recommended): close its other Squad process, then retry. Cancel: leave this session unchanged."
@@ -87,6 +90,15 @@ impl PublicPhrase {
             ThemeSource => "--from must name a built-in editor theme.",
             ThemeColour => "Theme source has an unsupported colour.",
             ThemeExists => "Theme already exists; the existing file was kept.",
+            SessionAccess => {
+                "Cannot access this session database or its WAL sidecars. Check permissions (recommended), allow SQLite to recover the WAL, then retry. Cancel: leave the session files unchanged."
+            }
+            SessionDatabaseBusy => {
+                "The session database is busy or locked; its files are kept. Close the other writer (recommended), then retry. Cancel: leave the session unchanged."
+            }
+            NewerSessionSchema => {
+                "This session uses a newer Squad schema. Use a newer Squad release (recommended), or inspect a backup without modifying this session. Cancel: leave all files unchanged."
+            }
             DataStorage => {
                 "Data directory is not writable or its layout is unsafe. Fix permissions and layout (recommended), or select squad --data-dir <writable-directory>. Cancel: leave saved data unchanged."
             }
@@ -148,9 +160,14 @@ impl PublicCause {
     pub fn report(&self) -> String {
         match &self.0 {
             PublicFact::Phrase(phrase) => {
-                let mut text = if matches!(phrase,PublicPhrase::Fullscreen) {
-                    format!("Full-screen UI unavailable: no interactive TTY. {}",crate::onboarding::TERMINAL_HELP)
-                } else {phrase.text().to_owned()};
+                let mut text = if matches!(phrase, PublicPhrase::Fullscreen) {
+                    format!(
+                        "Full-screen UI unavailable: no interactive TTY. {}",
+                        crate::onboarding::TERMINAL_HELP
+                    )
+                } else {
+                    phrase.text().to_owned()
+                };
                 if matches!(
                     phrase,
                     PublicPhrase::ThemeName

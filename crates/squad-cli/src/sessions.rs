@@ -401,24 +401,19 @@ fn access_failure(error: &rusqlite::Error) -> bool {
 }
 
 fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
-    if matches!(&error,rusqlite::Error::InvalidParameterName(name) if name=="squad-newer-schema") {
-        return unavailable(
-            squad_store::StoreError::from(error).at_path(&session.data_dir.join("squad.db")),
-        );
-    }
-    if access_failure(&error) {
-        return unavailable(format!(
-            "Cannot access session {} database or WAL sidecars: {error}. Check their permissions and allow SQLite to recover the WAL, then retry.",
-            session.id
-        ));
-    }
-    if matches!(&error, rusqlite::Error::SqliteFailure(code, _) if matches!(code.code,
-        rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked))
+    let issue = if matches!(&error,rusqlite::Error::InvalidParameterName(name) if name=="squad-newer-schema")
     {
-        return unavailable(format!(
-            "Session {} database is busy or locked; its files are kept.",
-            session.id
-        ));
+        Some(PublicPhrase::NewerSessionSchema)
+    } else if access_failure(&error) {
+        Some(PublicPhrase::SessionAccess)
+    } else if matches!(&error,rusqlite::Error::SqliteFailure(code,_) if matches!(code.code,rusqlite::ErrorCode::DatabaseBusy|rusqlite::ErrorCode::DatabaseLocked))
+    {
+        Some(PublicPhrase::SessionDatabaseBusy)
+    } else {
+        None
+    };
+    if let Some(issue) = issue {
+        return RoomError::public(ErrorCode::UNAVAILABLE, PublicCause::session(session, issue));
     }
     damaged(session, error)
 }

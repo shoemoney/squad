@@ -349,7 +349,8 @@ def sessions(room):
     damaged = room.invoke('sessions', '--json', json_output=True)[0]['sessions']
     assert len(damaged) == 1 and damaged[0]['id'] == entry['id'] and damaged[0]['damaged'] is True
     diagnostic = damaged[0]['diagnostic']
-    assert entry['id'] in diagnostic and entry['storePath'] in diagnostic
+    assert entry['id'] in diagnostic
+    assert entry['storePath'] not in diagnostic, 'derived paths are private diagnostics; storePath remains a separate owned record'
     assert 'Restore (recommended):' in diagnostic and 'Start fresh:' in diagnostic
     out = room.invoke('sessions')
     assert entry['id'] in out.stderr and 'Fix: restore' in out.stderr
