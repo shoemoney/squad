@@ -1618,7 +1618,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     check(
                         &buf,
                         &[
-                            "> Enter/r Retry the check",
+                            "q/Esc: Recommended — leave; inspect settings before another call",
                             "m Choose different models",
                             "q Quit",
                         ],
