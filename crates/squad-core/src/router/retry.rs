@@ -143,3 +143,68 @@ pub fn apply(
     )?;
     Ok(())
 }
+
+/// The interactive host calls this only after checking a replacement credential.
+/// Preserve the original failure event and receipts; record changed eligibility as a new state.
+pub fn authorize_key_change(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work_id: WorkId,
+    previous: &config::OpenRouterApiKey,
+    current: &config::OpenRouterApiKey,
+) -> Result<()> {
+    if previous == current {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_COMMAND,
+            "The key did not change; the failed work was kept",
+        ));
+    }
+    let record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+    let (work, _) = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+    let mut error = record.error.ok_or(StoreError::Domain(
+        ErrorCode::INVALID_STATE_TRANSITION,
+        "No provider failure to repair",
+    ))?;
+    if record.status != WorkStatus::Failed
+        || work.kind != WorkKind::Reply
+        || work.contest_id.is_some()
+        || work.case_id.is_some()
+        || error.provider_status != Some(401)
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_STATE_TRANSITION,
+            "Key repair applies only to this failed ordinary HTTP 401 reply",
+        ));
+    }
+    error.retryable = true;
+    error.recovery = Some(RecoveryDecision {
+        options: Vec::new(),
+        details: serde_json::json!({"keyRepaired":true}),
+    });
+    tx.execute(
+        "UPDATE work SET error_json=? WHERE work_id=?",
+        params![serde_json::to_string(&error)?, work_id.to_string()],
+    )?;
+    group.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id,
+                trigger_event_id: work.trigger_event_id,
+                target: work.target,
+                context_id: work.context_id,
+                attempt: record.attempt,
+                status: WorkStatus::Failed,
+                error: Some(error),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        ),
+    )?;
+    Ok(())
+}
