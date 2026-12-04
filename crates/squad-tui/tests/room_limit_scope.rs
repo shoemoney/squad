@@ -161,10 +161,11 @@ fn micro_header(width: u16, height: u16) {
         );
         let mut header = rows(&buffer).remove(0);
         assert!(
-            header.contains("Session limit"),
+            header.contains("Session limit")
+                || (header.starts_with("Resize to ") && header.ends_with(" cols for amounts.")),
             "{width}x{height}: {header}"
         );
-        if let Some(dimensions) = header.split("resize to ").nth(1) {
+        if let Some(dimensions) = header.split("Resize to ").nth(1) {
             assert!(
                 !header.contains("$18446744073709"),
                 "a narrow row must refuse whole amounts rather than clip one: {header}"
@@ -188,7 +189,7 @@ fn micro_header(width: u16, height: u16) {
             );
             header = rows(&buffer).remove(0);
             assert!(
-                !header.contains("resize to"),
+                !header.contains("Resize to"),
                 "advertised width must fit all amounts: {header}"
             );
         }
