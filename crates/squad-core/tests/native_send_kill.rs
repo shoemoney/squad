@@ -1,7 +1,7 @@
 //! Kill the real owned SQLite writer between each native-send durable write.
 use futures::StreamExt;
 use rusqlite::{
-    Connection, TransactionBehavior,
+    Connection, OptionalExtension, TransactionBehavior,
     trace::{TraceEvent, TraceEventCodes},
 };
 use serde_json::{Value, json};
@@ -149,6 +149,13 @@ fn admit_with(
 }
 
 fn approve(store: &Store, grant: ExecutionGrant) -> ApprovalToken {
+    let review = create_review(store, grant);
+    store
+        .call(move |db| Ok(review.accept(db).unwrap()))
+        .unwrap()
+}
+
+fn create_review(store: &Store, grant: ExecutionGrant) -> ReviewQuote {
     store
         .call(move |db| {
             let mut policy = policy();
@@ -160,7 +167,7 @@ fn approve(store: &Store, grant: ExecutionGrant) -> ApprovalToken {
                 panic!("native admission should require approval: {decision:?}")
             };
             tx.commit()?;
-            Ok(review.accept(db).unwrap())
+            Ok(review)
         })
         .unwrap()
 }
@@ -255,6 +262,7 @@ fn install_trace(store: &Store, path: &Path) {
         .ok()
         .map(|s| s.parse::<usize>().unwrap());
     let boundary = std::env::var("SQUAD_NATIVE_KILL_BOUNDARY").unwrap_or_default();
+    let deadline_gate = std::env::var("SQUAD_NATIVE_KILL_OP").as_deref() == Ok("deadline_gate");
     let state = Arc::new(Mutex::new(TraceState::default()));
     store
         .call(move |db| {
@@ -304,6 +312,13 @@ fn install_trace(store: &Store, path: &Path) {
                         .unwrap();
                         if target == Some(index) && boundary == "after_commit" {
                             std::process::exit(73);
+                        }
+                        if deadline_gate
+                            && state.transactions[index].iter().any(|sql| {
+                                sql.contains("UPDATE admission_starts SET state='sending'")
+                            })
+                        {
+                            std::thread::sleep(Duration::from_millis(800));
                         }
                         state.current = None;
                     }
@@ -501,7 +516,13 @@ async fn native_send_writer_kill_child() {
     if operation != "prepare" {
         grant = prepare(&store, grant);
     }
-    if !matches!(operation.as_str(), "prepare" | "admit" | "admit_approved") {
+    if operation == "deadline_gate" {
+        grant.deadline = Some(chrono::Utc::now() + chrono::Duration::milliseconds(500));
+    }
+    if !matches!(
+        operation.as_str(),
+        "prepare" | "admit" | "admit_approved" | "review_save" | "review_accept"
+    ) {
         send = Some(admit(&store, grant.clone()));
     }
     std::fs::write(
@@ -537,6 +558,8 @@ async fn native_send_writer_kill_child() {
     } else {
         None
     };
+    let pending_review =
+        (operation == "review_accept").then(|| create_review(&store, grant.clone()));
     let older = match operation.as_str() {
         "account_delayed" => {
             run_wire_script(&store, send.take().unwrap(), vec![WireResponse::IdThenEof]).await;
@@ -567,6 +590,19 @@ async fn native_send_writer_kill_child() {
     match operation.as_str() {
         "prepare" => {
             prepare(&store, grant);
+        }
+        "review_save" => {
+            create_review(&store, grant);
+        }
+        "review_accept" => {
+            store
+                .call(move |db| {
+                    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                    pending_review.unwrap().accept(&tx).unwrap();
+                    tx.commit()?;
+                    Ok(())
+                })
+                .unwrap();
         }
         "admit" => {
             drop(admit(&store, grant));
@@ -646,7 +682,7 @@ async fn native_send_writer_kill_child() {
                 })
                 .unwrap();
         }
-        "send" | "send_rollover" | "id" | "zero" | "receipt" => {
+        "send" | "send_rollover" | "deadline_gate" | "id" | "zero" | "receipt" => {
             use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
             let server = MockServer::start().await;
             let response = if operation == "zero" {
@@ -668,6 +704,14 @@ async fn native_send_writer_kill_child() {
                 .await
                 .unwrap();
             owner.flush_cleanup().unwrap();
+            if operation == "deadline_gate" {
+                assert!(server.received_requests().await.unwrap().is_empty());
+                let db = Connection::open(&path).unwrap();
+                let state: String = db
+                    .query_row("SELECT state FROM admission_starts", [], |r| r.get(0))
+                    .unwrap();
+                assert_eq!(state, "abandoned");
+            }
         }
         _ => panic!("unknown operation {operation}"),
     }
@@ -1265,6 +1309,85 @@ fn every_native_send_write_is_atomic_across_real_process_termination() {
         );
     }
     println!("NATIVE_SEND_KILL_TOTAL checkpoints={total}");
+}
+
+#[test]
+fn process_death_between_gate_commit_and_deadline_cleanup_keeps_possible_charge() {
+    let baseline = tempfile::tempdir().unwrap();
+    let path = baseline.path().join("deadline.sqlite");
+    let output = launch(&path, "deadline_gate", None);
+    assert!(output.status.success(), "{output:?}");
+    let trace: Vec<Vec<String>> =
+        serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap()).unwrap();
+    let target = select_transaction("send", &trace);
+    let interrupted = tempfile::tempdir().unwrap();
+    let path = interrupted.path().join("deadline.sqlite");
+    let killed = launch(&path, "deadline_gate", Some((target, "after_commit")));
+    assert_eq!(killed.status.code(), Some(73), "{killed:?}");
+    verify_recovery(&path, "send", "after_commit");
+}
+
+#[test]
+fn review_save_and_accept_are_distinct_atomic_writer_transactions() {
+    for (operation, needle) in [
+        ("review_save", "INSERT INTO admission_approvals"),
+        ("review_accept", "UPDATE admission_approvals SET accepted=1"),
+    ] {
+        let baseline = tempfile::tempdir().unwrap();
+        let path = baseline.path().join("review.sqlite");
+        let output = launch(&path, operation, None);
+        assert!(output.status.success(), "{output:?}");
+        let trace: Vec<Vec<String>> =
+            serde_json::from_slice(&std::fs::read(path.with_extension("trace.json")).unwrap())
+                .unwrap();
+        let target = trace
+            .iter()
+            .position(|writes| writes.iter().any(|sql| sql.contains(needle)))
+            .unwrap();
+        let cuts = (1..=trace[target].len())
+            .map(|index| format!("write:{index}"))
+            .chain(["before_commit".into(), "after_commit".into()]);
+        for cut in cuts {
+            let isolated = tempfile::tempdir().unwrap();
+            let path = isolated.path().join("review.sqlite");
+            let output = launch(&path, operation, Some((target, &cut)));
+            assert_eq!(
+                output.status.code(),
+                Some(73),
+                "{operation}/{cut}: {output:?}"
+            );
+            for _ in 0..2 {
+                let mut db = Connection::open(&path).unwrap();
+                let approved = operation == "review_accept" && cut == "after_commit";
+                let exists = operation == "review_accept" || cut == "after_commit";
+                let row: Option<(String, bool, bool)> = db
+                    .query_row(
+                        "SELECT approval_id,accepted,consumed FROM admission_approvals",
+                        [],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                    )
+                    .optional()
+                    .unwrap();
+                assert_eq!(row.is_some(), exists);
+                if let Some((id, accepted, consumed)) = row {
+                    assert_eq!((accepted, consumed), (approved, false));
+                    if accepted {
+                        lookup_approval(&db, &id).unwrap();
+                    } else {
+                        lookup_review(&db, &id).unwrap();
+                    }
+                }
+                assert!(restore_admission(&mut db).unwrap().is_empty());
+                assert_hold_invariant(&db);
+                assert_eq!(
+                    db.query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r
+                        .get::<_, i64>(0))
+                        .unwrap(),
+                    0
+                );
+            }
+        }
+    }
 }
 
 #[test]
