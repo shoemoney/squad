@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Help now distinguishes plan approval, cancellation and application exit; participant selection names the reliable stop command and setup scans describe returning to key entry.
+
 ### Compatibility and scripting
 
 - **Changed:** Opening a beta session upgrades its database from schema 26 to 27. Back up the complete data directory while Squad is closed; restore that backup to return to the beta.

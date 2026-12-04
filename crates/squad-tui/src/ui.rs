@@ -876,7 +876,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         };
         footer = footer.replacen("TRANSCRIPT", owner, 1);
     }
-    if app.session.active_contest() || app.session.execution_in_flight() {
+    if !app.session.snapshot.preflights.is_empty() {
+        footer = footer.replace("Ctrl+C quit", "Ctrl+C cancel plan");
+    } else if app.session.active_contest() || app.session.execution_in_flight() {
         footer = footer.replace("Ctrl+C quit", "Ctrl+C stop");
     }
     if app.quit_confirmation

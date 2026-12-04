@@ -55,14 +55,14 @@ pub static RoomLocked: HelpTopic = HelpTopic {
 pub static WizardKey: HelpTopic = HelpTopic {
     id: "setup-key",
     title: "OpenRouter key",
-    summary: "One OpenRouter key runs free and paid models. Creating a key is free. Paste your key privately; Enter validates. Alt+o opens the key page; all unmodified printable characters enter text; Esc opens Quit setup choices; Enter keeps editing. F1 opens help; ? is typed literally.",
+    summary: "One OpenRouter key runs free and paid models. Creating a key is free. In key entry, paste your key privately; Enter validates and Alt+o opens the key page. All unmodified printable characters enter text. Esc opens Quit setup choices with Keep editing recommended. In destination choices, use the labelled options; Esc or q exits setup directly. F1 opens help; ? is typed literally.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("squad setup", "Open guided setup")],
     tips: &[
-        "No key is saved until you confirm the roster. It is then saved in your settings file, readable only by you.",
+        "A key is saved when you confirm the roster, or explicitly choose Save key only after no usable models. It is saved in your settings file, readable only by you.",
     ],
     see_also: &[HelpContext::ModelPicker],
 };
@@ -70,7 +70,7 @@ pub static WizardKey: HelpTopic = HelpTopic {
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models chooses 1–12 members. Arrows or j and k move; Space ticks; f selects working free models. Enter saves; r retries; Esc or q goes back. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
+    summary: "In the member list, /models chooses 1–12 members: arrows or j and k move, Space ticks, f selects working free models, Enter saves and r retries. Esc or q goes back. On low-ready, judge, exhausted-model and no-usable-model choices, use only the labelled options above: Enter chooses the displayed default, not Save. Judge letters choose one judge; f can be a judge letter. Space never ticks members in those menus. Low-ready choices use their labelled letters, not arrows. Proven passed recorded ballot, attack, ruling and revision checks; ready passed your recent ballot check. FREE models cost nothing but can be slow or unreliable. PAID models spend your OpenRouter credits and need credits to be ticked. Paid scans need approval. The highlighted row shows the full OpenRouter ID and any failure.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),

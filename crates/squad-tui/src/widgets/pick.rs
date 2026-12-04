@@ -24,8 +24,8 @@ impl PickKind {
     }
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Debate => "Type only two eligible @names · Esc to cancel",
-            Self::Grill => "Type only one eligible @name · Esc to cancel",
+            Self::Debate => "Type only two eligible @names · /stop cancels",
+            Self::Grill => "Type only one eligible @name · /stop cancels",
         }
     }
 }
@@ -124,7 +124,7 @@ impl PickView {
                 .collect::<Vec<_>>();
             if names.len() == count {
                 format!(
-                    "> [Enter] Use {} · or type names · Esc to cancel",
+                    "> [Enter] Use {} · or type names · /stop cancels",
                     names.join(" ")
                 )
             } else {

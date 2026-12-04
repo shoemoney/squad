@@ -116,7 +116,7 @@ impl StartupScreen {
         let mut help =
             crate::widgets::help::HelpState::read_only(crate::help::HelpContext::ModelScan);
         let mut lines = vec![if self.setup {
-            "Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also quits setup.".to_owned()
+            "Setup scan: wait for the results. Ctrl+C, Esc or q outside help cancels the scan and returns to key entry without saving.".to_owned()
         } else {
             "Opening the room: wait for the checks, or Ctrl+C to quit.".to_owned()
         }];
@@ -1005,7 +1005,7 @@ pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::h
             report.models.iter().filter(|m| m.ok).count(),
             report.models.iter().filter(|m| !m.ok).count()
         ),
-        "> Enter/r: Retry the check (preselected). m: Choose different models. q/Esc: Quit.".into(),
+        "> Enter/r: Retry the check (preselected). m: Choose different models. q: Quit. Esc: Stay here.".into(),
     ];
     if report.can_continue() {
         lines.push("c: Continue without failed members for this session only.".into());

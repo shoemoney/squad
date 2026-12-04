@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Enter runs work inside your limit and never approves work above it. Above your limit, Enter goes back to edit the request; Y approves. Press y to approve or n (or q) to cancel. Esc keeps your draft. Review participants, work and estimated cost, plus the upper bound. Approval does not override the daily cap.",
+    summary: "Review members, work, estimated cost and the upper bound before approval. In this version, Enter on an ordinary plan goes back to edit; on a recovery review it approves the displayed plan, even above the confirmation limit. y approves; n or q cancels. Esc keeps your draft. Approval never overrides the daily spending limit. Read the displayed choices before pressing Enter.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -113,7 +113,7 @@ pub static QuitConfirm: HelpTopic = HelpTopic {
 pub static ExportPath: HelpTopic = HelpTopic {
     id: "exportpath",
     title: "Export destination",
-    summary: "Choose a new filename with Tab if the path exists; for a path that is not writable, edit it to a writable directory. Enter writes; Esc cancels.",
+    summary: "For an export, Tab offers a new filename after a collision; edit an unwritable path to a writable directory. Enter writes the export; Esc cancels. In setup destination entry, Enter only accepts the destination and returns to setup; it saves neither an export nor the key, and Tab has no action.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Enter),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
@@ -188,7 +188,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &[],
