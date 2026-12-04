@@ -14,7 +14,7 @@ All seven modes are scripts over the same engine’s `collect`, `pick`, `fanout`
 
 Squad ships as one self-contained Rust binary. The router, agent tasks, contest orchestrator, and TUI run in one process. Live delivery uses in-process tokio channels. Durable state uses one SQLite database for the persistent room `main`, with WAL mode and `rusqlite` using bundled SQLite. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. Storage is owned by **Protocol, store and bus**.
 
-The workspace contains six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, and `squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and passes them to executors. Markdown export, FIGlet banner text, and embedded fonts live in `squad-core`.
+The workspace contains six product crates plus `squad-test-support`. The product crates are: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, and `squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and passes them to executors. Markdown export, FIGlet banner text, and embedded fonts live in `squad-core`.
 
 Shared contracts retain their owners:
 
@@ -36,7 +36,7 @@ Canonical values are defined in [Protocol’s canonical numbers and configuratio
 
 Every output token ceiling limits visible output. For models whose catalog entry lists reasoning support, send `max_tokens = visible ceiling + reasoning budget` and an explicit `reasoning.max_tokens` equal to that budget. For unsupported models, omit reasoning parameters; only an explicitly configured unsupported reasoning setting raises `MODEL_PARAMETER_UNSUPPORTED`. Verify request bodies and reservations against **Agents and OpenRouter**.
 
-`SquadConfig` is the typed configuration struct in `crates/squad-protocol/src/config.rs`. Configuration comes from environment variables, loaded with `dotenvy`. File lookup follows `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`. Process environment values override the file.
+`SquadConfig` is the typed configuration struct in `crates/squad-protocol/src/config.rs`. Squad reads the selected configuration file with its literal environment parser. File lookup follows `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`. Process environment values override the file.
 
 `SQUAD_ROUNDS` seeds `ROUNDS` only when the room has no stored value. `$ROUNDS=n` and `/set ROUNDS n` update the persistent room value, which wins on later starts.
 

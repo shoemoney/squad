@@ -51484,6 +51484,18 @@
       "classification": "claim",
       "verdict": "false-fixed",
       "source": "Cargo.toml:1-3, crates/squad-test-support/Cargo.toml:1"
+    },
+    {
+      "id": "5c68334615794d0e",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "Cargo.toml:1\u20133,23\u201328 and crates/squad-test-support/Cargo.toml:1\u20133"
+    },
+    {
+      "id": "f046cd93298c4b9a",
+      "classification": "claim",
+      "verdict": "false-fixed",
+      "source": "crates/squad-protocol/src/config.rs:427\u2013487,1072"
     }
   ]
 }

@@ -2118,11 +2118,11 @@
       "document_revision": "93a71f277",
       "queue_id": "5c68334615794d0e",
       "source": "Cargo.toml:1\u20133,23\u201328 and crates/squad-test-support/Cargo.toml:1\u20133",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "The workspace has six product crates plus squad-test-support.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:177",
-      "note": "Imported reader verdict."
+      "note": "Verified the seven workspace manifests and wildcard membership."
     },
     {
       "claim": "| `SquadConfig`, environment variables, and `./setup.sh` | Foundations |",
@@ -2142,11 +2142,11 @@
       "document_revision": "93a71f277",
       "queue_id": "f046cd93298c4b9a",
       "source": "crates/squad-protocol/src/config.rs:427\u2013487,1072",
-      "verdict": "false \u2014 pending source review",
+      "verdict": "false-fixed",
       "reader_verdict": "false",
       "reader_wording": "SquadConfig loads the selected environment file with Squad\u2019s literal parser. Process variables take precedence.",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-2-verdicts.md:179",
-      "note": "Imported reader verdict."
+      "note": "Verified parse_literal_env and the process override in config.rs."
     },
     {
       "claim": "`SQUAD_ROUNDS` seeds `ROUNDS` only when the room has no stored value. `$ROUNDS=n` and `/set ROUNDS n` update the persistent room value, which wins on later starts.",
