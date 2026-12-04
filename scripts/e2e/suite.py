@@ -1341,9 +1341,9 @@ def main():
             print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
             continue
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover'}.get(name, 'happy')
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover', 'environment_debate': 'patch-five-failover', 'environment_plan': 'patch-five-failover'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review'}) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'environment_debate', 'environment_plan', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission', 'question_review'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)
