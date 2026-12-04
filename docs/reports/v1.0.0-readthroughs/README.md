@@ -96,3 +96,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-held-work-core.md | held free-allowance work in core: per-job paid quote, cancel, facts for the screen | 63199e255..26bc366b5 |
 | fix-check-never-guess-2.md | terminal app "never guess" lane, second read | 51516d880 |
 | fix-check-small-lanes-2.md | free-chain PRD finalization and free-model quality edits, second read | c5bffd3db, 4c575571b |
+| review-journal-contents.md | what the terminal review journal can write, before it ships in the release build | 0dd4b95f5 |
