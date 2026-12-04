@@ -1,0 +1,88 @@
+//! CLI admission holds the engine wake until a complete bound is authorized.
+use crate::{args::Send,deferred::DeferredRoom,output::Output,room_api::{Admission,RoomApi,RoomError}};
+use serde_json::{Value,json};
+use squad_core::room::RoomHandle;
+use squad_protocol::*;
+use std::io::IsTerminal;
+
+pub fn error(code:ErrorCode,message:impl Into<String>)->RoomError{RoomError{code,message:message.into(),retryable:false}}
+pub fn io_error(e:std::io::Error)->RoomError{error(ErrorCode::NOT_READY,format!("Cannot write price review: {e}. Retry (recommended): reopen the saved session. Cancel: leave it paused."))}
+pub fn flag_amount(n:f64)->String{format!("{:.6}",(n*1e6).ceil()/1e6+0.000001)}
+pub fn ceiling(required:f64,limit:Option<f64>)->Result<(),RoomError>{
+    if !required.is_finite()||required<0.0{return Err(unknown());}
+    if let Some(limit)=limit && required>limit {return Err(error(ErrorCode::DAILY_MAX_REACHED,format!("Complete worst case ${required:.6} exceeds --max-usd {limit}. No new provider request was dispatched. Review a larger ceiling: --max-usd {}. Use free models (recommended): squad setup, then --max-usd 0. Cancel: retain the saved job.",flag_amount(required))));}Ok(())
+}
+pub fn unknown()->RoomError{error(ErrorCode::COST_UNKNOWN,"The complete worst case cannot be bounded for these inputs. Use concrete, priced models with sufficient context (recommended): squad setup. Use free models: configure a free roster and start a new job with --max-usd 0. Cancel: retain saved results without dispatch.")}
+pub fn bound(v:&Value)->Result<f64,RoomError>{v.pointer("/settings/worstCaseUsd").or_else(||v.pointer("/estimate/reservedUsd")).and_then(Value::as_f64).filter(|n|n.is_finite()&&*n>=0.0).ok_or_else(unknown)}
+pub async fn quote(room:&RoomHandle,id:EventId)->Result<Value,RoomError>{
+    let state=RoomApi::state(room).await;
+    state.events.iter().rev().filter(|e|RoomHandle::relevant(&state,id,e)).find_map(|e|{let v=serde_json::to_value(e).ok()?;v["kind"].as_str()?.ends_with(".preflight").then(||v["payload"].get("base").unwrap_or(&v["payload"]).clone())}).ok_or_else(unknown)
+}
+pub async fn pending(room:&RoomHandle,id:EventId)->Option<PendingPreflight>{
+    let state=RoomApi::state(room).await;
+    let related=state.events.iter().filter(|e|RoomHandle::relevant(&state,id,e)).filter_map(|e|{let v=serde_json::to_value(e).ok()?;let p=v["payload"].get("base").unwrap_or(&v["payload"]);p.get("contestId").or_else(||p.get("debateId")).and_then(Value::as_str).map(str::to_owned)}).collect::<Vec<_>>();
+    state.room.pending_preflights.into_iter().find(|p|match p {PendingPreflight::Contest(p)=>related.contains(&p.contest_id.to_string()),PendingPreflight::Debate(p)=>related.contains(&p.debate_id.to_string())})
+}
+pub async fn resolve(room:&RoomHandle,p:&PendingPreflight,yes:bool)->RequestResult{
+    let request_id=EventId::new();room.submit(match p{
+        PendingPreflight::Contest(p) if yes=>Request::ContestConfirm{request_id,contest_id:p.contest_id,plan_id:p.plan_id},
+        PendingPreflight::Contest(p)=>Request::ContestCancel{request_id,contest_id:p.contest_id,plan_id:p.plan_id},
+        PendingPreflight::Debate(p) if yes=>Request::DebateConfirm{request_id,debate_id:p.debate_id,plan_id:p.plan_id},
+        PendingPreflight::Debate(p)=>Request::DebateCancel{request_id,debate_id:p.debate_id,plan_id:p.plan_id},
+    }).await
+}
+pub fn accepted(result:&RequestResult)->Result<EventId,RoomError>{match result{RequestResult::Accepted{request_id,..}|RequestResult::PendingConfirmation{request_id,..}=>Ok(*request_id),RequestResult::Rejected{error:e,..}=>Err(error(e.code,e.text.as_str())),_=>Err(error(ErrorCode::INVALID_ENVELOPE,"Unexpected admission response. Cancel (recommended): leave the saved job paused. Inspect: squad export room."))}}
+pub fn show(output:&mut Output<'_>,label:&str,usd:f64,required:f64,limit:Option<f64>)->Result<(),RoomError>{
+    if output.json {output.record(json!({"type":"cost.quote","label":label,"worstCaseUsd":usd,"requiredUsd":required,"maxUsd":limit})).map_err(io_error)}else if !output.quiet {writeln!(output.stderr,"{label}: worst case ${usd:.6}; required budget ${required:.6}.").map_err(io_error)}else{Ok(())}
+}
+#[allow(clippy::too_many_arguments)]
+pub async fn authorize(output:&mut Output<'_>,label:&str,usd:f64,required:f64,threshold:f64,limit:&mut Option<f64>,yes_paid:bool,first:bool)->Result<bool,RoomError>{
+    ceiling(required,*limit)?;
+    show(output,label,usd,required,*limit)?;
+    if usd==0.0{return Ok(true);}
+    let terminal=!output.json&&!output.quiet&&std::io::stdin().is_terminal()&&std::io::stderr().is_terminal();
+    if terminal && (first||usd>threshold){
+        loop {
+            writeln!(output.stderr,"Run it{}: type run. Run with a ceiling: type ceiling <USD>. Use free models: type free to pause, then squad setup; start a new plan with --start-over and --max-usd 0, or resend with --max-usd 0. Cancel{}: type cancel.",if usd<=threshold {" (recommended)"}else{""},if usd>threshold {" (recommended)"}else{""}).map_err(io_error)?;
+            let Some(answer)=crate::confirmation::line(output,"Choice: ",128).await.map_err(io_error)? else{return Ok(false)};
+            let answer=answer.trim();
+            if answer=="run" {return Ok(true)}
+            if let Some(n)=answer.strip_prefix("ceiling ").and_then(|n|n.parse::<f64>().ok()).filter(|n|n.is_finite()&&*n>=0.0){ceiling(required,Some(n))?;*limit=Some(n);return Ok(true)}
+            if matches!(answer,"free"|"cancel"|""){return Ok(false)}
+        }
+    }
+    if !terminal && usd>threshold && limit.is_none()&&!yes_paid {return Err(error(ErrorCode::INVALID_COMMAND,format!("{label} needs paid approval above the ${threshold:.6} threshold. Run with a ceiling (recommended): --max-usd {}. Explicit paid approval without a job ceiling: --yes-paid. Use free models: squad setup. Cancel: retain saved results. No provider request was dispatched.",flag_amount(required))));}
+    Ok(true)
+}
+fn ordinary(room:&DeferredRoom,recipients:&[MemberNick])->Result<f64,RoomError>{
+    let snapshot=room.gate.snapshot();let mut total=0.0;
+    for nick in recipients {
+        let pinned=if nick.as_str()=="judge" {Some(&snapshot.judge)}else{snapshot.members.iter().find(|p|p.nick==nick.as_str())};
+        let model=pinned.and_then(|p|p.model.as_ref()).ok_or_else(unknown)?;
+        let prices=squad_store::accounting::CatalogPrices::for_model(&model.id,&model.pricing,&model.supported_parameters).map_err(|_|unknown())?;
+        if model.context_length==0||model.output_limit==0 {return Err(unknown())}
+        total+=prices.cost(u64::from(model.context_length),u64::from(model.output_limit))*f64::from(constants::attempt_limit(&WorkKind::Reply));
+    }Ok(total)
+}
+pub async fn bounded_send(room:&DeferredRoom,mut request:Request,args:&Send,output:&mut Output<'_>)->Result<Admission,RoomError>{
+    if !room.gate.idle()? {return Err(error(ErrorCode::INVALID_STATE_TRANSITION,"A bounded send requires an idle session. Finish or stop existing work (recommended): squad -r send /stop. Separate job: start a new session. Cancel: retain the current session."));}
+    room.gate.hold();let mut limit=args.max_usd;
+    let ordinary_bound=match &mut request {
+        Request::UserMessage{parsed:ParsedInput::Message{recipients,..},..}=>Some(ordinary(room,recipients)?),
+        Request::UserMessage{parsed:ParsedInput::QuestionFirst{..},..}=>return Err(unknown()),
+        Request::UserMessage{preconfirmed,..}=>{*preconfirmed=false;None},
+        Request::Configure{..}|Request::SetVars{..}|Request::Stop{..}|Request::Clear{..}=>{return Ok(Admission::Submitted(room.room.submit(request).await))},
+        _=>return Err(unknown()),
+    };
+    if let Some(usd)=ordinary_bound {
+        if !authorize(output,"Conservative full-context reply bound",usd,usd,room.threshold,&mut limit,args.yes||args.yes_paid,false).await?{return Ok(Admission::Stopped(0))}
+        let result=room.room.submit(request).await;accepted(&result)?;room.gate.allow(None);return Ok(Admission::Submitted(result));
+    }
+    let result=room.room.submit(request).await;let id=accepted(&result)?;
+    let p=pending(&room.room,id).await;
+    let decision=async {let q=quote(&room.room,id).await?;let usd=bound(&q)?;authorize(output,"Mode",usd,usd,room.threshold,&mut limit,args.yes||args.yes_paid,false).await}.await;
+    match decision {
+        Ok(true)=>{let result=if let Some(p)=p {resolve(&room.room,&p,true).await}else{result};accepted(&result)?;room.gate.allow(None);Ok(Admission::Submitted(result))},
+        decision=>{if let Some(p)=p{let _=resolve(&room.room,&p,false).await;}else{let _=room.room.submit_commit_only(Request::Stop{request_id:EventId::new(),target:None}).await;}decision.map(|_|Admission::Stopped(0))}
+    }
+}

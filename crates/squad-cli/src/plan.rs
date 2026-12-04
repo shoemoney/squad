@@ -1,141 +1,158 @@
-//! Headless main chain. Uses the same durable follow-up requests as the TUI.
-use crate::{
-    args::Plan,
-    output::Output,
-    room_api::{Progress, RoomApi, RoomError},
-};
-use serde_json::json;
+//! Durable, explicitly priced headless planning chain.
+use crate::{args::Plan,cost,deferred::DeferredRoom,output::Output,room_api::{Progress,RoomApi,RoomError}};
+use serde::{Serialize,Deserialize};
+use serde_json::{json,Value};
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
-
-fn failure(code: ErrorCode, message: &str) -> RoomError {
-    RoomError {
-        code,
-        message: message.into(),
-        retryable: false,
+use std::{path::Path,io::Write};
+fn failure(code:ErrorCode,message:&str)->RoomError{cost::error(code,message)}
+fn io_error(e:std::io::Error)->RoomError{cost::io_error(e)}
+const NAMES:[&str;5]=["tournament","attack","patch","negative Nancy","PRD"];
+#[derive(Serialize,Deserialize)]
+struct Step {stage:usize,id:EventId,authorized:Option<f64>}
+#[derive(Serialize,Deserialize)]
+struct Job {version:u8,goal:String,max_usd:Option<f64>,forecast:Option<Vec<f64>>,signature:Value,steps:Vec<Step>}
+fn save(path:&Path,job:&Job)->Result<(),RoomError>{
+    let tmp=path.with_extension(format!("{}.tmp",EventId::new()));
+    let write=||->std::io::Result<()>{let mut options=std::fs::OpenOptions::new();options.write(true).create_new(true);#[cfg(unix)] {use std::os::unix::fs::OpenOptionsExt;options.mode(0o600);}
+        let mut file=options.open(&tmp)?;file.write_all(&serde_json::to_vec(job)?)?;file.sync_all()?;std::fs::rename(&tmp,path)?;std::fs::File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()?;Ok(())};
+    write().map_err(|e|{let _=std::fs::remove_file(&tmp);cost::error(ErrorCode::DATA_DIR_NOT_WRITABLE,format!("Cannot save plan cursor: {e}. Repair storage (recommended), then run squad run plan again. Cancel: leave saved results paused."))})
+}
+pub async fn run(room:&DeferredRoom,args:&Plan,output:&mut Output<'_>)->Result<u8,RoomError>{run_until(room,args,output,tokio::signal::ctrl_c()).await}
+pub async fn run_until(room:&DeferredRoom,args:&Plan,output:&mut Output<'_>,interrupt:impl std::future::Future<Output=std::io::Result<()>>)->Result<u8,RoomError>{
+    let result=tokio::select!{result=execute(room,args,output)=>result,signal=interrupt=>signal.map(|()|130).map_err(io_error)};
+    // Shutdown pauses leased work. The journal authorizes recovery of only this job.
+    let shutdown=room.shutdown().await;
+    if matches!(result,Ok(130))&&!output.json&&!output.quiet {writeln!(output.stderr,"Plan paused. Resume (recommended): squad -r run plan with the same --data-dir. Check charges: squad -r export room --json; interrupted provider charges may arrive later. Start over: squad run plan --start-over '<goal>'.").map_err(io_error)?;}
+    match result{Ok(code)=>{shutdown?;Ok(code)},Err(e)=>{let _=shutdown;Err(e)}}
+}
+fn scoped(mut state:crate::adapter::State,id:EventId)->crate::adapter::State{let keep=state.events.iter().filter(|e|RoomHandle::relevant(&state,id,e)).map(|e|e.base.id).collect::<std::collections::BTreeSet<_>>();state.events.retain(|e|keep.contains(&e.base.id));state}
+async fn follow_request(room:&RoomHandle,mode:FollowupMode,question:EventId,plan:EventId,findings:Vec<EventId>,id:EventId)->Request{
+    let roster=RoomHandle::parse_context(&RoomApi::state(room).await).roster;
+    Request::FollowupStart{request_id:id,source:SavedFollowup{prd_staged:false,prd_free_roster:false,mode,question,plan:Some(plan),findings,final_entries:vec![],participants:roster.clone(),leader:roster.first().cloned(),summary:false}}
+}
+async fn request(room:&RoomHandle,job:&Job,stage:usize,id:EventId)->Result<Request,RoomError>{
+    if stage==0 {let context=RoomHandle::parse_context(&RoomApi::state(room).await);let meta=parser::SubmissionMeta::default();let parsed=parse(&format!("@all $tournament {}",job.goal),&meta,&context).map_err(|e|failure(e.code,&e.message))?;return Request::from_parsed_with_context(id,parsed,&meta,&context,false).map_err(|e|failure(e.code,&e.message));}
+    let mut completed=Vec::new();for n in 0..stage {let step=job.steps.iter().rev().find(|s|s.stage==n).ok_or_else(cost::unknown)?;completed.push(scoped(RoomApi::state(room).await,step.id));}
+    let question=latest(&completed[0],"user.message",None)?;
+    let champion=completed[0].events.iter().rev().find_map(|e|match &e.content{EnvelopePayload::TournamentChampion(c)=>Some(&c.champion),_=>None}).ok_or_else(cost::unknown)?;
+    let plan=completed[0].events.iter().rev().find(|e|matches!(&e.base.sender,Actor::Member(n) if n==champion)&&matches!(e.content,EnvelopePayload::TournamentEntry(_))).map(|e|e.base.id).ok_or_else(cost::unknown)?;
+    if stage==1{return Ok(follow_request(room,FollowupMode::BlowItUp,question,plan,vec![],id).await)}
+    let attack=latest(&completed[1],"contest.artifact",Some("blow_it_up.report"))?;
+    if stage==2{return Ok(follow_request(room,FollowupMode::Patch,question,plan,vec![attack],id).await)}
+    let patch=latest(&completed[2],"message.final",None)?;
+    if stage==3{return Ok(follow_request(room,FollowupMode::NegativeNancy,question,patch,vec![attack,patch],id).await)}
+    let nancy=latest(&completed[3],"negative_nancy.state",None)?;let report=latest(&completed[3],"contest.artifact",Some("negative_nancy.report"))?;
+    Ok(follow_request(room,FollowupMode::Prd,question,nancy,vec![attack,patch,report],id).await)
+}
+fn forecast(q:&Value)->Option<Vec<f64>>{
+    let stages=q.pointer("/settings/guidedChain/stages")?.as_array()?;
+    if stages.len()!=5{return None}
+    stages.iter().map(|s|{let n=s["reservedUsd"].as_f64()?;((n==0.0||s["sourceCoverage"].is_null())&&n.is_finite()&&n>=0.0).then_some(n)}).collect()
+}
+async fn liability(room:&DeferredRoom,step:&Step)->Result<f64,RoomError>{
+    let Some(bound)=step.authorized else{return Ok(0.0)};
+    let ids=room.gate.owned(&room.room,step.id).await?;let (attempts,unresolved)=room.gate.attempt_status(ids.clone())?;
+    if attempts==0{return Ok(0.0)}
+    let state=room.state().await;let mut records=std::collections::BTreeMap::new();for e in &state.events{if let EnvelopePayload::UsageRecord(u)=&e.content && ids.contains(&u.work_id){records.insert((u.work_id,u.attempt),u.usage.as_ref().and_then(|u|u.cost_usd));}}
+    if unresolved==0&&records.len() as u64==attempts&&records.values().all(Option::is_some){Ok(records.values().flatten().copied().fold(0.0,|a,b|a+b))}else{Ok(bound.max(records.values().flatten().copied().fold(0.0,|a,b|a+b)))}
+}
+async fn execute(room:&DeferredRoom,args:&Plan,output:&mut Output<'_>)->Result<u8,RoomError>{
+    let path=room.config.data_dir.join("cli-plan.json");let state=room.state().await;
+    let signature=json!({"models":room.gate.snapshot().catalog.models,"provider":room.config.openrouter_base_url,"threshold":room.threshold,"agents":room.config.agents,"judge":room.config.judge,"user":room.config.user,"prompts":room.config.prompts,"vars":state.room.vars});
+    let mut job=match std::fs::read(&path){Ok(bytes)=>serde_json::from_slice::<Job>(&bytes).map_err(|_|failure(ErrorCode::CONFIG_INVALID,"Cannot read the saved plan cursor. Keep results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'."))?,Err(e) if e.kind()==std::io::ErrorKind::NotFound=>{
+        if args.goal.trim().is_empty(){return Err(failure(ErrorCode::INVALID_COMMAND,"No saved plan to resume. Supply a goal (recommended): squad run plan '<goal>'. Cancel: retain the session."))}
+        Job{version:1,goal:args.goal.clone(),max_usd:args.max_usd,forecast:None,signature:signature.clone(),steps:vec![]}
+    },Err(e)=>return Err(io_error(e))};
+    let valid=job.max_usd.is_none_or(|n|n.is_finite()&&n>=0.0)&&job.forecast.as_ref().is_none_or(|v|v.len()==5&&v.iter().all(|n|n.is_finite()&&*n>=0.0))&&job.steps.iter().all(|s|s.stage<5&&s.authorized.is_none_or(|n|n.is_finite()&&n>=0.0));
+    if !valid{return Err(failure(ErrorCode::CONFIG_INVALID,"The saved plan cursor has invalid stages or prices. Keep saved results (recommended): squad export room. Start over: squad run plan --start-over '<goal>'. Cancel: leave the job paused."))}
+    if job.version!=1||job.signature!=signature{return Err(failure(ErrorCode::CONFIG_INVALID,"Saved plan prices, model mapping or settings changed. Keep results (recommended): squad export room. Start over with reviewed settings: squad run plan --start-over '<goal>'. No saved job was dispatched."))}
+    if !args.goal.is_empty()&&args.goal!=job.goal{return Err(failure(ErrorCode::INVALID_COMMAND,"A different plan is saved. Resume (recommended): squad run plan with no goal. Start over: squad run plan --start-over '<new goal>'. Cancel: retain both inputs."))}
+    save(&path,&job)?;
+    let mut stage=0;
+    while stage<5 {
+        room.gate.hold();
+        let existing=job.steps.iter().rposition(|s|s.stage==stage);
+        if let Some(i)=existing {
+            let state=room.state().await;
+            if RoomHandle::progress(&state,job.steps[i].id)==Progress::Succeeded{stage+=1;continue}
+        }
+        let mut all_owned=Vec::new();for step in &job.steps{all_owned.extend(room.gate.owned(&room.room,step.id).await?)}
+        if room.gate.unfinished()?.iter().any(|id|!all_owned.contains(id)){return Err(failure(ErrorCode::INVALID_STATE_TRANSITION,"Another request has unfinished work. Finish or stop it (recommended): squad -r send /stop. Start a separate plan: squad run plan --start-over '<goal>'. Cancel: keep this job paused."))}
+        let current_state=room.state().await;let existing=existing.filter(|i|RoomHandle::progress(&current_state,job.steps[*i].id)!=Progress::Failed);
+        let index=if let Some(i)=existing{i}else{job.steps.push(Step{stage,id:EventId::new(),authorized:None});save(&path,&job)?;job.steps.len()-1};
+        let id=job.steps[index].id;
+        if output.json{output.record(json!({"type":"plan.stage","stage":NAMES[stage],"resuming":existing.is_some(),"startOver":"squad run plan --start-over '<goal>'"})).map_err(io_error)?;}else if !output.quiet{writeln!(output.stderr,"{} {}. Resume (recommended): squad -r run plan. Start over: squad run plan --start-over '<goal>'.",if existing.is_some(){"Resuming"}else{"Planning:"},NAMES[stage]).map_err(io_error)?;}
+        let request=request(&room.room,&job,stage,id).await?;
+        let before=room.state().await;
+        let has_events=before.events.iter().any(|e|e.base.id==id||RoomHandle::relevant(&before,id,e));
+        let mut patch_bound=None;
+        if !has_events && stage==2 {if let Request::FollowupStart{source,..}=&request{match room.room.submit(Request::FollowupQuote{request_id:EventId::new(),source:source.clone()}).await{RequestResult::Internal(InternalResult::FollowupQuote{estimate,..})=>patch_bound=Some(estimate.reserved_usd),RequestResult::Rejected{error,..}=>return Err(failure(error.code,error.text.as_str())),_=>return Err(cost::unknown())}}}
+        let result=if !has_events&&stage!=2{Some(room.room.submit(request.clone()).await)}else{None};
+        if let Some(result)=&result{cost::accepted(result)?;}
+        let quote=if stage==2{None}else{Some(cost::quote(&room.room,id).await?)};
+        let usd=patch_bound.or(job.steps[index].authorized).or_else(||quote.as_ref().and_then(|q|cost::bound(q).ok())).ok_or_else(cost::unknown)?;
+        if stage==0&&job.forecast.is_none(){job.forecast=quote.as_ref().and_then(forecast);save(&path,&job)?;}
+        let mut previous=0.0;for (i,step) in job.steps.iter().enumerate(){if i!=index{previous+=liability(room,step).await?}}
+        let future=job.forecast.as_ref().map(|v|v[stage+1..].iter().sum::<f64>());
+        let complete=previous+usd+future.unwrap_or(0.0);
+        let p=cost::pending(&room.room,id).await;
+        let mut limit=args.max_usd.or(job.max_usd);
+        let decision=if future.is_none()&&usd>0.0&&(limit.is_some()||!args.yes_paid){Err(if limit.is_none()&&!args.yes_paid {failure(ErrorCode::INVALID_COMMAND,"Paid planning requires reviewed prices. Complete-chain pricing is unavailable for this roster. Use priced models with sufficient context (recommended): squad setup, then review --max-usd <amount>. Explicit unbounded paid approval: --yes-paid; later stages still respect the confirmation threshold in a terminal. Free chain: configure free models, then --max-usd 0. Cancel: no provider request was dispatched.")}else{cost::unknown()})}else{cost::authorize(output,if stage==0&&future.is_some(){"Whole planning chain"}else{NAMES[stage]},if stage==0{usd+future.unwrap_or(0.0)}else{usd},complete,room.threshold,&mut limit,args.yes_paid,stage==0).await};
+        if !matches!(decision,Ok(true)) {
+            if job.steps[index].authorized.is_none(){if let Some(p)=p{let _=cost::resolve(&room.room,&p,false).await;}else if !has_events {let _=room.room.submit_commit_only(Request::Stop{request_id:EventId::new(),target:None}).await;}}
+            save(&path,&job)?;return decision.map(|_|0)
+        }
+        job.max_usd=limit;job.steps[index].authorized=Some(usd);save(&path,&job)?;
+        if let Some(p)=p{cost::accepted(&cost::resolve(&room.room,&p,true).await)?;}else if !has_events&&stage==2{cost::accepted(&room.room.submit(request).await)?;}
+        let ids=room.gate.owned(&room.room,id).await?;room.gate.allow(Some(&ids));
+        wait(&room.room,id).await?;stage+=1;
     }
-}
-fn io_error(_: std::io::Error) -> RoomError {
-    failure(ErrorCode::NOT_READY, "Cannot write plan output")
-}
-
-pub async fn run(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
-    run_until(room, args, output, tokio::signal::ctrl_c()).await
-}
-
-pub async fn run_until(
-    room: &RoomHandle,
-    args: &Plan,
-    output: &mut Output<'_>,
-    interrupt: impl std::future::Future<Output = std::io::Result<()>>,
-) -> Result<u8, RoomError> {
-    let start = RoomApi::state(room)
-        .await
+    let id=job.steps.iter().rev().find(|s|s.stage==4).ok_or_else(cost::unknown)?.id;
+    let state=scoped(room.state().await,id);let id=latest(&state,"contest.artifact",Some("bass_ackwards_prd.report"))?;
+    let body = state
         .events
-        .last()
-        .map(|e| e.commit.seq);
-    let result = tokio::select! {
-        result = execute(room, args, output) => result,
-        signal = interrupt => signal.map(|()| 130).map_err(|_| failure(ErrorCode::NOT_READY, "Cannot install interrupt handler")),
+        .iter()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::ContestArtifact(a) if e.base.id == id => a.body.as_ref(),
+            _ => None,
+        })
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
+    let saved = body["path"]
+        .as_str()
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
+    let markdown = body["markdown"]
+        .as_str()
+        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
+    let path = if let Some(path) = &args.output {
+        crate::export::write_private(path, markdown.as_bytes()).map_err(|_| {
+            failure(
+                ErrorCode::DATA_DIR_NOT_WRITABLE,
+                &format!(
+                    "Cannot write plan output to {}. The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
+                    path.display()
+                ),
+            )
+        })?;
+        path.to_string_lossy().into_owned()
+    } else {
+        saved.into()
     };
-    let result = match result {
-        Err(error) if error.code == ErrorCode::PROVIDER_ERROR => {
-            let state = RoomApi::state(room).await;
-            let partial = state.events.iter().any(|e| {
-                start.is_none_or(|seq| e.commit.seq > seq)
-                    && matches!(
-                        e.content,
-                        EnvelopePayload::TournamentEntry(_)
-                            | EnvelopePayload::MessageFinal(_)
-                            | EnvelopePayload::ContestArtifact(_)
-                    )
-            });
-            if partial {
-                output
-                    .error(None, error.code, &error.message, false)
-                    .map(|()| 1)
-                    .map_err(io_error)
-            } else {
-                Err(error)
-            }
-        }
-        other => other,
-    };
-    // Only calls committed during this chain belong to its cost summary.
-    let state = RoomApi::state(room).await;
-    let mut usage = std::collections::BTreeMap::new();
-    for event in &state.events {
-        if start.is_none_or(|seq| event.commit.seq > seq)
-            && let EnvelopePayload::UsageRecord(record) = &event.content
-        {
-            usage.insert((record.work_id, record.attempt), record);
-        }
-    }
-    let summary = if !usage.is_empty() && !output.quiet && !output.json {
-        let mut total = 0.0;
-        let mut unknown = 0;
-        for record in usage.values() {
-            match record.usage.as_ref().and_then(|u| u.cost_usd) {
-                Some(cost) => total += cost,
-                None => unknown += 1,
-            }
-        }
+    if output.json {
+        output
+            .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
+            .map_err(io_error)?;
+    } else if !output.quiet {
         writeln!(
             output.stdout,
-            "Usage: {} calls; known cost ${total:.6}; unknown-cost calls: {unknown}",
-            usage.len()
+            "Completed.\nSaved PRD: {}",
+            squad_tui::markdown::sanitize(&path)
         )
-        .map_err(io_error)
-    } else {
-        Ok(())
-    };
-    let result = result.and_then(|code| summary.map(|()| code));
-    let shutdown = RoomApi::shutdown(room).await;
-    match result {
-        Ok(code) => {
-            shutdown?;
-            Ok(code)
-        }
-        Err(error) => {
-            let _ = shutdown;
-            Err(error)
-        }
+        .map_err(io_error)?;
     }
+    Ok(0)
 }
-async fn submit(room: &RoomHandle, request: Request) -> Result<EventId, RoomError> {
-    let mut result = room.submit(request).await;
-    loop {
-        match result {
-            RequestResult::Accepted { request_id, .. } => return Ok(request_id),
-            RequestResult::PendingConfirmation { preflight, .. } => {
-                // Running the chain explicitly authorizes its plans, within the
-                // configured daily budget. Admission still enforces that budget.
-                let request = match preflight {
-                    PendingPreflight::Contest(p) => Request::ContestConfirm {
-                        request_id: EventId::new(),
-                        contest_id: p.contest_id,
-                        plan_id: p.plan_id,
-                    },
-                    PendingPreflight::Debate(p) => Request::DebateConfirm {
-                        request_id: EventId::new(),
-                        debate_id: p.debate_id,
-                        plan_id: p.plan_id,
-                    },
-                };
-                result = room.submit(request).await;
-            }
-            RequestResult::Rejected { error, .. } => {
-                return Err(failure(error.code, error.text.as_str()));
-            }
-            _ => {
-                return Err(failure(
-                    ErrorCode::INVALID_ENVELOPE,
-                    "Unexpected plan response",
-                ));
-            }
-        }
-    }
-}
+
 async fn wait(room: &RoomHandle, id: EventId) -> Result<crate::adapter::State, RoomError> {
     let mut feed = room.subscribe();
     loop {
@@ -181,155 +198,4 @@ fn latest(
 ) -> Result<EventId, RoomError> {
     state.events.iter().rev().find(|e| serde_json::to_value(e).is_ok_and(|v| v["kind"] == kind) && artifact.is_none_or(|name| matches!(&e.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str() == name)))
         .map(|e| e.base.id).ok_or_else(|| failure(ErrorCode::NOT_READY, "Planning step produced no saved material"))
-}
-async fn follow(
-    room: &RoomHandle,
-    mode: FollowupMode,
-    question: EventId,
-    plan: EventId,
-    findings: Vec<EventId>,
-) -> Result<crate::adapter::State, RoomError> {
-    let state = RoomApi::state(room).await;
-    let roster = RoomHandle::parse_context(&state).roster;
-    let id = submit(
-        room,
-        Request::FollowupStart {
-            request_id: EventId::new(),
-            source: SavedFollowup {
-                prd_staged: false,
-                prd_free_roster: false,
-                mode,
-                question,
-                plan: Some(plan),
-                findings,
-                final_entries: vec![],
-                participants: roster.clone(),
-                leader: roster.first().cloned(),
-                summary: false,
-            },
-        },
-    )
-    .await?;
-    wait(room, id).await
-}
-async fn execute(room: &RoomHandle, args: &Plan, output: &mut Output<'_>) -> Result<u8, RoomError> {
-    let message = format!("@all $tournament {}", args.goal);
-    let state = RoomApi::state(room).await;
-    let context = RoomHandle::parse_context(&state);
-    let meta = parser::SubmissionMeta::default();
-    let parsed = parse(&message, &meta, &context).map_err(|e| failure(e.code, &e.message))?;
-    let request = Request::from_parsed_with_context(EventId::new(), parsed, &meta, &context, true)
-        .map_err(|e| failure(e.code, &e.message))?;
-    if !output.quiet && !output.json {
-        writeln!(
-            output.stderr,
-            "Participants: {}",
-            context
-                .roster
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(", ")
-        )
-        .map_err(io_error)?;
-
-        writeln!(output.stderr, "Planning: tournament").map_err(io_error)?;
-    }
-    let state = wait(room, submit(room, request).await?).await?;
-    let question = latest(&state, "user.message", None)?;
-    let champion = state
-        .events
-        .iter()
-        .rev()
-        .find_map(|e| match &e.content {
-            EnvelopePayload::TournamentChampion(c) => Some(&c.champion),
-            _ => None,
-        })
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Tournament has no champion"))?;
-    let plan = state
-        .events
-        .iter()
-        .rev()
-        .find(|e| {
-            matches!(&e.base.sender, Actor::Member(n) if n == champion)
-                && matches!(e.content, EnvelopePayload::TournamentEntry(_))
-        })
-        .map(|e| e.base.id)
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "Champion has no plan"))?;
-    if !output.quiet && !output.json {
-        writeln!(output.stderr, "Planning: attack").map_err(io_error)?;
-    }
-    let state = follow(room, FollowupMode::BlowItUp, question, plan, vec![]).await?;
-    let attack = latest(&state, "contest.artifact", Some("blow_it_up.report"))?;
-    if !output.quiet && !output.json {
-        writeln!(output.stderr, "Planning: patch").map_err(io_error)?;
-    }
-    let state = follow(room, FollowupMode::Patch, question, plan, vec![attack]).await?;
-    let patch = latest(&state, "message.final", None)?;
-    if !output.quiet && !output.json {
-        writeln!(output.stderr, "Planning: negative Nancy").map_err(io_error)?;
-    }
-    let state = follow(
-        room,
-        FollowupMode::NegativeNancy,
-        question,
-        patch,
-        vec![attack, patch],
-    )
-    .await?;
-    let nancy = latest(&state, "negative_nancy.state", None)?;
-    let report = latest(&state, "contest.artifact", Some("negative_nancy.report"))?;
-    if !output.quiet && !output.json {
-        writeln!(output.stderr, "Planning: PRD").map_err(io_error)?;
-    }
-    let state = follow(
-        room,
-        FollowupMode::Prd,
-        question,
-        nancy,
-        vec![attack, patch, report],
-    )
-    .await?;
-    let id = latest(&state, "contest.artifact", Some("bass_ackwards_prd.report"))?;
-    let body = state
-        .events
-        .iter()
-        .find_map(|e| match &e.content {
-            EnvelopePayload::ContestArtifact(a) if e.base.id == id => a.body.as_ref(),
-            _ => None,
-        })
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD report missing"))?;
-    let saved = body["path"]
-        .as_str()
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD path missing"))?;
-    let markdown = body["markdown"]
-        .as_str()
-        .ok_or_else(|| failure(ErrorCode::NOT_READY, "PRD content missing"))?;
-    let path = if let Some(path) = &args.output {
-        crate::export::write_private(path, markdown.as_bytes()).map_err(|_| {
-            failure(
-                ErrorCode::DATA_DIR_NOT_WRITABLE,
-                &format!(
-                    "Cannot write plan output to {}. The completed PRD remains at {saved}. Choose a writable destination or keep that file.",
-                    path.display()
-                ),
-            )
-        })?;
-        path.to_string_lossy().into_owned()
-    } else {
-        saved.into()
-    };
-    if output.json {
-        output
-            .record(json!({"type":"plan.saved","path":path,"markdown":markdown}))
-            .map_err(io_error)?;
-    } else if !output.quiet {
-        writeln!(
-            output.stdout,
-            "Completed.\nSaved PRD: {}",
-            squad_tui::markdown::sanitize(&path)
-        )
-        .map_err(io_error)?;
-    }
-    Ok(0)
 }

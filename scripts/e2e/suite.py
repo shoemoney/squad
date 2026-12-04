@@ -1134,16 +1134,51 @@ def provider_failure(room):
 @case('plan')
 def plan(room):
     output = room.root / 'service-prd.md'
-    records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--json', json_output=True, timeout=240)
+    records = room.invoke('run', 'plan', 'Build a task service', '-o', output, '--yes-paid', '--json', json_output=True, timeout=240)
     assert output.stat().st_size > 100
     assert any(r['type'] == 'plan.saved' for r in records), records[-5:]
     assert records[-1]['markdown'] == output.read_text()
     goal = room.root / 'goal.txt'
     goal.write_text('Build a task service')
     for args, stdin in [(('--file', goal), None), (('-', '--output', room.root / 'stdin-prd.md'), 'Build a task service')]:
-        rows = room.invoke('run', 'plan', *args, '--json', stdin=stdin, json_output=True, timeout=240)
+        rows = room.invoke('run', 'plan', *args, '--yes-paid', '--json', stdin=stdin, json_output=True, timeout=240)
         saved = Path(rows[-1]['path'])
         assert rows[-1]['type'] == 'plan.saved' and saved.read_text() == rows[-1]['markdown']
+    before = set(room.data.glob('sessions/*/cli-plan.json'))
+    rows = room.invoke('run', 'plan', '--start-over', 'Build another task service', '--yes-paid', '--json', json_output=True, timeout=240)
+    assert rows[-1]['type'] == 'plan.saved'
+    assert len(set(room.data.glob('sessions/*/cli-plan.json')) - before) == 1
+    assert all(path.exists() for path in before)
+
+
+@case('cost_admission')
+def cost_admission(room):
+    for name, args in [
+            ('reply', ('send', '@member0 Give a bounded answer')),
+            ('tournament', ('send', '@all $tournament Design a durable queue')),
+            ('chain', ('run', 'plan', 'Design a durable queue'))]:
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0', 'SQUAD_PING': 'on'})
+        start = len(room.traffic())
+        records = child.invoke(*args, '--max-usd', '0', '--json', code=6, json_output=True)
+        assert any(r['type'] == 'error' and r['error']['code'] in ('DAILY_MAX_REACHED', 'COST_UNKNOWN') for r in records), records
+        assert not room.chat(start), 'a refused ceiling formed a generation request, including startup checks'
+        with child.db() as db:
+            assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+    for name, flags in [('cap', ('--max-usd', '200')), ('approval', ('--yes-paid',))]:
+        child = room.fork(name, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        start = len(room.traffic())
+        records = child.invoke('send', '@all $tournament Design a durable queue', *flags, '--json', json_output=True)
+        assert room.chat(start), 'paid approval did not prove dispatch'
+        assert any(r['type'] == 'usage.total' and r['calls'] > 0 for r in records), records[-5:]
+        with child.db() as db:
+            active, raw = db.execute("SELECT active,state_json FROM contests WHERE kind='tournament' ORDER BY rowid DESC LIMIT 1").fetchone()
+            assert not active and json.loads(raw)['state'] == 'COMPLETE'
+    refused = room.fork('no-consent', {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+    start = len(room.traffic())
+    records = refused.invoke('run', 'plan', 'Design a durable queue', '--json', code=2, json_output=True)
+    error = next(r['error'] for r in records if r['type'] == 'error')
+    assert '--yes-paid' in error['message'] and '--max-usd' in error['message'], error
+    assert not room.chat(start)
 
 
 import semantic_cases
@@ -1201,7 +1236,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
             scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free'}.get(name, 'happy')
             try:
-                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log'}) if args.fixture else nullcontext({})) as env:
+                with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)
                     commands = room.commands
                     CASES[name](room)

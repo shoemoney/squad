@@ -201,13 +201,14 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         else {
             unreachable!()
         };
-        args.goal =
+        if !args.goal.is_empty() || args.file.is_some() { args.goal =
             squad_cli::material::read(&args.goal, args.file.as_deref()).map_err(|message| {
                 CliFailure {
                     code: ErrorCode::INVALID_COMMAND,
                     message,
                 }
-            })?;
+            })?; }
+        if args.start_over && (args.goal.trim().is_empty() || cli.resume.is_some()) {return Err(CliFailure{code:ErrorCode::INVALID_COMMAND,message:"Start over needs a goal and a new session. New job (recommended): squad run plan --start-over '<goal>'. Resume: squad -r run plan. Cancel: retain the saved job.".into()});}
         if args
             .output
             .as_ref()
@@ -585,7 +586,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         None
     } else {
         let root = root.map_err(|error| error.to_string())?;
-        let selected = if matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_))) {
+        let selected = if plan.as_ref().is_some_and(|p|p.start_over) { squad_cli::sessions::select(&root,None,true) } else if matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_))) {
             squad_cli::sessions::select_or_create(&root, cli.resume.as_deref())
         } else {
             squad_cli::sessions::select(&root, cli.resume.as_deref(), cli.command.is_none())
@@ -1013,13 +1014,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         stderr: &mut human_stderr,
                     };
                     if let Some(plan) = &plan {
-                        use squad_cli::lifecycle::Runtime as _;
+                        if cli.force_ping {return Err(CliFailure{code:ErrorCode::INVALID_COMMAND,message:"Planning holds paid work for whole-chain review. Omit --ping (recommended). Check provider metadata separately: squad doctor --online. Cancel: retain the saved job.".into()});}
                         let interrupt = tokio::signal::ctrl_c();
                         tokio::pin!(interrupt);
                         let room = tokio::select! {
                             biased;
                             signal = &mut interrupt => return signal.map(|()| 130).map_err(|_| CliFailure { code: ErrorCode::NOT_READY, message: "Cannot install interrupt handler".into() }),
-                            room = runtime.open(config, squad_cli::room_api::OpenPolicy::send(false)) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
+                            room = squad_cli::deferred::DeferredRoom::open(config,true) => room.map_err(|e| CliFailure { code: e.code, message: e.message })?,
                         };
                         return squad_cli::plan::run_until(&room, plan, &mut output, interrupt)
                             .await
@@ -1027,6 +1028,11 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                                 code: e.code,
                                 message: e.message,
                             });
+                    }
+                    if args.max_usd.is_some() {
+                        if cli.force_ping {return Err(CliFailure{code:ErrorCode::INVALID_COMMAND,message:"--max-usd excludes optional startup model checks. Budgeted send (recommended): omit --ping. Check models separately: squad doctor --online. Cancel: retain saved work.".into()});}
+                        let room=squad_cli::deferred::DeferredRoom::open(config,false).await.map_err(|e|CliFailure{code:e.code,message:e.message})?;
+                        return squad_cli::send::run_until(&room,&args,&mut output,||None,tokio::signal::ctrl_c()).await.map_err(|e|CliFailure{code:e.code,message:e.message});
                     }
                     // The send executor reads approval asynchronously so SIGINT
                     // can cancel an unpaid preflight while stdin stays open.

@@ -13,6 +13,8 @@ pub mod async_runtime;
 pub mod buslog;
 pub mod catalog;
 mod confirmation;
+pub mod cost;
+pub mod deferred;
 pub mod diagnostics;
 pub mod explain;
 pub mod export;

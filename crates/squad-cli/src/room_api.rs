@@ -30,6 +30,8 @@ pub enum Progress {
     Failed,
 }
 
+pub enum Admission {Submitted(RequestResult), Stopped(u8)}
+
 /// Mirror of RoomHandle; the final three projection hooks bridge the temporary
 /// absence of RoomState and its authoritative request progress projection.
 pub trait RoomApi {
@@ -40,6 +42,12 @@ pub trait RoomApi {
     fn submit(&self, request: Request) -> impl Future<Output = RequestResult>;
     fn submit_commit_only(&self, request: Request) -> impl Future<Output = RequestResult> {
         self.submit(request)
+    }
+    fn submit_admitted(&self, request:Request, args:&crate::args::Send, _output:&mut crate::output::Output<'_>) -> impl Future<Output=Result<Admission,RoomError>> {
+        async move {
+            if args.max_usd.is_some() {return Err(RoomError {code:ErrorCode::COST_UNKNOWN,message:"This room has no deferred cost admission. Use the squad CLI (recommended), or cancel without dispatch.".into(),retryable:false});}
+            Ok(Admission::Submitted(if args.no_wait {self.submit_commit_only(request).await}else{self.submit(request).await}))
+        }
     }
     fn subscribe(&self) -> broadcast::Receiver<FeedItem>;
     fn page_events(

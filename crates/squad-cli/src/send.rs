@@ -235,7 +235,7 @@ async fn execute<R: RoomApi>(
             .map(|name| name.trim_start_matches('/').to_owned()),
         _ => None,
     };
-    let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes)
+    let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes || args.yes_paid)
     {
         Ok(request) => request,
         Err(error) => {
@@ -254,12 +254,10 @@ async fn execute<R: RoomApi>(
     if let Request::UserMessage { input, .. } = &mut request {
         input.tournament_entry_tokens = args.tournament_entry_tokens;
     }
-    let mut result = if args.no_wait {
-        room.submit_commit_only(request).await
-    } else {
-        room.submit(request).await
+    let mut result = match room.submit_admitted(request,args,output).await? {
+        crate::room_api::Admission::Submitted(result)=>result,
+        crate::room_api::Admission::Stopped(code)=>return Ok(code),
     };
-    let mut requested_reserve = None;
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
@@ -311,7 +309,7 @@ async fn execute<R: RoomApi>(
                 let request_id = pending_id;
                 output.preflight(request_id, &preflight).map_err(io_error)?;
                 output.stdout.flush().map_err(io_error)?;
-                let accepted = if args.yes {
+                let accepted = if args.yes || args.yes_paid {
                     Some(true)
                 } else if output.json {
                     None
@@ -345,7 +343,7 @@ async fn execute<R: RoomApi>(
                         .error(
                             Some(request_id),
                             ErrorCode::INVALID_COMMAND,
-                            "Confirmation required. Re-run with --yes in noninteractive mode.",
+                            &format!("Confirmation required for paid work. Run with a ceiling (recommended): --max-usd {} after reviewing this preflight. Explicit paid approval: --yes-paid. Use free models: squad setup. Cancel: no work was approved.",crate::cost::flag_amount(match &preflight {PendingPreflight::Contest(p)=>crate::cost::bound(&serde_json::to_value(p).expect("protocol serializes")).unwrap_or(p.estimate.reserved_usd),PendingPreflight::Debate(p)=>p.estimate.reserved_usd})), 
                             false,
                         )
                         .map_err(io_error)?;

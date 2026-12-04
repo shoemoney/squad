@@ -6,6 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Add hard `--max-usd` ceilings to sends and planning chains, explicit headless `--yes-paid` approval, and terminal whole-chain price review with repeated approval above the confirmation threshold. Budgeted jobs hold dispatch while checking complete retry bounds and fail closed when prices cannot be bounded.
+- Resume `run plan` from a private saved stage cursor and retained ceiling; completed stages are not dispatched again. `--start-over` creates a separate session and keeps prior results.
+
 Changes since v0.9.0-beta.1.
 
 ### CLI contracts

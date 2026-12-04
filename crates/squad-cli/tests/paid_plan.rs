@@ -1,0 +1,113 @@
+//! Cost review is enforced before a loopback generation request or work allocation.
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+use std::process::Stdio;
+
+// Explicit synthetic catalogue: enough context for the full projected source,
+// rather than accepting the engine's cheaper partial-source alternative.
+struct CatalogProxy {base:String,task:tokio::task::JoinHandle<()>}
+impl Drop for CatalogProxy {fn drop(&mut self){self.task.abort();}}
+async fn full_catalog(server:&offline::OfflineServer,free:bool)->CatalogProxy {
+    use axum::{Router,body::{Body,to_bytes},extract::Request,response::Response,routing::any};
+    let base=server.base_url.clone();let client=reqwest::Client::new();
+    let app=Router::new().fallback(any(move|request:Request|{let base=base.clone();let client=client.clone();async move{
+        let (parts,body)=request.into_parts();let path=parts.uri.path_and_query().unwrap().as_str();let url=format!("{base}{}",path.strip_prefix("/api/v1").unwrap_or(path));
+        let body=to_bytes(body,usize::MAX).await.unwrap();let response=client.request(parts.method,url).headers(parts.headers).body(body).send().await.unwrap();let status=response.status();let headers=response.headers().clone();let mut text=response.text().await.unwrap();
+        if path.ends_with("/models") {let mut v:serde_json::Value=serde_json::from_str(&text).unwrap();for model in v["data"].as_array_mut().unwrap(){model["context_length"]=serde_json::json!(1000000000);if free{for value in model["pricing"].as_object_mut().unwrap().values_mut(){*value=serde_json::json!("0");}}}text=v.to_string();}
+        if path.ends_with("/key") {let mut v:serde_json::Value=serde_json::from_str(&text).unwrap();v["data"]["is_free_tier"]=serde_json::json!(false);v["data"]["limit_remaining"]=serde_json::json!(100.0);text=v.to_string();}
+        if free {
+            if let Ok(mut v)=serde_json::from_str::<serde_json::Value>(&text){if let Some(data)=v["data"].as_object_mut(){data.insert("total_cost".into(),serde_json::json!(0.0));}text=v.to_string();}
+            else{text=text.lines().map(|line|{if let Some(data)=line.strip_prefix("data: ") && let Ok(mut v)=serde_json::from_str::<serde_json::Value>(data){if let Some(usage)=v["usage"].as_object_mut(){usage.insert("cost".into(),serde_json::json!(0.0));}format!("data: {v}")}else{line.to_owned()}}).collect::<Vec<_>>().join("\n");text.push('\n');}
+        }
+        let mut response=Response::new(Body::from(text));*response.status_mut()=status;for name in ["content-type","cache-control"]{if let Some(v)=headers.get(name){response.headers_mut().insert(name,v.clone());}}response
+    }}));
+    let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();let base=format!("http://{}/api/v1",listener.local_addr().unwrap());let task=tokio::spawn(async move{axum::serve(listener,app).await.unwrap()});CatalogProxy{base,task}
+}
+fn command(root: &std::path::Path, server: &offline::OfflineServer) -> tokio::process::Command {
+    let mut cmd=tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"));
+    cmd.env_clear().env("PATH",std::env::var_os("PATH").unwrap_or_default())
+        .env("HOME",root).env("TERM","dumb").env("NO_COLOR","1")
+        .env("OPENROUTER_API_KEY","fixture-key").env("OPENROUTER_BASE_URL",&server.base_url)
+        .env("SQUAD_CATALOG","off").env("SQUAD_PING","off")
+        .env("SQUAD_ROUNDS","1").env("SQUAD_PRD_HUMAN_REVIEW","0")
+        .env("SQUAD_DAILY_MAX_USD","200").env("SQUAD_DEBATE_CONFIRM_USD","0")
+        .env("SQUAD_JUDGE_MODEL","fixture/judge")
+        .current_dir(root).stdin(Stdio::null()).kill_on_drop(true)
+        .args(["--env-file","/dev/null","--data-dir"]).arg(root.join("data"));
+    for n in 0..6 {cmd.env(format!("SQUAD_MODEL_MEMBER{n}"),format!("fixture/member{n}"));}
+    cmd
+}
+fn work_count(root: &std::path::Path) -> i64 {
+    let paths=std::fs::read_dir(root.join("data/sessions")).unwrap().map(|e|e.unwrap().path().join("squad.db")).filter(|p|p.is_file()).collect::<Vec<_>>();
+    paths.iter().map(|p|rusqlite::Connection::open(p).unwrap().query_row("SELECT COUNT(*) FROM work",[],|r|r.get::<_,i64>(0)).unwrap()).sum()
+}
+#[tokio::test]
+async fn paid_plan_without_terminal_requires_explicit_consent_and_forms_no_work() {
+    let root=tempfile::tempdir().unwrap();
+    let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();
+    let result=command(root.path(),&server).args(["run","plan","Build a durable queue service","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(2),"stdout: {}\nstderr: {}",String::from_utf8_lossy(&result.stdout),String::from_utf8_lossy(&result.stderr));
+    assert!(result.stderr.is_empty());
+    let text=String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains("--max-usd") && text.contains("--yes-paid"),"{text}");
+    assert_eq!(work_count(root.path()),0,"a refused quote must not allocate work");
+    assert!(server.chat_bodies().is_empty(), "a refused quote must not form a provider request");
+}
+
+#[tokio::test]
+async fn zero_ceiling_refuses_paid_send_and_whole_chain_without_requests() {
+    for args in [vec!["send","@member0 Quote and price this reply","--max-usd","0","--json"],vec!["send","@all $tournament Design a queue","--max-usd","0","--json"],vec!["run","plan","Design a queue","--max-usd","0","--json"]] {
+        let root=tempfile::tempdir().unwrap();let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();
+        let result=command(root.path(),&server).env("SQUAD_PING","on").args(args).output().await.unwrap();
+        assert_eq!(result.status.code(),Some(6),"{}",String::from_utf8_lossy(&result.stdout));assert!(result.stderr.is_empty());
+        assert!(server.chat_bodies().is_empty(),"ceiling refusal formed a provider request");assert_eq!(work_count(root.path()),0);
+    }
+}
+#[tokio::test]
+async fn positive_ceiling_admits_native_paid_tournament() {
+    let root=tempfile::tempdir().unwrap();let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();
+    let result=command(root.path(),&server).args(["send","@all $tournament Design a durable queue","--max-usd","200","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(0),"{}",String::from_utf8_lossy(&result.stdout));assert!(result.stderr.is_empty());assert!(!server.chat_bodies().is_empty());
+    assert!(String::from_utf8_lossy(&result.stdout).contains("cost.quote"));
+}
+#[tokio::test]
+async fn completed_plan_resumes_without_repeating_any_provider_request() {
+    let root=tempfile::tempdir().unwrap();let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();let proxy=full_catalog(&server,false).await;
+    let result=command(root.path(),&server).env("OPENROUTER_BASE_URL",&proxy.base).env("SQUAD_DAILY_MAX_USD","50000").args(["run","plan","Design a durable queue","--max-usd","50000","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(0),"{}",String::from_utf8_lossy(&result.stdout));assert!(result.stderr.is_empty());
+    let count=server.chat_bodies().len();assert!(count>6);
+    let result=command(root.path(),&server).env("OPENROUTER_BASE_URL",&proxy.base).env("SQUAD_DAILY_MAX_USD","50000").args(["run","plan","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(0),"{}",String::from_utf8_lossy(&result.stdout));assert!(String::from_utf8_lossy(&result.stdout).contains("plan.saved"));assert_eq!(server.chat_bodies().len(),count,"completed chain reran a stage");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn interrupted_plan_resumes_next_stage_and_retains_ceiling() {
+    use std::time::Duration;
+    let root=tempfile::tempdir().unwrap();let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();let proxy=full_catalog(&server,false).await;
+    let mut cmd=command(root.path(),&server);cmd.env("OPENROUTER_BASE_URL",&proxy.base);cmd.env("SQUAD_DAILY_MAX_USD","50000").args(["run","plan","Design a durable queue","--max-usd","50000","--json"]).stdout(Stdio::null()).stderr(Stdio::piped());
+    let mut child=cmd.spawn().unwrap();
+    let journal=tokio::time::timeout(Duration::from_secs(90),async{'found: loop{
+        let sessions=root.path().join("data/sessions");
+        if let Ok(entries)=std::fs::read_dir(&sessions){for entry in entries.flatten(){let path=entry.path().join("cli-plan.json");if let Ok(bytes)=std::fs::read(&path) && let Ok(v)=serde_json::from_slice::<serde_json::Value>(&bytes) && v["steps"].as_array().is_some_and(|s|s.iter().any(|s|s["stage"].as_u64()==Some(1))){break 'found path;}}}
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }}).await;
+
+    let journal=journal.expect("first stage did not finish");
+    assert!(std::process::Command::new("kill").args(["-INT",&child.id().unwrap().to_string()]).status().unwrap().success());
+    let result=tokio::time::timeout(Duration::from_secs(20),child.wait_with_output()).await.unwrap().unwrap();assert_eq!(result.status.code(),Some(130),"{}",String::from_utf8_lossy(&result.stderr));
+    let before:serde_json::Value=serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();let tournament=before["steps"][0]["id"].clone();
+    let count_tournament=||server.chat_bodies().iter().filter(|v|v.to_string().contains("Tournament prompt and anonymized answers")).count();
+    let before_calls=count_tournament();assert!(before_calls>0,"fixture must observe tournament entries");
+    let result=command(root.path(),&server).env("OPENROUTER_BASE_URL",&proxy.base).env("SQUAD_DAILY_MAX_USD","50000").args(["run","plan","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(0),"{}",String::from_utf8_lossy(&result.stdout));assert!(result.stderr.is_empty());
+    let after:serde_json::Value=serde_json::from_slice(&std::fs::read(&journal).unwrap()).unwrap();assert_eq!(after["steps"][0]["id"],tournament);assert_eq!(after["max_usd"],50000.0);assert_eq!(count_tournament(),before_calls,"completed tournament was dispatched again");
+    assert!(String::from_utf8_lossy(&result.stdout).contains("resuming"));
+}
+
+#[tokio::test]
+async fn all_free_chain_with_zero_ceiling_needs_no_paid_approval() {
+    let root=tempfile::tempdir().unwrap();let server=offline::OfflineServer::start_sized("happy",0,0,6).await.unwrap();let proxy=full_catalog(&server,true).await;
+    let result=command(root.path(),&server).env("OPENROUTER_BASE_URL",&proxy.base).args(["run","plan","Design a durable queue","--max-usd","0","--json"]).output().await.unwrap();
+    assert_eq!(result.status.code(),Some(0),"{}",String::from_utf8_lossy(&result.stdout));assert!(result.stderr.is_empty());assert!(!server.chat_bodies().is_empty());assert!(String::from_utf8_lossy(&result.stdout).contains("plan.saved"));
+}

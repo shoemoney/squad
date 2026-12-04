@@ -6,11 +6,11 @@ use std::{
     time::Duration,
 };
 
-pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
+pub(crate) async fn line(output: &mut Output<'_>, prompt: &str, limit:usize) -> io::Result<Option<String>> {
     if output.json || output.quiet || !io::stdin().is_terminal() {
         return Ok(None);
     }
-    write!(output.stderr, "Confirm plan? [y/N] ")?;
+    write!(output.stderr, "{prompt}")?;
     output.stderr.flush()?;
     let mut answer = String::new();
     loop {
@@ -29,13 +29,8 @@ pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
                 && matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat)
             {
                 match key.code {
-                    KeyCode::Enter => {
-                        return Ok(Some(matches!(
-                            answer.trim().to_ascii_lowercase().as_str(),
-                            "y" | "yes"
-                        )));
-                    }
-                    KeyCode::Esc => return Ok(Some(false)),
+                    KeyCode::Enter => return Ok(Some(answer)),
+                    KeyCode::Esc => return Ok(None),
                     KeyCode::Backspace => {
                         answer.pop();
                     }
@@ -50,11 +45,15 @@ pub(crate) async fn read(output: &mut Output<'_>) -> io::Result<Option<bool>> {
                     }
                     _ => {}
                 }
-                if answer.len() > 16 {
-                    return Ok(Some(false));
+                if answer.len() > limit {
+                    return Ok(None);
                 }
             }
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
+}
+
+pub(crate) async fn read(output:&mut Output<'_>)->io::Result<Option<bool>> {
+    Ok(line(output,"Confirm plan? [y/N] ",16).await?.map(|s|matches!(s.trim().to_ascii_lowercase().as_str(),"y"|"yes")))
 }

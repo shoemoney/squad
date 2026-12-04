@@ -50,6 +50,8 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
 fn send(no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
         file: None,
+        max_usd: None,
+        yes_paid: false,
         tournament_entry_tokens: None,
         message: "@a Explain the fixture".into(),
         quote: vec![],

@@ -363,6 +363,12 @@ pub struct Mcp {
 
 #[derive(Debug, Default, Args)]
 pub struct Send {
+    /// Hard complete job ceiling in USD; conservative reply bounds; no startup model checks
+    #[arg(long, value_parser=parse_budget, conflicts_with="no_wait")]
+    pub max_usd: Option<f64>,
+    /// Explicitly approve paid headless work above the confirmation threshold; ceilings still apply
+    #[arg(long)]
+    pub yes_paid: bool,
     /// Limit tokens per tournament entry (default: configured limit; range: 256..8192)
     #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
     pub tournament_entry_tokens: Option<u32>,
@@ -1020,9 +1026,18 @@ pub enum RunCommand {
     )]
     Plan(Plan),
 }
-#[derive(Debug, clap::Args)]
+#[derive(Debug, Default, clap::Args)]
 pub struct Plan {
-    /// Goal to plan, or - for stdin
+    /// Hard complete-chain ceiling in USD, retained when resuming
+    #[arg(long, value_parser=parse_budget)]
+    pub max_usd: Option<f64>,
+    /// Explicitly approve paid headless stages above the threshold; ceilings still apply
+    #[arg(long)]
+    pub yes_paid: bool,
+    /// Start a new chain in a new session, retaining the previous job and its results
+    #[arg(long)]
+    pub start_over: bool,
+    /// Goal to plan, or - for stdin; omit to resume the saved chain
     #[arg(default_value = "", hide_default_value = true, conflicts_with = "file")]
     pub goal: String,
     /// Read the goal from a UTF-8 file; - reads stdin (default: goal argument)
