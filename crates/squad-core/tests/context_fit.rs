@@ -395,8 +395,26 @@ async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares(
     // Preserve ledger checks and the existing 15-second guard between progress
     // events, rather than applying it to all rounds and replays together.
     let ledger = f.db();
+    // This fixture measures context across four forced replays. Give that
+    // scenario a second block up front so it can exercise all four replays.
+    // The default limit and renewal flow have their own tests.
+    ledger.busy_timeout(Duration::from_secs(5)).unwrap();
+    let mut fixture_budget_set = false;
     while !f.terminal("COMPLETE") {
         assert!(!f.terminal("FAILED"), "maximum replay tournament failed");
+        assert!(
+            !f.terminal("STOPPED"),
+            "maximum replay tournament stopped before completion; check the chain request and elapsed limits"
+        );
+        if !fixture_budget_set {
+            fixture_budget_set = ledger
+                .execute(
+                    "UPDATE contest_private_maps SET map_json=json_set(map_json,'$.maximum',?1) WHERE scope_key GLOB 'chain.limits:*'",
+                    [2 * squad_core::router::chain_limits::REQUEST_LIMIT as i64],
+                )
+                .unwrap()
+                == 1;
+        }
         Fixture::assert_ledger_on(&ledger);
         match squad_test_support::timeout(
             Duration::from_secs(15),

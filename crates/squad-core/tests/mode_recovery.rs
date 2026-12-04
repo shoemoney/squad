@@ -93,12 +93,13 @@ fn request(config: &SquadConfig, text: &str) -> Request {
 }
 
 type Rows = BTreeSet<String>;
-/// Tables whose rows are written once and never change.
+/// Durable state that must remain stable across recovery. The chain request
+/// counter is checked separately because newly authorized calls advance it.
 const IMMUTABLE: &[(&str, &str)] = &[
     ("events", "SELECT seq,id,kind,payload FROM events"),
     (
         "contest_private_maps",
-        "SELECT contest_id,scope_key,map_json FROM contest_private_maps",
+        "SELECT contest_id,scope_key,CASE WHEN scope_key GLOB 'chain.limits:*' THEN json_remove(map_json,'$.requests') ELSE map_json END FROM contest_private_maps",
     ),
     (
         "contest_assignments",
@@ -117,6 +118,7 @@ struct Snapshot {
     /// `work_id|attempt|outcome` for every attempt that completed.
     completed: Rows,
     completed_work: Rows,
+    chain_requests: BTreeMap<String, i64>,
 }
 
 fn db(config: &SquadConfig) -> rusqlite::Connection {
@@ -157,6 +159,13 @@ fn snapshot(config: &SquadConfig) -> Snapshot {
             "SELECT work_id,attempt,outcome FROM attempts WHERE outcome='completed'",
         ),
         completed_work: rows(&db, "SELECT work_id FROM work WHERE status='completed'"),
+        chain_requests: db
+            .prepare("SELECT scope_key,json_extract(map_json,'$.requests') FROM contest_private_maps WHERE scope_key GLOB 'chain.limits:*'")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap(),
     }
 }
 
@@ -784,6 +793,15 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
             );
         }
         let after = &run.after;
+        for (key, requests) in &before.chain_requests {
+            assert!(
+                after
+                    .chain_requests
+                    .get(key)
+                    .is_some_and(|after| after >= requests),
+                "{label}: persisted chain request count was lost or decreased for {key}"
+            );
+        }
         for (table, rows) in &before.tables {
             let lost: Vec<_> = rows.difference(&after.tables[table]).take(2).collect();
             assert!(
