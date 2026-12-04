@@ -1,0 +1,26 @@
+   Compiling getrandom v0.4.3
+    Checking slab v0.4.12
+    Checking tokio v1.54.1
+   Compiling squad-store v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-store)
+    Checking rusqlite v0.41.1
+    Checking futures-util v0.3.34
+    Checking ahash v0.8.13
+    Checking uuid v1.29.3
+    Checking tempfile v3.27.0
+    Checking referencing v0.46.10
+    Checking schemars v1.2.3
+    Checking jsonschema v0.46.10
+    Checking futures-executor v0.3.34
+    Checking futures v0.3.34
+    Checking tokio-util v0.7.20
+    Checking hyper v1.13.0
+    Checking tokio-rustls v0.26.6
+    Checking tower v0.5.3
+    Checking squad-protocol v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-protocol)
+    Checking tower-http v0.6.11
+    Checking hyper-util v0.1.21
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking squad-agents v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-agents)
+    Checking squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.72s

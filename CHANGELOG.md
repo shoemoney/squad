@@ -163,7 +163,7 @@ Changes since v0.9.0-beta.1.
 
 ### The guided chain
 
-- **Fixed:** Keep allowance-refused PRD models eligible while preserving genuine failure history and the saved quota pause.
+- **Fixed:** Keep allowance-refused PRD models eligible even without provider reset metadata, preserving genuine failure history and the saved quota pause.
 
 - **Fixed:** Name PRD member and judge repair/replacement causes before the next attempt, retaining the exact failing check and actor.
 - **Fixed:** Show Negative Nancy's effective 180-second generation deadline separately from its model-cooldown allowance.

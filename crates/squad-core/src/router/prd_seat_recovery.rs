@@ -97,11 +97,10 @@ fn failed_seats(
         let record = squad_store::work::record(tx, *wid)?.ok_or_else(invalid)?;
         // An account-wide allowance refusal pauses work; it is not evidence
         // against this model. Keep genuine failures from earlier bindings.
-        if record
+        if !record
             .error
             .as_ref()
-            .and_then(squad_protocol::free_quota::reset)
-            .is_none()
+            .is_some_and(squad_protocol::free_quota::is_allowance_refusal)
         {
             failed_models.insert(binding.model.to_string());
         }
