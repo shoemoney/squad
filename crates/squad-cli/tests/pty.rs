@@ -4665,7 +4665,7 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
             wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":uuid::Uuid::new_v4().to_string(),"model":"openrouter/free","usage":{"cost":0},"choices":[{"message":{"content":content}}]}))
         }
     }
-    for alias in [false, true] {
+    for route in ["direct", "cached-alias", "discovered-alias"] {
         for choice in ["replace", "keep", "cancel"] {
             let server = FakeOpenRouter::start().await;
             let raw = serde_json::json!({"data":[
@@ -4675,17 +4675,29 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
             ]});
             server.catalog(raw.clone()).await;
             wiremock::Mock::given(wiremock::matchers::method("POST"))
+                .and(wiremock::matchers::body_partial_json(
+                    serde_json::json!({"model":"openrouter/free"}),
+                ))
                 .respond_with(Strict)
                 .expect(if choice == "keep" { 4 } else { 0 })
+                .mount(&server.server)
+                .await;
+            wiremock::Mock::given(wiremock::matchers::method("POST"))
+                .and(wiremock::matchers::body_partial_json(
+                    serde_json::json!({"model":"fixture/retired-latest"}),
+                ))
+                .respond_with(wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"id":"offline-identity","model":"openrouter/free","usage":{"cost":0},"choices":[{"message":{"content":"OK"}}]})))
+                .with_priority(1)
+                .expect(if route == "discovered-alias" { 1 } else { 0 })
                 .mount(&server.server)
                 .await;
             let root = tempfile::tempdir().unwrap();
             let session =
                 squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
-            let selected = if alias {
-                "~fixture/retired"
-            } else {
-                "openrouter/free"
+            let selected = match route {
+                "cached-alias" => "~fixture/retired",
+                "discovered-alias" => "fixture/retired-latest",
+                _ => "openrouter/free",
             };
             let saved = serde_json::json!({"members":[{"nick":"a","model":selected,"effort":null}],"judge":MODEL,"judge_effort":"low","paid":false});
             std::fs::write(
@@ -4693,7 +4705,7 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                 serde_json::to_vec(&saved).unwrap(),
             )
             .unwrap();
-            if alias {
+            if route == "cached-alias" {
                 let store = squad_store::Store::open(session.data_dir.join("squad.db")).unwrap();
                 let model = squad_agents::resolver::normalize_catalog(raw)
                     .unwrap()
@@ -4722,6 +4734,7 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                     ("SQUAD_PTY_ENV_FILE", "/dev/null"),
                     ("SQUAD_CATALOG", "off"),
                     ("SQUAD_DAILY_MAX_USD", "0"),
+                    ("SQUAD_ROUNDS", "1"),
                     ("SQUAD_FX", "off"),
                 ],
             );
@@ -4730,7 +4743,13 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                     && screen.contains("openrouter/free")
                     && screen.contains("Pick another model")
             });
-            assert!(server.captured_bodies().await.is_empty());
+            assert!(
+                server
+                    .captured_bodies()
+                    .await
+                    .iter()
+                    .all(|body| body["model"] != "openrouter/free")
+            );
             match choice {
                 "cancel" => {
                     pty.send(b"\x1b");
@@ -4750,7 +4769,13 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                         screen.contains("Explicit proof limit: $0.000000")
                             && screen.contains("Back without proof")
                     });
-                    assert!(server.captured_bodies().await.is_empty());
+                    assert!(
+                        server
+                            .captured_bodies()
+                            .await
+                            .iter()
+                            .all(|body| body["model"] != "openrouter/free")
+                    );
                     pty.send(b"\x1b[B");
                     pty.wait_for("proof selected", |screen| {
                         screen.lines().any(|line| {
@@ -4762,6 +4787,22 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                 _ => pty.send(b"\r"),
             }
             pty.wait_for("reviewed room", ready_screen);
+            let db = rusqlite::Connection::open_with_flags(
+                session.data_dir.join("squad.db"),
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            let rounds: i64 = db
+                .query_row("SELECT value FROM vars WHERE name='ROUNDS'", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(
+                rounds,
+                if route == "cached-alias" { 10 } else { 1 },
+                "preflight changed the configured or previously saved rounds"
+            );
+            drop(db);
             let actual = squad_core::retirement::saved_roster(&session.data_dir)
                 .unwrap()
                 .unwrap();
@@ -4774,7 +4815,12 @@ async fn saved_retirement_startup_calls_the_production_chooser_before_any_model_
                 }
             );
             assert_eq!(
-                server.captured_bodies().await.len(),
+                server
+                    .captured_bodies()
+                    .await
+                    .iter()
+                    .filter(|body| body["model"] == "openrouter/free")
+                    .count(),
                 if choice == "keep" { 4 } else { 0 }
             );
             pty.send(b"\x03");

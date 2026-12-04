@@ -131,7 +131,7 @@ async fn open_with_choice(
             // Freeze the run to the chosen identity; preserve the saved alias
             // and atomically commit its successful proof receipt.
             let maximum = crate::retirement_backend::Backend::proof_limit(&config);
-            let receipt = squad_core::prove_retired(&config, &id, maximum).await?;
+            let receipt = squad_core::prove_retired(&persisted, &id, maximum).await?;
             let paid = crate::sessions::saved_paid_class(&persisted).unwrap_or(false)
                 || !selected.is_free();
             let roster = crate::sessions::roster_value(&persisted, paid)?;

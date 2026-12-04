@@ -1690,7 +1690,8 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
             let mut config = self.config.clone();
             config.data_dir = session.data_dir;
             restore_config(&mut config).map_err(|e| e.message)?;
-            let backend = crate::retirement_backend::Backend::prepare(&config).await?;
+            let backend =
+                crate::retirement_backend::Backend::prepare_for_navigation(&config).await?;
             Ok(Some(squad_tui::retired_chooser::PreparedRetirement {
                 config,
                 backend: std::sync::Arc::new(backend),

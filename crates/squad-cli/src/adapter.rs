@@ -595,16 +595,20 @@ impl Runtime {
                         message,
                         retryable: false,
                     })?;
-                match startup
-                    .review_retired(&mut config, &backend, 1)
-                    .await
-                    .map_err(|message| RoomError {
-                        code: ErrorCode::MODEL_UNAVAILABLE,
-                        message,
-                        retryable: false,
-                    })? {
-                    squad_tui::retired_chooser::Outcome::Ready => {}
-                    squad_tui::retired_chooser::Outcome::Cancelled => return Ok((130, session_id)),
+                if backend.requires_review(&config) {
+                    match startup
+                        .review_retired(&mut config, &backend, 1)
+                        .await
+                        .map_err(|message| RoomError {
+                            code: ErrorCode::MODEL_UNAVAILABLE,
+                            message,
+                            retryable: false,
+                        })? {
+                        squad_tui::retired_chooser::Outcome::Ready => {}
+                        squad_tui::retired_chooser::Outcome::Cancelled => {
+                            return Ok((130, session_id));
+                        }
+                    }
                 }
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
                 let progress = |seat: &squad_agents::resolver::PinnedModel| {
@@ -667,6 +671,19 @@ impl Runtime {
                         break (Arc::new(room), guard, terminal);
                     }
                     Err(e) => {
+                        if e.retired_model().is_some() {
+                            // Discovery just found a retired alias target. Keep
+                            // the live terminal and review its saved concrete ID.
+                            squad_tui::startup::handoff(guard, terminal);
+                            startup = squad_tui::startup::StartupSession::begin(&config).map_err(
+                                |_| RoomError {
+                                    code: ErrorCode::INTERNAL_ERROR,
+                                    message: "Terminal application failed.".into(),
+                                    retryable: false,
+                                },
+                            )?;
+                            continue;
+                        }
                         let report =
                             serde_json::from_str::<squad_core::ping::PingReport>(&e.message)
                                 .ok()

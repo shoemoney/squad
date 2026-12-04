@@ -231,6 +231,10 @@ async fn a_saved_free_seat_that_became_paid_never_recommends_a_paid_replacement_
         .await;
     let backend = Backend::prepare(&config).await.unwrap();
     let inventory = backend.inspect(&config).await.unwrap();
+    assert!(
+        !root.path().join("squad.db").exists(),
+        "inspection initialized defaults before configured startup"
+    );
     assert!(!inventory.models.iter().any(|m| m.id == "aaa/paid"));
     let mut chooser = RetirementChooser::new(&config, inventory, 1);
     chooser.key(key(KeyCode::Enter));

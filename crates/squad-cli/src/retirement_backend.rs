@@ -15,33 +15,53 @@ pub struct Backend {
     original_classes: BTreeMap<String, bool>,
 }
 impl Backend {
-    /// Alias identity probes use core's accounted boundary before inspection.
+    /// Read saved identities without probes. New alias discovery stays inside
+    /// ordinary room opening, with its accounted progress and cancellation.
     pub async fn prepare(config: &SquadConfig) -> Result<Self, String> {
         let old = crate::sessions::saved_resolution(&config.data_dir).map_err(|e| e.message)?;
         let original_classes = crate::sessions::saved_classes(config).map_err(|e| e.message)?;
-        let has_alias = config
-            .agents
-            .iter()
-            .map(|a| a.model.as_str())
-            .chain(std::iter::once(config.judge.model.as_str()))
-            .any(|id| {
-                (id.starts_with('~') || id.ends_with("-latest"))
-                    && squad_agents::catalog::retirement::reason(id).is_none()
-            });
-        let prepared = if has_alias {
-            Some(
-                squad_core::retirement::prepare(config)
-                    .await
-                    .map_err(|e| e.message)?,
-            )
-        } else {
-            old.clone()
-        };
-        let aliases = prepared.as_ref().map(aliases).unwrap_or_default();
+        let mut aliases = old.as_ref().map(aliases).unwrap_or_default();
+        aliases.extend(squad_core::retirement::cached_bindings(config).map_err(|e| e.message)?);
+        aliases.extend(
+            squad_core::retirement::committed_bindings(&config.data_dir).map_err(|e| e.message)?,
+        );
         Ok(Self {
             aliases,
             original_classes,
         })
+    }
+    pub(crate) async fn prepare_for_navigation(config: &SquadConfig) -> Result<Self, String> {
+        let backend = Self::prepare(config).await?;
+        let unknown = config
+            .agents
+            .iter()
+            .map(|a| &a.model)
+            .chain(std::iter::once(&config.judge.model))
+            .any(|id| {
+                (id.starts_with('~') || id.ends_with("-latest"))
+                    && squad_agents::catalog::retirement::reason(id).is_none()
+                    && !backend.aliases.contains_key(id)
+            });
+        if unknown {
+            squad_core::retirement::prepare(config)
+                .await
+                .map_err(|e| e.message)?;
+            return Self::prepare(config).await;
+        }
+        Ok(backend)
+    }
+    pub fn requires_review(&self, config: &SquadConfig) -> bool {
+        config
+            .agents
+            .iter()
+            .map(|a| &a.model)
+            .chain(std::iter::once(&config.judge.model))
+            .any(|id| {
+                squad_agents::catalog::retirement::reason(id).is_some()
+                    || self.aliases.get(id).is_some_and(|model| {
+                        squad_agents::catalog::retirement::reason(model).is_some()
+                    })
+            })
     }
     pub fn proof_limit(config: &SquadConfig) -> f64 {
         // Existing explicit confirmation threshold, capped by the person's daily
@@ -96,9 +116,7 @@ impl RetirementBackend for Backend {
                 Some(catalog)=>(catalog,None),
                 None=>(Catalog::new(),Some("Current provider listing could not be confirmed. Pick a replacement after a rescan, or cancel; no proof sent.".to_owned())),
             };
-            let store = squad_store::Store::open(config.data_dir.join("squad.db"))
-                .map_err(|e| e.to_string())?;
-            let approved_keeps = squad_core::retirement::approved_models(config, &store, &catalog)
+            let approved_keeps = squad_core::retirement::approved_saved_models(config, &catalog)
                 .map_err(|e| e.message)?;
             let mut models = catalog
                 .values()
