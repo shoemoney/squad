@@ -228,18 +228,19 @@ flowchart TD
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 8, "rankSpacing": 22, "padding": 3}}}%%
 flowchart TD
-    A[Task] --> B[Plan?]
-    B -->|no| C[Build]
-    B -->|yes| D[Attack?]
-    D -->|yes| E[Challenge]
-    D -->|no| F[Compare?]
-    F -->|yes| G[Compete]
-    F -->|no| H[Check]
-    G ~~~ Z1[" "] ~~~ Z2[" "] ~~~ Z3[" "]
-    H ~~~ Z1
-    style Z1 fill:none,stroke:none
-    style Z2 fill:none,stroke:none
-    style Z3 fill:none,stroke:none
+    A{Plan?} -->|no| B[Build]
+    A -->|yes| C{Attack?}
+    C -->|yes| D[Challenge]
+    C -->|no| E[Next chart]
+```
+
+If you reached **Next chart**:
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 8, "rankSpacing": 22, "padding": 3}}}%%
+flowchart TD
+    A{Compare?} -->|yes| B[Compete]
+    A -->|no| C[Check]
 ```
 
 <sub>In words: no plan yet, go to Build; a plan to attack, Challenge; several answers to compare, Compete; otherwise Check evidence and specs. Jump to [Build](#-build-and-explore) · [Challenge](#-challenge-a-plan) · [Compete](#-compete) · [Check](#-check-evidence-and-specs).</sub>
