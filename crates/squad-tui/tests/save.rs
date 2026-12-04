@@ -788,8 +788,7 @@ fn saved_location_survives_resume_in_another_directory_and_reports_missing_files
 #[tokio::test]
 async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
     let dir = tempfile::tempdir().unwrap();
-    let original =
-        "# Authored title\nMAX_RETRIES M1.P2.L3\n01900000-0000-7000-8000-000000000001\npress Enter";
+    let original = "# Authored title\r\nMAX_RETRIES M1.P2.L3\r\n01900000-0000-7000-8000-000000000001\r\npress Enter\r\n";
     let mut meta = squad_core::export::result::ResultMeta::default();
     meta.provenance
         .models
@@ -827,7 +826,7 @@ async fn saved_plain_reply_qualifies_model_and_preserves_authored_literals() {
 
 #[test]
 fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text() {
-    let original = "MAX_RETRIES M1.P2.L3 press Enter";
+    let original = "\r\n  MAX_RETRIES M1.P2.L3 press Enter  \r\n";
     let document = squad_tui::plan_chain::patch_document(original, None);
     assert!(
         document
@@ -852,4 +851,6 @@ fn patch_document_discloses_unknown_provenance_without_rewriting_authored_text()
     );
     assert_eq!(document.matches("Models:").count(), 1);
     assert!(document.contains(original));
+    let empty = squad_tui::plan_chain::patch_document("[F1] fixed: Retain the risk.", None);
+    assert!(empty.contains("No revised plan text was supplied."));
 }

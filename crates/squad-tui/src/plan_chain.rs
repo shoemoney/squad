@@ -614,7 +614,7 @@ pub fn patch_document_with_metadata(
     let mut body = Vec::new();
     let mut ledger = String::new();
     let mut dispositions = BTreeMap::new();
-    for line in text.lines() {
+    for line in text.split_inclusive('\n') {
         if let Some((id, handling)) = line
             .trim()
             .strip_prefix('[')
@@ -643,7 +643,12 @@ pub fn patch_document_with_metadata(
             ledger.push_str(&format!("\nSaved evidence {index}:\n{record}\n"));
         }
     }
-    let answer = squad_core::export::result::literal_answer(body.join("\n").trim());
+    let body = body.concat();
+    let answer = if body.is_empty() {
+        "No revised plan text was supplied.\n".into()
+    } else {
+        squad_core::export::result::literal_answer(&body)
+    };
     format!(
         "# Patched plan\n{}\n\nAccepted revision of the source plan.\nThe complete revision and retained risks follow.\n\n## Full result\n\n{}\n{}",
         meta.provenance.line(),

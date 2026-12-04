@@ -548,7 +548,8 @@ async fn prepare_artifact(
         (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
-    Ok((crate::markdown::sanitize(&markdown), meta, prompt, partial))
+    // Terminal rendering sanitizes controls; disk artifacts retain authored bytes.
+    Ok((markdown, meta, prompt, partial))
 }
 pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
     let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
