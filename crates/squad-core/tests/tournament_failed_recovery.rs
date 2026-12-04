@@ -1083,22 +1083,17 @@ async fn recovery_confirmation_rechecks_threshold_quote_and_daily_cap() {
         RequestResult::Rejected { .. }
     ));
     let confirm = draft(&f, "Confirm");
-    f.store
-        .call(|db| {
-            db.execute("UPDATE spend_daily SET spent_micros=20000000", [])?;
-            Ok(())
-        })
-        .unwrap();
+    // Router::process refreshes its effective cap from engine_config on each
+    // request; the fixture config keeps the default $150, not Router::new's $20.
+    let original_limit = router.engine_config.as_ref().unwrap().budget.daily_max_usd;
+    router.engine_config.as_mut().unwrap().budget.daily_max_usd = 0.0;
+    let refused = submit(&f, &mut router, &confirm);
     assert!(
-        matches!(submit(&f, &mut router, &confirm), RequestResult::Rejected {error,..} if error.code == ErrorCode::DAILY_MAX_REACHED)
+        matches!(&refused, RequestResult::Rejected {error,..} if error.code == ErrorCode::DAILY_MAX_REACHED),
+        "a reduced current cap must refuse the approved quote: {refused:?}"
     );
     assert_no_recovery_spend(&f);
-    f.store
-        .call(|db| {
-            db.execute("UPDATE spend_daily SET spent_micros=0", [])?;
-            Ok(())
-        })
-        .unwrap();
+    router.engine_config.as_mut().unwrap().budget.daily_max_usd = original_limit;
     assert!(matches!(
         submit(&f, &mut router, &confirm),
         RequestResult::Accepted { .. }
