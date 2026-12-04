@@ -14,6 +14,7 @@ pub fn exit_code(code: ErrorCode) -> u8 {
     match code {
         INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
         DAILY_MAX_REACHED | COST_UNKNOWN => 6,
+        COST_EXCEEDED_APPROVAL => 8,
         WORK_CANCELLED => 130,
         CONFIG_INVALID | CREDENTIALS_MISSING => 3,
         DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
@@ -39,6 +40,7 @@ pub enum MachineCause {
     Unavailable,
     Budget,
     FreeQuotaExhausted,
+    ApprovalRequired,
     Cancelled,
 }
 
@@ -51,6 +53,7 @@ impl MachineCause {
             5 => Self::Unavailable,
             6 => Self::Budget,
             7 => Self::FreeQuotaExhausted,
+            8 => Self::ApprovalRequired,
             130 => Self::Cancelled,
             _ => Self::OperationFailed,
         }

@@ -336,6 +336,20 @@ impl Output<'_> {
         preflight: &PendingPreflight,
     ) -> io::Result<()> {
         let (kind, mut value) = match preflight {
+            PendingPreflight::Question(p) if !self.json => {
+                let bound = p.quote.upper_bound_micros;
+                return writeln!(
+                    self.stdout,
+                    "Question maximum: ${}.{:06} USD. Review {} (run {}, expires {}).",
+                    bound / 1_000_000,
+                    bound % 1_000_000,
+                    p.receipt_id,
+                    p.run_id,
+                    p.expires_at,
+                );
+            }
+            PendingPreflight::Question(p) => ("question".to_owned(), json!(p)),
+
             PendingPreflight::Debate(p) => ("debate".to_owned(), json!(p)),
             PendingPreflight::Contest(p) => (
                 serde_json::to_value(p.kind)?
@@ -351,6 +365,7 @@ impl Output<'_> {
             self.record(value)
         } else {
             let estimate = match preflight {
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => &p.estimate,
                 PendingPreflight::Contest(p) => &p.estimate,
             };
@@ -367,6 +382,7 @@ impl Output<'_> {
                 "Search fees: Sonar Pro Search per request; unbounded fees refused."
             )?;
             match preflight {
+                PendingPreflight::Question(_) => unreachable!(),
                 PendingPreflight::Debate(p) => {
                     writeln!(
                         self.stdout,

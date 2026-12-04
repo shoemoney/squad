@@ -309,7 +309,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             ..Default::default()
         }));
         plan = Some(args);
-    } else if let Some(Command::Send(args)) = &mut cli.command {
+    } else if let Some(Command::Send(args)) = &mut cli.command
+        && args.confirm_question.is_none()
+        && args.cancel_question.is_none()
+    {
         args.message =
             squad_cli::material::read(&args.message, args.file.as_deref()).map_err(|message| {
                 CliFailure {
@@ -1143,7 +1146,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                                 message: e.message,
                             });
                     }
-                    if args.max_usd.is_some() {
+                    let existing_review = args.confirm_question.is_some() || args.cancel_question.is_some();
+                    let exact_review = existing_review || ((args.yes || args.yes_paid) && !args.no_wait && !cli.force_ping);
+                    if args.max_usd.is_some() || exact_review {
                         if cli.force_ping {return Err(CliFailure::public(ErrorCode::INVALID_COMMAND,PublicCause::fixed(PublicPhrase::BudgetPing)));}
                         let interrupt=tokio::signal::ctrl_c();tokio::pin!(interrupt);
                         let room=tokio::select!{biased;signal=&mut interrupt=>return signal.map(|()|130).map_err(|_|CliFailure { session_reference: None, public_cause: None, code:ErrorCode::NOT_READY,message:"Cannot install interrupt handler".into()}),room=squad_cli::deferred::DeferredRoom::open(config,false)=>room.map_err(|e|CliFailure { session_reference: None, public_cause: None, code:e.code,message:e.message})?};

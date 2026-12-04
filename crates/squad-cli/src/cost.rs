@@ -105,6 +105,7 @@ pub async fn pending(room: &RoomHandle, id: EventId) -> Option<PendingPreflight>
         })
         .collect::<Vec<_>>();
     state.room.pending_preflights.into_iter().find(|p| match p {
+        PendingPreflight::Question(_) => false,
         PendingPreflight::Contest(p) => related.contains(&p.contest_id.to_string()),
         PendingPreflight::Debate(p) => related.contains(&p.debate_id.to_string()),
     })
@@ -112,6 +113,15 @@ pub async fn pending(room: &RoomHandle, id: EventId) -> Option<PendingPreflight>
 pub async fn resolve(room: &RoomHandle, p: &PendingPreflight, yes: bool) -> RequestResult {
     let request_id = EventId::new();
     room.submit(match p {
+        PendingPreflight::Question(p) if yes => Request::QuestionConfirm {
+            request_id,
+            run_id: p.run_id,
+            confirm: true,
+        },
+        PendingPreflight::Question(p) => Request::QuestionCancel {
+            request_id,
+            run_id: p.run_id,
+        },
         PendingPreflight::Contest(p) if yes => Request::ContestConfirm {
             request_id,
             contest_id: p.contest_id,
@@ -226,32 +236,6 @@ pub async fn authorize(
     }
     Ok(true)
 }
-fn ordinary(room: &DeferredRoom, recipients: &[MemberNick]) -> Result<f64, RoomError> {
-    let snapshot = room.gate.snapshot();
-    let mut total = 0.0;
-    for nick in recipients {
-        let pinned = if nick.as_str() == "judge" {
-            Some(&snapshot.judge)
-        } else {
-            snapshot.members.iter().find(|p| p.nick == nick.as_str())
-        };
-        let model = pinned.and_then(|p| p.model.as_ref()).ok_or_else(unknown)?;
-        let prices = squad_store::accounting::CatalogPrices::for_model(
-            &model.id,
-            &model.pricing,
-            &model.supported_parameters,
-        )
-        .map_err(|_| unknown())?;
-        if model.context_length == 0 || model.output_limit == 0 {
-            return Err(unknown());
-        }
-        total += prices.cost(
-            u64::from(model.context_length),
-            u64::from(model.output_limit),
-        ) * f64::from(constants::attempt_limit(&WorkKind::Reply));
-    }
-    Ok(total)
-}
 pub async fn bounded_send(
     room: &DeferredRoom,
     mut request: Request,
@@ -265,19 +249,35 @@ pub async fn bounded_send(
         ));
     }
     room.gate.hold();
-    let mut limit = args.max_usd;
-    let ordinary_bound = match &mut request {
+    let limit = args.max_usd;
+    match &mut request {
         Request::UserMessage {
-            parsed: ParsedInput::Message { recipients, .. },
+            parsed: ParsedInput::Message { .. },
+            preconfirmed,
             ..
-        } => Some(ordinary(room, recipients)?),
+        }
+        | Request::QuestionStart {
+            parsed: ParsedInput::Message { .. },
+            preconfirmed,
+            ..
+        } => {
+            *preconfirmed = false;
+        }
+        Request::Retry { .. } | Request::Regen { .. } => {}
+        Request::QuestionConfirm { .. } | Request::QuestionCancel { .. } => {
+            return Ok(Admission::submitted(room.submit(request).await));
+        }
+        _ if args.max_usd.is_none() => {
+            room.gate.allow(None);
+            return Ok(Admission::submitted(room.room.submit(request).await));
+        }
         Request::UserMessage {
             parsed: ParsedInput::QuestionFirst { .. },
             ..
         } => return Err(unknown()),
         Request::UserMessage { preconfirmed, .. } => {
             *preconfirmed = false;
-            None
+            return bounded_mode(room, request, args, output, limit).await;
         }
         Request::Configure { .. }
         | Request::SetVars { .. }
@@ -286,30 +286,38 @@ pub async fn bounded_send(
             return Ok(Admission::submitted(room.room.submit(request).await));
         }
         _ => return Err(unknown()),
-    };
-    if let Some(usd) = ordinary_bound {
-        if !authorize(
-            output,
-            "Conservative full-context reply bound",
-            usd,
-            usd,
-            room.threshold,
-            &mut limit,
-            args.yes || args.yes_paid,
-            false,
-        )
-        .await?
-        {
-            return Ok(Admission::Stopped(0));
-        }
-        let result = room.room.submit(request).await;
-        if matches!(result, RequestResult::Rejected { .. }) {
-            return Ok(Admission::submitted(result));
-        }
-        accepted(&result)?;
-        room.gate.allow(None);
-        return Ok(Admission::submitted(result));
     }
+    let ceiling_micros = limit
+        .map(squad_core::admission::ceiling_from_usd)
+        .transpose()
+        .map_err(|_| {
+            error(
+                ErrorCode::INVALID_COMMAND,
+                "The --max-usd amount cannot be represented in microdollars.",
+            )
+        })?;
+    let result = room
+        .room
+        .submit_bounded_question(
+            request,
+            squad_core::room::QuestionAdmissionOptions {
+                ceiling_micros,
+                force_review: args.yes || args.yes_paid,
+            },
+        )
+        .await;
+    if matches!(result, RequestResult::Accepted { .. }) {
+        room.gate.allow(None);
+    }
+    Ok(Admission::submitted(result))
+}
+async fn bounded_mode(
+    room: &DeferredRoom,
+    request: Request,
+    args: &Send,
+    output: &mut Output<'_>,
+    mut limit: Option<f64>,
+) -> Result<Admission, RoomError> {
     let result = room.room.submit(request).await;
     if matches!(result, RequestResult::Rejected { .. }) {
         return Ok(Admission::submitted(result));

@@ -60,13 +60,26 @@ async fn question(room: &RoomHandle, text: &str) -> EventId {
     else {
         panic!()
     };
-    let result = room
+    let mut result = room
         .submit(Request::QuestionStart {
             input,
             parsed,
             preconfirmed: true,
         })
         .await;
+    if let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Question(review),
+        ..
+    } = result
+    {
+        result = room
+            .submit(Request::QuestionConfirm {
+                request_id: EventId::new(),
+                run_id: review.run_id,
+                confirm: true,
+            })
+            .await;
+    }
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
@@ -139,4 +152,59 @@ async fn recovered_work_can_be_released_selectively_without_replaying_requests()
     );
     assert!(room.question(a).await.unwrap().is_some());
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn ordinary_paid_send_requires_approval_and_refuses_a_zero_ceiling_before_dispatch() {
+    for (ceiling, expected) in [(None, 8), (Some(0.0), 6)] {
+        let root = tempfile::tempdir().unwrap();
+        let (room, server) = open(config(root.path()), false).await;
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
+        let code = squad_cli::send::run(
+            &room,
+            &squad_cli::args::Send {
+                message: "@a Price this fixture before sending".into(),
+                json: true,
+                max_usd: ceiling,
+                ..Default::default()
+            },
+            &mut squad_cli::output::Output {
+                quiet: false,
+                json: true,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            },
+            || panic!("JSON approval must never prompt"),
+        )
+        .await
+        .unwrap();
+        let records: Vec<serde_json::Value> = String::from_utf8(stdout)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(code, expected, "{records:?}");
+        assert!(stderr.is_empty());
+        assert!(room.gate.pending().is_empty(), "refusal formed work");
+        assert!(
+            server.captured_bodies().await.is_empty(),
+            "refusal sent work"
+        );
+        if ceiling.is_none() {
+            let quote = records
+                .iter()
+                .find(|entry| entry["type"] == "question.preflight")
+                .unwrap();
+            assert!(quote["quote"]["upperBoundMicros"].as_u64().unwrap() > 0);
+            assert!(quote["runId"].is_string());
+            assert!(quote["receiptId"].is_string());
+            let command = format!("squad -r send --confirm-question {}", quote["runId"].as_str().unwrap());
+            assert!(records.last().unwrap()["error"]["message"].as_str().unwrap().contains(&command));
+            assert_eq!(
+                records.last().unwrap()["error"]["cause"],
+                "approval_required"
+            );
+        }
+    }
 }

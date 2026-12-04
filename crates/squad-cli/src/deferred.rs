@@ -377,7 +377,12 @@ impl RoomApi for DeferredRoom {
         RoomApi::startup_checks(&self.room)
     }
     async fn submit(&self, r: Request) -> RequestResult {
-        self.room.submit(r).await
+        let confirms_question = matches!(r, Request::QuestionConfirm { confirm: true, .. });
+        let result = self.room.submit(r).await;
+        if confirms_question && matches!(result, RequestResult::Accepted { .. }) {
+            self.gate.allow(None);
+        }
+        result
     }
     async fn submit_commit_only(&self, r: Request) -> RequestResult {
         self.room.submit_commit_only(r).await

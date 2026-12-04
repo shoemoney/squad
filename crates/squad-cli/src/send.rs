@@ -128,142 +128,152 @@ async fn execute<R: RoomApi>(
             .map_err(io_error)?;
         }
     }
-    let state = room.state().await;
-    let context = R::parse_context(&state);
-    let mut meta = SubmissionMeta::default();
-    if args.quote.len() > 12 {
-        output
-            .error(
-                Some(id),
-                ErrorCode::INVALID_REFERENCE,
-                squad_protocol::parser::errors::Rule::TooManyQuotes.template(),
-                false,
-            )
-            .map_err(io_error)?;
-        return Ok(2);
-    }
-    for seq in &args.quote {
-        let Some(record) = context
-            .records
-            .iter()
-            .find(|record| u64::try_from(record.seq.get()).ok() == Some(*seq))
-        else {
+    let mut local_command = None;
+    let mut request = if let Some(run_id) = args.confirm_question {
+        Request::QuestionConfirm {
+            request_id: id,
+            run_id,
+            confirm: true,
+        }
+    } else if let Some(run_id) = args.cancel_question {
+        Request::QuestionCancel {
+            request_id: id,
+            run_id,
+        }
+    } else {
+        let state = room.state().await;
+        let context = R::parse_context(&state);
+        let mut meta = SubmissionMeta::default();
+        if args.quote.len() > 12 {
             output
                 .error(
                     Some(id),
                     ErrorCode::INVALID_REFERENCE,
-                    &squad_protocol::parser::errors::Rule::QuoteUnavailable
-                        .template()
-                        .replace("{id}", &seq.to_string()),
+                    squad_protocol::parser::errors::Rule::TooManyQuotes.template(),
                     false,
                 )
                 .map_err(io_error)?;
             return Ok(2);
-        };
-        meta.quote.push(record.event_id);
-    }
-    let parsed = match squad_protocol::parse(&args.message, &meta, &context) {
-        Ok(parsed) => parsed,
-        Err(error) => {
-            output
-                .error(Some(id), error.code, &error.message, false)
-                .map_err(io_error)?;
-            return Ok(crate::explain::exit_code(error.code));
         }
-    };
-    // Local commands retain their schemas and never invent durable receipts.
-    if let ParsedInput::Slash { action, .. } = &parsed {
-        match action {
-            SlashAction::Who => {
-                if output.json {
-                    output.record(json!({"type":"command.result","requestId":id,"result":{"command":"who","state":state}})).map_err(io_error)?;
-                } else {
-                    let context = R::parse_context(&state);
-                    output
-                        .human_line(&format!(
-                            "Members: {}",
-                            context
-                                .roster
-                                .iter()
-                                .map(ToString::to_string)
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        ))
-                        .map_err(io_error)?;
-                }
-                return Ok(0);
-            }
-            SlashAction::Export {
-                scope,
-                id: contest_id,
-            } => {
-                let markdown = room.export(scope.clone(), *contest_id).await?;
-                let name = serde_json::to_value(scope).expect("scope serializes");
-                let filename = contest_id.map_or_else(
-                    || "squad-room.md".to_owned(),
-                    |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
-                );
-                let path = std::env::current_dir().map_err(io_error)?.join(&filename);
-                let _validated_path = output
-                    .json
-                    .then(|| crate::export::json_path(&path))
-                    .transpose()?;
-                let path = crate::export::write_private_with_prompt(
-                    &path,
-                    markdown.as_bytes(),
-                    !output.json && !output.quiet,
-                )
-                .map_err(io_error)?;
-                let filename = path.file_name().unwrap_or_default().to_string_lossy();
-                let json_path = output
-                    .json
-                    .then(|| crate::export::json_path(&path))
-                    .transpose()?;
-                if output.json {
-                    let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
-                    if let Some(id) = contest_id {
-                        value["id"] = json!(id);
-                    }
-                    output.record(value).map_err(io_error)?;
-                } else {
-                    writeln!(output.stdout, "{}", path.display()).map_err(io_error)?;
-                }
-                return Ok(0);
-            }
-            SlashAction::Save { .. } => {
+        for seq in &args.quote {
+            let Some(record) = context
+                .records
+                .iter()
+                .find(|record| u64::try_from(record.seq.get()).ok() == Some(*seq))
+            else {
                 output
                     .error(
                         Some(id),
-                        ErrorCode::COMMAND_NOT_IMPLEMENTED,
-                        "/save works in the TUI; use /export from the command line.",
+                        ErrorCode::INVALID_REFERENCE,
+                        &squad_protocol::parser::errors::Rule::QuoteUnavailable
+                            .template()
+                            .replace("{id}", &seq.to_string()),
                         false,
                     )
                     .map_err(io_error)?;
-                return Ok(1);
-            }
-            _ => {}
+                return Ok(2);
+            };
+            meta.quote.push(record.event_id);
         }
-    }
-    let local_command = match &parsed {
-        ParsedInput::Slash { raw, .. } => raw
-            .split_whitespace()
-            .next()
-            .map(|name| name.trim_start_matches('/').to_owned()),
-        _ => None,
-    };
-    let mut request = match Request::from_parsed_with_context(
-        id,
-        parsed,
-        &meta,
-        &context,
-        args.yes || args.yes_paid,
-    ) {
-        Ok(request) => request,
-        Err(error) => {
-            output
-                .error(Some(id), error.code, &error.message, false)
-                .map_err(io_error)?;
-            return Ok(crate::explain::exit_code(error.code));
+        let parsed = match squad_protocol::parse(&args.message, &meta, &context) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                output
+                    .error(Some(id), error.code, &error.message, false)
+                    .map_err(io_error)?;
+                return Ok(crate::explain::exit_code(error.code));
+            }
+        };
+        // Local commands retain their schemas and never invent durable receipts.
+        if let ParsedInput::Slash { action, .. } = &parsed {
+            match action {
+                SlashAction::Who => {
+                    if output.json {
+                        output.record(json!({"type":"command.result","requestId":id,"result":{"command":"who","state":state}})).map_err(io_error)?;
+                    } else {
+                        let context = R::parse_context(&state);
+                        output
+                            .human_line(&format!(
+                                "Members: {}",
+                                context
+                                    .roster
+                                    .iter()
+                                    .map(ToString::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            ))
+                            .map_err(io_error)?;
+                    }
+                    return Ok(0);
+                }
+                SlashAction::Export {
+                    scope,
+                    id: contest_id,
+                } => {
+                    let markdown = room.export(scope.clone(), *contest_id).await?;
+                    let name = serde_json::to_value(scope).expect("scope serializes");
+                    let filename = contest_id.map_or_else(
+                        || "squad-room.md".to_owned(),
+                        |id| format!("squad-{}-{id}.md", name.as_str().unwrap_or("contest")),
+                    );
+                    let path = std::env::current_dir().map_err(io_error)?.join(&filename);
+                    let _validated_path = output
+                        .json
+                        .then(|| crate::export::json_path(&path))
+                        .transpose()?;
+                    let path = crate::export::write_private_with_prompt(
+                        &path,
+                        markdown.as_bytes(),
+                        !output.json && !output.quiet,
+                    )
+                    .map_err(io_error)?;
+                    let filename = path.file_name().unwrap_or_default().to_string_lossy();
+                    let json_path = output
+                        .json
+                        .then(|| crate::export::json_path(&path))
+                        .transpose()?;
+                    if output.json {
+                        let mut value = json!({"type":"export.ready","requestId":id,"scope":scope,"filename":filename,"path":json_path});
+                        if let Some(id) = contest_id {
+                            value["id"] = json!(id);
+                        }
+                        output.record(value).map_err(io_error)?;
+                    } else {
+                        writeln!(output.stdout, "{}", path.display()).map_err(io_error)?;
+                    }
+                    return Ok(0);
+                }
+                SlashAction::Save { .. } => {
+                    output
+                        .error(
+                            Some(id),
+                            ErrorCode::COMMAND_NOT_IMPLEMENTED,
+                            "/save works in the TUI; use /export from the command line.",
+                            false,
+                        )
+                        .map_err(io_error)?;
+                    return Ok(1);
+                }
+                _ => {}
+            }
+        }
+        local_command = match &parsed {
+            ParsedInput::Slash { raw, .. } => raw
+                .split_whitespace()
+                .next()
+                .map(|name| name.trim_start_matches('/').to_owned()),
+            _ => None,
+        };
+        let preconfirmed =
+            !matches!(&parsed, ParsedInput::Message { .. }) && (args.yes || args.yes_paid);
+        match Request::from_parsed_with_context(id, parsed, &meta, &context, preconfirmed) {
+            Ok(request) => request,
+            Err(error) => {
+                output
+                    .error(Some(id), error.code, &error.message, false)
+                    .map_err(io_error)?;
+                return Ok(crate::explain::exit_code(error.code));
+            }
         }
     };
     // Capture a high watermark after subscribing, before creating this request.
@@ -280,6 +290,7 @@ async fn execute<R: RoomApi>(
         crate::room_api::Admission::Stopped(code) => return Ok(code),
     };
     let mut requested_reserve = None;
+    let mut question_confirmed = args.confirm_question.is_some();
     let request_id = loop {
         match result {
             RequestResult::Rejected { request_id, error } => {
@@ -324,7 +335,69 @@ async fn execute<R: RoomApi>(
                 preflight,
                 ..
             } => {
+                if let PendingPreflight::Question(review) = &preflight {
+                    output.preflight(pending_id, &preflight).map_err(io_error)?;
+                    output.stdout.flush().map_err(io_error)?;
+                    let answer = if question_confirmed {
+                        None
+                    } else if args.yes || args.yes_paid {
+                        Some(true)
+                    } else if output.json {
+                        None
+                    } else if let Some(answer) = confirm() {
+                        Some(answer)
+                    } else {
+                        crate::confirmation::read(output).await.map_err(|_| RoomError {
+                            code: ErrorCode::NOT_READY,
+                            message: "Cannot read terminal approval. Reopen the session to review or cancel.".into(),
+                            retryable: false,
+                        })?
+                    };
+                    let next_id = EventId::new();
+                    if answer == Some(true) {
+                        question_confirmed = true;
+                        let request = Request::QuestionConfirm {
+                            request_id: next_id,
+                            run_id: review.run_id,
+                            confirm: true,
+                        };
+                        result = if args.no_wait {
+                            room.submit_commit_only(request).await
+                        } else {
+                            room.submit(request).await
+                        };
+                        continue;
+                    }
+                    if answer.is_none() {
+                        let code = ErrorCode::COST_EXCEEDED_APPROVAL;
+                        output
+                            .public_error(
+                                Some(pending_id),
+                                code,
+                                &crate::failure::PublicCause::question_review(review.run_id),
+                            )
+                            .map_err(io_error)?;
+                        return Ok(crate::explain::exit_code(code));
+                    }
+                    let cancel = room
+                        .submit_commit_only(Request::QuestionCancel {
+                            request_id: next_id,
+                            run_id: review.run_id,
+                        })
+                        .await;
+                    if matches!(cancel, RequestResult::Rejected { .. }) {
+                        result = cancel;
+                        continue;
+                    }
+                    if output.json {
+                        output.record(json!({"type":"question.cancelled","requestId":next_id,"runId":review.run_id})).map_err(io_error)?;
+                    } else {
+                        writeln!(output.stdout, "Cancelled.").map_err(io_error)?;
+                    }
+                    return Ok(0);
+                }
                 requested_reserve = Some(match &preflight {
+                    PendingPreflight::Question(_) => unreachable!(),
                     PendingPreflight::Debate(p) => p.estimate.reserved_usd,
                     PendingPreflight::Contest(p) => p.estimate.reserved_usd,
                 });
@@ -349,6 +422,7 @@ async fn execute<R: RoomApi>(
                     // PRD 05: a noninteractive refusal never admits the contest. Cancel the
                     // stored pending plan so the --yes re-run is not rejected as busy.
                     let cancel = match &preflight {
+                        PendingPreflight::Question(_) => unreachable!(),
                         PendingPreflight::Debate(p) => Request::DebateCancel {
                             request_id: EventId::new(),
                             debate_id: p.debate_id,
@@ -375,6 +449,7 @@ async fn execute<R: RoomApi>(
                 let next_id = EventId::new();
                 let yes = accepted == Some(true);
                 let request = match &preflight {
+                    PendingPreflight::Question(_) => unreachable!(),
                     PendingPreflight::Debate(p) if yes => Request::DebateConfirm {
                         request_id: next_id,
                         debate_id: p.debate_id,
@@ -404,6 +479,7 @@ async fn execute<R: RoomApi>(
                 if !yes && !matches!(result, RequestResult::Rejected { .. }) {
                     if output.json {
                         let value = match preflight {
+                            PendingPreflight::Question(_) => unreachable!(),
                             PendingPreflight::Debate(p) => {
                                 json!({"type":"debate.cancelled","requestId":next_id,"debateId":p.debate_id,"planId":p.plan_id})
                             }
@@ -423,6 +499,14 @@ async fn execute<R: RoomApi>(
                 event_ids,
                 cursor,
             } => {
+                if let Some(run_id) = args.cancel_question {
+                    if output.json {
+                        output.record(json!({"type":"question.cancelled","requestId":accepted_id,"runId":run_id})).map_err(io_error)?;
+                    } else {
+                        writeln!(output.stdout, "Cancelled.").map_err(io_error)?;
+                    }
+                    return Ok(0);
+                }
                 // Automatically admitted plans still print their committed preflight
                 // before the acknowledgement. Never synthesize estimates locally.
                 let state = room.state().await;

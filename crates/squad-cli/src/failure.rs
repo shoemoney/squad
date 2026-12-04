@@ -124,6 +124,7 @@ enum PublicFact {
     Session { id: uuid::Uuid, issue: PublicPhrase },
     Configuration(crate::configuration_failure::ConfigurationFailure),
     Theme(crate::themes::ThemeFailure),
+    QuestionReview(squad_protocol::EventId),
 }
 #[derive(Clone, Debug)]
 /// Arbitrary diagnostics have no promotion constructor.
@@ -139,6 +140,9 @@ pub struct PublicCause(Box<PublicFact>);
 impl PublicCause {
     pub fn fixed(phrase: PublicPhrase) -> Self {
         Self(Box::new(PublicFact::Phrase(phrase)))
+    }
+    pub fn question_review(run: squad_protocol::EventId) -> Self {
+        Self(Box::new(PublicFact::QuestionReview(run)))
     }
     pub fn http(status: u16) -> Self {
         Self(Box::new(PublicFact::Http(status)))
@@ -183,6 +187,9 @@ impl PublicCause {
                 }
                 text
             }
+            PublicFact::QuestionReview(run) => format!(
+                "This question needs approval for the shown maximum. From the same data directory and session, approve (recommended): squad -r send --confirm-question {run}. Cancel: squad -r send --cancel-question {run}. No work has started."
+            ),
             PublicFact::Http(status) => format!(
                 "HTTP {status}: {}",
                 match status {

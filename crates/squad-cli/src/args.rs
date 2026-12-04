@@ -363,7 +363,7 @@ pub struct Mcp {
 
 #[derive(Debug, Default, Args)]
 pub struct Send {
-    /// Hard complete job ceiling in USD; conservative reply bounds; no startup model checks
+    /// Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks
     #[arg(long, value_parser=parse_budget, conflicts_with="no_wait")]
     pub max_usd: Option<f64>,
     /// Explicitly approve paid headless work above the confirmation threshold; ceilings still apply
@@ -380,13 +380,19 @@ pub struct Send {
         conflicts_with = "file"
     )]
     pub message: String,
+    /// Approve the exact pending Question review in the selected session
+    #[arg(long, value_name = "run-id", conflicts_with_all = ["cancel_question", "message", "file", "quote", "max_usd", "no_wait", "yes", "yes_paid"])]
+    pub confirm_question: Option<squad_protocol::EventId>,
+    /// Cancel the pending Question review in the selected session
+    #[arg(long, value_name = "run-id", conflicts_with_all = ["message", "file", "quote", "max_usd", "no_wait", "yes", "yes_paid"])]
+    pub cancel_question: Option<squad_protocol::EventId>,
     /// Read the message from a UTF-8 file; - reads stdin (default: message argument)
     #[arg(long, value_name = "path")]
     pub file: Option<PathBuf>,
     /// Quote up to 12 saved messages by sequence number
     #[arg(long, value_name = "seq", num_args = 1, value_delimiter = ',', value_parser = clap::value_parser!(u64).range(1..))]
     pub quote: Vec<u64>,
-    /// Approve the proposed run without prompting
+    /// Approve one shown question quote without prompting, within the daily limit and --max-usd
     #[arg(long)]
     pub yes: bool,
     /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
