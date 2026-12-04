@@ -1,4 +1,4 @@
-# Squad themes
+# 📚 Squad themes
 
 Open `/theme` or **Themes** in the command palette. Up/Down previews immediately;
 Enter keeps the choice and saves it; Esc restores the complete previous palette.
@@ -10,7 +10,7 @@ then `COLORFGBG`, then dark. Setup never asks a theme question.
 `NO_COLOR=1` overrides every choice with mono. `squad theme list` lists built-ins
 and local files without needing credentials or opening a room.
 
-## Credits
+## 📚 Credits
 
 Palette sources and licence declarations were checked on 2026-12-01. Hex values
 are stored in `crates/squad-tui/src/theme/builtins.rs`. One Dark publishes HSL;
@@ -38,7 +38,7 @@ adaptation of the original palette. **Monokai Pro is not included**: its
 [licence](https://monokai.pro/license) prohibits redistribution. It is a separate
 product from the original Monokai palette.
 
-## Role mapping and contrast
+## 📚 Role mapping and contrast
 
 A theme supplies background, surface, border, text, dim text, accent, selection,
 selection text, success, warning, error, info (the menu icon column), free/paid tags, code, diff added/
@@ -67,7 +67,7 @@ merge member hues; names and roster order still distinguish every member.
 The application cannot control a terminal's customized ANSI colour table.
 Mono clears all colours while retaining emphasis, underlines and focus.
 
-## Your own theme
+## 📚 Your own theme
 
 The config root is `$XDG_CONFIG_HOME/squad`, otherwise `~/.config/squad` on Linux
 or `~/Library/Application Support/squad` on macOS.
@@ -83,7 +83,7 @@ an existing file. Names contain lowercase letters, digits, hyphens or underscore
 Built-in names cannot be replaced by local files.
 
 ```toml
-inherits = "dracula" # any built-in; no custom-to-custom inheritance
+inherits = "dracula" # any built-in palette; no custom-to-custom inheritance
 light = false
 accent = "#bd93f9"
 # Other roles are optional when inherits is present.
@@ -101,10 +101,36 @@ Unreadable custom backgrounds are rejected. A failed startup load falls back to
 the detected dark/light default (or mono) with a notice; a failed preview retains the last readable theme. Choose
 another with Up/Down or restore with Esc.
 
-## Evidence
+## 📚 Evidence
 
 Run `scripts/onramp-evidence.py --themes --output docs/reports/theme-evidence`.
 It captures actual 80×24 terminal windows for the start menu, streamed Markdown
 and fenced code, a result's “Now what?” menu, and the theme picker in every
 built-in theme. The [screenshot grid](docs/reports/theme-evidence/grid.md)
 links every full-size PNG and its terminal text.
+
+## 🎨 Choosing and saving a palette
+
+```mermaid
+flowchart LR
+    A[NO_COLOR nonempty] --> M[Monochrome]
+    B[Theme choice] --> C[CLI theme]
+    C -->|Absent| D[SQUAD_THEME]
+    D -->|Absent| E[Saved theme]
+    E -->|Absent| F[Auto detection]
+    F --> G[OSC 11, COLORFGBG, then dark]
+    H[Picker preview] --> I{Accept?}
+    I -->|Enter| J[Save selected theme]
+    I -->|Esc| K[Restore previous palette]
+```
+
+| Command | Result |
+| --- | --- |
+| `squad theme list` | List built-in and local choices without a room |
+| `squad theme new NAME --from BUILTIN` (default `dracula`) | Create a complete editable TOML file, refusing overwrite |
+| `squad --theme NAME` | Use a theme for this launch |
+| `/theme` | Preview and save from the room |
+
+`auto` is a selection mode, not a custom-theme inheritance parent. `dark`, `light`
+and `mono` are also valid built-in parents. The built-in
+palette list above includes `dark`, `light` and `mono` alongside the editor palettes.
