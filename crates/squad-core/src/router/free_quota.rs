@@ -321,12 +321,11 @@ pub fn paid_targeted(
     } else {
         None
     };
-    if let Some(quote) = &reviewed {
-        if contest_id.is_some_and(|selected| selected != quote.contest_id)
-            || work_id.is_some_and(|selected| Some(selected) != quote.work_id)
-        {
-            return Err(stale());
-        }
+    if let Some(quote) = &reviewed
+        && (contest_id.is_some_and(|selected| selected != quote.contest_id)
+            || work_id.is_some_and(|selected| Some(selected) != quote.work_id))
+    {
+        return Err(stale());
     }
     let selected_work = reviewed
         .as_ref()
