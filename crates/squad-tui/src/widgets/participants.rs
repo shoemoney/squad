@@ -439,6 +439,71 @@ pub fn pick_marker(nick: &str, eligible: &[String]) -> &'static str {
     }
 }
 
+/// Project durable automatic replacements without changing session accounting
+/// or reducing historical failures. The notice and queued successor are emitted
+/// together by Core failover; Patch may change the physical target and context.
+pub(crate) fn replacement_work(
+    events: &[squad_protocol::CommittedEnvelope],
+    predecessor: squad_protocol::WorkId,
+) -> Option<&squad_protocol::WorkStateEvent> {
+    use squad_protocol::{EnvelopePayload, WorkStatus};
+    let mut current = predecessor;
+    let mut result = None;
+    let mut visited = std::collections::BTreeSet::new();
+    while visited.insert(current) {
+        let Some((index, notice)) = events.iter().enumerate().rev().find(|(_, event)| {
+            matches!(&event.content, EnvelopePayload::SystemNotice(n)
+                if n.code.as_str() == "MODEL_FAILOVER" && n.work_id == Some(current))
+        }) else {
+            return result;
+        };
+        let group = notice.commit.seq.get() - i64::from(notice.commit.commit_index);
+        let same_commit = |event: &&squad_protocol::CommittedEnvelope| {
+            event.commit.seq.get() - i64::from(event.commit.commit_index) == group
+                && event.commit.commit_size == notice.commit.commit_size
+                && event.base.sender == squad_protocol::Actor::System
+        };
+        let failed = events[..index]
+            .iter()
+            .filter(same_commit)
+            .find_map(|event| match &event.content {
+                EnvelopePayload::WorkState(work)
+                    if work.work_id == current && work.status == WorkStatus::Failed =>
+                {
+                    Some(work)
+                }
+                _ => None,
+            })?;
+        let mut queued =
+            events[..index]
+                .iter()
+                .filter(same_commit)
+                .filter_map(|event| match &event.content {
+                    EnvelopePayload::WorkState(work)
+                        if work.work_id != current
+                            && work.status == WorkStatus::Queued
+                            && work.trigger_event_id == failed.trigger_event_id
+                            && work.contest_id == failed.contest_id
+                            && work.case_id == failed.case_id
+                            && work.debate_id == failed.debate_id =>
+                    {
+                        Some(work)
+                    }
+                    _ => None,
+                });
+        let successor = queued.next()?;
+        if queued.next().is_some() {
+            return None;
+        }
+        current = successor.work_id;
+        result = events.iter().rev().find_map(|event| match &event.content {
+            EnvelopePayload::WorkState(work) if work.work_id == current => Some(work),
+            _ => None,
+        });
+    }
+    None
+}
+
 #[cfg(test)]
 mod usage_tests {
     use super::*;
@@ -555,69 +620,4 @@ mod usage_tests {
         member.cost_usd = Some(0.000045);
         assert!(render(&member).contains("Reported session tokens: 28 · cost: $0.000045"));
     }
-}
-
-/// Project durable automatic replacements without changing session accounting
-/// or reducing historical failures. The notice and queued successor are emitted
-/// together by Core failover; Patch may change the physical target and context.
-pub(crate) fn replacement_work(
-    events: &[squad_protocol::CommittedEnvelope],
-    predecessor: squad_protocol::WorkId,
-) -> Option<&squad_protocol::WorkStateEvent> {
-    use squad_protocol::{EnvelopePayload, WorkStatus};
-    let mut current = predecessor;
-    let mut result = None;
-    let mut visited = std::collections::BTreeSet::new();
-    while visited.insert(current) {
-        let Some((index, notice)) = events.iter().enumerate().rev().find(|(_, event)| {
-            matches!(&event.content, EnvelopePayload::SystemNotice(n)
-                if n.code.as_str() == "MODEL_FAILOVER" && n.work_id == Some(current))
-        }) else {
-            return result;
-        };
-        let group = notice.commit.seq.get() - i64::from(notice.commit.commit_index);
-        let same_commit = |event: &&squad_protocol::CommittedEnvelope| {
-            event.commit.seq.get() - i64::from(event.commit.commit_index) == group
-                && event.commit.commit_size == notice.commit.commit_size
-                && event.base.sender == squad_protocol::Actor::System
-        };
-        let failed = events[..index]
-            .iter()
-            .filter(same_commit)
-            .find_map(|event| match &event.content {
-                EnvelopePayload::WorkState(work)
-                    if work.work_id == current && work.status == WorkStatus::Failed =>
-                {
-                    Some(work)
-                }
-                _ => None,
-            })?;
-        let mut queued =
-            events[..index]
-                .iter()
-                .filter(same_commit)
-                .filter_map(|event| match &event.content {
-                    EnvelopePayload::WorkState(work)
-                        if work.work_id != current
-                            && work.status == WorkStatus::Queued
-                            && work.trigger_event_id == failed.trigger_event_id
-                            && work.contest_id == failed.contest_id
-                            && work.case_id == failed.case_id
-                            && work.debate_id == failed.debate_id =>
-                    {
-                        Some(work)
-                    }
-                    _ => None,
-                });
-        let successor = queued.next()?;
-        if queued.next().is_some() {
-            return None;
-        }
-        current = successor.work_id;
-        result = events.iter().rev().find_map(|event| match &event.content {
-            EnvelopePayload::WorkState(work) if work.work_id == current => Some(work),
-            _ => None,
-        });
-    }
-    None
 }
