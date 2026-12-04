@@ -831,10 +831,12 @@ async fn human_usage_and_verbose_hide_records_while_json_retains_them() {
                 records[2]["event"]["payload"]["providerRequestId"],
                 "provider-private-id"
             );
+            assert_eq!(records[2]["event"]["payload"]["usage"]["costUsd"], 0.001);
+            assert_eq!(records.last().unwrap()["knownCostUsd"], 0.001);
             assert_eq!(records.last().unwrap()["calls"], 2);
             assert_eq!(records.last().unwrap()["unknownCostCalls"], 1);
         } else {
-            assert!(stdout.contains("Usage: 2 calls; known cost $0.001000; unknown-cost calls: 1"));
+            assert!(stdout.contains("Usage: 2 calls; known cost $0.0010; unknown-cost calls: 1"));
             assert!(stdout.contains("Completed."));
             for field in [
                 ID,
