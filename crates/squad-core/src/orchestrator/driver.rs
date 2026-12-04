@@ -121,6 +121,26 @@ impl Router {
     /// Called on the serialized router thread after every committed input and at
     /// interactive startup. No public Internal ingress is used by the engine.
     pub fn drive_contests(&mut self) -> Result<Vec<CommitOutcome>> {
+        // Lost results pause only future work in their own contest. Existing
+        // executors still submit authenticated peer results and accounting.
+        let blocked=self.store.call(|db|Ok(db.query_row("SELECT EXISTS(SELECT 1 FROM contest_private_maps m JOIN contests c ON c.contest_id=m.contest_id WHERE m.scope_key='resultUnknown' AND c.active=1)",[],|r|r.get::<_,bool>(0))?))?;
+        if !blocked {
+            return self.drive_unpaused_contests();
+        }
+        let allowed=self.store.call(|db| {
+            let mut q=db.prepare("SELECT contest_id FROM contests c WHERE active=1 AND NOT EXISTS(SELECT 1 FROM contest_private_maps m WHERE m.contest_id=c.contest_id AND m.scope_key='resultUnknown')")?;
+            q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?.into_iter().map(|raw|raw.parse().map_err(|_|StoreError::Unavailable)).collect::<Result<std::collections::BTreeSet<ContestId>>>()
+        })?;
+        let previous_scope = self.engine_scope.take();
+        self.engine_scope = Some(match &previous_scope {
+            Some(scope) => allowed.intersection(scope).copied().collect(),
+            None => allowed,
+        });
+        let result = self.drive_unpaused_contests();
+        self.engine_scope = previous_scope;
+        result
+    }
+    fn drive_unpaused_contests(&mut self) -> Result<Vec<CommitOutcome>> {
         if self.engine_config.is_none() {
             return Ok(vec![]);
         }
@@ -128,7 +148,12 @@ impl Router {
             let mut q=db.prepare("SELECT contest_id FROM contests WHERE active=1 AND kind='debate' AND json_type(state_json,'$.debaters')='array'")?;
             Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
         })?;
-        let mut outcomes = self.drive_tournaments()?;
+        let mut outcomes = crate::router::quota_limits::maintain(self, chrono::Utc::now())?;
+        outcomes.extend(super::watchdog::suspend_quota_deadlines(
+            self,
+            chrono::Utc::now(),
+        )?);
+        outcomes.extend(self.drive_tournaments()?);
         outcomes.extend(self.drive_grills()?);
         outcomes.extend(self.drive_census()?);
         outcomes.extend(self.drive_surveys()?);

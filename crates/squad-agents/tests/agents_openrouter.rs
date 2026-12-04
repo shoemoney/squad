@@ -226,6 +226,59 @@ async fn actual_http_fragmentation_and_broken_chunked_body() {
 }
 
 #[tokio::test]
+async fn ordinary_stream_loss_and_terminal_response_both_return_before_another_post() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::disconnected(),
+        fake::streaming("replacement", "stop"),
+    ])
+    .await;
+    let mut req = request();
+    req.policy = ExecutionPolicy::OrdinaryReply;
+    let events = client(&fake)
+        .stream(req.clone(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert_eq!(visible(&events, 1), "partial");
+    assert_eq!(visible(&events, 2), "");
+    assert!(!complete(&events, 1) && !complete(&events, 2));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        StreamEvent::AttemptFailed {
+            attempt: 1,
+            error: TransportError::Disconnected
+        }
+    )));
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::AttemptStarted { attempt: 2, .. }))
+    );
+    assert_eq!(
+        fake.captured_bodies().await.len(),
+        1,
+        "a possible paid request with no terminal result is never automatically sent again"
+    );
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        ResponseTemplate::new(503),
+        ResponseTemplate::new(503),
+        fake::streaming("third", "stop"),
+    ])
+    .await;
+    let events = client(&fake)
+        .stream(req, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(!complete(&events, 2));
+    assert_eq!(
+        fake.captured_bodies().await.len(),
+        1,
+        "terminal rejection must be committed by the owner before another physical send"
+    );
+}
+
+#[tokio::test]
 async fn ordinary_failures_preserve_partial_output_without_issuing_another_post() {
     for (first, expected_partial) in [
         (fake::disconnected(), "partial"),

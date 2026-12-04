@@ -250,10 +250,58 @@ pub fn acknowledged(result: RequestResult) -> Result<(), ReaderError> {
             ErrorCode::WORK_CANCELLED | ErrorCode::STALE_WORK_ATTEMPT | ErrorCode::ROOM_CLEARED => {
                 ReaderError::StaleWork
             }
-            _ => ReaderError::StoreUnavailable {
-                message: "executor submission rejected".into(),
+            ErrorCode::UNAVAILABLE => ReaderError::StoreUnavailable {
+                message: error.text.to_string(),
+            },
+            _ => ReaderError::SubmissionRejected {
+                error: Box::new(error),
             },
         }),
         _ => Err(ReaderError::StaleWork),
+    }
+}
+
+#[cfg(test)]
+mod submission_rejection_tests {
+    use super::*;
+
+    #[test]
+    fn rejected_acknowledgements_distinguish_store_stale_and_domain_causes() {
+        for code in [
+            ErrorCode::UNAVAILABLE,
+            ErrorCode::WORK_CANCELLED,
+            ErrorCode::STALE_WORK_ATTEMPT,
+            ErrorCode::ROOM_CLEARED,
+            ErrorCode::INTERNAL_ERROR,
+            ErrorCode::INVALID_STATE_TRANSITION,
+        ] {
+            let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+                "code":code, "text":"Original cause", "retryable":false,
+                "recovery":{"details":{}, "options":[
+                    {"key":"1","label":"Stop (recommended)","selected":true,"action":"cancel"}
+                ]}
+            }))
+            .unwrap();
+            let actual = acknowledged(RequestResult::Rejected {
+                request_id: EventId::new(),
+                error: error.clone(),
+            })
+            .unwrap_err();
+            match code {
+                ErrorCode::UNAVAILABLE => assert_eq!(
+                    actual,
+                    ReaderError::StoreUnavailable {
+                        message: "Original cause".into()
+                    }
+                ),
+                ErrorCode::WORK_CANCELLED
+                | ErrorCode::STALE_WORK_ATTEMPT
+                | ErrorCode::ROOM_CLEARED => assert_eq!(actual, ReaderError::StaleWork),
+                _ => assert_eq!(
+                    serde_json::to_value(actual).unwrap(),
+                    serde_json::json!({"SubmissionRejected":{"error":error}})
+                ),
+            }
+        }
     }
 }

@@ -15,10 +15,18 @@ use support::*;
 use tokio_util::sync::CancellationToken;
 
 async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
+    tournament_with_prices(false).await
+}
+async fn tournament_with_prices(priced: bool) -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
     let f = Fixture::new(3, 20_000_000).await;
     f.store
-        .call(|db| {
+        .call(move |db| {
             db.execute("UPDATE catalog SET context_length=1000000", [])?;
+            if priced {
+                // Freeze positive fixture prices before admission, so the
+                // unresolved-charge control represents a paid request.
+                db.execute(r#"UPDATE catalog SET pricing_json='{"prompt":"0.000001","completion":"0.000002"}'"#, [])?;
+            }
             Ok(())
         })
         .unwrap();
@@ -342,7 +350,15 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
         ExecutorRequest::Account {
             fence: grant.fence,
             epoch: grant.epoch,
-            record: account(&grant, Some(0.0)),
+            record: {
+                let mut record = account(&grant, Some(0.0));
+                // Credit the actual committed oversized first output, not a
+                // billing snapshot, before authorizing its bounded repair.
+                record.provider_metadata.insert("providerResult".into(),serde_json::json!({
+                    "content":"Completed oversized response. ".repeat(8192),"finishReason":"stop"
+                }));
+                record
+            },
         },
     );
     assert!(matches!(result, RequestResult::Accepted { .. }));
@@ -392,62 +408,125 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
 }
 
 #[tokio::test]
-async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
-    let (f, mut router, works) = tournament().await;
+async fn early_provider_timeout_keeps_its_cause_unknown_without_automatic_retry() {
+    let (f, mut router, works) = tournament_with_prices(true).await;
     let (work, owner) = &works[0];
-    for attempt in 1..=2 {
-        let grant = start(&mut router, work, owner);
-        assert_eq!(grant.work.attempt, attempt);
-        let text = format!("{} produced no output for 90 seconds.", work.target);
-        let result = router
+    let grant = start(&mut router, work, owner);
+    let cause = format!("{} produced no output for 90 seconds.", work.target);
+    let mut failure = squad_core::router::error(ErrorCode::PROVIDER_TIMEOUT, &cause);
+    failure.retryable = true;
+    failure.work_id = Some(work.work_id);
+    failure.contest_id = work.contest_id;
+    failure.provider_message = Some("produced no output for 90 seconds".into());
+    let result = router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                work_id: work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                repair: None,
+                error: failure,
+            })),
+            Some(owner.clone()),
+        )
+        .unwrap();
+    assert!(!result.events.iter().any(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="PROVIDER_RETRY")),"unknown timeouts never buy an automatic second call");
+    let id = work.work_id;
+    let error = f
+        .store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [id.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            let (status, raw): (String, String) = db.query_row(
+                "SELECT status,error_json FROM work WHERE work_id=?",
+                [id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "failed");
+            Ok(serde_json::from_str::<ErrorPayload>(&raw)?)
+        })
+        .unwrap();
+    // A lost provider result retains the exact attempt's positive charge hold.
+    let held = || {
+        f.store
+            .call(move |db| {
+                Ok(db.query_row(
+            "SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=1 AND unresolved=1",
+            [id.to_string()], |r| r.get::<_, i64>(0),
+        )?)
+            })
+            .unwrap()
+    };
+    let held_before_stop = held();
+    assert!(
+        held_before_stop > 0,
+        "unknown provider outcome must retain a positive reservation for {id}"
+    );
+    assert_eq!(error.code, ErrorCode::PROVIDER_TIMEOUT);
+    assert!(error.text.as_str().starts_with(&cause));
+    assert!(
+        !error.text.as_str().contains("10 minutes"),
+        "retain the real early timeout, not the tournament budget"
+    );
+    assert!(!error.retryable);
+    let recovery = error.recovery.expect("labelled recovery");
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert!(recovery.options.iter().any(|o| o.selected
+        && o.action == RecoveryAction::Cancel
+        && o.label.contains("recommended")));
+    assert!(
+        recovery
+            .options
+            .iter()
+            .any(|o| o.action == RecoveryAction::Submit && o.draft.as_deref() == Some("/stop"))
+    );
+    assert!(matches!(
+        router
             .process(
-                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
-                    work_id: work.work_id,
-                    attempt,
-                    fence: grant.fence,
-                    epoch: grant.epoch,
-                    repair: None,
-                    error: ErrorPayload {
-                        code: ErrorCode::PROVIDER_TIMEOUT,
-                        text: Text::new(&text).unwrap(),
-                        retryable: true,
-                        work_id: Some(work.work_id),
-                        contest_id: work.contest_id,
-                        debate_id: work.debate_id,
-                        case_id: work.case_id,
-                        related_event_id: Some(work.trigger_event_id),
-                        earliest_cursor: None,
-                        retry_action: None,
-                        provider_status: None,
-                        recovery: None,
-                        provider_message: Some("produced no output for 90 seconds".into()),
-                    },
-                })),
-                Some(owner.clone()),
+                Request::Stop {
+                    request_id: EventId::new(),
+                    target: None
+                },
+                None
             )
-            .unwrap();
-        if attempt == 1 {
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str() == "PROVIDER_RETRY" && n.text.as_str().contains("90 seconds; retrying (attempt 2)"))));
-        } else {
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(w) if w.error.as_ref().is_some_and(|e| e.text.as_str() == text))));
-            let work = grant.work;
-            let entrant = work.target.to_string();
-            let outcome = f
-                .store
-                .call(move |db| {
-                    squad_core::router::tournaments::entry_forfeit(db, &work, chrono::Utc::now())
-                })
-                .unwrap();
-            let DebateTurnOutcome::Forfeit { text: cause, .. } = outcome else {
-                panic!("forfeit");
-            };
-            assert!(cause.as_str().contains("no response for 90 seconds"));
-            assert!(cause.as_str().contains("is out of this round"));
-            assert!(cause.as_str().contains("tournament continues"));
-            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentEntry(entry) if entry.entrant.to_string() == entrant)));
-            assert!(!cause.as_str().contains("10 minutes"));
-        }
-    }
+            .unwrap()
+            .result,
+        RequestResult::Accepted { .. }
+    ));
+    assert_eq!(
+        held(),
+        held_before_stop,
+        "Stop must preserve the exact unresolved attempt hold"
+    );
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [id.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            Ok(())
+        })
+        .unwrap();
 }
 
 #[tokio::test]
@@ -661,6 +740,35 @@ async fn spending_stop_does_not_claim_the_tournament_continues() {
     let (work, owner) = &works[0];
     for attempt in 1..=2 {
         let grant = start(&mut router, work, owner);
+        // These are authoritative fixture receipts: first a completed HTTP
+        // rejection, then a local cap refusal that never sent its second call.
+        // Neither is a lost provider result, so this test can reach its cap path.
+        let mut record = account(&grant, Some(0.0));
+        record.outcome = UsageOutcome::Failed;
+        record.usage = Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        });
+        if attempt == 1 {
+            record.provider_metadata.insert("providerTerminalResponse".into(),serde_json::json!({"error":"Definitive fixture HTTP 500 rejection","status":500,"kind":"server"}));
+        } else {
+            record
+                .provider_metadata
+                .insert("knownUnsent".into(), serde_json::json!(true));
+        }
+        assert!(matches!(
+            executor(
+                &mut router,
+                owner.clone(),
+                ExecutorRequest::Account {
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    record
+                }
+            ),
+            RequestResult::Accepted { .. }
+        ));
         let code = if attempt == 1 {
             "PROVIDER_ERROR"
         } else {
@@ -706,4 +814,125 @@ async fn spending_stop_does_not_claim_the_tournament_continues() {
             Ok(())
         })
         .unwrap();
+}
+
+#[tokio::test]
+async fn contestant_declined_text_is_visible_only_in_its_own_forfeit_and_judge_repair_stays_private()
+ {
+    const DECLINED: &str = "CONTESTANT_DECLINED_VISIBLE_ONLY_29";
+    const REJECTED: &str = "JUDGE_VALIDATION_REJECTED_PRIVATE_37";
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    let grant = start(&mut router, work, owner);
+    let (judge_work, case) = f.standalone("private rejected judge fixture");
+    f.store
+        .call(move |db| {
+            db.execute(
+                "INSERT INTO judge_repairs VALUES (?,2,?,?,?)",
+                rusqlite::params![
+                    judge_work.to_string(),
+                    case.to_string(),
+                    REJECTED,
+                    serde_json::json!([format!("{REJECTED}_METADATA")]).to_string()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let mut record = account(&grant, Some(0.000001));
+    record
+        .provider_metadata
+        .insert("modelDeclined".into(), serde_json::json!(true));
+    record.provider_metadata.insert(
+        "providerResult".into(),
+        serde_json::json!({"content":DECLINED,"finishReason":"stop"}),
+    );
+    assert!(matches!(
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        executor(
+            &mut router,
+            owner.clone(),
+            ExecutorRequest::Result {
+                work_id: work.work_id,
+                attempt: 1,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                output: EnvelopePayload::TournamentEntry(TournamentEntry {
+                    generation: squad_agents::agents::identity(&grant),
+                    contest_id: work.contest_id.unwrap(),
+                    round: work.round.unwrap(),
+                    replay: work.replay.unwrap(),
+                    entrant: match &work.target {
+                        Target::Member(nick) => nick.clone(),
+                        _ => unreachable!(),
+                    },
+                    outcome: DebateTurnOutcome::Completed {
+                        content: DECLINED.into(),
+                        model: grant.binding.model.clone(),
+                        finish_reason: FinishReason::Stop,
+                        usage: None
+                    },
+                }),
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let mut own_forfeits = 0;
+    for event in &events {
+        let raw = serde_json::to_string(event).unwrap();
+        assert!(
+            !raw.contains(REJECTED),
+            "private judge validation output escaped: {raw}"
+        );
+        if raw.contains(DECLINED) {
+            let EnvelopePayload::TournamentEntry(entry) = &event.content else {
+                panic!("declined response escaped its own entry: {raw}")
+            };
+            assert_eq!(entry.generation.work_id, work.work_id);
+            let DebateTurnOutcome::Forfeit { text, .. } = &entry.outcome else {
+                panic!("declined answer must be a forfeit")
+            };
+            assert!(
+                text.as_str().contains("Original response:") && text.as_str().contains(DECLINED)
+            );
+            own_forfeits += 1;
+        }
+    }
+    assert_eq!(own_forfeits, 1);
+    let snapshot = f
+        .store
+        .call(|db| {
+            squad_core::state::snapshot(
+                db,
+                &[],
+                &BTreeMap::new(),
+                &chrono::Local::now().format("%Y-%m-%d").to_string(),
+                20_000_000,
+            )
+        })
+        .unwrap();
+    let public = serde_json::to_string(&snapshot).unwrap();
+    assert!(!public.contains(REJECTED) && !public.contains(DECLINED));
+    let exported =
+        squad_core::export::export(&f.store, ExportScope::Tournament, work.contest_id).unwrap();
+    assert!(!exported.contains(REJECTED));
+    // Public exports may repeat the contestant's own visible Forfeit. They must
+    // never expose the separate private judge response or validation metadata.
+    let export_snapshot = squad_core::export::ExportSource::snapshot(&f.store).unwrap();
+    assert!(!format!("{export_snapshot:?}").contains(REJECTED));
 }

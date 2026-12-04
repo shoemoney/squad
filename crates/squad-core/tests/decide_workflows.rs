@@ -2,6 +2,8 @@
 mod committed_progress;
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/ledger.rs"]
+mod ledger;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -71,32 +73,7 @@ impl Fixture {
         rusqlite::Connection::open(self.config.data_dir.join("squad.db")).unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!((spent, reserved, unknown), (actual, held, pending));
-        assert!(spent >= 0 && reserved >= 0);
+        ledger::assert_ledger(&self.db(), 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
         let db = self.db();
@@ -505,16 +482,21 @@ async fn owned_run(generated: bool, fault: Fault) -> (Fixture, squad_store::Stor
                 render: std::sync::Arc::new(NullRenderer),
                 cancel: tokio_util::sync::CancellationToken::new(),
             };
-            let result = context
-                .submit
-                .submit(ExecutorRequest::StartAttempt {
-                    work_id: wid,
-                    attempt: grant.work.attempt,
-                    fence: grant.fence,
-                    input_tokens: None,
-                })
-                .await;
-            assert!(matches!(result, RequestResult::Internal(_)), "{result:?}");
+            // Native execution renders its frozen request before sizing and
+            // admitting it. Starting here would freeze input=None, then discard
+            // the priced Started grant and attempt a conflicting second start.
+            assert!(grant.price_ceiling.is_none());
+            let ordinal = grant.work.attempt;
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                0
+            );
             squad_core::runtime::decide::execute(
                 &context,
                 &grant,
@@ -525,6 +507,17 @@ async fn owned_run(generated: bool, fault: Fault) -> (Fixture, squad_store::Stor
             )
             .await
             .unwrap();
+            assert_eq!(
+                store
+                    .call(move |db| Ok(db.query_row(
+                        "SELECT COUNT(*) FROM attempts WHERE work_id=? AND attempt=?",
+                        rusqlite::params![wid.to_string(), ordinal],
+                        |r| r.get::<_, i64>(0)
+                    )?))
+                    .unwrap(),
+                1,
+                "native renderer admits this physical ordinal once"
+            );
         }
     }
     panic!("owned script did not finish")

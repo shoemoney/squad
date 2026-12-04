@@ -209,7 +209,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let mut work = BTreeMap::<String, Vec<(String, String, Option<String>)>>::new();
     let mut errors = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
-    let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,w.target,w.status,json_extract(w.error_json,'$.code') FROM work w JOIN selected s ON s.run_id=w.trigger_event_id ORDER BY w.rowid DESC"))?;
+    let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,w.target,w.status,json_extract(w.error_json,'$.code') FROM work w JOIN selected s ON s.run_id=w.trigger_event_id WHERE json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id) ORDER BY w.rowid DESC"))?;
     for row in q.query_map([&id], |r| {
         Ok((
             r.get::<_, String>(0)?,
@@ -223,6 +223,28 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
             errors.entry(run.clone()).or_default().insert(error.clone());
         }
         work.entry(run).or_default().push((target, status, error));
+    }
+    let mut paused = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+    let now = chrono::Utc::now();
+    {
+        let mut q = db.prepare(&(cte.clone()+"SELECT w.work_id,w.trigger_event_id,w.target FROM work w JOIN selected s ON s.run_id=w.trigger_event_id WHERE w.status='queued' AND json_type(w.scheduling_meta,'$.replacedBy') IS NULL AND NOT EXISTS (SELECT 1 FROM superseded m WHERE m.superseded_message_id=w.message_id)"))?;
+        for row in q.query_map([&id], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })? {
+            let (work_id, run, target) = row?;
+            let (_, binding) =
+                squad_store::work::template(db, work_id.parse().map_err(|_| invalid())?)?
+                    .ok_or_else(invalid)?;
+            if super::quota_limits::paused(db, work_id.parse().map_err(|_| invalid())?, now)?
+                || squad_store::free_quota::blocked(db, binding.model.as_str(), now)?
+            {
+                paused.entry(run).or_default().insert(target);
+            }
+        }
     }
     let mut usage = BTreeMap::new();
     let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,COUNT(*),COALESCE(SUM(a.reported_cost_micros),0),SUM(a.unresolved) FROM attempts a JOIN work w ON w.work_id=a.work_id JOIN selected s ON s.run_id=w.trigger_event_id GROUP BY w.trigger_event_id"))?;
@@ -283,6 +305,14 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
             count("failed"),
             count("cancelled"),
         );
+        let paused_members = paused.remove(&id).unwrap_or_default();
+        if status == "running"
+            && running == 0
+            && queued > 0
+            && paused_members.len() as i64 == queued
+        {
+            status = "paused".into();
+        }
         if status == "running" && queued + running == 0 {
             status = if failed > 0 {
                 "failed"
@@ -305,6 +335,7 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
         let replies = replies.remove(&id).unwrap_or_default();
         let member_replies=names.iter().map(|member| {
             let (member_status,error)=work.iter().find(|(target,_,_)|target==member.as_str()).map(|(_,s,e)|(s.as_str(),e.clone())).unwrap_or_else(||(if status=="pending_confirmation" || status=="cancelled" || status=="expired" {status.as_str()} else {"failed"},None));
+            let member_status = if member_status == "queued" && paused_members.contains(member.as_str()) { "paused" } else { member_status };
             serde_json::json!({"member":member,"status":member_status,"reply":replies.get(member.as_str()),"error":error})
         }).collect::<Vec<_>>();
         let errors = errors.remove(&id).unwrap_or_default();
@@ -316,6 +347,86 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
 #[cfg(test)]
 mod review_tests {
     use super::*;
+    fn resumed_question(completed: bool) -> serde_json::Value {
+        resumed_question_after_retry(completed, false)
+    }
+    fn resumed_question_after_retry(completed: bool, manual_retry: bool) -> serde_json::Value {
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let run = EventId::new();
+        store.commit(run, "fixture".into(), format!("resumed-{completed}"), move |tx, group| {
+            let mut trigger = super::super::envelope(run, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice { code: Text::new("FIXTURE").unwrap(), text: Text::new("Question input").unwrap(), work_id: None, debate_id: None, case_id: None, contest_id: None }));
+            trigger.base.id = run;
+            group.push(tx, trigger)?;
+            tx.execute("INSERT INTO room_questions VALUES (?,'{}','[\"alice\"]',0,0,'running','2099-01-01T00:00:00Z')", [run.to_string()])?;
+            let mut old_id = WorkId::new();
+            let reply_to = MessageId::new();
+            let mut work = Work { work_id: old_id, message_id: MessageId::new(), in_reply_to_message_id: Some(reply_to), kind: WorkKind::Reply, target: Target::Member("alice".parse().unwrap()), context_id: ContextId("alice".into()), trigger_event_id: run, history_through: HistoryPosition::new(1).unwrap(), attempt: 1, debate_id: None, round: None, replay: None, case_id: None, prompt_ref: None, max_output_tokens: None, contest_id: None, step_id: None };
+            let binding = ExecutorBinding {model: Text::new("fixture/free").unwrap(), effort: ReasoningEffort::Low};
+            squad_store::work::insert(tx, &work, &binding, None)?;
+            if manual_retry {
+                tx.execute("UPDATE work SET status='failed',runnable=0 WHERE work_id=?", [old_id.to_string()])?;
+                super::super::retry::apply(tx, group, EventId::new(), old_id)?;
+                let next: String = tx.query_row("SELECT replacement_work_id FROM superseded WHERE superseded_message_id=?", [work.message_id.to_string()], |r| r.get(0))?;
+                old_id = next.parse().unwrap();
+                work = squad_store::work::template(tx, old_id)?.unwrap().0;
+            }
+            let mut error = super::super::error(ErrorCode::RATE_LIMITED, "Daily quota exhausted");
+            error.provider_status = Some(429);
+            error.provider_message = Some(serde_json::json!({"error":{"message":"free-models-per-day-high-balance","metadata":{"quota_reset_ms":(group.accepted_at+chrono::Duration::hours(12)).timestamp_millis()}}}).to_string());
+            tx.execute("INSERT INTO catalog VALUES ('fixture/free',1000000,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]',?)",[group.accepted_at.to_rfc3339()])?;
+            assert!(super::super::failover::try_next(tx, group, EventId::new(), &work, &error)?);
+            let next: String = tx.query_row("SELECT json_extract(scheduling_meta,'$.replacedBy') FROM work WHERE work_id=?", [old_id.to_string()], |r| r.get(0))?;
+            let next_id = next.parse().unwrap();
+            work = squad_store::work::template(tx, next_id)?.unwrap().0;
+            if completed {
+                let event = super::super::envelope(run, Actor::Member("alice".parse().unwrap()), vec![Recipient::Me], EnvelopePayload::MessageFinal(Completion { completed: CompletedGeneration { generation: GenerationIdentity {message_id:work.message_id,work_id:next_id,trigger_event_id:run,attempt:1}, model: binding.model, finish_reason: FinishReason::Stop, usage:None }, in_reply_to_message_id:reply_to,content:"Retained answer".into() }));
+                let seq = group.push(tx,event)?;
+                tx.execute("UPDATE work SET status='completed',runnable=0,completed_event_seq=? WHERE work_id=?",params![seq.get(),next_id.to_string()])?;
+            }
+            Ok(group.accepted(run))
+        }).unwrap();
+        store.call(move |db| Ok(get(db, run)?.unwrap())).unwrap()
+    }
+
+    #[test]
+    fn resumed_question_counts_current_work_and_retains_answer() {
+        let value = resumed_question(true);
+        assert_eq!(value["status"], "complete");
+        assert_eq!(value["work"]["completed"], 1);
+        assert_eq!(value["work"]["failed"], 0);
+        assert_eq!(value["replies"][0]["reply"], "Retained answer");
+        assert_eq!(value["replies"][0]["status"], "completed");
+    }
+
+    #[test]
+    fn resumed_question_reports_quota_wait_as_paused() {
+        let value = resumed_question(false);
+        assert_eq!(value["status"], "paused");
+        assert_eq!(value["work"]["queued"], 1);
+        assert_eq!(value["work"]["failed"], 0);
+        assert_eq!(value["replies"][0]["status"], "paused");
+    }
+
+    #[test]
+    fn quota_followup_manual_retry_counts_only_current_assignment() {
+        for completed in [true, false] {
+            let value = resumed_question_after_retry(completed, true);
+            assert_eq!(value["work"]["failed"], 0, "{value}");
+            assert_eq!(
+                value["status"],
+                if completed { "complete" } else { "paused" }
+            );
+            assert_eq!(
+                value["work"][if completed { "completed" } else { "queued" }],
+                1
+            );
+            assert_eq!(
+                value["replies"][0]["status"],
+                if completed { "completed" } else { "paused" }
+            );
+        }
+    }
+
     #[test]
     fn review_reply_lookup_uses_trigger_index() {
         let mut db = Connection::open_in_memory().unwrap();

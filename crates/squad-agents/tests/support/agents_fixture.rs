@@ -1,6 +1,7 @@
 // Shared provider-execution fixture for integration and tracing audit binaries.
 struct Fixture {
     patch: Mutex<Option<PatchValidation>>,
+    frozen_instruction: Mutex<Option<String>>,
     grant: Mutex<ExecutionGrant>,
     history: Mutex<Vec<HistoryEntry>>,
     requests: Mutex<Vec<ExecutorRequest>>,
@@ -17,7 +18,9 @@ impl Fixture {
         })).unwrap();
         Arc::new(Self {
             patch: Mutex::new(None),
-            grant: Mutex::new(ExecutionGrant { price_ceiling: None,
+            frozen_instruction: Mutex::new(None),
+            grant: Mutex::new(ExecutionGrant {
+                price_ceiling: None,
                 binding: ExecutorBinding {
                     model: Text::new(fake::MODEL).unwrap(),
                     effort: ReasoningEffort::Low,
@@ -69,7 +72,7 @@ impl HistoryReader for Fixture {
 }
 impl WorkReader for Fixture {
     fn patch_validation(&self, _: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
-        Box::pin(async {Ok(self.patch.lock().unwrap().clone())})
+        Box::pin(async { Ok(self.patch.lock().unwrap().clone()) })
     }
 
     fn prompt_values_for_work(&self, _: WorkId) -> ReaderFuture<'_, BTreeMap<String, String>> {
@@ -79,7 +82,9 @@ impl WorkReader for Fixture {
                     ("tournament_frozen_system".into(), "FROZEN SYSTEM".into()),
                     (
                         "tournament_frozen_instruction".into(),
-                        if round == 3 {
+                        if let Some(instruction) = self.frozen_instruction.lock().unwrap().clone() {
+                            instruction
+                        } else if round == 3 {
                             "Round 3.\n\nOriginal question:\nExplain the rule: Keep ordinary replies within 500 words.".into()
                         } else if round == 4 {
                             // A contest admitted before questions were embedded in frozen instructions.

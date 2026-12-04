@@ -10,11 +10,7 @@ use wiremock::{
 
 #[tokio::test]
 async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt() {
-    for (failure, generations) in [
-        (rate_limited("0"), 1),
-        (ResponseTemplate::new(503), 2),
-        (disconnected(), 2),
-    ] {
+    for (failure, generations) in [(rate_limited("0"), 1), (ResponseTemplate::new(503), 2)] {
         let f = Fixture::new().await;
         f.fake
             .completions(vec![failure, streaming("replacement", "stop")])
@@ -44,6 +40,89 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
         );
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn disconnected_provider_result_is_not_resent_even_when_billing_settles() {
+    let f = Fixture::new().await;
+    f.fake
+        .completions(vec![
+            disconnected(),
+            streaming("MUST_NOT_BUY_REPLACEMENT", "stop"),
+        ])
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(f.request("@member0 retain a lost accepted result"))
+        .await;
+    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let identity: (String, i64, String) = f
+        .db()
+        .query_row(
+            "SELECT work_id,attempt,provider_request_id FROM attempts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(identity.1, 1);
+    assert_eq!(identity.2, GENERATION);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0
+    );
+    assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&identity.0],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    let recovery = error.recovery.unwrap();
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
+    f.fake
+        .generation(
+            GENERATION,
+            serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000025}),
+        )
+        .await;
+    f.wait(|| f.scalar("SELECT SUM(unknown_calls) FROM spend_daily") == 0)
+        .await;
+    assert_eq!(f.scalar("SELECT SUM(spent_micros) FROM spend_daily"), 25);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0,
+        "billing is not answer recovery"
+    );
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT work_id,attempt,provider_request_id FROM attempts",
+                [],
+                |row| Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?
+                ))
+            )
+            .unwrap(),
+        identity
+    );
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    room.shutdown().await.unwrap();
 }
 
 #[tokio::test]
@@ -395,10 +474,46 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(f.request("@member0 recover a disconnected call"))
         .await;
-    f.finals(1).await;
+    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let original: (String, i64, String) = f
+        .db()
+        .query_row(
+            "SELECT work_id,attempt,provider_request_id FROM attempts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(original.1, 1);
+    assert_eq!(original.2, delayed_id);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0
+    );
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&original.0],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let failure: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert_eq!(failure.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    let recovery = failure.recovery.unwrap();
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
     assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
     assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
-    assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
     f.fake
         .generation(
             delayed_id,
@@ -412,7 +527,7 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
     assert_eq!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily"), 0);
     assert_eq!(
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
-        14_045
+        14_000
     );
     assert_eq!(
         f.scalar(
@@ -420,11 +535,29 @@ async fn delayed_failed_receipt_releases_its_hold_without_another_completion() {
         ),
         1
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT work_id,attempt,provider_request_id FROM attempts",
+                [],
+                |row| Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?
+                ))
+            )
+            .unwrap(),
+        original
+    );
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0
+    );
     room.shutdown().await.unwrap();
     assert_eq!(
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
-        14_045
+        14_000
     );
 }
 
@@ -444,8 +577,45 @@ async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
     let room = f.open(OpenMode::Interactive).await;
     room.submit(f.request("@member0 keep the original billing identity"))
         .await;
-    f.finals(1).await;
+    f.wait(||f.scalar("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(error_json,'$.recovery.details.resultUnknown')=1")==1).await;
+    let original: (String, i64, String) = f
+        .db()
+        .query_row(
+            "SELECT work_id,attempt,provider_request_id FROM attempts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(original.1, 1);
+    assert_eq!(original.2, delayed_id);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0
+    );
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT error_json FROM work WHERE work_id=?",
+            [&original.0],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let failure: ErrorPayload = serde_json::from_str(&raw).unwrap();
+    assert_eq!(failure.code, ErrorCode::PROVIDER_NETWORK_ERROR);
+    let recovery = failure.recovery.unwrap();
+    assert_eq!(recovery.details["resultUnknown"], true);
+    assert_eq!(recovery.details["automaticResubmission"], false);
+    assert_eq!(
+        recovery
+            .options
+            .iter()
+            .filter(|option| option.selected)
+            .count(),
+        1
+    );
     assert_eq!(f.scalar("SELECT SUM(unknown_calls) FROM spend_daily"), 1);
+    assert!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily") > 0);
     let cleared = room
         .submit(Request::Clear {
             request_id: EventId::new(),
@@ -470,19 +640,65 @@ async fn delayed_receipt_survives_clear_and_reopen_with_its_original_attempt() {
     assert_eq!(f.scalar("SELECT SUM(reserved_micros) FROM spend_daily"), 0);
     assert_eq!(
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
-        14_045
+        14_000
     );
-    assert_eq!(f.fake.captured_bodies().await.len(), 2);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT work_id,attempt,provider_request_id FROM attempts",
+                [],
+                |row| Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?
+                ))
+            )
+            .unwrap(),
+        original
+    );
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'"),
+        0
+    );
+    let visible = reopened.page_events(None, 500).await.unwrap();
+    assert!(!serde_json::to_string(&visible).unwrap().contains("partial"));
+    assert!(
+        !serde_json::to_string(&visible)
+            .unwrap()
+            .contains("replacement")
+    );
     reopened.shutdown().await.unwrap();
     assert_eq!(
         f.scalar("SELECT SUM(spent_micros) FROM spend_daily"),
-        14_045
+        14_000
     );
 }
 
 #[tokio::test]
 async fn work_receipt_sweeper_preserves_startup_probe_ownership() {
     let mut f = Fixture::new().await;
+    // This test exercises a sent alias probe, which must have a held catalog price.
+    let models = f
+        .config
+        .agents
+        .iter()
+        .map(|a| a.model.clone())
+        .chain(std::iter::once(f.config.judge.model.clone()))
+        .chain(std::iter::once("~fixture/member0-alias".into()))
+        .map(|id| {
+            serde_json::json!({"id":id,"context_length":1000000,
+            "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","response_format","structured_outputs"],
+            "pricing":{"prompt":"0.000001","completion":"0.000002"}})
+        })
+        .collect::<Vec<_>>();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":models})))
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
     f.config.agents[0].model = "~fixture/member0-alias".into();
     f.fake.completions(vec![streaming("healthy", "stop")]).await;
     Mock::given(method("POST"))

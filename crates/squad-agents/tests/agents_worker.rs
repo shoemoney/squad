@@ -326,7 +326,15 @@ async fn cancelled_during_thinking_ack_never_polls_the_executor() {
     assert_eq!(accounts.len(), 1, "unstarted attempt must be settled once");
     assert_eq!(accounts[0].outcome, UsageOutcome::Cancelled);
     assert!(accounts[0].provider_request_id.is_none());
-    assert!(accounts[0].usage.is_none());
+    assert_eq!(
+        accounts[0].usage,
+        Some(Usage {
+            input_tokens: 0,
+            output_tokens: 0,
+            cost_usd: Some(0.0),
+        }),
+        "a positively unsent attempt settles at known zero cost"
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -373,4 +381,413 @@ async fn internal_retry_keeps_the_original_executor_running() {
     cancel.cancel();
     task.await.unwrap().unwrap();
     assert_eq!(h.executions.lock().unwrap().len(), 1);
+}
+
+struct RejectingSubmit {
+    harness: Arc<Harness>,
+    rejection: ErrorPayload,
+}
+impl ExecutorSubmit for RejectingSubmit {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            if let ExecutorRequest::Result { work_id, .. } = &request {
+                let first = self.harness.jobs.lock().unwrap()[0].grant.work.work_id;
+                if *work_id == first {
+                    self.harness.requests.lock().unwrap().push(request);
+                    return RequestResult::Rejected {
+                        request_id: EventId::new(),
+                        error: self.rejection.clone(),
+                    };
+                }
+            }
+            if let ExecutorRequest::Failed { work_id, .. }
+            | ExecutorRequest::Result { work_id, .. } = &request
+            {
+                self.harness
+                    .jobs
+                    .lock()
+                    .unwrap()
+                    .iter_mut()
+                    .find(|job| job.grant.work.work_id == *work_id)
+                    .unwrap()
+                    .completed = true;
+            }
+            self.harness.submit(request).await
+        })
+    }
+}
+struct SubmittingExecutor(Arc<Harness>);
+impl WorkExecutor for SubmittingExecutor {
+    fn execute<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: ExecutionGrant,
+        _: CancellationToken,
+    ) -> ExecutionFuture<'a> {
+        Box::pin(async move {
+            self.0.executions.lock().unwrap().push(grant.work.work_id);
+            squad_agents::accounting::acknowledged(
+                context
+                    .submit
+                    .submit(ExecutorRequest::Result {
+                        work_id: grant.work.work_id,
+                        attempt: grant.work.attempt,
+                        fence: grant.fence,
+                        epoch: grant.epoch,
+                        output: EnvelopePayload::Error(rejection(ErrorCode::INTERNAL_ERROR)),
+                    })
+                    .await,
+            )
+        })
+    }
+}
+fn rejection(code: ErrorCode) -> ErrorPayload {
+    serde_json::from_value(serde_json::json!({
+        "code": code, "text": "The submitted result violates the current domain rule", "retryable": false,
+        "workId": WorkId::new(), "relatedEventId": EventId::new(),
+        "contestId": ContestId::new(), "caseId": CaseId::new(), "debateId": DebateId::new(),
+        "recovery": {"details":{}, "options":[
+            {"key":"1", "label":"Stop (recommended)", "selected":true, "action":"cancel"},
+            {"key":"2", "label":"Edit", "selected":false, "action":"edit"},
+            {"key":"3", "label":"Models", "selected":false, "action":"models"}
+        ]}
+    })).unwrap()
+}
+#[tokio::test]
+async fn domain_result_rejection_preserves_cause_and_runs_next_job() {
+    for code in [
+        ErrorCode::INTERNAL_ERROR,
+        ErrorCode::INVALID_STATE_TRANSITION,
+    ] {
+        let h = Harness::new(2);
+        let error = rejection(code);
+        let (mut ctx, _tx) = h.context();
+        let cancel = ctx.cancel.clone();
+        let peer = cancel.child_token();
+        ctx.submit = Arc::new(RejectingSubmit {
+            harness: h.clone(),
+            rejection: error.clone(),
+        });
+        let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+        h.until_count(2).await;
+        assert!(
+            !peer.is_cancelled(),
+            "a domain rejection must not cancel peers"
+        );
+        cancel.cancel();
+        task.await.unwrap().unwrap();
+        let jobs = h.jobs.lock().unwrap();
+        let requests = h.requests.lock().unwrap();
+        let failed: Vec<_> = requests
+            .iter()
+            .filter_map(|r| match r {
+                ExecutorRequest::Failed {
+                    work_id,
+                    attempt,
+                    fence,
+                    epoch,
+                    error,
+                    ..
+                } => Some((work_id, attempt, fence, epoch, error)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(failed.len(), 1);
+        let (work_id, attempt, fence, epoch, actual) = failed[0];
+        let grant = &jobs[0].grant;
+        assert_eq!(
+            (*work_id, *attempt, *fence, *epoch),
+            (
+                grant.work.work_id,
+                grant.work.attempt,
+                grant.fence,
+                grant.epoch
+            )
+        );
+        assert_eq!(actual.code, error.code);
+        assert_eq!(actual.text, error.text);
+        assert_eq!(actual.recovery, error.recovery);
+        assert_eq!(actual.work_id, Some(grant.work.work_id));
+        assert_eq!(actual.related_event_id, Some(grant.work.trigger_event_id));
+        assert_eq!(actual.contest_id, grant.work.contest_id);
+        assert_eq!(actual.case_id, grant.work.case_id);
+        assert_eq!(actual.debate_id, grant.work.debate_id);
+        assert!(requests.iter().any(
+            |r| matches!(r, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Error)
+        ));
+        assert!(jobs[1].completed, "second result accepted");
+    }
+}
+#[tokio::test]
+async fn unavailable_result_rejection_still_stops_worker() {
+    let h = Harness::new(2);
+    let (mut ctx, _tx) = h.context();
+    ctx.submit = Arc::new(RejectingSubmit {
+        harness: h.clone(),
+        rejection: rejection(ErrorCode::UNAVAILABLE),
+    });
+    let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+    let result =
+        squad_test_support::timeout(Duration::from_secs(2), "unavailable stops worker", task)
+            .await
+            .unwrap()
+            .unwrap();
+    assert!(
+        matches!(result, Err(ReaderError::StoreUnavailable { message }) if message == rejection(ErrorCode::UNAVAILABLE).text.as_str())
+    );
+    assert_eq!(h.executions.lock().unwrap().len(), 1);
+    assert!(
+        !h.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::Failed { .. }))
+    );
+}
+
+struct HistoryOutage;
+impl HistoryReader for HistoryOutage {
+    fn for_work(&self, _: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        Box::pin(async {
+            Err(ReaderError::StoreUnavailable {
+                message: "history disk unavailable".into(),
+            })
+        })
+    }
+}
+#[tokio::test]
+async fn native_previous_entry_preserves_history_store_failure() {
+    let h = Harness::new(1);
+    let (mut ctx, _tx) = h.context();
+    ctx.history = Arc::new(HistoryOutage);
+    let grant = h.jobs.lock().unwrap()[0].grant.clone();
+    assert_eq!(
+        squad_agents::agents::tournament::previous_entry(&ctx, &grant).await,
+        Err(ReaderError::StoreUnavailable {
+            message: "history disk unavailable".into()
+        })
+    );
+}
+
+struct RejectThinking(RejectingSubmit);
+impl ExecutorSubmit for RejectThinking {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            let first = self.0.harness.jobs.lock().unwrap()[0].grant.work.work_id;
+            if matches!(&request, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Thinking && p.work_id == Some(first))
+            {
+                self.0.harness.requests.lock().unwrap().push(request);
+                return RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: self.0.rejection.clone(),
+                };
+            }
+            self.0.submit(request).await
+        })
+    }
+}
+#[tokio::test]
+async fn rejected_thinking_fails_only_its_work_without_polling_executor() {
+    let h = Harness::new(2);
+    let error = rejection(ErrorCode::INVALID_STATE_TRANSITION);
+    let (mut ctx, _tx) = h.context();
+    let cancel = ctx.cancel.clone();
+    ctx.submit = Arc::new(RejectThinking(RejectingSubmit {
+        harness: h.clone(),
+        rejection: error.clone(),
+    }));
+    let task = worker::spawn(ctx, Arc::new(SubmittingExecutor(h.clone())));
+    h.until_count(1).await;
+    let ids: Vec<_> = h
+        .jobs
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|job| job.grant.work.work_id)
+        .collect();
+    assert_eq!(
+        *h.executions.lock().unwrap(),
+        vec![ids[1]],
+        "rejected Thinking must not poll its executor"
+    );
+    assert!(!cancel.is_cancelled());
+    cancel.cancel();
+    task.await.unwrap().unwrap();
+    let requests = h.requests.lock().unwrap();
+    let failed = requests
+        .iter()
+        .find_map(|r| match r {
+            ExecutorRequest::Failed { work_id, error, .. } if *work_id == ids[0] => Some(error),
+            _ => None,
+        })
+        .expect("rejected Thinking has a work-local failure");
+    assert_eq!(failed.code, error.code);
+    assert_eq!(failed.text, error.text);
+    assert_eq!(failed.recovery, error.recovery);
+    assert_eq!(failed.work_id, Some(ids[0]));
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.work_id == ids[0] && record.usage == Some(Usage {input_tokens:0, output_tokens:0, cost_usd:Some(0.0)}))));
+    assert_eq!(requests.iter().filter(|r| matches!(r, ExecutorRequest::Presence(p) if p.status == PresenceStatus::Thinking && p.work_id == Some(ids[0]))).count(),1, "do not retry rejected presence recursively");
+}
+
+#[tokio::test]
+async fn member_initial_context_preserves_store_outage_without_fabricated_settlement() {
+    member_context_outage(false, false).await;
+}
+
+#[tokio::test]
+async fn member_retry_context_preserves_store_outage_without_fabricated_failure() {
+    member_context_outage(true, false).await;
+}
+
+struct HistoryOutageOnRetry(std::sync::atomic::AtomicUsize);
+impl HistoryReader for HistoryOutageOnRetry {
+    fn for_work(&self, _: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        Box::pin(async {
+            if self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+                return Ok(vec![serde_json::from_value(serde_json::json!({
+                    "position":"1", "role":"user", "content":"Design a bridge",
+                    "meta":{"originEventId":EventId::new(),"originSeq":"1","author":"me","projectionKey":"fixture"}
+                })).unwrap()]);
+            }
+            Err(ReaderError::StoreUnavailable {
+                message: "history disk unavailable".into(),
+            })
+        })
+    }
+}
+
+#[tokio::test]
+async fn member_initial_context_retains_original_outage_when_zero_account_is_rejected() {
+    member_context_outage(false, true).await;
+}
+
+struct RejectUnsentAccount(Arc<Harness>);
+impl ExecutorSubmit for RejectUnsentAccount {
+    fn submit(&self, request: ExecutorRequest) -> SubmitFuture<'_> {
+        Box::pin(async move {
+            if matches!(request, ExecutorRequest::Account { .. }) {
+                self.0.requests.lock().unwrap().push(request);
+                return RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: rejection(ErrorCode::UNAVAILABLE),
+                };
+            }
+            self.0.submit(request).await
+        })
+    }
+}
+
+async fn member_context_outage(on_retry: bool, reject_account: bool) {
+    use squad_agents::{
+        agents::member::MemberExecutor,
+        context::MemberPrompt,
+        openrouter::{ChatRequest, DeadlineClass, ExecutionPolicy, OpenRouterClient},
+    };
+    let h = Harness::new(1);
+    let (mut ctx, _tx) = h.context();
+    if reject_account {
+        ctx.submit = Arc::new(RejectUnsentAccount(h.clone()));
+    }
+    ctx.history = if on_retry {
+        Arc::new(HistoryOutageOnRetry(std::sync::atomic::AtomicUsize::new(0)))
+    } else {
+        Arc::new(HistoryOutage)
+    };
+    let grant = h.jobs.lock().unwrap()[0].grant.clone();
+    let server = wiremock::MockServer::start().await;
+    if on_retry {
+        wiremock::Mock::given(wiremock::matchers::method("POST"))
+            .respond_with(wiremock::ResponseTemplate::new(500).set_body_json(
+                serde_json::json!({"error":{"code":500,"message":"provider unavailable"}}),
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let executor = MemberExecutor {
+        client: OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap(),
+        request: ChatRequest {
+            model: grant.binding.model.to_string(),
+            messages: vec![],
+            visible_ceiling: 100,
+            published_output_limit: 8192,
+            supports_reasoning: true,
+            supports_structured_output: true,
+            reasoning_effort: ReasoningEffort::Low,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+        },
+        prompt: MemberPrompt {
+            system: PromptRef {
+                template_id: Text::new("room.system.md").unwrap(),
+                pack_version: Text::new("fixture").unwrap(),
+                template_hash: Text::new("fixture").unwrap(),
+            },
+            roster: vec![MemberNick::new("alice").unwrap()],
+            user_name: "Jeremy".into(),
+            persona: "precise".into(),
+        },
+        context_length: 100_000,
+    };
+    // Writes remain healthy: this must exercise the history read itself.
+    assert!(matches!(
+        ctx.submit
+            .submit(ExecutorRequest::Claim {
+                work_id: grant.work.work_id,
+            })
+            .await,
+        RequestResult::Internal(InternalResult::Claimed(_))
+    ));
+    h.requests.lock().unwrap().clear();
+    assert_eq!(
+        executor
+            .execute(&ctx, grant, CancellationToken::new())
+            .await,
+        Err(ReaderError::StoreUnavailable {
+            message: "history disk unavailable".into()
+        })
+    );
+    let requests = h.requests.lock().unwrap().clone();
+    assert!(
+        !requests.iter().any(|r| matches!(
+            r,
+            ExecutorRequest::Failed { .. } | ExecutorRequest::Result { .. }
+        )),
+        "a genuine read outage must not fabricate INTERNAL_ERROR or Result/forfeit"
+    );
+    if !on_retry {
+        assert_eq!(
+            requests.len(),
+            1,
+            "only the known-unsent attempt is settled"
+        );
+        let ExecutorRequest::Account { record, .. } = &requests[0] else {
+            panic!("initial context outage must settle its admitted unsent attempt");
+        };
+        assert_eq!(record.outcome, UsageOutcome::Cancelled);
+        assert!(record.provider_request_id.is_none());
+        assert_eq!(
+            record.usage,
+            Some(Usage {
+                input_tokens: 0,
+                output_tokens: 0,
+                cost_usd: Some(0.0),
+            })
+        );
+    } else {
+        assert!(
+            !requests
+                .iter()
+                .any(|r| matches!(r, ExecutorRequest::StartAttempt { .. })),
+            "retry must not start before its context is available"
+        );
+        assert!(!requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. }
+            if record.usage == Some(Usage { input_tokens: 0, output_tokens: 0, cost_usd: Some(0.0) }))),
+            "retry context outage must not overwrite a prior provider call with known zero");
+    }
+    assert_eq!(
+        server.received_requests().await.unwrap().len(),
+        usize::from(on_retry)
+    );
 }
