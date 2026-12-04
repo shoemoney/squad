@@ -9,6 +9,7 @@
 )]
 //! Squad core: bus, router, contest engine, prompts, export and the room handle.
 // Vendored font rendering is screen code outside this audit.
+pub mod admission;
 #[allow(
     clippy::unwrap_used,
     clippy::panic,
