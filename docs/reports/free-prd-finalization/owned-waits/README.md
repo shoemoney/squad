@@ -35,9 +35,10 @@ avoid repeating completed stages. Quota pauses retain the binding history.
 ## Explicit limits
 
 Rank 2 (reduce Nancy default rounds) and rank 4 (Tournament judging/replay) were
-not changed. Rank 3 outside Finalizing is not implemented: other PRD seats retain
-existing repair/replacement policies, as do Nancy revision author replacements
-and other stages. Audit waits 1–4 and 11, and the Attack part of 10, are other
+not changed. The subsequent [retained seat extension](../stage-recovery/README.md) applies
+rank 3 to all PRD seats that automatically replace bindings. Optional review and
+must-have fanouts keep their skip behavior. Nancy revision author replacement
+and other stages retain their existing policies. Audit waits 1–4 and 11, and the Attack part of 10, are other
 owners' paths. No global wall-clock ceiling or in-flight skip/switch UI was added.
 Rank 5 is covered only for the PRD/Nancy paths listed above.
 

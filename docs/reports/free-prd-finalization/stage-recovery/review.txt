@@ -1,0 +1,10 @@
+Source review, implemented in 772e38570:
+- Found premature checkpoint retirement before semantic Freeze success. Fixed:
+  current unusable grouping keeps its checkpoint and predecessor remains eligible.
+- Retain original review policy/participants/rotation and missing original bindings.
+- Count fully rendered retained request bytes once; schema/frame remain separate.
+- Keep explicit paid fallback in the picked class; free remainder cannot reserve paid work.
+- Publish typed current-seat failed-model metadata; earlier-phase failures must not
+  exhaust a different seat in the menu.
+Re-review confirmed semantic-retirement and retained-policy fixes; no further
+concrete source bug found. Runtime checks are in workflow/retained/quota/UI logs.

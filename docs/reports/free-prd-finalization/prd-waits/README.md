@@ -22,7 +22,12 @@ UI compositor attaches that work's actor/elapsed/limit, rather than accidentally
 using another concurrent member's clock. Parent receipt and participant-barrier
 work owns audit paths 9/10 and its integration checks.
 
-## Rank 3 policy boundary
+## Rank 3 policy boundary at this step
+
+This section describes the earlier wait-only commit. The subsequent
+[retained seat extension](../stage-recovery/README.md) broadens recovery to the
+other PRD seats that automatically replace bindings; optional fanout skips remain.
+
 
 The existing finalization predicate is exact:
 `work.kind == BassAckwardsPrdFinalize && tried.len() >= 2` for ordinary replacement.

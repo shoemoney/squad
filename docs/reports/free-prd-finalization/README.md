@@ -22,8 +22,9 @@ omitting decisions still checked.
 - Preserve precise PRD rejection diagnostics, including exhausted repairs.
 - Clearly label incomplete PRDs and name their unfinished stage.
 - Publish and retain Nancy's actual retry reason in the main viewport.
-- Bound automatic finalization to two physical bindings, one diagnostic repair
-  each for invalid output; preserve that budget across quota waits.
+- Bound automatic PRD seat replacement to two physical bindings, one diagnostic
+  repair each for invalid output; preserve that budget across quota waits. Retain
+  failed-phase inputs and completed sibling outputs for checked continuation.
 - Offer three labelled recovery choices: untried stronger free finalizer,
   authoritative paid-quote review with explicit consent, or keep the saved
   partial and stop. Free Enter stays free; exhausted free choices default to
@@ -42,15 +43,17 @@ through transport/quota handling.
 PRD repairs/replacements and Nancy retries retain exact causes and attempt clocks.
 Receipt lookups show their 15-second limit, and participant barriers name earlier
 replies and total wait age. [Coverage, checks and unchanged budget ranks](owned-waits/README.md).
-No additional external requests were used. The broader rank-3 circuit breaker
-outside PRD Finalizing remains unimplemented.
+No additional external requests were used. [Rank-3 retained seat recovery](stage-recovery/README.md)
+now also covers the PRD phases that replace models, including stages before
+document assembly. Optional review/must-have skips retain their existing behavior.
 
 ## Evidence and verification
 
 - [Live result, comparison and capture details](live-r2/README.md)
 - [Saved final PRD](live-r2/saved/design-a-local-first-1-prd.md)
 - [Live verification](live-r2/verification.json)
-- [Bounded recovery behavior and 11 focused checks](bounded-recovery/README.md)
+- [Bounded finalization recovery and 11 focused checks](bounded-recovery/README.md)
+- [Generalized retained PRD seat recovery and checks](stage-recovery/README.md)
 - [Initial missing-evidence investigation](initial-investigation.md)
 
 The main new regression names are

@@ -4,5 +4,5 @@
   "paid_requests": 0,
   "credential_prefix_matches": 0,
   "verification": "offline focused tests, fmt, three-crate all-target clippy",
-  "recovery_scope": "PRD Finalizing only; broader rank-3 recovery remains incomplete"
+  "recovery_scope": "Owned PRD replaceable seats covered by subsequent stage-recovery extension; other stages unchanged"
 }

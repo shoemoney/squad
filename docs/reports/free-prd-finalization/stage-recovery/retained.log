@@ -1,0 +1,14 @@
+   Compiling squad-core v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.19s
+     Running tests/bass_ackwards_prd_workflows.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/bass_ackwards_prd_workflows-3afd49906444832b)
+
+running 6 tests
+test captured_prd_quality_exhaustion_keeps_diagnostics_and_retained_step ... ok
+test finalization_stops_after_two_free_bindings_and_retries_only_retained_checkpoint ... ok
+test retained_rehearsal_input_allows_explicit_rejection_without_weakening_guards ... ok
+test retained_explicit_failed_free_judge_never_selects_paid_room_alternatives ... ok
+test unusable_retained_grouping_keeps_both_checkpoints_and_current_recovery_visible ... ok
+test every_retained_prd_stage_retries_failed_seats_with_exact_inputs_and_keeps_siblings ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 27.75s
+

@@ -1,0 +1,35 @@
+{
+  "implementation_head": "772e38570",
+  "external_requests_this_followup": 0,
+  "retained_live_free_wire_requests": 83,
+  "paid_requests": 0,
+  "credential_prefix_matches": 0,
+  "workflow_tests_passed": 40,
+  "final_source_retained_filter_passed": 6,
+  "current_recovery_ui_tests_passed": 3,
+  "protocol_metadata_test_passed": 1,
+  "quota_test_passed": true,
+  "quota_phase_cases": 7,
+  "isolated_replacement_test_passed": true,
+  "fmt_passed": true,
+  "clippy_crates": [
+    "squad-protocol",
+    "squad-agents",
+    "squad-core",
+    "squad-tui"
+  ],
+  "clippy_all_targets_warnings_denied_passed": true,
+  "live_check_limit": "Prior retained Journey A on 31f42bc88dd7; no live rerun of new recovery/wait UX",
+  "unchanged_scope": [
+    "Nancy default rounds",
+    "Nancy author replacement policy",
+    "Tournament judging/replay",
+    "other-stage silent waits",
+    "global wall-clock cap/in-flight switch"
+  ],
+  "quorum_regression_head": "9d8bb24d2",
+  "final_test_head": "e627f6586",
+  "legacy_finalization_ui_tests_passed": 4,
+  "offered_roster_four_to_three_preserves_original_quorum": true,
+  "final_core_tui_test_clippy_passed": true
+}

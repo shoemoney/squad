@@ -62,7 +62,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Name PRD and Negative Nancy cost-receipt waits with elapsed time and their 15-second lookup limit.
 - **Fixed:** Name earlier replies blocking PRD and Negative Nancy, preserve total wait age and show cancellation and details controls.
 
-- **Fixed:** Stop PRD finalization after two failed models and offer a free retry, an explicitly approved paid quote, or the saved partial without repeating completed stages.
+- **Fixed:** Stop automatic PRD seat replacement after two failed models and offer a free retry, an explicitly approved paid quote, or keeping saved work; retain exact inputs and completed sibling replies without repeating completed stages.
 
 - **Fixed:** Keep Negative Nancy critique reminders and revision failures visible with their reason, actor and durable attempt clock when progress updates restart.
 
