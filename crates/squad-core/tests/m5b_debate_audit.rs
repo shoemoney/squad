@@ -51,8 +51,24 @@ async fn question_first_pick_confirms_frozen_sources_without_calling_provider() 
     f.config.budget.debate_confirm_usd = 0.;
     mount(&f).await;
     let room = f.open(OpenMode::Interactive).await;
-    room.submit(f.request("@all $debate $ROUNDS=1 @judge Compare designs"))
+    let initial = room
+        .submit(f.request("@all $debate $ROUNDS=1 @judge Compare designs"))
         .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(initial),
+        ..
+    } = initial
+    else {
+        panic!("expected whole-job collection quote: {initial:?}")
+    };
+    assert!(f.fake.captured_bodies().await.is_empty());
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    room.submit(Request::ContestConfirm {
+        request_id: EventId::new(),
+        contest_id: initial.contest_id,
+        plan_id: initial.plan_id,
+    })
+    .await;
     f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
         .await;
     let events = room.events_after(None, 500).await.unwrap();

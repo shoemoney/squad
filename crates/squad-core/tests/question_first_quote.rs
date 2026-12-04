@@ -2,34 +2,59 @@
 mod support;
 use squad_protocol::*;
 use support::{fake_openrouter::streaming, *};
-use wiremock::{Mock, matchers::{method, path}};
+use wiremock::{
+    Mock,
+    matchers::{method, path},
+};
 
 async fn fixture(free: bool) -> Fixture {
+    fixture_context(free, 1_000_000).await
+}
+async fn fixture_context(free: bool, context: u32) -> Fixture {
     let mut f = Fixture::with_roster(3).await;
     f.config.budget.debate_confirm_usd = 0.;
     f.config.budget.daily_max_usd = if free { 0. } else { 10_000. };
+    if context == 8192 {
+        for agent in &mut f.config.agents {
+            agent.reasoning_effort = Some(ReasoningEffort::Low);
+        }
+    }
     let models = f.config.agents.iter().map(|a| a.model.clone())
         .chain(std::iter::once(f.config.judge.model.clone()))
         .enumerate().map(|(i, id)| {
             let rate = if free { 0. } else { (i + 1) as f64 * 0.000001 };
-            serde_json::json!({"id":id,"context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":rate.to_string(),"completion":(rate*2.).to_string()}})
+            serde_json::json!({"id":id,"context_length":context,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format","structured_outputs"],"pricing":{"prompt":rate.to_string(),"completion":(rate*2.).to_string()}})
         }).collect::<Vec<_>>();
     f.fake.server.reset().await;
     f.fake.catalog(serde_json::json!({"data":models})).await;
-    Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
         .respond_with(streaming("A bounded collected solution.", "stop"))
-        .mount(&f.fake.server).await;
+        .mount(&f.fake.server)
+        .await;
     f
 }
 fn pending(result: RequestResult) -> ContestPreflight {
     match result {
-        RequestResult::PendingConfirmation { preflight: PendingPreflight::Contest(p), .. } => p,
+        RequestResult::PendingConfirmation {
+            preflight: PendingPreflight::Contest(p),
+            ..
+        } => p,
         other => panic!("whole-job quote must precede collection: {other:?}"),
     }
 }
 async fn confirm(room: &squad_core::room::RoomHandle, p: &ContestPreflight) {
-    let result = room.submit(Request::ContestConfirm {request_id: EventId::new(), contest_id:p.contest_id,plan_id:p.plan_id}).await;
-    assert!(matches!(result,RequestResult::Accepted {..}),"{result:?}");
+    let result = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: p.contest_id,
+            plan_id: p.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(&result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
 }
 
 #[tokio::test]
@@ -37,15 +62,30 @@ async fn paid_question_first_forms_no_provider_work_until_whole_job_quote_is_acc
     for mode in ["debate", "grill"] {
         let f = fixture(false).await;
         let room = f.open(OpenMode::Interactive).await;
-        let quote = pending(room.submit(f.request(&format!("@all ${mode} ${}=1 Compare designs", if mode=="grill" {"GRILL_ROUNDS"} else {"ROUNDS"}))).await);
+        let quote = pending(
+            room.submit(f.request(&format!(
+                "@all ${mode} ${}=1 Compare designs",
+                if mode == "grill" {
+                    "GRILL_ROUNDS"
+                } else {
+                    "ROUNDS"
+                }
+            )))
+            .await,
+        );
         assert!(quote.confirmation_required && quote.estimate.reserved_usd > 0.);
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM work"),0,"no provider request may be formed before acceptance");
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"),0);
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM work"),
+            0,
+            "no provider request may be formed before acceptance"
+        );
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 0);
         assert!(f.fake.captured_bodies().await.is_empty());
-        assert_eq!(room.state().await.pending_preflights.len(),1);
-        confirm(&room,&quote).await;
-        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-        assert_eq!(f.fake.captured_bodies().await.len(),3);
+        assert_eq!(room.state().await.pending_preflights.len(), 1);
+        confirm(&room, &quote).await;
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
         room.shutdown().await.unwrap();
     }
 }
@@ -54,39 +94,254 @@ async fn paid_question_first_forms_no_provider_work_until_whole_job_quote_is_acc
 async fn whole_job_worst_case_covers_ordinary_collection_plus_selected_native_contest() {
     for mode in ["debate", "grill"] {
         let f = fixture(false).await;
+        let ceiling = "\u{0001}".repeat(constants::REPLY_VISIBLE_TOKENS as usize * 4);
+        Mock::given(method("POST"))
+            .and(path("/api/v1/chat/completions"))
+            .respond_with(support::fake_openrouter::raw_sse(
+                support::fake_openrouter::stream_body_chunked(&ceiling, "stop", ceiling.len()),
+            ))
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
         let room = f.open(OpenMode::Interactive).await;
-        let Request::UserMessage {input,parsed,..} = f.request("@all Compare designs") else {unreachable!()};
-        room.submit(Request::QuestionStart {input,parsed,preconfirmed:false}).await;
-        let ordinary: f64 = f.db().query_row("SELECT worst_case_usd FROM room_questions",[],|r|r.get(0)).unwrap();
-        assert!(ordinary>0.);
-        let quote = pending(room.submit(f.request(&format!("@all ${mode} ${}=1 Compare designs", if mode=="grill" {"GRILL_ROUNDS"} else {"ROUNDS"}))).await);
-        confirm(&room,&quote).await;
-        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-        let pick = room.events_after(None,1000).await.unwrap().into_iter().find_map(|e|match e.content {EnvelopePayload::ContestPickRequested(p)=>Some(p),_=>None}).unwrap();
-        // Include the dearest candidates rather than assuming the first pair/leader.
-        let names = if mode=="debate" {vec!["member1","member2"]} else {vec!["member2"]};
-        let result = room.submit(Request::ContestPick {request_id:EventId::new(),contest_id:pick.contest_id,nicks:names.into_iter().map(|n|n.parse().unwrap()).collect()}).await;
-        let contest = if mode=="grill" {pending(result).estimate} else {
-            f.wait(||f.scalar("SELECT COUNT(*) FROM events WHERE kind='debate.preflight'")==1).await;
-            room.events_after(None,1000).await.unwrap().into_iter().find_map(|e|match e.content {EnvelopePayload::DebatePreflight(p)=>Some(p.estimate),_=>None}).unwrap()
+        let Request::UserMessage { input, parsed, .. } = f.request("@all Compare designs") else {
+            unreachable!()
         };
-        assert!(quote.estimate.reserved_usd + 1e-9 >= ordinary + contest.reserved_usd,
-            "{mode}: whole {} < collection {ordinary} + contest {}",quote.estimate.reserved_usd,contest.reserved_usd);
-        assert_eq!(f.fake.captured_bodies().await.len(),3,"later selected-participant review remains before contest calls");
+        room.submit(Request::QuestionStart {
+            input,
+            parsed,
+            preconfirmed: false,
+        })
+        .await;
+        let ordinary: f64 = f
+            .db()
+            .query_row("SELECT worst_case_usd FROM room_questions", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(ordinary > 0.);
+        let quote = pending(
+            room.submit(f.request(&format!(
+                "@all ${mode} ${}=1 Compare designs",
+                if mode == "grill" {
+                    "GRILL_ROUNDS"
+                } else {
+                    "ROUNDS"
+                }
+            )))
+            .await,
+        );
+        confirm(&room, &quote).await;
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        let pick = room
+            .events_after(None, 500)
+            .await
+            .unwrap()
+            .into_iter()
+            .find_map(|e| match e.content {
+                EnvelopePayload::ContestPickRequested(p) => Some(p),
+                _ => None,
+            })
+            .unwrap();
+        // Include the dearest candidates rather than assuming the first pair/leader.
+        let names = if mode == "debate" {
+            vec!["member1", "member2"]
+        } else {
+            vec!["member2"]
+        };
+        let result = room
+            .submit(Request::ContestPick {
+                request_id: EventId::new(),
+                contest_id: pick.contest_id,
+                nicks: names.into_iter().map(|n| n.parse().unwrap()).collect(),
+            })
+            .await;
+        let contest = if mode == "grill" {
+            pending(result).estimate
+        } else {
+            f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='debate.preflight'") == 1)
+                .await;
+            room.events_after(None, 500)
+                .await
+                .unwrap()
+                .into_iter()
+                .find_map(|e| match e.content {
+                    EnvelopePayload::DebatePreflight(p) => Some(p.estimate),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        assert!(
+            quote.estimate.reserved_usd + 1e-9 >= ordinary + contest.reserved_usd,
+            "{mode}: whole {} < collection {ordinary} + contest {}",
+            quote.estimate.reserved_usd,
+            contest.reserved_usd
+        );
+        assert_eq!(
+            f.fake.captured_bodies().await.len(),
+            3,
+            "later selected-participant review remains before contest calls"
+        );
         room.shutdown().await.unwrap();
     }
 }
 
 #[tokio::test]
 async fn free_question_first_runs_without_confirmation_even_at_zero_daily_limit() {
-    for mode in ["debate","grill"] {
-        let f=fixture(true).await;
-        let room=f.open(OpenMode::Interactive).await;
-        let result=room.submit(f.request(&format!("@all ${mode} Compare designs"))).await;
-        assert!(matches!(result,RequestResult::Accepted {..}),"{result:?}");
-        f.wait(||f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'")==1).await;
-        assert_eq!(f.fake.captured_bodies().await.len(),3);
+    for (mode, context) in [
+        ("debate", 1_000_000),
+        ("grill", 1_000_000),
+        ("debate", 8192),
+        ("grill", 8192),
+    ] {
+        let f = fixture_context(true, context).await;
+        let room = f.open(OpenMode::Interactive).await;
+        let result = room
+            .submit(f.request(&format!("@all ${mode} Compare designs")))
+            .await;
+        assert!(
+            matches!(&result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        f.wait(|| {
+            let failed: Vec<String> = f
+                .db()
+                .prepare("SELECT COALESCE(error_json,'unknown') FROM work WHERE status='failed'")
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap();
+            assert!(failed.is_empty(), "{mode}/{context}: {failed:?}");
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1
+        })
+        .await;
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
         assert!(room.state().await.pending_preflights.is_empty());
         room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn paid_under_threshold_collection_runs_automatically_with_a_whole_job_quote() {
+    for mode in ["debate", "grill"] {
+        let mut f = fixture(false).await;
+        f.config.budget.debate_confirm_usd = 10_000.;
+        let room = f.open(OpenMode::Interactive).await;
+        let result = room
+            .submit(f.request(&format!("@all ${mode} Compare designs")))
+            .await;
+        assert!(
+            matches!(&result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+            .await;
+        assert!(room.state().await.pending_preflights.is_empty());
+        assert_eq!(f.fake.captured_bodies().await.len(), 3);
+        let price_events = if mode == "debate" {
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='QUESTION_FIRST_QUOTE'")
+        } else {
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.preflight'")
+        };
+        assert_eq!(price_events, 1);
+        room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn pending_quote_survives_unrelated_reply_restart_and_can_cancel_without_collection() {
+    for mode in ["debate", "grill"] {
+        let f = fixture(false).await;
+        let room = f.open(OpenMode::Interactive).await;
+        let quote = pending(
+            room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                .await,
+        );
+        room.submit(f.request("@member0 Unrelated ordinary reply"))
+            .await;
+        f.finals(1).await;
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'"),
+            0
+        );
+        assert_eq!(room.state().await.pending_preflights.len(), 1);
+        assert_eq!(f.fake.captured_bodies().await.len(), 1);
+        room.shutdown().await.unwrap();
+        let room = f.open(OpenMode::Interactive).await;
+        assert_eq!(room.state().await.pending_preflights.len(), 1);
+        let result = room
+            .submit(Request::ContestCancel {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(&result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        assert!(room.state().await.pending_preflights.is_empty());
+        assert_eq!(
+            f.scalar("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL"),
+            0
+        );
+        assert_eq!(f.fake.captured_bodies().await.len(), 1);
+        let late = room
+            .submit(Request::ContestConfirm {
+                request_id: EventId::new(),
+                contest_id: quote.contest_id,
+                plan_id: quote.plan_id,
+            })
+            .await;
+        assert!(
+            matches!(&late,RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE),
+            "{late:?}"
+        );
+        room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn expired_unaffordable_or_repriced_quote_never_forms_collection_requests() {
+    for mode in ["debate", "grill"] {
+        for reason in ["expired", "budget", "price"] {
+            let f = fixture(false).await;
+            let room = f.open(OpenMode::Interactive).await;
+            let quote = pending(
+                room.submit(f.request(&format!("@all ${mode} Compare designs")))
+                    .await,
+            );
+            if reason == "expired" {
+                let past = (chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339();
+                f.db().execute("UPDATE contests SET expires_at=?,plan_json=json_set(plan_json,'$.preflight.expiresAt',?) WHERE contest_id=?",rusqlite::params![past,past,quote.contest_id.to_string()]).unwrap();
+            } else if reason == "price" {
+                f.db().execute("UPDATE catalog SET pricing_json=json_object('prompt','0.01','completion','0.02')",[]).unwrap();
+            } else {
+                let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                f.db().execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?,10000000000,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=10000000000",[day]).unwrap();
+            }
+            let result = room
+                .submit(Request::ContestConfirm {
+                    request_id: EventId::new(),
+                    contest_id: quote.contest_id,
+                    plan_id: quote.plan_id,
+                })
+                .await;
+            let expected = match reason {
+                "expired" => ErrorCode::CONTEST_PLAN_EXPIRED,
+                "price" => ErrorCode::CONTEST_PLAN_STALE,
+                _ => ErrorCode::DAILY_MAX_REACHED,
+            };
+            assert!(
+                matches!(&result,RequestResult::Rejected{error,..} if error.code==expected),
+                "{result:?}"
+            );
+            assert!(room.state().await.pending_preflights.is_empty());
+            assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+            assert!(f.fake.captured_bodies().await.is_empty());
+            room.shutdown().await.unwrap();
+        }
     }
 }

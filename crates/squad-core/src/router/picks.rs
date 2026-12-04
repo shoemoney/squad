@@ -3,6 +3,7 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 
+#[allow(clippy::too_many_arguments)]
 pub fn collect(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
@@ -11,6 +12,7 @@ pub fn collect(
     parsed: ParsedInput,
     bindings: &std::collections::BTreeMap<String, ExecutorBinding>,
     fresh: bool,
+    contest: ContestId,
 ) -> Result<()> {
     let ParsedInput::QuestionFirst {
         input: conversation,
@@ -37,7 +39,6 @@ pub fn collect(
             "Selected member model is unavailable",
         ));
     }
-    let contest = ContestId::new();
     let state = ContestSelectionState {
         contest_id: contest,
         kind,
@@ -49,8 +50,8 @@ pub fn collect(
         required_picks: if kind == ContestKind::Grill { 1 } else { 2 },
     };
     let active: bool = tx.query_row(
-        "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1)",
-        [],
+        "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1 AND contest_id<>?)",
+        [contest.to_string()],
         |r| r.get(0),
     )?;
     if active {
@@ -59,7 +60,11 @@ pub fn collect(
             "A debate is already running. Stop it before starting another.",
         ));
     }
-    tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string()])?;
+    if super::question_first::is_quote(tx, contest)? {
+        tx.execute("UPDATE contests SET state_json=?,state_version=1,pending_request_json=?,plan_id=NULL,plan_json=NULL,expires_at=NULL WHERE contest_id=? AND active=1", params![serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string(),contest.to_string()])?;
+    } else {
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string()])?;
+    }
     if fresh {
         super::fresh::mark(tx, contest)?;
     }
@@ -147,7 +152,7 @@ pub fn collect(
     Ok(())
 }
 pub fn refresh(tx: &Transaction<'_>, group: &mut CommitGroup, id: EventId) -> Result<()> {
-    let contest:Option<String>=tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND json_extract(state_json,'$.state')='COLLECTING_ANSWERS'",[],|r|r.get(0)).optional()?;
+    let contest:Option<String>=tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND json_extract(state_json,'$.state')='COLLECTING_ANSWERS' AND COALESCE(json_extract(pending_request_json,'$.questionFirstQuote'),0)=0",[],|r|r.get(0)).optional()?;
     let Some(contest) = contest else {
         return Ok(());
     };
