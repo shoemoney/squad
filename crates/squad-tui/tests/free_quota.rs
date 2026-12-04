@@ -484,3 +484,187 @@ fn held_paid_approval_is_contest_scoped_and_ordered() {
         "old approval cannot release a later marker"
     );
 }
+
+#[tokio::test]
+async fn real_core_resumed_start_releases_view_only_after_ledger_commit() {
+    let store = squad_store::Store::open(":memory:").unwrap();
+    store.call(|db| {
+        db.execute("INSERT INTO catalog VALUES ('fixture/model:free',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[\"reasoning\"]','2026-12-04T00:00:00Z')",[])?;
+        Ok(())
+    }).unwrap();
+    let nick: Nick = "alpha".parse().unwrap();
+    let router = squad_core::router::Router::new(
+        store.clone(),
+        vec![nick.clone()],
+        std::collections::BTreeMap::from([(
+            "alpha".into(),
+            ExecutorBinding {
+                model: Text::diagnostic("fixture/model:free"),
+                effort: ReasoningEffort::Medium,
+            },
+        )]),
+        1_000_000,
+    )
+    .unwrap();
+    let bus = squad_core::bus::InProcessBus::start(router).unwrap();
+    let context = parser::ParseContext {
+        roster: vec![nick.clone()],
+        ..Default::default()
+    };
+    let meta = parser::SubmissionMeta::default();
+    let parsed = parse("@alpha saved free work", &meta, &context).unwrap();
+    assert!(matches!(
+        bus.send(Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap())
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    let work = store
+        .call(|db| {
+            let id: String = db.query_row(
+                "SELECT work_id FROM work ORDER BY rowid DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            Ok(id.parse::<WorkId>().unwrap())
+        })
+        .unwrap();
+    // Cross the automatic limit after a valid claim, before provider start.
+    // Core itself must requeue the unused ordinal and emit the held marker.
+    let submit = bus.executor_submit(ExecutorKey::Member(nick.clone()));
+    let RequestResult::Internal(InternalResult::Claimed(first)) = submit
+        .submit(ExecutorRequest::Claim { work_id: work })
+        .await
+    else {
+        panic!("initial claim")
+    };
+    store.call(move|db| {
+        let now:DateTime=std::time::SystemTime::now().into();
+        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.quotaFirstPauseMs',?,'$.quotaAutomaticReplacements',3) WHERE work_id=?",(now.timestamp_millis(),work.to_string()))?;
+        Ok(())
+    }).unwrap();
+    let parked = submit
+        .submit(ExecutorRequest::StartAttempt {
+            work_id: work,
+            attempt: first.work.attempt,
+            fence: first.fence,
+            input_tokens: Some(32),
+        })
+        .await;
+    assert!(
+        matches!(parked,RequestResult::Rejected {ref error,..} if error.code==ErrorCode::STALE_WORK_ATTEMPT),
+        "{parked:?}"
+    );
+    let history = store
+        .call(|db| squad_store::events::page(db, None, 500))
+        .unwrap();
+    let marker=history.iter().find(|e|matches!(&e.content,EnvelopePayload::SystemNotice(n) if n.code.as_str()=="FREE_QUOTA_AUTOMATIC_LIMIT")).unwrap().clone();
+    let queued=history.iter().find(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.work_id==work && w.status==WorkStatus::Queued)).unwrap();
+    assert!(queued.commit.seq < marker.commit.seq);
+    let queued = queued.clone();
+    store
+        .call(move |db| {
+            let ordinal: i64 = db.query_row(
+                "SELECT attempt FROM work WHERE work_id=?",
+                [work.to_string()],
+                |r| r.get(0),
+            )?;
+            let EnvelopePayload::WorkState(w) = &queued.content else {
+                unreachable!()
+            };
+            assert_eq!(i64::from(w.attempt), ordinal);
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+    squad_core::router::recovery::recover_on_open_mode(
+        &store,
+        OpenMode::Interactive,
+        std::time::SystemTime::now().into(),
+    )
+    .unwrap();
+    let mut a = app(1);
+    a.session.restore(squad_tui::session::RoomSnapshot {
+        events: history,
+        ..Default::default()
+    });
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    let submit = bus.executor_submit(ExecutorKey::Member(nick));
+    let RequestResult::Internal(InternalResult::Claimed(grant)) = submit
+        .submit(ExecutorRequest::Claim { work_id: work })
+        .await
+    else {
+        panic!("reopened work can be claimed")
+    };
+    let after_claim = store
+        .call(move |db| squad_store::events::page(db, Some(marker.commit.seq), 500))
+        .unwrap();
+    assert!(!after_claim.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.work_id==work && w.status==WorkStatus::Running)));
+    for event in after_claim {
+        deliver(&mut a, event);
+    }
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    let started = submit
+        .submit(ExecutorRequest::StartAttempt {
+            work_id: work,
+            attempt: grant.work.attempt,
+            fence: grant.fence,
+            input_tokens: Some(32),
+        })
+        .await;
+    assert!(
+        matches!(started, RequestResult::Internal(InternalResult::Started(_))),
+        "{started:?}"
+    );
+    let events = store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                    [work.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            squad_store::events::page(db, Some(marker.commit.seq), 500)
+        })
+        .unwrap();
+    assert!(events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.work_id==work && w.status==WorkStatus::Running && w.error.is_none())));
+    for event in events {
+        deliver(&mut a, event);
+    }
+    assert!(squad_tui::free_quota::held(&a).is_none());
+    let mut replay = app(1);
+    replay.session.restore(a.session.snapshot.clone());
+    assert!(squad_tui::free_quota::held(&replay).is_none());
+}
+
+#[test]
+fn held_queued_after_marker_is_still_saved_and_waiting() {
+    let (mut a, work) = held_app();
+    let mut queued = a.session.snapshot.events[0].clone();
+    queued.base.id = EventId::new();
+    queued.commit.seq = Cursor::new(3).unwrap();
+    let EnvelopePayload::WorkState(w) = &mut queued.content else {
+        panic!()
+    };
+    w.work_id = work;
+    w.status = WorkStatus::Queued;
+    w.error = None;
+    deliver(&mut a, queued);
+    assert!(squad_tui::free_quota::held(&a).is_some());
+    let mut replay = app(1);
+    replay.session.restore(a.session.snapshot.clone());
+    assert_eq!(
+        squad_tui::free_quota::held(&a),
+        squad_tui::free_quota::held(&replay)
+    );
+    a.interrupt();
+    assert!(a.quit && a.pending.is_none());
+}
