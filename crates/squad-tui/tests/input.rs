@@ -273,6 +273,14 @@ fn fresh_activation_requires_release_and_a_displayed_confirmation() {
         }
         assert!(!gate.dispatch(&press, "quote".into(), true, enhanced));
         gate.frame_shown("quote".into());
+        assert!(!gate.dispatch(&press, "quote".into(), true, enhanced));
+        if enhanced {
+            let mut release = press;
+            release.kind = KeyEventKind::Release;
+            assert!(!gate.dispatch(&release, "quote".into(), true, true));
+        } else {
+            gate.user_gesture("quote".into(), true);
+        }
         assert!(gate.dispatch(&press, "quote".into(), true, enhanced));
     }
 }
@@ -304,4 +312,79 @@ fn repeated_navigation_survives_but_activation_shortcuts_do_not() {
         key.kind = KeyEventKind::Repeat;
         assert!(gate.dispatch(&key, "modal".into(), true, true));
     }
+}
+
+#[test]
+fn buffered_enter_is_not_fresh_after_a_new_frame() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let mut gate = ActivationGuard::default();
+    let press = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    gate.frame_shown("result".into());
+    assert!(gate.dispatch(&press, "result".into(), true, true));
+    gate.frame_shown_with_pending("quote-1".into(), 3);
+    gate.non_key_event();
+    let mut release = press;
+    release.kind = KeyEventKind::Release;
+    assert!(!gate.dispatch(&release, "quote-1".into(), true, true));
+    assert!(!gate.dispatch(&press, "quote-1".into(), true, true));
+    assert!(!gate.dispatch(&release, "quote-1".into(), true, true));
+    assert!(gate.dispatch(&press, "quote-1".into(), true, true));
+    gate.frame_shown_with_pending("quote-2-same-price".into(), 1);
+    assert!(!gate.dispatch(&press, "quote-2-same-price".into(), true, true));
+}
+
+#[test]
+fn first_editor_enter_is_not_a_replayed_confirmation() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let mut gate = ActivationGuard::default();
+    gate.frame_shown_with_pending("room".into(), 3);
+    for c in ['a', 'b'] {
+        assert!(gate.dispatch(
+            &KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE),
+            "room".into(),
+            true,
+            false
+        ));
+    }
+    assert!(gate.dispatch(
+        &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+        "room".into(),
+        true,
+        false
+    ));
+}
+
+#[test]
+fn terminal_bytes_cannot_rearm_a_legacy_enter() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let mut gate = ActivationGuard::default();
+    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    gate.frame_shown("result".into());
+    assert!(gate.dispatch(&enter, "result".into(), true, false));
+    gate.frame_shown("quote".into());
+    assert!(gate.dispatch(
+        &KeyEvent::new(KeyCode::Char('1'), KeyModifiers::NONE),
+        "quote".into(),
+        true,
+        false
+    ));
+    assert!(!gate.dispatch(&enter, "quote".into(), true, false));
+}
+#[test]
+fn help_navigation_does_not_rearm_the_price_behind_help() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::input_events::ActivationGuard;
+    let mut gate = ActivationGuard::default();
+    let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+    gate.frame_shown("result".into());
+    assert!(gate.dispatch(&enter, "result".into(), true, false));
+    gate.frame_shown("help".into());
+    let arrow = KeyEvent::new(KeyCode::Up, KeyModifiers::NONE);
+    assert!(gate.dispatch(&arrow, "help".into(), true, false));
+    gate.user_gesture("help".into(), true);
+    gate.frame_shown("quote".into());
+    assert!(!gate.dispatch(&enter, "quote".into(), true, false));
 }

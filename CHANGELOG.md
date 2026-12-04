@@ -6,6 +6,7 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Bind fresh Enter gestures and deferred terminal input to the displayed decision; Help navigation and terminal reply bytes cannot authorize an underlying price. Keep shared menu navigation and editor repetition available.
 - **Fixed:** Filter repeated activation keys before room menus and confirmations, require a fresh Enter gesture across displayed decisions, and give a pending preflight priority over stale transcript focus. Arrow and page scrolling still repeat. Legacy terminals require a different key before Enter on a new confirmation.
 
 - **Fixed:** Keep discard confirmations inert behind help, remove unavailable help examples when quota pauses arrive, and let people return to saved results while the account quota remains enforced. Paid quota quotes scroll and cannot be approved until every page has been displayed at the current terminal size.

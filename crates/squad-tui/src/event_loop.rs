@@ -369,7 +369,10 @@ where
                         terminal.swap_buffers();
                     }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
-                    app.input_frame_shown();
+                    // A full bounded channel can also have one reader event
+                    // already read and waiting for a free send slot.
+                    let preframe_input = input.len() + usize::from(input.capacity() == 0);
+                    app.input_frame_shown_with_pending(preframe_input);
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
                     crate::review_state::frame(app, app.draws, started.elapsed());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });

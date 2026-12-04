@@ -121,6 +121,15 @@ impl<A: Clone> Menu<A> {
         {
             return Choice::Prompt;
         }
+        if !crate::input_events::ActivationGuard::kind_allows_role(
+            &key,
+            matches!(
+                key.code,
+                KeyCode::Up | KeyCode::Down | KeyCode::Char('j' | 'k')
+            ),
+        ) {
+            return Choice::Pending;
+        }
         if key.code == crate::help::bindings::COMPLETE {
             self.full_list = !self.full_list;
             if !self.visible_indices().contains(&self.selected) {

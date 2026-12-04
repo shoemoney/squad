@@ -75,6 +75,7 @@ pub struct App {
     pub guided_chain_price_class: Option<crate::wizard::PaidPriceClass>,
     pub(crate) guided_chain_reviewed: std::collections::BTreeSet<PlanId>,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
+    terminal_reply_surface: Option<String>,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
     pub(crate) palette_replay: bool,
@@ -164,14 +165,6 @@ pub struct App {
 }
 impl App {
     fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
-        if let Some(text) = self
-            .transient
-            .as_deref()
-            .filter(|text| text.starts_with("Fresh confirmation key required\n"))
-        {
-            help.notice = Some(text.into());
-            return;
-        }
         if matches!(
             help.display_context(),
             crate::help::HelpContext::Sessions
@@ -438,6 +431,7 @@ impl App {
             theme_manual: !caps.theme_auto,
             guided: Default::default(),
             terminal_replies: Default::default(),
+            terminal_reply_surface: None,
             palette_replay: false,
             palette_edit_tail: None,
             viewport_size: caps.size,
@@ -1738,8 +1732,13 @@ impl App {
             self.session.last_error = Some(error);
             self.dirty = true;
         }
-        for event in self.terminal_replies.expire() {
-            self.handle_filtered(event, now);
+        let origin = self.terminal_reply_surface.clone();
+        let expired = self.terminal_replies.expire();
+        if self.terminal_replies.deadline().is_none() {
+            self.terminal_reply_surface = None;
+        }
+        for event in expired {
+            self.handle_replayed(event, origin.as_deref(), now);
         }
         if !self.focus_input
             && self.msg_focus.is_some()
@@ -1969,6 +1968,59 @@ impl App {
         self.viewport_size.width >= crate::layout::MIN_WIDTH
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
+    fn non_activating_event(&self, event: &Event) -> bool {
+        let Event::Key(key) = event else {
+            return false;
+        };
+        if matches!(
+            key.code,
+            KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Home
+                | KeyCode::End
+                | KeyCode::PageUp
+                | KeyCode::PageDown
+        ) {
+            return true;
+        }
+        if !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+            && self.help.is_none()
+            && self.palette.is_none()
+            && !self.read_only_surface()
+            && !self.search_open
+            && self.export_path.is_none()
+        {
+            let menu = self.now_what.menu.is_some()
+                || matches!(
+                    self.guided.screen,
+                    Some(
+                        crate::guided::Screen::Start
+                            | crate::guided::Screen::Modes(_)
+                            | crate::guided::Screen::Offer
+                    )
+                );
+            if (menu && matches!(key.code, KeyCode::Char('j' | 'k')))
+                || (self.now_what.reading && matches!(key.code, KeyCode::Char('g' | 'G')))
+            {
+                return true;
+            }
+        }
+        self.text_entry_focused()
+            && (self.help.is_some()
+                || (!crate::free_quota::visible(self)
+                    && (self.guided_chain_review.is_none()
+                        || self.palette.is_some()
+                        || self.export_path.is_some()
+                        || self.search_open)))
+            && self
+                .input_events
+                .translate(event.clone())
+                .is_some_and(|action| !matches!(action, EditorAction::Submit))
+    }
     fn input_surface(&self) -> String {
         let quota =
             self.session
@@ -1984,9 +2036,40 @@ impl App {
                     }
                     _ => None,
                 });
+        let failure = self.session.error_payload.as_ref().and_then(|error| {
+            self.session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::WorkState(work) if error.work_id == Some(work.work_id) => {
+                        Some(event.base.id)
+                    }
+                    EnvelopePayload::Error(found)
+                        if found.work_id == error.work_id && found.code == error.code =>
+                    {
+                        Some(event.base.id)
+                    }
+                    _ => None,
+                })
+        });
+        let picker = self.session_picker.as_ref().map(|picker| {
+            (
+                std::mem::discriminant(&picker.edit),
+                if matches!(&picker.edit, crate::session_picker::PickerEdit::Browse) {
+                    None
+                } else {
+                    picker
+                        .entries
+                        .get(picker.selected)
+                        .map(|entry| entry.id.as_str())
+                },
+            )
+        });
         format!(
-            "{:?}|{:?}|{:?}|{:?}|{}|{:?}",
-            self.help_context(),
+            "{:?}|{:?}|{:?}|{:?}|{}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+            crate::help::surface_context(self, self.help_context()),
             self.cost_review().map(|plan| match plan {
                 PendingPreflight::Debate(p) => p.plan_id,
                 PendingPreflight::Contest(p) => p.plan_id,
@@ -1994,7 +2077,34 @@ impl App {
             self.now_what.confirmation,
             self.now_what.quoted_cost,
             self.guided_chain_review.is_some(),
-            quota
+            quota,
+            self.now_what.quoted_stage.as_ref().map(|stage| (
+                stage.request_id,
+                stage
+                    .authority
+                    .as_ref()
+                    .map(|authority| authority.quote_request_id)
+            )),
+            self.now_what.result.as_ref().map(|result| result.id),
+            (
+                self.help.as_ref().map(|help| (
+                    help.display_context(),
+                    help.index_open,
+                    help.filtering
+                )),
+                self.palette.is_some(),
+                self.transient.is_some(),
+                self.quit_confirmation,
+                self.stop_confirmation.is_some(),
+                self.export_path.is_some(),
+                self.action_menu,
+                self.guided_chain_review.is_some(),
+                self.debate_repair.is_some()
+            ),
+            picker,
+            failure,
+            self.confirmation_limit_usd.to_bits(),
+            self.awaiting_ack
         )
     }
     /// Attach physical terminal input before reading its first event.
@@ -2003,31 +2113,25 @@ impl App {
     }
     /// Called only after a frame has been successfully drawn and flushed.
     pub fn input_frame_shown(&mut self) {
-        if self.help.is_none() && self.transient.is_none() && !self.quit_confirmation {
-            let surface = self.input_surface();
-            self.activation_guard.frame_shown(surface);
-        }
+        self.input_frame_shown_with_pending(0);
+    }
+    pub fn input_frame_shown_with_pending(&mut self, pending: usize) {
+        let surface = self.input_surface();
+        self.activation_guard
+            .frame_shown_with_pending(surface, pending);
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
         if !crate::free_quota::visible(self) {
             self.ensure_guided_chain_review();
         }
-        let editor_only = matches!(&event, Event::Key(_))
-            && self.composer_active()
-            && !crate::free_quota::visible(self)
-            && self.guided_chain_review.is_none()
-            && self
-                .input_events
-                .translate(event.clone())
-                .is_some_and(|action| !matches!(action, EditorAction::Submit));
-        if editor_only
-            && let Event::Key(key) = &event
-            && key.code != KeyCode::Enter
-        {
-            // Observe deliberate editing gestures without filtering text repeats.
-            let _ =
-                self.activation_guard
-                    .dispatch(key, String::new(), false, self.input_events.kitty);
+        if !matches!(&event, Event::Key(_)) {
+            self.activation_guard.non_key_event();
+        }
+        let editor_only = self.non_activating_event(&event);
+        if editor_only && let Event::Key(key) = &event {
+            let surface = self.input_surface();
+            self.activation_guard
+                .passive_key(key, surface, self.input_events.kitty);
         }
         if let Event::Key(key) = &event
             && !editor_only
@@ -2040,7 +2144,11 @@ impl App {
                 self.input_events.kitty,
             ) {
                 if key.code == KeyCode::Enter && key.kind == KeyEventKind::Press {
-                    self.transient = Some("Fresh confirmation key required\nThis confirmation appeared after Enter was pressed. Press Esc to return, read it, then use an arrow and Enter or its labelled approval key. No work was approved.".into());
+                    let mut help = crate::widgets::help::HelpState::read_only(
+                        crate::help::HelpContext::Confirm,
+                    );
+                    help.notice = Some("Fresh confirmation key required\nEnter is held, or the current view appeared after it was pressed. Esc returns to the choice. Then select with arrows and press Enter, or use its labelled key. This key did not approve work.".into());
+                    self.help = Some(help);
                     self.dirty = true;
                 }
                 return;
@@ -2048,9 +2156,6 @@ impl App {
         }
         if crate::free_quota::visible(self) {
             self.handle_review_inner(event, now);
-            return;
-        }
-        if self.guided_chain_event(&event) {
             return;
         }
         self.retire_prd_stage_admissions();
@@ -2063,15 +2168,39 @@ impl App {
     }
     fn handle_review_inner(&mut self, event: Event, now: Duration) {
         crate::recovery::ensure_decision(self);
+        let old_deadline = self.terminal_replies.deadline();
+        let old_surface = self.terminal_reply_surface.take();
         let events = self.terminal_replies.push(event);
+        let new_deadline = self.terminal_replies.deadline();
+        let current_surface =
+            (old_deadline.is_some() || new_deadline.is_some()).then(|| self.input_surface());
+        if new_deadline.is_some() {
+            self.terminal_reply_surface = if old_deadline == new_deadline {
+                old_surface.clone()
+            } else {
+                current_surface.clone()
+            };
+        }
+        let deferred = if old_deadline.is_some() {
+            events
+                .len()
+                .saturating_sub(usize::from(new_deadline.is_none()))
+        } else {
+            0
+        };
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);
         if !self.theme_manual && caps.theme != self.theme.mode() {
             self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
             self.dirty = true;
         }
-        for event in events {
-            self.handle_filtered(event, now);
+        for (index, event) in events.into_iter().enumerate() {
+            let origin = if index < deferred {
+                old_surface.as_deref()
+            } else {
+                current_surface.as_deref()
+            };
+            self.handle_replayed(event, origin, now);
         }
         crate::widgets::help::HelpState::sync_prompt(self);
     }
@@ -2144,7 +2273,33 @@ impl App {
             self.quit = true;
         }
     }
+    fn handle_replayed(&mut self, event: Event, origin: Option<&str>, now: Duration) {
+        if matches!(&event, Event::Key(_))
+            && !self.non_activating_event(&event)
+            && origin.is_some_and(|origin| origin != self.input_surface().as_str())
+        {
+            return;
+        }
+        self.handle_filtered(event, now);
+    }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        // The terminal-reply parser can defer keys until expiry. Recheck their
+        // kind in the current surface instead of borrowing an old editor focus.
+        if let Event::Key(key) = &event
+            && !self.non_activating_event(&event)
+            && !crate::input_events::ActivationGuard::kind_allows_dispatch(key)
+        {
+            return;
+        }
+
+        let gesture = matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code != KeyCode::Enter)
+            && self.non_activating_event(&event);
+        let paste = matches!(&event, Event::Paste(_)) && self.text_entry_focused();
+        if gesture || paste {
+            let surface = self.input_surface();
+            self.activation_guard
+                .user_gesture(surface, self.input_attached || self.draws > 0);
+        }
         if self.quit_confirmation
             && self.help.is_none()
             && !matches!(&event, Event::Key(_) | Event::Resize(..))
@@ -2188,6 +2343,22 @@ impl App {
                 // A held key cannot fall through to a modal's legacy quit path.
                 return;
             }
+        }
+        if !crate::free_quota::visible(self)
+            && self.palette.is_none()
+            && self.session_picker.is_none()
+            && self.transient.is_none()
+            && self.theme_picker.is_none()
+            && !self.search_open
+            && self.export_path.is_none()
+            && !self.debug_open
+            && !self.participant_details
+            && !self.action_menu
+            && self.readiness_admission.pending.is_none()
+            && crate::recovery::decision(self).is_none()
+            && self.guided_chain_event(&event)
+        {
+            return;
         }
         if self.help.is_none()
             && let Event::Key(key) = &event

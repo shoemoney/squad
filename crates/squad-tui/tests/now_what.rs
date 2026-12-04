@@ -4101,7 +4101,10 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
             a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
             assert!(a.pending.is_none());
             assert!(
-                a.transient
+                a.help
+                    .as_ref()
+                    .unwrap()
+                    .notice
                     .as_deref()
                     .unwrap()
                     .contains("Fresh confirmation key")
@@ -4118,30 +4121,109 @@ fn physical_enter_needs_a_new_gesture_after_the_quote_is_displayed() {
                 visible.contains("Fresh confirmation key required"),
                 "rearm instructions hidden at {size:?}: {visible}"
             );
-            a.handle(key(KeyCode::F(1)), std::time::Duration::ZERO);
+            a.handle(key(KeyCode::Up), std::time::Duration::ZERO);
+            a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+            paint(&mut a, &mut t);
+            a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
             assert!(
-                a.help
-                    .as_ref()
-                    .unwrap()
-                    .notice
-                    .as_deref()
-                    .unwrap()
-                    .contains("Fresh confirmation key required")
+                a.pending.is_none(),
+                "Help navigation rearmed the underlying quote"
             );
-            assert!(a.pending.is_none());
             a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
             if enhanced {
                 let mut release = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
                 release.kind = KeyEventKind::Release;
                 a.handle(Event::Key(release), std::time::Duration::ZERO);
             }
-            a.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
             paint(&mut a, &mut t);
+            if !enhanced {
+                a.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+                a.handle(key(KeyCode::Up), std::time::Duration::ZERO);
+            }
             a.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
             assert!(
                 a.pending.is_some(),
                 "fresh gesture failed at {size:?}, enhanced={enhanced}"
             );
         }
+    }
+}
+
+#[test]
+fn repeated_menu_and_reader_motion_never_activates_work() {
+    for size in [(80, 24), (120, 36)] {
+        let mut a = app();
+        a.guided.screen = None;
+        a.viewport_size = size.into();
+        a.now_what.menu = Some(Menu::new(
+            vec!["Choices".into()],
+            vec![
+                OptionRow {
+                    key: 'v',
+                    label: "Read".into(),
+                    compact_label: None,
+                    description: "Read".into(),
+                    price: None,
+                    action: Action::Read,
+                },
+                OptionRow {
+                    key: 'q',
+                    label: "Leave".into(),
+                    compact_label: None,
+                    description: "Leave".into(),
+                    price: None,
+                    action: Action::Leave,
+                },
+            ],
+            0,
+        ));
+        let repeat = |c| {
+            Event::Key(KeyEvent::new_with_kind(
+                KeyCode::Char(c),
+                KeyModifiers::NONE,
+                crossterm::event::KeyEventKind::Repeat,
+            ))
+        };
+        a.handle(repeat('j'), std::time::Duration::ZERO);
+        assert_eq!(a.now_what.menu.as_ref().unwrap().selected, 1);
+        a.handle(repeat('k'), std::time::Duration::ZERO);
+        assert_eq!(a.now_what.menu.as_ref().unwrap().selected, 0);
+        let mut renderer = squad_tui::markdown::MarkdownRenderer::new();
+        renderer.update("movement", &"line\n\n".repeat(30), true, 80);
+        a.now_what.reader_markdown = Some(renderer);
+        a.now_what.reader_height = 2;
+        a.now_what.reading = true;
+        a.handle(repeat('j'), std::time::Duration::ZERO);
+        assert_eq!(a.now_what.read_scroll, 1);
+        a.handle(repeat('G'), std::time::Duration::ZERO);
+        assert!(a.now_what.read_scroll > 1);
+        a.handle(repeat('g'), std::time::Duration::ZERO);
+        assert_eq!(a.now_what.read_scroll, 0);
+        assert!(a.pending.is_none());
+        assert!(a.now_what.reading);
+    }
+}
+
+#[test]
+fn shared_menu_rejects_repeat_activation_even_without_a_room_wrapper() {
+    let mut menu = Menu::new(
+        vec!["Quote".into()],
+        vec![OptionRow {
+            key: 'y',
+            label: "Run paid".into(),
+            compact_label: None,
+            description: "Run paid".into(),
+            price: Some("$1".into()),
+            action: 1,
+        }],
+        0,
+    );
+    for code in [KeyCode::Enter, KeyCode::Char('1'), KeyCode::Char('y')] {
+        let key = KeyEvent::new_with_kind(
+            code,
+            KeyModifiers::NONE,
+            crossterm::event::KeyEventKind::Repeat,
+        );
+        assert_eq!(menu.key(key), Choice::Pending);
     }
 }
