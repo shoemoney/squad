@@ -16,6 +16,8 @@ Changes since v0.9.0-beta.1.
 
 ### First run and setup
 
+- **Fixed:** Stop manual archive installs after download/checksum failure, explain the Bash requirement before shell options, and protect installer argument forwarding against truncated downloads.
+
 - **Fixed:** Show the exact key-save destination and visibly refuse early input while the room is still opening.
 
 - **Fixed:** Find spending help by searching for cost or budget, and see how to configure custom models.

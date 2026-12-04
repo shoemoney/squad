@@ -101,34 +101,38 @@ brew upgrade squad
 
 ## 📥 Manual archive
 
-Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory. Stable source-version bumps update these pinned examples to the prepared tag; confirm that tag exists on [Releases](https://github.com/shoemoney/squad/releases) before downloading.
+Requires curl, tar, a checksum utility, and xz only when tar lacks built-in xz support. Run in an empty download directory for a fresh installation. For an existing installation, use the guarded installer above; these manual commands are not an upgrade or package-manager replacement procedure. Stable source-version bumps update these pinned examples to the prepared tag; confirm that tag exists on [Releases](https://github.com/shoemoney/squad/releases) before downloading.
 
 **macOS arm64:**
 
 ```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256
-shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256
-tar -xJf squad-cli-aarch64-apple-darwin.tar.xz
-mkdir -p "$HOME/.local/bin"
-install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad"
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad --help
+(
+  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz &&
+  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-aarch64-apple-darwin.tar.xz.sha256 &&
+  { shasum -a 256 -c squad-cli-aarch64-apple-darwin.tar.xz.sha256 || { printf '%s\n' 'Verification failed; nothing installed.' >&2; exit 1; }; } &&
+  tar -xJf squad-cli-aarch64-apple-darwin.tar.xz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 squad-cli-aarch64-apple-darwin/squad "$HOME/.local/bin/squad" &&
+  export PATH="$HOME/.local/bin:$PATH" &&
+  squad --version &&
+  squad --help
+)
 ```
 
 **Linux x64:**
 
 ```bash
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
-curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
-sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
-tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
-mkdir -p "$HOME/.local/bin"
-install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad"
-export PATH="$HOME/.local/bin:$PATH"
-squad --version
-squad --help
+(
+  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  curl -fSLO https://github.com/shoemoney/squad/releases/download/v1.0.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 &&
+  { sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 || { printf '%s\n' 'Verification failed; nothing installed.' >&2; exit 1; }; } &&
+  tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad "$HOME/.local/bin/squad" &&
+  export PATH="$HOME/.local/bin:$PATH" &&
+  squad --version &&
+  squad --help
+)
 ```
 
 ## From source

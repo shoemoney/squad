@@ -488,6 +488,44 @@ esac
 
 
 test("latest/api-fallback-no-text-tools", api_fallback)
+# Independent read-through regressions: add each before its production fix.
+def manual_failure(case, checker):
+    text = (ROOT / "docs/install.md").read_text().split("## 📥 Manual archive", 1)[1].split("## From source", 1)[0]
+    blocks = [part.split("```", 1)[0] for part in text.split("```bash\n")[1:]]
+    for block in blocks:
+        for name in ("install", "tar"):
+            script(case.bin / name, 'printf mutated >> "$HOME/mutation"\n')
+        script(case.bin / "squad", 'exit 0\n')
+        script(case.bin / "curl", 'exit ' + ('0' if checker else '1') + '\n')
+        for name in ("shasum", "sha256sum"):
+            script(case.bin / name, 'exit 1\n')
+        result = subprocess.run([BASH, '-c', block], env=case.env, cwd=case.home, capture_output=True, text=True)
+        case.check(result.returncode != 0 and not (case.home / 'mutation').exists(), 'manual failure continued into extraction/install')
+
+
+def bash_guard(case):
+    text = (ROOT / 'install.sh').read_text()
+    case.check('BASH_VERSION' in text and text.index('BASH_VERSION') < text.index('set -euo pipefail'), 'Bash guard missing before options')
+    dash = shutil.which('dash')
+    if dash:
+        result = subprocess.run([dash, str(ROOT / 'install.sh'), '--help'], env=case.env, capture_output=True, text=True)
+        case.check(result.returncode != 0 and 'bash' in result.stderr and 'pipefail' not in result.stderr, 'dash did not get retry advice')
+
+
+def truncation(case):
+    text = (ROOT / 'install.sh').read_text()
+    last = text.rfind('main "$@"')
+    prefix = text[:last] + 'main'
+    result = subprocess.run([BASH, '-s', '--', '--uninstall'], input=prefix, env=case.env, capture_output=True, text=True)
+    case.check(result.returncode != 0, 'truncated invocation executed')
+    case.no_downloads()
+
+
+test('F1/manual-download-failure', lambda c: manual_failure(c, False))
+test('F1/manual-checksum-failure', lambda c: manual_failure(c, True))
+test('F6/bash-guard', bash_guard)
+test('F9/invocation-truncation', truncation)
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
 sys.exit(1 if FAIL else 0)
 PY

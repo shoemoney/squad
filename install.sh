@@ -5,8 +5,15 @@
 #   curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 #   wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 #
-# Everything lives inside main(), which is called on the last line, so a
-# truncated download cannot run half a script.
+# Definitions perform no installation. The final compound command must be
+# complete, including its arguments and closing brace, before main can run.
+
+if [ -z "${BASH_VERSION:-}" ]; then
+  printf '%s\n' 'Bash is required; nothing was changed.' >&2
+  printf 'A — Retry with Bash (recommended): bash "%s"\n' "$0" >&2
+  printf '%s\n' 'Repeat your original options after the filename.' 'B — Cancel: leave the existing installation unchanged.' >&2
+  exit 1
+fi
 
 set -euo pipefail
 
@@ -528,4 +535,4 @@ main() {
   say "  $removal"
 }
 
-main "$@"
+{ main "$@"; }
