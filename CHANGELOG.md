@@ -1213,4 +1213,3 @@ are attached to the GitHub Release with SHA-256 checksums.
 - Additional architecture targets, signing and notarisation, multi-room
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
-
