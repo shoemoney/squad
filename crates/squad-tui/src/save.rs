@@ -358,7 +358,7 @@ pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
 }
 fn write_all(mut file: std::fs::File, markdown: &str) -> std::io::Result<()> {
     use std::io::Write;
-    file.write_all(crate::markdown::sanitize(markdown).as_bytes())?;
+    file.write_all(markdown.as_bytes())?;
     file.flush()
 }
 /// `<dir>/<slug>-N.md` with N one past the highest existing number; never overwrites.

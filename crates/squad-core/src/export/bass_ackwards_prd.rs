@@ -893,7 +893,7 @@ pub fn readable_risks(material: &str) -> String {
             addressed.concat()
         },
         if open.is_empty() {
-            "- No unresolved imported findings recorded. This does not resolve the open questions or task risks above.\n".into()
+            "- No unresolved imported findings recorded. This does not resolve other open questions or task risks.\n".into()
         } else {
             open.concat()
         }

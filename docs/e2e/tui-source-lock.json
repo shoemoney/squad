@@ -90,7 +90,7 @@
   "crates/squad-tui/src/recovery.rs": "8796d64b1d503d957525f13c3fb108459dafde0bcb658289f84fc5f8b6fe853e",
   "crates/squad-tui/src/review_state.rs": "17988b8ad7db4b65b2d2bf06a86c10aff4920820870d88a11b4dbe224d47709d",
   "crates/squad-tui/src/room_adapter.rs": "e786ad7a932566e73081f3c57bcf66c00934e6c8a19f485e4f6bf828b0e8c91a",
-  "crates/squad-tui/src/save.rs": "c373af11bda305c69e061e523a3d88b2d2a9d5fb896e73c2db3d1e56cedea3da",
+  "crates/squad-tui/src/save.rs": "0d95dc2c5c7e7e41935bb2519dbf25660535137bf44d0dabf51b9114c2765bff",
   "crates/squad-tui/src/save_peer.rs": "0b9f719619423c636b57630bd5bcb93e859218d5ea689d235ee88345e9f1f0ed",
   "crates/squad-tui/src/screens.rs": "7505bec69cca6caa96d9932de9e0bde4f6e83960e2335aadc7e4063a2544f3ce",
   "crates/squad-tui/src/search.rs": "25ae40bafb0883c6a5aa133c901694d23f49c92c371636cdebdeb69c3c2eaf7a",

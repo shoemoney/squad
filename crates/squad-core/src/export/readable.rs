@@ -567,9 +567,10 @@ fn separator(values: &[String]) -> bool {
 /// Measure display cells, so wide characters obey the same limit as ASCII.
 fn narrow_tables(markdown: &str) -> String {
     let mut out = String::new();
-    let mut lines = markdown.lines().peekable();
+    let mut lines = markdown.split_inclusive('\n').peekable();
     let mut fence: Option<(char, usize)> = None;
-    while let Some(line) = lines.next() {
+    while let Some(raw) = lines.next() {
+        let line = raw.trim_end_matches(['\r', '\n']);
         let trimmed = line.trim_start();
         let marker = trimmed.chars().next().unwrap_or(' ');
         let count = trimmed.chars().take_while(|ch| *ch == marker).count();
@@ -594,7 +595,7 @@ fn narrow_tables(markdown: &str) -> String {
                 .is_some_and(|l| l.trim_start().starts_with('|'))
             {
                 if let Some(row) = lines.next() {
-                    table.push(row);
+                    table.push(row.trim_end_matches(['\r', '\n']));
                 }
             }
             let rows: Vec<_> = table.iter().map(|row| table_cells(row)).collect();
@@ -639,7 +640,8 @@ fn narrow_tables(markdown: &str) -> String {
                 }
             }
         } else {
-            let _ = writeln!(out, "{line}");
+            // Non-table content includes exact authored code and quote blocks.
+            out.push_str(raw);
         }
     }
     out

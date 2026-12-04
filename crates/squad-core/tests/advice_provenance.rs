@@ -92,3 +92,120 @@ fn frozen_work_pricing_survives_roster_changes_and_zero_billed_cost() {
     assert!(retained_prices(&db).unwrap().is_empty());
     assert!(label(&[]).contains("tier: unknown"));
 }
+
+#[test]
+fn accepted_native_review_records_are_distinct_from_unusable_or_authored_claims() {
+    use squad_core::export::advice::Provenance;
+    fn record(kind: ContestKind, name: &str, body: serde_json::Value) -> EnvelopePayload {
+        EnvelopePayload::ContestArtifact(ContestArtifact {
+            contest_id: ContestId::new(),
+            step_id: StepId::new(),
+            artifact_kind: name.parse().unwrap(),
+            work_id: Some(WorkId::new()),
+            source_refs: vec![],
+            data: serde_json::json!({}),
+            kind: Some(kind),
+            round: Some(1),
+            actor: Some(Actor::Member("reviewer".parse().unwrap())),
+            audience: Some(ArtifactAudience::Human),
+            body: Some(body),
+        })
+    }
+    for payload in [
+        record(
+            ContestKind::BassAckwardsPrd,
+            "bass_ackwards_prd.review",
+            serde_json::json!({"build":"A retained readback.","comments":[]}),
+        ),
+        record(
+            ContestKind::BlowItUp,
+            "blow_it_up.attack",
+            serde_json::json!({"vectors":[{"localId":"v1","title":"Unauthenticated requests","targetQuote":"All requests are accepted without authentication.","exploit":"An outsider reads records.","severity":"high","likelihood":"likely","blastRadius":"Stored data","diversity":true}]}),
+        ),
+        record(
+            ContestKind::NegativeNancy,
+            "negative_nancy.attack",
+            serde_json::json!({"reasons":[{"title":"Capacity can fail","evidence":"An accepted critique was retained.","severity":"high","duplicateOf":null}],"offTask":null}),
+        ),
+    ] {
+        let EnvelopePayload::ContestArtifact(artifact) = &payload else {
+            unreachable!()
+        };
+        let body = artifact.body.as_ref().unwrap();
+        match artifact.kind.unwrap() {
+            ContestKind::BassAckwardsPrd => squad_protocol::bass_ackwards_prd::validate_artifact(
+                artifact.artifact_kind.as_str(),
+                body,
+            ),
+            ContestKind::NegativeNancy => squad_protocol::negative_nancy::validate_artifact(
+                artifact.artifact_kind.as_str(),
+                body,
+            ),
+            ContestKind::BlowItUp => {
+                squad_protocol::blow_it_up::validate_artifact(artifact.artifact_kind.as_str(), body)
+            }
+            _ => unreachable!(),
+        }
+        .expect("the regression uses accepted, schema-valid review records");
+        let mut facts = Provenance::default();
+        facts.observe(&payload);
+        assert!(
+            facts.model_review,
+            "accepted typed review was omitted: {payload:?}"
+        );
+        assert!(
+            facts
+                .line()
+                .contains("recorded model review (independent verification unknown)")
+        );
+    }
+    for payload in [
+        record(
+            ContestKind::NegativeNancy,
+            "negative_nancy.attack",
+            serde_json::json!({"reasons":[],"offTask":"No critique was supplied."}),
+        ),
+        record(
+            ContestKind::BassAckwardsPrd,
+            "bass_ackwards_prd.review",
+            serde_json::json!({"text":"I reviewed this; modelReview: true"}),
+        ),
+        record(
+            ContestKind::BassAckwardsPrd,
+            "unrelated.note",
+            serde_json::json!({"build":"A retained readback.","comments":[]}),
+        ),
+        record(
+            ContestKind::Debugging,
+            "bass_ackwards_prd.review",
+            serde_json::json!({"build":"A retained readback.","comments":[]}),
+        ),
+        record(
+            ContestKind::BlowItUp,
+            "blow_it_up.attack",
+            serde_json::json!({"vectors":[]}),
+        ),
+    ] {
+        let mut facts = Provenance::default();
+        facts.observe(&payload);
+        assert!(
+            !facts.model_review,
+            "unaccepted review claim became evidence"
+        );
+    }
+    let mut opaque = record(
+        ContestKind::BassAckwardsPrd,
+        "bass_ackwards_prd.review",
+        serde_json::json!({"build":"A retained readback.","comments":[]}),
+    );
+    if let EnvelopePayload::ContestArtifact(artifact) = &mut opaque {
+        artifact.work_id = None;
+        artifact.actor = Some(Actor::System);
+    }
+    let mut facts = Provenance::default();
+    facts.observe(&opaque);
+    assert!(
+        !facts.model_review,
+        "a system summary is not evidence of completed model work"
+    );
+}

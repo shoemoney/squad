@@ -119,9 +119,35 @@ impl Provenance {
                 | EnvelopePayload::CensusRating(_)
         ) || matches!(payload, EnvelopePayload::DebateRoundScore(score) if score.scores.is_some())
             || matches!(payload, EnvelopePayload::TournamentRanking(r) if r.ranking.iter().any(|rank|rank.score.is_some()) || r.peer.as_ref().is_some_and(|peer|peer.ballots.iter().any(|ballot|ballot.response.is_some())))
-            || matches!(payload, EnvelopePayload::ContestArtifact(a) if matches!(a.artifact_kind.as_str(), "forge.judge" | "decide.judge"));
+            || matches!(payload, EnvelopePayload::ContestArtifact(a) if matches!(a.artifact_kind.as_str(), "forge.judge" | "decide.judge") || accepted_script_review(a));
     }
 }
+// Accepted engine artifacts prove a model review occurred; prose cannot.
+fn accepted_script_review(artifact: &ContestArtifact) -> bool {
+    if artifact.work_id.is_none()
+        || !matches!(&artifact.actor, Some(Actor::Member(_) | Actor::Judge))
+    {
+        return false;
+    }
+    let Some(body) = &artifact.body else {
+        return false;
+    };
+    match (artifact.kind, artifact.artifact_kind.as_str()) {
+        (Some(ContestKind::BassAckwardsPrd), "bass_ackwards_prd.review") => {
+            squad_protocol::bass_ackwards_prd::validate_artifact("bass_ackwards_prd.review", body)
+                .is_ok()
+        }
+        (Some(ContestKind::NegativeNancy), "negative_nancy.attack") => serde_json::from_value::<
+            squad_protocol::negative_nancy::NegativeNancyAttack,
+        >(body.clone())
+        .is_ok_and(|attack| !attack.reasons.is_empty() && attack.validate().is_ok()),
+        (Some(ContestKind::BlowItUp), "blow_it_up.attack") => {
+            squad_protocol::blow_it_up::validate_artifact("blow_it_up.attack", body).is_ok()
+        }
+        _ => false,
+    }
+}
+
 fn generation(payload: &EnvelopePayload) -> Option<&CompletedGeneration> {
     // Exhaustively named protocol metadata paths: never inspect arbitrary
     // artifact JSON or search authored content for model-shaped fields.
