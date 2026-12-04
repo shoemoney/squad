@@ -1,0 +1,357 @@
+{
+  "outcome": "blocked",
+  "tested_pushed_source": "c44a343b53e32207cad74a8df9e3043245efde72",
+  "review": "d518cde12",
+  "blocker": "Coordinator requested red tests first and final shared squad_core::admission::decide_admission signature before wiring. Signature not received; no local comparison was added.",
+  "fixed_review_items": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "eof": {
+    "ctrl_d": "Durable native quote cancelled; zero generation; wording checked; resumed room no longer offers approval.",
+    "actual_terminal_hangup": "Bounded child exit and zero generation only; can terminate via SIGHUP; no claim of readable output or durable cancellation."
+  },
+  "counts": {
+    "plain_interactive": {
+      "passed": 78,
+      "failed": 8,
+      "unit_checks_in_passes": 4,
+      "pty_journeys_in_passes": 74
+    },
+    "pipes": {
+      "passed": 3,
+      "failed": 0
+    },
+    "terminal_pty": {
+      "passed": 84,
+      "failed": 0
+    },
+    "cli_unit_and_bin": {
+      "passed": 151,
+      "failed": 0
+    }
+  },
+  "known_red_tests": [
+    "fix_chat_enter_cannot_approve_above_ceiling_threshold",
+    "fix_debate_collection_enter_cannot_approve_above_ceiling_threshold",
+    "fix_grill_collection_enter_cannot_approve_above_ceiling_threshold",
+    "fix_paid_setup_enter_cannot_approve_above_ceiling_threshold",
+    "fix_initial_forge_enter_cannot_approve_above_ceiling_threshold",
+    "fix_initial_tournament_enter_cannot_approve_above_ceiling_threshold",
+    "fix_followup_uses_ceiling_when_likely_price_is_below_threshold",
+    "fix_startup_enter_cannot_approve_above_ceiling_threshold"
+  ],
+  "full_acceptance": {
+    "total": 89,
+    "pty_journeys": 82,
+    "units": 4,
+    "pipes": 3,
+    "ten_green_rounds": "not run; eight policy regressions remain red"
+  },
+  "missing": [
+    "Final shared admission signature and integration for initial quotes, bound approvals, setup scans and follow-up ceilings.",
+    "Complete changed-crate green gate after financial integration.",
+    "Ten consecutive green acceptance rounds after financial integration."
+  ],
+  "commands": [
+    {
+      "name": "units",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--lib",
+        "--bins",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 19.87,
+      "release_waiters_after": 0
+    },
+    {
+      "name": "plain-pushed",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 101,
+      "seconds": 108.68,
+      "release_waiters_after": 1
+    },
+    {
+      "name": "pipes-pushed",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 4.06,
+      "release_waiters_after": 0
+    },
+    {
+      "name": "pty-pushed",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "pty",
+        "--",
+        "--test-threads=4"
+      ],
+      "exit_code": 0,
+      "seconds": 88.46,
+      "release_waiters_after": 1
+    },
+    {
+      "name": "fmt-pushed",
+      "args": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 7.53,
+      "release_waiters_after": 1
+    },
+    {
+      "name": "clippy-pushed",
+      "args": [
+        "cargo",
+        "clippy",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 12.34,
+      "release_waiters_after": 0
+    },
+    {
+      "name": "nonadmission",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4",
+        "--skip",
+        "fix_initial_",
+        "--skip",
+        "fix_chat_",
+        "--skip",
+        "fix_debate_",
+        "--skip",
+        "fix_grill_",
+        "--skip",
+        "fix_paid_setup_",
+        "--skip",
+        "fix_startup_",
+        "--skip",
+        "fix_followup_"
+      ],
+      "exit_code": 101,
+      "seconds": 117.97,
+      "release_waiters_after": 0
+    },
+    {
+      "name": "nonadmission-2",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "--test",
+        "plain_pipes_r2",
+        "--",
+        "--test-threads=4",
+        "--skip",
+        "fix_initial_",
+        "--skip",
+        "fix_chat_",
+        "--skip",
+        "fix_debate_",
+        "--skip",
+        "fix_grill_",
+        "--skip",
+        "fix_paid_setup_",
+        "--skip",
+        "fix_startup_",
+        "--skip",
+        "fix_followup_"
+      ],
+      "exit_code": 0,
+      "seconds": 118.25,
+      "release_waiters_after": 0
+    },
+    {
+      "name": "resume-settings-red",
+      "args": [
+        "cargo",
+        "test",
+        "--offline",
+        "-p",
+        "squad-cli",
+        "--test",
+        "plain_interactive",
+        "fix_session_resume_route_retains_the_active_settings_file",
+        "--",
+        "--exact",
+        "--test-threads=1"
+      ],
+      "exit_code": 101,
+      "seconds": 5.36,
+      "release_waiters_after": 0
+    }
+  ],
+  "source_and_binary_sha256": {
+    "crates/squad-cli/src/plain.rs": "8c7fb47b0e1b54b7cd056c49ef30b77a3bb85f733d8ce3d79fea80b4c0d6833b",
+    "crates/squad-cli/src/main.rs": "5ad71743825e6e52aa0d8cfe7242e70ce4f437476595d784a79da55cedb80fc8",
+    "crates/squad-cli/tests/plain_interactive.rs": "8492a6eb5591d11c7f51eeaaabd5ae3ed610f68e1ba9ec17cf6e36aced7cf953",
+    "crates/squad-cli/tests/plain_pipes_r2.rs": "43e7f5c10827aaa5a55051b9474a1b7473cf3b931126824bd3a880b5e30af44e",
+    "crates/squad-cli/tests/pty.rs": "37981f0994cd4b2157f16402e81af483420c5b0aa911a718e05a6f27fb087fc8",
+    "crates/squad-cli/tests/support/plain_fix_admission_cases.rs": "56d7e8900ca5a1f672cc69f716e625c288020728f0ca5499c415ade4f1aa90f0",
+    "crates/squad-cli/tests/support/plain_fix_action_cases.rs": "a8370db669dead76c83cb9cc16be295cd6aa131d2f7a7d52948785dc02477495",
+    "crates/squad-cli/tests/support/plain_fix_prompt_cases.rs": "fe15d090b9493f80ab383fb282ff2be62f8cb4566d20e627c46775320a483a6e",
+    "/data/cache/targets/plain-r2-fix-own/debug/squad": "2061be44488bcaade48da38ab31befc385f0c1f4779c975921c3da7340ce5611",
+    "/data/cache/targets/plain-r2-fix-own/baseline-squad": "1e06a5aa767be7d547ea0befad300607f0b2bacd58a549383f4d2561b67f7f6c"
+  },
+  "baseline_notes": [
+    "The original 20-test baseline produced 20 failures; two routes originally timed out on incorrect harness destinations.",
+    "The corrected route/roster replay separately failed substantive assertions against the preserved original production binary.",
+    "The additional settings-file resume test failed against the repaired route before its settings argument was added."
+  ],
+  "environment": {
+    "offline": true,
+    "cargo_build_jobs": 4,
+    "priority": "nice 15, ionice idle",
+    "shared_lock": "per Cargo command, 280s timeout + 20s termination bound; release workers first; sixty-second yield after observed waiters"
+  },
+  "private_build_folder": "7.4 GB; removed after hashes captured",
+  "new_tests": [
+    {
+      "name": "fix_custom_literal_file_repeats_labelled_choices",
+      "result": "ok"
+    },
+    {
+      "name": "fix_custom_literal_help_repeats_labelled_choices",
+      "result": "ok"
+    },
+    {
+      "name": "fix_chat_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_custom_literal_initial_repeats_labelled_choices",
+      "result": "ok"
+    },
+    {
+      "name": "fix_fatal_plain_configuration_failure_lists_next_options",
+      "result": "ok"
+    },
+    {
+      "name": "fix_custom_literal_overflow_repeats_labelled_choices",
+      "result": "ok"
+    },
+    {
+      "name": "fix_full_screen_action_limits_name_concrete_alternatives",
+      "result": "ok"
+    },
+    {
+      "name": "fix_census_replacement_default_names_the_saved_plan",
+      "result": "ok"
+    },
+    {
+      "name": "fix_debate_collection_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_grill_collection_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_local_actions_offer_specific_routes_without_provider_calls",
+      "result": "ok"
+    },
+    {
+      "name": "fix_named_sessions_and_lifecycle_replacements_are_visible",
+      "result": "ok"
+    },
+    {
+      "name": "fix_paid_setup_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_initial_forge_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_initial_tournament_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_price_review_actual_terminal_hangup_never_dispatches",
+      "result": "ok"
+    },
+    {
+      "name": "fix_session_resume_route_retains_the_active_settings_file",
+      "result": "ok"
+    },
+    {
+      "name": "fix_followup_uses_ceiling_when_likely_price_is_below_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_roster_discloses_ready_shortcut_and_expert_detail_limits",
+      "result": "ok"
+    },
+    {
+      "name": "fix_price_review_eof_says_cancelled_and_dispatches_nothing",
+      "result": "ok"
+    },
+    {
+      "name": "fix_startup_enter_cannot_approve_above_ceiling_threshold",
+      "result": "failed"
+    },
+    {
+      "name": "fix_work_controls_label_continue_stop_and_quit",
+      "result": "ok"
+    }
+  ]
+}

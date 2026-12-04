@@ -41,11 +41,40 @@ Item 7's correction is accepted: the previous 67-check suite consisted of
 journeys. The added fix-check cases are real PTY journeys. Earlier results and
 the 35-row table below belong specifically to pushed source `70503979c`; they
 are historical evidence, not proof that the new admission requirements pass.
-The focused non-admission regression gate passed 78 checks (74 PTY journeys
-and four unit checks) plus all three pipe journeys once, with eight admission
-regressions explicitly filtered. Formatting and changed-crate all-target Clippy
-with warnings denied passed. Current command logs and remaining checks are recorded in
-`plain-mode-r2-fix-check-validation/summary.json`.
+Pushed source `c44a343b5` was then tested without exclusions: the plain target
+passed 78 checks (74 PTY journeys and four units) and failed exactly the eight
+known admission regressions. All three pipe journeys, all 84 terminal PTYs,
+151 CLI library/binary unit tests, formatting and changed-crate all-target
+Clippy passed on that source. The earlier filtered run also passed all 81
+non-admission checks. No ten-round or complete green crate gate is claimed for
+this checkpoint. The private 7.4 GB build folder was removed after hashes were
+captured. Current logs, exact test names and remaining checks are in
+[`plain-mode-r2-fix-check-validation/summary.json`](plain-mode-r2-fix-check-validation/summary.json).
+
+| Fix-check item | Current outcome | Evidence on c44a343b5 |
+|---|---|---|
+| 1. Initial quote threshold | open | Forge/Tournament ceiling-threshold Enter regressions fail |
+| 2. Other paid operations | open | Chat, Debate, Grill, startup and paid-setup Enter regressions fail |
+| Follow-up ceiling rather than likely price | open | Likely 17.18 dollars, ceiling 191.47 dollars, threshold 50 dollars still admits Enter |
+| 3. Local Save/Export owner | pass | `fix_local_actions_offer_specific_routes_without_provider_calls`; `plain.rs:1403` gives concrete scope/root/session/output commands |
+| 4. Missing action routes | pass | Named-session, settings-file, full-screen-limit and roster-limit journeys; `plain.rs:1379` preserves settings in resume commands |
+| 5. Prompt/failure contract | pass | Four literal retry journeys, work controls and fatal-config journey; `plain.rs:301`, `plain.rs:2619`, `main.rs:87` |
+| 6. Census saved-plan wording | pass | `fix_census_replacement_default_names_the_saved_plan`; `plain.rs:2561` |
+| 7. Coverage description | corrected | Counts distinguish real PTYs, imported units and pipes |
+| 8. EOF and terminal loss | qualified pass | EOF cancel/resume journey and separate zero-generation hangup journey |
+
+One existing human-pause assertion selected the first default in a chunk that
+now contains two decisions: work controls and Human input. It now selects the
+Human input block, retains the same consequence and Back assertions, and adds
+exactly-one-recommendation checks to both decisions. No deadline was changed.
+All original assertions remain; no product failure was relabelled a pass.
+
+No ranked defect in items 1–7 is rejected. The only end-state distinction is
+that an exited process is not an input prompt: `main.rs:94` returns its exit
+code, and `plain.rs:204–210` marks EOF as quitting rather than reading another
+answer. Failure output nevertheless lists repair, help and leave options.
+The hangup qualification remains explicit: a closed terminal cannot receive
+a post-hangup sentence, and that test does not prove durable cancellation.
 
 ## Independent follow-up review
 
@@ -135,10 +164,12 @@ builtin picker catalog. Headless journeys use actual pipes, EOF and both human
 and JSON output. The full crate suite separately builds and tests the optimized
 binary. No real provider or credential file is used.
 
-The previous acceptance suite contained 47 tests: 44 binary journeys and three
-shared fixture checks. This revision adds dedicated price, repair and input
-regressions and strengthens saved-content assertions. The final validation
-ledger records the executed count. Three pipe tests cover the four independent
+Earlier acceptance totals belong to their archived revisions. The 70503979c
+suite has 60 binary PTY journeys and four imported unit checks, plus three pipe
+journeys. The current fix-check revision adds 22 binary PTY journeys: fourteen
+repair/cancellation journeys and eight financial-policy regressions. The current
+full suite therefore has 82 PTY journeys, four unit checks and three pipe
+journeys. The validation ledger records executed counts and failures. Three pipe tests cover the four independent
 dumb-terminal pairs plus capable-terminal behavior, session operations and
 fixture sends. Grouped journeys inspect delivered contents and notifications.
 
