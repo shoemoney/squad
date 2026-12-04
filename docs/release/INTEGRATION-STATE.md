@@ -115,10 +115,11 @@ remain held as before.
   stack; the initial unwired function alone is not a product fix.
 - Store recovery-copy and schema-28 dependencies remain required before unified
   paid-stall/quota code. Version 28 also narrows the live Tournament seat index.
-- Core paid/quota branches are now one unit at `076f0a728`, **not cleared**:
-  lost streams can still resend a second paid request. Focused 29 and 17 test
-  groups overlap; six-package Clippy passed, but none clears rejected parents.
-  Owner prepares the new reproduction while gate 26 owns the box.
+- Core paid/quota branches are one unit at `63199e255`, verified on both remote
+  refs after review-four repairs. The owner reports final Workflow31 and six-package
+  all-target Clippy green, with explicit native crash/dispatcher limits. No full
+  workspace or independent clearance is claimed. The unit still contains held
+  Spend4dea; wait for reviewed one-admission and Store15d/beta-fixture8b69 inputs.
 - Store robustness remains held for export overwrite, crash cleanup and writes
   before newer-format refusal. Do not claim recovery copies or migrations have
   shipped until the stack is merged and qualified.
