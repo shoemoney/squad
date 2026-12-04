@@ -522,11 +522,13 @@ pub async fn stream_attempt(
         }
         None => false,
     };
+    let mut result_unknown = native_result_unknown;
+    let known_unsent = native_outcome.is_none()
+        && (!transport_started || matches!(error, TransportError::RequestNotSent));
     if native_outcome.is_none() {
         // An interrupted transmitted stream is not a local provider result, even
         // when an ID, token usage or provisional text arrived before disconnect.
-        let known_unsent = !transport_started || matches!(error, TransportError::RequestNotSent);
-        let result_unknown = transport_started
+        result_unknown = transport_started
             && !known_unsent
             && matches!(
                 error,
@@ -582,7 +584,7 @@ pub async fn stream_attempt(
     {
         error = *cause;
     }
-    if !transport_started && !native_result_unknown {
+    if known_unsent || (!transport_started && !result_unknown) {
         account.record.usage = Some(squad_protocol::Usage {
             input_tokens: 0,
             output_tokens: 0,
