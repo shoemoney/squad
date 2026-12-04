@@ -9,6 +9,7 @@ pub enum RecoveryClass {
     AddCredits,
     EditRequest,
     ContactAdmin,
+    WaitForReset,
     Cancel,
 }
 
@@ -41,6 +42,7 @@ pub enum ProviderFailureKind {
     ParametersUnsupported,
     ContextLength,
     RateLimited,
+    DailyQuota,
     Timeout,
     Overloaded,
     Upstream,
@@ -56,6 +58,11 @@ impl ProviderFailureKind {
         let limit = error
             .pointer("/metadata/limit_source")
             .and_then(Value::as_str);
+        // A named account-wide daily exhaustion cannot be repaired by short
+        // model retries. This is distinct from the upstream shared-pool 429.
+        if status == Some(429) && limit == Some("openrouter_free_tier_daily") {
+            return Self::DailyQuota;
+        }
         if status == Some(403)
             && matches!(
                 limit,
@@ -175,6 +182,7 @@ impl ProviderFailureKind {
             Self::BadKey => RecoveryClass::FixKey,
             Self::NoCredits => RecoveryClass::AddCredits,
             Self::BudgetExceeded | Self::PermissionDenied => RecoveryClass::ContactAdmin,
+            Self::DailyQuota => RecoveryClass::WaitForReset,
             Self::ModelUnavailable => RecoveryClass::SwitchModel,
             Self::InvalidPrompt
             | Self::ParametersUnsupported
@@ -265,6 +273,9 @@ impl ProviderFailureKind {
                 "The request exceeds the model's context limit. Shorten it or choose a model with a larger context"
             }
             Self::RateLimited => "Too many requests. Wait before retrying",
+            Self::DailyQuota => {
+                "The account-wide free-model daily allowance is exhausted. Stop free calls until the reported reset, review an already authorized paid roster, or cancel"
+            }
             Self::Timeout => "The provider timed out. Retry the request",
             Self::Overloaded => {
                 "No provider is available for this model and routing policy. Retry later or choose another model"
