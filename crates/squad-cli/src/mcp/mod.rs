@@ -181,8 +181,7 @@ impl SquadMcp {
         let workers = backend.mode_workers.clone();
         let cancellation = ctx.ct.clone();
         let worker = workers.spawn(async move { backend.mode(name, args, ctx).await });
-        let response = match await_worker(cancellation, worker).await
-        {
+        let response = match await_worker(cancellation, worker).await {
             Ok(Ok(value)) if value["code"] == "FREE_QUOTA_EXHAUSTED" => {
                 CallToolResult::structured_error(value)
             }

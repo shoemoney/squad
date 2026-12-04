@@ -252,7 +252,9 @@ mod tests {
                         observed.store(true, std::sync::atomic::Ordering::SeqCst);
                         Ok(rmcp::model::CallToolResult::default())
                     });
-                    super::super::await_worker(cancellation, worker).await.unwrap()
+                    super::super::await_worker(cancellation, worker)
+                        .await
+                        .unwrap()
                 })
             })
             .unwrap();

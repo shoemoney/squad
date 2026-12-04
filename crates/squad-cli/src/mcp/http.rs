@@ -143,7 +143,10 @@ impl FrameBuffer {
             let prefix = if sse {
                 self.pending
                     .split(|b| *b == b'\n')
-                    .find_map(|line| line.strip_prefix(b"data:").map(|line| line.trim_ascii_start()))
+                    .find_map(|line| {
+                        line.strip_prefix(b"data:")
+                            .map(|line| line.trim_ascii_start())
+                    })
                     .unwrap_or(&[])
             } else {
                 &self.pending
