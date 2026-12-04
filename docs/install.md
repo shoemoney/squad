@@ -154,13 +154,15 @@ Command Line Tools. The repository pins its Rust toolchain.
 ```bash
 git clone https://github.com/shoemoney/squad.git
 cd squad
-cargo build --release --locked -p squad-cli
+rustup toolchain install 1.99.1 --profile minimal
+rustup run 1.99.1 cargo build --release --locked -p squad-cli
 ./target/release/squad --version
-./target/release/squad setup
-./target/release/squad
+./target/release/squad --help
 ```
 
-The build uses the checked-out source. To build a published version, select its
+The binary is `target/release/squad` in this checkout. Run it with `setup`, then
+without arguments to open the room. The toolchain version above comes from
+`rust-toolchain.toml`. The build uses the checked-out source. To build a published version, select its
 release tag before building. Keep using the executable in `target/release`, or
 copy it into a directory on your `PATH`.
 
