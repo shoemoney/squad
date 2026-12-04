@@ -212,7 +212,7 @@ async fn feed_lag_recovers_authoritative_state_without_losing_draft() {
                 limit_usd: 25.,
                 estimated_usd: 0.,
                 unresolved_attempts: 0,
-                day: "2026-11-24".into(),
+                day: squad_tui::session::local_day(),
                 unknown_calls: 0,
             }),
         );

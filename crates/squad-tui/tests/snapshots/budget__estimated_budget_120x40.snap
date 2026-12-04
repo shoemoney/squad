@@ -1,0 +1,7 @@
+---
+source: crates/squad-tui/tests/budget.rs
+expression: text
+---
+~$3.42 / $20.00 · pending $1.50 · remaining $15.08 · estimated $0.42
+▰▰▰▰▰▒▒▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱
+remaining $15.08 · in-flight calls continue

@@ -85,6 +85,7 @@ pub fn snapshot(state: &RoomState, events: Vec<CommittedEnvelope>) -> RoomSnapsh
         reserved_usd: state.daily_spend.reserved_usd,
         limit_usd: state.daily_spend.limit_usd,
         unknown_calls: state.daily_spend.unknown_calls.min(u64::from(u32::MAX)) as u32,
+        ..Default::default()
     };
     view.events = events;
     view

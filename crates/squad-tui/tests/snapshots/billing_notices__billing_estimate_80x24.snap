@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/billing_notices.rs
+expression: actual
+---
+ SQUAD / New room · Resumed: 1 message
+~$1.42 (estimated $0.42)  $1.00 · pending $0.00 · remaining $0.00
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+ system · complete
+   Estimated charge: $0.42; estimate, not a provider receipt. A later receipt
+   corrects it.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

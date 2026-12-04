@@ -11,13 +11,14 @@ use std::time::Duration;
 pub struct DailySpendView {
     pub day: String,
     pub actual: Option<u64>,
+    pub estimated: Option<u64>,
     pub pending: Option<u64>,
     pub max: Option<u64>,
     pub unknown_calls: u32,
     /// Exact router refusal, including its effective-max wording; never invented locally.
     pub refusal: Option<String>,
 }
-fn micros(n: f64) -> Option<u64> {
+pub(crate) fn micros(n: f64) -> Option<u64> {
     (n.is_finite() && n >= 0. && n < u64::MAX as f64 / 1_000_000.)
         .then(|| (n * 1_000_000.).round() as u64)
 }
@@ -26,6 +27,7 @@ impl From<&BudgetStateEvent> for DailySpendView {
         Self {
             day: event.day.clone(),
             actual: micros(event.spent_usd),
+            estimated: micros(event.estimated_usd),
             pending: micros(event.reserved_usd),
             max: micros(event.limit_usd),
             unknown_calls: event.unknown_calls,
@@ -58,12 +60,14 @@ impl DailySpendView {
             && self.actual == Some(0)
             && self.pending == Some(0)
             && self.unknown_calls == 0
+            && self.estimated.unwrap_or(0) == 0
     }
     pub fn labels(&self) -> String {
         if self.max == Some(0)
             && self.actual == Some(0)
             && self.pending == Some(0)
             && self.unknown_calls > 0
+            && self.estimated.unwrap_or(0) == 0
         {
             return format!(
                 "No paid budget · {} calls awaiting accounting",
@@ -74,8 +78,12 @@ impl DailySpendView {
             return "Free · paid requests disabled · request limits apply".into();
         }
         format!(
-            "{}{} / {} · pending {} · remaining {}{}",
-            if self.unknown_calls > 0 { "~" } else { "" },
+            "{}{} / {} · pending {} · remaining {}{}{}",
+            if self.unknown_calls > 0 || self.estimated.unwrap_or(0) > 0 {
+                "~"
+            } else {
+                ""
+            },
             money(self.actual),
             money(self.max),
             money(self.pending),
@@ -84,7 +92,13 @@ impl DailySpendView {
                 format!(" · {} unknown", self.unknown_calls)
             } else {
                 String::new()
-            }
+            },
+            self.estimated
+                .filter(|n| *n > 0)
+                .map_or(String::new(), |n| format!(
+                    " · estimated {}",
+                    money(Some(n))
+                ))
         )
     }
 }
@@ -134,7 +148,11 @@ pub fn render_effect(
         labels: Rect::new(area.x, area.y, area.width, 1),
         ..BudgetRects::default()
     };
-    if view.max == Some(0) && view.actual == Some(0) && view.pending == Some(0) {
+    if view.max == Some(0)
+        && view.actual == Some(0)
+        && view.pending == Some(0)
+        && view.estimated.unwrap_or(0) == 0
+    {
         buf.set_stringn(
             area.x,
             area.y,
@@ -148,9 +166,19 @@ pub fn render_effect(
     // actual and max; the rest of the amounts remain exact text.
     if area.height == 1 {
         let prefix = format!(
-            "{}{} ",
-            if view.unknown_calls > 0 { "~" } else { "" },
-            money(view.actual)
+            "{}{}{} ",
+            if view.unknown_calls > 0 || view.estimated.unwrap_or(0) > 0 {
+                "~"
+            } else {
+                ""
+            },
+            money(view.actual),
+            view.estimated
+                .filter(|n| *n > 0)
+                .map_or(String::new(), |n| format!(
+                    " (estimated {})",
+                    money(Some(n))
+                ))
         );
         let left = (prefix.len() as u16).min(area.width);
         let bar_width = area.width.saturating_sub(left).saturating_sub(55).min(8);
@@ -203,6 +231,14 @@ pub fn render_effect(
                 String::new()
             }
         );
+        // Preserve the monetary amounts before the optional diagnostic code.
+        let suffix = if suffix.chars().count() > usize::from(rects.amounts.width)
+            && view.estimated.unwrap_or(0) > 0
+        {
+            suffix.replace(" · DAILY_MAX_REACHED", "")
+        } else {
+            suffix
+        };
         buf.set_stringn(
             rects.amounts.x,
             area.y,
@@ -214,9 +250,19 @@ pub fn render_effect(
     }
     let label = if area.width < 65 {
         format!(
-            "{}{} / {} +{} pending",
-            if view.unknown_calls > 0 { "~" } else { "" },
+            "{}{}{} / {} +{} pending",
+            if view.unknown_calls > 0 || view.estimated.unwrap_or(0) > 0 {
+                "~"
+            } else {
+                ""
+            },
             money(view.actual),
+            view.estimated
+                .filter(|n| *n > 0)
+                .map_or(String::new(), |n| format!(
+                    " (estimated {})",
+                    money(Some(n))
+                )),
             money(view.max),
             money(view.pending)
         )

@@ -29,7 +29,13 @@ fn screen(app: &mut App, width: u16, height: u16) -> String {
 async fn composed_screens() {
     let room = FakeRoom::new();
     room.start_demo().await.unwrap();
-    let snapshot = room.state().await;
+    let mut snapshot = room.state().await;
+    // These are current-room composition fixtures; midnight behavior has its own regression.
+    for event in &mut snapshot.events {
+        if let EnvelopePayload::BudgetState(budget) = &mut event.content {
+            budget.day = squad_tui::session::local_day();
+        }
+    }
     for (width, height) in [(80, 24), (140, 42)] {
         for stage in ["answers", "debate", "verdict", "pick"] {
             let caps = TerminalCaps::resolve(
@@ -77,6 +83,7 @@ async fn composed_screens() {
                     reserved_usd: b.reserved_usd,
                     limit_usd: b.limit_usd,
                     unknown_calls: b.unknown_calls,
+                    ..Default::default()
                 };
             }
 

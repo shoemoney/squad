@@ -1,0 +1,44 @@
+---
+source: crates/squad-tui/tests/billing_notices.rs
+expression: actual
+---
+ SQUAD / New room · Resumed: 1 message
+Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD
+······ · 5.5          system · complete
+ready                   A provider receipt corrected work: spend for 2026-12-04 is now $1.42, above its $1.00 daily
+····· · 5.2             limit.
+ready
+······ · 6.2-sol
+ready
+······ · 4-neon
+ready
+···· · 4.7
+ready
+···· · muse-wonder
+ready
+·········· · sonar-…
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -85,6 +85,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let panel = layout::drawer_width(area.width);
         geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
     }
+    app.session
+        .snapshot
+        .daily_spend
+        .roll_to_day(&crate::session::local_day());
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
@@ -467,13 +471,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
         actual: Some((spend.spent_usd * 1_000_000.) as u64),
+        estimated: spend.estimated,
         pending: Some((spend.reserved_usd * 1_000_000.) as u64),
         max: Some((spend.limit_usd * 1_000_000.) as u64),
         unknown_calls: spend.unknown_calls,
-        refusal: None,
+        refusal: spend.correction_day.as_ref().map(|_| spend.label()),
     };
     let spend_area = geometry.spend;
-    let budget_rects = if app.free_room() {
+    let budget_rects = if spend.correction_day.as_deref() == Some(spend.day.as_str())
+        || spend.awaiting_day_update
+    {
+        Paragraph::new(spend.label()).render(spend_area, buffer);
+        crate::widgets::budget::BudgetRects::default()
+    } else if app.free_room() && spend.estimated.unwrap_or(0) == 0 {
         crate::widgets::budget::render_free(spend_area, buffer, app.replies_in_progress())
     } else {
         crate::widgets::budget::render_effect(

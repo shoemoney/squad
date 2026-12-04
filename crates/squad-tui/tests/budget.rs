@@ -85,3 +85,30 @@ fn heat_uses_actual_and_refusal_retains_exact_contract_and_inflight_notice() {
     e.day = "2026-11-25".into();
     assert_ne!(previous.day, DailySpendView::from(&e).spend().unwrap().day);
 }
+
+#[test]
+fn finalized_estimate_is_visible_without_unknown_calls() {
+    let mut e = event();
+    e.unknown_calls = 0;
+    e.estimated_usd = 0.42;
+    let view = DailySpendView::from(&e);
+    assert_eq!(view.estimated, Some(420_000));
+    assert!(view.labels().starts_with("~$3.42"));
+    assert!(view.labels().contains("estimated $0.42"));
+    for (w, h) in [(80, 24), (120, 40)] {
+        let mut buf = Buffer::empty(Rect::new(0, 0, w, h));
+        render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
+        let text = (0..h)
+            .map(|y| {
+                (0..w)
+                    .map(|x| buf[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("estimated $0.42"));
+        insta::assert_snapshot!(format!("estimated_budget_{w}x{h}"), text);
+    }
+}

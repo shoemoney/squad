@@ -1,0 +1,44 @@
+---
+source: crates/squad-tui/tests/billing_notices.rs
+expression: actual
+---
+ SQUAD / New room · Resumed: 1 message
+~$1.42 (estimated $0.42) ▰▰▰▰▰▰▰▰ $1.00 · DAILY_MAX_REACHED · pending $0.00 · remaining $0.00
+······ · 5.5          system · complete
+ready                   Estimated charge: $0.42; estimate, not a provider receipt. A later receipt corrects it.
+····· · 5.2
+ready
+······ · 6.2-sol
+ready
+······ · 4-neon
+ready
+···· · 4.7
+ready
+···· · muse-wonder
+ready
+·········· · sonar-…
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

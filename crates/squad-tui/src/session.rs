@@ -20,6 +20,10 @@ use tokio::sync::{broadcast, watch};
 mod prd_retirement;
 pub(crate) use prd_retirement::PrdStageRetirement;
 
+pub fn local_day() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}
+
 pub type RoomFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomError {
@@ -39,25 +43,64 @@ pub struct DailySpendView {
     pub reserved_usd: f64,
     pub limit_usd: f64,
     pub unknown_calls: u32,
+    pub estimated: Option<u64>,
+    pub correction_day: Option<String>,
+    pub awaiting_day_update: bool,
 }
 impl DailySpendView {
+    /// Advance the display even when no accounting event arrives after midnight.
+    pub fn roll_to_day(&mut self, today: &str) {
+        if !self.day.is_empty() && self.day != today {
+            self.day = today.into();
+            self.awaiting_day_update = true;
+            self.spent_usd = 0.;
+            self.reserved_usd = 0.;
+            self.unknown_calls = 0;
+            self.estimated = Some(0);
+            if self.correction_day.as_deref() != Some(today) {
+                self.correction_day = None;
+            }
+        }
+    }
     pub fn label(&self) -> String {
+        if self.correction_day.as_deref() == Some(self.day.as_str()) {
+            return "Paid work blocked until day ends or limit changes: SQUAD_DAILY_MAX_USD".into();
+        }
+        if self.awaiting_day_update {
+            return "Today · awaiting accounting update".into();
+        }
         if self.spent_usd == 0.0
             && self.reserved_usd == 0.0
             && self.limit_usd == 0.0
             && self.unknown_calls == 0
+            && self.estimated.unwrap_or(0) == 0
         {
             return "Free · paid requests disabled".into();
         }
         format!(
-            "Today {}{} / {} · pending {} · remaining {}",
-            if self.unknown_calls > 0 { "~" } else { "" },
+            "{} {}{} / {} · pending {} · remaining {}{}",
+            if self.day.is_empty() || self.day == local_day() {
+                "Today"
+            } else {
+                &self.day
+            },
+            if self.unknown_calls > 0 || self.estimated.unwrap_or(0) > 0 {
+                "~"
+            } else {
+                ""
+            },
             crate::widgets::budget::usd(self.spent_usd),
             crate::widgets::budget::usd(self.limit_usd),
             crate::widgets::budget::usd(self.reserved_usd),
             crate::widgets::budget::usd(
                 (self.limit_usd - self.spent_usd - self.reserved_usd).max(0.)
-            )
+            ),
+            self.estimated
+                .filter(|n| *n > 0)
+                .map_or(String::new(), |n| format!(
+                    " · estimated {}",
+                    crate::widgets::budget::usd(n as f64 / 1_000_000.)
+                ))
         )
     }
 }
@@ -461,7 +504,14 @@ impl Session {
         self.snapshot.preflights = authoritative.preflights;
         self.snapshot.cancelled_admissions = authoritative.cancelled_admissions;
         self.retire_prd_preflights();
+        let replayed = self.snapshot.daily_spend.clone();
         self.snapshot.daily_spend = authoritative.daily_spend;
+        if replayed.day == local_day() && self.snapshot.daily_spend.day != replayed.day {
+            self.snapshot.daily_spend = replayed;
+        } else if replayed.day == self.snapshot.daily_spend.day {
+            self.snapshot.daily_spend.estimated = replayed.estimated;
+            self.snapshot.daily_spend.correction_day = replayed.correction_day;
+        }
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
         if let Some(state) = self.snapshot.context.active_contest.clone() {
@@ -1093,6 +1143,33 @@ impl Session {
                 .records
                 .retain(|r| r.message_id != Some(old));
             self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+        }
+    }
+    /// Preserve reset diagnostics against the original event receipt.
+    fn quota_notice(&mut self, base: &EnvelopeBase, commit: &CommitFields, error: &ErrorPayload) {
+        let received = commit.accepted_at.timestamp_millis();
+        let mut lines = Vec::new();
+        if squad_protocol::free_quota::implausible_reset_at(error, received) {
+            lines.push(squad_protocol::free_quota::IGNORED_RESET_LINE.to_owned());
+        }
+        if let Some(reset) = squad_protocol::free_quota::reset_at(error, received) {
+            lines.push(squad_protocol::free_quota::line(reset));
+        }
+        if !lines.is_empty() {
+            let text = lines.join("\n");
+            if let Ok(message) = base.id.to_string().parse::<MessageId>() {
+                self.record(
+                    base,
+                    Some(commit),
+                    "quota.report",
+                    Some(message),
+                    None,
+                    text.clone(),
+                );
+                self.transcript
+                    .complete(message, Actor::System, 1, text.clone());
+            }
+            self.last_error = Some(text);
         }
     }
     /// Keep a work-scoped failure with its reply when the active notice retires.
@@ -1801,6 +1878,9 @@ impl Session {
                 if let Some(error) = &w.error {
                     self.annotate_error(error);
                     self.set_error(error);
+                    if let Some(commit) = committed {
+                        self.quota_notice(base, commit, error);
+                    }
                     if let Target::Member(nick) = &w.target {
                         self.last_error = Some(format!(
                             "@{nick} failed: {}",
@@ -1834,7 +1914,16 @@ impl Session {
             EnvelopePayload::VarChange(v) => {
                 self.snapshot.context.vars.insert(v.name.clone(), v.value);
             }
-            EnvelopePayload::BudgetState(b) => {
+            // Late receipts describe their recorded ledger day, not today's balance.
+            EnvelopePayload::BudgetState(b)
+                if b.day == local_day() || self.snapshot.daily_spend.day != local_day() =>
+            {
+                let correction_day = self
+                    .snapshot
+                    .daily_spend
+                    .correction_day
+                    .clone()
+                    .filter(|day| day == &b.day && b.spent_usd > b.limit_usd);
                 if self
                     .error_payload
                     .as_ref()
@@ -1851,6 +1940,9 @@ impl Session {
                     reserved_usd: b.reserved_usd,
                     limit_usd: b.limit_usd,
                     unknown_calls: b.unknown_calls,
+                    estimated: crate::widgets::budget::micros(b.estimated_usd),
+                    correction_day,
+                    awaiting_day_update: false,
                 };
                 cue = Some(FxCue::DailySpendChanged);
             }
@@ -2617,9 +2709,40 @@ impl Session {
                         .supersede(s.superseded_message_id, s.replacement_message_id);
                 }
             }
+            EnvelopePayload::SystemNotice(notice)
+                if squad_protocol::billing::is_notice(notice.code.as_str()) =>
+            {
+                if let Ok(message) = base.id.to_string().parse::<MessageId>() {
+                    self.record(
+                        base,
+                        committed,
+                        "billing.report",
+                        Some(message),
+                        None,
+                        notice.text.to_string(),
+                    );
+                    self.transcript
+                        .complete(message, Actor::System, 1, notice.text.to_string());
+                }
+                if notice.code.as_str() == squad_protocol::billing::CORRECTION_NOTICE_CODE {
+                    self.snapshot.daily_spend.correction_day = notice
+                        // The shared notice text names the corrected ledger day.
+                        // Prior-day corrections must not block today's display.
+                        .text
+                        .as_str()
+                        .split("spend for ")
+                        .nth(1)
+                        .and_then(|s| s.split_whitespace().next())
+                        .map(str::to_owned)
+                        .or_else(|| Some(self.snapshot.daily_spend.day.clone()));
+                }
+            }
             EnvelopePayload::Error(e) => {
                 self.annotate_error(e);
-                self.set_error(e)
+                self.set_error(e);
+                if let Some(commit) = committed {
+                    self.quota_notice(base, commit, e);
+                }
             }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;
