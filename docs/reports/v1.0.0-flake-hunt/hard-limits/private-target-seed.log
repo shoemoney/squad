@@ -1,0 +1,14 @@
+Seeded dependency cache only: debug no executables or incremental cache copied
+Seeded dependency cache only: release no executables or incremental cache copied
+{
+  "at": "2026-12-04T11:13:38.857286+00:00",
+  "shared_target": "/home/shoemoney/squad-targets/flakes",
+  "owned_target": "/home/shoemoney/squad-targets/flakes-63866e6baba8dcdc",
+  "dependency_files": 7912,
+  "dependency_bytes": 13447640901,
+  "duration_s": 15.364370822906494,
+  "executables_copied": false,
+  "incremental_cache_copied": false,
+  "shared_target_deleted": false,
+  "other_worker_signalled": false
+}

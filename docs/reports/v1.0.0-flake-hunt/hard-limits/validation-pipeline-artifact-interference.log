@@ -1,0 +1,6 @@
+Waiting for already-running standard gate: af19a880d8840e81f972071c7ce354b73dc32ddb
+Waiting for already-running standard gate: af19a880d8840e81f972071c7ce354b73dc32ddb
+Merged-source enabled tests 4798 ignored 17
+Merged-head guard checks: 23
+Trunk qualification: gate passed; loaded confirmations/cleanup pending completed loaded suites: 0 expected enabled: 4798
+START complete real-disk observation; normal4workers; no reservation/load/retry

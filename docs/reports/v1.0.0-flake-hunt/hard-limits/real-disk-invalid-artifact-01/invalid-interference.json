@@ -1,0 +1,14 @@
+{
+  "complete": false,
+  "qualifying_receipt": false,
+  "at": "2026-12-04T11:08:29.815417+00:00",
+  "expected_code": "af19a880d8840e81f972071c7ce354b73dc32ddb",
+  "observed_debug_cli_code": "736249a10b3a77f294f6fb97ceba67cf24ef4f4f",
+  "cause": "A different Squad worktree built into the target directory reserved for this lane and replaced the mutable debug/squad executable.",
+  "other_worktree": "/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-error-messag-dfdf34fd4b1ffc66",
+  "observed_other_cargo_pid": 825399,
+  "shared_target": "/home/shoemoney/squad-targets/flakes",
+  "other_worker_signalled": false,
+  "application_services_stopped": false,
+  "action": "Cancel only own invalid run; move owned target into unique child directory and rebuild/qualify exact artifacts. These mismatched-code failures are not disk flakes."
+}

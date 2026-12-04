@@ -1,0 +1,1464 @@
+────────────
+ Nextest run ID 1f96c4c6-99f8-46f9-b8b3-9a538370acab with nextest profile: real-disk
+    Starting 4798 tests across 437 binaries (17 tests skipped)
+        PASS [   0.005s] (   1/4798) squad-agents agents::member::recovery_tests::provider_retry_after_reaches_error_diagnostic
+        PASS [   0.006s] (   2/4798) squad-agents agents::complete_answer_tests::provider_cutoff_is_rejected_even_when_json_is_closed
+        PASS [   0.009s] (   3/4798) squad-agents agents::complete_answer_tests::cutoff_guard_keeps_the_existing_wrapped_object_contract
+        PASS [   0.003s] (   4/4798) squad-agents agents::saved_count_tests::frozen_counts_reject_wrong_types_negative_and_oversized_values
+        PASS [   0.003s] (   5/4798) squad-agents agents::tournament::deadline_tests::entry_budget_scales_with_visible_allowance_and_keeps_the_floor
+        PASS [   0.006s] (   6/4798) squad-agents agents::tournament::tests::detects_only_bare_acknowledgements
+        PASS [   0.007s] (   7/4798) squad-agents agents::tournament::tests::relative_shrink_requires_future_work_language
+        PASS [   0.004s] (   8/4798) squad-agents catalog::hostile_catalog_tests::an_unsupported_typed_catalog_version_returns_an_error
+        PASS [   0.013s] (   9/4798) squad-agents agents::property_tests::property_complete_reply
+        PASS [   0.003s] (  10/4798) squad-agents context::tournament_length_tests::ordinary_room_limit_is_removed_from_retained_tournament_prompts
+        PASS [   0.004s] (  11/4798) squad-agents openrouter::credentials::tests::reflected_credentials_are_redacted_at_every_stream_split
+        PASS [   0.029s] (  12/4798) squad-agents agents::negotiate::tests::negotiate_rejects_closed_valid_map_when_provider_reports_cutoff
+        PASS [   0.003s] (  13/4798) squad-agents openrouter::failure::tests::canonical_metadata_overrides_lossy_status_and_provider_prose
+        PASS [   0.013s] (  14/4798) squad-agents catalog::property_tests::property_catalog_decode
+        PASS [   0.003s] (  15/4798) squad-agents openrouter::rate_limit::tests::cooldown_is_shared_by_callers_but_not_models_and_cancel_clears_notice
+        PASS [   0.016s] (  16/4798) squad-agents catalog::transport_tests::public_get_attributes_only_provider_and_rejects_redirects_and_oversize
+        PASS [   0.003s] (  17/4798) squad-agents openrouter::rate_limit::tests::fallback_grows_with_bounded_jitter_and_server_delay_is_never_shortened
+        PASS [   0.003s] (  18/4798) squad-agents openrouter::rate_limit::tests::summaries_fit_80_columns_and_round_up_the_next_retry
+        PASS [   0.003s] (  19/4798) squad-agents openrouter::rejection::tests::diagnostics_redact_after_control_filtering_and_json_decoding
+        PASS [   0.004s] (  20/4798) squad-agents openrouter::rejection::escaped_credential_tests::unicode_and_json_escaped_credentials_are_redacted_without_header_to_str
+        PASS [   0.005s] (  21/4798) squad-agents openrouter::setup_quota_header_tests::named_daily_free_quota_preserves_the_actual_reset_header_for_setup
+        PASS [   0.002s] (  22/4798) squad-agents openrouter::sse::hostile_bytes_tests::invalid_utf8_is_rejected_at_every_chunk_boundary
+        PASS [   0.016s] (  23/4798) squad-agents openrouter::property_tests::property_api_reply_fields
+        PASS [   0.009s] (  24/4798) squad-agents openrouter::sse::hostile_bytes_tests::enormous_unterminated_events_are_bounded
+        PASS [   0.003s] (  25/4798) squad-agents openrouter::sse::tests::every_byte_boundary_including_utf8_crlf_and_multiline
+        PASS [   0.011s] (  26/4798) squad-agents openrouter::sse::property_tests::property_sse_chunk_invariance
+        PASS [   0.003s] (  27/4798) squad-agents openrouter::tests::deadlines_are_protocol_constants_and_errors_are_sanitized
+        PASS [   0.004s] (  28/4798) squad-agents openrouter::tests::documented_header_shapes_and_reset_precedence
+        PASS [   0.012s] (  29/4798) squad-agents openrouter::sse::tests::rejects_unbounded_event_and_invalid_utf8
+        PASS [   0.005s] (  30/4798) squad-agents openrouter::tests::embedded_provider_error_keeps_its_reason_and_redacts_credentials
+        PASS [   0.023s] (  31/4798) squad-agents openrouter::sse::property_tests::property_sse_valid_payload
+        PASS [   0.005s] (  32/4798) squad-agents openrouter::tests::enormous_non_rate_limited_retry_after_returns_a_deadline_error
+        PASS [   0.005s] (  33/4798) squad-agents openrouter::tests::http_error_keeps_status_and_message_without_credentials_or_headers
+        PASS [   0.004s] (  34/4798) squad-agents openrouter::tests::probes_are_bounded_silent_and_cancellable_even_after_cooldown_extension
+        PASS [   0.004s] (  35/4798) squad-agents openrouter::tests::retry_after_supports_http_dates_and_delta_seconds
+        PASS [   0.010s] (  36/4798) squad-agents openrouter::tests::json_body_limit_is_checked_before_appending_the_extra_byte
+        PASS [   0.037s] (  37/4798) squad-agents openrouter::sse::property_sse_size_scaled_runtime
+        PASS [   0.005s] (  38/4798) squad-agents openrouter::tests::unrepresentable_probe_timeouts_fail_before_transport
+        PASS [   0.005s] (  39/4798) squad-agents wire_schema::tests::map_valued_objects_go_out_as_prompt_only_json
+        PASS [   0.005s] (  40/4798) squad-agents wire_schema::tests::property_named_like_a_keyword_survives
+        PASS [   0.004s] (  41/4798) squad-agents wire_schema::tests::strips_unportable_keywords_and_types_enums
+        PASS [   0.004s] (  42/4798) squad-agents wire_schema::tests::tagged_union_becomes_any_of_branches
+        PASS [   0.033s] (  43/4798) squad-agents openrouter::tests::non_streaming_json_rejects_malformed_types_utf8_and_oversized_bodies
+        PASS [   0.023s] (  44/4798) squad-agents readiness::tests::ballot_enforces_labels_integer_range_and_single_line
+        PASS [   0.024s] (  45/4798) squad-agents readiness::tests::examples_validate_against_contest_schemas
+        PASS [   0.005s] (  46/4798) squad-agents::agents_attribution attribution_rejects_a_record_for_another_attempt_step_context_or_contest
+        PASS [   0.005s] (  47/4798) squad-agents::agents_attribution each_new_mode_call_is_attributed_to_its_contest_step_pass_execution_work_and_attempt
+        PASS [   0.005s] (  48/4798) squad-agents::agents_bass_ackwards_prd prose_budget_excludes_identifiers
+        PASS [   0.028s] (  49/4798) squad-agents::agents_bass_ackwards_prd member_contracts_require_one_lens_and_cap_additions
+        PASS [   0.028s] (  50/4798) squad-agents::agents_blow_it_up adapter_rejects_missing_diversity_and_wrong_work_kinds
+        PASS [   0.028s] (  51/4798) squad-agents::agents_blow_it_up adapter_rejects_invalid_challenge_dependencies_and_invented_judge_fields
+        PASS [   0.032s] (  52/4798) squad-agents::agents_census census_fixtures_enforce_anonymous_rating_coverage_and_exact_citations
+        PASS [   0.007s] (  53/4798) squad-agents::agents_context provider_role_rows_preserve_attribution_and_ignore_forged_names
+        PASS [   0.008s] (  54/4798) squad-agents::agents_context future_history_rows_fail_closed
+        PASS [   0.004s] (  55/4798) squad-agents::agents_context user_retry_keeps_one_human_message_and_matches_the_original_projection
+        PASS [   0.015s] (  56/4798) squad-agents::agents_census merge_sources_are_exact_and_models_cannot_supply_estimates
+        PASS [   0.027s] (  57/4798) squad-agents::agents_forecast prose_budget_excludes_ids_but_rejects_oversized_reasons
+        PASS [   0.026s] (  58/4798) squad-agents::agents_forecast repair_diagnostics_reject_endpoints_then_accept_valid_revision
+        PASS [   0.031s] (  59/4798) squad-agents::agents_debugging executor_contract_and_prose_budget_exclude_identity
+        PASS [   0.004s] (  60/4798) squad-agents::agents_forecast repair_template_is_rendered_once_and_treats_rejected_text_as_data
+        PASS [   0.034s] (  61/4798) squad-agents::agents_decide explanation_cannot_name_winner_or_unknown_sensitivity
+        PASS [   0.009s] (  62/4798) squad-agents::agents_integration accounting_rejects_invalid_costs_without_fabricating_zero
+        PASS [   0.019s] (  63/4798) squad-agents::agents_integration accounting_reconciles_same_attempt_and_keeps_unknown_cost
+        PASS [   0.009s] (  64/4798) squad-agents::agents_integration actual_wire_keeps_funded_visible_cap_after_native_and_nancy_profile_normalization
+        PASS [   0.020s] (  65/4798) squad-agents::agents_integration accounting_rejection_after_dispatch_never_retries_a_paid_call
+        PASS [   0.004s] (  66/4798) squad-agents::agents_integration boundary_and_oversized_mandatory_material_fail_closed
+        PASS [   0.029s] (  67/4798) squad-agents::agents_forge executor_validator_rejects_missing_votes_and_long_repair_output
+        PASS [   0.006s] (  68/4798) squad-agents::agents_integration cached_usage_cost_is_authoritative_and_generation_fallback_uses_native_tokens
+        PASS [   0.006s] (  69/4798) squad-agents::agents_integration cancellation_interrupts_active_http_and_retains_unknown_charge
+        PASS [   0.005s] (  70/4798) squad-agents::agents_integration cancelled_queued_worker_makes_no_provider_call
+        PASS [   0.004s] (  71/4798) squad-agents::agents_integration contest_material_is_mandatory_and_cannot_be_dropped_for_budget
+        PASS [   0.009s] (  72/4798) squad-agents::agents_integration case_bound_history_never_contains_a_different_case_or_member
+        PASS [   0.004s] (  73/4798) squad-agents::agents_integration context_preserves_roles_quotes_and_removes_whole_old_exchange
+        PASS [   0.004s] (  74/4798) squad-agents::agents_integration debate_instruction_uses_frozen_work_metadata_through_renderer
+        PASS [   0.010s] (  75/4798) squad-agents::agents_integration concurrent_members_have_no_foreign_history_or_reasoning_in_ingress
+        PASS [   0.004s] (  76/4798) squad-agents::agents_integration judge_evidence_and_repair_are_budgeted_once_in_one_user_message
+        PASS [   0.008s] (  77/4798) squad-agents::agents_integration first_output_timeout_announces_the_cause_before_a_paid_retry
+        PASS [   0.005s] (  78/4798) squad-agents::agents_integration member_estimates_the_assembled_prompt_before_dispatch
+        PASS [   0.038s] (  79/4798) squad-agents::agents_integration ordinary_retry_has_two_durable_attempts_and_replaces_partial_output
+        PASS [   0.053s] (  80/4798) squad-agents::agents_integration long_streamed_reply_with_repeated_chunk_metadata_submits_constant_accounting
+        PASS [   0.004s] (  81/4798) squad-agents::agents_integration partial_usage_does_not_invent_token_totals_or_drop_a_known_cost
+        PASS [   0.014s] (  82/4798) squad-agents::agents_integration patch_ids_come_from_server_metadata_and_ignore_smuggled_plan_evidence
+        PASS [   0.009s] (  83/4798) squad-agents::agents_integration patch_instruction_prose_does_not_enable_validation_or_a_paid_repair
+        PASS [   0.006s] (  84/4798) squad-agents::agents_integration permanent_member_failure_is_reported_without_engine_transition_or_retry
+        PASS [   0.006s] (  85/4798) squad-agents::agents_integration provider_http_error_status_and_message_reach_failure_record_without_secrets
+        PASS [   0.203s] (  86/4798) squad-agents::agents_integration billed_empty_answer_retries_with_durable_failed_usage
+        PASS [   0.008s] (  87/4798) squad-agents::agents_integration regeneration_uses_original_reply_anchor_and_preserves_frozen_quote_text
+        PASS [   0.015s] (  88/4798) squad-agents::agents_integration repeated_provider_fields_have_bounded_accounting
+        PASS [   0.004s] (  89/4798) squad-agents::agents_integration result_rejection_is_never_treated_as_acceptance
+        PASS [   0.004s] (  90/4798) squad-agents::agents_integration round_score_accounting_retains_case_round_work_and_attempt_identity
+        PASS [   0.168s] (  91/4798) squad-agents::agents_integration shrinking_future_work_entries_get_one_reminder_at_five_lengths
+        PASS [   0.010s] (  92/4798) squad-agents::agents_integration tournament_acknowledgements_retry_once_and_keep_labelled_final_text
+        PASS [   0.007s] (  93/4798) squad-agents::agents_integration tournament_long_plan_allowance_reaches_the_provider_request
+        PASS [   0.010s] (  94/4798) squad-agents::agents_integration tournament_rate_waits_do_not_consume_a_long_answers_generation_budget
+        PASS [   0.005s] (  95/4798) squad-agents::agents_integration tournament_rounds_end_with_current_task_and_own_critiques
+        PASS [   0.008s] (  96/4798) squad-agents::agents_integration tournament_word_bound_uses_model_clamp_and_cutoff_is_visible
+        PASS [   0.004s] (  97/4798) squad-agents::agents_integration unscored_notices_and_author_labels_are_never_system_instructions
+        PASS [   0.015s] (  98/4798) squad-agents::agents_judge all_four_new_modes_judge_with_medium_effort_and_the_4096_ceiling_whatever_the_binding_says
+        PASS [   0.024s] (  99/4798) squad-agents::agents_judge canonical_verdict_validation_rejects_totals_null_ties_and_repairs_override_reason
+        PASS [   0.005s] ( 100/4798) squad-agents::agents_judge final_request_uses_high_reasoning_and_unsupported_models_omit_parameters
+        PASS [   0.004s] ( 101/4798) squad-agents::agents_judge followup_requests_use_only_the_retained_case_material_in_one_user_message
+        PASS [   0.004s] ( 102/4798) squad-agents::agents_judge foreign_owner_stale_repair_and_caller_supplied_repair_are_rejected
+        PASS [   0.004s] ( 103/4798) squad-agents::agents_judge judge_work_requests_never_carry_member_personas_or_a_member_identity
+        PASS [   0.005s] ( 104/4798) squad-agents::agents_judge new_mode_member_calls_keep_the_ordinary_ceiling_and_the_binding_effort
+        PASS [   0.004s] ( 105/4798) squad-agents::agents_judge repair_reads_exact_work_attempt_and_preserves_two_message_framing_and_limits
+        PASS [   0.014s] ( 106/4798) squad-agents::agents_judge round_repairs_cover_fractional_bounds_reasons_and_extra_fields
+        PASS [   0.013s] ( 107/4798) squad-agents::agents_judge round_validation_uses_canonical_schema_and_shared_two_attempt_budget
+        PASS [   0.004s] ( 108/4798) squad-agents::agents_judge standalone_and_debate_followups_remain_free_form
+        PASS [   0.039s] ( 109/4798) squad-agents::agents_negotiate validators_do_not_turn_missing_or_invalid_output_into_concessions
+        PASS [   0.782s] ( 110/4798) squad-agents::agents_integration exhausted_empty_answers_surface_reason_and_retain_both_charges
+        PASS [   0.009s] ( 111/4798) squad-agents::agents_openrouter api_key_never_appears_in_debug_errors_or_logs
+        PASS [   0.893s] ( 112/4798) squad-agents::agents_integration oversized_tournament_answer_requests_one_shorter_complete_plan
+        PASS [   0.006s] ( 113/4798) squad-agents::agents_openrouter cancelling_a_rate_limit_wait_returns_without_advancing_time
+        PASS [   0.006s] ( 114/4798) squad-agents::agents_openrouter captured_mistral_reasoning_only_stream_is_a_billed_truncation
+        PASS [   0.007s] ( 115/4798) squad-agents::agents_openrouter catalog_alias_generation_and_structured_freeform_fixtures
+        PASS [   0.007s] ( 116/4798) squad-agents::agents_openrouter catalog_reasoning_reply_can_think_silently_for_120_seconds
+        PASS [   0.011s] ( 117/4798) squad-agents::agents_openrouter constant_first_token_and_idle_deadlines
+        PASS [   0.015s] ( 118/4798) squad-agents::agents_openrouter cooldown_past_authorized_deadline_fails_without_waiting_or_retrying
+        PASS [   0.048s] ( 119/4798) squad-agents::agents_openrouter empty_answers_fail_after_usage_with_safe_classification
+        PASS [   0.018s] ( 120/4798) squad-agents::agents_openrouter every_request_disables_optional_search_including_account_defaults
+        PASS [   0.534s] ( 121/4798) squad-agents::agents_openrouter actual_http_fragmentation_and_broken_chunked_body
+        PASS [   0.312s] ( 122/4798) squad-agents::agents_openrouter cancellation_before_dispatch_during_headers_stream_and_retry_wait
+        PASS [   0.040s] ( 123/4798) squad-agents::agents_openrouter finish_reasons_terminal_usage_identity_and_reasoning_exclusion
+        PASS [   0.013s] ( 124/4798) squad-agents::agents_openrouter footer_values_are_the_enforced_policy_and_fit_80_columns
+        PASS [   0.021s] ( 125/4798) squad-agents::agents_openrouter independent_clients_share_only_the_same_models_cooldown
+        PASS [   0.018s] ( 126/4798) squad-agents::agents_openrouter judge_503_is_final_and_not_retried_by_rate_limit_policy
+        PASS [   0.023s] ( 127/4798) squad-agents::agents_openrouter headerless_rate_limits_grow_and_stop_after_three_retries
+        PASS [   0.006s] ( 128/4798) squad-agents::agents_openrouter missing_usage_is_unknown_and_response_model_is_not_rewritten
+        PASS [   0.011s] ( 129/4798) squad-agents::agents_openrouter malformed_midstream_errors_and_terminal_4xx_do_not_complete
+        PASS [   0.010s] ( 130/4798) squad-agents::agents_openrouter named_error_events_and_ordinary_terminal_errors_are_not_retried
+        PASS [   0.009s] ( 131/4798) squad-agents::agents_openrouter non_ascii_configured_credentials_are_redacted_from_successful_streams_and_json
+        PASS [   0.008s] ( 132/4798) squad-agents::agents_openrouter openrouters_404_with_a_json_body_still_triggers_alias_repair
+        PASS [   0.012s] ( 133/4798) squad-agents::agents_openrouter perplexity_uses_prompt_json_and_preserves_citations_and_extensions
+        PASS [   0.008s] ( 134/4798) squad-agents::agents_openrouter ping_deadline_expires_only_when_the_clock_reaches_its_budget
+        PASS [   0.015s] ( 135/4798) squad-agents::agents_openrouter rate_limit_after_generation_identity_is_not_replayed
+        PASS [   0.010s] ( 136/4798) squad-agents::agents_openrouter reasoning_budget_obeys_openrouter_mutually_exclusive_fields
+        PASS [   0.016s] ( 137/4798) squad-agents::agents_openrouter reflected_credentials_never_leave_successful_provider_boundaries
+        PASS [   0.094s] ( 138/4798) squad-agents::agents_openrouter ordinary_empty_response_retries_with_both_attempts_usage_retained
+        PASS [   0.029s] ( 139/4798) squad-agents::agents_openrouter rejected_requests_keep_nested_provider_reason_and_never_replay_http_or_sse
+        PASS [   0.005s] ( 140/4798) squad-agents::agents_openrouter request_reserves_reasoning_clamps_visible_and_rejects_invalid_parameters
+        PASS [   0.010s] ( 141/4798) squad-agents::agents_openrouter silent_tournament_fails_at_90_seconds_and_names_that_limit
+        PASS [   0.017s] ( 142/4798) squad-agents::agents_openrouter retry_after_seconds_and_date_are_honored_without_real_sleep
+        PASS [   0.007s] ( 143/4798) squad-agents::agents_openrouter single_attempt_engine_policy_never_retries
+        PASS [   0.008s] ( 144/4798) squad-agents::agents_openrouter tournament_cooldown_beyond_the_bounded_credit_fails_at_once
+        PASS [   0.013s] ( 145/4798) squad-agents::agents_openrouter thinking_and_keepalives_count_as_activity_until_the_answer
+        PASS [   0.008s] ( 146/4798) squad-agents::agents_openrouter tournament_cooldown_uses_the_extended_generation_deadline
+        PASS [   0.008s] ( 147/4798) squad-agents::agents_openrouter typed_content_parts_extract_answer_in_order_without_private_thinking
+        PASS [   0.050s] ( 148/4798) squad-agents::agents_rank strict_rank_outputs_and_prose_accounting
+        PASS [   0.046s] ( 149/4798) squad-agents::agents_readback member_output_and_word_budgets_do_not_accept_identity_metadata
+        PASS [   0.004s] ( 150/4798) squad-agents::agents_registry implicit_unsupported_defaults_omit_and_explicit_values_fail
+        PASS [   0.005s] ( 151/4798) squad-agents::agents_registry defaults_and_arbitrary_repeated_models_keep_personas_and_order
+        PASS [   0.008s] ( 152/4798) squad-agents::agents_registry judges_have_task_specific_effort_and_visible_caps
+        PASS [   0.008s] ( 153/4798) squad-agents::agents_registry precedence_budgets_and_complete_output_reservations
+        PASS [   0.008s] ( 154/4798) squad-agents::agents_registry roster_bounds_are_checked_even_for_programmatic_configs
+        PASS [   0.033s] ( 155/4798) squad-agents::agents_resolver alias_absent_from_catalog_probes_and_retries_only_http_400
+        PASS [   0.030s] ( 156/4798) squad-agents::agents_resolver billing_fixtures_keep_unknown_cost_and_usage_before_failure
+        PASS [   0.018s] ( 157/4798) squad-agents::agents_resolver cache_requires_three_transient_failures_and_no_more_than_24_hours
+        PASS [   0.016s] ( 158/4798) squad-agents::agents_resolver cached_alias_target_must_still_be_in_the_fresh_catalog
+        PASS [   0.013s] ( 159/4798) squad-agents::agents_resolver cancelled_billed_call_and_delayed_cost_remain_reconcilable
+        PASS [   0.013s] ( 160/4798) squad-agents::agents_resolver catalog_supported_probe_uses_lowest_effort
+        PASS [   0.013s] ( 161/4798) squad-agents::agents_resolver completions_remain_pinned_and_metadata_exposes_mismatch
+        PASS [   0.012s] ( 162/4798) squad-agents::agents_resolver concrete_identity_and_catalog_are_exact_and_shared
+        PASS [   0.012s] ( 163/4798) squad-agents::agents_resolver fresh_catalog_is_authoritative_and_cache_never_replaces_probe
+        PASS [   0.014s] ( 164/4798) squad-agents::agents_resolver failed_and_invalid_alias_targets_are_offline_without_guessing
+        PASS [   0.007s] ( 165/4798) squad-agents::agents_resolver identity_probe_uses_first_token_deadline_including_response_body
+        PASS [   0.007s] ( 166/4798) squad-agents::agents_resolver invalid_concrete_judge_prevents_all_paid_member_probes
+        PASS [   0.012s] ( 167/4798) squad-agents::agents_resolver probe_attempts_retain_metadata_and_usage_without_reasoning_or_output
+        PASS [   0.003s] ( 168/4798) squad-agents::agents_resolver provider_context_and_completion_limits_cannot_exceed_the_catalog_context
+        PASS [   0.005s] ( 169/4798) squad-agents::agents_resolver public_nonstream_probe_and_catalog_methods_use_existing_transport
+        PASS [   0.049s] ( 170/4798) squad-agents::agents_resolver mode_fixtures_preserve_structured_outputs_and_exact_pass
+        PASS [   0.005s] ( 171/4798) squad-agents::agents_resolver unknown_concrete_names_its_environment_variable
+        PASS [   0.044s] ( 172/4798) squad-agents::agents_survey canonical_ballot_adapter_rejects_counts_foreign_ids_invalid_confidence_and_missing_evidence
+        PASS [   0.047s] ( 173/4798) squad-agents::agents_trace member_contract_drops_no_evidence_and_forbids_identity_metadata
+        PASS [   0.004s] ( 174/4798) squad-agents::agents_trace prose_budget_excludes_identifiers_enums_and_numbers
+        PASS [   0.025s] ( 175/4798) squad-agents::agents_trace verification_contract_requires_complete_typed_verdicts
+        PASS [   0.034s] ( 176/4798) squad-agents::agents_tune score_requests_require_every_case_label_and_criterion
+        PASS [   0.009s] ( 177/4798) squad-agents::agents_tune tune_handler_is_registered_and_schema_has_no_authoritative_winner
+        PASS [   0.021s] ( 178/4798) squad-agents::agents_wire_schema anthropic_models_go_out_prompt_only_while_other_vendors_keep_the_schema
+        PASS [   0.011s] ( 179/4798) squad-agents::agents_wire_schema anthropic_reasoning_uses_effort_because_it_ignores_a_token_budget
+        PASS [   0.051s] ( 180/4798) squad-agents::agents_wire_schema every_mode_schema_is_accepted_by_vendor_schema_rules
+        PASS [   0.005s] ( 181/4798) squad-agents::agents_wire_schema gemini_reasoning_is_capped_at_low_effort_because_it_ignores_a_token_budget
+        PASS [   0.008s] ( 182/4798) squad-agents::agents_wire_schema map_schemas_go_out_without_response_format
+        PASS [   0.010s] ( 183/4798) squad-agents::agents_wire_schema openai_and_xai_reasoning_uses_effort_not_a_token_budget
+        PASS [   0.017s] ( 184/4798) squad-agents::agents_wire_schema opus_census_hunt_gets_a_real_answer_not_the_constrained_placeholder
+        PASS [   0.017s] ( 185/4798) squad-agents::agents_wire_schema the_unsanitized_schema_would_have_failed
+        PASS [   0.021s] ( 186/4798) squad-agents::agents_worker bounded_queue_reports_canonical_depth_and_dispatches_one_at_a_time
+        PASS [   0.013s] ( 187/4798) squad-agents::agents_worker cancelled_during_thinking_ack_never_polls_the_executor
+        PASS [   0.015s] ( 188/4798) squad-agents::agents_worker fifo_and_duplicate_wakeups_never_overlap_generations
+        PASS [   0.012s] ( 189/4798) squad-agents::agents_worker heartbeats_continue_while_a_generation_is_active
+        PASS [   0.013s] ( 190/4798) squad-agents::agents_worker held_ordinary_queue_allows_runnable_contest_then_resumes_on_release
+        PASS [   0.012s] ( 191/4798) squad-agents::agents_worker internal_retry_keeps_the_original_executor_running
+        PASS [   0.459s] ( 192/4798) squad-agents::agents_resolver startup_probes_overlap_and_preserve_roster_and_judge_order
+        PASS [   0.058s] ( 193/4798) squad-agents::attempt_tracing_audit attempt_tracing_audit::real_stream_attempts_emit_all_new_mode_identities_without_bodies
+        PASS [   0.084s] ( 194/4798) squad-agents::catalog cache_refresh_expiry_and_delta_are_offline_and_deterministic
+        PASS [   0.116s] ( 195/4798) squad-agents::catalog bad_json_http_failure_new_schema_and_oversize_preserve_last_good
+        PASS [   0.031s] ( 196/4798) squad-agents::catalog corrupt_cache_unwritable_path_and_independent_source_fallback_do_not_fail
+        PASS [   0.038s] ( 197/4798) squad-agents::catalog disable_beats_refresh_with_zero_fetches_even_without_cache
+        PASS [   0.015s] ( 198/4798) squad-agents::catalog free_is_exact_for_both_prices_and_not_a_slug_convention
+        PASS [   0.045s] ( 199/4798) squad-agents::catalog failed_notes_are_remembered_for_six_hours_without_warm_start_noise
+        PASS [   0.014s] ( 200/4798) squad-agents::catalog hostile_hints_cannot_promote_paid_models_rebind_ids_or_change_accounting
+        PASS [   0.091s] ( 201/4798) squad-agents::catalog independent_source_outcomes_fit_one_startup_line
+        PASS [   0.011s] ( 202/4798) squad-agents::catalog merge_keeps_new_models_and_endpoint_order_after_ranked_hints
+        PASS [   0.017s] ( 203/4798) squad-agents::catalog packaged_catalog_contains_existing_qualified_paid_picker_models
+        PASS [   0.013s] ( 204/4798) squad-agents::catalog packaged_default_judge_is_recommended_with_role_evidence_without_full_proof_promotion
+        PASS [   0.138s] ( 205/4798) squad-agents::catalog independent_cache_expiry_reports_only_the_source_fetched
+        PASS [   0.014s] ( 206/4798) squad-agents::catalog proof_extension_accepts_old_catalogs_and_requires_all_contracts_and_valid_date
+        PASS [   0.016s] ( 207/4798) squad-agents::catalog shipped_default_roster_and_judge_resolve_in_packaged_catalog_without_alias_probes
+        PASS [   0.042s] ( 208/4798) squad-agents::catalog review_oversized_catalog_explains_rejection_in_startup_status
+        PASS [   0.018s] ( 209/4798) squad-agents::catalog size_entry_note_and_schema_limits_are_enforced
+        PASS [   0.020s] ( 210/4798) squad-agents::catalog timeout_is_bounded_and_uses_builtin_without_error
+        PASS [   0.033s] ( 211/4798) squad-agents::openrouter_contract attribution_is_sent_on_catalog_generation_probe_and_stream
+        PASS [   0.013s] ( 212/4798) squad-agents::openrouter_contract cancellation_and_drop_close_the_http_stream_at_the_peer
+        PASS [   0.009s] ( 213/4798) squad-agents::openrouter_contract catalog_and_generation_lookups_honor_metadata_cooldowns
+        PASS [   0.009s] ( 214/4798) squad-agents::openrouter_contract credentials_echoed_in_error_frame_metadata_never_reach_events
+        PASS [   0.205s] ( 215/4798) squad-agents::openrouter_contract every_documented_error_is_typed_redacted_in_http_json_sse_and_logs
+        PASS [   0.007s] ( 216/4798) squad-agents::openrouter_contract in_flight_budget_retries_only_after_server_delay
+        PASS [   0.006s] ( 217/4798) squad-agents::openrouter_contract server_cooldowns_beyond_the_deadline_never_redispatch
+        PASS [   0.005s] ( 218/4798) squad-agents::openrouter_contract streaming_json_without_error_redacts_metadata_before_rejecting_the_envelope
+        PASS [   0.003s] ( 219/4798) squad-agents::openrouter_contract structured_output_requires_catalog_capabilities_and_compatible_provider_routing
+        PASS [   0.035s] ( 220/4798) squad-cli adapter::tests::addressed_executions_wait_for_every_terminal_result_and_keep_failure
+        PASS [   0.013s] ( 221/4798) squad-cli adapter::tests::completed_human_answer_waits_for_the_next_script_transition
+        PASS [   0.008s] ( 222/4798) squad-cli adapter::tests::crosscheck_waits_for_script_terminal_even_between_model_steps
+        PASS [   0.008s] ( 223/4798) squad-cli adapter::tests::regeneration_waits_for_replacement_without_inheriting_old_failure
+        PASS [   0.008s] ( 224/4798) squad-cli adapter::tests::relevance_follows_execution_identity_across_correlations
+        PASS [   1.537s] ( 225/4798) squad-agents::agents_openrouter ordinary_retry_replaces_partial_output_and_is_bounded
+        PASS [   0.024s] ( 226/4798) squad-cli adapter::tests::reopening_drops_only_unknown_binding_and_keeps_recovery_available
+        PASS [   0.014s] ( 227/4798) squad-cli adapter::tests::unscored_round_judging_does_not_fail_the_submission
+        PASS [   0.017s] ( 228/4798) squad-cli args::malformed_export_matches::missing_and_unrecognized_export_scopes_return_clap_errors
+        PASS [   0.011s] ( 229/4798) squad-cli args::resume_tests::expert_and_guided_flags_are_global_and_exclusive
+        PASS [   0.010s] ( 230/4798) squad-cli args::resume_tests::resume_accepts_space_separated_ids_and_equals
+        PASS [   0.011s] ( 231/4798) squad-cli args::resume_tests::resume_help_and_documentation_use_space_form
+        PASS [   0.013s] ( 232/4798) squad-cli args::resume_tests::resume_never_consumes_commands_or_messages
+        PASS [   0.009s] ( 233/4798) squad-cli args::tests::clap_definition_is_consistent
+        PASS [   0.009s] ( 234/4798) squad-cli args::tests::globals_work_before_and_after_subcommands
+        PASS [   0.012s] ( 235/4798) squad-cli args::tests::mcp_transports_require_complete_auth_configuration
+        PASS [   0.012s] ( 236/4798) squad-cli args::tests::rejects_invalid_combinations
+        PASS [   0.020s] ( 237/4798) squad-cli args::tests::parses_every_command
+        PASS [   0.004s] ( 238/4798) squad-cli buslog::clock_bounds_tests::diagnostic_milliseconds_always_fit_json_numbers
+        PASS [   0.005s] ( 239/4798) squad-cli buslog::tests::a_planted_symlink_is_refused_and_its_target_untouched
+        PASS [   0.014s] ( 240/4798) squad-cli async_runtime::tests::default_pool_is_bounded_and_explicit_override_is_preserved
+        PASS [   0.005s] ( 241/4798) squad-cli buslog::tests::non_regular_files_are_refused_and_regular_ones_truncated_to_0600
+        PASS [   0.494s] ( 242/4798) squad-agents::isolation executors_cannot_import_storage_or_bus
+        PASS [   0.007s] ( 243/4798) squad-cli catalog::tests::picker_uses_discovered_inventory_without_resurrecting_retired_free_models
+        PASS [   0.006s] ( 244/4798) squad-cli explain::tests::catalog_down_explains_cause_cache_retry_and_doctor
+        PASS [   0.016s] ( 245/4798) squad-cli catalog::hostile_nick_tests::hostile_model_names_always_produce_bounded_valid_unique_nicks
+        PASS [   0.005s] ( 246/4798) squad-cli explain::tests::existing_fix_lines_are_kept_not_doubled
+        PASS [   0.007s] ( 247/4798) squad-cli explain::tests::fixes_name_only_real_commands_and_flags
+        PASS [   0.005s] ( 248/4798) squad-cli explain::tests::retry_command_quotes_what_the_user_ran
+        PASS [   0.005s] ( 249/4798) squad-cli export::path_tests::json_paths_return_a_clear_error_for_non_unicode_names
+        PASS [   0.025s] ( 250/4798) squad-cli explain::tests::every_error_code_has_a_fix_line
+        PASS [   0.005s] ( 251/4798) squad-cli export::path_tests::private_export_tightens_existing_permissions_and_refuses_symlinks
+        PASS [   0.007s] ( 252/4798) squad-cli mcp::backend::command_tests::invalid_redacted_protocol_result_fails_closed
+        PASS [   0.011s] ( 253/4798) squad-cli mcp::backend::command_tests::credentials_in_structured_result_property_names_are_redacted
+        PASS [   0.027s] ( 254/4798) squad-cli explain::tests::no_fix_or_explanation_contains_debug_formatting
+        PASS [   0.006s] ( 255/4798) squad-cli mcp::backend::command_tests::tournament_jury_is_separate_from_question_text
+        PASS [   0.006s] ( 256/4798) squad-cli mcp::backend::modes::tests::corrupted_forge_report_replay_returns_a_useful_error
+        PASS [   0.006s] ( 257/4798) squad-cli mcp::backend::modes::tests::help_review_file_limit_tracks_the_file_policy
+        PASS [   0.010s] ( 258/4798) squad-cli mcp::backend::modes::tests::file_policy_refuses_sensitive_names_binary_oversize_and_nonregular_files
+        PASS [   0.007s] ( 259/4798) squad-cli mcp::backend::modes::tests::implicit_filesystem_home_and_data_roots_require_explicit_project_root
+        PASS [   0.006s] ( 260/4798) squad-cli mcp::backend::modes::tests::material_open_refuses_directory_symlink_swapped_after_validation
+        PASS [   0.008s] ( 261/4798) squad-cli mcp::backend::modes::tests::named_pipe_is_refused_without_waiting_for_a_writer
+        PASS [   0.006s] ( 262/4798) squad-cli mcp::backend::modes::tests::paths_confine_symlinks_traversal_allow_roots_and_reject_environment
+        PASS [   0.005s] ( 263/4798) squad-cli mcp::backend::modes::tests::progress_numbers_stay_within_requested_attack_rounds
+        PASS [   0.006s] ( 264/4798) squad-cli mcp::backend::modes::tests::recovery_calls_separate_conflicting_material_and_reduce_context_rounds
+        PASS [   0.006s] ( 265/4798) squad-cli mcp::backend::modes::tests::report_paths_reject_non_unicode_before_json_serialization
+        PASS [   0.006s] ( 266/4798) squad-cli mcp::context_recovery_tests::structured_admission_refusal_preserves_numbers_and_options
+        PASS [   0.020s] ( 267/4798) squad-cli mcp::context_recovery_tests::every_audited_mcp_cause_reaches_the_wire_with_its_specific_repair
+        PASS [   0.089s] ( 268/4798) squad-cli mcp::http::oauth::tests::accepts_only_owner_access_tokens_for_this_resource_with_30_second_skew
+        PASS [   0.006s] ( 269/4798) squad-cli mcp::http::tests::authority_requires_the_public_hostname_and_port
+        PASS [   0.005s] ( 270/4798) squad-cli mcp::http::tests::authorization_requires_one_bearer_header
+        PASS [   0.010s] ( 271/4798) squad-cli mcp::http::tests::bearer_file_rejects_public_permissions_and_symlinks
+        PASS [   0.009s] ( 272/4798) squad-cli mcp::http::tests::bearer_token_requires_at_least_32_bytes
+        PASS [   0.011s] ( 273/4798) squad-cli mcp::http::tests::generated_bearer_is_private_and_not_replaced
+        PASS [   0.010s] ( 274/4798) squad-cli mcp::http::tests::remote_bind_requires_explicit_opt_in_and_https
+        PASS [   0.019s] ( 275/4798) squad-cli mcp::ping_error_tests::failed_models_are_structured_in_mcp_errors
+        PASS [   0.018s] ( 276/4798) squad-cli mcp::tasks::tests::help_task_limit_tracks_the_admission_limit
+        PASS [   0.013s] ( 277/4798) squad-cli mcp::tasks::tests::running_task_limit_refuses_before_starting_more_work
+        PASS [   0.025s] ( 278/4798) squad-cli mcp::tasks::tests::tasks_are_private_and_finished_retention_is_bounded_by_count_and_age
+        PASS [   0.023s] ( 279/4798) squad-cli mcp::types::property_tests::property_mode_arguments_round_trip
+        PASS [   0.026s] ( 280/4798) squad-cli mcp::types::property_tests::property_tool_argument_decoding
+        PASS [   0.007s] ( 281/4798) squad-cli output::human_tests::human_wrap_preserves_graphemes_and_sanitizes_controls
+        PASS [   0.046s] ( 282/4798) squad-cli output::human_tests::tune_keeps_named_proposals_and_winning_content_without_candidate_metadata
+        PASS [   0.016s] ( 283/4798) squad-cli presentation::document_preservation_tests::authored_literals_and_markup_survive_while_generated_details_are_hidden
+        PASS [   0.017s] ( 284/4798) squad-cli presentation::tests::generated_references_are_stable_without_changing_copyable_paths
+        PASS [   0.019s] ( 285/4798) squad-cli presentation::tests::machine_metadata_is_not_a_human_json_fallback
+        PASS [   0.018s] ( 286/4798) squad-cli send::diagnostic_tests::damaged_amounts_preserve_the_original_failure_diagnostic
+        PASS [   0.043s] ( 287/4798) squad-cli send::diagnostic_tests::low_spend_reservation_refusal_does_not_claim_cap_was_spent
+        PASS [   0.004s] ( 288/4798) squad-cli sessions::index_wait_tests::immediate_index_acquisition_and_permanent_error_do_not_wait_or_report
+        PASS [   0.006s] ( 289/4798) squad-cli sessions::index_wait_tests::live_index_owner_reports_wait_and_stops_at_total_budget
+        PASS [   0.004s] ( 290/4798) squad-cli sessions::index_wait_tests::queued_index_owner_can_release_after_the_former_five_second_cutoff
+        PASS [   0.456s] ( 291/4798) squad-cli mcp::http::oauth::tests::unknown_kid_refreshes_early_without_blocking_known_keys_and_is_rate_limited
+        PASS [   0.262s] ( 292/4798) squad-cli sessions::tests::hard_startup_exit_is_pruned_after_the_room_lock_is_released
+        PASS [   0.431s] ( 293/4798) squad-cli sessions::tests::exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt
+        PASS [   0.352s] ( 294/4798) squad-cli sessions::tests::interrupted_rename_cleans_empty_sidecars_but_preserves_data
+        PASS [   0.020s] ( 295/4798) squad-cli sessions::tests::invalid_copy_is_rejected
+        PASS [   0.334s] ( 296/4798) squad-cli sessions::tests::interrupted_rename_reuses_migration_id
+        PASS [   0.290s] ( 297/4798) squad-cli sessions::tests::migration_notice_explains_older_binary_behavior
+        PASS [   0.113s] ( 298/4798) squad-cli sessions::tests::missing_migration_source_is_never_created_empty
+        PASS [   0.308s] ( 299/4798) squad-cli sessions::tests::migration_validates_and_syncs_before_publication
+        PASS [   0.374s] ( 300/4798) squad-cli sessions::tests::rebuild_keeps_bad_stores_and_missing_metadata_visible
+        PASS [   0.083s] ( 301/4798) squad-cli sessions::tests::resume_rejects_empty_saved_resolution_without_substituting_launch_roster
+        PASS [   0.524s] ( 302/4798) squad-cli sessions::tests::normal_select_reuses_index_and_folder_changes_rebuild
+        PASS [   0.024s] ( 303/4798) squad-cli sessions::tests::session_lease_unlocks_while_an_inherited_descriptor_is_still_open
+        PASS [   0.287s] ( 304/4798) squad-cli sessions::tests::review_live_startup_survives_discovery_before_room_lock
+        PASS [   0.008s] ( 305/4798) squad-cli wizard::alias_judge_recheck::judge_selection_compares_resolved_alias_identities
+        PASS [   0.007s] ( 306/4798) squad-cli wizard::context_repair_tests::free_context_repair_replaces_a_fitting_paid_judge
+        PASS [   0.005s] ( 307/4798) squad-cli wizard::context_repair_tests::small_paid_roster_prefers_larger_proven_paid_then_disclosed_free_then_back
+        PASS [   0.239s] ( 308/4798) squad-cli sessions::tests::startup_discard_receipt_finishes_index_cleanup_after_folder_removal
+        PASS [   0.030s] ( 309/4798) squad-cli wizard::credential::tests::credential_only_file_does_not_invent_a_roster
+        PASS [   0.006s] ( 310/4798) squad-cli wizard::credential::tests::invalid_credential_cannot_change_existing_settings
+        PASS [   0.029s] ( 311/4798) squad-cli wizard::credential::tests::credential_save_keeps_every_model_and_setting_byte
+        PASS [   0.006s] ( 312/4798) squad-cli wizard::ernie_default_tests::ernie_default_is_independent_of_full_proof_and_keeps_selected_fallbacks
+        PASS [   0.007s] ( 313/4798) squad-cli wizard::patch_recovery_tests::attack_recovery_with_fewer_than_three_ready_bindings_defaults_to_return
+        PASS [   0.005s] ( 314/4798) squad-cli wizard::patch_recovery_tests::exhausted_member_and_judge_decisions_open_and_close_real_help_before_returning
+        PASS [   0.007s] ( 315/4798) squad-cli wizard::patch_recovery_tests::patch_recovery_discloses_class_fallback_and_selects_three_fresh_ready_models
+        PASS [   0.007s] ( 316/4798) squad-cli wizard::patch_recovery_tests::free_room_recovery_keeps_a_live_ready_judge_without_fabricating_catalog_proof
+        PASS [   0.006s] ( 317/4798) squad-cli wizard::patch_recovery_tests::patch_recovery_does_not_change_normal_picker_defaults_and_does_not_recycle_when_empty
+        PASS [   0.007s] ( 318/4798) squad-cli wizard::patch_recovery_tests::patch_recovery_discloses_exact_mix_when_three_fresh_free_models_are_unavailable
+        PASS [   0.008s] ( 319/4798) squad-cli wizard::patch_recovery_tests::patch_recovery_filters_requested_and_resolved_failed_binding_ids
+        PASS [   0.008s] ( 320/4798) squad-cli wizard::patch_recovery_tests::patch_recovery_keeps_three_fresh_ready_models_in_the_original_price_class
+        PASS [   0.006s] ( 321/4798) squad-cli wizard::printable_key_tests::every_printable_ascii_character_is_key_text
+        PASS [   0.006s] ( 322/4798) squad-cli wizard::quota::tests::actual_reset_evidence_overrides_policy_and_one_usable_free_model_prevents_empty_claim
+        PASS [   0.004s] ( 323/4798) squad-cli wizard::quota::tests::multiple_actual_resets_use_the_latest_public_timestamp_and_show_local_time
+        PASS [   0.005s] ( 324/4798) squad-cli wizard::quota::tests::named_account_daily_quota_uses_explicit_policy_and_formats_local_time
+        PASS [   0.005s] ( 325/4798) squad-cli wizard::quota::tests::ordinary_all_free_429s_do_not_invent_daily_account_quota_or_reset
+        PASS [   0.006s] ( 326/4798) squad-cli wizard::recheck_tests::small_rosters_prefer_a_working_judge_outside_the_room
+        PASS [   0.100s] ( 327/4798) squad-cli wizard::patch_recovery_tests::saved_free_judge_alias_retains_its_actual_resolved_price_class
+        PASS [   0.008s] ( 328/4798) squad-cli wizard::scan_plan::tests::missing_free_model_stays_a_visible_unavailable_free_seat
+        PASS [   0.006s] ( 329/4798) squad-cli wizard::scan_plan::tests::unknown_unpriced_and_unlisted_aliases_have_no_generation_target
+        PASS [   0.005s] ( 330/4798) squad-cli wizard::scan_price_tests::concrete_default_scan_prices_one_ping_and_ballot_repair_without_alias_requests
+        PASS [   0.005s] ( 331/4798) squad-cli wizard::scan_price_tests::estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees
+        PASS [   0.006s] ( 332/4798) squad-cli wizard::scan_price_tests::paid_scan_consent_prices_the_expanded_dispatched_catalog_instead_of_seven_defaults
+        PASS [   0.005s] ( 333/4798) squad-cli wizard::scan_price_tests::paid_scan_quote_uses_actual_catalog_prices_even_with_a_stale_free_hint
+        PASS [   0.497s] ( 334/4798) squad-cli wizard::scan_plan::tests::frozen_scan_dispatches_only_quoted_targets_without_metadata_refresh_or_preapproval_calls
+        PASS [   0.019s] ( 335/4798) squad-cli wizard::scan_price_tests::unsupported_candidate_and_unrelated_expensive_model_do_not_erase_estimate
+        PASS [   0.016s] ( 336/4798) squad-cli wizard::session_c_judge_tests::judge_recovery_decision_help_preserves_selected_judge_and_saved_tree_choices
+        PASS [   0.023s] ( 337/4798) squad-cli wizard::session_c_judge_tests::session_c_judge_repair_excludes_failed_physical_bindings_and_prefers_paid
+        PASS [   0.031s] ( 338/4798) squad-cli wizard::session_c_judge_tests::session_c_judge_save_keeps_all_five_members_and_native_session_only
+        PASS [   0.022s] ( 339/4798) squad-cli wizard::session_c_roster_tests::session_c_picker_restores_exact_member_nicks_without_ticking_catalog_aliases
+        PASS [   0.032s] ( 340/4798) squad-cli wizard::setup_destination::atomic_parent_probe_tests::private_parent_probe_checks_atomic_replace_and_cleans_success
+        PASS [   0.028s] ( 341/4798) squad-cli wizard::setup_destination::atomic_parent_probe_tests::private_parent_probe_cleans_both_files_after_rename_failure
+        PASS [   0.019s] ( 342/4798) squad-cli wizard::setup_destination::parent_preflight_tests::destination_parent_file_is_not_changed_or_accepted
+        PASS [   0.034s] ( 343/4798) squad-cli wizard::setup_destination::parent_preflight_tests::destination_probe_preserves_existing_file_contents_and_metadata
+        PASS [   0.031s] ( 344/4798) squad-cli wizard::setup_destination::parent_preflight_tests::existing_parent_permissions_are_preserved_by_the_probe
+        PASS [   0.016s] ( 345/4798) squad-cli wizard::setup_destination::parent_preflight_tests::missing_destination_rejects_readonly_parent_even_for_privileged_processes
+        PASS [   0.029s] ( 346/4798) squad-cli wizard::setup_destination::parent_preflight_tests::missing_parent_is_prepared_privately_before_a_destination_is_accepted
+        PASS [   0.009s] ( 347/4798) squad-cli wizard::setup_destination::parent_preflight_tests::pseudo_filesystem_destination_is_refused_before_provider_checks
+        PASS [   0.006s] ( 348/4798) squad-cli wizard::setup_destination::parent_preflight_tests::unreadable_existing_file_is_rejected_without_touching_its_contents
+        PASS [   0.601s] ( 349/4798) squad-cli wizard::stale_scan_tests::room_recovery_scan_drops_unknown_seat_and_keeps_healthy_seat_with_catalog_on_or_off
+        PASS [   0.012s] ( 350/4798) squad-cli wizard::tests::catalog_load_quits_without_waiting_for_network
+        PASS [   0.062s] ( 351/4798) squad-cli wizard::tests::fresh_picker_confirmation_beats_paid_provisional_scan
+        PASS [   0.022s] ( 352/4798) squad-cli wizard::tests::malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key
+        PASS [   0.096s] ( 353/4798) squad-cli wizard::tests::paid_recovery_restores_session_roster_before_scan
+        PASS [   0.016s] ( 354/4798) squad-cli wizard::tests::replacement_scan_uses_accepted_credential_and_destination_settings
+        PASS [   0.646s] ( 355/4798) squad-cli wizard::tests::setup_after_session_migration_scans_in_the_session_it_will_open
+        PASS [   0.017s] ( 356/4798) squad-cli wizard::tests::setup_quit_ignores_keyboard_release_events
+        PASS [   5.010s] ( 357/4798) squad-cli mcp::backend::command_tests::stalled_mode_cleanup_still_closes_the_room_on_shutdown
+        PASS [   0.036s] ( 358/4798) squad-cli writer_version::leaf_safety_tests::fifo_markers_and_locks_refuse_promptly_and_reads_stay_advisory
+        PASS [   0.020s] ( 359/4798) squad-cli writer_version::leaf_safety_tests::oversized_marker_reads_are_bounded_and_never_replace_the_source
+        PASS [   0.009s] ( 360/4798) squad-cli writer_version::leaf_safety_tests::symlink_markers_and_locks_are_refused_without_touching_the_target
+        PASS [   0.015s] ( 361/4798) squad-cli writer_version::tests::old_unmarked_data_and_equal_version_reads_do_not_mutate_metadata
+        PASS [   0.027s] ( 362/4798) squad-cli writer_version::tests::upgrade_and_downgrade_preserve_highest_writer_and_keep_reads_available
+        PASS [   0.066s] ( 363/4798) squad-cli::accessibility_scripting administrative_json_envelopes_are_versioned_and_quiet_preserves_json
+        PASS [   3.072s] ( 364/4798) squad-cli wizard::scan_price_tests::stalled_price_catalog_can_quit_and_times_out_to_consent_fallback
+        PASS [   1.029s] ( 365/4798) squad-cli writer_version::leaf_safety_tests::contended_marker_lock_has_a_deadline_and_does_not_advance_the_version
+        PASS [   0.031s] ( 366/4798) squad-cli::accessibility_scripting catalog_output_contract
+        PASS [   0.045s] ( 367/4798) squad-cli::accessibility_scripting catalog_proof_refusal_output_contract
+        PASS [   0.038s] ( 368/4798) squad-cli::accessibility_scripting catalog_refresh_output_contract
+        PASS [   0.931s] ( 369/4798) squad-cli::accessibility_scripting automatic_send_resume_preserves_the_saved_roster_like_explicit_resume
+        PASS [   4.414s] ( 370/4798) squad-cli::accessibility_scripting blow_it_up_output_contract
+        PASS [   6.157s] ( 371/4798) squad-cli::accessibility_scripting census_output_contract
+        PASS [  15.006s] ( 372/4798) squad-agents::agents_integration reconcile_gives_up_when_the_generation_lookup_never_answers
+        PASS [   6.512s] ( 373/4798) squad-cli::accessibility_scripting crosscheck_output_contract
+        PASS [   0.050s] ( 374/4798) squad-cli::accessibility_scripting doctor_environment_output_contract
+        PASS [   0.043s] ( 375/4798) squad-cli::accessibility_scripting doctor_online_failure_output_contract
+        PASS [   0.053s] ( 376/4798) squad-cli::accessibility_scripting doctor_output_contract
+        PASS [   0.022s] ( 377/4798) squad-cli::accessibility_scripting exit_categories_and_shutdown_are_observable
+        PASS [   0.041s] ( 378/4798) squad-cli::accessibility_scripting export_unavailable_output_contract
+        PASS [   3.138s] ( 379/4798) squad-cli::accessibility_scripting debate_output_contract
+        PASS [   2.734s] ( 380/4798) squad-cli::accessibility_scripting fixture_send_accepts_file_and_stdin_and_quiet_json
+        PASS [   5.948s] ( 381/4798) squad-cli::accessibility_scripting debug_output_contract
+        PASS [   8.502s] ( 382/4798) squad-cli::accessibility_scripting decide_output_contract
+        PASS [   0.363s] ( 383/4798) squad-cli::accessibility_scripting free_catalog_proof_without_provider_cost_is_known_zero
+        PASS [   6.135s] ( 384/4798) squad-cli::accessibility_scripting forecast_output_contract
+        PASS [   1.420s] ( 385/4798) squad-cli::accessibility_scripting free_proof_retains_reported_charges_and_stops_before_another_call
+        PASS [   2.055s] ( 386/4798) squad-cli::accessibility_scripting grill_output_contract
+        PASS [   0.022s] ( 387/4798) squad-cli::accessibility_scripting help_output_contract
+        PASS [   0.025s] ( 388/4798) squad-cli::accessibility_scripting input_errors_are_usage_failures_and_quiet_keeps_diagnostics
+        PASS [   0.022s] ( 389/4798) squad-cli::accessibility_scripting mcp_json_flag_refusal_contract
+        PASS [   0.020s] ( 390/4798) squad-cli::accessibility_scripting models_output_contract
+        PASS [   0.014s] ( 391/4798) squad-cli::accessibility_scripting modes_output_contract
+        PASS [   7.189s] ( 392/4798) squad-cli::accessibility_scripting forge_output_contract
+        PASS [   3.935s] ( 393/4798) squad-cli::accessibility_scripting negative_nancy_output_contract
+        PASS [   0.005s] ( 394/4798) squad-cli::accessibility_scripting offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.006s] ( 395/4798) squad-cli::accessibility_scripting offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.006s] ( 396/4798) squad-cli::accessibility_scripting offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   2.149s] ( 397/4798) squad-cli::accessibility_scripting ordinary_send_output_contract
+        PASS [   3.870s] ( 398/4798) squad-cli::accessibility_scripting plain_and_dumb_send_show_replies_and_summary_without_internal_records
+        PASS [   0.012s] ( 399/4798) squad-cli::accessibility_scripting plain_and_non_tty_never_allocate_a_session_or_emit_ansi
+        PASS [   0.590s] ( 400/4798) squad-cli::accessibility_scripting plain_export_preserves_authored_literals_and_hides_only_generated_details
+        PASS [   0.040s] ( 401/4798) squad-cli::accessibility_scripting plain_handoff_rejects_ui_json_and_honors_quiet
+        PASS [  27.162s] ( 402/4798) squad-cli::accessibility_scripting fixture_main_chain_saves_a_prd
+        PASS [  14.918s] ( 403/4798) squad-cli::accessibility_scripting negotiate_output_contract
+        PASS [   2.054s] ( 404/4798) squad-cli::accessibility_scripting populated_export_sessions_models_and_roster_contracts
+        PASS [   3.820s] ( 405/4798) squad-cli::accessibility_scripting probe_output_contract
+        PASS [   0.990s] ( 406/4798) squad-cli::accessibility_scripting quiet_provider_failure_keeps_diagnostics_and_exits_5
+        PASS [   3.379s] ( 407/4798) squad-cli::accessibility_scripting rank_output_contract
+        PASS [   3.800s] ( 408/4798) squad-cli::accessibility_scripting readback_output_contract
+        PASS [   0.728s] ( 409/4798) squad-cli::accessibility_scripting real_budget_refusal_exits_6_without_dispatching
+        PASS [   1.210s] ( 410/4798) squad-cli::accessibility_scripting real_sigint_exits_130_releases_the_room_and_stops_work
+        PASS [   0.024s] ( 411/4798) squad-cli::accessibility_scripting sessions_output_contract
+        PASS [   0.022s] ( 412/4798) squad-cli::accessibility_scripting setup_unavailable_output_contract
+        PASS [   0.775s] ( 413/4798) squad-cli::accessibility_scripting sigint_during_startup_is_also_a_clean_130
+        PASS [  16.968s] ( 414/4798) squad-cli::accessibility_scripting prd_mode_output_contract
+        PASS [   0.885s] ( 415/4798) squad-cli::accessibility_scripting successful_catalog_proof_contract
+        PASS [   0.023s] ( 416/4798) squad-cli::accessibility_scripting theme_creation_output_contract
+        PASS [   0.026s] ( 417/4798) squad-cli::accessibility_scripting themes_output_contract
+        PASS [   6.477s] ( 418/4798) squad-cli::accessibility_scripting survey_output_contract
+        PASS [  29.122s] ( 419/4798) squad-cli::accessibility_scripting plan_destination_error_is_storage_failure_and_retains_the_prd
+        PASS [   9.634s] ( 420/4798) squad-cli::accessibility_scripting tournament_output_contract
+        PASS [   6.300s] ( 421/4798) squad-cli::accessibility_scripting trace_output_contract
+        PASS [   0.023s] ( 422/4798) squad-cli::accessibility_scripting version_output_contract
+        PASS [   0.065s] ( 423/4798) squad-cli::alias_cache_offline offline_commands_never_fetch_catalog_or_probe_aliases
+        PASS [   1.713s] ( 424/4798) squad-cli::attack_chain a_lone_attack_is_unruled_patch_material_even_without_quorum
+        PASS [   1.856s] ( 425/4798) squad-cli::attack_chain all_five_unusable_attackers_end_without_a_judge_or_wait
+        PASS [   9.749s] ( 426/4798) squad-cli::accessibility_scripting tty_send_has_the_same_human_and_json_contracts
+        PASS [  57.535s] ( 427/4798) squad-cli::accessibility_scripting guided_chain_output_contract
+        PASS [  13.385s] ( 428/4798) squad-cli::accessibility_scripting tune_output_contract
+        PASS [   4.591s] ( 429/4798) squad-cli::attack_chain judge_fallback_and_unruled_findings_both_leave_patch_material
+        PASS [   2.108s] ( 430/4798) squad-cli::attack_chain nancy_critique_cutoffs_exhaust_repair_instead_of_becoming_nonanswers
+        PASS [   0.006s] ( 431/4798) squad-cli::attack_chain offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.007s] ( 432/4798) squad-cli::attack_chain offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.006s] ( 433/4798) squad-cli::attack_chain offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [  14.071s] ( 434/4798) squad-cli::attack_chain degraded_five_member_chain_reaches_a_saved_prd
+        PASS [  14.571s] ( 435/4798) squad-cli::attack_chain format_exhaustion_switches_member_and_saves_prd_without_consensus
+        PASS [  12.977s] ( 436/4798) squad-cli::attack_chain length_cut_patch_asks_for_shorter_then_switches_member
+        PASS [   9.027s] ( 437/4798) squad-cli::attack_chain singleton_census
+        PASS [   8.603s] ( 438/4798) squad-cli::attack_chain singleton_crosscheck
+        PASS [   8.679s] ( 439/4798) squad-cli::attack_chain singleton_debate
+        PASS [   6.137s] ( 440/4798) squad-cli::attack_chain singleton_forge
+        PASS [   9.231s] ( 441/4798) squad-cli::attack_chain singleton_forecast
+        PASS [  12.833s] ( 442/4798) squad-cli::attack_chain singleton_debug
+        PASS [  12.844s] ( 443/4798) squad-cli::attack_chain singleton_decide
+        PASS [   4.457s] ( 444/4798) squad-cli::attack_chain singleton_probe
+        PASS [   4.772s] ( 445/4798) squad-cli::attack_chain singleton_rank
+        PASS [   9.410s] ( 446/4798) squad-cli::attack_chain singleton_negotiate
+        PASS [   4.573s] ( 447/4798) squad-cli::attack_chain singleton_readback
+        PASS [   8.395s] ( 448/4798) squad-cli::attack_chain singleton_survey
+        PASS [   0.060s] ( 449/4798) squad-cli::catalog catalog_needs_no_key_or_session_and_all_three_switches_disable_updates
+        PASS [   0.045s] ( 450/4798) squad-cli::catalog config_switch_process_override_and_doctor_disclosure
+        PASS [   0.059s] ( 451/4798) squad-cli::catalog doctor_online_off_switch_makes_no_catalog_requests
+        FAIL [   0.019s] ( 452/4798) squad-cli::catalog explicit_missing_config_uses_the_existing_configuration_exit_code
+  output ───
+
+    running 1 test
+    test explicit_missing_config_uses_the_existing_configuration_exit_code ... 
+    thread 'explicit_missing_config_uses_the_existing_configuration_exit_code' (806233) panicked at crates/squad-cli/tests/catalog.rs:140:5:
+    assertion failed: String::from_utf8(out.stderr).unwrap().contains("missing.env")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        explicit_missing_config_uses_the_existing_configuration_exit_code
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+
+
+        PASS [   0.019s] ( 453/4798) squad-cli::catalog help_explains_refresh_and_privacy_without_prompting
+        PASS [   0.086s] ( 454/4798) squad-cli::catalog keyless_catalog_uses_only_explicit_loopback_test_urls
+        FAIL [   0.359s] ( 455/4798) squad-cli::catalog unknown_model_at_startup_is_a_nonzero_configuration_error
+  output ───
+
+    running 1 test
+    test unknown_model_at_startup_is_a_nonzero_configuration_error ... 
+    thread 'unknown_model_at_startup_is_a_nonzero_configuration_error' (806252) panicked at crates/squad-cli/tests/catalog.rs:253:9:
+    This model name could not be resolved.
+    1. Recommended — Choose a current catalog model: squad setup
+    2. Check connection and access: squad doctor --online
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Choose a current catalog model: squad setup
+    details: config invalid; private diagnostic withheld.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        unknown_model_at_startup_is_a_nonzero_configuration_error
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.35s
+
+
+        FAIL [   0.467s] ( 456/4798) squad-cli::cli_errors catalog_down_explains_cause_retry_cache_and_doctor
+  output ───
+
+    running 1 test
+    test catalog_down_explains_cause_retry_cache_and_doctor ... 
+    thread 'catalog_down_explains_cause_retry_cache_and_doctor' (806264) panicked at crates/squad-cli/tests/cli_errors.rs:155:5:
+    Could not reach OpenRouter to load the model list.
+    1. Recommended — Check connection and access: squad doctor --online
+    2. Choose models later: squad setup
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Check connection and access: squad doctor --online
+    details: model catalog unavailable; private diagnostic withheld.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        catalog_down_explains_cause_retry_cache_and_doctor
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.46s
+
+
+        FAIL [   0.047s] ( 457/4798) squad-cli::cli_errors doctor_ends_with_the_next_step_or_ready
+  output ───
+
+    running 1 test
+    test doctor_ends_with_the_next_step_or_ready ... 
+    thread 'doctor_ends_with_the_next_step_or_ready' (806302) panicked at crates/squad-cli/tests/cli_errors.rs:170:5:
+    Most important next step: Configure a key: squad setup. Then rerun `squad doctor`.
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        doctor_ends_with_the_next_step_or_ready
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s
+
+
+        PASS [   8.720s] ( 458/4798) squad-cli::attack_chain singleton_trace
+        PASS [   0.005s] ( 459/4798) squad-cli::cli_errors session_prefixes_keep_unicode_boundaries_for_damaged_identifiers
+        PASS [   0.011s] ( 460/4798) squad-cli::cli_errors sessions_is_in_help_and_exit_hint_is_one_tidy_line
+        PASS [   1.037s] ( 461/4798) squad-cli::cli_errors every_failing_exit_has_a_sentence_a_fix_and_no_debug_text
+        PASS [   0.019s] ( 462/4798) squad-cli::cli_errors sessions_with_nothing_yet_is_friendly_and_creates_nothing
+        PASS [   0.549s] ( 463/4798) squad-cli::cli_surface completions_parse_in_installed_shells_and_manual_is_roff
+        PASS [   0.022s] ( 464/4798) squad-cli::cli_surface distant_unknown_choices_still_have_a_suggestion_and_specific_help
+        PASS [   1.165s] ( 465/4798) squad-cli::cli_errors sessions_lists_newest_first_with_resolvable_ids_and_json
+        FAIL [   0.061s] ( 466/4798) squad-cli::cli_surface every_help_output_is_snapshotted
+  output ───
+
+    running 1 test
+    test every_help_output_is_snapshotted ... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Snapshot Summary ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    Snapshot file: crates/squad-cli/tests/snapshots/cli_surface__root.snap
+    Snapshot: root
+    Source: crates/squad-cli/tests/cli_surface.rs:40
+    ────────────────────────────────────────────────────────────────────────────────
+    Expression: String::from_utf8(output.stdout).unwrap()
+    ────────────────────────────────────────────────────────────────────────────────
+    -old snapshot
+    +new results
+    ────────────┬───────────────────────────────────────────────────────────────────
+        2     2 │ 
+        3     3 │ Usage: squad [OPTIONS] [COMMAND]
+        4     4 │ 
+        5     5 │ Commands:
+        6       │-  completions  Print a shell completion script without loading configuration
+              6 │+  completions  Generate a shell completion script without configuration or provider calls
+        7     7 │   man          Print the squad manual page in roff format
+        8     8 │   modes        List available modes without configuration or provider calls
+        9     9 │   run          Create a plan without opening the interactive screen
+       10    10 │   theme        List themes or create a custom TOML theme
+    ────────────┴───────────────────────────────────────────────────────────────────
+    stored new snapshot /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/crates/squad-cli/tests/snapshots/cli_surface__root.snap.new
+    To update snapshots run `cargo insta review` or set `INSTA_UPDATE=always`
+    Stopped on the first failure. Run `cargo insta test` to run all snapshots.
+
+    thread 'every_help_output_is_snapshotted' (806737) panicked at /home/shoemoney/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/insta-1.49.0/src/runtime.rs:734:13:
+    snapshot assertion for 'root' failed in line 40
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        every_help_output_is_snapshotted
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.06s
+
+
+        PASS [   0.045s] ( 467/4798) squad-cli::cli_surface generated_assets_honor_global_output_flags
+        PASS [   0.011s] ( 468/4798) squad-cli::cli_surface invalid_proof_selection_and_budgets_are_usage_errors
+        FAIL [   0.010s] ( 469/4798) squad-cli::cli_surface json_argument_errors_never_echo_arbitrary_values_before_configuration_load
+  output ───
+
+    running 1 test
+    test json_argument_errors_never_echo_arbitrary_values_before_configuration_load ... 
+    thread 'json_argument_errors_never_echo_arbitrary_values_before_configuration_load' (806765) panicked at crates/squad-cli/tests/cli_surface.rs:230:5:
+    {"error":{"code":"INVALID_COMMAND","message":"This command or option is not supported.\n1. Recommended — run squad --help for supported commands, or open the room and press F1.\n2. Read command help: squad --help\n3. Exit; keep saved files: stop here (Ctrl+C if still running).\nFix: run squad --help for supported commands, or open the room and press F1.\ndetails: INVALID_COMMAND; private diagnostic withheld.","recovery":{"details":{"privateDiagnosticWithheld":true},"options":[{"action":"edit","key":"1","label":"Recommended: Edit the request and review it before retrying","selected":true},{"action":"cancel","key":"Esc","label":"Cancel; keep the draft","selected":false}]},"retryable":false},"schemaVersion":1,"type":"error"}
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        json_argument_errors_never_echo_arbitrary_values_before_configuration_load
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+
+
+        FAIL [   0.039s] ( 470/4798) squad-cli::cli_surface version_includes_build_identity_and_usage_errors_keep_suggestions
+  output ───
+
+    running 1 test
+    test version_includes_build_identity_and_usage_errors_keep_suggestions ... 
+    thread 'version_includes_build_identity_and_usage_errors_keep_suggestions' (806768) panicked at crates/squad-cli/tests/cli_surface.rs:122:9:
+    {"error":{"code":"INVALID_COMMAND","message":"This command or option is not supported.\n1. Recommended — run squad --help for supported commands, or open the room and press F1.\n2. Read command help: squad --help\n3. Exit; keep saved files: stop here (Ctrl+C if still running).\nFix: run squad --help for supported commands, or open the room and press F1.\ndetails: INVALID_COMMAND; private diagnostic withheld.","recovery":{"details":{"privateDiagnosticWithheld":true},"options":[{"action":"edit","key":"1","label":"Recommended: Edit the request and review it before retrying","selected":true},{"action":"cancel","key":"Esc","label":"Cancel; keep the draft","selected":false}]},"retryable":false},"schemaVersion":1,"type":"error"}
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        version_includes_build_identity_and_usage_errors_keep_suggestions
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.04s
+
+
+        FAIL [   0.175s] ( 471/4798) squad-cli::commands all_export_scopes_are_visible_typed_and_preserve_renderer_errors
+  output ───
+
+    running 1 test
+    test all_export_scopes_are_visible_typed_and_preserve_renderer_errors ... 
+    thread 'all_export_scopes_are_visible_typed_and_preserve_renderer_errors' (806783) panicked at crates/squad-cli/tests/commands.rs:595:9:
+    assertion `left == right` failed
+      left: Some("The room is not available to complete this command yet.")
+     right: Some("could not read export snapshot")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        all_export_scopes_are_visible_typed_and_preserve_renderer_errors
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.17s
+
+
+        FAIL [   0.022s] ( 472/4798) squad-cli::commands bound_commands_only_report_real_provider_output
+  output ───
+
+    running 1 test
+    test bound_commands_only_report_real_provider_output ... 
+    thread 'bound_commands_only_report_real_provider_output' (806919) panicked at crates/squad-cli/tests/commands.rs:150:5:
+    assertion `left == right` failed
+      left: "Squad needs an interactive terminal to open the room.\n1. Recommended — Open an interactive terminal and run: squad\n2. Use headless commands: squad send '@all <question>'; squad run plan '<request>' -o <path>\n3. Exit; keep saved files: stop here (Ctrl+C if still running).\nFix: Open an interactive terminal and run: squad\ndetails: invalid command; private diagnostic withheld."
+     right: "Full-screen UI unavailable: no interactive TTY. Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor. Run squad run plan for a saved PRD."
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        bound_commands_only_report_real_provider_output
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.02s
+
+
+        FAIL [   0.433s] ( 473/4798) squad-cli::cli_surface generated_reference_is_current
+  output ───
+
+    running 1 test
+    test generated_reference_is_current ... 
+    thread 'generated_reference_is_current' (806760) panicked at crates/squad-cli/tests/cli_surface.rs:54:5:
+    dist/cli/squad.bash is stale; regenerate CLI reference
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        generated_reference_is_current
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.43s
+
+
+        PASS [   0.017s] ( 474/4798) squad-cli::commands doctor_continues_after_unwritable_directory
+        PASS [   0.079s] ( 475/4798) squad-cli::commands doctor_exit_codes_and_secret_exclusion
+        FAIL [   0.106s] ( 476/4798) squad-cli::commands doctor_online_uses_only_free_get_endpoints_and_checks_key
+  output ───
+
+    running 1 test
+    test doctor_online_uses_only_free_get_endpoints_and_checks_key ... 
+    thread 'doctor_online_uses_only_free_get_endpoints_and_checks_key' (807040) panicked at crates/squad-cli/tests/commands.rs:799:9:
+    Configuration: PASS - /dev/null; process environment overrides file values; parsing and references validated
+      a: fixture/reasoner-v1
+      b: fixture/reasoner-v1
+      rounds: 10; grill rounds: 2; daily max USD: 150; judge model: fixture/reasoner-v1
+    SQUAD_PING: effective off; source process environment; default on; accepted on, off, force
+    SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+    SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+    SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
+    SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+    SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
+    SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+    SQUAD_DAILY_MAX_USD: effective 150; source built-in default; default 150; accepted nonnegative finite number
+    SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+    SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+    SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+    SQUAD_ROUNDS: effective 10; source built-in default; default 10; accepted 1..=20
+    SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+    SQUAD_GRILL_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=10
+    SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+    SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+    SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+    SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+    SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+    SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+    SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+    SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+    SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+    SQUAD_REASONING_EFFORT_A: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_B: effective unset; source built-in default; default unset; accepted low, medium, high
+    Prompt pack: PASS
+    Credential presence: PASS - present (value hidden)
+    Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+    Data directory: PASS - writable - /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpdYc4ZM/.local/share/squad
+    Data directory mode: 0700
+    Terminal capabilities: PASS - headless commands available; unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+    Database version: PASS - no database yet; created on first session.
+    Store integrity: no store yet.
+    Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+    Model identity: no recorded attempts.
+    Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+    CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+    Cached model resolution:
+    No startup snapshot. Open the room to resolve models.
+
+    Model catalog: 8 free models available locally (updates not checked)
+    Catalog network check not run; use squad catalog --refresh.
+    OpenRouter reachability: PASS
+    OpenRouter key validity: FAIL - Key rejected; OpenRouter refused this key.
+    1. Recommended — Replace or correct the key: squad setup
+    2. Check the key without generating replies: squad doctor --online
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Replace or correct the key: squad setup
+    details: config invalid; private diagnostic withheld.
+    details: HTTP 401
+    Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.
+    Overall: FAIL
+    Most important next step: Replace or correct the key: squad setup. Then rerun `squad doctor`.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        doctor_online_uses_only_free_get_endpoints_and_checks_key
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s
+
+
+        FAIL [   0.030s] ( 477/4798) squad-cli::commands doctor_reports_all_errors_and_uses_file_data_directory
+  output ───
+
+    running 1 test
+    test doctor_reports_all_errors_and_uses_file_data_directory ... 
+    thread 'doctor_reports_all_errors_and_uses_file_data_directory' (807095) panicked at crates/squad-cli/tests/commands.rs:400:9:
+    Working-directory environment file: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.env. --env-file overrides this selection.
+    Configuration: FAIL - No OpenRouter key is configured.
+    1. Recommended — Configure a key: squad setup
+    2. Check configuration: squad doctor
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Configure a key: squad setup
+    details: credentials missing; private diagnostic withheld.
+    Configuration: FAIL - Reserved member nick in SQUAD_MODEL_ME: me.
+    Fix: remove SQUAD_MODEL_ME from /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.env and the process environment (unset SQUAD_MODEL_ME) to restore its default; squad doctor --env lists accepted settings.
+    Configuration: FAIL - SQUAD_ROUNDS must be an integer from 1 to 20.
+    Fix: remove SQUAD_ROUNDS from /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.env and the process environment (unset SQUAD_ROUNDS) to restore its default; squad doctor --env lists accepted settings.
+    Run `squad setup` in an interactive terminal for guided setup.
+    Get a key: https://openrouter.ai/keys
+    OS config file: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.config/squad/.env
+    Setup file: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.env
+    Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+    KEY='your-key-here'
+    K='/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/.env'
+    mkdir -p '/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ'
+    if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+    Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+    Check: squad doctor
+    Credential presence: FAIL - missing
+    Fix: follow the configuration guidance above, or run squad setup.
+    Online checks not run (use --online).
+    Data directory: PASS - writable - /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpF62DBQ/mydata
+    Data directory mode: 0700
+    Terminal capabilities: PASS - headless commands available; unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+    Database version: PASS - no database yet; created on first session.
+    Store integrity: no store yet.
+    Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+    Model identity: no recorded attempts.
+    Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+    CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+    Cached model resolution:
+    No startup snapshot. Open the room to resolve models.
+
+    Model catalog: 8 free models available locally (updates not checked)
+    Catalog network check not run; use squad catalog --refresh.
+    Overall: FAIL
+    Most important next step: Configure a key: squad setup. Then rerun `squad doctor`.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        doctor_reports_all_errors_and_uses_file_data_directory
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s
+
+
+        FAIL [   0.420s] ( 478/4798) squad-cli::commands bound_commands_validate_before_provider_calls
+  output ───
+
+    running 1 test
+    test bound_commands_validate_before_provider_calls ... 
+    thread 'bound_commands_validate_before_provider_calls' (806928) panicked at crates/squad-cli/tests/commands.rs:229:5:
+    assertion `left == right` failed
+      left: "The message needs a recipient.\n1. Recommended — start the message with @all or a member name, for example squad send '@all hello'; squad models lists the members.\n2. Read command help: squad --help\n3. Exit; keep saved files: stop here (Ctrl+C if still running).\nFix: start the message with @all or a member name, for example squad send '@all hello'; squad models lists the members.\ndetails: recipient required; private diagnostic withheld."
+     right: "Add at least one recipient: @nick or @all."
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        bound_commands_validate_before_provider_calls
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.42s
+
+
+        PASS [   0.048s] ( 479/4798) squad-cli::commands help_and_version_have_no_side_effects
+        PASS [   0.013s] ( 480/4798) squad-cli::commands help_help_flag_is_successful_without_configuration
+        PASS [   0.035s] ( 481/4798) squad-cli::commands invalid_census_seed_reports_exact_error_and_continues_independent_doctor_checks
+        FAIL [   0.052s] ( 482/4798) squad-cli::commands invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command
+  output ───
+
+    running 1 test
+    test invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command ... 
+    thread 'invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command' (807190) panicked at crates/squad-cli/tests/commands.rs:645:9:
+    assertion `left == right` failed: The configuration contains an invalid setting.
+    1. Recommended — Find and correct the setting: squad doctor
+    2. Review accepted settings: squad doctor --env
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Find and correct the setting: squad doctor
+    details: config invalid; private diagnostic withheld.
+
+      left: 0
+     right: 1
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.04s
+
+
+        FAIL [   0.017s] ( 483/4798) squad-cli::commands json_startup_failures_have_error_records_without_fabricated_request_ids
+  output ───
+
+    running 1 test
+    test json_startup_failures_have_error_records_without_fabricated_request_ids ... 
+    thread 'json_startup_failures_have_error_records_without_fabricated_request_ids' (807215) panicked at crates/squad-cli/tests/commands.rs:705:5:
+    assertion failed: value["error"]["message"].as_str().unwrap().contains("OPENROUTER_API_KEY is required")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        json_startup_failures_have_error_records_without_fabricated_request_ids
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+
+        FAIL [   0.017s] ( 484/4798) squad-cli::commands missing_credentials_fail_before_opening_the_room
+  output ───
+
+    running 1 test
+    test missing_credentials_fail_before_opening_the_room ... 
+    thread 'missing_credentials_fail_before_opening_the_room' (807219) panicked at crates/squad-cli/tests/commands.rs:731:9:
+    assertion failed: diagnostic.contains(if args.is_empty() {
+            "needs an interactive terminal"
+        } else { "OPENROUTER_API_KEY is required" })
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        missing_credentials_fail_before_opening_the_room
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s
+
+
+        PASS [   0.007s] ( 485/4798) squad-cli::commands models_missing_snapshot_is_read_only_and_requires_no_credential
+        PASS [   0.045s] ( 486/4798) squad-cli::commands no_home_requires_explicit_data_directory
+        PASS [   0.071s] ( 487/4798) squad-cli::commands non_utf8_environment_never_panics_or_prints_values
+        PASS [   0.632s] ( 488/4798) squad-cli::commands offline_export_ignores_invalid_generation_config_and_a_live_room_lock
+        PASS [   0.011s] ( 489/4798) squad-cli::commands quote_limit_is_enforced_across_repeated_flags
+        PASS [   0.014s] ( 490/4798) squad-cli::commands quoted_reference_flags_preserve_message_arguments
+        PASS [   1.256s] ( 491/4798) squad-cli::commands doctor_warns_about_existing_public_directory_and_send_accepts_symlinks
+        FAIL [   0.517s] ( 492/4798) squad-cli::commands unavailable_quoted_references_preserve_the_exact_error
+  output ───
+
+    running 1 test
+    test unavailable_quoted_references_preserve_the_exact_error ... 
+    thread 'unavailable_quoted_references_preserve_the_exact_error' (807525) panicked at crates/squad-cli/tests/commands.rs:271:9:
+    assertion `left == right` failed
+      left: "This saved reference could not be used; choose an available saved reply to quote.\n1. Recommended — quote a committed reply by its sequence number, for example squad send '@judge verdict' --quote 12; squad export room lists the sequences.\n2. Read command help: squad --help\n3. Exit; keep saved files: stop here (Ctrl+C if still running).\nFix: quote a committed reply by its sequence number, for example squad send '@judge verdict' --quote 12; squad export room lists the sequences.\ndetails: invalid reference; private diagnostic withheld."
+     right: "Quoted message 1 is unavailable."
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        unavailable_quoted_references_preserve_the_exact_error
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.51s
+
+
+        FAIL [   0.082s] ( 493/4798) squad-cli::configuration doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster
+  output ───
+
+    running 1 test
+    test doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster ... 
+    thread 'doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster' (807552) panicked at crates/squad-cli/tests/configuration.rs:97:5:
+    assertion `left == right` failed
+      left: Some("Saved session data could not be accessed.")
+     right: Some("SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.")
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.08s
+
+
+        PASS [   0.213s] ( 494/4798) squad-cli::configuration file_selection_environment_precedence_and_relative_paths_reach_binary
+        PASS [   0.015s] ( 495/4798) squad-cli::doctor absent_database_is_read_only_and_reports_no_ledger_yet
+        PASS [   0.262s] ( 496/4798) squad-cli::doctor census_diagnostics_read_persisted_value_without_writing_or_replacing_seed
+        PASS [   1.581s] ( 497/4798) squad-cli::commands quoted_references_do_not_consume_the_message
+        PASS [   0.209s] ( 498/4798) squad-cli::doctor database_version_reads_the_saved_schema_without_changing_it
+        PASS [   0.035s] ( 499/4798) squad-cli::doctor defaults_effective_values_and_sources_are_reported_for_every_documented_variable
+        PASS [   0.474s] ( 500/4798) squad-cli::doctor contest_diagnostics_keep_trace_identities_and_exclude_private_context
+        PASS [   0.037s] ( 501/4798) squad-cli::doctor invalid_values_report_exact_diagnostics_and_independent_checks_continue
+        PASS [   0.037s] ( 502/4798) squad-cli::doctor process_environment_and_file_sources_are_distinguished_and_values_take_effect
+        PASS [   0.069s] ( 503/4798) squad-cli::doctor review_online_doctor_is_read_only_even_with_a_room_running
+        PASS [   0.033s] ( 504/4798) squad-cli::doctor review_plain_doctor_with_ping_enabled_makes_no_requests
+        PASS [   0.232s] ( 505/4798) squad-cli::doctor response_model_mismatches_keep_work_attempt_and_concrete_slugs
+        PASS [   0.128s] ( 506/4798) squad-cli::doctor setup_status_contract_uses_real_doctor_and_never_defers_other_failures
+        PASS [   0.101s] ( 507/4798) squad-cli::doctor setup_status_makes_no_requests_and_creates_no_state
+        PASS [   0.222s] ( 508/4798) squad-cli::doctor storage_reports_used_of_capacity_and_warns_near_and_at_the_ceiling
+        PASS [   0.057s] ( 509/4798) squad-cli::e2e_mcp_data_inventory every_mcp_data_surface_has_a_feature_row
+        PASS [   0.242s] ( 510/4798) squad-cli::doctor unknown_charges_keep_reservations_and_are_never_reported_as_zero_cost
+        PASS [   0.277s] ( 511/4798) squad-cli::e2e_mcp_data_inventory new_tools_fields_migrations_formats_and_budgets_fail_the_inventory_gate
+        PASS [   0.243s] ( 512/4798) squad-cli::export every_scope_delegates_to_core_and_preserves_errors
+        PASS [   0.279s] ( 513/4798) squad-cli::export export_refuses_symlink_without_touching_target
+        PASS [   0.547s] ( 514/4798) squad-cli::export export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provider
+        PASS [   1.065s] ( 515/4798) squad-cli::export export_text_is_independent_of_width_banner_effects_and_colour_settings
+        PASS [   0.242s] ( 516/4798) squad-cli::export late_unscored_scores_stay_with_their_round_in_the_exported_debate
+        PASS [   1.032s] ( 517/4798) squad-cli::export four_mode_offline_exports_match_core_cover_partial_runs_and_exclude_secrets
+        PASS [   0.269s] ( 518/4798) squad-cli::export new_export_and_overwritten_export_are_private
+        PASS [   0.268s] ( 519/4798) squad-cli::export offline_debate_uses_fixed_opening_round_final_and_verdict_banners
+        PASS [   0.258s] ( 520/4798) squad-cli::export output_file_contains_markdown_and_stdout_only_contains_path
+        PASS [   0.291s] ( 521/4798) squad-cli::export offline_export_reads_committed_content_while_room_is_locked
+        PASS [   0.097s] ( 522/4798) squad-cli::foundations_audit census_seed_reaches_cli_with_file_and_process_precedence
+        PASS [  30.901s] ( 523/4798) squad-cli::attack_chain singleton_grill
+        PASS [  18.474s] ( 524/4798) squad-cli::attack_chain singleton_tune
+        PASS [   0.023s] ( 525/4798) squad-cli::lifecycle interactive_and_one_shot_open_with_distinct_dispatch_policies
+        PASS [   0.004s] ( 526/4798) squad-cli::lifecycle lock_failure_keeps_exact_diagnostic_and_does_not_attempt_shutdown
+        PASS [   0.024s] ( 527/4798) squad-cli::m3_diagnostics_audit mode_and_pick_diagnostics_keep_public_identities_without_payloads
+        PASS [   0.065s] ( 528/4798) squad-cli::m3_output_audit mode_artifacts_reports_and_export_ready_scopes_keep_shared_schema
+        PASS [   0.044s] ( 529/4798) squad-cli::m6_credential_safety doctor_with_fake_credential_is_offline_redacted_and_does_not_open_the_room
+        PASS [   0.015s] ( 530/4798) squad-cli::m6_observability file_json_correlates_retry_and_case_spans_and_redacts_credentials_and_reasoning
+        PASS [   0.011s] ( 531/4798) squad-cli::m6_observability logging::tests::log_sink_refuses_symlinks_and_non_regular_files
+        PASS [   0.007s] ( 532/4798) squad-cli::m6_observability logging::tests::logs_messages_and_identities_without_secrets
+        PASS [   0.015s] ( 533/4798) squad-cli::m6_observability paths::tests::private_creation_and_writable_probe
+        PASS [   3.283s] ( 534/4798) squad-cli::free_judge shipped_free_config_reaches_a_verdict_for_every_member_pair
+        PASS [   0.015s] ( 535/4798) squad-cli::m6_output_safety human_final_and_errors_strip_terminal_controls
+        PASS [   0.005s] ( 536/4798) squad-cli::m6_output_safety json_final_remains_roundtrippable_without_raw_escape_bytes
+        PASS [   0.318s] ( 537/4798) squad-cli::m6_output_safety export_display_strips_osc_but_saved_artifact_preserves_source
+        PASS [   0.546s] ( 538/4798) squad-cli::mcp automatic_mcp_resume_preserves_saved_member_and_judge_bindings
+        PASS [   3.988s] ( 539/4798) squad-cli::m6_setup shipped_example_is_exactly_foundations_and_setup_preserves_private_credentials
+        PASS [   7.419s] ( 540/4798) squad-cli::mcp conformance_disconnect_stdio_stops_contest_before_room_shutdown
+        PASS [   5.134s] ( 541/4798) squad-cli::mcp conformance_http_cancellation_and_abrupt_post_disconnect_stop_work
+        PASS [  17.731s] ( 542/4798) squad-cli::free_judge wizard_two_member_roster_reaches_verdict_with_unticked_judge
+        PASS [  20.794s] ( 543/4798) squad-cli::free_judge seven_member_free_fixture_retains_all_twenty_one_pair_verdicts
+        PASS [   0.234s] ( 544/4798) squad-cli::mcp dead_end_direct_mcp_tools_offer_recovery_without_provider_calls
+        PASS [   0.004s] ( 545/4798) squad-cli::mcp e2e_artifact_identity
+        PASS [   0.027s] ( 546/4798) squad-cli::mcp help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner
+        PASS [   9.205s] ( 547/4798) squad-cli::mcp conformance_stdio_every_direct_tool_schema_validity_and_refusals
+        PASS [   1.282s] ( 548/4798) squad-cli::mcp conformance_task_capable_client_can_request_a_blocking_result
+        PASS [   0.799s] ( 549/4798) squad-cli::mcp modes_cancelled_request_releases_unstarted_reservations
+        PASS [  10.575s] ( 550/4798) squad-cli::mcp conformance_http_every_direct_tool_schema_validity_and_refusals
+        PASS [   0.531s] ( 551/4798) squad-cli::mcp modes_context_fit_refusal_keeps_exact_counts_and_options
+        PASS [   1.371s] ( 552/4798) squad-cli::mcp modes_file_text_redacts_provider_credential_before_prompting
+        PASS [   0.342s] ( 553/4798) squad-cli::mcp modes_http_generates_private_token_once_and_reuses_it
+        PASS [   2.668s] ( 554/4798) squad-cli::mcp modes_failed_contest_labels_result_and_report_with_terminal_reason
+        PASS [   2.663s] ( 555/4798) squad-cli::mcp modes_free_default_needs_no_paid_authorization
+        PASS [   2.177s] ( 556/4798) squad-cli::mcp modes_http_nancy_progress_and_chain
+        PASS [   1.379s] ( 557/4798) squad-cli::mcp modes_http_tasks_are_bound_to_the_creating_session
+        PASS [   0.014s] ( 558/4798) squad-cli::mcp modes_no_key_refusal_has_next_calls_without_provider_io
+        PASS [   1.337s] ( 559/4798) squad-cli::mcp modes_material_cannot_change_members_rounds_or_commands
+        PASS [   0.495s] ( 560/4798) squad-cli::mcp modes_read_only_roster_does_not_spend_on_configured_startup_pings
+        PASS [   0.504s] ( 561/4798) squad-cli::mcp modes_reasoning_output_refusal_names_the_limit_without_provider_calls
+        PASS [   5.470s] ( 562/4798) squad-cli::mcp modes_grill_preserves_native_ten_round_limit
+        PASS [   1.317s] ( 563/4798) squad-cli::mcp modes_tasks_extension_completes_and_cancels
+        PASS [   3.357s] ( 564/4798) squad-cli::mcp modes_max_usd_covers_all_rounds_and_repairs_before_dispatch
+        PASS [   0.006s] ( 565/4798) squad-cli::mcp offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.006s] ( 566/4798) squad-cli::mcp offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.006s] ( 567/4798) squad-cli::mcp offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.239s] ( 568/4798) squad-cli::mcp modes_unpriced_aliases_are_refused_before_any_resolution_probe
+        PASS [   2.925s] ( 569/4798) squad-cli::mcp modes_stdio_nancy_progress_report_chain_and_refusals
+        PASS [   0.808s] ( 570/4798) squad-cli::mcp stdio_cancels_pending_tournament_without_provider_calls
+        PASS [   0.864s] ( 571/4798) squad-cli::mcp stdio_ordinary_question_confirms_reopens_and_returns_each_reply
+        PASS [   0.686s] ( 572/4798) squad-cli::mcp stdio_ordinary_question_expiry_is_durable_and_validates_recipients
+        PASS [   5.901s] ( 573/4798) squad-cli::mcp modes_other_fronts_use_existing_engines
+        PASS [   2.035s] ( 574/4798) squad-cli::mcp stdio_ordinary_question_confirmation_policy_and_scoped_cancellation
+        PASS [   0.766s] ( 575/4798) squad-cli::mcp stdio_preconfirmation_still_obeys_the_daily_cap
+        PASS [   0.742s] ( 576/4798) squad-cli::mcp stdio_read_tools_preserve_expired_preflight_until_next_start
+        PASS [   1.378s] ( 577/4798) squad-cli::mcp stdio_requires_server_opt_in_for_self_confirmation
+        PASS [   0.542s] ( 578/4798) squad-cli::mcp streamable_http_requires_bearer_for_discovery_and_calls
+        PASS [   1.835s] ( 579/4798) squad-cli::mcp stdio_tournament_confirms_runs_and_retries_once_per_request
+        PASS [   0.013s] ( 580/4798) squad-cli::mcp_shutdown stdio_sigterm_exits_with_open_input
+        PASS [   0.319s] ( 581/4798) squad-cli::models cache_order_and_concrete_judge_are_read_without_room_lock
+        PASS [   0.005s] ( 582/4798) squad-cli::models malformed_database_errors_are_sanitized
+        PASS [   0.004s] ( 583/4798) squad-cli::models missing_cache_does_not_create_a_database_or_runtime_lock
+        PASS [   0.138s] ( 584/4798) squad-cli::offline_fixture accounting_timeout
+        PASS [   0.017s] ( 585/4798) squad-cli::offline_fixture auth_401
+        PASS [   0.012s] ( 586/4798) squad-cli::offline_fixture catalog_down
+        PASS [   0.011s] ( 587/4798) squad-cli::offline_fixture doctor_checks_fixture_key_validity_and_rejected_keys
+        PASS [   0.019s] ( 588/4798) squad-cli::offline_fixture environment_block_loads_concrete_fixture_models
+        PASS [   3.466s] ( 589/4798) squad-cli::mcp stdio_peer_jury_argument_estimate_and_vote_export
+        PASS [   1.014s] ( 590/4798) squad-cli::mcp_shutdown stdio_sigint_exits_with_open_input_on_blocking_fallback
+        PASS [   7.896s] ( 591/4798) squad-cli::mcp offline_empty_directory_tournament_estimates_and_resumed_details
+        PASS [   2.242s] ( 592/4798) squad-cli::offline_fixture happy_blow_it_up
+        PASS [   2.681s] ( 593/4798) squad-cli::offline_fixture happy_debate
+        PASS [   3.358s] ( 594/4798) squad-cli::offline_fixture happy_debug
+        PASS [   3.942s] ( 595/4798) squad-cli::offline_fixture happy_decide
+        PASS [   3.685s] ( 596/4798) squad-cli::offline_fixture happy_forecast
+        PASS [   3.589s] ( 597/4798) squad-cli::offline_fixture happy_forge
+        PASS [  15.171s] ( 598/4798) squad-cli::offline_fixture happy_crosscheck
+        PASS [   4.434s] ( 599/4798) squad-cli::offline_fixture happy_negative_nancy
+        PASS [   1.996s] ( 600/4798) squad-cli::offline_fixture happy_negative_nancy_1
+        PASS [   5.676s] ( 601/4798) squad-cli::offline_fixture happy_negative_nancy_3
+        PASS [   8.691s] ( 602/4798) squad-cli::offline_fixture happy_negative_nancy_5
+        PASS [  27.405s] ( 603/4798) squad-cli::offline_fixture happy_census
+        PASS [   6.751s] ( 604/4798) squad-cli::offline_fixture happy_negotiate
+        PASS [   1.536s] ( 605/4798) squad-cli::offline_fixture happy_rank
+        PASS [   1.608s] ( 606/4798) squad-cli::offline_fixture happy_readback
+        PASS [   6.691s] ( 607/4798) squad-cli::offline_fixture happy_prd
+        PASS [   6.924s] ( 608/4798) squad-cli::offline_fixture happy_probe
+        PASS [   2.537s] ( 609/4798) squad-cli::offline_fixture happy_trace
+        PASS [   3.984s] ( 610/4798) squad-cli::offline_fixture happy_tune
+        PASS [  32.429s] ( 611/4798) squad-cli::offline_fixture happy_grill
+        PASS [   2.966s] ( 612/4798) squad-cli::offline_fixture happy_why_it_fails_alias
+        PASS [   3.201s] ( 613/4798) squad-cli::offline_fixture help_example_blow_it_up
+        PASS [  15.812s] ( 614/4798) squad-cli::offline_fixture happy_survey
+        PASS [   3.747s] ( 615/4798) squad-cli::offline_fixture help_example_debate
+        PASS [   4.200s] ( 616/4798) squad-cli::offline_fixture help_example_debug
+        PASS [   3.583s] ( 617/4798) squad-cli::offline_fixture help_example_decide
+        PASS [   4.483s] ( 618/4798) squad-cli::offline_fixture help_example_forecast
+        PASS [  21.921s] ( 619/4798) squad-cli::offline_fixture help_example_crosscheck
+        PASS [   4.883s] ( 620/4798) squad-cli::offline_fixture help_example_forge
+        PASS [  39.860s] ( 621/4798) squad-cli::offline_fixture happy_tournament
+        PASS [  31.666s] ( 622/4798) squad-cli::offline_fixture help_example_census
+        PASS [   8.501s] ( 623/4798) squad-cli::offline_fixture help_example_negative_nancy
+        PASS [  10.656s] ( 624/4798) squad-cli::offline_fixture help_example_negotiate
+        PASS [   8.121s] ( 625/4798) squad-cli::offline_fixture help_example_probe
+        PASS [   2.811s] ( 626/4798) squad-cli::offline_fixture help_example_rank
+        PASS [  10.851s] ( 627/4798) squad-cli::offline_fixture help_example_prd
+        PASS [   3.014s] ( 628/4798) squad-cli::offline_fixture help_example_readback
+        PASS [   4.650s] ( 629/4798) squad-cli::offline_fixture help_example_trace
+        PASS [   6.039s] ( 630/4798) squad-cli::offline_fixture help_example_tune
+        PASS [   4.169s] ( 631/4798) squad-cli::offline_fixture human_steps_reaches_real_answer_gate
+        PASS [   0.010s] ( 632/4798) squad-cli::offline_fixture leftover_slow_catalog_has_no_completion_delay
+        PASS [   0.006s] ( 633/4798) squad-cli::offline_fixture list_names_every_scenario
+        PASS [   0.010s] ( 634/4798) squad-cli::offline_fixture malformed
+        PASS [  18.416s] ( 635/4798) squad-cli::offline_fixture help_example_survey
+        PASS [   0.007s] ( 636/4798) squad-cli::offline_fixture offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.007s] ( 637/4798) squad-cli::offline_fixture offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.008s] ( 638/4798) squad-cli::offline_fixture offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.014s] ( 639/4798) squad-cli::offline_fixture one_member_offline
+        PASS [   0.013s] ( 640/4798) squad-cli::offline_fixture partial_stream
+        PASS [  38.715s] ( 641/4798) squad-cli::offline_fixture help_example_grill
+        PASS [   2.835s] ( 642/4798) squad-cli::offline_fixture malformed_members_report_mode_invalid_output
+        PASS [   0.011s] ( 643/4798) squad-cli::offline_fixture server_500
+        PASS [   1.307s] ( 644/4798) squad-cli::offline_fixture session_navigation_uses_real_index_and_failed_destination_keeps_current_room_usable
+        PASS [   0.033s] ( 645/4798) squad-cli::offline_fixture setup_quota_fixtures_preserve_plain_daily_and_mixed_availability_evidence
+        PASS [   3.021s] ( 646/4798) squad-cli::offline_fixture rate_429
+        PASS [   1.638s] ( 647/4798) squad-cli::offline_fixture seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost
+        PASS [   0.285s] ( 648/4798) squad-cli::offline_fixture slow_stream_delays_and_human_steps_preserves_happy_contract
+        PASS [   0.115s] ( 649/4798) squad-cli::offline_fixture stream_barrier_holds_finish_until_explicit_release
+        PASS [   0.007s] ( 650/4798) squad-cli::offline_fixture unknown_scenario_is_rejected
+        PASS [   0.081s] ( 651/4798) squad-cli::offline_launcher launcher_clears_environment_and_cleans_up_provider_and_home
+        PASS [   0.010s] ( 652/4798) squad-cli::offline_launcher launcher_hands_presentation_variables_to_the_tmux_session_by_name
+        PASS [   0.009s] ( 653/4798) squad-cli::offline_launcher launcher_passes_detached_tmux_geometry
+        PASS [   0.225s] ( 654/4798) squad-cli::offline_launcher launcher_passes_only_the_presentation_variables_through
+        PASS [   0.165s] ( 655/4798) squad-cli::offline_launcher persistent_fixture_state_survives_exit_resumes_and_refuses_unrelated_directories
+        PASS [   0.024s] ( 656/4798) squad-cli::onboarding default_roster_upgrade_notice_is_visible_once_and_explicit_rosters_are_untouched
+        FAIL [   0.025s] ( 657/4798) squad-cli::onboarding doctor_failures_have_adjacent_fixes
+  output ───
+
+    running 1 test
+    test doctor_failures_have_adjacent_fixes ... 
+    thread 'doctor_failures_have_adjacent_fixes' (837328) panicked at crates/squad-cli/tests/onboarding.rs:139:13:
+    Configuration: FAIL - No OpenRouter key is configured.
+    1. Recommended — Configure a key: squad setup
+    2. Check configuration: squad doctor
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Configure a key: squad setup
+    details: credentials missing; private diagnostic withheld.
+    Configuration: FAIL - SQUAD_ROUNDS must be an integer from 1 to 20.
+    Fix: remove SQUAD_ROUNDS from the environment file and the process environment (unset SQUAD_ROUNDS) to restore its default; squad doctor --env lists accepted settings.
+    Run `squad setup` in an interactive terminal for guided setup.
+    Get a key: https://openrouter.ai/keys
+    OS config file: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/.config/squad/.env
+    Setup file: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/.config/squad/.env
+    Replace your-key-here below with your key. Existing files are kept; edit OPENROUTER_API_KEY there if needed.
+    KEY='your-key-here'
+    K='/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/.config/squad/.env'
+    mkdir -p '/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/.config/squad'
+    if [ -e "$K" ]; then echo 'Kept existing file'; else ( umask 077; set -C; printf '%s\n' "OPENROUTER_API_KEY=$KEY" > "$K" ); fi
+    Process environment overrides file values; unset an empty OPENROUTER_API_KEY before checking.
+    Check: squad doctor
+    Credential presence: FAIL - missing
+    Fix: follow the configuration guidance above, or run squad setup.
+    Online checks not run (use --online).
+    Data directory: FAIL - Data directory is not writable: /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/blocked. Cause: data path is not a directory
+    Fix: use squad --data-dir <writable-directory> (choose a directory owned by your user).
+    Terminal capabilities: PASS - headless commands available; unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+    Database version: PASS - no database yet; created on first session.
+    Store integrity: no store yet.
+    Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+    Model identity: no recorded attempts.
+    Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+    CENSUS_PASSES: effective unavailable (configuration invalid); source built-in default; SQUAD_CENSUS_PASSES seed unavailable; default 2; range 1..=5; persisted room value takes precedence.
+    Cached model resolution:
+    No startup snapshot. Open the room to resolve models.
+
+    Root data directory: WARN - group/world access enabled; run: chmod 700 '/home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpTJkjHL/blocked'
+    Model catalog: 8 free models available locally (updates not checked)
+    Catalog network check not run; use squad catalog --refresh.
+    Overall: FAIL
+    Most important next step: Configure a key: squad setup. Then rerun `squad doctor`.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        doctor_failures_have_adjacent_fixes
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+
+
+        PASS [   0.028s] ( 658/4798) squad-cli::onboarding every_command_has_descriptions_and_examples
+        PASS [   0.003s] ( 659/4798) squad-cli::onboarding lock_holder_process
+        FAIL [   0.535s] ( 660/4798) squad-cli::onboarding locked_room_names_real_owner_and_recovery
+  output ───
+
+    running 1 test
+    test locked_room_names_real_owner_and_recovery ... 
+    thread 'locked_room_names_real_owner_and_recovery' (837350) panicked at crates/squad-cli/tests/onboarding.rs:267:9:
+    Squad 0.9.0-beta.1 default roster includes @perplexity in every @all reply.
+    Sonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.
+    To remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the same roster without Perplexity:
+    SQUAD_MODEL_CLAUDE=anthropic/claude-opus-5.5
+    SQUAD_MODEL_FABLE=anthropic/claude-fable-5.2
+    SQUAD_MODEL_OPENAI=openai/gpt-6.2-sol
+    SQUAD_MODEL_GEMINI=google/gemini-4-neon
+    SQUAD_MODEL_GROK=x-ai/grok-4.7
+    SQUAD_MODEL_MUSE=meta/muse-wonder
+
+    This session is already open in another Squad process.
+    1. Recommended — Close the other Squad process before reopening this session
+    2. Start another session: squad
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Close the other Squad process before reopening this session
+    details: UNAVAILABLE; private diagnostic withheld.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        locked_room_names_real_owner_and_recovery
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.53s
+
+
+        PASS [   0.080s] ( 661/4798) squad-cli::onboarding missing_key_launch_and_doctor_share_safe_setup
+        FAIL [   0.011s] ( 662/4798) squad-cli::onboarding noninteractive_launch_names_supported_commands
+  output ───
+
+    running 1 test
+    test noninteractive_launch_names_supported_commands ... 
+    thread 'noninteractive_launch_names_supported_commands' (837554) panicked at crates/squad-cli/tests/onboarding.rs:187:9:
+    Squad needs an interactive terminal to open the room.
+    1. Recommended — Open an interactive terminal and run: squad
+    2. Use headless commands: squad send '@all <question>'; squad run plan '<request>' -o <path>
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Open an interactive terminal and run: squad
+    details: invalid command; private diagnostic withheld.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        noninteractive_launch_names_supported_commands
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+
+
+        FAIL [   0.040s] ( 663/4798) squad-cli::onboarding online_doctor_failures_each_have_a_fix
+  output ───
+
+    running 1 test
+    test online_doctor_failures_each_have_a_fix ... 
+    thread 'online_doctor_failures_each_have_a_fix' (837563) panicked at crates/squad-cli/tests/onboarding.rs:312:13:
+    Configuration: PASS - built-in defaults and process environment; process environment overrides file values; parsing and references validated
+      claude: anthropic/claude-opus-5.5
+      fable: anthropic/claude-fable-5.2
+      openai: openai/gpt-6.2-sol
+      gemini: google/gemini-4-neon
+      grok: x-ai/grok-4.7
+      muse: meta/muse-wonder
+      perplexity: perplexity/sonar-pro-search
+      rounds: 10; grill rounds: 2; daily max USD: 150; judge model: baidu/ernie-5.5-flash-preview:free
+    SQUAD_PING: effective off; source process environment; default on; accepted on, off, force
+    SQUAD_PING_CACHE_TTL_SECONDS: effective 900; default 900
+    SQUAD_PING_TIMEOUT_SECONDS: effective 15; default 15; accepted 1..=60
+    SQUAD_CATALOG: effective on; source built-in default; default on; accepted on, off (0/false also disable)
+    SQUAD_BANNERS: effective on; source built-in default; default on; accepted on, compact, off
+    SQUAD_FX: effective full; source built-in default; default full; accepted full, lite, off
+    SQUAD_TIPS: effective on; source built-in default; default on; accepted on, off
+    SQUAD_DAILY_MAX_USD: effective 150; source built-in default; default 150; accepted nonnegative finite number
+    SQUAD_PLAN_WORDS: effective 1200; source built-in default; default 1200; accepted positive integer
+    SQUAD_FX_DEBUG: effective unset; source built-in default; default unset; accepted 1 shows the effects-grade tag
+    SQUAD_ROUNDS seed: 10 (default 10, range 1..=20; stored ROUNDS takes precedence) — Debate argument rounds
+    SQUAD_ROUNDS: effective 10; source built-in default; default 10; accepted 1..=20
+    SQUAD_GRILL_ROUNDS seed: 2 (default 2, range 1..=10; stored GRILL_ROUNDS takes precedence) — Grill questioning rounds
+    SQUAD_GRILL_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=10
+    SQUAD_CENSUS_PASSES seed: 2 (default 2, range 1..=5; stored CENSUS_PASSES takes precedence) — Census refinement passes
+    SQUAD_CENSUS_PASSES: effective 2; source built-in default; default 2; accepted 1..=5
+    SQUAD_NEGOTIATE_ROUNDS seed: 3 (default 3, range 1..=6; stored NEGOTIATE_ROUNDS takes precedence) — Negotiation rehearsal rounds
+    SQUAD_NEGOTIATE_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_READBACK_ROUNDS seed: 2 (default 2, range 1..=4; stored READBACK_ROUNDS takes precedence) — Spec clarification rounds
+    SQUAD_READBACK_ROUNDS: effective 2; source built-in default; default 2; accepted 1..=4
+    SQUAD_DEBUG_ROUNDS seed: 3 (default 3, range 1..=6; stored DEBUG_ROUNDS takes precedence) — Debugging experiment rounds
+    SQUAD_DEBUG_ROUNDS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_TUNE_GENERATIONS seed: 3 (default 3, range 1..=6; stored TUNE_GENERATIONS takes precedence) — Prompt evolution generations
+    SQUAD_TUNE_GENERATIONS: effective 3; source built-in default; default 3; accepted 1..=6
+    SQUAD_PRD_HUMAN_REVIEW seed: 0 (default 0, range 0..=1; stored PRD_HUMAN_REVIEW takes precedence) — Pause PRD for human review (1 enables)
+    SQUAD_PRD_HUMAN_REVIEW: effective 0; source built-in default; default 0; accepted 0..=1
+    SQUAD_REASONING_EFFORT_CLAUDE: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_FABLE: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_OPENAI: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_GEMINI: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_GROK: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_MUSE: effective unset; source built-in default; default unset; accepted low, medium, high
+    SQUAD_REASONING_EFFORT_PERPLEXITY: effective unset; source built-in default; default unset; accepted low, medium, high
+    Prompt pack: PASS
+    Credential presence: PASS - present (value hidden)
+    Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+    Data directory: PASS - writable - /home/shoemoney/.t3/worktrees/Squad/test-v1.0.0-flake-hunt-63866e6baba8dcdc/docs/reports/v1.0.0-flake-hunt/hard-limits/real-disk/fixtures/.tmpsqNOxc/.local/share/squad
+    Data directory mode: 0700
+    Terminal capabilities: PASS - headless commands available; unsuitable for TUI (noninteractive commands remain usable); colour: none; size: unavailable
+    Database version: PASS - no database yet; created on first session.
+    Store integrity: no store yet.
+    Daily accounting: 2026-12-04; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0 (no ledger yet)
+    Model identity: no recorded attempts.
+    Storage: 0.0 MiB used of 1024.0 MiB (0.0%)
+    CENSUS_PASSES: effective 2; source built-in default; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes precedence.
+    Cached model resolution:
+    No startup snapshot. Open the room to resolve models.
+
+    Model catalog: 8 free models available locally (updates not checked)
+    Catalog network check not run; use squad catalog --refresh.
+    OpenRouter reachability: FAIL - Key rejected; OpenRouter refused this key.
+    1. Recommended — Replace or correct the key: squad setup
+    2. Check the key without generating replies: squad doctor --online
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Replace or correct the key: squad setup
+    details: config invalid; private diagnostic withheld.
+    details: HTTP 401
+    OpenRouter key validity: FAIL - Key rejected; OpenRouter refused this key.
+    1. Recommended — Replace or correct the key: squad setup
+    2. Check the key without generating replies: squad doctor --online
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Replace or correct the key: squad setup
+    details: config invalid; private diagnostic withheld.
+    details: HTTP 401
+    Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.
+    Overall: FAIL
+    Most important next step: Replace or correct the key: squad setup. Then rerun `squad doctor`.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        online_doctor_failures_each_have_a_fix
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.04s
+
+
+        PASS [   0.053s] ( 664/4798) squad-cli::onboarding plain_guidance_is_copyable_offline_and_never_misdiagnoses_the_terminal
+        PASS [   0.019s] ( 665/4798) squad-cli::onboarding release_notice_uses_current_version_and_old_notice_does_not_suppress_it
+        FAIL [   0.022s] ( 666/4798) squad-cli::onboarding resume_errors_offer_commands_or_create_session
+  output ───
+
+    running 1 test
+    test resume_errors_offer_commands_or_create_session ... 
+    thread 'resume_errors_offer_commands_or_create_session' (837597) panicked at crates/squad-cli/tests/onboarding.rs:158:9:
+    Saved session data could not be accessed.
+    1. Recommended — Inspect saved sessions and file access: squad sessions list
+    2. Start another session: squad
+    3. Exit; keep saved files: stop here (Ctrl+C if still running).
+    Fix: Inspect saved sessions and file access: squad sessions list
+    details: session not found; private diagnostic withheld.
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+    FAILED
+
+    failures:
+
+    failures:
+        resume_errors_offer_commands_or_create_session
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+
+
+        PASS [   0.034s] ( 667/4798) squad-cli::onboarding root_env_file_reports_recovery_without_panicking
+        PASS [   0.070s] ( 668/4798) squad-cli::onramp a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes
+        PASS [   0.009s] ( 669/4798) squad-cli::onramp an_untried_paid_row_does_not_claim_that_free_requests_need_credits
+        PASS [   1.783s] ( 670/4798) squad-cli::onramp catalog_proof_uses_four_real_contracts_and_requires_a_paid_budget
+        PASS [   0.423s] ( 671/4798) squad-cli::onramp commit_only_ping_and_headless_picker_are_refused_without_dispatch
+        PASS [   0.021s] ( 672/4798) squad-cli::onramp crowded_later_check_keeps_each_reason_names_and_all_available_actions
+        PASS [   0.010s] ( 673/4798) squad-cli::onramp default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes
+        PASS [   1.231s] ( 674/4798) squad-cli::onramp diagnostic_initializes_config_defaults_once_and_keeps_session_choices
+        PASS [   6.328s] ( 675/4798) squad-cli::offline_fixture seven_member_room_completes_rank_without_response_format_and_debate_with_perplexity
+        PASS [   0.726s] ( 676/4798) squad-cli::onramp duplicate_model_seats_share_one_fresh_check_and_accounting_charge
+        PASS [   0.092s] ( 677/4798) squad-cli::onramp explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth
+        PASS [   0.948s] ( 678/4798) squad-cli::onramp every_onramp_state_keeps_warnings_and_controls_at_80_columns
+        PASS [   0.575s] ( 679/4798) squad-cli::onramp forced_exit_cleanup_works_while_startup_allocation_is_alive
+        PASS [   0.966s] ( 680/4798) squad-cli::onramp free_example_opens_without_paid_spend_and_notes_match_roster_data
+        PASS [   6.203s] ( 681/4798) squad-cli::onramp failures_are_named_not_cached_and_headless_keeps_available_models
+        PASS [   4.542s] ( 682/4798) squad-cli::onramp free_mixed_and_paid_use_the_same_flag_and_free_zero_cap_is_allowed
+        PASS [   0.362s] ( 683/4798) squad-cli::onramp free_suffix_with_request_fee_is_shown_as_paid
+        PASS [   0.007s] ( 684/4798) squad-cli::onramp judge_defaults_never_enable_an_unticked_paid_model
+        PASS [   0.015s] ( 685/4798) squad-cli::onramp key_validation_rejects_bad_and_distinguishes_free_and_paid
+        PASS [   0.006s] ( 686/4798) squad-cli::onramp offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.008s] ( 687/4798) squad-cli::onramp offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.008s] ( 688/4798) squad-cli::onramp offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   0.021s] ( 689/4798) squad-cli::onramp offline_fixture_stream_costs_match_its_free_and_paid_metadata
+        PASS [   1.569s] ( 690/4798) squad-cli::onramp ordinary_startup_reuses_paid_readiness_without_introducing_paid_probes
+        PASS [   0.011s] ( 691/4798) squad-cli::onramp packaged_paid_proof_prices_supply_a_real_three_member_mid_preset
+        PASS [   0.008s] ( 692/4798) squad-cli::onramp paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker
+        PASS [   0.011s] ( 693/4798) squad-cli::onramp paid_judge_is_disclosed_and_included_once_in_the_cost_count
+        PASS [   0.007s] ( 694/4798) squad-cli::onramp paid_mid_price_default_never_promotes_ready_but_unproven_models
+        PASS [   0.007s] ( 695/4798) squad-cli::onramp paid_partial_chat_keeps_its_only_proven_model_without_selecting_unproven_rows
+        PASS [   0.468s] ( 696/4798) squad-cli::onramp paid_ping_is_refused_at_zero_budget_without_a_request
+        PASS [   0.008s] ( 697/4798) squad-cli::onramp paid_price_presets_discover_catalog_proven_models_beyond_premium_defaults
+        PASS [   0.012s] ( 698/4798) squad-cli::onramp paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation
+        PASS [   0.010s] ( 699/4798) squad-cli::onramp paths_wrap_at_separators_and_unknown_codes_stay_distinct
+        PASS [   0.013s] ( 700/4798) squad-cli::onramp picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns
+        PASS [   0.557s] ( 701/4798) squad-cli::onramp picker_limits_failed_toggles_and_screens_at_both_sizes
+        PASS [   0.011s] ( 702/4798) squad-cli::onramp picker_that_can_tick_nothing_never_offers_save
+        PASS [   0.012s] ( 703/4798) squad-cli::onramp ping_cli_flags_are_global_and_mutually_exclusive
+        PASS [   2.948s] ( 704/4798) squad-cli::onramp ping_is_parallel_cached_across_sessions_forced_and_billed
+        PASS [   5.907s] ( 705/4798) squad-cli::onramp headless_rate_limit_is_structured_and_doctor_stays_offline
+        PASS [   0.014s] ( 706/4798) squad-cli::onramp recovery_and_scan_help_clear_underlying_controls_at_80x24
+        PASS [   0.021s] ( 707/4798) squad-cli::onramp rejected_catalog_reason_reaches_startup_status_line
+        PASS [   0.008s] ( 708/4798) squad-cli::onramp relative_paid_mid_preset_excludes_ready_unproven_rows_and_discloses_overlap
+        PASS [   0.008s] ( 709/4798) squad-cli::onramp released_paid_scan_defaults_to_proven_mid_price_instead_of_premium_mix
+        PASS [   0.790s] ( 710/4798) squad-cli::onramp review_all_failed_headless_checks_return_the_model_report
+        PASS [   1.216s] ( 711/4798) squad-cli::onramp review_cancelled_paid_scan_releases_inflight_holds
+        PASS [   1.828s] ( 712/4798) squad-cli::onramp review_headless_keeps_answering_members_and_rate_limited_models
+        PASS [   0.973s] ( 713/4798) squad-cli::onramp review_mcp_starts_with_survivors_and_rejects_named_unavailable_member
+        PASS [   0.026s] ( 714/4798) squad-cli::onramp saved_free_selection_has_resolvable_independent_fallbacks
+        PASS [   0.017s] ( 715/4798) squad-cli::onramp setup_saves_atomically_preserves_settings_and_is_private
+        PASS [   0.472s] ( 716/4798) squad-cli::onramp startup_reservation_includes_fixed_search_fees
+        PASS [   0.010s] ( 717/4798) squad-cli::onramp tiny_paid_prices_never_look_like_a_zero_charge
+        PASS [   0.009s] ( 718/4798) squad-cli::onramp two_model_warning_counts_concrete_models_instead_of_alias_rows
+        PASS [   0.007s] ( 719/4798) squad-cli::onramp unconfirmed_free_hint_is_never_selected_even_with_pings_off
+        PASS [   0.008s] ( 720/4798) squad-cli::onramp unresolved_picker_preserves_free_hint_and_reports_unknown_price
+        PASS [   0.012s] ( 721/4798) squad-cli::onramp wrapped_failure_reasons_keep_every_recovery_choice_visible
+        PASS [   0.068s] ( 722/4798) squad-cli::output ack_does_not_fabricate_a_cursor_or_message_identity
+        PASS [   3.347s] ( 723/4798) squad-cli::output active_contest_and_pending_pick_snapshots_cover_every_contest_family
+        PASS [   0.048s] ( 724/4798) squad-cli::output all_mode_preflights_keep_script_estimates_warnings_and_reused_inputs
+        PASS [   0.823s] ( 725/4798) squad-cli::output daily_spend_and_trophies_snapshot_uses_the_shared_camel_case_schema
+        PASS [   0.027s] ( 726/4798) squad-cli::output human_scores_explicitly_label_late_rounds
+        PASS [   0.068s] ( 727/4798) squad-cli::output late_round_scores_unscored_markers_and_pick_metadata_keep_shared_shapes
+        PASS [   0.006s] ( 728/4798) squad-cli::output saved_prd_prints_path_and_emits_export_ready
+        PASS [   0.383s] ( 729/4798) squad-cli::output state_json_never_contains_snake_case_wire_names_or_hidden_context
+        PASS [   0.007s] ( 730/4798) squad-cli::output topic_mismatch_explains_shared_question_in_human_and_json_errors
+        PASS [   0.063s] ( 731/4798) squad-cli::property_arguments property_cli_argument_decoding
+        PASS [   0.037s] ( 732/4798) squad-cli::property_arguments property_cli_os_argument_bytes
+        PASS [   0.036s] ( 733/4798) squad-cli::property_arguments property_cli_send_preserves_literal_message
+        PASS [   0.006s] ( 734/4798) squad-cli::property_arguments regression_empty_send_message_returns_diagnostic
+        PASS [  11.447s] ( 735/4798) squad-cli::onramp readiness_repairs_extracts_expires_and_invalidates_forced_results
+        PASS [   1.906s] ( 736/4798) squad-cli::pty a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden
+        PASS [   3.705s] ( 737/4798) squad-cli::pty a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer
+        PASS [   1.604s] ( 738/4798) squad-cli::pty at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal
+        PASS [   0.095s] ( 739/4798) squad-cli::pty bare_null_env_file_cannot_authorize_paid_defaults_or_skip_destination_choice
+        PASS [   1.228s] ( 740/4798) squad-cli::pty blocked_free_setup_cannot_use_an_unfunded_key_to_skip_paid_consent
+        PASS [   4.115s] ( 741/4798) squad-cli::pty an_explicit_theme_or_no_color_never_asks_the_terminal_anything
+        PASS [   1.100s] ( 742/4798) squad-cli::pty blocked_free_setup_explicit_key_save_preserves_all_model_settings
+        SLOW [> 60.000s] (─────────) squad-cli::offline_fixture help_example_tournament
+        PASS [   2.492s] ( 743/4798) squad-cli::pty blocked_free_setup_quit_or_interrupt_never_saves_the_validated_key
+        PASS [   3.444s] ( 744/4798) squad-cli::pty blocked_free_setup_paid_choice_opens_fresh_priced_consent_before_paid_calls
+        PASS [   1.391s] ( 745/4798) squad-cli::pty c_locale_tui_draws_only_ascii_glyphs
+        PASS [   2.352s] ( 746/4798) squad-cli::pty blocked_free_setup_saves_key_and_enter_can_try_later
+        PASS [   0.520s] ( 747/4798) squad-cli::pty default_roster_upgrade_notice_stays_visible_before_any_provider_call
+        PASS [   0.082s] ( 748/4798) squad-cli::pty dumb_terminal_refuses_fullscreen_before_configuration
+        PASS [   2.292s] ( 749/4798) squad-cli::pty explicit_null_setup_offers_session_only_before_scans_and_never_writes_global_settings
+        PASS [   0.236s] ( 750/4798) squad-cli::pty foreground_browser_opener_does_not_block_wizard_quit
+        PASS [   4.587s] ( 751/4798) squad-cli::pty canonical_pty_audit::canonical_flow_commands_quotes_recall_search_regeneration_export_stop_and_recovery
+        PASS [   0.775s] ( 752/4798) squad-cli::pty fresh_no_env_file_flag_requires_model_choice_before_default_startup_calls
+        PASS [   0.006s] ( 753/4798) squad-cli::pty guided_offline::readback::review_tests::rewrites_preserve_each_selected_meaning
+        PASS [   0.008s] ( 754/4798) squad-cli::pty guided_offline::tournament::tests::chaos_answer_targets_cover_ordinary_and_round_prompts
+        PASS [   0.008s] ( 755/4798) squad-cli::pty guided_offline::tournament::tests::chaos_preference_survives_blind_label_permutation
+        PASS [   4.499s] ( 756/4798) squad-cli::pty fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_roster
+  Cancelling due to signal: 4 tests still running
+     Killing due to second signal: 4 tests still running
+     SIGTERM [   2.122s] ( 757/4798) squad-cli::pty guided_pty::captured_b_markdown_evidence_completes_saved_prd_enter_only
+     SIGTERM [   5.129s] ( 758/4798) squad-cli::pty guided_pty::captured_a_failed_attack_and_shorter_retry_choose_distinct_fallback_then_save_prd_enter_only
+     SIGTERM [  55.753s] ( 759/4798) squad-cli::offline_fixture peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work
+     SIGTERM [  74.122s] ( 760/4798) squad-cli::offline_fixture help_example_tournament
+────────────
+     Summary [ 329.755s] 760/4798 tests run: 733 passed, 27 failed, 17 skipped
+warning: 4038/4798 tests were not run due to second signal
+error: test run failed

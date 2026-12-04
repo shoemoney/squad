@@ -23,7 +23,7 @@ parser.add_argument('--external-stress', action='store_true', help='coordinator 
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 tools = Path.home() / 'squad-targets/flakes-tools'
-target = Path.home() / 'squad-targets/flakes'
+target = Path(os.environ.get('CARGO_TARGET_DIR', str(Path.home() / 'squad-targets' / ('flakes-' + root.name.rsplit('-', 1)[-1])))).resolve()
 results = args.results or root / 'docs/reports/v1.0.0-flake-hunt'
 results.mkdir(parents=True, exist_ok=True)
 # No retries or enlarged timeout multiplier. All provider traffic uses fixtures.
@@ -42,6 +42,13 @@ if args.phase == 'verification':
     settings[0] = (4, 'UTC', False, False, False)
     # Vary the timezone separately; the final case combines slow syncs and midnight.
     settings[2] = (16, 'Asia/Tokyo', True, False, False)
+def artifact_identity():
+    binary = target / 'debug/squad'
+    version = subprocess.check_output([str(binary), '--version'], text=True).strip()
+    with binary.open('rb') as source:
+        digest = hashlib.file_digest(source, 'sha256').hexdigest()
+    return dict(path=str(binary), version=version, sha256=digest)
+
 overall_code = 0
 for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     if args.only and number not in {int(value) for value in args.only.split(',')}:
@@ -89,6 +96,8 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
     loads = []
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
     build_revision = (tools / 'build-revision').read_text().strip()
+    artifact_before = artifact_identity()
+    assert build_revision in artifact_before['version'], 'CLI artifact belongs to a different source commit; do not run this suite'
     config_bytes = (args.config_file or root / '.config/nextest.toml').read_bytes()
     config_hash = hashlib.sha256(config_bytes).hexdigest()
     (results / f'{name}.nextest.toml').write_bytes(config_bytes)
@@ -111,7 +120,12 @@ for number, (threads, tz, stress, slow, midnight) in enumerate(settings, 1):
                 load.terminate()
         for load in loads:
             load.wait()
-    meta = dict(name=name, complete_suite=not bool(args.filter), threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
+    artifact_after = artifact_identity()
+    test_exit_code = code
+    artifact_valid = artifact_before == artifact_after
+    if not artifact_valid:
+        code = 96
+    meta = dict(artifact_identity_valid=artifact_valid, artifact_before=artifact_before, artifact_after=artifact_after, nextest_exit_code=test_exit_code, name=name, complete_suite=not bool(args.filter), threads=threads, timezone=env['TZ'], stress=stress, external_stress=args.external_stress,
                 slow_sync_ms=2 if slow else 0, midnight=midnight, realtime_fixture_root=str(realtime_root), temp_filesystem='disk' if slow else 'tmpfs',
                 started_epoch=start, duration_s=round(time.time()-start, 3), exit_code=code,
                 head=revision, build_revision=build_revision, config_sha256=config_hash, command=command)

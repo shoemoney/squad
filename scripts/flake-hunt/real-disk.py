@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Retain one complete real-disk nextest observation; failures are never retried."""
-import argparse, collections, datetime, gzip, json, os, subprocess, time
+import argparse, collections, datetime, gzip, hashlib, json, os, subprocess, time
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -32,6 +32,14 @@ resources = {name:subprocess.check_output(cmd,text=True) for name,cmd in [('memo
 (out/'config.toml').write_bytes((root/'scripts/flake-hunt/real-disk-nextest.toml').read_bytes())
 inventory=json.loads(args.inventory.read_text())
 expected=sum(not case['ignored'] for suite in inventory['rust-suites'].values() for case in suite['testcases'].values())
+target = Path(env.get('CARGO_TARGET_DIR', root/'target')).resolve()
+expected_source = subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
+def artifact_identity():
+    binary = target/'debug/squad'
+    with binary.open('rb') as source: digest=hashlib.file_digest(source,'sha256').hexdigest()
+    return dict(path=str(binary),sha256=digest,version=subprocess.check_output([str(binary),'--version'],text=True).strip())
+artifact_before=artifact_identity()
+assert expected_source in artifact_before['version'], 'CLI artifact belongs to another source commit'
 start=time.time()
 with (out/'results.jsonl').open('wb') as stdout,(out/'command.log').open('wb') as stderr:
     code=subprocess.call(command,cwd=root,env=env,stdout=stdout,stderr=stderr)
@@ -40,7 +48,9 @@ for row in map(json.loads,(out/'results.jsonl').read_text().splitlines()):
     if row.get('type')=='test':
         counts[row.get('event')]+=1
         if row.get('event')=='failed':failures.append(dict(name=row['name'],seconds=row.get('exec_time')))
-meta=dict(source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),command=command,started_at=datetime.datetime.fromtimestamp(start,datetime.timezone.utc).isoformat(),duration_s=time.time()-start,exit_code=code,filesystem=filesystem,fixture_root=str(fixtures),normal_parallelism=args.threads,serial_reservations=False,external_load=False,retries=0,timeout_multiplier=1,counts=dict(counts),failures=failures,expected_enabled_tests=expected,complete_suite=counts['ok']+counts['failed']==expected)
+artifact_after=artifact_identity();test_exit_code=code;artifact_valid=artifact_before==artifact_after
+if not artifact_valid:code=96
+meta=dict(artifact_identity_valid=artifact_valid,artifact_before=artifact_before,artifact_after=artifact_after,nextest_exit_code=test_exit_code,source=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),command=command,started_at=datetime.datetime.fromtimestamp(start,datetime.timezone.utc).isoformat(),duration_s=time.time()-start,exit_code=code,filesystem=filesystem,fixture_root=str(fixtures),normal_parallelism=args.threads,serial_reservations=False,external_load=False,retries=0,timeout_multiplier=1,counts=dict(counts),failures=failures,expected_enabled_tests=expected,complete_suite=counts['ok']+counts['failed']==expected)
 (out/'meta.json').write_text(json.dumps(meta,indent=2)+'\n')
 with gzip.open(out/'results.jsonl.gz','wb') as archived:archived.write((out/'results.jsonl').read_bytes())
 (out/'results.jsonl').unlink()
