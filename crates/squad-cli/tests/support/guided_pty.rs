@@ -1268,12 +1268,12 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
                     || s.contains("Optional paid scan (billed)")
-                    || s.contains("Include paid models for this saved room (billed)")
+                    || s.contains("Include paid models (recommended) (billed)")
             });
             if pty.contents().contains("Optional paid scan (billed)")
                 || pty
                     .contents()
-                    .contains("Include paid models for this saved room (billed)")
+                    .contains("Include paid models (recommended) (billed)")
             {
                 pty.send(b"\r");
             }
@@ -2222,12 +2222,12 @@ async fn run_captured_demo_attack_chain(scenario: &str) {
             s.contains("Choose models")
                 || s.contains("No fresh attack roster is ready")
                 || s.contains("Optional paid scan (billed)")
-                || s.contains("Include paid models for this saved room (billed)")
+                || s.contains("Include paid models (recommended) (billed)")
         });
         if pty.contents().contains("Optional paid scan (billed)")
             || pty
                 .contents()
-                .contains("Include paid models for this saved room (billed)")
+                .contains("Include paid models (recommended) (billed)")
         {
             pty.send(b"\r");
         }

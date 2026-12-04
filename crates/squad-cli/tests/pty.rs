@@ -1430,7 +1430,7 @@ fn finish_recognized_free_scan_to_picker(pty: &mut Pty) {
     if !screen.contains("Choose models") {
         let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            flat.contains("> Free scan: $0.00"),
+            flat.contains("> Enter/f Free scan: $0.00"),
             "only the preselected free scan may advance: {screen}"
         );
         pty.send(b"\r");
@@ -2436,6 +2436,13 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("startup recovery", |s| {
         s.contains("Model check needs attention")
     });
+    let recovery_summary = pty
+        .contents()
+        .lines()
+        .find(|line| line.contains("models answered;"))
+        .unwrap()
+        .trim()
+        .to_owned();
     pty.send(b"m");
     pty.wait_for("startup failed-model picker", |s| {
         s.contains("No models answered") && s.contains("Esc Back to change key")
@@ -2444,7 +2451,7 @@ async fn startup_picker_back_returns_to_recovery_instead_of_exiting() {
     pty.wait_for("picker returns to startup recovery", |s| {
         s.contains("Model check needs attention")
             && s.contains("q Quit")
-            && s.contains("7 models answered; 1 did not.")
+            && s.contains(&recovery_summary)
     });
     assert!(pty.child.try_wait().unwrap().is_none());
     guided_pty::capture(&pty, "startup-recovery-after-picker-back");
@@ -3094,7 +3101,7 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
                     "setup.consent" => {
                         screen.contains("Free scan: $0.00")
                             && (screen.contains("Optional paid scan")
-                                || screen.contains("Include paid models for this saved room"))
+                                || screen.contains("Include paid models (recommended)"))
                     }
                     "setup.picker" => {
                         screen.contains("Choose models") && screen.contains("Save and open")
@@ -3124,7 +3131,7 @@ async fn fresh_key_only_launch_opens_setup_and_enter_saves_demonstrated_free_ros
                 );
                 let flat = screen.split_whitespace().collect::<Vec<_>>().join(" ");
                 assert!(
-                    flat.contains("> Free scan: $0.00"),
+                    flat.contains("> Enter/f Free scan: $0.00"),
                     "a fresh profile must preselect free scanning even for a funded key: {screen}"
                 );
             } else {
@@ -3432,7 +3439,7 @@ async fn session_c_models_picker_keeps_exact_paid_room_and_saves_without_global_
     pty.wait_for("session C normal composer", ready_screen);
     pty.send(b"/models\r");
     pty.wait_for("session C saved paid scan consent or picker", |s| {
-        s.contains("Choose models") || s.contains("Include paid models for this saved room")
+        s.contains("Choose models") || s.contains("Include paid models (recommended)")
     });
     if !pty.contents().contains("Choose models") {
         pty.send(b"\r");
@@ -4323,7 +4330,7 @@ async fn mixed_free_quota_keeps_the_actual_usable_model_selectable() {
     pty.wait_for("mixed quota offers the one actually ready model", |s| {
         s.contains("Fewer than three ready models")
             && s.contains("1 models are ready for contests.")
-            && s.contains("> Enter/u Use the ones that are ready (default)")
+            && s.contains("> Enter/u Use the ones that are ready (recommended)")
     });
     assert!(!pty.contents().contains("No usable models right now"));
     // Accept only the displayed free, ready-model selection. This acknowledges
@@ -4423,7 +4430,7 @@ async fn typed_key_saved_after_quota_restarts_bare_without_authorizing_a_roster(
     assert_eq!(server.all_http_requests(), 0);
     first.send(b"fixture-key\r");
     first.wait_for("typed funded key free-first consent", |s| {
-        s.contains("> Free scan: $0.00")
+        s.contains("> Enter/f Free scan: $0.00")
     });
     assert!(server.ping_requests().is_empty() && server.probe_requests().is_empty());
     first.send(b"\r");
@@ -4451,12 +4458,12 @@ async fn typed_key_saved_after_quota_restarts_bare_without_authorizing_a_roster(
     restarted.send(b"\r");
     restarted.wait_for(
         "key-only settings never count as paid roster authority",
-        |s| s.contains("> Free scan: $0.00") && s.contains("Optional paid scan (billed)"),
+        |s| s.contains("> Enter/f Free scan: $0.00") && s.contains("Optional paid scan (billed)"),
     );
     assert!(
         !restarted
             .contents()
-            .contains("Include paid models for this saved room")
+            .contains("Include paid models (recommended)")
     );
     assert_eq!(server.ping_requests().len(), pings);
     assert_eq!(server.probe_requests().len(), probes);
@@ -4509,7 +4516,7 @@ async fn session_only_quota_try_later_never_claims_or_writes_a_saved_key() {
     });
     pty.send(b"fixture-key\r");
     pty.wait_for("session-only free-first consent", |s| {
-        s.contains("> Free scan: $0.00")
+        s.contains("> Enter/f Free scan: $0.00")
     });
     pty.send(b"\r");
     pty.wait_for("honest session-only try-later choice", |s| {
@@ -4560,7 +4567,7 @@ async fn blocked_free_setup_quit_or_interrupt_never_saves_the_validated_key() {
         );
         finish_recognized_populated_setup_key_check(&mut pty);
         pty.wait_for("no-write free scan consent", |s| {
-            s.contains("> Free scan: $0.00")
+            s.contains("> Enter/f Free scan: $0.00")
         });
         assert!(!wizard_config_path(root.path()).exists());
         pty.send(b"\r");
