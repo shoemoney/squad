@@ -1,0 +1,72 @@
+{
+  "base": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+  "tested_code_commit": "6b14858459f13f72d3f9549dd9866b7e33a31fbf",
+  "bulk_evidence": "/var/tmp/squad-linux-evidence-6b14858459f13f72d3f9549dd9866b7e33a31fbf",
+  "cargo_commands": 0,
+  "tests": {
+    "release_python": {
+      "passed": 65,
+      "failed": 0
+    },
+    "matrix_contracts": {
+      "passed": 6,
+      "failed": 0
+    },
+    "installer_contracts": {
+      "passed": 113,
+      "failed": 0,
+      "skipped": 0
+    },
+    "missing_dash": {
+      "expected_suite_exit": 1,
+      "passed_cases": 110,
+      "failed_cases": 0,
+      "not_run_cases": 3,
+      "negative_control": "PASS"
+    },
+    "syntax": "PASS",
+    "shellcheck": "PASS",
+    "runbook_exact_commands": "PASS"
+  },
+  "standalone": {
+    "status": "PASS",
+    "errors": [],
+    "empty_home_before": [],
+    "sandbox": "/tmp/squad-standalone-install-00sj9j2r",
+    "archive_sha256": "708c933cfd7b5e44be5a77b0888acd0001aff17a8f98c3a3ebc716e5b4bbf11f",
+    "expected_binary_sha256": "be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9",
+    "install_exit": 0,
+    "binary_sha256": "be759a67525550005d75a6a5426881bb9d7921eeec04f5777dd4f3edc20f88f9",
+    "version": "squad 0.9.0-beta.1 (commit 0dd4b95f5daa056b899ea27b00b6c35d39b1383c; built 2026-12-04T16:16:20Z; target x86_64-unknown-linux-gnu)",
+    "uninstall_exit": 0,
+    "residue_scope": "entire owned sandbox, including HOME, cwd and TMPDIR",
+    "files_after_uninstall": [],
+    "sandbox_removed": true
+  },
+  "historical_full_controller": {
+    "source": "0dd4b95f5daa056b899ea27b00b6c35d39b1383c",
+    "verdict": "FAIL",
+    "counts": {
+      "PASS": 927,
+      "FAIL": 3,
+      "NOT_RUN": 716,
+      "GAP": 12
+    },
+    "new_full_run": "NOT_RUN; no Cargo allowed"
+  },
+  "isolated_feature": {
+    "branch": "hold/v1.0.0-default-review-state",
+    "head": "6e33d558008e7303956b346c276d06d287123388",
+    "qualification": "NOT_RUN; separate product qualification required"
+  },
+  "old_heads": {
+    "artifact": "61b162084d739319e86cb18c7544b831353efa06",
+    "libc": "13907609ed7a6cb39d99b61cc1ea5401eacf4b72"
+  },
+  "logs_sha256": {
+    "matrix-contracts.log": "ef35d9d734b59abf74f6c409f2dea59b8a120df5caeee00d1ea39594a7aa96a5",
+    "missing-dash.log": "4a31ad5e9da00c4ed786425be9c9d7bc6fcbe88372992851cc975a0c681b4076",
+    "installer-unit.log": "1679e7fddeb3cc701b0e73e64a1263fdaf820c5b71eece6884f580d8635a573f",
+    "release-tests.log": "f5e4def979701b0db8ddd8005380f5a5e6578996f387a7eee99c83a76671f413"
+  }
+}
