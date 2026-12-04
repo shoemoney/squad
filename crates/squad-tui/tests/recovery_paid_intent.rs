@@ -445,11 +445,7 @@ fn verified_free_enter(size: (u16, u16)) {
             KeyModifiers::NONE,
             KeyEventKind::Press,
         );
-        assert!(
-            matches!(app.pending, Some(Request::UserMessage { .. })),
-            "a free repair or navigation to a required review remains Enter-accessible"
-        );
-        if !known_free {
+        if known_free {
             assert!(
                 matches!(
                     app.pending,
@@ -458,8 +454,14 @@ fn verified_free_enter(size: (u16, u16)) {
                         ..
                     })
                 ),
-                "unknown prices may only navigate to review, never count as free consent"
+                "the resolved free direct repair remains unapproved review navigation"
             );
+        } else {
+            assert!(
+                app.pending.is_none(),
+                "unknown execution class must keep Back, not guess paid/free"
+            );
+            assert!(app.readiness_admission.pending.is_none());
         }
     }
 }
