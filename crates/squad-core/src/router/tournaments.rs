@@ -69,6 +69,9 @@ pub fn save(
         squad_store::history::release(tx, state.contest_id)?;
         tx.execute("UPDATE work SET held_by_contest_id=NULL,runnable=1 WHERE held_by_contest_id=? AND status='queued'",[state.contest_id.to_string()])?;
     }
+    if state.state == TournamentStatus::Failed {
+        super::tournament_recovery::offer(tx, group, id, state)?;
+    }
     Ok(())
 }
 
@@ -171,7 +174,7 @@ pub fn planned_steps(
         constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
     )
 }
-fn planned_steps_with_limit(
+pub(super) fn planned_steps_with_limit(
     pack: &PromptPack,
     entrants: &[MemberNick],
     prompt: &str,

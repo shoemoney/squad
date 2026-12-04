@@ -31,6 +31,7 @@ mod stage_approval;
 pub mod stop;
 pub mod survey;
 pub mod tournament_jury;
+pub mod tournament_recovery;
 pub mod tournaments;
 pub mod variables;
 pub mod verdict;
@@ -328,6 +329,10 @@ impl Router {
         });
         if let Some(source) = followup
             && let RequestResult::Rejected { error, .. } = &mut outcome.result
+            && !error
+                .recovery
+                .as_ref()
+                .is_some_and(|r| r.details["tournamentRecovery"].as_bool() == Some(true))
         {
             let original = source.clone();
             let roster = self.roster.clone();
@@ -754,6 +759,7 @@ impl Router {
             let mut approval_context = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
+                    if let Some(result)=tournament_recovery::submit_followup(tx,group,request_id,&source,max)? { return Ok(result); }
                     let source=followups::normalize_prd_source(tx,source,&roster)?;
                     bindings=prd_recovery::bindings_for_source(tx,&source,&bindings,&roster)?;
                     let resolved=followups::resolve(tx,request_id,source.clone(),&roster,&bindings)?;

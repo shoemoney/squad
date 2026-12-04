@@ -1,0 +1,971 @@
+//! Offline router and durable-event regressions for a missing tournament runtime.
+mod support;
+use squad_core::router::Router;
+use squad_protocol::*;
+use support::*;
+
+async fn tournament() -> (Fixture, Router, Vec<(Work, ExecutorKey)>) {
+    let f = Fixture::new(3, 20_000_000).await;
+    f.use_paid_prices();
+    f.store
+        .call(|db| {
+            db.execute("UPDATE catalog SET context_length=1000000", [])?;
+            Ok(())
+        })
+        .unwrap();
+    let bindings = f
+        .config
+        .agents
+        .iter()
+        .map(|a| {
+            (
+                a.nick.to_string(),
+                ExecutorBinding {
+                    model: Text::new(&a.model).unwrap(),
+                    effort: ReasoningEffort::Medium,
+                },
+            )
+        })
+        .chain(std::iter::once((
+            "judge".into(),
+            ExecutorBinding {
+                model: Text::new(&f.config.judge.model).unwrap(),
+                effort: ReasoningEffort::Medium,
+            },
+        )))
+        .collect();
+    let mut router = Router::new(
+        f.store.clone(),
+        f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+        bindings,
+        20_000_000,
+    )
+    .unwrap();
+    router.engine_config = Some(f.config.clone());
+    let meta = parser::SubmissionMeta::default();
+    let context = parser::ParseContext {
+        roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+        ..Default::default()
+    };
+    let input = parse("@all $tournament Design a bridge", &meta, &context).unwrap();
+    let out = router
+        .process(
+            Request::from_parsed(EventId::new(), input, &meta, false).unwrap(),
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(out.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        out.result
+    );
+    let works = f
+        .store
+        .call(|db| {
+            let mut q = db.prepare(
+                "SELECT work_id FROM work WHERE kind='reply' AND round=1 ORDER BY target",
+            )?;
+            let ids = q
+                .query_map([], |r| r.get::<_, String>(0))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            ids.into_iter()
+                .map(|id| {
+                    let (work, _) = squad_store::work::template(db, id.parse().unwrap())?.unwrap();
+                    let Target::Member(nick) = &work.target else {
+                        panic!("member work")
+                    };
+                    let owner = ExecutorKey::Member(nick.clone());
+                    Ok((work, owner))
+                })
+                .collect::<squad_store::Result<Vec<_>>>()
+        })
+        .unwrap();
+    assert_eq!(works.len(), 3);
+    (f, router, works)
+}
+
+#[tokio::test]
+async fn all_failed_entries_end_failed_without_calling_a_judge() {
+    let (f, mut router, _) = tournament().await;
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE work SET status='failed',runnable=0 WHERE kind='reply'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    router.drive_contests().unwrap();
+    f.store
+        .call(|db| {
+            let state: String = db.query_row(
+                "SELECT state_json FROM contests WHERE kind='tournament'",
+                [],
+                |r| r.get(0),
+            )?;
+            let state: TournamentState = serde_json::from_str(&state)?;
+            assert_eq!(
+                state.state,
+                TournamentStatus::Failed,
+                "all failures must not produce a judged winner"
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE kind='judge.tournament'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            let raw: String = db.query_row(
+                "SELECT payload FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            let error: ErrorPayload = serde_json::from_str(&raw)?;
+            let menu = error
+                .recovery
+                .expect("failure must offer executable recovery");
+            assert!(
+                menu.options
+                    .iter()
+                    .any(|o| o.selected && o.label == "Stop" && o.action == RecoveryAction::Submit)
+            );
+            assert!(
+                menu.options
+                    .iter()
+                    .any(|o| o.label.starts_with("Retry failed seats") && o.draft.is_some())
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+fn executor(router: &mut Router, owner: ExecutorKey, request: ExecutorRequest) -> RequestResult {
+    match router.process(
+        Request::Internal(InternalRequest::Executor(request)),
+        Some(owner),
+    ) {
+        Ok(outcome) => outcome.result,
+        Err(error) => squad_core::router::rejected(EventId::new(), error),
+    }
+}
+fn start(router: &mut Router, work: &Work, owner: &ExecutorKey) -> ExecutionGrant {
+    let RequestResult::Internal(InternalResult::Claimed(claim)) = executor(
+        router,
+        owner.clone(),
+        ExecutorRequest::Claim {
+            work_id: work.work_id,
+        },
+    ) else {
+        panic!("claim")
+    };
+    let RequestResult::Internal(InternalResult::Started(grant)) = executor(
+        router,
+        owner.clone(),
+        ExecutorRequest::StartAttempt {
+            work_id: work.work_id,
+            attempt: claim.work.attempt,
+            fence: claim.fence,
+            input_tokens: Some(100),
+        },
+    ) else {
+        panic!("start")
+    };
+    grant
+}
+
+fn accept_entry(router: &mut Router, work: &Work, owner: &ExecutorKey) {
+    let grant = start(router, work, owner);
+    assert!(matches!(
+        executor(
+            router,
+            owner.clone(),
+            ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record: account(&grant, Some(0.000001)),
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        executor(
+            router,
+            owner.clone(),
+            ExecutorRequest::Result {
+                work_id: work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                output: EnvelopePayload::TournamentEntry(TournamentEntry {
+                    generation: squad_agents::agents::identity(&grant),
+                    contest_id: work.contest_id.unwrap(),
+                    round: work.round.unwrap(),
+                    replay: work.replay.unwrap(),
+                    entrant: match &work.target {
+                        Target::Member(n) => n.clone(),
+                        _ => unreachable!(),
+                    },
+                    outcome: DebateTurnOutcome::Completed {
+                        content: "Retained supported design".into(),
+                        model: grant.binding.model.clone(),
+                        finish_reason: FinishReason::Stop,
+                        usage: None
+                    },
+                }),
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+}
+fn fail(f: &Fixture, contest: ContestId) {
+    let id = EventId::new();
+    f.store.commit(id, "test".into(), "recovery-failure".into(), move |tx,group| {
+        tx.execute("UPDATE work SET status='failed',runnable=0 WHERE contest_id=? AND status='queued'",[contest.to_string()])?;
+        let mut s=squad_store::tournaments::state(tx,contest)?;
+        let old=s.state_version;
+        s.state_version+=1; s.state=TournamentStatus::Failed; s.terminal_reason=Some("fixture hard failure".into());
+        squad_core::router::tournaments::save(tx,group,id,&s,Some(old))?;
+        Ok(group.accepted(id))
+    }).unwrap();
+}
+fn draft(f: &Fixture, prefix: &str) -> String {
+    let prefix = prefix.to_owned();
+    f.store
+        .call(move |db| {
+            let raw: String = db.query_row(
+                "SELECT payload FROM events WHERE kind='error' ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            let e: ErrorPayload = serde_json::from_str(&raw)?;
+            Ok(e.recovery
+                .unwrap()
+                .options
+                .into_iter()
+                .find(|o| o.label.starts_with(&prefix))
+                .unwrap()
+                .draft
+                .unwrap())
+        })
+        .unwrap()
+}
+fn submit(f: &Fixture, router: &mut Router, text: &str) -> RequestResult {
+    let request = if let Ok(source) = serde_json::from_str::<SavedFollowup>(text) {
+        Request::FollowupStart {
+            request_id: EventId::new(),
+            source,
+        }
+    } else {
+        let meta = parser::SubmissionMeta::default();
+        let ctx = parser::ParseContext {
+            roster: f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+            ..Default::default()
+        };
+        Request::from_parsed(
+            EventId::new(),
+            parse(text, &meta, &ctx).unwrap(),
+            &meta,
+            false,
+        )
+        .unwrap()
+    };
+    match router.process(request, None) {
+        Ok(out) => out.result,
+        Err(e) => squad_core::router::rejected(EventId::new(), e),
+    }
+}
+#[tokio::test]
+async fn retry_preserves_answer_charge_and_rejects_reused_or_forged_quote() {
+    let (f, mut router, works) = tournament().await;
+    accept_entry(&mut router, &works[0].0, &works[0].1);
+    accept_entry(&mut router, &works[1].0, &works[1].1);
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    let mut stale: SavedFollowup = serde_json::from_str(&retry).unwrap();
+    stale.plan = Some(EventId::new());
+    assert!(matches!(
+        submit(&f, &mut router, &serde_json::to_string(&stale).unwrap()),
+        RequestResult::Rejected { .. }
+    ));
+    let mut forged: SavedFollowup = serde_json::from_str(&retry).unwrap();
+    forged.question = EventId::new();
+    assert!(matches!(
+        submit(&f, &mut router, &serde_json::to_string(&forged).unwrap()),
+        RequestResult::Rejected { .. }
+    ));
+    let mut forged: SavedFollowup = serde_json::from_str(&retry).unwrap();
+    forged.mode = FollowupMode::Forge;
+    assert!(matches!(
+        submit(&f, &mut router, &serde_json::to_string(&forged).unwrap()),
+        RequestResult::Rejected { .. }
+    ));
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            let s = squad_store::tournaments::state(db, contest)?;
+            assert_eq!(s.round, 3);
+            assert_eq!(s.replay, 0);
+            let entries = squad_store::tournaments::entries(db, contest, s.round, s.replay)?;
+            assert_eq!(entries.len(), 2);
+            assert!(
+                entries
+                    .iter()
+                    .all(|(_, e)| matches!(e.outcome, DebateTurnOutcome::Completed { .. }))
+            );
+            let targets: Vec<String> = db
+                .prepare("SELECT target FROM work WHERE contest_id=? AND round=3 AND kind='reply'")?
+                .query_map([contest.to_string()], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            assert_eq!(targets, vec!["member2"]);
+            let mismatched:i64=db.query_row("SELECT COUNT(*) FROM work w JOIN contests c ON c.contest_id=w.contest_id WHERE w.round=3 AND (json_extract(w.scheduling_meta,'$.planId')<>c.plan_id OR json_extract(c.plan_json,'$.base.planId')<>c.plan_id)",[],|r|r.get(0))?;
+            assert_eq!(mismatched,0,"new work and canonical plan must share one reservation identity");
+            let plan_reservations:i64=db.query_row("SELECT COUNT(*) FROM reservations r JOIN contests c ON c.contest_id=r.contest_id WHERE r.work_id IS NULL AND r.plan_id=c.plan_id",[],|r|r.get(0))?;
+            assert_eq!(plan_reservations,1);
+
+            assert_eq!(
+                db.query_row("SELECT SUM(reported_cost_micros) FROM attempts", [], |r| {
+                    r.get::<_, i64>(0)
+                })?,
+                2
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE round=1", [], |r| r
+                    .get::<_, i64>(0))?,
+                3
+            );
+            Ok(())
+        })
+        .unwrap();
+    let (work, owner) = current_reply(&f, contest);
+    let grant = start(&mut router, &work, &owner);
+    let values = squad_store::readers::ScopedReaders::new(f.store.clone(), owner, grant.epoch)
+        .prompt_values_for_work(work.work_id)
+        .await
+        .unwrap();
+    let original:String=f.store.call(move |db| Ok(db.query_row("SELECT json_extract(map_json,'$.instructions.\"1\"') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.original_prompts'",[contest.to_string()],|r|r.get(0))?)).unwrap();
+    assert_eq!(values["tournament_frozen_instruction"], original);
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Rejected { .. }
+    ));
+}
+#[tokio::test]
+async fn continue_only_judges_retained_answers_and_stop_never_queues_work() {
+    let (f, mut router, works) = tournament().await;
+    accept_entry(&mut router, &works[0].0, &works[0].1);
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let keep = draft(&f, "Continue with existing answers");
+    assert!(matches!(
+        submit(&f, &mut router, &keep),
+        RequestResult::Accepted { .. }
+    ));
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE round=3 AND kind='reply'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE round=3 AND kind='judge.tournament'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            assert!(
+                squad_store::tournaments::entries(db, contest, 3, 0)?
+                    .iter()
+                    .any(|(_, e)| matches!(e.outcome, DebateTurnOutcome::Completed { .. }))
+            );
+            Ok(())
+        })
+        .unwrap();
+    fail(&f, contest);
+    let stop = draft(&f, "Stop");
+    assert!(matches!(
+        submit(&f, &mut router, &stop),
+        RequestResult::Accepted { .. }
+    ));
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Stopped
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn recovery_rechecks_daily_cap_without_consuming_the_quote() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    router.engine_config.as_mut().unwrap().budget.daily_max_usd = 0.;
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Rejected { .. }
+    ));
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE round>1", [], |r| r
+                    .get::<_, i64>(0))?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+    router.engine_config.as_mut().unwrap().budget.daily_max_usd = 20.;
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+}
+
+#[tokio::test]
+async fn changed_catalog_refreshes_quote_without_starting_or_switching_models() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let old = draft(&f, "Retry failed seats");
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0.00000001","completion":"0.00000001"}"#],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let result = submit(&f, &mut router, &old);
+    assert!(
+        matches!(result,RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE && error.recovery.is_some())
+    );
+    let fresh = draft(&f, "Retry failed seats");
+    assert_ne!(old, fresh);
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE round>1", [], |r| r
+                    .get::<_, i64>(0))?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+    assert!(matches!(
+        submit(&f, &mut router, &old),
+        RequestResult::Rejected { .. }
+    ));
+    assert!(matches!(
+        submit(&f, &mut router, &fresh),
+        RequestResult::Accepted { .. }
+    ));
+}
+
+#[tokio::test]
+async fn judge_replay_keeps_answers_and_recovery_works_after_replay_one() {
+    let (f, mut router, works) = tournament().await;
+    for (work, owner) in &works {
+        accept_entry(&mut router, work, owner);
+    }
+    let contest = works[0].0.contest_id.unwrap();
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE work SET status='failed',runnable=0 WHERE kind='judge.tournament'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            let s = squad_store::tournaments::state(db, contest)?;
+            assert_eq!(s.replay, 1);
+            assert_eq!(s.state, TournamentStatus::Judging);
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply'", [], |r| r
+                    .get::<_, i64>(0))?,
+                3,
+                "judge replay must not rebill accepted entrants"
+            );
+            assert_eq!(
+                squad_store::tournaments::entries(db, contest, 1, 1)?.len(),
+                3
+            );
+            db.execute(
+                "UPDATE work SET status='failed',runnable=0 WHERE kind='judge.tournament'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    router.drive_contests().unwrap();
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(move |db| {
+            let s = squad_store::tournaments::state(db, contest)?;
+            assert_eq!(
+                (s.round, s.replay, s.state),
+                (3, 0, TournamentStatus::Judging)
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply'", [], |r| r
+                    .get::<_, i64>(0))?,
+                3
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+fn judge_current(f: &Fixture, router: &mut Router, contest: ContestId) {
+    let (work, owner, response)=f.store.call(move |db| {
+        let s=squad_store::tournaments::state(db,contest)?;
+        let id:String=db.query_row("SELECT judge_work_id FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=?",rusqlite::params![contest.to_string(),s.round,s.replay],|r|r.get(0))?;
+        let (work,_) = squad_store::work::template(db,id.parse().unwrap())?.unwrap();
+        let owner=squad_store::work::owner(&work)?;
+        let response=TournamentJudgeResponse { ranking:squad_store::tournaments::labels(db,contest,s.round,s.replay)?.into_iter().map(|(label,_)|TournamentJudgeEntry {label,score:8,critique:"Supported saved answer".into()}).collect() };
+        Ok((work,owner,response))
+    }).unwrap();
+    let grant = start(router, &work, &owner);
+    assert!(matches!(
+        executor(
+            router,
+            owner.clone(),
+            ExecutorRequest::Account {
+                fence: grant.fence,
+                epoch: grant.epoch,
+                record: account(&grant, Some(0.000001))
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        executor(
+            router,
+            owner,
+            ExecutorRequest::Result {
+                work_id: work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                output: EnvelopePayload::TournamentJudgment(TournamentJudgment {
+                    generation: squad_agents::agents::identity(&grant),
+                    contest_id: contest,
+                    case_id: work.case_id.unwrap(),
+                    round: work.round.unwrap(),
+                    replay: work.replay.unwrap(),
+                    response
+                }),
+            }
+        ),
+        RequestResult::Accepted { .. }
+    ));
+}
+#[tokio::test]
+async fn continue_completes_through_judge_replay_and_later_round_without_entrant_calls() {
+    let (f, mut router, works) = tournament().await;
+    for (work, owner) in &works[..2] {
+        accept_entry(&mut router, work, owner);
+    }
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let keep = draft(&f, "Continue with existing answers");
+    assert!(matches!(
+        submit(&f, &mut router, &keep),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE work SET status='failed',runnable=0 WHERE kind='judge.tournament'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            let s = squad_store::tournaments::state(db, contest)?;
+            assert_eq!(
+                (s.round, s.replay, s.state),
+                (3, 1, TournamentStatus::Judging)
+            );
+            Ok(())
+        })
+        .unwrap();
+    judge_current(&f, &mut router, contest);
+    judge_current(&f, &mut router, contest);
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Complete
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE kind='reply'", [], |r| r
+                    .get::<_, i64>(0))?,
+                3
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='tournament.champion'",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                1
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn recovery_refuses_legacy_pending_work_without_allocating_a_new_plan() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    let old_work = works[0].0.work_id;
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    f.store
+        .call(move |db| {
+            db.execute(
+                "UPDATE work SET status='queued',runnable=1 WHERE work_id=?",
+                [old_work.to_string()],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    assert!(
+        matches!(submit(&f,&mut router,&retry),RequestResult::Rejected{error,..} if error.text.as_str().contains("still pending") && error.recovery.is_some())
+    );
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row("SELECT COUNT(*) FROM work WHERE round>1", [], |r| r
+                    .get::<_, i64>(0))?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+    let stop = draft(&f, "Stop");
+    assert!(matches!(
+        submit(&f, &mut router, &stop),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Stopped
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE status IN ('queued','running') OR runnable=1",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            let (status, fence): (String, i64) = db.query_row(
+                "SELECT status,lease_fence FROM work WHERE work_id=?",
+                [old_work.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "cancelled");
+            assert!(fence > 0);
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn stop_fences_started_work_and_preserves_its_unknown_charge() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    let grant = start(&mut router, &works[0].0, &works[0].1);
+    let work = grant.work.work_id;
+    fail(&f, contest);
+    let stop = draft(&f, "Stop");
+    assert!(matches!(
+        submit(&f, &mut router, &stop),
+        RequestResult::Accepted { .. }
+    ));
+    f.store
+        .call(move |db| {
+            let (status, fence): (String, i64) = db.query_row(
+                "SELECT status,lease_fence FROM work WHERE work_id=?",
+                [work.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "cancelled");
+            assert!(u64::try_from(fence).unwrap() > grant.fence);
+            assert!(db.query_row(
+                "SELECT unresolved FROM attempts WHERE work_id=?",
+                [work.to_string()],
+                |r| r.get::<_, bool>(0)
+            )?);
+            assert_eq!(
+                db.query_row("SELECT SUM(unknown_calls) FROM spend_daily", [], |r| r
+                    .get::<_, i64>(0))?,
+                1
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE work_id IS NULL",
+                    [],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn recovery_prices_only_the_accepted_paid_quota_mapping() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    let original = f.config.agents[0].model.clone();
+    let frozen = original.clone();
+    f.store.call(move |db| {
+        db.execute("UPDATE catalog SET pricing_json=?",[r#"{"prompt":"0","completion":"0"}"#])?;
+        db.execute(r#"INSERT INTO catalog VALUES ('fixture/approved-paid',1000000,65536,?,'["reasoning"]',?)"#,rusqlite::params![r#"{"prompt":"0.00000001","completion":"0.00000001"}"#,chrono::Utc::now().to_rfc3339()])?;
+        let mapping=serde_json::json!({(original):"fixture/approved-paid"});
+        db.execute("INSERT INTO contest_private_maps VALUES (?,'quota.paid.quote:pending',?)",rusqlite::params![contest.to_string(),serde_json::json!({"mapping":mapping,"used":false}).to_string()])?;
+        Ok(())
+    }).unwrap();
+    fail(&f, contest);
+    let free = draft(&f, "Retry failed seats");
+    f.store.call(move |db| {
+        let amount:i64=db.query_row("SELECT json_extract(map_json,'$.retry.micros') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery'",[contest.to_string()],|r|r.get(0))?;
+        assert_eq!(amount,0,"an unaccepted paid quote cannot change class");
+        db.execute("INSERT INTO contest_private_maps VALUES (?,'quota.paid',?)",rusqlite::params![contest.to_string(),serde_json::json!({(frozen):"fixture/approved-paid"}).to_string()])?;
+        Ok(())
+    }).unwrap();
+    assert!(
+        matches!(submit(&f,&mut router,&free),RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_PLAN_STALE)
+    );
+    let paid = draft(&f, "Retry failed seats");
+    f.store.call(move |db| {
+        let amount:i64=db.query_row("SELECT json_extract(map_json,'$.retry.micros') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery'",[contest.to_string()],|r|r.get(0))?;
+        assert!(amount>0);
+        Ok(())
+    }).unwrap();
+    assert!(matches!(
+        submit(&f, &mut router, &paid),
+        RequestResult::Accepted { .. }
+    ));
+    let (work,owner)=f.store.call(move |db| {
+        let id:String=db.query_row("SELECT work_id FROM work WHERE contest_id=? AND round=3 AND kind='reply' ORDER BY target LIMIT 1",[contest.to_string()],|r|r.get(0))?;
+        let (work,_)=squad_store::work::template(db,id.parse().unwrap())?.unwrap();
+        let owner=squad_store::work::owner(&work)?;
+        Ok((work,owner))
+    }).unwrap();
+    let grant = start(&mut router, &work, &owner);
+    assert_eq!(grant.binding.model.as_str(), "fixture/approved-paid");
+}
+
+fn current_reply(f: &Fixture, contest: ContestId) -> (Work, ExecutorKey) {
+    f.store.call(move |db| {
+        let id:String=db.query_row("SELECT work_id FROM work WHERE contest_id=? AND kind='reply' AND status='queued' ORDER BY rowid DESC LIMIT 1",[contest.to_string()],|r|r.get(0))?;
+        let (work,_)=squad_store::work::template(db,id.parse().unwrap())?.unwrap();
+        let owner=squad_store::work::owner(&work)?;
+        Ok((work,owner))
+    }).unwrap()
+}
+#[tokio::test]
+async fn failed_final_round_uses_original_final_instruction_through_native_reader() {
+    let (f, mut router, works) = tournament().await;
+    for (work, owner) in &works {
+        accept_entry(&mut router, work, owner);
+    }
+    let contest = works[0].0.contest_id.unwrap();
+    judge_current(&f, &mut router, contest);
+    let original:String=f.store.call(move |db| Ok(db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'",[contest.to_string()],|r|r.get(0))?)).unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+    let (work, owner) = current_reply(&f, contest);
+    assert_eq!(work.round, Some(3));
+    let grant = start(&mut router, &work, &owner);
+    let readers = squad_store::readers::ScopedReaders::new(f.store.clone(), owner, grant.epoch);
+    let values = readers.prompt_values_for_work(work.work_id).await.unwrap();
+    let history = readers.for_work(work.work_id).await.unwrap();
+    assert!(history.iter().any(|entry|matches!(&entry.meta,HistoryMetadata::Attributed {projection_key,..} if projection_key.as_str()=="tournament.result")),"a final-stage retry must retain its original preceding-round feedback");
+    let source: serde_json::Value = serde_json::from_str(&original).unwrap();
+    assert_eq!(
+        values["tournament_frozen_instruction"],
+        source["instructions"]["2"].as_str().unwrap()
+    );
+    f.store.call(move |db| {
+        let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'",[contest.to_string()],|r|r.get(0))?;
+        let current:serde_json::Value=serde_json::from_str(&raw)?;
+        assert_eq!(source["instructions"]["1"],current["instructions"]["1"]);
+        assert_eq!(source["instructions"]["2"],current["instructions"]["2"]);
+        assert_eq!(current["instructions"]["3"],source["instructions"]["2"]);
+        Ok(())
+    }).unwrap();
+}
+#[tokio::test]
+async fn another_active_contest_refuses_recovery_before_reservation() {
+    let (f, mut router, works) = tournament().await;
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, "@all $tournament A different bridge"),
+        RequestResult::Accepted { .. }
+    ));
+    assert!(
+        matches!(submit(&f,&mut router,&retry),RequestResult::Rejected{error,..} if error.code==ErrorCode::CONTEST_BUSY && error.recovery.is_some())
+    );
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM reservations WHERE contest_id=?",
+                    [contest.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            assert_eq!(
+                db.query_row(
+                    "SELECT COUNT(*) FROM work WHERE contest_id=? AND round>1",
+                    [contest.to_string()],
+                    |r| r.get::<_, i64>(0)
+                )?,
+                0
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn later_recovery_retains_feedback_from_a_recovered_logical_round() {
+    let (f, mut router, works) = tournament().await;
+    for (work, owner) in &works {
+        accept_entry(&mut router, work, owner);
+    }
+    let contest = works[0].0.contest_id.unwrap();
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+    judge_current(&f, &mut router, contest);
+    fail(&f, contest);
+    let retry = draft(&f, "Retry failed seats");
+    assert!(matches!(
+        submit(&f, &mut router, &retry),
+        RequestResult::Accepted { .. }
+    ));
+    let (work, owner) = current_reply(&f, contest);
+    assert_eq!(work.round, Some(5));
+    let grant = start(&mut router, &work, &owner);
+    let readers = squad_store::readers::ScopedReaders::new(f.store.clone(), owner, grant.epoch);
+    let values = readers.prompt_values_for_work(work.work_id).await.unwrap();
+    let history = readers.for_work(work.work_id).await.unwrap();
+    assert!(history.iter().any(|entry|matches!(&entry.meta,HistoryMetadata::Attributed {projection_key,..} if projection_key.as_str()=="tournament.result")),"logical-round feedback survives a second recovery");
+    f.store.call(move |db| {
+        let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.rounds'",[contest.to_string()],|r|r.get(0))?;
+        let mapping:serde_json::Value=serde_json::from_str(&raw)?;
+        assert_eq!(mapping["3"],1);
+        assert_eq!(mapping["5"],2);
+        let raw:String=db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.recovery.original_prompts'",[contest.to_string()],|r|r.get(0))?;
+        let original:serde_json::Value=serde_json::from_str(&raw)?;
+        assert_eq!(values["tournament_frozen_instruction"],original["instructions"]["2"].as_str().unwrap());
+        Ok(())
+    }).unwrap();
+}

@@ -174,7 +174,7 @@ impl Router {
                         TournamentStatus::Preflight=>db.query_row("SELECT expires_at<=? FROM contests WHERE contest_id=?",params![chrono::Utc::now().to_rfc3339(),contest.to_string()],|r|r.get(0))?,
                         TournamentStatus::WaitingForEntrants=>!s.survivors.iter().any(|n|db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND contest_id IS NULL AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get::<_,bool>(0)).unwrap_or(true)),
                         TournamentStatus::Answering|TournamentStatus::Judging=>{
-                            let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND (status='running' OR (status='queued' AND attempt<CASE kind WHEN 'judge.tournament' THEN 3 ELSE 2 END)) AND (execution_deadline IS NULL OR execution_deadline>?))",params![contest.to_string(),s.round,s.replay,chrono::Utc::now().to_rfc3339()],|r|r.get(0))?;
+                            let pending:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND (status='running' OR (status='queued' AND attempt<CASE kind WHEN 'judge.tournament' THEN 3 ELSE 2 END)) AND (execution_deadline IS NULL OR execution_deadline>?))",params![contest.to_string(),s.round,s.replay,chrono::Utc::now().to_rfc3339()],|r|r.get(0))?;
                             !pending
                         },_=>false
                     })
@@ -182,7 +182,7 @@ impl Router {
                 if !ready{return Ok(None);}
                 let out=self.store.commit(id,"contest-engine".into(),squad_store::commit::digest(&(contest,id))?,move|tx,group|{
                     let mut s=squad_store::tournaments::state(tx,contest)?;
-                    let capped:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND json_extract(error_json,'$.code')='DAILY_MAX_REACHED')",[contest.to_string()],|r|r.get(0))?;
+                    let capped:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE contest_id=? AND round=? AND replay=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL AND json_extract(error_json,'$.code')='DAILY_MAX_REACHED')",params![contest.to_string(),s.round,s.replay],|r|r.get(0))?;
                     if capped {let old=s.state_version;s.state_version+=1;s.state=TournamentStatus::Failed;s.terminal_reason=Some("DAILY_MAX_REACHED".into());gate::save(tx,group,id,&s,Some(old))?;tx.execute("UPDATE work SET status='cancelled',runnable=0,lease_fence=lease_fence+1 WHERE contest_id=? AND status IN ('queued','running')",[contest.to_string()])?;return Ok(group.accepted(id));}
                     if s.state==TournamentStatus::Preflight {let raw:String=tx.query_row("SELECT plan_json FROM contests WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;let p:TournamentPreflight=serde_json::from_str(&raw)?;return gate::expire(tx,group,id,contest,p.base.plan_id);}
                     let frozen:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.prompts'",[contest.to_string()],|r|r.get(0))?;
@@ -192,12 +192,14 @@ impl Router {
                     let bindings:BTreeMap<String,ExecutorBinding>=serde_json::from_str(&raw)?;
                     if s.state==TournamentStatus::WaitingForEntrants {let old=s.state_version;s.state_version+=1;s.state=TournamentStatus::Answering;gate::save(tx,group,id,&s,Some(old))?;}
                     if s.state==TournamentStatus::Answering {
-                        let count:u32=tx.query_row("SELECT COUNT(*) FROM work WHERE contest_id=? AND round=? AND replay=? AND kind='reply'",params![contest.to_string(),s.round,s.replay],|r|r.get(0))?;
+                        let count:u32=tx.query_row("SELECT COUNT(*) FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=?",params![contest.to_string(),s.round,s.replay],|r|r.get(0))?;
                         if count==0 {
                             step(tx,group,id,&s,if s.round==1{ContestMove::Collect}else{ContestMove::Fanout})?;
                             tx.execute("INSERT INTO tournament_rounds(contest_id,round,replay,state_json) VALUES (?,?,?,'{}')",params![contest.to_string(),s.round,s.replay])?;
                             let e=gate::emit(tx,group,id,contest,EnvelopePayload::TournamentState(s.clone()))?;
+                            let copied=crate::router::tournament_recovery::carry(tx,group,id,&s)?;
                             for nick in &s.survivors {
+                                if copied.contains(nick) { continue; }
                                 // The setup is delivered only once. Existing member history
                                 // remains private and all later ordinary work stays held.
                                 if s.round==1 && s.replay==0 { squad_store::history::project(tx,&squad_store::history::attributed(&e,crate::router::fresh::context(tx,contest,nick)?,"tournament.setup",HistoryRole::User,Some("squad".into()),setup.prompt.clone())?)?; }
@@ -211,13 +213,18 @@ impl Router {
                             let entries=squad_store::tournaments::entries(tx,contest,s.round,s.replay)?;
                             for nick in &s.survivors {
                                 if entries.iter().any(|(_,e)|&e.entrant==nick){continue;}
-                                let work_id:String=tx.query_row("SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=?",params![contest.to_string(),s.round,s.replay,nick.as_str()],|r|r.get(0))?;
+                                let work_id:String=tx.query_row("SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=? AND kind='reply' AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid DESC LIMIT 1",params![contest.to_string(),s.round,s.replay,nick.as_str()],|r|r.get(0))?;
                                 let mut w=squad_store::work::template(tx,work_id.parse().map_err(|_|gate::invalid())?)?.ok_or_else(gate::invalid)?.0;
                                 w.attempt=tx.query_row("SELECT MAX(attempt,1) FROM work WHERE work_id=?",[work_id],|r|r.get(0))?;
                                 let entry=TournamentEntry{generation:GenerationIdentity{work_id:w.work_id,message_id:w.message_id,trigger_event_id:w.trigger_event_id,attempt:w.attempt},contest_id:contest,round:s.round,replay:s.replay,entrant:nick.clone(),outcome:gate::entry_forfeit(tx,&w,group.accepted_at)?};
                                 let event=gate::emit(tx,group,id,contest,EnvelopePayload::TournamentEntry(entry))?;
                                 tx.execute("UPDATE work SET status='failed',runnable=0,lease_fence=lease_fence+1,completed_event_seq=? WHERE work_id=? AND status IN ('queued','running')",params![event.commit.seq.get(),w.work_id.to_string()])?;
                                 squad_store::accounting::release_unstarted_work(tx,w.work_id)?;
+                            }
+                            if !entries.iter().any(|(_,e)|matches!(e.outcome,DebateTurnOutcome::Completed{..})) {
+                                let old=s.state_version;s.state_version+=1;s.state=TournamentStatus::Failed;s.terminal_reason=Some("No usable entrant answers".into());
+                                gate::save(tx,group,id,&s,Some(old))?;
+                                return Ok(group.accepted(id));
                             }
                             let old=s.state_version;s.state_version+=1;s.state=TournamentStatus::Judging;gate::save(tx,group,id,&s,Some(old))?;
                             step(tx,group,id,&s,ContestMove::Judge)?;
