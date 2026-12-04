@@ -1,0 +1,12 @@
+{
+  "full": {
+    "reportSha256": "8eb62f2b3d0be9aadb550b92689e67c95bfb6a05bd56f84451ea95da8de251b8",
+    "binarySha256": "048044e607f26321f45ecc92722bdd40dc1e0fd8ff306c85fa96745316c56a02",
+    "sourceCommit": "30524ccccdedb53d9a10c066f6bf555f94f3114a"
+  },
+  "cli-fixed": {
+    "reportSha256": "e4a361d2ce54fac728dd18460909a881aff09f9b7f0d019b0d0519cf3d188d40",
+    "binarySha256": "c4849d1787e8f72e2359170eb76b4fa247cef72ec55d7a1a6f35288a2f49f8f9",
+    "sourceCommit": "30524ccccdedb53d9a10c066f6bf555f94f3114a"
+  }
+}
