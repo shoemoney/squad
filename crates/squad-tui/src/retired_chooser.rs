@@ -55,6 +55,8 @@ pub struct Inventory {
     pub aliases: BTreeMap<String, String>,
     /// Catalog-provided successor; absence never invents a replacement.
     pub replacements: BTreeMap<String, String>,
+    /// Configured concrete IDs absent from a successful provider listing.
+    pub unavailable_models: BTreeSet<String>,
     /// Only durable, explicit proof authorizations accepted by the runtime gate.
     pub approved_keeps: BTreeSet<String>,
     /// None means the backend can account for proof AND authorize runtime Keep.
@@ -68,6 +70,7 @@ impl Default for Inventory {
             models: Vec::new(),
             aliases: BTreeMap::new(),
             replacements: BTreeMap::new(),
+            unavailable_models: BTreeSet::new(),
             approved_keeps: BTreeSet::new(),
             proof_budget_usd: None,
             keep_unavailable: Some(
@@ -162,7 +165,11 @@ impl RetirementChooser {
             } else {
                 concrete
             };
-            let Some(reason) = squad_agents::catalog::retirement::reason(id) else {
+            let Some(reason) = squad_agents::catalog::retirement::reason(id).or_else(|| {
+                inventory.unavailable_models.contains(id).then(|| {
+                    "OpenRouter no longer lists this saved model. Esc cancels review.".to_owned()
+                })
+            }) else {
                 continue;
             };
             if inventory.approved_keeps.contains(id) {
@@ -493,7 +500,12 @@ impl RetirementChooser {
         let group = self.current();
         let mut lines = vec![
             format!(
-                "Retired model · {} of {}",
+                "{} model · {} of {}",
+                if self.inventory.unavailable_models.contains(&group.id) {
+                    "Unavailable"
+                } else {
+                    "Retired"
+                },
                 self.index + 1,
                 self.retired.len()
             ),

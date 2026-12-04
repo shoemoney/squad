@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Terminal sessions offer replacement and cancel choices when a saved model disappears. MCP can reopen a verified Keep binding with startup pings disabled.
+
+- **Changed:** Refreshed DeepSeek V4.1 Flash pricing and verified that Lyria 3 Pro Preview has an operational audio endpoint.
+
 - **Fixed:** When a debate fails, unused funding returns immediately and its plan stays available for settling requests already sent.
 
 - **Fixed:** Native judge and Tune candidate requests validate the pinned model’s capabilities without adding a response format to their provider requests.

@@ -396,6 +396,31 @@ fn no_suggestion_unknown_price_and_unavailable_keep_have_safe_defaults() {
     assert_eq!(press(&mut c, KeyCode::Enter), Action::None);
     assert_eq!(room.proofs.load(Ordering::SeqCst), 0);
 }
+#[test]
+fn missing_member_and_judge_preselect_replacement_without_enabling_keep() {
+    const MISSING: &str = "fixture/absent";
+    let room = SavedRoom::new();
+    let mut config = room.config.lock().unwrap().clone();
+    config.agents[0].model = MISSING.into();
+    config.judge.model = MISSING.into();
+    let mut inv = inventory();
+    inv.unavailable_models.insert(MISSING.into());
+    let mut chooser = RetirementChooser::new(&config, inv, 2);
+    let frame = plain_text(&screen(&chooser, 100, 28));
+    assert!(frame.contains("Unavailable model · 1 of 1"), "{frame}");
+    assert!(
+        frame.contains("Pick another model (type to filter) [recommended]"),
+        "{frame}"
+    );
+    assert!(frame.contains("Keep — unavailable"), "{frame}");
+    assert_eq!(press(&mut chooser, KeyCode::Enter), Action::None);
+    assert!(plain_text(&screen(&chooser, 100, 28)).contains("Pick another model · Filter:"));
+    assert_eq!(press(&mut chooser, KeyCode::Esc), Action::None);
+    assert_eq!(press(&mut chooser, KeyCode::Esc), Action::Cancel);
+    assert_eq!(room.proofs.load(Ordering::SeqCst), 0);
+    assert_eq!(room.commits.load(Ordering::SeqCst), 0);
+}
+
 fn plain_text(frame: &str) -> String {
     frame
         .replace('│', " ")

@@ -407,6 +407,66 @@ async fn failed_strict_identity_billing_and_remaining_cap_checks_never_form_a_fo
 }
 
 #[tokio::test]
+async fn no_ping_headless_open_accepts_committed_alias_pin_without_discovery_post() {
+    let root = tempfile::tempdir().unwrap();
+    let server = MockServer::start().await;
+    let raw = inventory(serde_json::json!({"prompt":"0.000001","completion":"0.000001"}));
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(raw.clone()))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .respond_with(StrictProof)
+        .mount(&server)
+        .await;
+    let mut cfg = receipt_config(root.path(), &server);
+    cfg.ping.enabled = false;
+    cfg.judge.model = "~fixture/kept-judge".into();
+    std::fs::create_dir_all(&cfg.data_dir).unwrap();
+    let store = squad_store::Store::open(cfg.data_dir.join("squad.db")).unwrap();
+    let catalog = squad_agents::resolver::normalize_catalog(raw).unwrap();
+    let pin = serde_json::to_string(&catalog["openrouter/free"]).unwrap();
+    let provider = cfg.openrouter_base_url.clone();
+    store
+        .call(move |db| {
+            db.execute(
+                "INSERT INTO alias_cache VALUES (?,?,?,?)",
+                rusqlite::params![
+                    provider,
+                    "~fixture/kept-judge",
+                    pin,
+                    chrono::Utc::now().timestamp()
+                ],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let receipt = explicitly_approved_keep(&cfg, 0.01).await.unwrap();
+    squad_core::retirement::commit_roster(
+        &cfg,
+        serde_json::json!({"members": cfg.agents.iter().map(|a| serde_json::json!({"model": a.model})).collect::<Vec<_>>(), "judge": cfg.judge.model}),
+        Some(("openrouter/free", &receipt)),
+    )
+    .unwrap();
+    let count_posts = || async {
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|r| r.method == "POST")
+            .count()
+    };
+    let proof_posts = count_posts().await;
+    assert!(proof_posts > 0);
+    let room = RoomHandle::open_headless_with_alias_policy(cfg, true)
+        .await
+        .unwrap();
+    assert_eq!(count_posts().await, proof_posts);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
 async fn a_committed_keep_pins_the_chosen_concrete_model_when_its_alias_moves() {
     let root = tempfile::tempdir().unwrap();
     let server = MockServer::start().await;

@@ -327,6 +327,13 @@ pub struct RoomHandle {
     observations: Mutex<(FeedReceiver, BTreeMap<MemberNick, Presence>)>,
     offline: BTreeMap<MemberNick, Presence>,
 }
+pub const ALIAS_PIN_REQUIRED: &str = "MCP aliases require explicit catalog model IDs";
+
+enum StartupMode {
+    Standard,
+    Headless { forbid_alias_probes: bool },
+}
+
 impl RoomHandle {
     pub async fn open(config: SquadConfig, room: &str, mode: OpenMode) -> Result<Self, RoomError> {
         if room != "main" || config.room != "main" {
@@ -354,8 +361,16 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
     ) -> Result<Self, RoomError> {
-        Self::open_with_launcher_progress(config, room, mode, client, launcher, &|_| {}, false)
-            .await
+        Self::open_with_launcher_progress(
+            config,
+            room,
+            mode,
+            client,
+            launcher,
+            &|_| {},
+            StartupMode::Standard,
+        )
+        .await
     }
     /// Open with transient seat progress, before the durable snapshot is ready.
     pub async fn open_with_progress(
@@ -372,12 +387,20 @@ impl RoomHandle {
             client,
             &default_launcher(),
             progress,
-            false,
+            StartupMode::Standard,
         )
         .await
     }
     /// Headless interactive workers admit only the models available at startup.
     pub async fn open_headless(config: SquadConfig) -> Result<Self, RoomError> {
+        Self::open_headless_with_alias_policy(config, false).await
+    }
+
+    /// Optionally require aliases to resolve from verified Keep pins without discovery.
+    pub async fn open_headless_with_alias_policy(
+        config: SquadConfig,
+        forbid_alias_probes: bool,
+    ) -> Result<Self, RoomError> {
         let client = configured_client(&config)?;
         Self::open_with_launcher_progress(
             config,
@@ -386,7 +409,9 @@ impl RoomHandle {
             client,
             &default_launcher(),
             &|_| {},
-            true,
+            StartupMode::Headless {
+                forbid_alias_probes,
+            },
         )
         .await
     }
@@ -400,9 +425,10 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
         progress: &(dyn Fn(&resolver::PinnedModel) + Send + Sync),
-        headless: bool,
+        startup_mode: StartupMode,
     ) -> Result<Self, RoomError> {
-        let headless = headless || mode == OpenMode::OneShot;
+        let headless =
+            matches!(startup_mode, StartupMode::Headless { .. }) || mode == OpenMode::OneShot;
         if room != "main" || config.room != "main" {
             return Err(RoomError::new(
                 ErrorCode::ROOM_NOT_FOUND,
@@ -485,6 +511,37 @@ impl RoomHandle {
                 })?;
             }
         }
+        if matches!(
+            startup_mode,
+            StartupMode::Headless {
+                forbid_alias_probes: true
+            }
+        ) {
+            let selectors = config
+                .agents
+                .iter()
+                .filter(|member| member.model.starts_with('~'))
+                .map(|member| format!("SQUAD_MODEL_{}", member.nick.as_str().to_uppercase()))
+                .chain(
+                    config
+                        .judge
+                        .model
+                        .starts_with('~')
+                        .then_some("SQUAD_JUDGE_MODEL".to_owned()),
+                )
+                .collect::<Vec<_>>();
+            if !selectors.is_empty() {
+                return Err(RoomError::new(
+                    ErrorCode::CONFIG_INVALID,
+                    format!(
+                        "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
+                        selectors.len(),
+                        selectors.join(", ")
+                    ),
+                ));
+            }
+        }
+
         let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,

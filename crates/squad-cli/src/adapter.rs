@@ -574,6 +574,8 @@ impl Runtime {
         let guided_override = config.guided_menus;
         let mut draft = None;
         let mut reopening_room = session_id.is_some();
+        let mut review_missing = false;
+        let mut reviewed_missing = false;
         'room: loop {
             let (room, guard, terminal) = loop {
                 let backend = crate::retirement_backend::Backend::prepare(&config)
@@ -583,7 +585,7 @@ impl Runtime {
                         message,
                         retryable: false,
                     })?;
-                if backend.requires_review(&config) {
+                if std::mem::take(&mut review_missing) || backend.requires_review(&config) {
                     match startup
                         .review_retired(&mut config, &backend, 1)
                         .await
@@ -656,12 +658,17 @@ impl Runtime {
                         }
                         squad_tui::terminal::set_startup_exit_cleanup(None);
                         let _ = std::fs::remove_file(config.data_dir.join(".startup-pending"));
+                        reviewed_missing = false;
                         break (Arc::new(room), guard, terminal);
                     }
                     Err(e) => {
-                        if e.retired_model().is_some() {
-                            // Discovery just found a retired alias target. Keep
-                            // the live terminal and review its saved concrete ID.
+                        let missing = !reviewed_missing
+                            && e.code == ErrorCode::CONFIG_INVALID
+                            && e.message.starts_with("Unknown OpenRouter model in ");
+                        if e.retired_model().is_some() || missing {
+                            review_missing = missing;
+                            reviewed_missing |= missing;
+                            // Keep the terminal open while reviewing the saved binding.
                             squad_tui::startup::handoff(guard, terminal);
                             startup = squad_tui::startup::StartupSession::begin(&config).map_err(
                                 |_| RoomError {

@@ -8,7 +8,7 @@ use squad_tui::{
     retired_chooser::{Inventory, KeepProof, ModelChoice, PriceClass, RetirementBackend},
     session::RoomFuture,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Backend {
     aliases: BTreeMap<String, String>,
@@ -125,6 +125,7 @@ impl RetirementBackend for Backend {
                     class: class(m),
                 })
                 .collect::<Vec<_>>();
+            let mut unavailable_models = BTreeSet::new();
             let mut replacements = BTreeMap::new();
             let mut free_replacements_only = false;
             for configured in config
@@ -140,6 +141,13 @@ impl RetirementBackend for Backend {
                     concrete
                 };
                 if squad_agents::catalog::retirement::reason(id).is_none() {
+                    if !catalog.is_empty()
+                        && !catalog.contains_key(id)
+                        && !id.starts_with('~')
+                        && !id.ends_with("-latest")
+                    {
+                        unavailable_models.insert(id.clone());
+                    }
                     continue;
                 }
                 let original_class = match self.original_classes.get(configured) {
@@ -172,6 +180,7 @@ impl RetirementBackend for Backend {
                 models,
                 aliases: self.aliases.clone(),
                 replacements,
+                unavailable_models,
                 approved_keeps,
                 keep_unavailable: inspection_error,
                 proof_budget_usd: Some(Self::proof_limit(config)),
