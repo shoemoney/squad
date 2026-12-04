@@ -517,35 +517,22 @@ pub async fn run_started_navigable(
             break Ok(app.session_id.clone());
         };
         let current = app.session_id.clone().unwrap_or_default();
-        let deletion = app.session_picker.as_ref().and_then(|picker| {
-            if let crate::session_picker::PickerEdit::Delete { choice, .. } = picker.edit {
-                picker
-                    .entries
-                    .get(picker.selected)
-                    .filter(|entry| Some(&entry.id) == app.session_id.as_ref() && choice > 0)
-                    .map(|entry| (entry.id.as_str(), choice == 2))
-            } else {
-                None
-            }
-        });
-        let recovery = app.session_picker.as_ref().and_then(|picker| {
-            if let crate::session_picker::PickerEdit::Recovery { choice } = picker.edit {
-                picker
-                    .entries
-                    .get(picker.selected)
-                    .filter(|entry| Some(&entry.id) == app.session_id.as_ref())
-                    .map(|entry| (entry.id.clone(), choice == 1))
-            } else {
-                None
-            }
-        });
-        let transition = if let Some((id, finish)) = recovery {
-            crate::session_picker::navigate_recovery(
+        let deletion = app
+            .session_picker
+            .as_ref()
+            .and_then(|picker| picker.deferred_deletion(&current));
+        let recovery = app
+            .session_picker
+            .as_ref()
+            .and_then(|picker| picker.deferred_recovery(&current));
+        let transition = if let Some((id, finish, restart)) = recovery {
+            crate::session_picker::navigate_recovery_choice(
                 navigation.as_ref(),
                 config.clone(),
                 room.as_ref(),
                 &id,
                 finish,
+                restart,
             )
             .await
         } else {
@@ -554,7 +541,7 @@ pub async fn run_started_navigable(
                 &target,
                 config.clone(),
                 room.as_ref(),
-                deletion,
+                deletion.as_ref().map(|(id, files)| (id.as_str(), *files)),
             )
             .await
         };
