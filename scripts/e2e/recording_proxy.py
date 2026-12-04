@@ -20,6 +20,8 @@ class RecordingProxy(AbstractContextManager):
         self.records = []
         self.lock = threading.Lock()
         self.quota = False
+        self.quota_reset_ms = (int(time.time()) + 3600) * 1000
+        self.aliases = {}
         self.ping_delay = 0
         owner = self
 
@@ -47,7 +49,7 @@ class RecordingProxy(AbstractContextManager):
                         status = 429
                         content_type = 'application/json'
                         data = json.dumps({'error': {'code': 429, 'message': 'Account free-models-per-day quota exhausted',
-                            'metadata': {'limit_source': 'openrouter_free_tier_daily', 'quota_reset_ms': 4102444800000}}}).encode()
+                            'metadata': {'limit_source': 'openrouter_free_tier_daily', 'quota_reset_ms': owner.quota_reset_ms}}}).encode()
                     else:
                         if owner.ping_delay and owner.is_ping(record) and body.get('model') == 'fixture/member0':
                             time.sleep(owner.ping_delay)
@@ -61,6 +63,12 @@ class RecordingProxy(AbstractContextManager):
                             status, content_type, data = response.status, response.getheader('Content-Type', 'application/json'), response.read()
                         finally:
                             connection.close()
+                    if owner.aliases and self.command=='GET' and self.path.endswith('/models') and status==200:
+                        catalog=json.loads(data)
+                        models={model['id']:model for model in catalog['data']}
+                        for alias,concrete in owner.aliases.items():
+                            catalog['data'].append(dict(models[concrete],id=alias))
+                        data=json.dumps(catalog).encode()
                     record['status'] = status
                     self.send_response(status)
                     self.send_header('Content-Type', content_type)

@@ -377,7 +377,8 @@ def session_rename(room):
     session_id=first['id'];path=Path(first['storePath'])
     db=sqlite3.connect(path)
     before=db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()
-    attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0];db.close()
+    attempts=db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]
+    before_spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall();db.close()
     room.env.pop('OPENROUTER_API_KEY',None)
     room.env['OPENROUTER_BASE_URL']='http://127.0.0.1:9'
     prefix=room.invoke('sessions','rename',first['shortId'],'Prefix selector','--json',json_output=True)
@@ -385,7 +386,15 @@ def session_rename(room):
     other=clone_session(room,session_id)
     # A real saved conversation from the previous schema must migrate on rename.
     db=sqlite3.connect(path)
-    db.executescript('DROP TABLE session_lifecycle; PRAGMA user_version=26;');db.close()
+    assert db.execute('PRAGMA user_version').fetchone()[0] == 28
+    # Restore the real format-26 shape, rather than relabelling format 28.
+    db.executescript("""ALTER TABLE attempts DROP COLUMN settled_cost_micros;
+        DROP INDEX tournament_work_slot;
+        CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)
+            WHERE kind='reply' AND round IS NOT NULL AND debate_id IS NULL;
+        DROP TABLE session_lifecycle; PRAGMA user_version=26;""")
+    assert 'settled_cost_micros' not in {row[1] for row in db.execute('PRAGMA table_info(attempts)')}
+    db.close()
     rows=room.invoke('sessions','rename',session_id.upper(),'  Project notes λ  ','--json',json_output=True)
     assert rows==[dict(schemaVersion=1,type='session.updated',message=f'Renamed session {session_id.upper()} to Project notes λ.')],rows
     for command in [('sessions',),('sessions','list')]:
@@ -406,8 +415,10 @@ def session_rename(room):
     db=sqlite3.connect(path)
     assert db.execute('SELECT id,payload FROM events ORDER BY seq').fetchall()==before
     assert db.execute('SELECT COUNT(*) FROM attempts').fetchone()[0]==attempts
+    assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==before_spend
     assert db.execute('SELECT name FROM session_lifecycle').fetchone()[0]==maximum
-    assert db.execute('PRAGMA user_version').fetchone()[0]==27
+    assert db.execute('PRAGMA user_version').fetchone()[0]==28
+    assert 'settled_cost_micros' in {row[1] for row in db.execute('PRAGMA table_info(attempts)')}
     db.close()
     other_db=sqlite3.connect(room.data/'sessions'/other/'squad.db')
     assert other_db.execute('SELECT name FROM session_lifecycle').fetchone()[0]=='Prefix selector'
@@ -421,8 +432,13 @@ def session_delete(room):
     session_id=first['id'];directory=Path(first['storePath']).parent
     db=sqlite3.connect(directory/'squad.db')
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES(date('now'),12345,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=12345")
-    db.commit();spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall();db.close()
-    assert spend and sum(row[1] for row in spend)>0
+    db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.privateInput','PRIVATE-CONVERSATION-MUST-BE-SCRUBBED')")
+    db.commit();spend=db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()
+    attempts=db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()
+    reservations=db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()
+    evidence=db.execute("SELECT a.work_id,a.attempt,json_extract(w.scheduling_meta,'$.selectedPriceClass'),json_extract(w.scheduling_meta,'$.selectedPriceModel') FROM attempts a JOIN work w ON a.work_id=w.work_id WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown') OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text' ORDER BY a.work_id,a.attempt").fetchall()
+    db.close()
+    assert attempts and spend and sum(row[1] for row in spend)>0
     second=clone_session(room,session_id);third=clone_session(room,session_id)
     saved={value:room.data/'sessions'/value/'keep.md' for value in (session_id,second,third)}
     for value,path in saved.items():path.write_text('owned saved file '+value)
@@ -470,8 +486,14 @@ def session_delete(room):
         db=sqlite3.connect(ledger)
         assert db.execute('SELECT * FROM spend_daily ORDER BY day').fetchall()==spend
         assert db.execute('SELECT deleted,name FROM session_lifecycle').fetchone()==(1,None)
-        for table in ('events','attempts','work','session_meta'):
-            assert db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0]==0
+        assert db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()==attempts
+        assert db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()==reservations
+        assert db.execute('SELECT work_id,attempt,selected_price_class,selected_price_model FROM retired_billing_evidence ORDER BY work_id,attempt').fetchall()==evidence
+        retained={'session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence'}
+        for (table,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+            rows=db.execute('SELECT * FROM "'+table.replace('\"','\"\"')+'"').fetchall()
+            if table not in retained:assert not rows, (table,rows)
+            assert all(marker not in json.dumps(rows) for marker in ('PRIVATE-CONVERSATION-MUST-BE-SCRUBBED','conversation to retire')),table
         db.close()
         error=room.invoke('sessions','rename',value,'Cannot resurrect','--json',code=4,json_output=True)
         json_error(error,'SESSION_NOT_FOUND')
@@ -1234,7 +1256,7 @@ def main():
             print(f'{name:32} NEEDS_DEV_BUILD', flush=True)
             continue
         with tempfile.TemporaryDirectory(prefix='squad-cli-e2e-') as root:
-            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free'}.get(name, 'happy')
+            scenario = {'provider_failure': 'auth-401', 'interrupt': 'stream-barrier', 'catalog_proof': 'proof-cheap', 'catalog_free': 'ping-free', 'failover': 'attack-fallback', 'network_policy': 'ping-free', 'quota_output': 'ping-free', 'environment_effects': 'patch-five-failover'}.get(name, 'happy')
             try:
                 with (fixture(args.fixture, scenario, record=name in {'send_resume_export', 'mode_tournament', 'catalog_proof', 'quota_output', 'network_policy', 'environment_effects', 'judge_fallback', 'environment_cache', 'environment_log', 'cost_admission'}) if args.fixture else nullcontext({})) as env:
                     room = Room(args.binary, Path(root), env, artifact)

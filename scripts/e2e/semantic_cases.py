@@ -1,6 +1,7 @@
 """Independent consumer observations for CLI flags and accepted environment values."""
 from collections import Counter
 from decimal import Decimal
+from datetime import datetime
 import json
 import re
 import sqlite3
@@ -44,7 +45,8 @@ def install(m):
                 records = [json.loads(line) for line in out.stdout.splitlines()]
                 error = m.json_error(records, 'RATE_LIMITED')['error']
                 assert records[-1]['type']=='error' and error['retryable'] is False
-                assert error['quotaResetAt'].startswith('2100-01-01') and error['resumeCommand']=='squad -r'
+                assert round(datetime.fromisoformat(error['quotaResetAt'].replace('Z','+00:00')).timestamp()*1000)==room.recorder.quota_reset_ms
+                assert error['resumeCommand']=='squad -r'
             elif '--quiet' in flags:
                 assert not out.stdout and not out.stderr
             else:
@@ -112,6 +114,8 @@ def install(m):
 
     @m.case('environment_cache')
     def environment_cache(room):
+        # A paid alias probe needs its own advertised price before dispatch.
+        room.recorder.aliases['~fixture/member0']='fixture/member0'
         child = room.fork('aliases', {'SQUAD_MODEL_MEMBER0':'~fixture/member0','SQUAD_ALIAS_CACHE_TTL_SECONDS':'900'})
         def aliases(env=None):
             start = len(room.traffic())
@@ -137,6 +141,8 @@ def install(m):
 
     @m.case('environment_effects')
     def environment_effects(room):
+        # Zero-price fixture isolates these exact option consumers from financial
+        # quote exhaustion; paid admission and proof cases require paid successes.
         values = {'SQUAD_USER_NAME':'D7-HUMAN-437','SQUAD_PERSONA_MEMBER0':'D7-PERSONA-829',
                   'SQUAD_REASONING_EFFORT':'low','SQUAD_REASONING_EFFORT_MEMBER0':'high',
                   'SQUAD_JUDGE_MODEL':'fixture/member5','SQUAD_JUDGE_REASONING_EFFORT':'medium',

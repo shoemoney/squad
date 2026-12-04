@@ -32,6 +32,7 @@ class Recorder(unittest.TestCase):
                 proxy.quota=True
                 status,body=request();self.assertEqual(status,429)
                 self.assertEqual(body['error']['metadata']['limit_source'],'openrouter_free_tier_daily')
+                self.assertEqual(body['error']['metadata']['quota_reset_ms'],proxy.quota_reset_ms)
                 self.assertEqual(len(received),1)
                 self.assertEqual(proxy.records[-1]['status'],429)
         finally:
