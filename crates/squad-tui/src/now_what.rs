@@ -1775,7 +1775,7 @@ impl App {
         }
         menu.folded_primary = Some(menu.selected);
         menu.hint =
-            "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit · F1 · $/@ normal prompt; result kept"
+            "↓ Enter · Tab more · [q]/Esc · Ctrl+C quit (work: stop; draft: confirm) · F1 · $/@ normal prompt; result kept"
                 .into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
@@ -2051,7 +2051,7 @@ impl App {
             self.now_what.menu = None;
             self.guided.screen = None;
             self.focus_input = true;
-            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit. Saved work is kept.".into());
+            self.notice = Some("Edit the request below · Enter send · Esc choices · Ctrl+C quit (work: stop; draft: confirm). Saved work is kept.".into());
             self.dirty = true;
             return;
         }
@@ -2123,7 +2123,7 @@ impl App {
                 self.open_start_menu();
                 if self.guided.screen.is_none() {
                     self.notice = Some(
-                        "> Wait: returning to start when the room is idle · $ prompt · Ctrl+C exit"
+                        "> Wait: returning to start when the room is idle · $ prompt · Ctrl+C quit (work: stop; draft: confirm)"
                             .into(),
                     );
                 }
@@ -2426,7 +2426,7 @@ impl App {
                     .push(format!("Remaining today: ${:.2}.", remaining.max(0.0)));
             }
             self.now_what.menu.as_mut().unwrap().hint =
-                "Enter choose · y run · q/Esc result · F1 help · Ctrl+C exit".into();
+                "Enter choose · y run · q/Esc result · F1 help · Ctrl+C quit (work: stop; draft: confirm)".into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Run this step".into());
             if self.now_what.quote_pending {

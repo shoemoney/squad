@@ -89,7 +89,7 @@ impl Guidance {
         match std::fs::read(&path) {
             Ok(bytes) => {
                 let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| {
-                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C exits.".to_owned()
+                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C quit (work: stop; draft: confirm).".to_owned()
                 })?;
                 out.enabled = value["guided"].as_bool().unwrap_or(true);
                 out.saved_enabled = out.enabled;
@@ -102,7 +102,7 @@ impl Guidance {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
             Err(_) => {
                 return Err(
-                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C exits.".into(),
+                    "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C quit (work: stop; draft: confirm).".into(),
                 );
             }
         }
@@ -246,7 +246,7 @@ impl App {
     fn save_guidance(&mut self) -> bool {
         if self.guided.save().is_err() {
             self.notice =
-                Some("Menu preference was not saved. Ctrl+G retries; Ctrl+C exits.".into());
+                Some("Menu preference was not saved. Ctrl+G retries; Ctrl+C quit (work: stop; draft: confirm).".into());
             return false;
         }
         true
@@ -381,7 +381,7 @@ impl App {
             Screen::Modes(door)
         }));
         self.notice = Some(
-            "Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits.".into(),
+            "Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C quit (work: stop; draft: confirm).".into(),
         );
         true
     }
@@ -745,7 +745,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
             lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
             lines.push(
-                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits".into(),
+                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C quit (work: stop; draft: confirm)".into(),
             );
         }
         Screen::Participants(_, m, _) => {
@@ -776,7 +776,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                     .collect::<Vec<_>>()
                     .join(" · ")
             ));
-            lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C exits".into());
+            lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C quit (work: stop; draft: confirm)".into());
         }
         _ => unreachable!("decision menus rendered above"),
     }
@@ -869,7 +869,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 ),
             ],
             2,
-            "Enter chooses · Esc opens plain chat · q quits · Ctrl+C exits",
+            "Enter chooses · Esc opens plain chat · q quits · Ctrl+C quit (work: stop; draft: confirm)",
         ),
         Screen::Offer => (
             "You seem to know your way around. Switch to expert mode?".to_owned(),
@@ -889,7 +889,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 ('d', "don't ask again".into(), String::new(), None),
             ],
             1,
-            "Enter chooses · Esc keeps guidance · Ctrl+C exits",
+            "Enter chooses · Esc keeps guidance · Ctrl+C quit (work: stop; draft: confirm)",
         ),
         Screen::Modes(d) => {
             let mut rows = modes(*d)
@@ -910,7 +910,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 d.label().to_owned(),
                 rows,
                 exit,
-                "0/[q] Back · Esc back · Enter chooses · Ctrl+C exits",
+                "0/[q] Back · Esc back · Enter chooses · Ctrl+C quit (work: stop; draft: confirm)",
             )
         }
         _ => return None,
@@ -940,11 +940,11 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
         exit,
     );
     menu.hint = match screen {
-        Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt",
+        Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit (work: stop; draft: confirm) · F1/? help · $/@ normal prompt",
         Screen::Modes(_) => {
-            "↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit · F1/? help · $/@ normal prompt"
+            "↑/↓ Enter · 0/[q] Back · Esc · Ctrl+C quit (work: stop; draft: confirm) · F1/? help · $/@ normal prompt"
         }
-        _ => "↑/↓ Enter · Esc back · Ctrl+C quit · F1/? help · $/@ normal prompt",
+        _ => "↑/↓ Enter · Esc back · Ctrl+C quit (work: stop; draft: confirm) · F1/? help · $/@ normal prompt",
     }
     .into();
     Some(menu)

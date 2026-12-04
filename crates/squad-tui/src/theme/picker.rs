@@ -63,7 +63,7 @@ impl Picker {
             .position(|o| o.action == theme.name())
             .unwrap_or(0);
         menu.hint =
-            "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
+            "↑/↓ preview · Enter keep · Esc/q restore previous · F1 help · Ctrl+C quit (work: stop; draft: confirm)".into();
         Self {
             menu,
             previous: theme.clone(),
@@ -110,7 +110,7 @@ impl Picker {
             menu.title.push(notice.clone());
         }
         menu.hint =
-            "↑/↓ preview · Enter keep · Esc restore previous · F1 help · Ctrl+C exit".into();
+            "↑/↓ preview · Enter keep · Esc/q restore previous · F1 help · Ctrl+C quit (work: stop; draft: confirm)".into();
         menu.render(inner, buf, theme, false);
     }
 }

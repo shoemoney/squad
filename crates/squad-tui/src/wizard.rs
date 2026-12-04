@@ -593,7 +593,7 @@ impl Picker {
                 "include shaky models",
                 "return to the key",
             ][self.low_ready_default()];
-            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q exits."));
+            lines.push(format!("Too few ready models. Enter will {default} (preselected). u uses ready models when any exist; s includes shaky models; a returns to the key; e opens the expert picker. Esc or q returns to the key during setup, or to the saved session when editing models."));
         } else if let Some(result) = self.results.get(self.selected) {
             lines.push(format!(
                 "Highlighted member {}: {}",
@@ -1072,7 +1072,7 @@ impl Picker {
         title.push_str(" · F1 Help");
         let mut footer = vec![("Space", "Tick")];
         if self.count() > 0 {
-            footer.push(("Enter", "Save and open"));
+            footer.push(("Enter", "Save if valid"));
         }
         footer.extend([
             ("r", "Retry scan"),
@@ -1556,7 +1556,7 @@ impl Picker {
                 ("Enter", "Select recovery"),
                 ("↑/↓", "Choose"),
                 ("r", "Retry scan"),
-                ("Esc", "Back to change key"),
+                ("Esc", "Back to key / saved session"),
                 ("q", "Back"),
                 ("?", "Help"),
             ],

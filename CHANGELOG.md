@@ -8,6 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Help qualifies focus, quote readiness, confirmation limits and draft-discard prompts; Sessions, theme and command-palette help include overlooked editing and navigation controls.
 - **Fixed:** Help now distinguishes plan approval, cancellation and application exit; participant selection names the reliable stop command and setup scans describe returning to key entry.
 
 ### Compatibility and scripting

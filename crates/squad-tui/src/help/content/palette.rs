@@ -8,6 +8,7 @@ pub static Palette: HelpTopic = HelpTopic {
     title: "Command palette",
     summary: "Ctrl+P opens commands from the room when no modal owns input. Type or paste to filter; Backspace removes the last filter character. Rows say runs or inserts; inserted drafts are never sent. Dimmed rows explain why they are unavailable.",
     keys: &[
+        ("Backspace", "Remove the last filter character"),
         hint(Action::Up),
         hint(Action::Down),
         hint(Action::PageUp),

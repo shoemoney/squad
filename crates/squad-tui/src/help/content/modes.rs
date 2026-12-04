@@ -23,7 +23,7 @@ pub static Debate: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -82,8 +82,8 @@ pub static Tournament: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
-        "With @peers, the round block counts received ballots. F7 toggles ballot progress, entries and critiques. Voter numbers follow the original entrant order, including eliminated entrants.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
+        "With @peers, the round block counts received ballots. Outside saved-result or status notices, F7 toggles ballot progress, entries and critiques. Voter numbers follow the original entrant order, including eliminated entrants.",
         "Entrants vote blind on other entries, never their own. Five or more valid voters use the mean; fewer use the median. The round result explains any tie or judge fallback.",
     ],
     see_also: &[HelpContext::Composer],
@@ -112,7 +112,7 @@ pub static Census: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -142,7 +142,7 @@ pub static Crosscheck: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Paste the plan first, then -- on its own line, then the goal and constraints. Without the separator, the whole input is treated as a plan and the goal is inferred. Review the resulting gaps and supporting evidence.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -171,7 +171,7 @@ pub static Survey: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -201,7 +201,7 @@ pub static Probe: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Describe the unexplained observation and any safety limits. The squad proposes explanations and checks, predicts outcomes and writes an investigation report; no physical test is run for you.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -230,7 +230,7 @@ pub static Forge: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -259,7 +259,7 @@ pub static Forecast: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -288,7 +288,7 @@ pub static Decide: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -317,7 +317,7 @@ pub static Negotiate: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -346,7 +346,7 @@ pub static BlowItUp: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -381,7 +381,7 @@ pub static NegativeNancy: HelpTopic = HelpTopic {
     tips: &[
         "$why_it_fails is an alias for $negative_nancy. --rounds 1..5 changes each half (default 3); --author nick picks the rewriter.",
         "Blow It Up attacks once then challenges the attacks. Negative Nancy only attacks, with one revision in the middle.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -411,7 +411,7 @@ pub static Readback: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Paste the specification to review. The squad compares independent readings; choose readings with 1a 2b, or type /answer 1: followed by your intended meaning. It rewrites the specification and reads it back again.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -441,7 +441,7 @@ pub static Debugging: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Type the failure, then -- on its own line, then any limits on investigation. Run the proposed test yourself and submit /answer O1 followed by what you observed; /answer unknown records an inconclusive test.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -471,7 +471,7 @@ pub static Trace: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Type your question, then -- on its own line, then the source text. Add another -- line between sources. The squad extracts claims, checks exact quotations and assembles a source-backed brief.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -500,7 +500,7 @@ pub static Rank: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -530,7 +530,7 @@ pub static Tune: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Type the reusable prompt, then -- on its own line, then the task to test. The squad builds test cases, tries prompt variants and checks held-out cases before selecting a prompt.",
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],
@@ -559,7 +559,7 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
         ),
     ],
     tips: &[
-        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Results appear in the transcript. After closing notices, suggestions, history and quotes, Esc twice within two seconds also stops the active contest.",
         "Availability and participant requirements are checked before admission.",
     ],
     see_also: &[HelpContext::Composer],

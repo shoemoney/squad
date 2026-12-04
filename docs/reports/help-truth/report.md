@@ -32,3 +32,25 @@ Text fixed: 6 FALSE audit rows (two Confirm claims; Confirm Ctrl+C footer; Pick 
 Corrected 24 /save command rows plus Reports prose: latest finished/picked contest takes priority over focus and Space selection. Palette no longer advertises a swallowed Ctrl+P. Admission waiting permits editing the next draft. Error F6 is explicitly outside recovery choices. KeyCheck footer and highlighted action now say wait/back rather than offering a dead validation or browser action. Catalog discovery omits dead ? pending dispatch handoff. Room footers now name the input owner, omit swallowed search/focus controls and omit transcript End and commands tails while an overlay owns input. This covers Participants, Debug, Actions, Confirm, ExportPath, Search and StatusDetails.
 
 Outside owned files: help/mod.rs composer / and stored plain-o text remain exact handoffs above. help/setup.rs:209 must say `Wait for the provider retry time before pressing Enter again. Esc opens Quit setup choices; Keep editing is recommended. Retrying immediately may hit the same limit.` This file was not included in the assigned content/bindings/footer surfaces.
+
+## Group 3 — conditions
+
+Mode Escape descriptions now name overlay priority and the two-second window. Transcript actions name focused eligible reply states; completion describes first/subsequent Tab and Enter submission. Approval hints name ready quotes, selected Run, confirmation limit and acknowledgement. Interrupt hints name stop/plan-cancel/draft-confirm precedence. Setup wait screens use local cancellation wording. Small-screen help states its own 60×16 rendering minimum. Result details Escape returns through the result. Stopped/failed cards no longer promise Retry is selected. Model save says “if valid”.
+
+Remaining exact copy handoffs (reserved or outside assigned content/footer scope):
+
+- help/mod.rs:169: `Cancelled reply: with composer focus at the top line and suggestions closed, Up recalls submitted input.`
+- app.rs:942: `Enter chooses highlighted Run or Back (Run requires a ready quote inside the confirmation limit).`
+- help/details.rs:109 and help/states.rs:567: `Ctrl+C cancels work/plan first; otherwise quits (draft: confirm).`
+- session_picker.rs:331,335,339: `Ctrl+C quit (work/plan: cancel; draft: confirm)`; browser Enter: `Switch if session is healthy and work/acknowledgement/plans are idle`.
+- recovery.rs:650: `Ctrl+C quit (work/plan: cancel; draft: confirm)`.
+- widgets/help.rs:765: `q closes outside the filter; Esc or F1 always closes`.
+- help/states.rs:372: `Read the recommended choice. y explicitly approves a ready plan; Enter follows the screen's limit-aware default.`
+- help/setup.rs:85: `Esc keeps editing; Enter chooses the highlighted row (Keep editing initially); q quits setup.`
+- help/setup.rs:33,37,41,45,49: `Enter chooses the highlighted destination option; s always keeps the key in memory for this session (recommended initially). p chooses a settings destination. Esc or q exits without changing the original file.`
+- help/setup.rs:25,29: `Enter chooses the highlighted option (Save key and try later initially); p opens paid consent; Esc or q exits without saving.`
+- plan_chain.rs:532: save retry must name `Save in the result menu, when offered`; a literal s in the composer is text.
+
+## Group 4 — missing controls
+
+Sessions summary now advertises page movement, rename cursor/Delete semantics and deletion choice aliases. Theme advertises q restore. Palette advertises Backspace. These are all seven MISSING table rows (the audit headline says six; two rename rows are separate). Session footer edits remain the reserved-file handoff above.

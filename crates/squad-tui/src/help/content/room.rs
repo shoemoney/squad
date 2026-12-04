@@ -19,7 +19,7 @@ pub static Composer: HelpTopic = HelpTopic {
 pub static Transcript: HelpTopic = HelpTopic {
     id: "transcript",
     title: "Transcript",
-    summary: "F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts at the latest and Down at the first. Select, copy, retry, regenerate or stop the focused reply. End returns live.",
+    summary: "F6 moves focus to the transcript. Up/Down selects a message. With no current message, Up starts at the latest and Down at the first. On a focused eligible ordinary reply: Space selects a finished reply; t retries an unretried failure, r regenerates an eligible reply, x stops a running reply. End returns live.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Focus),
         super::super::bindings::hint(super::super::bindings::Action::Select),
@@ -52,7 +52,7 @@ pub static Search: HelpTopic = HelpTopic {
 pub static Typeahead: HelpTopic = HelpTopic {
     id: "typeahead",
     title: "Suggestions",
-    summary: "Type @, $ or / to find recipients, modes or commands. Tab opens the starter menu; Enter accepts a selected suggestion.",
+    summary: "Type @, $ or / to find recipients, modes or commands. Tab opens the starter menu; Enter accepts only when the suggestion is eligible for Enter completion; otherwise it submits the input. First Tab opens/selects; the next Tab accepts.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Complete),
         super::super::bindings::hint(super::super::bindings::Action::Up),
@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review members, work, estimated cost and the upper bound before approval. In this version, Enter on an ordinary plan goes back to edit; on a recovery review it approves the displayed plan, even above the confirmation limit. y approves; n or q cancels. Esc keeps your draft. Approval never overrides the daily spending limit. Read the displayed choices before pressing Enter.",
+    summary: "Review members, work, estimated cost and the upper bound before approval. In this version, Enter on an ordinary plan goes back to edit; on a recovery review it approves the displayed plan, even above the confirmation limit. With a plan present and no acknowledgement pending, y approves; n or q cancels. Esc keeps your draft. Approval never overrides the daily spending limit. Read the displayed choices before pressing Enter.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -82,7 +82,7 @@ pub static Confirm: HelpTopic = HelpTopic {
 pub static QuitConfirm: HelpTopic = HelpTopic {
     id: "quit-confirm",
     title: "Discard unsaved draft?",
-    summary: "Keep editing is selected. Enter, Esc or n closes this choice and retains your text. In the room, only y discards the unsaved draft and quits Squad. During setup, the labelled q option discards setup; y has no effect. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk.",
+    summary: "Keep editing is selected. In the room, Enter, Esc or n closes this choice and retains your text. In the room, only y discards the unsaved draft and quits Squad. During setup, Enter chooses the highlighted row (Keep editing initially); the labelled q option discards setup and y has no effect. F1 or ? opens help without choosing either action; close help to return to the same choice. Saved results remain on disk.",
     keys: &[
         (
             super::super::bindings::hint(super::super::bindings::Action::Enter).0,
@@ -188,7 +188,7 @@ pub static Settings: HelpTopic = HelpTopic {
 pub static Sessions: HelpTopic = HelpTopic {
     id: "sessions",
     title: "Sessions",
-    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Press r to rename (Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. While browsing, Up/Down selects and PgUp/PgDn moves eight rows; Enter switches a healthy session only when work, acknowledgement and plans are idle. Press r to rename (Left/Right/Home/End moves the cursor, Delete removes the next character, Enter saves, Esc cancels; empty names are refused). Press d or Delete to delete: Keep is selected first; Up/Down, Left/Right or Tab changes the deletion choice. Conversation deletion keeps saved files; a separate option also removes session directory files. Exports elsewhere stay at their chosen paths. Daily spend is retained. Switch rooms before deleting the currently open session. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. While browsing, Esc or q closes without switching. During rename, q is name text; Esc cancels renaming.",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[("/sessions", "List and switch sessions")],
     tips: &[],
@@ -226,12 +226,12 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
 pub static AdmissionWaiting: HelpTopic = HelpTopic {
     id: "admission-wait",
     title: "Waiting for acknowledgement",
-    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Submission is paused so the request cannot be sent twice. In the ordinary composer you can still edit your next draft; a pending plan dialog blocks editing. Ctrl+C cancels the pending request and keeps this room open for its result and recovery choices.",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Submission is paused so the request cannot be sent twice. In the ordinary composer you can still edit your next draft; a pending plan dialog blocks editing. Ctrl+C cancels an ordinary pending request and keeps this room open. An idle price-quote request instead follows the normal quit/discard path.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         (
             super::super::bindings::hint(super::super::bindings::Action::Quit).0,
-            "Cancel pending request; keep the room open",
+            "Ordinary request: cancel; idle quote: quit (draft: confirm)",
         ),
     ],
     commands: &[],
@@ -245,7 +245,7 @@ pub static AdmissionWaiting: HelpTopic = HelpTopic {
 pub static ResultReader: HelpTopic = HelpTopic {
     id: "read-result",
     title: "Read the result",
-    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C exits Squad.",
+    summary: "You are reading the retained result inside its action menu. Up/Down or j and k scroll one line; PageUp/PageDown move one page; Home or g goes to the start, End or G to the end. The footer shows position and the end of the document. Technical run details are hidden initially; use the details toggle to read identifiers, provenance and export commands. Toggle back to restore your result position. Esc from details returns to the result; Esc or v from the result returns to the same options. q leaves the result for the start menu or room. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation.",
     keys: &[
         crate::help::bindings::hint(crate::help::bindings::Action::ResultDetails),
         ("Up", "Read earlier lines"),
@@ -256,9 +256,9 @@ pub static ResultReader: HelpTopic = HelpTopic {
         ("g", "Start of document"),
         ("End", "End of document (also G)"),
         ("G", "End of document"),
-        ("Esc", "Back to result options"),
+        ("Esc", "Details: back to result; result: back to options"),
         ("F1", "Help"),
-        ("Ctrl+C", "Exit Squad"),
+        ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)"),
     ],
     commands: &[],
     tips: &[
@@ -272,14 +272,15 @@ pub static ResultReader: HelpTopic = HelpTopic {
 pub static ThemePicker: HelpTopic = HelpTopic {
     id: "theme-picker",
     title: "Choose a theme",
-    summary: "Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc restores the previous theme. Close help to return to the same preview and selection. Ctrl+C exits Squad.",
+    summary: "Choose how the room looks. Up/Down previews the highlighted theme. Enter keeps it; Esc or q restores the previous theme. Close help to return to the same preview and selection. Ctrl+C cancels work or a pending plan first; otherwise quits, with draft confirmation.",
     keys: &[
         ("Up", "Preview the previous theme"),
         ("Down", "Preview the next theme"),
         ("Enter", "Keep the previewed theme"),
-        ("Esc", "Restore the previous theme"),
+        ("Esc", "Restore the previous theme (also q)"),
+        ("q", "Restore the previous theme"),
         ("F1", "Help"),
-        ("Ctrl+C", "Exit Squad"),
+        ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)"),
     ],
     commands: &[("/theme", "Open theme selection")],
     tips: &[
@@ -314,8 +315,8 @@ pub static PatchRunning: HelpTopic = HelpTopic {
     title: "Patch in progress",
     summary: "A member is revising the saved plan against the finding ledger, recording which findings are fixed or accepted. A reply usually takes seconds to a few minutes; the room shows elapsed time and provider retries. Wait for the patched plan and its next-step menu.",
     keys: &[
-        ("Enter", "Keep waiting"),
-        ("Esc", "Stop active work"),
+        ("Enter", "Empty composer: keep waiting; text: submit"),
+        ("Esc", "Dismiss overlays first, then stop active reply"),
         ("F1", "Help"),
         ("Ctrl+C", "Cancel active work"),
     ],

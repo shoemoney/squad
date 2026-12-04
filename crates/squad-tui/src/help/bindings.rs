@@ -182,7 +182,7 @@ pub const BINDINGS: &[Binding] = &[
         KeyCode::Esc,
         M::NONE,
         Escape,
-        "Back one step; press twice to stop a contest"
+        "Dismiss overlays first; then Esc twice within 2s stops a contest; guided input: back"
     ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
     b!(
@@ -206,7 +206,7 @@ pub const BINDINGS: &[Binding] = &[
         KeyCode::Char('c'),
         M::CONTROL,
         Quit,
-        "Cancel running work; otherwise quit"
+        "Cancel work or pending plan; otherwise quit (draft: confirm)"
     ),
     b!("Up", KeyCode::Up, M::NONE, Up, "Previous"),
     b!("Down", KeyCode::Down, M::NONE, Down, "Next"),
@@ -448,7 +448,7 @@ pub const BINDINGS: &[Binding] = &[
         code: KeyCode::Char('q'),
         modifiers: M::NONE,
         action: Action::Quit,
-        description: "Quit from transcript",
+        description: "Quit from transcript (draft: confirm)",
     },
     Binding {
         context: Some(HelpContext::Commands),
@@ -600,7 +600,7 @@ pub fn admission_hint() -> String {
 pub fn help_quit_hint() -> String {
     format!("{} help · {} quit", key(Action::Help), key(Action::Quit))
 }
-pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Exit")];
+pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Cancel work/plan; otherwise quit (draft: confirm)")];
 pub fn parse(key: &str) -> Option<&'static Binding> {
     BINDINGS.iter().find(|b| b.key == key)
 }

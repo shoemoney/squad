@@ -1809,9 +1809,9 @@ pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
         "/save".to_owned(),
         format!("/export {scope}"),
         "F7 details".to_owned(),
-        "Esc back".to_owned(),
+        "Esc dismiss".to_owned(),
         "Ctrl+G mode".to_owned(),
-        "Ctrl+C quit".to_owned(),
+        "Ctrl+C quit (work: stop; draft: confirm)".to_owned(),
     ];
     if !follow {
         parts.insert(0, "End: back to live".to_owned());
@@ -1822,7 +1822,7 @@ pub fn completion_hints(scope: &str, width: usize, follow: bool) -> String {
         row = row.replace("F7 details", "F7");
     }
     if unicode_width::UnicodeWidthStr::width(row.as_str()) > width {
-        row = row.replace("Esc back", "Esc");
+        row = row.replace("Esc dismiss", "Esc");
     }
     row
 }
