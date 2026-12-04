@@ -1,4 +1,4 @@
-Branch: `fix/v1.0.0-tui-blind-c-r2`. Changes: `16065234a`, `ad8cedae6`, `870096016`, `ccf1f553f`.
+Branch: `fix/v1.0.0-tui-blind-c-r2`. Changes: `16065234a`, `ad8cedae6`, `870096016`, `ccf1f553f`, `52336f2e2`.
 
 All new readthrough tests are in `crates/squad-tui/tests/quota_readthrough.rs`,
 with independent 80x24 and 120x36 cases. Before the fixes, ten cases failed;
@@ -25,5 +25,15 @@ Validation passed: `cargo fmt --all --check`,
 regeneration above). Existing ignored performance/PTY-child cases were retained;
 no assertion or deadline was weakened. No credentials or real providers used.
 The task build folder was removed after validation.
+
+Successor alignment: fetched `wip/batch-next`, which had advanced beyond the
+named `acfaa65ab`, and merged that pinned commit as `52336f2e2`. Its quota Help
+closure and `quota_quote_pending` predicates were already present through
+`7c16464e7`; no TUI source or quota tests changed in this merge. The sole conflict
+was equivalent inventory suffix normalization; the successor's `split` version
+was retained. `InventoryDecisions` passes. Formatting, workspace clippy and the
+full TUI suite were repeated successfully on the merged tree, with the same local
+inventory regeneration and cleanup. Native read-only quote exit and actual
+approval-then-Stop tests remain intact; no generic interrupt predicate returned.
 
 verified
