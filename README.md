@@ -318,11 +318,10 @@ When a model fails, refuses or returns nothing usable, another member takes over
 
 ```mermaid
 flowchart TD
-    F[A role fails] --> T[Another member takes over]
-    T --> Q{Usable answer?}
-    Q -->|Yes| D[Done, result says so]
-    Q -->|None left| P[Partial result]
-    P ~~~ Z1[" "] ~~~ Z2[" "]
+    F[Role fails] --> T[Another member<br/>takes over]
+    T --> D[Done:<br/>result says so]
+    T -.-> P[None left:<br/>partial result]
+    D ~~~ Z1[" "] ~~~ Z2[" "]
     style Z1 fill:none,stroke:none
     style Z2 fill:none,stroke:none
 ```
