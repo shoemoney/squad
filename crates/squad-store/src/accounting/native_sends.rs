@@ -1257,6 +1257,60 @@ mod tests {
     }
 
     #[test]
+    fn releasing_prepaid_work_in_delete_transaction_keeps_possibly_sent_money() {
+        for state in ["queued", "generation", "prepared", "sending", "unknown"] {
+            let store = crate::Store::open(":memory:").unwrap();
+            store.call(move |db| {
+                let mut grant = fixture(db);
+                let day = "2026-12-04";
+                prepay_two_scopes(db, grant.work.work_id, day)?;
+                let now = chrono::Utc::now();
+                if state != "queued" {
+                    let hold = prepare_generation(db, &mut grant, now, day, Some(20), 1_000_000)?;
+                    if state != "generation" {
+                        prepare_wire(db, &hold, "before-delete", 220)?;
+                    }
+                    if matches!(state, "sending" | "unknown") {
+                        send_wire(db, "before-delete")?;
+                    }
+                    if state == "unknown" {
+                        db.execute("UPDATE admission_starts SET state='unknown' WHERE start_id='before-delete'", [])?;
+                    }
+                }
+                assert_eq!(daily(db, day)?.reserved_micros, 440);
+                let tx = db.transaction()?;
+                release_prepaid_work_in(&tx, grant.work.work_id)?;
+                tx.rollback()?;
+                assert_eq!(daily(db, day)?.reserved_micros, 440);
+                assert_eq!(prepaid_run_debit(db)?, 440);
+
+                let tx = db.transaction()?;
+                release_prepaid_work_in(&tx, grant.work.work_id)?;
+                release_prepaid_work_in(&tx, grant.work.work_id)?;
+                tx.execute("DELETE FROM work WHERE work_id=?", [grant.work.work_id.to_string()])?;
+                release_prepaid_work_in(&tx, grant.work.work_id)?;
+                tx.commit()?;
+
+                let retained = matches!(state, "sending" | "unknown");
+                assert_eq!(prepaid_run_debit(db)?, if retained { 220 } else { 0 });
+                let spend = daily(db, day)?;
+                assert_eq!(spend.reserved_micros, if retained { 220 } else { 0 });
+                assert_eq!(spend.unknown_calls, u32::from(retained));
+                let physical: Option<String> = db.query_row(
+                    "SELECT state FROM admission_starts WHERE start_id='before-delete'", [],
+                    |row| row.get(0),
+                ).optional()?;
+                assert_eq!(physical.as_deref(), match state {
+                    "prepared" => Some("abandoned"),
+                    "sending" | "unknown" => Some(state),
+                    _ => None,
+                });
+                Ok(())
+            }).unwrap();
+        }
+    }
+
+    #[test]
     fn prepaid_scope_rollover_zero_and_abandon_conserve_the_funded_run() {
         let store = crate::Store::open(":memory:").unwrap();
         store

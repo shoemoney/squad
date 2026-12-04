@@ -212,6 +212,47 @@ pub(super) fn run_delta(db: &Connection, run: &str, delta: i64) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn release_before_delete(tx: &rusqlite::Transaction<'_>, work: WorkId) -> Result<()> {
+    if load_job(tx, work)?.is_none() {
+        return Ok(());
+    }
+    let mut query = tx.prepare(
+        "SELECT start_id,run_id,job_id,amount_micros,day FROM admission_starts
+         WHERE generation_work_id=? AND state='prepared'
+           AND sent_at IS NULL AND provider_request_id IS NULL",
+    )?;
+    let starts = query
+        .query_map([work.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, i64>(3)?,
+                row.get::<_, String>(4)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (start, run, job, amount, day) in starts {
+        release_daily(tx, &day, amount)?;
+        run_delta(tx, &run, -amount)?;
+        let restored = tx.execute(
+            "UPDATE admission_jobs SET remaining_micros=remaining_micros+?
+             WHERE run_id=? AND job_id=? AND remaining_micros<=amount_micros-?",
+            params![amount, run, job, amount],
+        )?;
+        if restored != 1 {
+            return Err(invalid("Missing prepared native quote for deletion"));
+        }
+        tx.execute(
+            "UPDATE admission_starts SET state='abandoned' WHERE start_id=?",
+            [&start],
+        )?;
+        native_sends::abandon_generation_send(tx, &start)?;
+    }
+    native_sends::release_known_generation(tx, work)?;
+    release_work(tx, work)
+}
+
 pub(super) fn release_work(db: &Connection, work: WorkId) -> Result<()> {
     let Some(job) = load_job(db, work)? else {
         return Ok(());
