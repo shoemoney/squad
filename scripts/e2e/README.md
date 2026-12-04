@@ -207,7 +207,8 @@ generates all five, while the verifier's older candidate promised only three.
 The optional rows remain in the inventory and are executed in either case.
 
 Deletion never reclaims an existing `.deleted` receipt, including a recognizable
-pending reservation from an interrupted operation. It refuses with exit 5 and
-labelled Keep data (recommended) and Recover choices. New reservations use
+pending reservation from an interrupted operation. A live session whose receipt
+cannot be reserved refuses with exit 5 and labelled Keep data (recommended) and
+Recover choices. An already retired session retains SESSION_NOT_FOUND exit 4. New reservations use
 exclusive creation before any conversation data is scrubbed. Cleanup may remove
 only the current failed operation's own uncommitted reservation.
