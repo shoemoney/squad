@@ -426,16 +426,18 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
     f.seeded_spend_micros = 45;
     // Check immediately, even if the following wait completes without polling.
     f.assert_ledger();
-    room.submit(request(&f.config, "@member0 over cap")).await;
-    f.wait(|| {
+    let refused = room.submit(request(&f.config, "@member0 over cap")).await;
+    assert!(
+        matches!(&refused, RequestResult::Rejected { error,.. }
+        if error.code==ErrorCode::DAILY_MAX_REACHED && error.text.as_str().contains("daily limit")),
+        "{refused:?}"
+    );
+    assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM work WHERE status='failed'", [], |r| {
-                r.get::<_, i64>(0)
-            })
-            .unwrap()
-            == 1
-    })
-    .await;
+            .query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        1
+    );
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     let result = room
         .submit(request(

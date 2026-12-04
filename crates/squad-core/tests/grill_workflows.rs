@@ -719,10 +719,25 @@ impl SendTrace {
                 .iter()
                 .all(|c| c["active"] == 0)
         );
-        assert!(
-            saved["reservations"].as_array().unwrap().is_empty(),
-            "terminal releases unused capacity and settled physical holds"
-        );
+        for row in saved["reservations"].as_array().unwrap() {
+            assert_eq!(
+                (row["amount_micros"].as_i64(), row["unresolved"].as_i64()),
+                (Some(0), Some(0))
+            );
+            assert!(row["work_id"].is_string() && row["attempt"].is_u64());
+            assert!(
+                saved["admission_starts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|start| {
+                        start["generation_work_id"] == row["work_id"]
+                            && start["generation_attempt"] == row["attempt"]
+                            && start["state"] == "settled"
+                    }),
+                "a terminal reservation must identify its settled physical send: {row}"
+            );
+        }
         for row in saved["spend_daily"].as_array().unwrap() {
             assert_eq!(row["reserved_micros"], 0);
             assert_eq!(row["unknown_calls"], 0);

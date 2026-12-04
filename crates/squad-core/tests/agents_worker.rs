@@ -175,16 +175,20 @@ async fn restart_consumes_interrupted_attempt_rejects_stale_grant_and_never_dupl
 }
 
 #[tokio::test]
-async fn ordinary_lost_stream_keeps_one_unknown_result_without_retry() {
+async fn ordinary_identified_eof_settles_first_receipt_and_retries_once() {
     let f = Fixture::new(2, 20_000_000).await;
     f.fake
         .completions(vec![
             disconnected(),
-            streaming("must not be purchased", "stop"),
+            raw_sse(stream_body_chunked_with_identity(
+                "bounded replacement answer",
+                "stop",
+                100,
+                "ordinary-eof-retry",
+                MODEL,
+            )),
         ])
         .await;
-    // A real generation receipt can settle the cost while the answer remains
-    // unknown. Known cost is not permission to purchase a replacement answer.
     f.fake
         .generation(
             GENERATION,
@@ -193,47 +197,61 @@ async fn ordinary_lost_stream_keeps_one_unknown_result_without_retry() {
         .await;
     let id = f.send("@member0 answer once").await[0];
     let runtime = f.start(OpenMode::Interactive);
-    f.until(||f.store.call(move |db|Ok(db.query_row("SELECT COALESCE(status='failed' AND json_extract(scheduling_meta,'$.resultUnknown')=1,0) FROM work WHERE work_id=?",[id.to_string()],|r|r.get::<_,bool>(0))?)).unwrap() && f.counts().2==25).await;
+    f.until(|| f.status(id) == WorkStatus::Completed).await;
     runtime.shutdown().await.unwrap();
-    assert_eq!(f.counts(), (0, 1, 25));
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
-    let error: ErrorPayload = f
+    let attempts = f
         .store
         .call(move |db| {
-            let raw: String = db.query_row(
-                "SELECT error_json FROM work WHERE work_id=?",
-                [id.to_string()],
-                |r| r.get(0),
+            let mut statement = db.prepare(
+                "SELECT a.attempt, a.outcome, a.reported_cost_micros, a.provider_request_id,
+                    s.state, s.settled_cost_micros
+             FROM attempts a JOIN admission_starts s
+               ON s.generation_work_id=a.work_id AND s.generation_attempt=a.attempt
+             WHERE a.work_id=? ORDER BY a.attempt",
             )?;
-            Ok(serde_json::from_str(&raw)?)
+            let rows = statement
+                .query_map([id.to_string()], |r| {
+                    Ok((
+                        r.get::<_, i64>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)?,
+                        r.get::<_, String>(3)?,
+                        r.get::<_, String>(4)?,
+                        r.get::<_, i64>(5)?,
+                    ))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
         })
         .unwrap();
-    assert_eq!(error.code, ErrorCode::PROVIDER_NETWORK_ERROR);
-    assert!(!error.retryable);
-    assert!(
-        error
-            .recovery
-            .as_ref()
-            .is_some_and(|r| r.details["resultUnknown"] == true)
+    assert_eq!(
+        attempts,
+        vec![
+            (
+                1,
+                "failed".into(),
+                25,
+                GENERATION.into(),
+                "settled".into(),
+                25
+            ),
+            (
+                2,
+                "completed".into(),
+                45,
+                "ordinary-eof-retry".into(),
+                "settled".into(),
+                45
+            ),
+        ]
     );
-    assert!(
-        error
-            .recovery
-            .as_ref()
-            .unwrap()
-            .options
-            .iter()
-            .any(|o| o.selected)
-    );
+    assert_eq!(f.counts(), (1, 2, 70));
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
     let runtime = f.start(OpenMode::Interactive);
     tokio::time::sleep(Duration::from_millis(150)).await;
     runtime.shutdown().await.unwrap();
-    assert_eq!(
-        f.counts(),
-        (0, 1, 25),
-        "restart cannot manufacture a saved answer or buy another call"
-    );
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    assert_eq!(f.counts(), (1, 2, 70));
+    assert_eq!(f.fake.captured_bodies().await.len(), 2);
 }
 
 #[tokio::test]

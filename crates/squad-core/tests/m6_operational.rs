@@ -251,11 +251,13 @@ async fn real_room_daily_max_exact_message_restart_and_raised_max() {
     )
     .unwrap();
     drop(db);
-    room.submit(f.request("@member0 refused")).await;
-    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
-        .await;
-    let events = room.events_after(None, 500).await.unwrap();
-    assert!(events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(WorkStateEvent {error:Some(error),..}) if error.code==ErrorCode::DAILY_MAX_REACHED && error.text.as_str().starts_with("This step may cost up to $"))));
+    let refused = room.submit(f.request("@member0 refused")).await;
+    assert!(
+        matches!(&refused, RequestResult::Rejected { error,.. }
+        if error.code==ErrorCode::DAILY_MAX_REACHED && error.text.as_str().contains("daily limit")),
+        "{refused:?}"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
     assert_eq!(f.fake.captured_bodies().await.len(), 1);
     room.shutdown().await.unwrap();
     f.config.budget.daily_max_usd = 1.;
