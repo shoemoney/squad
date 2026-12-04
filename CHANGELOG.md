@@ -5,10 +5,10 @@ All notable changes to Squad will be documented in this file, following
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
-- Forward fresh durable upgrade notices and explicit acknowledgments through the open room, so terminal clients can preserve notices across reopen and report acknowledgment failures.
-
 
 Changes since v0.9.0-beta.1.
+
+- **Fixed:** Forward fresh durable upgrade notices and explicit acknowledgments through the open room, so terminal clients can preserve notices across reopen and report acknowledgment failures.
 
 - **Fixed:** Ordinary judge rate-limit responses are saved before retrying under a fresh durable attempt within the original limit, rather than relying on hidden client retries or failing after the first throttle.
 
