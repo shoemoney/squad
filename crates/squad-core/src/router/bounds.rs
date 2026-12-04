@@ -197,6 +197,9 @@ fn invalid(message: &'static str) -> StoreError {
 /// completion and safety envelope from the model's context.
 #[derive(Debug, Clone, Copy)]
 pub struct RequestEnvelope {
+    /// Compatibility baseline for detecting schema-caused growth only. Dispatch
+    /// always uses `input` and `required`, including the wire schema reserve.
+    pub input_without_wire_schema: u64,
     pub input: u64,
     pub repair: u64,
     pub output: u64,
@@ -212,6 +215,15 @@ impl RequestEnvelope {
             .saturating_add(self.output)
             .saturating_add(self.safety)
     }
+    /// Identify requests that fit before separate wire schemas were reserved.
+    /// This does not authorize dispatch or change the full request budget.
+    pub fn required_without_wire_schema(self, data: u64) -> u64 {
+        self.input_without_wire_schema
+            .saturating_add(data)
+            .saturating_add(self.repair)
+            .saturating_add(self.output)
+            .saturating_add(self.safety)
+    }
     pub fn data_budget(self, context_length: u64) -> u64 {
         context_length.saturating_sub(self.required(0))
     }
@@ -222,11 +234,13 @@ pub fn request_envelope(
     reasoning: u32,
     context_length: u64,
 ) -> RequestEnvelope {
+    let input_without_wire_schema = step
+        .template
+        .saturating_add(MESSAGE_FRAME)
+        .saturating_add(step.schema);
     RequestEnvelope {
-        input: step
-            .template
-            .saturating_add(MESSAGE_FRAME)
-            .saturating_add(step.schema)
+        input_without_wire_schema,
+        input: input_without_wire_schema
             .saturating_add(squad_agents::context::schema_wire_bound(step.schema)),
         repair: step
             .repair_extra
@@ -509,6 +523,31 @@ mod fee_tests {
         );
         assert_eq!(after.required(after.data_budget(context)), context);
         assert!(after.required(before.data_budget(context)) > context);
+        let schema_only_data = after.data_budget(context) + 1;
+        assert!(after.required(schema_only_data) > context);
+        assert!(
+            after.required_without_wire_schema(schema_only_data) <= context,
+            "a schema-only crossing remains eligible for stage resizing"
+        );
+        let originally_oversized_data = context;
+        assert!(
+            after.required_without_wire_schema(originally_oversized_data) > context,
+            "genuinely oversized material must retain the existing recovery choices"
+        );
+        let saturated = request_envelope(
+            &Step {
+                template: u64::MAX,
+                ..step.clone()
+            },
+            step.visible,
+            0,
+            context,
+        );
+        assert_eq!(
+            saturated.required_without_wire_schema(0),
+            u64::MAX,
+            "the baseline must not subtract wire bytes from a saturated total"
+        );
         assert_eq!(after.data_budget(1), 0);
         assert!(
             after.required(0) > 1,

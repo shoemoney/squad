@@ -306,6 +306,12 @@ fn size_context_stages(
                 step.visible
             };
             let envelope = super::bounds::request_envelope(&step, visible, reasoning, context);
+            // Only compensate for the newly reserved wire schema. A candidate
+            // that was already too large must retain its explicit larger-model
+            // and staged alternatives, rather than silently becoming staging.
+            if envelope.required_without_wire_schema(step.data) > context {
+                return Ok(());
+            }
             // A zero remaining budget cannot make an oversized fixed envelope fit.
             if envelope.required(0) > context || step.data > envelope.data_budget(context) {
                 fits = false;
@@ -2193,5 +2199,90 @@ mod accounting_tests {
         )
         .unwrap();
         assert_eq!(stage_accounting(&db, contest).unwrap(), (625_000, 0));
+    }
+}
+
+#[cfg(test)]
+mod schema_growth_stage_tests {
+    use super::*;
+
+    #[test]
+    fn schema_growth_sizing_preserves_originally_oversized_summary_for_existing_recovery() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog(slug TEXT PRIMARY KEY, context_length INTEGER, supported_params_json TEXT, max_output INTEGER);").unwrap();
+        let participants: Vec<MemberNick> = (0..3)
+            .map(|i| format!("member{i}").parse().unwrap())
+            .collect();
+        let models: BTreeMap<String, ExecutorBinding> = participants
+            .iter()
+            .map(|nick| nick.to_string())
+            .chain(std::iter::once("judge".into()))
+            .map(|nick| {
+                (
+                    nick.clone(),
+                    ExecutorBinding {
+                        model: Text::new(format!("fixture/{nick}")).unwrap(),
+                        effort: ReasoningEffort::Low,
+                    },
+                )
+            })
+            .collect();
+        for (nick, binding) in &models {
+            db.execute(
+                "INSERT INTO catalog VALUES (?,?,'[]',65536)",
+                params![
+                    binding.model.as_str(),
+                    if nick == "member0" {
+                        110_000
+                    } else {
+                        1_000_000
+                    }
+                ],
+            )
+            .unwrap();
+        }
+        let summary = squad_protocol::followup::FollowupContent {
+            question: "A bounded service with authentication and tested restores.".into(),
+            plan: String::new(),
+            final_entries: vec![],
+            findings: vec![],
+        }
+        .context_summary(
+            FollowupMode::Prd,
+            squad_protocol::followup::context_summary_byte_budget(110_000),
+        );
+        let mut setup = BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result: summary,
+            today: Some("A".repeat(45_000)),
+            participants: participants.clone(),
+            human_review: false,
+            rotation: participants,
+            models,
+            prompt_refs: BTreeMap::new(),
+            room_words: constants::ROOM_WORDS,
+            plan_words: 1200,
+            prd_words: 1200,
+            data_dir: String::new(),
+            redaction_tokens: vec![],
+        };
+        let pack = crate::prompts::PromptPack::embedded().unwrap();
+        let original = setup.clone();
+        let limiting = steps(&setup, &pack)
+            .unwrap()
+            .into_iter()
+            .find(|step| step.kind == WorkKind::BassAckwardsPrdMustHave && step.target == "member0")
+            .unwrap();
+        let envelope =
+            super::super::bounds::request_envelope(&limiting, limiting.visible, 0, 110_000);
+        assert!(
+            envelope.required_without_wire_schema(limiting.data) > 110_000,
+            "the retained starting point was already too large before wire-schema growth"
+        );
+        size_context_stages(&db, &mut setup, &pack).unwrap();
+        assert_eq!(
+            setup, original,
+            "schema compensation must not convert an oversized summary into implicit smaller stages"
+        );
     }
 }

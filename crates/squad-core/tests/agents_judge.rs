@@ -3,6 +3,97 @@ use squad_protocol::*;
 use std::time::Duration;
 use support::{fake_openrouter::*, *};
 
+// Keep the original completion requirement and ten-second allowance. Capture a
+// failed state once, before the eventual timeout can hide its first cause.
+async fn until_judge_completed_with_diagnostics(f: &Fixture, id: WorkId, label: &'static str) {
+    let mut printed = false;
+    let result = squad_test_support::timeout(Duration::from_secs(10), "mod.rs::until", async {
+        loop {
+            let status = f.status(id);
+            if status == WorkStatus::Completed {
+                break;
+            }
+            if !printed && matches!(status, WorkStatus::Failed | WorkStatus::Cancelled) {
+                judge_retry_diagnostic(f, id, label, "first terminal failure").await;
+                printed = true;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    if result.is_err() && !printed {
+        judge_retry_diagnostic(f, id, label, "completion timeout").await;
+    }
+    result.unwrap();
+}
+
+async fn judge_retry_diagnostic(f: &Fixture, id: WorkId, label: &str, reason: &str) {
+    let durable = f.store.call(|db| {
+        let tx = db.transaction()?;
+        let mut saved = serde_json::Map::new();
+        for (name, sql) in [
+            ("attempts", "SELECT * FROM attempts ORDER BY rowid"),
+            ("work", "SELECT work_id,kind,target,attempt,status,error_json,scheduling_meta FROM work ORDER BY rowid"),
+            ("judge_repairs", "SELECT * FROM judge_repairs ORDER BY rowid"),
+            ("mode_repairs", "SELECT * FROM mode_repairs ORDER BY rowid"),
+            ("reservations", "SELECT * FROM reservations ORDER BY rowid"),
+            ("spend_daily", "SELECT * FROM spend_daily ORDER BY rowid"),
+            ("admission_runs", "SELECT * FROM admission_runs ORDER BY rowid"),
+            ("admission_jobs", "SELECT * FROM admission_jobs ORDER BY rowid"),
+            ("admission_approvals", "SELECT * FROM admission_approvals ORDER BY rowid"),
+            ("admission_starts", "SELECT * FROM admission_starts ORDER BY rowid"),
+            ("public_work_and_errors", "SELECT seq,kind,payload FROM events WHERE kind='error' OR kind LIKE 'work%' ORDER BY seq"),
+        ] {
+            let mut query = tx.prepare(sql)?;
+            let columns: Vec<String> = query.column_names().map(str::to_owned).collect();
+            let rows = query.query_map([], |row| {
+                let mut object = serde_json::Map::new();
+                for (i, column) in columns.iter().enumerate() {
+                    use rusqlite::types::ValueRef;
+                    let value = match row.get_ref(i)? {
+                        ValueRef::Null => serde_json::Value::Null,
+                        ValueRef::Integer(n) => n.into(),
+                        ValueRef::Real(n) => serde_json::json!(n),
+                        ValueRef::Text(text) => String::from_utf8_lossy(text).into_owned().into(),
+                        ValueRef::Blob(bytes) => serde_json::json!(bytes),
+                    };
+                    object.insert(column.clone(), value);
+                }
+                Ok(serde_json::Value::Object(object))
+            })?.collect::<Result<Vec<_>, _>>()?;
+            saved.insert(name.to_owned(), rows.into());
+        }
+        Ok(serde_json::Value::Object(saved))
+    }).unwrap();
+    let http: Vec<_> = f
+        .fake
+        .server
+        .received_requests()
+        .await
+        .unwrap()
+        .iter()
+        .enumerate()
+        .map(|(index, request)| {
+            serde_json::json!({
+                "request":index+1,
+                "method":request.method.as_str(),
+                "url":request.url.as_str(),
+                "body":serde_json::from_slice::<serde_json::Value>(&request.body)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(&request.body).into_owned().into()),
+            })
+        })
+        .collect();
+    eprintln!("JUDGE_RETRY_DIAGNOSTIC {}", serde_json::to_string_pretty(&serde_json::json!({
+        "test":label,
+        "reason":reason,
+        "workId":id.to_string(),
+        "expectedCompletionPosts":3,
+        "scriptedResponses":["HTTP 429 Retry-After: 0","HTTP 429 Retry-After: 0","HTTP 200 valid judge response"],
+        "durable":durable,
+        "httpSequence":http,
+    })).unwrap());
+}
+
 #[tokio::test]
 async fn fresh_cases_have_two_messages_no_personas_or_foreign_material_and_high_effort() {
     let f = Fixture::new(2, 20_000_000).await;
@@ -118,7 +209,12 @@ async fn judges_retry_rate_limits_and_cancel_queued_and_active_calls() {
         .await;
     let (id, _) = f.standalone("rate");
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.status(id) == WorkStatus::Completed).await;
+    until_judge_completed_with_diagnostics(
+        &f,
+        id,
+        "judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+    )
+    .await;
     assert_eq!(f.fake.captured_bodies().await.len(), 3);
     runtime.shutdown().await.unwrap();
 
@@ -387,7 +483,8 @@ async fn final_debate_verdict_survives_two_rate_limits() {
         .await;
     let (id, _) = f.final_case();
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.status(id) == WorkStatus::Completed).await;
+    until_judge_completed_with_diagnostics(&f, id, "final_debate_verdict_survives_two_rate_limits")
+        .await;
     assert_eq!(f.fake.captured_bodies().await.len(), 3);
     let events = f
         .store
