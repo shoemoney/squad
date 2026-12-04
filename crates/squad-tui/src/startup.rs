@@ -830,9 +830,9 @@ pub fn render_ping_failure_themed(
         buffer,
         "Model check needs attention",
         &[
-            ("Enter/r", "New check; paid approval required"),
+            ("r", "New check; paid approval required"),
             ("m", "Choose different models"),
-            ("q", "Quit"),
+            ("Enter/q/Esc", "Leave"),
             ("?", "Help"),
         ],
     );
@@ -846,12 +846,10 @@ pub fn render_ping_failure_themed(
     ];
     tail.push(Line::raw(""));
     tail.push(Line::styled(
-        "q/Esc: Recommended — leave; inspect settings before another call",
+        "Enter/q/Esc: Recommended — leave; inspect settings before another call",
         theme.chrome(),
     ));
-    tail.push(Line::raw(
-        "Enter/r: New check; paid checks require approval",
-    ));
+    tail.push(Line::raw("r: New check; paid checks require approval"));
     tail.push(Line::raw("  m        Choose different models"));
     if can_continue {
         tail.push(Line::raw("  c        Continue without the failed ones"));
@@ -1036,7 +1034,7 @@ pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::h
             report.models.iter().filter(|m| m.ok).count(),
             report.models.iter().filter(|m| !m.ok).count()
         ),
-        "q/Esc: Recommended — keep settings and leave; inspect models with squad catalog before another check. m: change models. Enter/r: request a new check; paid checks need approval.".into(),
+        "Enter/q/Esc: Recommended — keep settings and leave; inspect models with squad catalog before another check. m: change models. r: request a new check; paid checks need approval.".into(),
     ];
     if report.can_continue() {
         lines.push("c: Continue without failed members for this session only.".into());
@@ -1058,6 +1056,14 @@ pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::h
     lines.push(report.charge_message().into());
     help.notice = Some(lines.join("\n"));
     help
+}
+
+fn recovery_shortcut(key: KeyCode) -> Option<Recovery> {
+    match key {
+        KeyCode::Enter | KeyCode::Esc | KeyCode::Char('q') => Some(Recovery::Quit),
+        KeyCode::Char('r') => Some(Recovery::Retry),
+        _ => None,
+    }
 }
 
 pub async fn recover(
@@ -1115,6 +1121,17 @@ pub async fn recover(
                     }
                     continue;
                 }
+                if !credits_link && let Some(action) = recovery_shortcut(key.code) {
+                    return Ok((
+                        action,
+                        StartupSession {
+                            guard,
+                            terminal,
+                            screen: StartupScreen::new(config),
+                            started: Instant::now(),
+                        },
+                    ));
+                }
                 match key.code {
                     KeyCode::Enter | KeyCode::Esc if credits_link => {
                         credits_link = false;
@@ -1144,8 +1161,6 @@ pub async fn recover(
                         credits_link = false;
                         continue;
                     }
-                    KeyCode::Char('q') => (),
-                    KeyCode::Esc if help.is_none() => continue,
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
                             Recovery::Interrupted,
@@ -1167,17 +1182,6 @@ pub async fn recover(
                         });
                         continue;
                     }
-                    KeyCode::Char('r') | KeyCode::Enter if help.is_none() && !credits_link => {
-                        return Ok((
-                            Recovery::Retry,
-                            StartupSession {
-                                guard,
-                                terminal,
-                                screen: StartupScreen::new(config),
-                                started: Instant::now(),
-                            },
-                        ));
-                    }
                     KeyCode::Char('c')
                         if help.is_none() && !credits_link && report.can_continue() =>
                     {
@@ -1193,15 +1197,6 @@ pub async fn recover(
                     }
                     _ => continue,
                 }
-                return Ok((
-                    Recovery::Quit,
-                    StartupSession {
-                        guard,
-                        terminal,
-                        screen: StartupScreen::new(config),
-                        started: Instant::now(),
-                    },
-                ));
             }
         }
     }
@@ -1296,6 +1291,21 @@ fn path_line_with_temp(
 #[cfg(test)]
 mod public_recovery_tests {
     #[test]
+    fn enter_and_escape_leave_without_a_new_check() {
+        use crossterm::event::KeyCode;
+        for key in [KeyCode::Enter, KeyCode::Esc, KeyCode::Char('q')] {
+            assert!(matches!(
+                super::recovery_shortcut(key),
+                Some(super::Recovery::Quit)
+            ));
+        }
+        assert!(matches!(
+            super::recovery_shortcut(KeyCode::Char('r')),
+            Some(super::Recovery::Retry)
+        ));
+    }
+
+    #[test]
     fn visible_startup_recovery_recommends_no_new_call() {
         let report = squad_core::ping::PingReport {
             models: vec![],
@@ -1308,13 +1318,13 @@ mod public_recovery_tests {
             .iter()
             .map(|cell| cell.symbol())
             .collect::<String>();
-        assert!(text.contains("q/Esc: Recommended"), "{text}");
+        assert!(text.contains("Enter/q/Esc: Recommended"), "{text}");
         assert!(text.contains("paid checks require approval"));
         assert!(
             super::recovery_help(&report)
                 .notice
                 .unwrap()
-                .contains("q/Esc: Recommended")
+                .contains("Enter/q/Esc: Recommended")
         );
     }
 }

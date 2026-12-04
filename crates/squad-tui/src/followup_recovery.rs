@@ -563,7 +563,7 @@ mod prd_loop_tests {
         assert!(crate::recovery::key(
             &mut app,
             &crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Enter,
+                crossterm::event::KeyCode::Char('e'),
                 crossterm::event::KeyModifiers::NONE
             )
         ));

@@ -67,6 +67,19 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.code == KeyCode::F(1) {
         return false;
     }
+    // The recommended choice is Cancel. Other actions use their labelled keys.
+    let default_key = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
+    let key = if key.code == KeyCode::Enter
+        && key.modifiers.is_empty()
+        && recovery
+            .options
+            .iter()
+            .any(|option| option.action == RecoveryAction::Cancel)
+    {
+        &default_key
+    } else {
+        key
+    };
     if let KeyCode::Char(marker @ ('$' | '@')) = key.code
         && !key
             .modifiers
@@ -653,9 +666,9 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
         options.render(options_area, frame.buffer_mut());
     }
     Paragraph::new(if recovery.options.len() > 4 {
-        "↑/↓ Enter · Tab more · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+        "↑/↓ inspect · Use option key · Enter/Esc cancel · Tab more · F1 help"
     } else {
-        "↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit"
+        "↑/↓ inspect · Use option key · Enter/Esc cancel · F1 help"
     })
     .render(
         Rect {
@@ -707,7 +720,7 @@ mod presentation_tests {
         assert_eq!(app.recovery_menu_view.as_ref().unwrap().1.selected, 6);
         assert!(key(
             &mut app,
-            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE)
         ));
         assert!(app.recovery_menu_view.as_ref().unwrap().1.full_list);
         assert_eq!(decision(&app).unwrap().options.len(), original.len());
@@ -719,7 +732,7 @@ mod presentation_tests {
         }
         assert!(key(
             &mut app,
-            &KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE)
+            &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)
         ));
         assert!(app.session.error_payload.is_none());
     }

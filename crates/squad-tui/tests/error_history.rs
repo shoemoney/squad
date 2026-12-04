@@ -137,7 +137,7 @@ fn local_save_cause_and_save_only_repair_survive_the_same_boundary() {
     let public = app.session.error_payload.as_ref().unwrap().text.as_str();
     assert!(public.starts_with("The save destination's folder does not exist."));
     assert!(public.contains("/save out.md"));
-    assert!(public.contains("Cost unknown:"));
+    assert!(public.contains("no new provider charge"));
     assert!(!public.contains("INTERNAL_BODY"));
 }
 

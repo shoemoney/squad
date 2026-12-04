@@ -180,7 +180,10 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         panic!("existing explicit path must be refused");
     };
     assert!(
-        error.text.as_str().contains("try plan-1.md"),
+        error
+            .text
+            .as_str()
+            .contains("A file already exists at the save destination."),
         "{}",
         error.text
     );
@@ -407,7 +410,7 @@ async fn missing_save_folder_explains_path_and_restores_draft() {
     );
     assert!(error.text.as_str().contains("/save out.md"));
     assert!(error.text.as_str().contains("1. Recommended"));
-    assert!(error.text.as_str().contains("Cost unknown:"));
+    assert!(error.text.as_str().contains("no new provider charge"));
     assert!(matches!(
         error.public_cause(),
         Some(squad_protocol::PublicCause::LocalIo { .. })
@@ -441,7 +444,7 @@ async fn permission_denied_names_destination() {
             .starts_with("File permissions prevented saving the result.")
     );
     assert!(error.text.as_str().contains("/save out.md"));
-    assert!(error.text.as_str().contains("Cost unknown:"));
+    assert!(error.text.as_str().contains("no new provider charge"));
 }
 
 #[test]
