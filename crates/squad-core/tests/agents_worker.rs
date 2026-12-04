@@ -193,7 +193,7 @@ async fn ordinary_lost_stream_keeps_one_unknown_result_without_retry() {
         .await;
     let id = f.send("@member0 answer once").await[0];
     let runtime = f.start(OpenMode::Interactive);
-    f.until(||f.store.call(move |db|Ok(db.query_row("SELECT status='failed' AND json_extract(scheduling_meta,'$.resultUnknown')=1 FROM work WHERE work_id=?",[id.to_string()],|r|r.get::<_,bool>(0))?)).unwrap() && f.counts().2==25).await;
+    f.until(||f.store.call(move |db|Ok(db.query_row("SELECT COALESCE(status='failed' AND json_extract(scheduling_meta,'$.resultUnknown')=1,0) FROM work WHERE work_id=?",[id.to_string()],|r|r.get::<_,bool>(0))?)).unwrap() && f.counts().2==25).await;
     runtime.shutdown().await.unwrap();
     assert_eq!(f.counts(), (0, 1, 25));
     assert_eq!(f.fake.captured_bodies().await.len(), 1);

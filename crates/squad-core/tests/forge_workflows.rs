@@ -4,6 +4,8 @@ mod committed_progress;
 mod fake_openrouter;
 #[path = "support/ledger.rs"]
 mod ledger;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -561,13 +563,19 @@ async fn stop_reopened_unknown(
             1,
             "first interrupted request is sent once"
         );
-        assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.work_id=? AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND r.amount_micros>0)",[id],|r|r.get::<_,bool>(0)).unwrap(),"unknown provider cost remains counted");
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, id).is_empty(),
+            "unknown provider cost remains counted"
+        );
         assert!(db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.code')='WORK_CANCELLED' AND json_extract(payload,'$.recovery.details.resultUnknown')=1)",[id],|r|r.get::<_,bool>(0)).unwrap(),"publish original cause and recovery to the person");
     }
-    let holds = restart_contract_rows(
-        config,
-        "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id",
-    );
+    let funded = |db: &rusqlite::Connection| {
+        unknown
+            .iter()
+            .map(|(id, _)| unknown_exposure::unresolved_holds(db, id))
+            .collect::<Vec<_>>()
+    };
+    let holds = funded(&db);
     let pending = restart_contract_rows(
         config,
         "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1 ORDER BY work_id,attempt",
@@ -612,24 +620,17 @@ async fn stop_reopened_unknown(
         0,
         "release unused plan pool only"
     );
-    for (id, raw) in unknown {
+    for (id, raw) in &unknown {
         assert_eq!(
             db.query_row("SELECT error_json FROM work WHERE work_id=?", [id], |r| {
                 r.get::<_, String>(0)
             })
             .unwrap(),
-            raw,
+            *raw,
             "Stop retains original uncertainty"
         );
     }
-    assert_eq!(
-        restart_contract_rows(
-            config,
-            "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN(SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1) ORDER BY reservation_id"
-        ),
-        holds,
-        "Stop retains unknown holds"
-    );
+    assert_eq!(funded(&db), holds, "Stop retains unknown holds");
     assert_eq!(
         restart_contract_rows(
             config,

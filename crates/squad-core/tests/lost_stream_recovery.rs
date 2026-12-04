@@ -1,4 +1,6 @@
 //! A transmitted stream without a complete local result is not a retry budget.
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
@@ -61,10 +63,21 @@ async fn unit_review4_accepted_partial_stream_is_unknown_and_never_buys_a_retry_
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         let db = f.db();
-        let (attempts,unknown,held):(i64,i64,i64)=db.query_row("SELECT (SELECT COUNT(*) FROM attempts),(SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily),(SELECT COALESCE(SUM(amount_micros),0) FROM reservations)",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
+        let (attempts, unknown, work_id): (i64, i64, String) = db
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM attempts),
+               (SELECT COALESCE(SUM(unknown_calls),0) FROM spend_daily),
+               (SELECT work_id FROM work WHERE target='member0')",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
         assert_eq!(attempts, 1, "no automatic second provider ordinal");
         assert_eq!(unknown, 1, "an incomplete answer is not known free");
-        assert!(held > 0, "possible billed cost stays held");
+        assert!(
+            !unknown_exposure::unresolved_holds(&db, &work_id).is_empty(),
+            "possible billed cost stays held"
+        );
         let raw: String = db
             .query_row(
                 "SELECT error_json FROM work WHERE target='member0'",

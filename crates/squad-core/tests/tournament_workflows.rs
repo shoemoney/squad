@@ -1,5 +1,7 @@
 #[path = "../../squad-agents/tests/support/fake_openrouter.rs"]
 mod fake_openrouter;
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use fake_openrouter::*;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
@@ -1437,19 +1439,12 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
     let completed_count = completed.len();
     room.shutdown().await.unwrap();
     hold.store(false, std::sync::atomic::Ordering::SeqCst);
-    let unknown_holds: Vec<(String, i64)> = interrupted
+    let unknown_holds: Vec<_> = interrupted
         .iter()
         .map(|work| {
-            let held: i64 = f
-                .db()
-                .query_row(
-                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
-                    [work],
-                    |r| r.get(0),
-                )
-                .unwrap();
+            let held = unknown_exposure::unresolved_holds(&f.db(), work);
             assert!(
-                held > 0,
+                !held.is_empty(),
                 "an unfinished sent ballot retains its possible charge"
             );
             (work.clone(), held)
@@ -1545,13 +1540,7 @@ async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_relea
     );
     for (work, held) in unknown_holds {
         assert_eq!(
-            f.db()
-                .query_row(
-                    "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE work_id=?",
-                    [work],
-                    |r| r.get::<_, i64>(0)
-                )
-                .unwrap(),
+            unknown_exposure::unresolved_holds(&f.db(), &work),
             held,
             "manual recovery must not make an earlier sent ballot free"
         );

@@ -15,6 +15,8 @@
 //! with a balanced ledger; unknown recovery does not invent a missing answer.
 // Each included workflow file loads the shared fake provider module on its own.
 #![allow(clippy::duplicate_mod)]
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use squad_agents::openrouter::OpenRouterClient;
 use squad_core::room::RoomHandle;
 use squad_protocol::*;
@@ -439,12 +441,13 @@ async fn execute(
                 unknown.len() as i64,
                 "{label}: each interrupted happy-path request has exactly one original physical attempt"
             );
-            let held_unknown: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1 AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND EXISTS(SELECT 1 FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt AND r.amount_micros>0)", [], |r| r.get(0)).unwrap();
-            assert_eq!(
-                held_unknown,
-                unknown.len() as i64,
-                "{label}: each unknown paid request retains its possible-charge hold"
-            );
+            for work in &unknown {
+                let holds = unknown_exposure::unresolved_holds(&saved_db, work);
+                assert!(
+                    !holds.is_empty(),
+                    "{label}: unknown paid work {work} lost its possible-charge hold"
+                );
+            }
             let mut q = saved_db.prepare("SELECT error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1").unwrap();
             let errors = q
                 .query_map([], |r| r.get::<_, String>(0))
@@ -501,10 +504,13 @@ async fn execute(
                 &saved_db,
                 "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1",
             );
-            let unknown_holds_before = rows(
-                &saved_db,
-                "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)",
-            );
+            let funded = |db: &rusqlite::Connection| {
+                unknown
+                    .iter()
+                    .map(|id| unknown_exposure::unresolved_holds(db, id))
+                    .collect::<Vec<_>>()
+            };
+            let unknown_holds_before = funded(&saved_db);
             drop(saved_db);
             let was_terminal = terminal(&rig.config);
             let pending_before_stop = scalar(
@@ -584,10 +590,7 @@ async fn execute(
                 "{label}: Stop rewrote unresolved charges"
             );
             assert_eq!(
-                rows(
-                    &saved_db,
-                    "SELECT reservation_id,amount_micros,work_id,attempt FROM reservations WHERE work_id IN (SELECT work_id FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1)"
-                ),
+                funded(&saved_db),
                 unknown_holds_before,
                 "{label}: Stop forgave an unknown charge"
             );

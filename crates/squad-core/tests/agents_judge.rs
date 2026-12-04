@@ -317,8 +317,9 @@ async fn judges_retry_rate_limits_and_cancel_queued_and_active_calls() {
 #[tokio::test]
 async fn round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call() {
     for (limit, expected_attempts) in [(20_000_000, 2), (45, 1)] {
-        let f = Fixture::new(2, limit).await;
+        let mut f = Fixture::new(2, limit).await;
         f.use_paid_prices();
+        pin_saved_catalog_pricing(&mut f);
         f.fake
             .completions(vec![malformed_round_score(), malformed_round_score()])
             .await;
@@ -602,23 +603,7 @@ async fn structured_capable_round_judge_prices_and_sends_plain_wire_request() {
     let mut f = Fixture::new(2, 20_000_000).await;
     f.use_paid_prices();
     enable_structured_catalog(&f);
-    let pricing: serde_json::Value = f
-        .store
-        .call(|db| {
-            let pricing: String =
-                db.query_row("SELECT pricing_json FROM catalog", [], |row| row.get(0))?;
-            Ok(serde_json::from_str(&pricing)?)
-        })
-        .unwrap();
-    for model in f.snapshot.catalog.models.values_mut().chain(
-        f.snapshot
-            .members
-            .iter_mut()
-            .chain([&mut f.snapshot.judge])
-            .filter_map(|seat| seat.model.as_mut()),
-    ) {
-        model.pricing.clone_from(&pricing);
-    }
+    pin_saved_catalog_pricing(&mut f);
     f.fake
         .completions(vec![tied_round_score("member0", "member1")])
         .await;
@@ -699,4 +684,24 @@ fn enable_structured_catalog(f: &Fixture) {
             Ok(())
         })
         .unwrap();
+}
+
+fn pin_saved_catalog_pricing(f: &mut Fixture) {
+    let pricing: serde_json::Value = f
+        .store
+        .call(|db| {
+            let pricing: String =
+                db.query_row("SELECT pricing_json FROM catalog", [], |row| row.get(0))?;
+            Ok(serde_json::from_str(&pricing)?)
+        })
+        .unwrap();
+    for model in f.snapshot.catalog.models.values_mut().chain(
+        f.snapshot
+            .members
+            .iter_mut()
+            .chain([&mut f.snapshot.judge])
+            .filter_map(|seat| seat.model.as_mut()),
+    ) {
+        model.pricing.clone_from(&pricing);
+    }
 }

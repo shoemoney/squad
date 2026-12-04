@@ -1,6 +1,8 @@
 #[path = "support/ledger.rs"]
 mod ledger;
 
+#[path = "support/unknown_exposure.rs"]
+mod unknown_exposure;
 use rusqlite::Connection;
 
 fn balanced_transferred_hold() -> Connection {
@@ -75,5 +77,34 @@ fn ledger_counts_prepaid_and_sending_holds_and_detects_missing_or_duplicate_cash
         }))
         .is_err(),
         "duplicate prepaid hold passed the ledger assertion"
+    );
+}
+
+#[test]
+fn scoped_unknown_exposure_keeps_exact_attempt_day_and_wire_identity() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE attempts(work_id TEXT,attempt INTEGER,unresolved INTEGER,
+             reported_cost_micros INTEGER,settled_cost_micros INTEGER);
+         CREATE TABLE reservations(reservation_id TEXT,work_id TEXT,attempt INTEGER,
+             unresolved INTEGER,day TEXT,amount_micros INTEGER);
+         CREATE TABLE admission_starts(start_id TEXT,generation_work_id TEXT,
+             generation_attempt INTEGER,state TEXT,day TEXT,amount_micros INTEGER);
+         INSERT INTO attempts VALUES ('target',1,1,NULL,NULL),('target',2,0,7,7),
+                                    ('peer',1,1,NULL,NULL);
+         INSERT INTO reservations VALUES ('legacy','target',1,1,'2026-12-04',12),
+             ('future','target',NULL,0,'2026-12-04',999),('peer','peer',1,1,'2026-12-04',999);
+         INSERT INTO admission_starts VALUES ('original','target',1,'unknown','2026-12-03',37),
+             ('settled','target',2,'settled','2026-12-04',999),
+             ('abandoned','target',1,'abandoned','2026-12-03',999),
+             ('peer','peer',1,'sending','2026-12-04',999);",
+    )
+    .unwrap();
+    assert_eq!(
+        unknown_exposure::unresolved_holds(&db, "target"),
+        vec![
+            ("wire:original".into(), 1, "2026-12-03".into(), 37),
+            ("reservation:legacy".into(), 1, "2026-12-04".into(), 12),
+        ],
     );
 }

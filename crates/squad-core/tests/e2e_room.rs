@@ -246,8 +246,11 @@ async fn room_full_debate() {
     assert_eq!(state.daily_spend.unknown_calls, 0);
     assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM reservations", [], |r| r
-                .get::<_, i64>(0))
+            .query_row(
+                "SELECT COUNT(*) FROM reservations WHERE amount_micros<>0 OR unresolved<>0",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
             .unwrap(),
         0
     );
@@ -259,6 +262,16 @@ async fn room_full_debate() {
             .unwrap(),
         405
     );
+    let physical: (i64, i64) = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FILTER (WHERE state IN ('prepared','sending','unknown')),
+                COALESCE(SUM(settled_cost_micros),0) FROM admission_starts",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(physical, (0, 405));
     for body in f.fake.captured_bodies().await {
         if body["model"] != "fixture/judge" {
             assert!(!body.to_string().contains("roundTally"));
