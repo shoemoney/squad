@@ -861,7 +861,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(notice_area, frame.buffer_mut());
-    let footer = room_key_help(app);
+    let footer = room_key_help_at(app, now);
     // The back-to-live prefix is part of the line, so the optional "commands" tail is
     // only added when everything still fits; it is never what gets clipped.
     let prefix = if app.session.transcript.follow || !room_navigation_available(app) {
@@ -886,7 +886,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && !app.quit_confirmation
     {
         String::new()
-    } else if complete_room && room_navigation_available(app) {
+    } else if complete_room
+        && room_navigation_available(app)
+        && !app.session.execution_in_flight()
+        && !app.session.active_contest()
+    {
         completion_hints_with_interrupt(
             app.session
                 .latest_lifecycle()
@@ -1856,6 +1860,9 @@ pub fn clear_overlay_rows(rect: Rect, canvas: Rect, buffer: &mut ratatui::buffer
 
 /// A room footer advertises only the input owner’s controls.
 pub fn room_key_help(app: &App) -> String {
+    room_key_help_at(app, Duration::ZERO)
+}
+pub fn room_key_help_at(app: &App, now: Duration) -> String {
     if app.quit_confirmation {
         return "DIALOG · Enter / Esc / n keep editing · y discard and quit · F1 help".into();
     }
@@ -1874,7 +1881,7 @@ pub fn room_key_help(app: &App) -> String {
     } else if !app.session.snapshot.preflights.is_empty() && app.awaiting_ack {
         "PLAN · Waiting for acknowledgement · F1 help".to_owned()
     } else if !app.session.snapshot.preflights.is_empty() {
-        "PLAN · y approve · n / q cancel · Esc back · F1 help".to_owned()
+        "PLAN · y approve · n / q cancel · Esc cancel · F1 help".to_owned()
     } else if matches!(
         app.guided.screen,
         Some(
@@ -1885,7 +1892,12 @@ pub fn room_key_help(app: &App) -> String {
     ) {
         "MENU · Enter choose · Esc back · F1 help".to_owned()
     } else if app.read_only_surface() {
-        "PANEL · Esc back · F1 help".to_owned()
+        "PANEL · Esc close panel · F1 help".to_owned()
+    } else if app.session.active_contest() || app.session.execution_in_flight() {
+        return format!(
+            "{} · F1 · {interrupt} · F6 · Ctrl+F · Ctrl+P",
+            escape_hint(app, now)
+        );
     } else {
         return crate::help::bindings::key_strip(app.text_entry_focused())
             .replace("Ctrl+C quit", interrupt);
@@ -1925,5 +1937,25 @@ pub fn interrupt_hint(app: &App) -> &'static str {
         "Ctrl+C confirm quit"
     } else {
         "Ctrl+C quit"
+    }
+}
+
+/// Escape precedence is shared with dispatch; no cancellation policy lives here.
+pub fn escape_hint(app: &App, now: Duration) -> &'static str {
+    use crate::app::EscapeAction::*;
+    match app.escape_action(now) {
+        Stop if app.session.active_contest() => "Esc: stop the contest",
+        Stop => "Esc: stop this reply",
+        Arm => "Esc twice: stop the contest (2s)",
+        Notice => "Esc: dismiss notice; work continues",
+        Completion => "Esc: close suggestions; work continues",
+        History => "Esc: restore draft; work continues",
+        Quotes => "Esc: clear quotes; work continues",
+        Wait => "Esc: keep waiting",
+        Help => "Esc: close help",
+        Export => "Esc: cancel export",
+        Plan => "Esc: cancel plan",
+        Search => "Esc: close search",
+        _ => "Esc: close panel",
     }
 }

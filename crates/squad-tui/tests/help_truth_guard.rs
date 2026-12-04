@@ -169,6 +169,11 @@ fn surface(name: &str) -> App {
             a.request_quit();
         }
         "help" => a.help = Some(HelpState::read_only(HelpContext::Composer)),
+        "help-filter" => {
+            let mut h = HelpState::read_only(HelpContext::Composer);
+            h.filtering = true;
+            a.help = Some(h);
+        }
         "transcript" => a.focus_input = false,
         "composer" => (),
         _ => panic!("unknown surface"),
@@ -190,6 +195,7 @@ fn modal_footer_never_advertises_search_focus_or_live_keys_consumed_by_dispatch(
         "sessions",
         "discard",
         "help",
+        "help-filter",
     ] {
         let a = surface(name);
         let footer = squad_tui::ui::room_key_help(&a);
@@ -382,5 +388,83 @@ fn running_work_interrupt_claims_stop_before_exit_on_every_shared_room_owner() {
         assert!(matches!(a.pending, Some(Request::Stop { .. })), "{name}");
         assert!(!a.quit && !a.quit_confirmation, "{name}");
         assert_eq!(a.input.text(), "retained");
+    }
+}
+
+#[test]
+fn paused_modal_footers_never_claim_end_resumes_the_transcript() {
+    use ratatui::{Terminal, backend::TestBackend};
+    for name in [
+        "search",
+        "export",
+        "participants",
+        "diagnostics",
+        "settings",
+        "status",
+        "help",
+        "help-filter",
+    ] {
+        let mut a = surface(name);
+        a.session.transcript.follow = false;
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+            .unwrap();
+        let row: String = (0..120)
+            .map(|x| terminal.backend().buffer()[(x, 39)].symbol())
+            .collect();
+        assert!(!row.contains("End: back to live"), "{name}: {row}");
+        press(&mut a, KeyCode::End, KeyModifiers::NONE);
+        assert!(
+            !a.session.transcript.follow,
+            "{name}: fixture no longer owns End"
+        );
+    }
+}
+
+#[test]
+fn running_escape_footer_probes_reply_contest_and_notice_precedence() {
+    fn running(contest: bool) -> App {
+        let mut a = app();
+        a.session.snapshot.participants.push(Presence {
+            nick: "alpha".parse().unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-12-04T00:00:00Z".parse().unwrap(),
+        });
+        if contest {
+            a.session.snapshot.context.active_contest =
+                Some(ContestState::Selection(ContestSelectionState {
+                    contest_id: ContestId::new(),
+                    kind: ContestKind::Debate,
+                    state: ContestSelectionStatus::CollectingAnswers,
+                    state_version: 1,
+                    question_message_id: MessageId::new(),
+                    addressed: vec!["alpha".parse().unwrap()],
+                    answers: vec![],
+                    required_picks: 2,
+                }));
+        }
+        a
+    }
+    let mut a = running(false);
+    assert!(squad_tui::ui::room_key_help(&a).contains("Esc: stop this reply"));
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    let mut a = running(true);
+    assert!(squad_tui::ui::room_key_help(&a).contains("Esc twice: stop the contest"));
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(a.pending.is_none() && a.stop_confirmation.is_some());
+    assert!(squad_tui::ui::room_key_help(&a).contains("Esc: stop the contest"));
+    press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    for contest in [false, true] {
+        let mut a = running(contest);
+        a.notice = Some("Read this first".into());
+        assert!(squad_tui::ui::room_key_help(&a).contains("Esc: dismiss notice; work continues"));
+        press(&mut a, KeyCode::Esc, KeyModifiers::NONE);
+        assert!(a.pending.is_none() && a.notice.is_none());
     }
 }

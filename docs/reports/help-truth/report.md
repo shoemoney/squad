@@ -99,3 +99,18 @@ Final validation:
 - The task-owned internal target directory was deleted; its absence was verified.
 
 The reserved behavior/routing work and semantic guard gaps above remain unverified. This branch does not claim that every original help claim or every decision point is now correct in the combined product.
+
+
+## Keys-and-colour follow-up (findings 2 and 3)
+
+Read the full dispatch map and ranked findings from the fetched keys-and-colour report (audited source d3577a5e). The working branch remains based on 4e592970e, so its actual App dispatcher was checked too.
+
+Running room footers now query the same EscapeAction precedence as dispatch: `Esc: stop this reply`, `Esc twice: stop the contest (2s)`, then `Esc: stop the contest` while armed. Notices, suggestions, history and quotes disclose their higher-priority action and that work continues. Rendering passes current elapsed time so an expired stop window is not advertised as an armed stop. Completed-result footer hints cannot override a newer running reply's cancellation warning. Panels say close and plans say cancel rather than generic Back. No dispatch behavior was changed or requested for these two findings.
+
+The guard adds search/export/model-details/diagnostics/transient/help-filter coverage to the existing modal probes. It checks actual rendered paused footers for absence of `End: back to live`, then probes End to confirm that the transcript remains paused. Ctrl+F is correctly treated as a working close-search key in Search, rather than classified as inert. F6 and other blocked owners retain live-dispatch probes. New Escape probes verify immediate reply Stop, contest arm/second Stop, and notice dismissal before cancellation.
+
+Follow-up validation: 10 help guard tests, 10 chain_b tests and 32 terminal_states tests pass (52 total). `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` also pass. The 52 tests were rerun after the completed-result footer precedence fix and pass. The internal task build directory was deleted and its absence verified. No snapshots or generated inventory/source locks changed in this follow-up. Existing wider integration handoffs remain unchanged.
+
+Verification applies to these two footer findings and the named checks, not the wider reserved routing/behavior work.
+
+verified
