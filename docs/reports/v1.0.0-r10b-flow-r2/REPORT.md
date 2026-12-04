@@ -121,5 +121,6 @@ commits were intact; source `d9dff155d` was pushed before resuming. Earlier
 interrupted or lost full-gate attempts are not qualification passes. New logs
 are written directly into this report's persistent validation directory.
 
-Post-reset formatting check: passed. Clippy, full crate tests, doctests and
-10x guided PTYs remain pending at this checkpoint.
+Post-reset formatting and workspace Clippy (`--all-targets -- -D warnings`):
+passed. Full crate tests, doctests and 10x guided PTYs remain pending at this
+checkpoint.
