@@ -442,7 +442,7 @@ pub fn builtin(name: &str) -> Option<ThemeData> {
         .map(|s| hex(s).expect("built-in hex"))
         .collect();
     // background, surface, text, dim, accent, red, yellow, green, blue, purple, cyan, orange
-    let indices = [0, 1, 3, 2, 3, 4, 1, 2, 7, 6, 5, 8, 7, 9, 6, 7, 5, 4, 10, 4];
+    let indices = [0, 1, 3, 2, 3, 4, 4, 0, 7, 6, 5, 8, 7, 9, 6, 7, 5, 4, 10, 4];
     let colors = ROLES
         .iter()
         .zip(indices)

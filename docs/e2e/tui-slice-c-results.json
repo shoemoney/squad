@@ -1,0 +1,3282 @@
+{
+  "scope": {
+    "rows": 93,
+    "help": 46,
+    "bindings": 47
+  },
+  "feature_counts": {
+    "PASS": 84,
+    "XFAIL": 4,
+    "NOT_RUN": 5
+  },
+  "seconds": 239.495,
+  "exit_code": 1,
+  "candidate": {
+    "pty_harness": "/Users/shoemoney/squad-targets/e2e-tui-c/debug/build/squad-cli/54f1a15ec11f8ba5/out/pty-54f1a15ec11f8ba5",
+    "pty_harness_sha256": "8529ee7f2d601f3d32a40d87093c10fac008f4704c00c3951c7eb1b9a49404dd",
+    "binary": "/Users/shoemoney/squad-targets/e2e-tui-c/debug/squad",
+    "binary_sha256": "e145b5920438e76d479d08a69964842d5c03854c4f35f9ca91e0127f2c019f78",
+    "provider_sha256": "98e6323751be946d54bd0fb161af2e780de427ab63b20723ed9672b6f5764203",
+    "driver_sha256": "21e65b31929c05dcd7281308b97436ba2b31162c49837a117569e5b936b75de7",
+    "inventory_sha256": "b1054862f734a1bc42b4741f47a3afd595000944d8c0125583c8632338c3c0fb",
+    "candidate_source": "b6270a150ae1826cbf19c184fdfd444ceb07edc7",
+    "workspace_revision": "8186e4e128dc627f17a1c932898534138e7cc040",
+    "fast": false
+  },
+  "slice_driver": {
+    "module_sha256": "c63e8d0150102b7db9e80c25f4c2cc35191041f51d2ff91bada9de7c9e0f3906",
+    "mapping_sha256": "39d9b1f32aaae2d438a35c4b5ec48340d7d7ff72839eea0164a9e45564fc7f8d",
+    "sizes": [
+      [
+        80,
+        24
+      ],
+      [
+        120,
+        36
+      ]
+    ],
+    "cases": [
+      {
+        "name": "room-help",
+        "feature_ids": [
+          "tui-help-composer",
+          "tui-help-palette",
+          "tui-help-theme-picker",
+          "tui-help-sessions",
+          "tui-help-settings",
+          "tui-help-status-details",
+          "tui-help-participants",
+          "tui-help-debug-panel",
+          "tui-help-search",
+          "tui-help-typeahead",
+          "tui-help-quit-confirm",
+          "tui-binding-global-f8-participants",
+          "tui-binding-global-f12-debug",
+          "tui-binding-participants-q-escape",
+          "tui-binding-debug-q-escape",
+          "tui-binding-settings-q-escape"
+        ],
+        "defect": null
+      },
+      {
+        "name": "guided",
+        "feature_ids": [
+          "tui-help-guided-build",
+          "tui-help-guided-break",
+          "tui-binding-guidedmenus-0-setup",
+          "tui-binding-guidedmenus-u0024-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "help-controls",
+        "feature_ids": [
+          "tui-help-commands",
+          "tui-binding-commands-g-globals",
+          "tui-binding-commands-tab-editor",
+          "tui-binding-global-u002f-filter"
+        ],
+        "defect": null
+      },
+      {
+        "name": "composer",
+        "feature_ids": [
+          "tui-binding-composer-esc-editor",
+          "tui-binding-composer-ctrl-r-editor",
+          "tui-binding-composer-shift-up-editor",
+          "tui-binding-composer-shift-down-editor",
+          "tui-binding-composer-shift-tab-editor",
+          "tui-binding-global-tab-complete"
+        ],
+        "defect": null
+      },
+      {
+        "name": "reader",
+        "feature_ids": [
+          "tui-binding-resultreader-d-resultdetails",
+          "tui-binding-resultreader-end-end",
+          "tui-binding-resultreader-g-end",
+          "tui-binding-resultreader-g-up",
+          "tui-binding-resultreader-home-up",
+          "tui-help-followup-approval",
+          "tui-binding-guidedmenus-w-menuchoice"
+        ],
+        "defect": null
+      },
+      {
+        "name": "confirm-n",
+        "feature_ids": [
+          "tui-help-confirm",
+          "tui-binding-global-n-cancel"
+        ],
+        "defect": null
+      },
+      {
+        "name": "confirm-q",
+        "feature_ids": [
+          "tui-binding-confirm-q-cancel"
+        ],
+        "defect": null
+      },
+      {
+        "name": "export",
+        "feature_ids": [
+          "tui-help-exportpath"
+        ],
+        "defect": null
+      },
+      {
+        "name": "small",
+        "feature_ids": [
+          "tui-help-toosmall"
+        ],
+        "defect": null
+      },
+      {
+        "name": "setup-key-check",
+        "feature_ids": [
+          "tui-help-key-check"
+        ],
+        "defect": null
+      },
+      {
+        "name": "setup-scan-free",
+        "feature_ids": [
+          "tui-help-model-scan",
+          "tui-binding-scanconsent-f-select"
+        ],
+        "defect": null
+      },
+      {
+        "name": "setup-picker",
+        "feature_ids": [
+          "tui-binding-scanconsent-a-confirm",
+          "tui-binding-modelpicker-e-setup",
+          "tui-binding-modelpicker-f-setup",
+          "tui-binding-modelpicker-j-setup",
+          "tui-binding-modelpicker-k-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "actions",
+        "feature_ids": [
+          "tui-help-actions",
+          "tui-binding-actions-q-escape",
+          "tui-binding-global-ctrl-y-copy"
+        ],
+        "defect": null
+      },
+      {
+        "name": "transcript-quit",
+        "feature_ids": [
+          "tui-binding-transcript-q-quit"
+        ],
+        "defect": null
+      },
+      {
+        "name": "error",
+        "feature_ids": [
+          "tui-help-error"
+        ],
+        "defect": null
+      },
+      {
+        "name": "details",
+        "feature_ids": [
+          "tui-binding-global-f7-detail"
+        ],
+        "defect": null
+      },
+      {
+        "name": "report-crosscheck",
+        "feature_ids": [
+          "tui-help-crosscheckreport",
+          "tui-help-grid",
+          "tui-binding-global-f5-grid"
+        ],
+        "defect": null
+      },
+      {
+        "name": "report-survey",
+        "feature_ids": [
+          "tui-help-surveyreport",
+          "tui-help-detail"
+        ],
+        "defect": null
+      },
+      {
+        "name": "report-probe",
+        "feature_ids": [
+          "tui-help-probereport"
+        ],
+        "defect": null
+      },
+      {
+        "name": "report-census",
+        "feature_ids": [
+          "tui-help-censusreport"
+        ],
+        "defect": null
+      },
+      {
+        "name": "report-tournament",
+        "feature_ids": [
+          "tui-help-reports"
+        ],
+        "defect": "TUI-C-002: generic report cards are not selectable in the live transcript"
+      },
+      {
+        "name": "report-trace",
+        "feature_ids": [
+          "tui-help-traceclaim",
+          "tui-binding-global-f9-trace"
+        ],
+        "defect": null
+      },
+      {
+        "name": "verdict",
+        "feature_ids": [
+          "tui-help-verdict"
+        ],
+        "defect": null
+      },
+      {
+        "name": "human-step",
+        "feature_ids": [
+          "tui-help-humanstep"
+        ],
+        "defect": null
+      },
+      {
+        "name": "case-card",
+        "feature_ids": [
+          "tui-help-case"
+        ],
+        "defect": "TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)"
+      },
+      {
+        "name": "patch-running",
+        "feature_ids": [
+          "tui-help-patch-running"
+        ],
+        "defect": "TUI-C-003: in-flight saved patch help routes to the composer"
+      },
+      {
+        "name": "pick",
+        "feature_ids": [
+          "tui-help-pick"
+        ],
+        "defect": null
+      },
+      {
+        "name": "readiness",
+        "feature_ids": [
+          "tui-help-contest-readiness"
+        ],
+        "defect": null
+      },
+      {
+        "name": "transcript-controls",
+        "feature_ids": [
+          "tui-binding-global-pgup-pageup",
+          "tui-binding-global-pgdn-pagedown",
+          "tui-binding-composer-mouse-wheel-editor",
+          "tui-binding-global-shift-enter-searchprevious"
+        ],
+        "defect": null
+      },
+      {
+        "name": "retry-reply",
+        "feature_ids": [
+          "tui-binding-global-t-retry"
+        ],
+        "defect": null
+      },
+      {
+        "name": "stop-reply",
+        "feature_ids": [
+          "tui-binding-global-x-stop"
+        ],
+        "defect": "TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream"
+      },
+      {
+        "name": "redraw",
+        "feature_ids": [
+          "tui-binding-global-ctrl-l-redraw"
+        ],
+        "defect": null
+      },
+      {
+        "name": "open-key-page",
+        "feature_ids": [
+          "tui-binding-wizardkey-alt-o-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "guided-member",
+        "feature_ids": [
+          "tui-binding-guidedmenus-u0040-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "catalog-wait",
+        "feature_ids": [
+          "tui-help-catalog-wait"
+        ],
+        "defect": null
+      },
+      {
+        "name": "startup-credits",
+        "feature_ids": [
+          "tui-help-startup",
+          "tui-help-account-credits"
+        ],
+        "defect": null
+      },
+      {
+        "name": "include-shaky",
+        "feature_ids": [
+          "tui-binding-modelpicker-s-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "use-ready",
+        "feature_ids": [
+          "tui-binding-modelpicker-u-setup"
+        ],
+        "defect": null
+      },
+      {
+        "name": "guided-offer",
+        "feature_ids": [
+          "tui-help-guided-offer"
+        ],
+        "defect": null
+      },
+      {
+        "name": "admission-wait",
+        "feature_ids": [
+          "tui-help-admission-wait"
+        ],
+        "defect": null
+      }
+    ]
+  },
+  "features": [
+    {
+      "id": "tui-binding-actions-q-escape",
+      "status": "PASS",
+      "mapping": "slice-c:actions",
+      "journeys": [
+        "slice-c-actions-(80, 24)",
+        "slice-c-actions-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-commands-g-globals",
+      "status": "PASS",
+      "mapping": "slice-c:help-controls",
+      "journeys": [
+        "slice-c-help-controls-(80, 24)",
+        "slice-c-help-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-commands-tab-editor",
+      "status": "PASS",
+      "mapping": "slice-c:help-controls",
+      "journeys": [
+        "slice-c-help-controls-(80, 24)",
+        "slice-c-help-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-ctrl-r-editor",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-esc-editor",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-mouse-wheel-editor",
+      "status": "PASS",
+      "mapping": "slice-c:transcript-controls",
+      "journeys": [
+        "slice-c-transcript-controls-(80, 24)",
+        "slice-c-transcript-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-shift-down-editor",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-shift-tab-editor",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-composer-shift-up-editor",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-confirm-q-cancel",
+      "status": "PASS",
+      "mapping": "slice-c:confirm-q",
+      "journeys": [
+        "slice-c-confirm-q-(80, 24)",
+        "slice-c-confirm-q-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-debug-q-escape",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-ctrl-l-redraw",
+      "status": "PASS",
+      "mapping": "slice-c:redraw",
+      "journeys": [
+        "slice-c-redraw-(80, 24)",
+        "slice-c-redraw-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-ctrl-y-copy",
+      "status": "PASS",
+      "mapping": "slice-c:actions",
+      "journeys": [
+        "slice-c-actions-(80, 24)",
+        "slice-c-actions-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-f12-debug",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-f5-grid",
+      "status": "PASS",
+      "mapping": "slice-c:report-crosscheck",
+      "journeys": [
+        "slice-c-report-crosscheck-(80, 24)",
+        "slice-c-report-crosscheck-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-f7-detail",
+      "status": "PASS",
+      "mapping": "slice-c:details",
+      "journeys": [
+        "slice-c-details-(80, 24)",
+        "slice-c-details-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-f8-participants",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-f9-trace",
+      "status": "PASS",
+      "mapping": "slice-c:report-trace",
+      "journeys": [
+        "slice-c-report-trace-(80, 24)",
+        "slice-c-report-trace-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-n-cancel",
+      "status": "PASS",
+      "mapping": "slice-c:confirm-n",
+      "journeys": [
+        "slice-c-confirm-n-(80, 24)",
+        "slice-c-confirm-n-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-pgdn-pagedown",
+      "status": "PASS",
+      "mapping": "slice-c:transcript-controls",
+      "journeys": [
+        "slice-c-transcript-controls-(80, 24)",
+        "slice-c-transcript-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-pgup-pageup",
+      "status": "PASS",
+      "mapping": "slice-c:transcript-controls",
+      "journeys": [
+        "slice-c-transcript-controls-(80, 24)",
+        "slice-c-transcript-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-shift-enter-searchprevious",
+      "status": "PASS",
+      "mapping": "slice-c:transcript-controls",
+      "journeys": [
+        "slice-c-transcript-controls-(80, 24)",
+        "slice-c-transcript-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-t-retry",
+      "status": "PASS",
+      "mapping": "slice-c:retry-reply",
+      "journeys": [
+        "slice-c-retry-reply-(80, 24)",
+        "slice-c-retry-reply-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-tab-complete",
+      "status": "PASS",
+      "mapping": "slice-c:composer",
+      "journeys": [
+        "slice-c-composer-(80, 24)",
+        "slice-c-composer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-u002f-filter",
+      "status": "PASS",
+      "mapping": "slice-c:help-controls",
+      "journeys": [
+        "slice-c-help-controls-(80, 24)",
+        "slice-c-help-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-global-x-stop",
+      "status": "XFAIL",
+      "mapping": "slice-c:stop-reply",
+      "journeys": [
+        "slice-c-stop-reply-(80, 24)",
+        "slice-c-stop-reply-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-guidedmenus-0-setup",
+      "status": "PASS",
+      "mapping": "slice-c:guided",
+      "journeys": [
+        "slice-c-guided-(80, 24)",
+        "slice-c-guided-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-guidedmenus-u0024-setup",
+      "status": "PASS",
+      "mapping": "slice-c:guided",
+      "journeys": [
+        "slice-c-guided-(80, 24)",
+        "slice-c-guided-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-guidedmenus-u0040-setup",
+      "status": "PASS",
+      "mapping": "slice-c:guided-member",
+      "journeys": [
+        "slice-c-guided-member-(80, 24)",
+        "slice-c-guided-member-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-guidedmenus-w-menuchoice",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-e-setup",
+      "status": "PASS",
+      "mapping": "slice-c:setup-picker",
+      "journeys": [
+        "slice-c-setup-picker-(80, 24)",
+        "slice-c-setup-picker-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-f-setup",
+      "status": "PASS",
+      "mapping": "slice-c:setup-picker",
+      "journeys": [
+        "slice-c-setup-picker-(80, 24)",
+        "slice-c-setup-picker-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-j-setup",
+      "status": "PASS",
+      "mapping": "slice-c:setup-picker",
+      "journeys": [
+        "slice-c-setup-picker-(80, 24)",
+        "slice-c-setup-picker-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-k-setup",
+      "status": "PASS",
+      "mapping": "slice-c:setup-picker",
+      "journeys": [
+        "slice-c-setup-picker-(80, 24)",
+        "slice-c-setup-picker-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-s-setup",
+      "status": "PASS",
+      "mapping": "slice-c:include-shaky",
+      "journeys": [
+        "slice-c-include-shaky-(80, 24)",
+        "slice-c-include-shaky-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-modelpicker-u-setup",
+      "status": "PASS",
+      "mapping": "slice-c:use-ready",
+      "journeys": [
+        "slice-c-use-ready-(80, 24)",
+        "slice-c-use-ready-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-participants-q-escape",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-resultreader-d-resultdetails",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-resultreader-end-end",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-resultreader-g-end",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-resultreader-g-up",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-resultreader-home-up",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-scanconsent-a-confirm",
+      "status": "PASS",
+      "mapping": "slice-c:setup-picker",
+      "journeys": [
+        "slice-c-setup-picker-(80, 24)",
+        "slice-c-setup-picker-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-scanconsent-f-select",
+      "status": "PASS",
+      "mapping": "slice-c:setup-scan-free",
+      "journeys": [
+        "slice-c-setup-scan-free-(80, 24)",
+        "slice-c-setup-scan-free-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-settings-q-escape",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-transcript-q-quit",
+      "status": "PASS",
+      "mapping": "slice-c:transcript-quit",
+      "journeys": [
+        "slice-c-transcript-quit-(80, 24)",
+        "slice-c-transcript-quit-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-binding-wizardkey-alt-o-setup",
+      "status": "PASS",
+      "mapping": "slice-c:open-key-page",
+      "journeys": [
+        "slice-c-open-key-page-(80, 24)",
+        "slice-c-open-key-page-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-account-credits",
+      "status": "PASS",
+      "mapping": "slice-c:startup-credits",
+      "journeys": [
+        "slice-c-startup-credits-(80, 24)",
+        "slice-c-startup-credits-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-actions",
+      "status": "PASS",
+      "mapping": "slice-c:actions",
+      "journeys": [
+        "slice-c-actions-(80, 24)",
+        "slice-c-actions-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-admission-wait",
+      "status": "PASS",
+      "mapping": "slice-c:admission-wait",
+      "journeys": [
+        "slice-c-admission-wait-(80, 24)",
+        "slice-c-admission-wait-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-case",
+      "status": "XFAIL",
+      "mapping": "slice-c:case-card",
+      "journeys": [
+        "slice-c-case-card-(80, 24)",
+        "slice-c-case-card-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-catalog-wait",
+      "status": "PASS",
+      "mapping": "slice-c:catalog-wait",
+      "journeys": [
+        "slice-c-catalog-wait-(80, 24)",
+        "slice-c-catalog-wait-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-censusreport",
+      "status": "PASS",
+      "mapping": "slice-c:report-census",
+      "journeys": [
+        "slice-c-report-census-(80, 24)",
+        "slice-c-report-census-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-commands",
+      "status": "PASS",
+      "mapping": "slice-c:help-controls",
+      "journeys": [
+        "slice-c-help-controls-(80, 24)",
+        "slice-c-help-controls-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-composer",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-confirm",
+      "status": "PASS",
+      "mapping": "slice-c:confirm-n",
+      "journeys": [
+        "slice-c-confirm-n-(80, 24)",
+        "slice-c-confirm-n-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-contest-readiness",
+      "status": "PASS",
+      "mapping": "slice-c:readiness",
+      "journeys": [
+        "slice-c-readiness-(80, 24)",
+        "slice-c-readiness-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-crosscheckreport",
+      "status": "PASS",
+      "mapping": "slice-c:report-crosscheck",
+      "journeys": [
+        "slice-c-report-crosscheck-(80, 24)",
+        "slice-c-report-crosscheck-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-debug-panel",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-detail",
+      "status": "PASS",
+      "mapping": "slice-c:report-survey",
+      "journeys": [
+        "slice-c-report-survey-(80, 24)",
+        "slice-c-report-survey-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-error",
+      "status": "PASS",
+      "mapping": "slice-c:error",
+      "journeys": [
+        "slice-c-error-(80, 24)",
+        "slice-c-error-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-exportpath",
+      "status": "PASS",
+      "mapping": "slice-c:export",
+      "journeys": [
+        "slice-c-export-(80, 24)",
+        "slice-c-export-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-followup-approval",
+      "status": "PASS",
+      "mapping": "slice-c:reader",
+      "journeys": [
+        "slice-c-reader-(80, 24)",
+        "slice-c-reader-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-grid",
+      "status": "PASS",
+      "mapping": "slice-c:report-crosscheck",
+      "journeys": [
+        "slice-c-report-crosscheck-(80, 24)",
+        "slice-c-report-crosscheck-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-guided-break",
+      "status": "PASS",
+      "mapping": "slice-c:guided",
+      "journeys": [
+        "slice-c-guided-(80, 24)",
+        "slice-c-guided-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-guided-build",
+      "status": "PASS",
+      "mapping": "slice-c:guided",
+      "journeys": [
+        "slice-c-guided-(80, 24)",
+        "slice-c-guided-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-guided-material",
+      "status": "NOT_RUN",
+      "mapping": "reference:help/mod.rs:865 mode_input_context routes every registered mode to its named topic; material is an unknown-mode fallback",
+      "journeys": [],
+      "executed_geometries": []
+    },
+    {
+      "id": "tui-help-guided-menus",
+      "status": "NOT_RUN",
+      "mapping": "reference:help/mod.rs:802 surface_context replaces the general reference with the current guided screen topic",
+      "journeys": [],
+      "executed_geometries": []
+    },
+    {
+      "id": "tui-help-guided-offer",
+      "status": "PASS",
+      "mapping": "slice-c:guided-offer",
+      "journeys": [
+        "slice-c-guided-offer-(80, 24)",
+        "slice-c-guided-offer-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-humanstep",
+      "status": "PASS",
+      "mapping": "slice-c:human-step",
+      "journeys": [
+        "slice-c-human-step-(80, 24)",
+        "slice-c-human-step-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-key-check",
+      "status": "PASS",
+      "mapping": "slice-c:setup-key-check",
+      "journeys": [
+        "slice-c-setup-key-check-(80, 24)",
+        "slice-c-setup-key-check-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-missingkey",
+      "status": "NOT_RUN",
+      "mapping": "reference:help/mod.rs:34 reference-only topic; missing configuration enters WizardKey, no MissingKey origin exists",
+      "journeys": [],
+      "executed_geometries": []
+    },
+    {
+      "id": "tui-help-model-scan",
+      "status": "PASS",
+      "mapping": "slice-c:setup-scan-free",
+      "journeys": [
+        "slice-c-setup-scan-free-(80, 24)",
+        "slice-c-setup-scan-free-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-palette",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-participants",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-patch-running",
+      "status": "XFAIL",
+      "mapping": "slice-c:patch-running",
+      "journeys": [
+        "slice-c-patch-running-(80, 24)",
+        "slice-c-patch-running-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-pick",
+      "status": "PASS",
+      "mapping": "slice-c:pick",
+      "journeys": [
+        "slice-c-pick-(80, 24)",
+        "slice-c-pick-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-probereport",
+      "status": "PASS",
+      "mapping": "slice-c:report-probe",
+      "journeys": [
+        "slice-c-report-probe-(80, 24)",
+        "slice-c-report-probe-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-quit-confirm",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-reports",
+      "status": "XFAIL",
+      "mapping": "slice-c:report-tournament",
+      "journeys": [
+        "slice-c-report-tournament-(80, 24)",
+        "slice-c-report-tournament-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-retry",
+      "status": "NOT_RUN",
+      "mapping": "reference:app.rs:220 failed replies open Error context; Retry is an explicit reference page, no independent retry screen",
+      "journeys": [],
+      "executed_geometries": []
+    },
+    {
+      "id": "tui-help-roomlocked",
+      "status": "NOT_RUN",
+      "mapping": "reference:help/mod.rs:34 reference-only topic; room locking fails before the room help handler",
+      "journeys": [],
+      "executed_geometries": []
+    },
+    {
+      "id": "tui-help-search",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-sessions",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-settings",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-startup",
+      "status": "PASS",
+      "mapping": "slice-c:startup-credits",
+      "journeys": [
+        "slice-c-startup-credits-(80, 24)",
+        "slice-c-startup-credits-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-status-details",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-surveyreport",
+      "status": "PASS",
+      "mapping": "slice-c:report-survey",
+      "journeys": [
+        "slice-c-report-survey-(80, 24)",
+        "slice-c-report-survey-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-theme-picker",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-toosmall",
+      "status": "PASS",
+      "mapping": "slice-c:small",
+      "journeys": [
+        "slice-c-small-(80, 24)",
+        "slice-c-small-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-traceclaim",
+      "status": "PASS",
+      "mapping": "slice-c:report-trace",
+      "journeys": [
+        "slice-c-report-trace-(80, 24)",
+        "slice-c-report-trace-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-typeahead",
+      "status": "PASS",
+      "mapping": "slice-c:room-help",
+      "journeys": [
+        "slice-c-room-help-(80, 24)",
+        "slice-c-room-help-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    },
+    {
+      "id": "tui-help-verdict",
+      "status": "PASS",
+      "mapping": "slice-c:verdict",
+      "journeys": [
+        "slice-c-verdict-(80, 24)",
+        "slice-c-verdict-(120, 36)"
+      ],
+      "executed_geometries": [
+        [
+          80,
+          24
+        ],
+        [
+          120,
+          36
+        ]
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "journey": "slice-c-room-help-(80, 24)",
+      "feature_ids": [
+        "tui-binding-debug-q-escape",
+        "tui-binding-global-f12-debug",
+        "tui-binding-global-f8-participants",
+        "tui-binding-participants-q-escape",
+        "tui-binding-settings-q-escape",
+        "tui-help-composer",
+        "tui-help-debug-panel",
+        "tui-help-palette",
+        "tui-help-participants",
+        "tui-help-quit-confirm",
+        "tui-help-search",
+        "tui-help-sessions",
+        "tui-help-settings",
+        "tui-help-status-details",
+        "tui-help-theme-picker",
+        "tui-help-typeahead"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 7.385
+    },
+    {
+      "journey": "slice-c-guided-(80, 24)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-0-setup",
+        "tui-binding-guidedmenus-u0024-setup",
+        "tui-help-guided-break",
+        "tui-help-guided-build"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.659
+    },
+    {
+      "journey": "slice-c-help-controls-(80, 24)",
+      "feature_ids": [
+        "tui-binding-commands-g-globals",
+        "tui-binding-commands-tab-editor",
+        "tui-binding-global-u002f-filter",
+        "tui-help-commands"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.584
+    },
+    {
+      "journey": "slice-c-composer-(80, 24)",
+      "feature_ids": [
+        "tui-binding-composer-ctrl-r-editor",
+        "tui-binding-composer-esc-editor",
+        "tui-binding-composer-shift-down-editor",
+        "tui-binding-composer-shift-tab-editor",
+        "tui-binding-composer-shift-up-editor",
+        "tui-binding-global-tab-complete"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.163
+    },
+    {
+      "journey": "slice-c-reader-(80, 24)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-w-menuchoice",
+        "tui-binding-resultreader-d-resultdetails",
+        "tui-binding-resultreader-end-end",
+        "tui-binding-resultreader-g-end",
+        "tui-binding-resultreader-g-up",
+        "tui-binding-resultreader-home-up",
+        "tui-help-followup-approval"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.701
+    },
+    {
+      "journey": "slice-c-confirm-n-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-n-cancel",
+        "tui-help-confirm"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.618
+    },
+    {
+      "journey": "slice-c-confirm-q-(80, 24)",
+      "feature_ids": [
+        "tui-binding-confirm-q-cancel"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.316
+    },
+    {
+      "journey": "slice-c-export-(80, 24)",
+      "feature_ids": [
+        "tui-help-exportpath"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.3
+    },
+    {
+      "journey": "slice-c-small-(80, 24)",
+      "feature_ids": [
+        "tui-help-toosmall"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.306
+    },
+    {
+      "journey": "slice-c-setup-key-check-(80, 24)",
+      "feature_ids": [
+        "tui-help-key-check"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.575
+    },
+    {
+      "journey": "slice-c-setup-scan-free-(80, 24)",
+      "feature_ids": [
+        "tui-binding-scanconsent-f-select",
+        "tui-help-model-scan"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.737
+    },
+    {
+      "journey": "slice-c-setup-picker-(80, 24)",
+      "feature_ids": [
+        "tui-binding-modelpicker-e-setup",
+        "tui-binding-modelpicker-f-setup",
+        "tui-binding-modelpicker-j-setup",
+        "tui-binding-modelpicker-k-setup",
+        "tui-binding-scanconsent-a-confirm"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.607
+    },
+    {
+      "journey": "slice-c-actions-(80, 24)",
+      "feature_ids": [
+        "tui-binding-actions-q-escape",
+        "tui-binding-global-ctrl-y-copy",
+        "tui-help-actions"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.471
+    },
+    {
+      "journey": "slice-c-transcript-quit-(80, 24)",
+      "feature_ids": [
+        "tui-binding-transcript-q-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.988
+    },
+    {
+      "journey": "slice-c-error-(80, 24)",
+      "feature_ids": [
+        "tui-help-error"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.532
+    },
+    {
+      "journey": "slice-c-details-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-f7-detail"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.986
+    },
+    {
+      "journey": "slice-c-report-crosscheck-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-f5-grid",
+        "tui-help-crosscheckreport",
+        "tui-help-grid"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.302
+    },
+    {
+      "journey": "slice-c-report-survey-(80, 24)",
+      "feature_ids": [
+        "tui-help-detail",
+        "tui-help-surveyreport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.471
+    },
+    {
+      "journey": "slice-c-report-probe-(80, 24)",
+      "feature_ids": [
+        "tui-help-probereport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.941
+    },
+    {
+      "journey": "slice-c-report-census-(80, 24)",
+      "feature_ids": [
+        "tui-help-censusreport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.256
+    },
+    {
+      "journey": "slice-c-report-tournament-(80, 24)",
+      "feature_ids": [
+        "tui-help-reports"
+      ],
+      "status": "XFAIL",
+      "error": "No selectable reports origin among 1 rendered records",
+      "defect": "TUI-C-002: generic report cards are not selectable in the live transcript",
+      "seconds": 4.572
+    },
+    {
+      "journey": "slice-c-report-trace-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-f9-trace",
+        "tui-help-traceclaim"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.891
+    },
+    {
+      "journey": "slice-c-verdict-(80, 24)",
+      "feature_ids": [
+        "tui-help-verdict"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.024
+    },
+    {
+      "journey": "slice-c-human-step-(80, 24)",
+      "feature_ids": [
+        "tui-help-humanstep"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.964
+    },
+    {
+      "journey": "slice-c-case-card-(80, 24)",
+      "feature_ids": [
+        "tui-help-case"
+      ],
+      "status": "XFAIL",
+      "error": "No selectable case origin among 1 rendered records",
+      "defect": "TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)",
+      "seconds": 2.725
+    },
+    {
+      "journey": "slice-c-patch-running-(80, 24)",
+      "feature_ids": [
+        "tui-help-patch-running"
+      ],
+      "status": "XFAIL",
+      "error": "Expected patch_running at its origin; got {'filter_length': 0, 'filtering': False, 'globals': False, 'index': False, 'origin': 'composer', 'scroll': 0, 'selected': 0, 'topic': 'composer'}",
+      "defect": "TUI-C-003: in-flight saved patch help routes to the composer",
+      "seconds": 3.327
+    },
+    {
+      "journey": "slice-c-pick-(80, 24)",
+      "feature_ids": [
+        "tui-help-pick"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.322
+    },
+    {
+      "journey": "slice-c-readiness-(80, 24)",
+      "feature_ids": [
+        "tui-help-contest-readiness"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.432
+    },
+    {
+      "journey": "slice-c-transcript-controls-(80, 24)",
+      "feature_ids": [
+        "tui-binding-composer-mouse-wheel-editor",
+        "tui-binding-global-pgdn-pagedown",
+        "tui-binding-global-pgup-pageup",
+        "tui-binding-global-shift-enter-searchprevious"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.458
+    },
+    {
+      "journey": "slice-c-retry-reply-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-t-retry"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.589
+    },
+    {
+      "journey": "slice-c-stop-reply-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-x-stop"
+      ],
+      "status": "XFAIL",
+      "error": "x did not stop the visible running reply; Up focused the user message",
+      "defect": "TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream",
+      "seconds": 4.884
+    },
+    {
+      "journey": "slice-c-redraw-(80, 24)",
+      "feature_ids": [
+        "tui-binding-global-ctrl-l-redraw"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.19
+    },
+    {
+      "journey": "slice-c-open-key-page-(80, 24)",
+      "feature_ids": [
+        "tui-binding-wizardkey-alt-o-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 0.758
+    },
+    {
+      "journey": "slice-c-guided-member-(80, 24)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-u0040-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.13
+    },
+    {
+      "journey": "slice-c-catalog-wait-(80, 24)",
+      "feature_ids": [
+        "tui-help-catalog-wait"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.21
+    },
+    {
+      "journey": "slice-c-startup-credits-(80, 24)",
+      "feature_ids": [
+        "tui-help-account-credits",
+        "tui-help-startup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.386
+    },
+    {
+      "journey": "slice-c-include-shaky-(80, 24)",
+      "feature_ids": [
+        "tui-binding-modelpicker-s-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.572
+    },
+    {
+      "journey": "slice-c-use-ready-(80, 24)",
+      "feature_ids": [
+        "tui-binding-modelpicker-u-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.479
+    },
+    {
+      "journey": "slice-c-guided-offer-(80, 24)",
+      "feature_ids": [
+        "tui-help-guided-offer"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.049
+    },
+    {
+      "journey": "slice-c-admission-wait-(80, 24)",
+      "feature_ids": [
+        "tui-help-admission-wait"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.176
+    },
+    {
+      "journey": "slice-c-room-help-(120, 36)",
+      "feature_ids": [
+        "tui-binding-debug-q-escape",
+        "tui-binding-global-f12-debug",
+        "tui-binding-global-f8-participants",
+        "tui-binding-participants-q-escape",
+        "tui-binding-settings-q-escape",
+        "tui-help-composer",
+        "tui-help-debug-panel",
+        "tui-help-palette",
+        "tui-help-participants",
+        "tui-help-quit-confirm",
+        "tui-help-search",
+        "tui-help-sessions",
+        "tui-help-settings",
+        "tui-help-status-details",
+        "tui-help-theme-picker",
+        "tui-help-typeahead"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.395
+    },
+    {
+      "journey": "slice-c-guided-(120, 36)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-0-setup",
+        "tui-binding-guidedmenus-u0024-setup",
+        "tui-help-guided-break",
+        "tui-help-guided-build"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.513
+    },
+    {
+      "journey": "slice-c-help-controls-(120, 36)",
+      "feature_ids": [
+        "tui-binding-commands-g-globals",
+        "tui-binding-commands-tab-editor",
+        "tui-binding-global-u002f-filter",
+        "tui-help-commands"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.486
+    },
+    {
+      "journey": "slice-c-composer-(120, 36)",
+      "feature_ids": [
+        "tui-binding-composer-ctrl-r-editor",
+        "tui-binding-composer-esc-editor",
+        "tui-binding-composer-shift-down-editor",
+        "tui-binding-composer-shift-tab-editor",
+        "tui-binding-composer-shift-up-editor",
+        "tui-binding-global-tab-complete"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.187
+    },
+    {
+      "journey": "slice-c-reader-(120, 36)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-w-menuchoice",
+        "tui-binding-resultreader-d-resultdetails",
+        "tui-binding-resultreader-end-end",
+        "tui-binding-resultreader-g-end",
+        "tui-binding-resultreader-g-up",
+        "tui-binding-resultreader-home-up",
+        "tui-help-followup-approval"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 6.859
+    },
+    {
+      "journey": "slice-c-confirm-n-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-n-cancel",
+        "tui-help-confirm"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.465
+    },
+    {
+      "journey": "slice-c-confirm-q-(120, 36)",
+      "feature_ids": [
+        "tui-binding-confirm-q-cancel"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.346
+    },
+    {
+      "journey": "slice-c-export-(120, 36)",
+      "feature_ids": [
+        "tui-help-exportpath"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.363
+    },
+    {
+      "journey": "slice-c-small-(120, 36)",
+      "feature_ids": [
+        "tui-help-toosmall"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.291
+    },
+    {
+      "journey": "slice-c-setup-key-check-(120, 36)",
+      "feature_ids": [
+        "tui-help-key-check"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.462
+    },
+    {
+      "journey": "slice-c-setup-scan-free-(120, 36)",
+      "feature_ids": [
+        "tui-binding-scanconsent-f-select",
+        "tui-help-model-scan"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.788
+    },
+    {
+      "journey": "slice-c-setup-picker-(120, 36)",
+      "feature_ids": [
+        "tui-binding-modelpicker-e-setup",
+        "tui-binding-modelpicker-f-setup",
+        "tui-binding-modelpicker-j-setup",
+        "tui-binding-modelpicker-k-setup",
+        "tui-binding-scanconsent-a-confirm"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.72
+    },
+    {
+      "journey": "slice-c-actions-(120, 36)",
+      "feature_ids": [
+        "tui-binding-actions-q-escape",
+        "tui-binding-global-ctrl-y-copy",
+        "tui-help-actions"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.594
+    },
+    {
+      "journey": "slice-c-transcript-quit-(120, 36)",
+      "feature_ids": [
+        "tui-binding-transcript-q-quit"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.975
+    },
+    {
+      "journey": "slice-c-error-(120, 36)",
+      "feature_ids": [
+        "tui-help-error"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.614
+    },
+    {
+      "journey": "slice-c-details-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-f7-detail"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.03
+    },
+    {
+      "journey": "slice-c-report-crosscheck-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-f5-grid",
+        "tui-help-crosscheckreport",
+        "tui-help-grid"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.431
+    },
+    {
+      "journey": "slice-c-report-survey-(120, 36)",
+      "feature_ids": [
+        "tui-help-detail",
+        "tui-help-surveyreport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.392
+    },
+    {
+      "journey": "slice-c-report-probe-(120, 36)",
+      "feature_ids": [
+        "tui-help-probereport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.759
+    },
+    {
+      "journey": "slice-c-report-census-(120, 36)",
+      "feature_ids": [
+        "tui-help-censusreport"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.171
+    },
+    {
+      "journey": "slice-c-report-tournament-(120, 36)",
+      "feature_ids": [
+        "tui-help-reports"
+      ],
+      "status": "XFAIL",
+      "error": "No selectable reports origin among 1 rendered records",
+      "defect": "TUI-C-002: generic report cards are not selectable in the live transcript",
+      "seconds": 4.403
+    },
+    {
+      "journey": "slice-c-report-trace-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-f9-trace",
+        "tui-help-traceclaim"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.091
+    },
+    {
+      "journey": "slice-c-verdict-(120, 36)",
+      "feature_ids": [
+        "tui-help-verdict"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.132
+    },
+    {
+      "journey": "slice-c-human-step-(120, 36)",
+      "feature_ids": [
+        "tui-help-humanstep"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.962
+    },
+    {
+      "journey": "slice-c-case-card-(120, 36)",
+      "feature_ids": [
+        "tui-help-case"
+      ],
+      "status": "XFAIL",
+      "error": "No selectable case origin among 1 rendered records",
+      "defect": "TUI-C-001: case cards cannot receive transcript focus (app.rs selectable_records excludes case events)",
+      "seconds": 3.003
+    },
+    {
+      "journey": "slice-c-patch-running-(120, 36)",
+      "feature_ids": [
+        "tui-help-patch-running"
+      ],
+      "status": "XFAIL",
+      "error": "Expected patch_running at its origin; got {'filter_length': 0, 'filtering': False, 'globals': False, 'index': False, 'origin': 'composer', 'scroll': 0, 'selected': 0, 'topic': 'composer'}",
+      "defect": "TUI-C-003: in-flight saved patch help routes to the composer",
+      "seconds": 3.406
+    },
+    {
+      "journey": "slice-c-pick-(120, 36)",
+      "feature_ids": [
+        "tui-help-pick"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.309
+    },
+    {
+      "journey": "slice-c-readiness-(120, 36)",
+      "feature_ids": [
+        "tui-help-contest-readiness"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.518
+    },
+    {
+      "journey": "slice-c-transcript-controls-(120, 36)",
+      "feature_ids": [
+        "tui-binding-composer-mouse-wheel-editor",
+        "tui-binding-global-pgdn-pagedown",
+        "tui-binding-global-pgup-pageup",
+        "tui-binding-global-shift-enter-searchprevious"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 4.701
+    },
+    {
+      "journey": "slice-c-retry-reply-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-t-retry"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.203
+    },
+    {
+      "journey": "slice-c-stop-reply-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-x-stop"
+      ],
+      "status": "XFAIL",
+      "error": "x did not stop the visible running reply; Up focused the user message",
+      "defect": "TUI-C-004: arrow focus skips in-flight replies, so x cannot stop the rendered stream",
+      "seconds": 4.847
+    },
+    {
+      "journey": "slice-c-redraw-(120, 36)",
+      "feature_ids": [
+        "tui-binding-global-ctrl-l-redraw"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.207
+    },
+    {
+      "journey": "slice-c-open-key-page-(120, 36)",
+      "feature_ids": [
+        "tui-binding-wizardkey-alt-o-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 0.744
+    },
+    {
+      "journey": "slice-c-guided-member-(120, 36)",
+      "feature_ids": [
+        "tui-binding-guidedmenus-u0040-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.168
+    },
+    {
+      "journey": "slice-c-catalog-wait-(120, 36)",
+      "feature_ids": [
+        "tui-help-catalog-wait"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.249
+    },
+    {
+      "journey": "slice-c-startup-credits-(120, 36)",
+      "feature_ids": [
+        "tui-help-account-credits",
+        "tui-help-startup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 2.328
+    },
+    {
+      "journey": "slice-c-include-shaky-(120, 36)",
+      "feature_ids": [
+        "tui-binding-modelpicker-s-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.654
+    },
+    {
+      "journey": "slice-c-use-ready-(120, 36)",
+      "feature_ids": [
+        "tui-binding-modelpicker-u-setup"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 1.546
+    },
+    {
+      "journey": "slice-c-guided-offer-(120, 36)",
+      "feature_ids": [
+        "tui-help-guided-offer"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 5.879
+    },
+    {
+      "journey": "slice-c-admission-wait-(120, 36)",
+      "feature_ids": [
+        "tui-help-admission-wait"
+      ],
+      "status": "PASS",
+      "error": null,
+      "defect": null,
+      "seconds": 3.079
+    }
+  ],
+  "workspace_gate": {
+    "exit_code": 101,
+    "formatting": "PASS",
+    "clippy": "PASS",
+    "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+    "cargo_build_jobs": 6,
+    "target_dir": "/Users/shoemoney/squad-targets/e2e-tui-c",
+    "log": "/tmp/squad-slice-c-gate.log",
+    "log_sha256": "00103f1ceca526b86c87fcd6a2c694bd070a3551a59af99a2ce4b6b4a2b70c54",
+    "failed_tests": [
+      "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+      "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+      "peer_below_quorum_is_labelled_as_judge_fallback",
+      "judge_http_failure_carries_sanitized_provider_status_and_message",
+      "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+      "named_executor_completes_without_proposing_or_mutating",
+      "one_shot_default_launcher_drives_tune_to_report",
+      "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+      "missing_case_is_dropped_consistently_without_discarding_the_pass",
+      "complete_blind_tune_reuses_outputs_and_balances_ledger",
+      "restart_keeps_seed_suite_and_accepted_execution_pairs",
+      "finding_5_accounting_routes_to_actual_budget_help"
+    ],
+    "isolated_reruns": [
+      {
+        "package": "squad-core",
+        "target": "provider_rejections",
+        "test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "provider_rejections",
+          "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "status": "FAIL",
+        "seconds": 74.769,
+        "log": "/tmp/squad-slice-c-rerun-hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection.log",
+        "log_sha256": "7a2b53b65014a6608f32b1be6bd25be3c263c5c56fe37c7df00f6f6a21c9a3ea"
+      },
+      {
+        "package": "squad-core",
+        "target": "tournament_workflows",
+        "test": "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_tied_judge_unavailable_uses_roster_and_records_rule",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 12.842,
+        "log": "/tmp/squad-slice-c-rerun-peer_tied_judge_unavailable_uses_roster_and_records_rule.log",
+        "log_sha256": "128f41c34cc97062ed5221ca0de419de883cb4b9061c9dce256d03a8ee83a659"
+      },
+      {
+        "package": "squad-core",
+        "target": "tournament_workflows",
+        "test": "peer_below_quorum_is_labelled_as_judge_fallback",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "peer_below_quorum_is_labelled_as_judge_fallback",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 4.513,
+        "log": "/tmp/squad-slice-c-rerun-peer_below_quorum_is_labelled_as_judge_fallback.log",
+        "log_sha256": "2fddf2fd03aa8a7ca844d7a56ae62f1cfd304ecbcbc2b866e493e965c3820607"
+      },
+      {
+        "package": "squad-core",
+        "target": "tournament_workflows",
+        "test": "judge_http_failure_carries_sanitized_provider_status_and_message",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tournament_workflows",
+          "judge_http_failure_carries_sanitized_provider_status_and_message",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 4.1,
+        "log": "/tmp/squad-slice-c-rerun-judge_http_failure_carries_sanitized_provider_status_and_message.log",
+        "log_sha256": "8f43986c1df1b47cef393a2c81b298b4e51711b18f89ffe6f99164b42753e232"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "invalid_notes_repair_once_and_skipped_member_keeps_quorum",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 10.014,
+        "log": "/tmp/squad-slice-c-rerun-invalid_notes_repair_once_and_skipped_member_keeps_quorum.log",
+        "log_sha256": "e3b36fd796e3dcab54c2dcb3517d2318079c11f1bce6e1ee7fe9b9e8f6e185c8"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "named_executor_completes_without_proposing_or_mutating",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "named_executor_completes_without_proposing_or_mutating",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 4.002,
+        "log": "/tmp/squad-slice-c-rerun-named_executor_completes_without_proposing_or_mutating.log",
+        "log_sha256": "72d9ddd19e0b3bd45c945bf901ab2287410042341ba3c4376c18ae1217a14c18"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "one_shot_default_launcher_drives_tune_to_report",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "one_shot_default_launcher_drives_tune_to_report",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 3.676,
+        "log": "/tmp/squad-slice-c-rerun-one_shot_default_launcher_drives_tune_to_report.log",
+        "log_sha256": "c1431e0689675212e738159e70878ffec5cabb9fa7011e232a44eed80913eacb"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "report_commit_is_atomic_and_terminal_restart_makes_no_provider_call",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 2.842,
+        "log": "/tmp/squad-slice-c-rerun-report_commit_is_atomic_and_terminal_restart_makes_no_provider_call.log",
+        "log_sha256": "3f6329421038306e88d8824b2ef25e0c78eb283906a9a090be0a990bc83ab557"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "missing_case_is_dropped_consistently_without_discarding_the_pass",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "missing_case_is_dropped_consistently_without_discarding_the_pass",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 3.905,
+        "log": "/tmp/squad-slice-c-rerun-missing_case_is_dropped_consistently_without_discarding_the_pass.log",
+        "log_sha256": "0db8f7b6576ca858b3f6e93082e6b52d7527d1a4610c84fe723c9bbf456a944f"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "complete_blind_tune_reuses_outputs_and_balances_ledger",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "complete_blind_tune_reuses_outputs_and_balances_ledger",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 2.473,
+        "log": "/tmp/squad-slice-c-rerun-complete_blind_tune_reuses_outputs_and_balances_ledger.log",
+        "log_sha256": "a603d4d394851b10c2d7801a0c625e97f46a2c6ae32e42fc1ec69fabd7149ce2"
+      },
+      {
+        "package": "squad-core",
+        "target": "tune_workflows",
+        "test": "restart_keeps_seed_suite_and_accepted_execution_pairs",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-core",
+          "--test",
+          "tune_workflows",
+          "restart_keeps_seed_suite_and_accepted_execution_pairs",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "seconds": 25.851,
+        "log": "/tmp/squad-slice-c-rerun-restart_keeps_seed_suite_and_accepted_execution_pairs.log",
+        "log_sha256": "24bdb2afacb25c07a48a29b09d8587d547fe65b9900d0eb30661b6d4a2dd8503"
+      },
+      {
+        "package": "squad-tui",
+        "target": "ux_r5_findings",
+        "test": "finding_5_accounting_routes_to_actual_budget_help",
+        "command": [
+          "cargo",
+          "test",
+          "-p",
+          "squad-tui",
+          "--test",
+          "ux_r5_findings",
+          "finding_5_accounting_routes_to_actual_budget_help",
+          "--",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 101,
+        "status": "FAIL",
+        "seconds": 62.756,
+        "log": "/tmp/squad-slice-c-rerun-finding_5_accounting_routes_to_actual_budget_help.log",
+        "log_sha256": "a9d8e5dc56eadeaa33f1a3b8557d1b32d8c7e5b6131c5bec3f004ca2f6811de1"
+      }
+    ],
+    "post_copy_fix": {
+      "accounting_test": "PASS",
+      "accounting_log": "/tmp/squad-slice-c-accounting-fix.log",
+      "accounting_log_sha256": "175dffa6e4734bdfc385d0b51e9526f7fc18d7ba734beb12596ee4ef99feb928",
+      "inventory_tests": "PASS",
+      "inventory_log": "/tmp/squad-slice-c-inventory-final.log",
+      "inventory_log_sha256": "f83e7c1d676ba732d3e13c695c756ac4b97933279c9381f3e5da87ca1fde5e77",
+      "formatting": "PASS"
+    },
+    "remaining_failed_test": "hidden_lower_provider_limit_reproduces_round_one_success_then_round_two_rejection"
+  },
+  "cleanup": {
+    "target_directory": "/Users/shoemoney/squad-targets/e2e-tui-c",
+    "removed": true,
+    "shared_services_stopped": false
+  }
+}

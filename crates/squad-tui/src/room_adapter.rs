@@ -427,6 +427,7 @@ pub async fn run_started_navigable(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    app.confirmation_limit_usd = config.budget.debate_confirm_usd;
     app.configure_readiness(&config);
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
@@ -524,6 +525,7 @@ pub async fn run_started_navigable(
                 room = next_room;
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
+                next.confirmation_limit_usd = config.budget.debate_confirm_usd;
                 next.configure_readiness(&config);
                 next.theme = app.theme.clone();
                 next.theme_manual = app.theme_manual;

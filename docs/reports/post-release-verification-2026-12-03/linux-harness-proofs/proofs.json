@@ -1,0 +1,44 @@
+[
+  {
+    "seed": "baseline",
+    "exit_code": 0,
+    "verdict": "PASS",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "swap",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "exit",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "exit-dev",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "skip",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "checksum",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  },
+  {
+    "seed": "residue",
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "sandbox_removed": true
+  }
+]

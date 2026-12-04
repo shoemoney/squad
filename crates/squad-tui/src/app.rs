@@ -49,6 +49,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub confirmation_limit_usd: f64,
     pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
@@ -227,6 +228,12 @@ impl App {
                 .as_ref()
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
+    /// A returned admission plan always needs its own explicit decision.
+    /// Exact quoted follow-ups use the fingerprinted FollowupApprove request;
+    /// a changed plan must never be hidden or approved by a price comparison.
+    pub fn cost_review(&self) -> Option<&PendingPreflight> {
+        self.session.snapshot.preflights.first()
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         if self.guided_chain_review.is_some() {
             return crate::help::HelpContext::GuidedMenus;
@@ -271,7 +278,7 @@ impl App {
         if self.completion_open {
             return H::Typeahead;
         }
-        if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
+        if self.cost_review().is_some() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
         if self.action_menu {
@@ -454,6 +461,7 @@ impl App {
             fx: FxManager::new(clock.clone(), caps),
             clock,
             now_what: Default::default(),
+            confirmation_limit_usd: squad_protocol::constants::DEFAULT_DEBATE_CONFIRM_USD,
             readiness_admission: Default::default(),
             picker_requested: false,
             prd_free_scan_requested: false,
@@ -795,8 +803,6 @@ impl App {
                 preflight,
                 ..
             } => {
-                // A genuine second review stays forward only for the exact
-                // followup already approved. Native/unrelated plans keep No.
                 self.recovery_review =
                     guided_initial_review || self.followup_review_matches(request_id, &preflight);
                 self.observe_guided_chain_plan(&preflight);
@@ -841,8 +847,12 @@ impl App {
                             / u32::from(constants::attempt_limit(&WorkKind::Reply)).max(1)
                     })
                     .map(|authors| authors.saturating_sub(1));
-                self.now_what.quote_pending = false;
-                if let Some(menu) = self.now_what.menu.as_mut()
+                let quote_expected = std::mem::take(&mut self.now_what.quote_pending)
+                    && self.now_what.confirmation.is_some();
+                self.now_what.quoted_cost = quote_expected.then(|| estimate.clone());
+                let over_limit = estimate.estimated_usd > self.confirmation_limit_usd;
+                if quote_expected
+                    && let Some(menu) = self.now_what.menu.as_mut()
                     && let Some(line) = menu
                         .title
                         .iter_mut()
@@ -889,7 +899,24 @@ impl App {
                         )
                     });
                     menu.unavailable.remove(&0);
-                    menu.hint = "Enter continue · q/Esc Back · F1 help · Ctrl+C exit".into();
+                    menu.selected = 0;
+                    if over_limit {
+                        menu.title.push(format!(
+                            "Approval needs Y: above your ${} limit.",
+                            self.confirmation_limit_usd
+                        ));
+                        menu.selected = 1;
+                        menu.options[1].label = "Back to the result".into();
+                        menu.options[1].compact_label = Some("Back to the result".into());
+                        menu.options[0].label = "Run this step · Y approves".into();
+                        menu.options[0].compact_label = Some(menu.options[0].label.clone());
+                    }
+                    menu.hint = if over_limit {
+                        "Enter back to result · Y approve · Esc back · F1 help"
+                    } else {
+                        "Enter run · q/Esc Back · F1 help · Ctrl+C exit"
+                    }
+                    .into();
                 }
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
@@ -940,6 +967,16 @@ impl App {
     }
     /// Admission did not start work. Return to the editor, retaining attachments.
     pub(crate) fn restore_cancelled_admission(&mut self, draft: Option<&str>) {
+        if let Some((result, _)) = self.now_what.lineage.take() {
+            self.now_what.result = Some(result);
+            self.now_what.pending_reply = None;
+            self.now_what.pending_request = None;
+            self.now_what.confirmation = None;
+            self.working = None;
+            self.rebuild_now_what();
+            self.dirty = true;
+            return;
+        }
         if self.input.text().is_empty() {
             if let Some((door, mode, material, recipients)) = self.guided.admission_origin.take() {
                 self.input.restore_submission(&recipients);
@@ -955,7 +992,7 @@ impl App {
         self.refresh_preview();
         self.dirty = true;
     }
-    /// Durable, eligible, non-superseded records in transcript order.
+    /// Eligible records followed by live replies, using their stable message identity.
     fn selectable_records(&self) -> Vec<EventId> {
         let mut records: Vec<_> = self
             .session
@@ -966,17 +1003,35 @@ impl App {
             .filter(|r| {
                 r.eligible
                     && !r.superseded
-                    && (r.message_id.is_some() || r.kind.as_str().ends_with(".report"))
+                    && (r.message_id.is_some()
+                        || r.kind.as_str().ends_with(".report")
+                        || matches!(r.kind.as_str(), "case.opened" | "case.ruling"))
             })
             .collect();
         records.sort_by_key(|r| r.seq);
-        records.into_iter().map(|r| r.event_id).collect()
+        let mut ids: Vec<_> = records.into_iter().map(|r| r.event_id).collect();
+        ids.extend(
+            self.session
+                .transcript
+                .cards
+                .values()
+                .filter(|card| !card.complete && self.session.can_stop(card.id))
+                .map(|card| {
+                    card.id
+                        .to_string()
+                        .parse::<EventId>()
+                        .expect("UUID message identity")
+                }),
+        );
+        ids
+    }
+    fn focused_navigation_card(&self) -> bool {
+        self.msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .is_some_and(|record| matches!(record.kind.as_str(), "case.opened" | "contest.report"))
     }
     fn reply_action_hints(&self, reasons: bool) -> String {
-        let message = self
-            .msg_focus
-            .and_then(|id| self.session.snapshot.context.record(id))
-            .and_then(|r| r.message_id);
+        let message = self.focused_reply().map(|(id, _, _)| id);
         let work = message
             .and_then(|id| self.session.transcript.cards.get(&id))
             .and_then(|c| c.work_id);
@@ -1018,11 +1073,27 @@ impl App {
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close{}",
+                "Actions · Enter {} ({} selected) · Esc Close{}",
+                if self
+                    .focused_reply()
+                    .is_some_and(|(id, _, _)| self.session.can_stop(id))
+                {
+                    "Stop"
+                } else {
+                    "Quote"
+                },
                 self.msg_selected
                     .len()
                     .max(usize::from(self.msg_focus.is_some())),
                 self.reply_action_hints(true)
+            ),
+            (false, Some(r)) if self.focused_navigation_card() => format!(
+                "{} · Enter / F1 Help · PgUp/PgDn Page · ↑/↓ Move · F6 Compose",
+                if r.kind.as_str() == "case.opened" {
+                    "Judge case"
+                } else {
+                    "Contest report"
+                }
             ),
             (false, Some(r)) => format!(
                 "{} {}{} · {} · ↑/↓ Move · Space Select · Enter Actions",
@@ -1038,7 +1109,15 @@ impl App {
                     .take(60)
                     .collect::<String>()
             ),
-            (false, None) => "No quotable message".into(),
+            (false, None) => self.focused_reply().map_or_else(
+                || "No quotable message".into(),
+                |(_, nick, _)| {
+                    format!(
+                        "@{nick} · streaming{} · Enter Actions · ↑/↓ Move · F6 Compose",
+                        self.reply_action_hints(false)
+                    )
+                },
+            ),
         });
         self.dirty = true;
     }
@@ -1060,11 +1139,22 @@ impl App {
     }
     /// The focused member reply, as (message id, member nick, retryable work id).
     fn focused_reply(&self) -> Option<(MessageId, MemberNick, Option<WorkId>)> {
-        let record = self.session.snapshot.context.record(self.msg_focus?)?;
-        let Actor::Member(nick) = &record.author else {
+        let focus = self.msg_focus?;
+        let record = self.session.snapshot.context.record(focus);
+        let message_id = record.and_then(|r| r.message_id).or_else(|| {
+            let id = focus.to_string().parse().ok()?;
+            self.session.transcript.cards.get(&id).map(|card| card.id)
+        })?;
+        let author = record.map(|r| &r.author).or_else(|| {
+            self.session
+                .transcript
+                .cards
+                .get(&message_id)
+                .map(|card| &card.author)
+        })?;
+        let Actor::Member(nick) = author else {
             return None;
         };
-        let message_id = record.message_id?;
         let work_id = self
             .session
             .transcript
@@ -1117,6 +1207,19 @@ impl App {
         self.dirty = true;
     }
     fn toggle_message_selection(&mut self) {
+        if self.focused_navigation_card() {
+            self.message_notice();
+            return;
+        }
+        if self
+            .focused_reply()
+            .is_some_and(|(id, _, _)| self.session.can_stop(id))
+        {
+            self.notice =
+                Some("Reply is streaming · x Stop · F6 Compose · quote after it finishes".into());
+            self.dirty = true;
+            return;
+        }
         if let Some(id) = self.msg_focus {
             if let Some(i) = self.msg_selected.iter().position(|s| *s == id) {
                 self.msg_selected.remove(i);
@@ -1128,6 +1231,26 @@ impl App {
     }
     /// Enter opens the labeled menu; Enter again activates its Quote action.
     fn activate_message_action(&mut self) {
+        if self.focused_navigation_card() {
+            self.help = Some(crate::widgets::help::HelpState::from_app(
+                self,
+                self.help_context(),
+            ));
+            self.dirty = true;
+            return;
+        }
+        if self
+            .focused_reply()
+            .is_some_and(|(id, _, _)| self.session.can_stop(id))
+        {
+            if self.action_menu {
+                self.stop_focused();
+            } else {
+                self.action_menu = true;
+                self.message_notice();
+            }
+            return;
+        }
         if !self.action_menu {
             if self.msg_focus.is_some() || !self.msg_selected.is_empty() {
                 self.action_menu = true;
@@ -1658,12 +1781,27 @@ impl App {
                 || bindings::matches(key, Action::Cancel)
                 || key.code == KeyCode::Enter
         } else {
-            !key.modifiers
-                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                && matches!(
-                    key.code,
-                    bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
-                )
+            (self.action_menu
+                && ((!self.focus_input && bindings::matches(key, Action::Select))
+                    || (bindings::matches(key, Action::Copy)
+                        && self
+                            .msg_selected
+                            .iter()
+                            .chain(self.msg_focus.iter())
+                            .any(|id| {
+                                self.session
+                                    .snapshot
+                                    .context
+                                    .record(*id)
+                                    .is_some_and(|record| !record.content.is_empty())
+                            }))))
+                || (!key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                    && matches!(
+                        key.code,
+                        bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                    ))
         }
     }
     pub fn scrollable_details(&self) -> bool {
@@ -2356,6 +2494,15 @@ impl App {
                             .rev()
                             .find(|(_, v)| v.crosscheck.grid.is_some())
                         {
+                            if contest.outcome().is_some_and(|o| {
+                                o != crate::widgets::contest_status::RunOutcome::Running
+                            }) {
+                                contest.crosscheck.report_collapsed =
+                                    !contest.crosscheck.report_collapsed;
+                                self.composed.invalidate_artifacts();
+                                self.dirty = true;
+                                return;
+                            }
                             let view = &mut contest.crosscheck;
                             if view.collapsed_cells.is_empty() {
                                 if let Some(grid) = &view.grid {
@@ -2473,6 +2620,7 @@ impl App {
                     }
                     _ if (bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
+                        || (key.code == KeyCode::Char('q') && key.modifiers.is_empty())
                         || key.code == KeyCode::Enter)
                         && !self.session.snapshot.preflights.is_empty()
                         && !self.awaiting_ack =>

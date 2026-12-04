@@ -1,0 +1,24 @@
+                                                                                
+ Request cannot start as configured                                             
+                                                                                
+ The material exceeds a selected model’s context. Choose a computed smaller     
+ plan when offered, shorten the material, or inspect limits with /models and    
+ use the offered model-change repair.                                           
+                                                                                
+ Contest requests exceed these model contexts (conservative UTF-8 byte bound,   
+ not a tokenizer count):                                                        
+ judge / judge.tournament (fixture/judge): context 128000; needs up to 174168   
+ including output and safety; over by 46168.                                    
+ member0 / reply (fixture/member0): context 128000; needs up to 192128          
+ including output and safety; over by 64128.                                    
+                                                                                
+ Ways forward                                                                   
+ > 1. [1] Shorter plans for all 4 entrants · $0.0246                            
+   2. [2] Choose different models                                               
+   3. [E] Cancel; keep the draft                                                
+                                                                                
+     Currently selected: Shorter plans for all 4 entrants (5120 tokens, about   
+     2560 words; forecast $0.0246)                                              
+                                                                                
+ ↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit  
+                                                                                

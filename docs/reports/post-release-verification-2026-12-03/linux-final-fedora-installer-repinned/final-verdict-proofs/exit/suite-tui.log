@@ -1,0 +1,1 @@
+$ /bin/bash /tmp/squad-prv-final-proofs/.release-sandboxes/squad-release-9vl6h4ga/source-tui/scripts/e2e/run-tui.sh --output /proof/final-verdict-proofs/exit/tui --workers 2
