@@ -1,45 +1,14 @@
 //! Contextual help. The registry macro generates both the enum and exhaustive inventory.
 mod content {
-    pub mod session_edits {
-        use super::super::{HelpContext, HelpTopic};
-        #[allow(non_upper_case_globals)]
-        pub static SessionRename: HelpTopic = HelpTopic {
-            id: "session-rename",
-            title: "Rename session",
-            summary: "Edit the selected session name. Saving changes its name; the conversation is kept.",
-            keys: &[
-                ("Enter", "Save name (recommended)"),
-                ("Esc", "Back without renaming"),
-                ("Left / Right / Home / End", "Move the cursor"),
-                ("Backspace / Delete", "Edit name"),
-            ],
-            commands: &[],
-            tips: &[],
-            see_also: &[HelpContext::Sessions],
-        };
-        #[allow(non_upper_case_globals)]
-        pub static SessionDelete: HelpTopic = HelpTopic {
-            id: "session-delete",
-            title: "Delete session",
-            summary: "Review the selected session and its files before deleting. Keep is selected first.",
-            keys: &[
-                ("Up / Down", "Choose Keep or Delete"),
-                ("Enter", "Choose selected action; Keep (recommended)"),
-                ("Esc", "Back; keep session"),
-            ],
-            commands: &[],
-            tips: &[
-                "Deleting removes the named session files. Review the confirmation before choosing Delete.",
-            ],
-            see_also: &[HelpContext::Sessions],
-        };
-    }
+    pub mod debate_members;
     pub mod errors;
     pub mod guided;
     pub mod modes;
     pub mod palette;
     pub mod panels;
+    pub mod reply_key;
     pub mod room;
+    pub mod session_edits;
     pub mod startup;
 }
 pub mod bindings;
@@ -85,6 +54,8 @@ KeyCheck => startup,
 CatalogWait => startup,
 CreditsLink => startup,
 WizardKey => startup,
+ReplyKey => reply_key,
+DebateMembers => debate_members,
 ModelPicker => startup,
 ReadinessGate => startup,
 ScanConsent => startup,
@@ -874,7 +845,13 @@ pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpCont
     if app.theme_picker.is_some() {
         return HelpContext::ThemePicker;
     }
-    if crate::recovery::decision(app).is_some() && app.transient.is_none() {
+    if app.debate_repair.is_some() {
+        return HelpContext::DebateMembers;
+    }
+    if crate::recovery::showing_details(app) {
+        return HelpContext::StatusDetails;
+    }
+    if crate::recovery::decision(app).is_some() && !crate::recovery::showing_details(app) {
         return HelpContext::Error;
     }
     if let Some(picker) = &app.session_picker {

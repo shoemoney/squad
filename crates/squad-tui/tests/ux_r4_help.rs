@@ -273,8 +273,8 @@ fn f1_plan_confirmation_explains_authorization_before_reference() {
     let h = a.help.as_ref().unwrap();
     assert_eq!(h.context, HelpContext::Confirm);
     let text = frame(h);
-    assert!(text.find("Press y").unwrap() < text.find("/help:").unwrap());
-    assert!(text.contains("estimated cost") && text.contains("q) to cancel"));
+    assert!(text.find("Y explicitly approves").unwrap() < text.find("/help:").unwrap());
+    assert!(text.contains("Expected cost") && text.contains("n / q goes back"));
     assert_eq!(
         a.session.snapshot.preflights.len(),
         1,

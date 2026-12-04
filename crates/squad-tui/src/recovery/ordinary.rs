@@ -1,20 +1,90 @@
 use crate::app::App;
+
+#[derive(Clone, Debug)]
+pub struct Repair {
+    pub error: squad_protocol::ErrorPayload,
+    pub member: squad_protocol::Nick,
+    pub free: Option<bool>,
+    pub input: String,
+    pub quotes: crate::quotes::Quotes,
+    pub visible_reply: Option<String>,
+    pub change_key: bool,
+    pub applied: bool,
+}
 use squad_protocol::{
     EnvelopePayload, RecoveryAction, RecoveryDecision, RecoveryOption, UsageOutcome, WorkId,
 };
 
 pub(super) fn ensure(app: &mut App) {
+    if let Some(repair) = app.restored_ordinary.take() {
+        app.guided.screen = None;
+        let durable = app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::MessageFinal(m) if Some(m.completed.generation.work_id)==repair.error.work_id));
+        if !durable
+            && let Some(text) = &repair.visible_reply
+            && let Some(id) = app
+                .session
+                .transcript
+                .cards
+                .values()
+                .find(|c| c.work_id == repair.error.work_id)
+                .map(|c| c.id)
+        {
+            if let Some(card) = app.session.transcript.cards.get_mut(&id) {
+                card.text = text.clone();
+            }
+            app.session.transcript.publish(id);
+        }
+        if repair.applied && !repair.change_key {
+            app.session.dismiss_error();
+            app.notice = Some(format!(
+                "Model changed for @{}. Draft restored; Enter reviews it before any work starts. The previous failed reply and receipts are kept.",
+                repair.member
+            ));
+        } else {
+            let latest = app
+                .session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|e| match &e.content {
+                    EnvelopePayload::WorkState(s) if Some(s.work_id) == repair.error.work_id => {
+                        s.error.clone()
+                    }
+                    _ => None,
+                });
+            app.session.error_payload = Some(latest.unwrap_or(repair.error));
+        }
+    }
     let Some(error) = app.session.error_payload.as_ref() else {
         return;
     };
     let Some(work) = error.work_id else {
         return;
     };
-    if error.contest_id.is_some() || error.case_id.is_some() {
+    let followup = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::WorkState(state) if state.work_id == work => {
+                Some(state.context_id.0.starts_with("followup:"))
+            }
+            _ => None,
+        })
+        .unwrap_or(false);
+    if followup || error.contest_id.is_some() || error.case_id.is_some() {
         return;
     }
+    let key_repaired = error
+        .recovery
+        .as_ref()
+        .is_some_and(|r| r.details["keyRepaired"] == true);
+    let hosted = app.key_repair_available && app.session.can_retry(work) && !app.awaiting_ack;
     let eligible = error.retryable && app.session.can_retry(work) && !app.awaiting_ack;
-    let recommended = if error.provider_status == Some(401) {
+    let recommended = if error.provider_status == Some(401) && hosted && !key_repaired {
         1
     } else if eligible {
         0
@@ -26,6 +96,7 @@ pub(super) fn ensure(app: &mut App) {
         .as_ref()
         .filter(|r| r.details["ordinaryWork"] == work.to_string())
         .and_then(|r| r.options.iter().position(|o| o.selected))
+        .filter(|i| (*i != 0 || eligible) && (*i != 1 || hosted) && (*i != 2 || hosted))
         .unwrap_or(recommended);
     let options = [
         ("r", "Retry", RecoveryAction::Submit),
@@ -58,13 +129,19 @@ pub(super) fn ensure(app: &mut App) {
             "This work is not eligible for retry. Choose another model or leave.".into(),
         );
     }
-    if !app.key_repair_available {
+    if !hosted {
         disabled.insert("1".into(), "Key replacement is unavailable in this host. Leave keeps the failed work; no request is sent.".into());
+    }
+    if !hosted {
+        disabled.insert(
+            "2".into(),
+            "This host cannot replace the failed seat. Leave keeps the work and receipts.".into(),
+        );
     }
     let accounting = accounting(app, work);
     let decision = RecoveryDecision {
         options,
-        details: serde_json::json!({"ordinaryWork":work,"disabled":disabled,"accounting":accounting}),
+        details: serde_json::json!({"ordinaryWork":work,"disabled":disabled,"accounting":accounting,"keyRepaired":key_repaired}),
     };
     if let Some(error) = app.session.error_payload.as_mut() {
         error.recovery = Some(decision);
@@ -102,7 +179,16 @@ pub fn accounting(app: &App, work: WorkId) -> String {
         .and_then(|r| r.usage.as_ref())
         .and_then(|u| u.cost_usd)
         .filter(|n| n.is_finite() && *n >= 0.0)
-        .map_or_else(|| "unknown".into(), |n| format!("${n:.6}"));
+        .map_or_else(
+            || "unknown".into(),
+            |n| {
+                if n > 0.0 && n < 0.000001 {
+                    "under $0.000001".into()
+                } else {
+                    format!("${n:.6}")
+                }
+            },
+        );
     let events = &app.session.snapshot.events;
     let complete_prefix = events.first().is_some_and(|e| e.commit.seq.get() == 1)
         && events
@@ -169,12 +255,19 @@ pub(super) fn choose(app: &mut App, option: &RecoveryOption) -> bool {
             }
         }
         "k" if app.key_repair_available => {
-            app.key_repair_requested = true;
+            app.ordinary_repair = repair(app, work, true);
+            if app.ordinary_repair.is_none() {
+                return true;
+            }
             app.picker_requested = true;
             app.quit = true;
             app.session.dismiss_error();
         }
         "m" => {
+            app.ordinary_repair = repair(app, work, false);
+            if app.ordinary_repair.is_none() {
+                return true;
+            }
             app.picker_requested = true;
             app.quit = true;
             app.session.dismiss_error();
@@ -187,4 +280,75 @@ pub(super) fn choose(app: &mut App, option: &RecoveryOption) -> bool {
     app.notice = None;
     app.dirty = true;
     true
+}
+
+fn repair(app: &App, work: WorkId, change_key: bool) -> Option<Repair> {
+    let state = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::WorkState(s) if s.work_id == work => Some(s),
+            _ => None,
+        })?;
+    let squad_protocol::Target::Member(member) = &state.target else {
+        return None;
+    };
+    let input = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::UserMessage(m) if e.base.id == state.trigger_event_id => {
+                Some(m.input.text.as_str().to_owned())
+            }
+            _ => None,
+        })
+        .unwrap_or_default();
+    let quotes = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::UserMessage(m) if e.base.id == state.trigger_event_id => {
+                Some(crate::quotes::Quotes {
+                    ids: m.input.quote.clone().unwrap_or_default(),
+                    reply_to: m.input.reply_to.clone().unwrap_or_default(),
+                })
+            }
+            _ => None,
+        })
+        .unwrap_or_default();
+    let free = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .find(|m| m.nick == squad_protocol::Actor::Member(member.clone()))
+        .and_then(|m| {
+            let p = m.pricing.get("prompt")?.as_str()?.parse::<f64>().ok()?;
+            let c = m.pricing.get("completion")?.as_str()?.parse::<f64>().ok()?;
+            (p.is_finite() && c.is_finite() && p >= 0.0 && c >= 0.0).then(|| m.free())
+        });
+    let visible_reply = app
+        .session
+        .transcript
+        .cards
+        .values()
+        .find(|c| c.work_id == Some(work))
+        .map(|c| format!("{}{}", c.text, c.pending_text));
+    Some(Repair {
+        error: app.session.error_payload.clone()?,
+        member: member.clone(),
+        free,
+        input,
+        quotes,
+        visible_reply,
+        change_key,
+        applied: false,
+    })
 }

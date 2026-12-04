@@ -82,6 +82,9 @@ pub(super) fn choose(app: &mut App, option: &RecoveryOption) -> bool {
     true
 }
 pub(super) fn key(app: &mut App, key: &KeyEvent) -> bool {
+    if key.code == KeyCode::F(1) {
+        return false;
+    }
     let Some(mut picker) = app.debate_repair.take() else {
         return false;
     };
@@ -160,7 +163,18 @@ pub(super) fn render(app: &App, frame: &mut ratatui::Frame<'_>) -> bool {
             if picker.row == 0 { ">" } else { " " }
         ),
     ];
-    for (i, nick) in app.session.snapshot.context.roster.iter().enumerate() {
+    let visible = usize::from(frame.area().height.saturating_sub(7)).max(1);
+    let start = picker.row.saturating_sub(visible);
+    for (i, nick) in app
+        .session
+        .snapshot
+        .context
+        .roster
+        .iter()
+        .enumerate()
+        .skip(start)
+        .take(visible)
+    {
         rows.push(format!(
             "{} [{}] @{}",
             if picker.row == i + 1 { ">" } else { " " },
@@ -181,7 +195,7 @@ pub(super) fn render(app: &App, frame: &mut ratatui::Frame<'_>) -> bool {
         },
         picker.selected.len()
     ));
-    rows.push("Up/Down move · Space select · Enter choose · Esc back".into());
+    rows.push("Up/Down move · Space select · Enter choose · F1 help · Esc back".into());
     Paragraph::new(rows.join("\n"))
         .wrap(Wrap { trim: false })
         .render(frame.area(), frame.buffer_mut());

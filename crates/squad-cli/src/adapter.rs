@@ -1,4 +1,6 @@
 //! Production binding of CLI requests to the core room.
+#[path = "adapter_ordinary.rs"]
+mod ordinary_repair;
 use crate::room_api::{OpenPolicy, Progress, RoomApi, RoomError};
 use serde::Serialize;
 use squad_core::{room::RoomHandle, state::RoomState};
@@ -584,7 +586,8 @@ impl Runtime {
         environment: &std::collections::BTreeMap<String, String>,
     ) -> Result<(u8, Option<String>), RoomError> {
         let guided_override = config.guided_menus;
-        let mut draft = None;
+        let mut draft: Option<squad_tui::room_adapter::RoomDraft> = None;
+        let mut repaired_key = None;
         let mut reopening_room = session_id.is_some();
         'room: loop {
             let (room, guard, terminal) = loop {
@@ -640,6 +643,9 @@ impl Runtime {
                 };
                 match room {
                     Ok(room) => {
+                        if let Some((work, previous)) = repaired_key.take() {
+                            room.authorize_key_change(work, &previous).map_err(error)?;
+                        }
                         if let Err(failure) = crate::sessions::remember_config(&config) {
                             let _ = room.shutdown().await;
                             return Err(error(failure));
@@ -782,6 +788,7 @@ impl Runtime {
                 terminal,
                 session_id.clone(),
                 navigation,
+                true,
                 draft.take(),
             )
             .await
@@ -818,6 +825,46 @@ impl Runtime {
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
                         let mut member_recovery_exhausted = false;
+                        if let Some(repair) = draft.as_ref().and_then(|d| d.ordinary_repair.clone())
+                        {
+                            let next =
+                                ordinary_repair::run(&config, &options, environment, &repair)
+                                    .await
+                                    .map_err(|message| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message,
+                                        retryable: false,
+                                    })?;
+                            if let Some(next) = next {
+                                if let Some(draft) = &mut draft
+                                    && let Some(repair) = &mut draft.ordinary_repair
+                                {
+                                    repair.applied = true;
+                                }
+                                if repair.change_key {
+                                    if repair.error.provider_status == Some(401)
+                                        && let Some(work) = repair.error.work_id
+                                    {
+                                        repaired_key =
+                                            Some((work, config.openrouter_api_key.clone()));
+                                    }
+                                } else if let Some(draft) = &mut draft {
+                                    // A changed model is a new draft, reviewed before any work is admitted.
+                                    let input = ordinary_repair::seat_draft(&repair);
+                                    draft.input.restore_submission(&input);
+                                    draft.quotes = repair.quotes.clone();
+                                }
+                                config = next;
+                            }
+                            startup = squad_tui::startup::StartupSession::begin(&config).map_err(
+                                |_| RoomError {
+                                    code: ErrorCode::INTERNAL_ERROR,
+                                    message: "Cannot reopen terminal.".into(),
+                                    retryable: false,
+                                },
+                            )?;
+                            continue 'room;
+                        }
                         let saved = if let Some(failed) = &prd_judge_repair {
                             crate::wizard::run_prd_judge_recovery(
                                 &options,
