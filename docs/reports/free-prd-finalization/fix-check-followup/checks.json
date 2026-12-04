@@ -198,10 +198,10 @@
         "warnings"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 29.385,
       "log": "/tmp/prd-final-clippy.log",
       "note": "Rerun passed after lint cleanup and disambiguating the shared Tokio test macro; all four changed crates, all targets, warnings denied.",
-      "logSha256": "2f315ce331f8cbcf5428463c725567fa898135cd02cd4555bafc806375db693d"
+      "logSha256": "2f315ce331f8cbcf5428463c725567fa898135cd02cd4555bafc806375db693d",
+      "compilerReportedSeconds": 6.11
     },
     {
       "name": "post-cleanup-chain-unit",
