@@ -1,0 +1,115 @@
+{
+  "sourceCommit": "773f8882ecb08d94920de80f7220bab95551f8e5",
+  "binarySha256": "754a47bd1294f9eaedcf94f2437f2deb5e94ac4d836b4db08bec4cc25caf1f5d",
+  "assignedRows": {
+    "mcp-output-task-error": {
+      "status": "PASS",
+      "seconds": 0.627,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-material-directory-swap": {
+      "status": "PASS",
+      "seconds": 20.114,
+      "claimedTransports": [
+        "stdio",
+        "http"
+      ]
+    },
+    "mcp-output-presence-error-code": {
+      "status": "PASS",
+      "transports": {
+        "stdio": [
+          "mcp-stdio-cancel-spend",
+          "mcp-stdio-free-paid",
+          "mcp-stdio-roster",
+          "mcp-stdio-startup-no-probes"
+        ],
+        "http": [
+          "mcp-http-bind-policy",
+          "mcp-http-cancel-spend",
+          "mcp-http-free-paid",
+          "mcp-http-idle-session",
+          "mcp-http-oauth",
+          "mcp-http-roster",
+          "mcp-http-startup-no-probes"
+        ]
+      },
+      "evidence": [
+        "data-migration-01",
+        "data-migration-02",
+        "data-migration-03",
+        "data-migration-04",
+        "data-migration-05",
+        "data-migration-06",
+        "data-migration-07",
+        "data-migration-08",
+        "data-migration-09",
+        "data-migration-10",
+        "data-migration-11",
+        "data-migration-12",
+        "data-migration-13",
+        "data-migration-14",
+        "data-migration-15",
+        "data-migration-16",
+        "data-migration-17",
+        "data-migration-18",
+        "data-migration-19",
+        "data-migration-20",
+        "data-migration-21",
+        "data-migration-22",
+        "data-migration-23",
+        "data-migration-24",
+        "data-migration-24-nancy-branch",
+        "data-migration-25",
+        "data-migration-26",
+        "data-migration-27",
+        "data-migration-28",
+        "data-model-catalog-removed",
+        "data-newer-schema-diagnostic",
+        "mcp-http-bind-policy",
+        "mcp-http-cancel-spend",
+        "mcp-http-free-paid",
+        "mcp-http-idle-session",
+        "mcp-http-oauth",
+        "mcp-http-roster",
+        "mcp-http-startup-no-probes",
+        "mcp-stdio-cancel-spend",
+        "mcp-stdio-free-paid",
+        "mcp-stdio-roster",
+        "mcp-stdio-startup-no-probes"
+      ]
+    },
+    "mcp-stdio-retained-task-limit": {
+      "status": "PASS",
+      "seconds": 303.079,
+      "claimedTransports": [
+        "stdio"
+      ]
+    },
+    "mcp-http-retained-task-limit": {
+      "status": "PASS",
+      "seconds": 303.235,
+      "claimedTransports": [
+        "http"
+      ]
+    },
+    "mcp-http-idle-session": {
+      "status": "PASS",
+      "seconds": 301.797,
+      "claimedTransports": [
+        "http"
+      ]
+    }
+  },
+  "reports": {
+    "full.json": {
+      "sha256": "4adc73e313b287b6c3e95c5069e6e979c1f2040976fa1ab61cf798bcccfa0713"
+    },
+    "cli.json": {
+      "sha256": "ec4ee33522197790af75272f11eba17427b7dbada997d8c800d1d1eee633db2e"
+    }
+  }
+}
