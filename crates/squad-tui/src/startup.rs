@@ -441,7 +441,10 @@ impl StartupSession {
         )
         .await?;
         if result == crate::retired_chooser::Outcome::Ready {
-            self.screen = StartupScreen::new(config);
+            self.screen.seats = StartupScreen::new(config).seats;
+            self.screen.judge_model = config.judge.model.clone();
+            self.screen.free.clear();
+            self.screen.input_refused = false;
             self.redraw().map_err(|e| e.to_string())?;
         }
         Ok(result)

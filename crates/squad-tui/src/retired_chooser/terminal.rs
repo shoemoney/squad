@@ -1,5 +1,5 @@
 //! Terminal ownership and pre-open navigation for retirement review.
-use super::{Action, Outcome, RetirementBackend, RetirementChooser};
+use super::{Action, Decision, Outcome, RetirementBackend, RetirementChooser};
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::widgets::{Block, Paragraph, Widget, Wrap};
 use squad_protocol::SquadConfig;
@@ -116,7 +116,11 @@ async fn run_review<B: ratatui::backend::Backend>(
             Action::None => (),
             Action::Cancel => return Ok(Outcome::Cancelled),
             Action::Confirm(decision) => {
-                chooser.notice = Some("Saving choice / running explicitly approved proof. Waiting for the accounted result…".into());
+                chooser.notice = Some(if matches!(&decision, Decision::Keep) {
+                    "Running the explicitly approved proof within the displayed limit. Esc leaves after accounting settles.".into()
+                } else {
+                    "Saving the roster choice. No model requests sent.".into()
+                });
                 terminal
                     .draw(|frame| chooser.render(frame.area(), frame.buffer_mut()))
                     .map_err(|e| e.to_string())?;
@@ -129,10 +133,14 @@ async fn run_review<B: ratatui::backend::Backend>(
                     tokio::pin!(operation);
                     let mut disconnected = false;
                     let mut signalled = false;
+                    let mut input_batch = 0usize;
                     let mut redraw = tokio::time::interval(std::time::Duration::from_millis(50));
                     loop {
                         tokio::select! {
-                            event = input.next(), if !disconnected => {
+                            biased;
+                            _ = signals.wait(), if !signalled => { signalled = true; cancelled.store(true, Ordering::Release); }
+                            event = input.next(), if !disconnected && input_batch < crate::event_loop::INPUT_BATCH => {
+                                input_batch += 1;
                                 match event {
                                     Ok(Event::Key(key)) if key.kind == KeyEventKind::Press && (
                                         key.code == KeyCode::Esc ||
@@ -142,9 +150,9 @@ async fn run_review<B: ratatui::backend::Backend>(
                                     _ => (), // Keys entered for the busy screen cannot choose a later model.
                                 }
                             }
-                            _ = signals.wait(), if !signalled => { signalled = true; cancelled.store(true, Ordering::Release); }
                             result = &mut operation => break result,
                             _ = redraw.tick() => {
+                                input_batch = 0;
                                 // Finish the accounted operation even if the terminal disappears.
                                 if terminal.draw(|frame| busy.render(frame.area(), frame.buffer_mut())).is_err() {
                                     cancelled.store(true, Ordering::Release);

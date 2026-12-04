@@ -238,6 +238,20 @@ impl RetirementChooser {
             1
         }
     }
+    fn affected_seats(&self) -> Vec<String> {
+        let group = self.current();
+        let mut seats: Vec<_> = self
+            .config
+            .agents
+            .iter()
+            .filter(|a| group.configured.contains(&a.model))
+            .map(|a| a.nick.to_string())
+            .collect();
+        if group.configured.contains(&self.config.judge.model) {
+            seats.push("judge".into());
+        }
+        seats
+    }
     fn remove_reason(&self) -> Option<String> {
         let group = self.current();
         if group.configured.contains(&self.config.judge.model) {
@@ -347,11 +361,9 @@ impl RetirementChooser {
                             return Action::Confirm(Decision::Remove);
                         }
                     }
-                    3 => {
-                        if self.keep_reason().is_none() {
-                            self.page = Page::Proof;
-                            self.selected = 0;
-                        }
+                    3 if self.keep_reason().is_none() => {
+                        self.page = Page::Proof;
+                        self.selected = 0;
                     }
                     _ => (),
                 },
@@ -487,6 +499,7 @@ impl RetirementChooser {
             ),
             format!("{} [{}]", group.id, group.class.label()),
             format!("Saved binding: {}", group.configured.join(", ")),
+            format!("Affected seats: {}", self.affected_seats().join(", ")),
             group.reason.clone(),
             String::new(),
         ];
@@ -494,9 +507,16 @@ impl RetirementChooser {
             Page::Choices => {
                 let suggested = self.suggestion();
                 let swap = suggested.map_or_else(|| "Swap to suggested replacement — unavailable: catalog has no current suggestion".into(), |m| format!("Swap to {} [{}]",m.id,m.class.label()));
+                let affected = self.affected_seats();
+                let removal_label = format!(
+                    "Continue without {} {} ({})",
+                    affected.len(),
+                    if affected.len() == 1 { "seat" } else { "seats" },
+                    affected.join(", ")
+                );
                 let removal = self.remove_reason().map_or_else(
-                    || "Continue without that seat".into(),
-                    |r| format!("Continue without that seat — unavailable: {r}"),
+                    || removal_label.clone(),
+                    |r| format!("{removal_label} — unavailable: {r}"),
                 );
                 let keep = self.keep_reason().as_ref().map_or_else(
                     || "Keep — review explicit proof first".into(),
@@ -516,7 +536,20 @@ impl RetirementChooser {
                 if let Some(model) = suggested
                     && !model.class.can_recommend(group.class)
                 {
-                    lines.push(format!("Not recommended: {} costs more or the old price is unknown. The default keeps your price class.", model.class.label()));
+                    let reason = if group.class == PriceClass::Unknown {
+                        "the original price class is unknown".into()
+                    } else if model.class == PriceClass::Unknown {
+                        "the replacement price class is unknown".into()
+                    } else {
+                        format!(
+                            "{} is costlier than {}",
+                            model.class.label(),
+                            group.class.label()
+                        )
+                    };
+                    lines.push(format!(
+                        "Not recommended: {reason}. The default keeps your price class."
+                    ));
                 }
             }
             Page::Models { query } => {

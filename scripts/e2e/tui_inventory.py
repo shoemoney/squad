@@ -292,6 +292,21 @@ def inventory():
         ('quota-quit','Quit a quota-paused session while keeping saved work'),
     ]:
         add(identifier,description,path,source(path).index('pub fn render'),'slice-d:quota' if identifier == 'quota-paid-quote' else 'slice-d:quota-lifecycle')
+    path='crates/squad-tui/src/retired_chooser.rs'; text=source(path)
+    # Offline tests cover the TUI port. Candidate-binary journeys remain GAP
+    # until the CLI host and durable runtime Keep authorization are connected.
+    for identifier,description,test in [
+        ('retirement-swap','Retired saved model: recommended same-or-cheaper replacement','saved_roster_enter_swaps_and_does_not_ask_again'),
+        ('retirement-pick','Retired saved model: type-ahead models with explicit price classes','saved_roster_typeahead_can_explicitly_pick_another_price_class'),
+        ('retirement-remove','Retired saved model: mode seat minimum and required judge are preserved','saved_roster_removal_requires_enough_seats_and_persists'),
+        ('retirement-keep','Retired saved model: separate bounded proof consent and durable authorization','keep_requires_separate_explicit_proof_and_durable_authorization'),
+        ('retirement-alias','Configured alias identifies and reviews its retired concrete target','alias_target_is_disclosed_and_replaced_in_saved_binding'),
+        ('retirement-price-default','Enter cannot move a free seat to a costlier replacement','costlier_replacement_enter_never_turns_free_into_paid'),
+        ('retirement-partial-exit','Several retired models: per-model progress, saved confirmations, explicit partial exit','two_retired_models_save_one_at_a_time_and_disclose_partial_exit'),
+        ('retirement-proof-cancel','Esc during explicit proof settles accounting without saving Keep','escape_during_proof_finishes_accounting_without_authorizing_or_saving_keep'),
+    ]:
+        add(identifier,description,path,text.index('pub struct RetirementChooser'))
+        rows['tui-'+identifier]['gap_reason']='Production host not connected; offline test retired_chooser::'+test
     from tui_slices import apply_mappings
     apply_mappings(rows, ROOT/'scripts/e2e/mappings')
     return sorted(rows.values(),key=lambda r:r['id'])
