@@ -682,7 +682,7 @@ Read these if you are coming from 0.6.0.
 
 - Never lose an edited recalled history entry when a palette command or help example replaces the composer: the edit and the stashed draft both go to history, and the notice says which were saved.
 
-- Every retryable failed reply shows `F6, then ↑/↓ to this reply, then t` exactly once, whatever the error class, and an ordinary reply is never told to rerun a contest.
+- Every retryable failed reply shows one `F6, then ↑/↓ to this reply, then t` hint, whatever the error class, and an ordinary reply is never told to rerun a contest.
 
 - The palette marks a key unavailable exactly where pressing it does nothing, using the same key translation and read-only gate as the input handler: composer editing keys outside the composer, history keys with nothing to recall, Tab in the export path without a suggested name, `/` outside help (it filters topics inside help), keys a read-only panel swallows, and mouse-only entries. Ctrl+U now clears the export path field.
 

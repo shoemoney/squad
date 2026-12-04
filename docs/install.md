@@ -32,6 +32,8 @@ sudo dnf install -y ca-certificates curl tar xz
 
 > 👀 **You should see:** a successful package transaction. No Rust compiler is needed for the binary route.
 
+> 📅 Archive and tap routes below are release-day instructions, conditional on the corresponding assets and formula being published. They do not certify current external availability. Package-manager results depend on your distribution repositories.
+
 ## 🚀 Choose your route
 
 ```mermaid

@@ -1602,13 +1602,15 @@ An executable `Work.attempt` is positive. A queued storage record may have attem
 
 `attempt` counts provider calls, not wake-ups, lease renewals or delivery claims. A lease has a separate increasing fence and owner identity. Internal submission authority includes that fence and the room epoch; these are not human-supplied routing fields.
 
-A recovered delivery may reuse an unstarted attempt. Once a provider call may have started without a saved result, recovery does not resend it automatically; the person chooses the next action. Each attempt makes one provider call. The orchestrator issues the next debate attempt. Judge attempts, including repair calls, use the judge policy.
+A recovered delivery may reuse an unstarted attempt. At the checked release trunk, interrupted started work can be queued for another automatic attempt within its retry allowance; the previous attempt’s uncertain charge remains separate. A request that started and has no saved result is never sent again automatically; the person chooses what to do. <!-- pending: fix/v1.0.0-quota-resume-core --> Today, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release the hold. Retaining that possible cost when the result or provider request ID is unavailable requires the pending fix. <!-- pending: fix/v1.0.0-one-admission --> Each attempt makes one provider call. The orchestrator issues the next debate attempt. Judge attempts, including repair calls, use the judge policy.
 
 A result is accepted only when its work, target, context, attempt, lease fence, room epoch and applicable contest or case state are current. Completing work, committing its result and capturing its reported actual cost are atomic.
 
 For new mode work, acceptance also verifies the step and assignment identities, current script state and exact artifact-item coverage. A result cannot write another member’s ballot, review an unassigned cell, change a frozen prediction or advance an unrelated step.
 
-A request that started and has no saved result is never sent again automatically; it is marked unknown, its possible cost stays counted against the limit, and the person chooses what to do.
+At the checked release trunk, interrupted started work can be queued for another automatic attempt within its retry allowance; the previous attempt’s uncertain charge remains separate.
+
+A request that started and has no saved result is never sent again automatically; the person chooses what to do. <!-- pending: fix/v1.0.0-quota-resume-core --> Today, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release the hold. Retaining that possible cost when the result or provider request ID is unavailable requires the pending fix. <!-- pending: fix/v1.0.0-one-admission -->
 
 ### Request, result and feed interfaces
 

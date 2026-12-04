@@ -10,7 +10,7 @@ Build order is M0, M1, M2, M3, then M4 and M5 in parallel. M4 exits after M5, fo
 
 All seven modes are scripts over the same engine’s `collect`, `pick`, `fanout`, `turns`, `judge`, `tally`, `barrier`, and `report` moves. D71 sets their implementation order: debate, grill, census, crosscheck, tournament, survey, probe. M6 verifies shared-move behavior and each script’s declared visibility, prompts, schemas, limits, failure rules, and preflight counts. Restating debate, tournament, and grill over shared moves must preserve their existing behavior. The Contests section owns the M5 phases and scripts.
 
-Squad ships as one self-contained Rust binary. The router, agent tasks, contest orchestrator, and TUI run in one process. Live delivery uses in-process tokio channels. Durable state uses one SQLite database for the persistent room `main`, with WAL mode and `rusqlite` using bundled SQLite. Daily spending is shared across all rooms on the machine under the storage contract owned by **Protocol, store and bus**.
+Squad ships as one self-contained Rust binary. The router, agent tasks, contest orchestrator, and TUI run in one process. Live delivery uses in-process tokio channels. Durable state uses one SQLite database for the persistent room `main`, with WAL mode and `rusqlite` using bundled SQLite. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. Storage is owned by **Protocol, store and bus**.
 
 The workspace contains six crates: `squad-protocol`, `squad-store`, `squad-agents`, `squad-core`, `squad-tui`, and `squad-cli`. Executors, the OpenRouter client, and the model registry live in `squad-agents`, which depends on `squad-protocol` and reader/submit traits, never on `squad-store` or `rusqlite`. `squad-core` constructs the context-bound readers and passes them to executors. Markdown export, FIGlet banner text, and embedded fonts live in `squad-core`.
 
@@ -257,7 +257,9 @@ Model output cannot execute commands, change variables, route messages, summon p
 | Crash during a new-mode step or barrier | Restore the committed script state, plan version, assignments, anonymous mappings, audit samples, votes, and predictions. Preserve attempt counts and uncertain charges. Re-wake only unfinished work under the existing lifecycle rules; do not resample or redeliver committed artifacts. |
 | User stops a new mode | Cancel its outstanding work, reject late results, preserve committed artifacts and accounting, reach `STOPPED`, and release holds and the active-contest slot under the owning script. Do not synthesize a successful stop indication or completion report. |
 
-Deduplicate internal delivery and committed effects using **Protocol, store and bus**. A request that started and has no saved result is never sent again automatically; it is marked unknown, its possible cost stays counted against the limit, and the person chooses what to do.
+Deduplicate internal delivery and committed effects using **Protocol, store and bus**. At the checked release trunk, interrupted started work can be queued for another automatic attempt within its retry allowance; the previous attempt’s uncertain charge remains separate.
+
+A request that started and has no saved result is never sent again automatically; the person chooses what to do. <!-- pending: fix/v1.0.0-quota-resume-core --> Today, ended failed or cancelled attempts with no stored or supplied provider request ID can settle at zero and release the hold. Retaining that possible cost when the result or provider request ID is unavailable requires the pending fix. <!-- pending: fix/v1.0.0-one-admission -->
 
 ### Risk register
 

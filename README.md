@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ---
 
-**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, 20+ built-in model rows ([how counted](#model-count)), and [4,000+ automated tests](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (the candidate's full gate recorded 4,050 passing at `2380d62ae0`).
+**🥊 Many minds, one room, a plan that survived attack.** Rust and Ratatui, every model call through OpenRouter, sessions in local SQLite, 19 modes, 20+ built-in model rows ([how counted](#model-count)), and [4,000+ automated tests measured at `2380d62ae0`](docs/reports/v1.0.0-first-run-and-attack-recovery.md) (a historical floor, not a current-release passing count).
 
 > 🧪 **Prerelease.** The repository’s beta tag is **v0.9.0-beta.1**. The installer resolves GitHub’s current stable release at installation time; check `squad --version` afterward. **1.0.0 is in release qualification and is not released.** 🆕 marks what is only on the 1.0 candidate. [Which version do I get?](docs/install.md)
 
@@ -74,7 +74,7 @@ squad
 
 | 📥 Other ways to install | Command or page |
 |:--|:--|
-| 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
+| 🍺 Homebrew, after the release-day tap update | `brew install shoemoney/tap/squad` |
 | 🧪 The tagged beta, in its own folder (optional) | To install the beta, select its tag with the commands below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 

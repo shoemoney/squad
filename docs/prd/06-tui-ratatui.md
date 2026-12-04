@@ -271,7 +271,7 @@ Use Ratatui cell diffing. Do not deliberately clear the full screen between upda
 
 Wrap each draw in synchronized output using DEC private mode 2026 when supported. Always close synchronized output, including on errors. Unsupported or unanswered capability queries fall back to ordinary diffed drawing. Verify behavior through tmux and SSH rather than assuming terminal support.
 
-A durable final replaces its provisional card exactly once. Repeated durable events reconcile by canonical identity. Reasoning text is never rendered.
+A durable final replaces its provisional card, and repeated durable events reconcile by canonical identity. Reasoning text is never rendered.
 
 Failed or canceled partial output remains visibly incomplete and does not become durable conversation content. An exhausted ordinary reply exposes the shared retry action. Retrying one failed recipient does not restart successful siblings. Contest retries remain orchestrator-controlled.
 
@@ -611,7 +611,7 @@ Apply authoritative scoreboard snapshots and updates. Repeated verdict events mu
 
 Always show today's actual spend, a bar, and the configured daily max, for example `$3.42 ▰▰▰▱▱▱▱▱▱▱ $20.00`. The filled fraction reflects the authoritative spend-to-max ratio. Keep the bar in the participants footer or, when narrow, the status line. Show pending reservations as a lighter segment and an explicit pending amount; replace each reservation with its reported actual cost when the authoritative accounting update arrives. Retain textual distinctions under `NO_COLOR`.
 
-Today means the local calendar day. Daily totals cover Squad's own calls across all rooms on the machine. Consume Foundations' daily-spend state and the Protocol section's `spend_daily` accounting contract. The TUI does not query OpenRouter key-wide usage, sum local transcript costs, or write accounting rows.
+The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. Consume Foundations' daily-spend state and the Protocol section's `spend_daily` accounting contract. The TUI does not query OpenRouter key-wide usage, sum local transcript costs, or write accounting rows.
 
 Reported spend includes billed retries, failed or canceled calls, and judge work. Accounting is committed by the router with the call-completion event. Repeated events do not add charges again. Judge usage remains separate from room-member `fable`.
 

@@ -1453,7 +1453,7 @@ New-mode context bounds also include the largest census hunt and ledger, crossch
 
 The reservation covers every permitted attempt, including round 0 when needed and judging only when planned. Automatic debate judging includes one round-scoring invocation per numbered round, each with up to two attempts, and the final judge invocation with up to three attempts. Use resolved pricing and conservative input growth. Unavailable pricing blocks paid dispatch through the canonical cost error.
 
-Daily spending follows the **Protocol, store and bus** and **Agents and OpenRouter** accounting contracts. It is the sum of actual per-call OpenRouter costs for Squad across rooms on the machine, grouped by local calendar day. Retries, repairs, replays, failed calls, and cancelled calls count whenever billed. The router commits usage and `spend_daily` changes atomically with the corresponding call event.
+Daily spending follows the **Protocol, store and bus** and **Agents and OpenRouter** accounting contracts. It is the sum of actual per-call OpenRouter costs within one saved session, grouped by local calendar day. Retries, repairs, replays, failed calls, and cancelled calls count whenever billed. The router commits usage and `spend_daily` changes atomically with the corresponding call event.
 
 Pending reservations reduce the amount available for admission. Reported actual cost replaces its pending estimate without being counted twice. Unknown cost is never zero: retain the uncertain reservation, record `cost unknown`, and expose the unknown-call count through the shared state and doctor contracts. Reconcile interrupted requests through the accounting adapter’s OpenRouter generation lookup, `GET /api/v1/generation?id=`.
 

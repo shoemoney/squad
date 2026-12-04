@@ -1,6 +1,6 @@
 # 🧭 Command-line reference
 
-Complete help captured from the executable. Expand any command for its exact arguments,
+Help snapshot captured from the release-mode `squad-cli` executable at source revision `61613deb0`, reporting `0.9.0-beta.1`. This is a historical capture, not current-trunk help. Expand any command for its exact arguments,
 options, defaults, aliases and examples. Boolean flags default to off unless help says
 otherwise. Interactive setup and screen commands require a terminal.
 
@@ -32,6 +32,7 @@ mindmap
 | `4` | Storage or session |
 | `5` | Unavailable provider |
 | `6` | Budget refusal |
+| `7` | Provider account daily free allowance paused the run; resume after the reported reset |
 | `130` | Interrupted |
 
 🧪 [Run the examples without provider calls](cli-offline-examples.md).
@@ -88,3 +89,6 @@ help blocks are captured from every command in the executable. Regenerate with
 `python3 scripts/generate-cli-reference.py --binary target/debug/squad` and verify
 with the same command plus `--check`. The full-page freshness check also verifies
 completion scripts and the manual page.
+
+For a prose-only update around the labelled historical capture, use
+`python3 scripts/generate-cli-reference.py --refresh-template`; this does not refresh help blocks or distribution assets.

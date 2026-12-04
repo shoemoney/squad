@@ -50,9 +50,27 @@ def generate(binary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--binary", type=Path)
+    parser.add_argument("--refresh-template", action="store_true",
+                        help="Refresh prose around existing historical help blocks; no binary capture")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    if args.refresh_template:
+        output = ROOT / "docs/cli.md"
+        existing = output.read_text()
+        start = existing.index('<a id="squad"></a>')
+        end = existing.index('<a id="session-management-10"></a>')
+        sections = existing[start:end].rstrip()
+        template = (ROOT / "scripts/cli-reference-template.md.in").read_text()
+        content = template.replace("{{help_sections}}", sections)
+        if args.check:
+            if existing != content:
+                raise SystemExit("CLI reference template prose is stale")
+        else:
+            output.write_text(content)
+        return
+    if args.binary is None:
+        parser.error("--binary is required unless --refresh-template is used")
     content = generate(args.binary.resolve())
     output = ROOT / "docs/cli.md"
     assets = ROOT / "dist/cli"
