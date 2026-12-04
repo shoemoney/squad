@@ -306,6 +306,29 @@ fn managed_session(dir: &Path) -> Result<(), RoomError> {
     Ok(())
 }
 
+// A directory name is not authority to manage a copied store. Check before any
+// writable SQLite open, especially before metadata can add a second identity.
+fn validate_identity(session: &Session) -> Result<(), RoomError> {
+    managed_session(&session.data_dir)?;
+    let db = crate::export::open_readonly(&session.data_dir)
+        .map_err(|error| store_failure(session, error))?;
+    let mut query = db
+        .prepare("SELECT id FROM session_meta LIMIT 2")
+        .map_err(|error| store_failure(session, error))?;
+    let ids = query
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|error| store_failure(session, error))?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(|error| store_failure(session, error))?;
+    if ids.len() != 1 || ids[0] != session.id {
+        return Err(damaged(
+            session,
+            "persisted session identity does not match its directory; restore the original store from backup or choose another session",
+        ));
+    }
+    Ok(())
+}
+
 /// Create on first headless use, while explicit resume always requires a match.
 pub fn select_or_create(root: &Path, resume: Option<&str>) -> Result<Session, RoomError> {
     match select(root, resume, false) {
@@ -582,6 +605,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     if !session.data_dir.join("squad.db").is_file() {
         return Err(damaged(&session, "database file not found"));
     }
+    validate_identity(&session)?;
     std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -683,6 +707,17 @@ fn marker(root: &Path, value: &str) -> Result<(), RoomError> {
     sync(root)
 }
 fn metadata(session: &Session, opened: i64) -> Result<(), RoomError> {
+    // Allocation and legacy migration initialize metadata. Existing metadata
+    // must agree before the writer open; never repair a conflicting identity.
+    if session.data_dir.join("squad.db").exists() {
+        let db = crate::export::open_readonly(&session.data_dir)
+            .map_err(|error| store_failure(session, error))?;
+        let exists: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='session_meta')", [], |row| row.get(0)).map_err(|error| store_failure(session, error))?;
+        drop(db);
+        if exists {
+            validate_identity(session)?;
+        }
+    }
     let db = squad_store::open(session.data_dir.join("squad.db"))
         .map_err(|error| store_failure(session, error))?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL);").map_err(|error| store_failure(session, error))?;
@@ -838,7 +873,7 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
                 managed_file(&receipt)?;
                 // Interrupted retirement may leave the same ledger linked in
                 // both locations. Its exclusive receipt already retires it.
-                if receipt.exists() {
+                if receipt.exists() && is_deleted(&entry.path()) {
                     continue;
                 }
                 managed_session(&entry.path())?;
@@ -1123,6 +1158,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     managed_directory(&root.join("sessions"), false)?;
     managed_session(&session.data_dir)?;
+    validate_identity(&session)?;
     if is_deleted(&session.data_dir) || !session.data_dir.join("squad.db").exists() {
         return Err(RoomError::new(
             ErrorCode::SESSION_NOT_FOUND,
@@ -1134,6 +1170,121 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
 }
+
+const PENDING_DELETE: &str = squad_store::session_lifecycle::PENDING_DELETE_RECEIPT;
+
+struct DeleteReceipt {
+    path: PathBuf,
+    file: std::fs::File,
+    token: String,
+    committed: bool,
+}
+
+impl DeleteReceipt {
+    fn claim(dir: &Path) -> Result<Self, RoomError> {
+        use std::io::Write;
+        let path = dir.join(".deleted");
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+        }
+        let file = options.open(&path).map_err(|error| unavailable(format!(
+            "Could not reserve session deletion; session data was kept. Existing receipts are never replaced. Restore the session from backup or choose another session. Cause: {error}"
+        )))?;
+        let mut receipt = Self {
+            path,
+            file,
+            token: format!("{PENDING_DELETE}{}\n", uuid::Uuid::new_v4()),
+            committed: false,
+        };
+        receipt
+            .file
+            .write_all(receipt.token.as_bytes())
+            .map_err(unavailable)?;
+        receipt.file.sync_all().map_err(unavailable)?;
+        sync(dir)?;
+        Ok(receipt)
+    }
+
+    fn owns_path(&self) -> bool {
+        let Ok(current) = std::fs::symlink_metadata(&self.path) else {
+            return false;
+        };
+        if !current.is_file() || current.file_type().is_symlink() {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let Ok(owned) = self.file.metadata() else {
+                return false;
+            };
+            current.dev() == owned.dev() && current.ino() == owned.ino() && current.nlink() == 1
+        }
+        #[cfg(not(unix))]
+        {
+            std::fs::read(&self.path).is_ok_and(|bytes| bytes == self.token.as_bytes())
+        }
+    }
+}
+
+impl Drop for DeleteReceipt {
+    fn drop(&mut self) {
+        // Even a post-COMMIT SQLite error must retain the durable tombstone.
+        if !self.committed
+            && squad_store::session_lifecycle::delete_committed(
+                self.path.parent().expect("receipt has a parent"),
+            )
+            .is_ok_and(|committed| !committed)
+            && self.owns_path()
+        {
+            let _ = std::fs::remove_file(&self.path);
+            let _ = sync(self.path.parent().expect("receipt has a parent"));
+        }
+    }
+}
+
+// Caller holds the index and room leases and has checked the persisted identity.
+// Only our recognizable abandoned precommit reservation may be reclaimed.
+fn recover_pending_delete(session: &Session) -> Result<(), RoomError> {
+    use std::io::Read;
+    let path = session.data_dir.join(".deleted");
+    if !path.exists() || is_deleted(&session.data_dir) {
+        return Ok(());
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = options.open(&path).map_err(unavailable)?;
+    let mut token = String::new();
+    (&file)
+        .take(128)
+        .read_to_string(&mut token)
+        .map_err(unavailable)?;
+    let recognized = token
+        .strip_prefix(PENDING_DELETE)
+        .and_then(|id| id.strip_suffix('\n'))
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok());
+    if recognized {
+        let reservation = DeleteReceipt {
+            path,
+            file,
+            token,
+            committed: false,
+        };
+        // Drop checks the inode again and never removes a replacement receipt.
+        drop(reservation);
+    }
+    Ok(())
+}
+
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
@@ -1143,6 +1294,7 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     managed_session(&session.data_dir)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
         .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
+    validate_identity(&session)?;
     let archive = root.join("deleted-sessions").join(&session.id);
     managed_directory(&root.join("deleted-sessions"), false)?;
     managed_directory(&archive, false)?;
@@ -1154,11 +1306,19 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         ));
     }
     prepare_writer(root)?;
+    recover_pending_delete(&session)?;
+    let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
     squad_store::schema::migrate(&mut db).map_err(unavailable)?;
+    if !receipt.owns_path() {
+        return Err(unavailable(
+            "Session deletion receipt changed; session data was kept. Choose another session or restore this store from backup.",
+        ));
+    }
     squad_store::session_lifecycle::delete(&mut db).map_err(unavailable)?;
+    receipt.committed = true;
     let busy: i64 = db
         .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))
         .map_err(unavailable)?;
@@ -1169,18 +1329,6 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
         )));
     }
     drop(db);
-    let receipt = session.data_dir.join(".deleted");
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-    }
-    options
-        .open(&receipt)
-        .and_then(|file| file.sync_all())
-        .map_err(unavailable)?;
     sync(&session.data_dir)?;
     sync(&root.join("deleted-sessions"))?;
     sync(root)?;
@@ -1311,6 +1459,12 @@ fn discard_failed_start_locked(root: &Path, session: &Session) {
     let receipt = root.join(format!(".startup-discard-{}", session.id));
     if receipt.is_file() && !session.data_dir.exists() {
         finish_startup_discard(root, session, &receipt);
+        return;
+    }
+    // A copied empty store may carry the donor's startup marker. Refuse its
+    // identity before creating locks or removing files; missing-database
+    // discard receipts still use the separate interrupted-cleanup path below.
+    if session.data_dir.join("squad.db").exists() && validate_identity(session).is_err() {
         return;
     }
     let Ok(_startup_lock) = SessionLease::acquire(&session.data_dir.join(".startup.lock")) else {
@@ -1481,6 +1635,46 @@ impl squad_tui::session_picker::SessionNavigation for Navigation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exclusive_delete_receipt_conflict_preserves_rows_and_the_other_receipt() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        db.execute_batch("CREATE TABLE protected_payload(value TEXT); INSERT INTO protected_payload VALUES ('keep'); INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-03',42,0,0);").unwrap();
+        drop(db);
+        // The first attempt has exclusively claimed its reservation but has
+        // not scrubbed. Replacing the pathname simulates another receipt owner.
+        let first = DeleteReceipt::claim(&session.data_dir).unwrap();
+        std::fs::remove_file(&first.path).unwrap();
+        std::fs::write(&first.path, "DO_NOT_REPLACE_OR_REMOVE").unwrap();
+        assert!(DeleteReceipt::claim(&session.data_dir).is_err());
+        drop(first);
+        assert_eq!(
+            std::fs::read_to_string(session.data_dir.join(".deleted")).unwrap(),
+            "DO_NOT_REPLACE_OR_REMOVE"
+        );
+        let db = crate::export::open_readonly(&session.data_dir).unwrap();
+        assert_eq!(
+            db.query_row("SELECT value FROM protected_payload", [], |row| row
+                .get::<_, String>(0))
+                .unwrap(),
+            "keep"
+        );
+        assert_eq!(
+            db.query_row("SELECT spent_micros FROM spend_daily", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            42
+        );
+        assert_eq!(
+            db.query_row("SELECT deleted FROM session_lifecycle", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
 
     #[test]
     fn resume_rejects_empty_saved_resolution_without_substituting_launch_roster() {

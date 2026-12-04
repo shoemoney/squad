@@ -35,6 +35,7 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 - Rename sessions or confirm deletion from the session picker and `squad sessions` commands.
 - Keep saved files by default and retain external exports and daily spending when deleting a session.
+- Reject copied session identities and preserve data when deletion cannot reserve its safe retirement receipt.
 - Refuse deletion of an open session, prevent stale resumes from reopening deleted sessions, and restore saved models when resuming.
 
 ## 🔌 The tool server

@@ -183,6 +183,8 @@ jobs:
           python3 scripts/ci-disk-space.py --self-test
       - name: Check fixture scratch cleanup boundaries
         run: ./scripts/test-ci-nextest-scratch.sh
+      - name: Check offline evidence source bindings
+        run: python3 -m unittest discover -s scripts/e2e -p 'test_*.py' -v
       - name: Check offline demo script contracts
         run: python3 -m unittest discover -s scripts/demo -p 'test_*.py' -v
 

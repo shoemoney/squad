@@ -1,3 +1,17 @@
+# Integration state — 2026-12-04 02:58 UTC
+
+## Latest authoritative checkpoint
+
+- Remote/local release trunk remains c09afb3f1: standard4755/0/17 plus scripts green. CI47249127618 now runs bothRust jobs; all five installer/shellcheck jobs green. Never push main, force-push or tag; beta integration staysa8df.
+- Frozen batch11d3eb93da6 is RED, still finishing its no-fail-fast run. Identified failures: help-origin PTY transcript_top7vs27 sampling mismatch; R10b lifecycle Census WAITING_FOR_PLAN incorrectly labelled running without typed continuation. Keep full equality and deadlines. R10b is dropped from retry per coordinator order; reconciliation003b990a1 published ONLY on fix/v1.0.0-integration-r10b-reconcile, focused8cancellation+1picker pass but no fullgate. Coordinator restarts its owner.
+- This new local retry preparation contains fasterCI4fc, completed-frame telemetry/contract correction, frozen-registry collector repair, and copied-session/retirement receipt guards. No build or runtime acceptance yet on this tree. Collector13Python tests pass and neutral old collector accepted19stale mutations. Session patch fmt/diff only; static review found startup-cleanup bypass, now guarded before locks with a copied-empty-start saved-file canary. Pending receipt crash recovery preserves committed tombstones and ledger; abrupt death before token write leaves a safe unknown receipt requiring manual recovery.
+- Completed-frame telemetry retains existing timing state-id field and adds the full structural snapshot. Contract waits a completed matching origin, new help frame and new post-Esc frame, then compares every field. New real-render unit demonstrates viewport settlement; no sleeps, field removal, retry-until-equal or deadline increase.
+- Saved-documentsccff fullgate4755/0/15 is qualified, but Reference footer emits /export scope contest instead of the chosen exact session-reopen command. Source/session provenance crosses native PRD/Nancy and shared builders. Owner is assigned the correction and fresh gate; lane held. Three-way merge preview retained c09 quotes, guards and breadcrumbs;24TUI snapshotdiffs were read and concerned only saved paths. Preview preserved as local prep/saved-documents-c09; not in this tree.
+- Dev4 is NOT a gate slot; qualification50min/10timingfailures out4743, runner removed. Use dev3, eight jobs, one build under sharedlock. Dedicated target per physical checkout prevents observed preparation Cargo freshness contamination. c09 explicitly compiled primary TUI/CLI; no invalidation established. No provider calls/credential reads.
+- Other active qualifications remain outside this tree: liveR2 newest6b, fitR2fca after liveR2, MCPe5 red2TUI cases being isolated, PRD3cb red2menu waits reproduced on39, flakea466 fresh correction/loaded confirmations, CLIb413 and consolidated TUI. Final docs last; plain interactive/ARM64 out until owner says. Mechanics remains held until qualifying receipt; use its bump tool only then.
+
+## Earlier checkpoint history (superseded where the latest section differs)
+
 # Integration state — 2026-12-04 01:40 UTC
 
 ## Current batching orders and candidate

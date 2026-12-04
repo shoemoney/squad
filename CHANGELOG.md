@@ -56,6 +56,8 @@ Changes since v0.9.0-beta.1.
 
 ### Sessions
 
+- **Fixed:** Refuse copied session identities before changing data and reserve deletion safely before clearing conversation records.
+
 - **Added:** Rename sessions and confirm deletion from the session picker or the sessions commands.
 - **Fixed:** Keep saved files by default, external exports and recorded daily spending when deleting a session, and refuse deletion of an open session.
 - **Fixed:** Prevent stale resumes from reopening deleted sessions and keep the ledger recoverable when cleanup is blocked.
@@ -87,6 +89,12 @@ Changes since v0.9.0-beta.1.
 
 - Refresh recorded walkthroughs, installation guidance and generated command references; recordings retain their original version labels.
 - Document a one-command installed-release verification procedure with explicit failure and evidence reporting.
+
+### Development checks
+
+- **Changed:** Partition CI across both runners per platform with exact inventory and disk-space checks.
+- **Fixed:** Reject stale terminal-journey evidence after assertion helpers, mappings or source inputs change.
+- **Fixed:** Compare help restoration against completed terminal frames, preserving all structural state checks.
 
 ## [0.9.0-beta.1] - 2026-12-03
 

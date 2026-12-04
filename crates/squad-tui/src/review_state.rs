@@ -185,6 +185,14 @@ fn write_json_line(writer: &mut impl Write, value: &Value) -> std::io::Result<()
     writer.write_all(&bytes)
 }
 
+#[cfg(any(feature = "review-state", test))]
+fn frame_record(app: &App, draws: u64, elapsed: std::time::Duration) -> Value {
+    let state = snapshot(app);
+    // Keep the timing driver's state-id field compatible; structural consumers
+    // use the complete snapshot captured only after the terminal draw returns.
+    json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":state["id"],"structural_state":state})
+}
+
 /// Optional completed-frame timings for the offline release measurement driver.
 /// Compiled out of ordinary builds; no content or typed input is recorded.
 pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
@@ -203,10 +211,7 @@ pub fn frame(app: &App, draws: u64, elapsed: std::time::Duration) {
         if let Some(file) = file
             && let Ok(mut file) = file.lock()
         {
-            let _ = write_json_line(
-                &mut *file,
-                &json!({"draw":draws,"elapsed_us":elapsed.as_micros(),"state":snapshot(app)["id"]}),
-            );
+            let _ = write_json_line(&mut *file, &frame_record(app, draws, elapsed));
         }
     }
     #[cfg(not(feature = "review-state"))]
@@ -246,6 +251,33 @@ mod tests {
             value
         );
     }
+    #[test]
+    fn completed_frames_keep_full_structural_state_without_material() {
+        let caps =
+            crate::fx::TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24))
+                .unwrap();
+        let mut app = App::new(caps);
+        app.input.restore_submission("PRIVATE FRAME MATERIAL");
+        app.composed.top = 27;
+        let first = frame_record(&app, 3, std::time::Duration::from_micros(10));
+        // The renderer settles a following transcript's viewport. Sampling
+        // before this draw would mix a new surface with the old scroll row.
+        app.guided.screen = None;
+        app.session.transcript.follow = true;
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| crate::ui::render(&mut app, frame, std::time::Duration::ZERO))
+            .unwrap();
+        assert_eq!(app.composed.top, 0);
+        let next = frame_record(&app, 4, std::time::Duration::from_micros(11));
+        assert_eq!(first["structural_state"]["transcript_top"], 27);
+        assert_eq!(next["structural_state"], snapshot(&app));
+        assert_eq!(next["state"], snapshot(&app)["id"]);
+        assert_eq!(next["draw"], 4);
+        assert!(!next.to_string().contains("PRIVATE"));
+    }
+
     #[test]
     fn structural_payload_does_not_copy_material() {
         let caps =

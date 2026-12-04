@@ -24,6 +24,7 @@ from modes_a import Journey as KitJourney, MATERIAL as A_MATERIAL
 from modes_c import MATERIAL as C_MATERIAL
 from harness import Run
 import journeys
+from tui_manifest import suite_manifest, verify_suite, feature_results
 
 BUILD = ['tournament', 'forge', 'debate', 'decide', 'forecast',
          'bass_ackwards_prd', 'negotiate', 'rank', 'survey', 'census']
@@ -405,10 +406,10 @@ def main():
     manifest.update(installed=args.installed,review_state_compiled=review_capable,
         review_capability_detection='compiled SQUAD_REVIEW_STATE literal',
         candidate_version=subprocess.check_output([str(binary),'--version'],text=True).strip())
-    manifest['suite_files_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted([*Path(__file__).parent.rglob('*'),*(ROOT/'scripts/review-kit').rglob('*')]) if path.is_file() and path.suffix in ('.py','.json','.sh','.md')}
+    manifest.update(suite_manifest())
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
     import tui_inventory
-    feature_registry=tui_inventory.inventory()
+    feature_registry=manifest['feature_registry']
     rows=[]; started=time.monotonic(); result_lock=threading.Lock()
     def execute(name, ids, fn, defect=None):
         if args.only and not any(name.startswith(prefix) for prefix in args.only):return
@@ -536,14 +537,8 @@ def main():
     # Feature rows report missing executions as well as failures. No omitted row
     # becomes PASS just because its journey was not selected.
     import tui_inventory
-    features=[]
-    for feature in feature_registry:
-        evidence=[r for r in rows if feature['id'] in r['feature_ids']]
-        status='GAP' if feature['test']=='GAP' else 'NOT_RUN'
-        if evidence:
-            statuses={r['status'] for r in evidence}
-            status='PASS' if statuses=={'PASS'} else ('NEEDS_DEV_BUILD' if statuses <= {'PASS','NEEDS_DEV_BUILD'} else 'XFAIL' if statuses=={'XFAIL'} else 'FAIL')
-        features.append(dict(**feature,status=status,journeys=[r['journey'] for r in evidence]))
+    verify_suite(manifest, suite_manifest())
+    features=feature_results(feature_registry, rows)
     from collections import Counter
     summary=dict(features=dict(Counter(f['status'] for f in features)),journeys=dict(Counter(r['status'] for r in rows)))
     result=dict(summary=summary,manifest=manifest,seconds=round(time.monotonic()-started,3),features=features,journeys=rows)
