@@ -238,3 +238,9 @@ The paid picker test now requires literal `about $0.000010 per reply` and `Ticke
 ## Wrapped price-class disclosure, cause9499088a3
 
 The8192 Enter-only chain's disclosure tracker strips only vertical border glyphs row by row and collapses whitespace for the single full phrase `replacing the paid roster`. It still requires the visible zero-price disclosure, and every original before-save class, Enter/Esc, progress, model/charge and original45-second deadline guard remains. `$0.00` changed the wrap position; no word or action was removed. Other screen predicates are untouched. Runtime pending.
+
+## Correction of the unfunded follow-up renderer wait
+
+Source tracing confirms this is not a formatter-induced new layout or key regression:138f7ee28 introduced `paid_disclosure::render_followup` and the `ui` dispatch for `now_what.confirmation + quoted_cost`. That exact saved-follow-up list path, footer and recommendation logic already exist at3ba9f3101; the separate native `PreflightView` renderer produces the bracketed `Enter: Back` footer. Existing app menu labels/over-limit selection originate in ceaf7ef364. Comparison through21191b11b changes money text, not this renderer choice or key/recommendation policy. My earlier be8d5e1a6 adaptation targeted the wrong preflight surface.
+
+The corrected wait requires the actual saved-follow-up form: selected `> [q] Back` row with `(recommended)`, the `[y] Run this step · Y approves` row and both `Enter Back`/`y Approve` footer controls. It then sends explicit uppercaseY. Original$1 cap, native budget-refusal and no-user-message checks, zero PRD work after the attempted approval, free-only model scans, saved nonpartial result and all other guards/deadlines remain unchanged. It cannot approve through Enter or a hidden quote. No product change; runtime pending.
