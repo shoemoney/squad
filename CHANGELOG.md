@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Executor submission refusals retain their original cause and recovery choices in a dedicated capability error.
+
 - **Tests:** Positively unsent worker cancellations require a known zero-cost accounting record while still proving the executor was never polled.
 
 - **Fixed:** Legacy quota receipts match native saved errors regardless of JSON key order, preserving the original daily-reset barrier across replay.
