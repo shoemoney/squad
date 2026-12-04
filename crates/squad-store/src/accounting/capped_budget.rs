@@ -54,18 +54,13 @@ pub(super) fn plan_cap(db: &Connection, grant: &ExecutionGrant) -> Result<Option
 pub(super) fn refresh_pool(db: &Connection, cap: &PlanCap, day: &str, max: i64) -> Result<i64> {
     let key = format!("plan:{}", cap.plan);
     let (old_day,mut remaining):(String,i64)=db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0",params![key,cap.plan.to_string(),cap.contest.to_string()],|row|Ok((row.get(0)?,row.get(1)?)))?;
-    let spent: i64 = db.query_row(
-        "SELECT COALESCE(SUM(settled_cost_micros),0) FROM attempts WHERE contest_id=?",
-        [cap.contest.to_string()],
-        |row| row.get(0),
-    )?;
+    let (reported, estimated) = settled_cost_totals(db, Some(cap.contest), None)?;
+    let spent = reported.saturating_add(estimated);
     let started:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE contest_id=? AND attempt IS NOT NULL",[cap.contest.to_string()],|row|row.get(0))?;
     if spent < 0 || started < 0 || remaining < 0 {
         return Err(invalid("Invalid capped plan balance"));
     }
-    let used = spent
-        .checked_add(started)
-        .ok_or_else(|| invalid("Capped plan balance overflow"))?;
+    let used = spent.saturating_add(started);
     let permitted = cap.amount.saturating_sub(used).max(0);
     if old_day != day {
         // The old day's unused hold is not a claim on today's headroom.
@@ -301,6 +296,23 @@ pub fn reserve_capped_plan(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unsafe_legacy_estimate_exhausts_cap_saturating_across_days() {
+        let store = crate::Store::open(":memory:").unwrap();
+        store.call(move |db| {
+            let cap=PlanCap{plan:PlanId::new(),contest:ContestId::new(),amount:1000000};
+            reserve(db,&format!("plan:{}",cap.plan),None,"2026-12-04",500000,10000000)?;
+            db.execute("UPDATE reservations SET plan_id=?,contest_id=?",params![cap.plan.to_string(),cap.contest.to_string()])?;
+            for _ in 0..2 {
+                db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,estimated_cost_usd,contest_id) VALUES (?,1,1,'alice','alice','test/model','2026-12-04','2026-12-04T00:00:00Z','failed',0,1e20,?)",params![WorkId::new().to_string(),cap.contest.to_string()])?;
+            }
+            for day in ["2026-12-04","2026-12-05"] {
+                assert_eq!(refresh_pool(db,&cap,day,10000000)?,0,"missing old authority is not unused cap");
+            }
+            Ok(())
+        }).unwrap();
+    }
 
     #[test]
     fn finalized_estimate_remains_inside_immutable_stage_cap() {

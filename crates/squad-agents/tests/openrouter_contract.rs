@@ -415,6 +415,9 @@ async fn in_flight_budget_retries_only_after_server_delay() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     let mut req = request();
     req.model = "fixture/in-flight-budget".into();
+    // This exercises the raw multi-attempt transport contract. Executor-owned
+    // SingleAttempt calls return for fresh admission instead of redispatching.
+    req.policy = ExecutionPolicy::OrdinaryReply;
     let mut events = client.stream(req, CancellationToken::new());
     while !matches!(events.next().await,Some(StreamEvent::RetryAfter {delay}) if delay==Duration::from_secs(2))
     {
@@ -556,6 +559,7 @@ async fn parameter_routing_retry_is_bounded_and_preserves_required_schema() {
     let client = OpenRouterClient::new(&format!("{}/", server.uri()), KEY).unwrap();
     let mut req = request();
     req.supports_reasoning = true;
+    req.policy = ExecutionPolicy::OrdinaryReply;
     req.published_output_limit = 16384;
     req.supports_structured_output = true;
     req.response_format = Some(

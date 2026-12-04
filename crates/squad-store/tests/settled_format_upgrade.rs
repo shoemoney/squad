@@ -7,6 +7,36 @@ use squad_store::schema;
 mod schema_v27;
 
 #[test]
+fn saved26_and27_upgrade_create_durable_pending_notice_with_the_verified_copy() {
+    for from in [26,27] {
+        let dir=tempfile::tempdir().unwrap();
+        let path=dir.path().join("squad.db");
+        let mut db=Connection::open(&path).unwrap();
+        if from==26 {schema_v27::migrate26(&mut db).unwrap();}
+        else {populate27(&mut db);}
+        let before=snapshot(&db);
+        schema::migrate(&mut db).unwrap();
+        assert_eq!(db.query_row("SELECT count(*) FROM sqlite_schema WHERE type='table' AND name='upgrade_notice_pending'",[],|r|r.get::<_,i64>(0)).unwrap(),1);
+        let notice:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
+        assert_eq!((notice.0,notice.1),(from,28));
+        assert_eq!(notice.3,None);
+        assert!(!notice.4.is_empty());
+        let copies=recovery_copies(dir.path());
+        assert_eq!(copies.len(),1);
+        #[cfg(unix)] {
+            use std::os::unix::ffi::OsStrExt;
+            assert_eq!(notice.2,copies[0].as_os_str().as_bytes());
+        }
+        let copy=Connection::open(&copies[0]).unwrap();
+        assert_eq!(copy.query_row("PRAGMA user_version",[],|r|r.get::<_,i64>(0)).unwrap(),from);
+        for (table,columns,rows) in before {assert_eq!(table_rows(&db,&table,&columns),rows,"upgrade changed {table}");}
+        schema::migrate(&mut db).unwrap();
+        let replay:(i64,i64,Vec<u8>,Option<String>,String)=db.query_row("SELECT from_version,to_version,recovery_path,copy_error,created_at FROM upgrade_notice_pending WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).unwrap();
+        assert_eq!(replay,notice,"a reopen must not acknowledge or replace the notice");
+    }
+}
+
+#[test]
 fn old_schema27_writer_refuses_new_settled_billing_before_writing() {
     let mut db = Connection::open_in_memory().unwrap();
     schema::migrate(&mut db).unwrap();
@@ -34,12 +64,13 @@ fn old_schema27_writer_refuses_new_settled_billing_before_writing() {
 }
 
 #[test]
-fn schema27_settlements_upgrade_to_exact_integer_authority_without_recharging() {
+fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
     let mut db = Connection::open_in_memory().unwrap();
     populate27(&mut db);
     let before = snapshot(&db);
     schema::migrate(&mut db).unwrap();
     schema::migrate(&mut db).unwrap();
+    assert_empty_admission_tables(&db);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&db, &table, &columns),
@@ -58,22 +89,212 @@ fn schema27_settlements_upgrade_to_exact_integer_authority_without_recharging() 
         costs,
         vec![
             ("estimated".into(), Some(500000)),
+            ("finite_overflow".into(), None),
+            ("infinite".into(), None),
+            ("large_receipt".into(), Some(i64::MAX)),
+            ("micro_overflow".into(), None),
+            ("nan".into(), None),
+            ("next_float".into(), None),
+            ("precision_lost".into(), None),
             ("reported".into(), Some(125000)),
-            ("unknown".into(), None)
+            ("safe_limit".into(), Some((1_i64 << 50) - 1)),
+            ("too_precise".into(), None),
+            ("unknown".into(), None),
+            ("zero_estimate".into(), Some(0)),
+            ("zero_receipt".into(), Some(0))
         ]
     );
     assert_eq!(
         db.query_row(
-            "SELECT spent_micros+reserved_micros FROM spend_daily",
+            "SELECT spent_micros+reserved_micros FROM spend_daily WHERE day='2026-12-04'",
             [],
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
         875000
     );
+    let original_charge = (1_i64 << 53) + 1;
+    let legacy_float: f64 = db
+        .query_row(
+            "SELECT estimated_cost_usd FROM attempts WHERE work_id='precision_lost'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_ne!(
+        (legacy_float * 1_000_000.).round() as i64,
+        original_charge,
+        "the old float genuinely lost the charged integer; migration cannot reconstruct it"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT spent_micros FROM spend_daily WHERE day='2026-12-06'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        original_charge
+    );
 }
 
 type Rows = Vec<Vec<rusqlite::types::Value>>;
+const ADMISSION_TABLES: [&str; 4] = [
+    "admission_runs",
+    "admission_jobs",
+    "admission_approvals",
+    "admission_starts",
+];
+
+fn assert_empty_admission_tables(db: &Connection) {
+    for table in ADMISSION_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT strict FROM pragma_table_list WHERE name=? AND type='table'",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            1,
+            "{table} must be STRICT"
+        );
+        assert_eq!(
+            db.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| {
+                r.get::<_, i64>(0)
+            })
+            .unwrap(),
+            0,
+            "upgrading must not invent admission evidence in {table}"
+        );
+    }
+}
+
+fn assert_no_admission_tables(db: &Connection) {
+    for table in ADMISSION_TABLES {
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name=?",
+                [table],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap(),
+            0,
+            "failed0028 must not leave {table}"
+        );
+    }
+}
+
+#[test]
+fn genuine_schema26_upgrade_adds_empty_admission_tables_without_changing_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    schema_v27::migrate26(&mut db).unwrap();
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        26
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='session_lifecycle'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "fixture must never have applied0027"
+    );
+    db.execute(
+        "INSERT INTO spend_daily VALUES ('2026-12-04',123,456,0)",
+        [],
+    )
+    .unwrap();
+    let before = snapshot(&db);
+    schema::migrate(&mut db).unwrap();
+    schema::migrate(&mut db).unwrap();
+    assert_empty_admission_tables(&db);
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
+#[test]
+fn failure_after_admission_creation_rolls_back_all0028_tables_and_old_rows() {
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    // The last CREATE TABLE collides after the preceding admission tables were
+    // created, proving transaction rollback rather than just an early failure.
+    db.execute_batch("CREATE INDEX admission_starts ON spend_daily(day);")
+        .unwrap();
+    let before = snapshot(&db);
+    let error = schema::migrate(&mut db).unwrap_err();
+    assert!(error.to_string().contains("admission_starts"), "{error:?}");
+    assert_no_admission_tables(&db);
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='index' AND name='admission_starts' AND tbl_name='spend_daily'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap(),
+        1,
+        "the preexisting index survives rollback"
+    );
+    for (table, columns, rows) in before {
+        assert_eq!(table_rows(&db, &table, &columns), rows, "changed {table}");
+    }
+}
+
+#[test]
+fn precision_lost_legacy_charge_never_corrects_from_an_invented_zero() {
+    use squad_protocol::*;
+    let mut db = Connection::open_in_memory().unwrap();
+    populate27(&mut db);
+    let work = WorkId::new();
+    db.execute(
+        "UPDATE attempts SET work_id=? WHERE work_id='precision_lost'",
+        [work.to_string()],
+    )
+    .unwrap();
+    schema::migrate(&mut db).unwrap();
+    let before = squad_store::accounting::daily(&db, "2026-12-06").unwrap();
+    let now = chrono::Utc::now();
+    let record = UsageRecord {
+        work_id: work,
+        attempt: 1,
+        target: Target::Member("alice".parse().unwrap()),
+        context_id: ContextId("alice".into()),
+        model: Text::new("test/model").unwrap(),
+        provider_request_id: Some("late".into()),
+        started_at: now,
+        ended_at: Some(now),
+        outcome: UsageOutcome::Failed,
+        usage: Some(Usage {
+            input_tokens: 1,
+            output_tokens: 1,
+            cost_usd: Some(0.125),
+        }),
+        day: "2026-12-06".into(),
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+        response_model: None,
+        estimated_cost_usd: None,
+        provider_metadata: Default::default(),
+    };
+    for _ in 0..2 {
+        let error = squad_store::accounting::reconcile(&db, &record)
+            .expect_err("lost integer baseline must require explicit recovery");
+        assert!(error.to_string().contains("baseline"), "{error}");
+        assert_eq!(
+            squad_store::accounting::daily(&db, "2026-12-06").unwrap(),
+            before
+        );
+    }
+}
 type TableSnapshot = (String, Vec<String>, Rows);
 fn snapshot(db: &Connection) -> Vec<TableSnapshot> {
     let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<Result<_,_>>().unwrap();
@@ -224,6 +445,62 @@ fn populate27(db: &mut Connection) {
         db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,reported_cost_micros,estimated_cost_usd,unresolved) VALUES (?,1,1,'alice','alice','test/model','2026-12-04','2026-12-04T00:00:00Z','2026-12-04T00:01:00Z','failed',?,?,?)",rusqlite::params![id,reported,estimated,unresolved]).unwrap();
     }
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',625000,250000,1)",[]).unwrap();
+    // These values are legal in the old STRICT schema. NaN is stored as SQL NULL.
+    // The precision-lost row uses the previous finalizer's actual float conversion.
+    for (id, reported, estimated, day) in [
+        ("finite_overflow", None, Some(1e20), "2026-12-07"),
+        ("infinite", None, Some(f64::INFINITY), "2026-12-07"),
+        ("micro_overflow", None, Some(f64::MAX), "2026-12-07"),
+        ("nan", None, Some(f64::NAN), "2026-12-07"),
+        (
+            "next_float",
+            None,
+            Some(f64::from_bits(
+                (((1_i64 << 50) - 1) as f64 / 1_000_000.).to_bits() + 1,
+            )),
+            "2026-12-07",
+        ),
+        ("zero_estimate", None, Some(0.), "2026-12-07"),
+        (
+            "precision_lost",
+            None,
+            Some(((1_i64 << 53) + 1) as f64 / 1_000_000.),
+            "2026-12-06",
+        ),
+        (
+            "safe_limit",
+            None,
+            Some(((1_i64 << 50) - 1) as f64 / 1_000_000.),
+            "2026-12-08",
+        ),
+        (
+            "too_precise",
+            None,
+            Some((1_i64 << 50) as f64 / 1_000_000.),
+            "2026-12-07",
+        ),
+        (
+            "large_receipt",
+            Some(i64::MAX),
+            Some(f64::INFINITY),
+            "2026-12-05",
+        ),
+        ("zero_receipt", Some(0), Some(f64::INFINITY), "2026-12-07"),
+    ] {
+        db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,reported_cost_micros,estimated_cost_usd,unresolved) VALUES (?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','2026-12-04T00:01:00Z','failed',?,?,0)",rusqlite::params![id,day,reported,estimated]).unwrap();
+    }
+    for (day, spent) in [
+        ("2026-12-05", i64::MAX),
+        ("2026-12-06", (1_i64 << 53) + 1),
+        ("2026-12-07", 0),
+        ("2026-12-08", (1_i64 << 50) - 1),
+    ] {
+        db.execute(
+            "INSERT INTO spend_daily VALUES (?, ?,0,0)",
+            rusqlite::params![day, spent],
+        )
+        .unwrap();
+    }
 }
 
 #[test]
@@ -266,6 +543,7 @@ fn failing_actual0028_backfill_preserves_original_and_complete_recovery_copy() {
     let before = snapshot(&db);
     let copy_before_first_sql = observe_first0028(&mut db, root.path());
     let error = schema::migrate(&mut db).unwrap_err();
+    assert_no_admission_tables(&db);
     assert!(copy_before_first_sql.load(std::sync::atomic::Ordering::SeqCst));
     assert!(
         error.to_string().contains("injected0028backfill"),
@@ -328,6 +606,7 @@ fn assert_standalone_copy(path: &std::path::Path, before: &[TableSnapshot]) {
             .unwrap(),
         "ok"
     );
+    assert_no_admission_tables(&copy);
     for (table, columns, rows) in before {
         assert_eq!(
             table_rows(&copy, table, columns),

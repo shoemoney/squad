@@ -1217,10 +1217,25 @@ async fn tournament_cooldown_uses_the_extended_generation_deadline() {
     .await;
     let client = client(&fake);
     let mut req = rate_request("tournament-extended");
+    // A separately admitted failed invocation establishes the shared cooldown.
+    // The tournament invocation below has authority for only its own one send.
+    req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary);
+    tokio::time::pause();
+    let seed_client = client.clone();
+    let seed_request = req.clone();
+    let seed = tokio::spawn(async move {
+        seed_client
+            .stream(seed_request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin_until(|| seed.is_finished()).await;
+    let seed = seed.await.unwrap();
+    assert!(seed.iter().any(|event| matches!(event, StreamEvent::AttemptFailed { attempt:1,error } if error.rate_limited())));
+    assert_eq!(fake.captured_bodies().await.len(), 1);
     req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
         visible_tokens: 8192,
     });
-    tokio::time::pause();
     let start = tokio::time::Instant::now();
     let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
     let task = tokio::spawn(async move {
@@ -1260,6 +1275,13 @@ async fn tournament_cooldown_uses_the_extended_generation_deadline() {
     spin_until(|| task.is_finished()).await;
     let events = task.await.unwrap();
     assert!(complete(&events, 1), "{events:?}");
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| matches!(event, StreamEvent::AttemptStarted { .. }))
+            .count(),
+        1
+    );
     assert!((60_000..61_000).contains(&credited));
     assert!(start.elapsed() < Duration::from_secs(61));
     assert_eq!(fake.captured_bodies().await.len(), 2);
@@ -1270,28 +1292,30 @@ async fn tournament_cooldown_uses_the_extended_generation_deadline() {
 async fn tournament_cooldown_beyond_the_bounded_credit_fails_at_once() {
     let fake = fake::FakeOpenRouter::start().await;
     fake.completions(vec![
-        fake::rate_limited("60"),
-        fake::rate_limited("60"),
-        fake::rate_limited("60"),
-        fake::rate_limited("60"),
+        fake::rate_limited("240"),
         fake::streaming("unexpected", "stop"),
     ])
     .await;
     let client = client(&fake);
     let mut req = rate_request("tournament-bounded-credit");
-    let mut seed = client.stream(req.clone(), CancellationToken::new());
-    while let Some(event) = seed.next().await {
-        if matches!(event, StreamEvent::RetryAfter { .. }) {
-            break;
-        }
-    }
-    drop(seed);
+    req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary);
+    tokio::time::pause();
+    let seed_client = client.clone();
+    let seed_request = req.clone();
+    let seed = tokio::spawn(async move {
+        seed_client
+            .stream(seed_request, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin_until(|| seed.is_finished()).await;
+    let seed = seed.await.unwrap();
+    assert!(seed.iter().any(|event|matches!(event,StreamEvent::AttemptFailed { attempt:1,error } if error.rate_limited())));
+    assert_eq!(fake.captured_bodies().await.len(), 1);
     req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
         visible_tokens: 8192,
     });
-    tokio::time::pause();
     let start = tokio::time::Instant::now();
-    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
     let task = tokio::spawn(async move {
         let mut stream = client.stream_until(
             req,
@@ -1300,60 +1324,26 @@ async fn tournament_cooldown_beyond_the_bounded_credit_fails_at_once() {
         );
         let mut events = vec![];
         while let Some(event) = stream.next().await {
-            if let StreamEvent::RateLimitWait { elapsed_ms } = event {
-                send.send(elapsed_ms).unwrap();
-            }
             events.push(event);
         }
         events
     });
-    spin_until(|| receive.try_recv().is_ok() || task.is_finished()).await;
-    assert!(!task.is_finished());
-    let mut credited = 0;
-    let mut last_wait = Some(0);
-    let mut wait_starts = 1;
-    for step in 1..=18 {
-        tokio::time::advance(Duration::from_millis(10_001)).await;
-        spin_until(|| {
-            while let Ok(value) = receive.try_recv() {
-                if last_wait == Some(value) {
-                    wait_starts += 1;
-                }
-                last_wait = Some(value);
-                credited = credited.max(value);
-            }
-            credited >= (step * 10_000).min(180_000) || task.is_finished()
-        })
-        .await;
-        if step < 18 {
-            assert!(!task.is_finished());
-        }
-        if step % 6 == 0 && step < 18 {
-            // A repeated cumulative observation starts the next actual cooldown.
-            spin_until(|| {
-                while let Ok(value) = receive.try_recv() {
-                    if last_wait == Some(value) {
-                        wait_starts += 1;
-                    }
-                    last_wait = Some(value);
-                    credited = credited.max(value);
-                }
-                wait_starts > step / 6 || task.is_finished()
-            })
-            .await;
-            assert!(!task.is_finished());
-        }
-    }
     spin_until(|| task.is_finished()).await;
     let events = task.await.unwrap();
-    assert_eq!(credited, 180_000);
     assert!(
-        start.elapsed() < Duration::from_secs(181),
+        !events.iter().any(|event| matches!(
+            event,
+            StreamEvent::RateLimitWait { .. } | StreamEvent::AttemptStarted { .. }
+        )),
+        "a240s cooldown exceeds10s generation plus180s maximum credit before any wait or send"
+    );
+    assert!(
+        start.elapsed() < Duration::from_secs(1),
         "must fail at once, without consuming the remaining generation time"
     );
     assert!(events.iter().any(|event| matches!(event, StreamEvent::AttemptFailed { error, .. } if error.rate_limited() && error.to_string().contains("retry exceeds this call's deadline"))));
     assert!(!complete(&events, 1));
-    assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);
+    assert_eq!(fake.server.received_requests().await.unwrap().len(), 1);
     tokio::time::resume();
 }
 
