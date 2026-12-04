@@ -125,11 +125,20 @@ fn prepare(store: &Store, grant: ExecutionGrant) -> ExecutionGrant {
         .unwrap()
 }
 fn admit(store: &Store, grant: ExecutionGrant) -> NativeSendGrant {
+    admit_with(store, grant, policy(), None)
+}
+fn admit_with(
+    store: &Store,
+    grant: ExecutionGrant,
+    policy: AdmissionPolicy,
+    approval: Option<ApprovalToken>,
+) -> NativeSendGrant {
     store
         .call(move |db| {
             let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
             let mut run = RunBudget::open_in(&tx, "native-kill-run", Some(1_000_000)).unwrap();
-            let decision = decide_native_send_in(&tx, &mut run, &grant, request(), &policy(), None);
+            let decision =
+                decide_native_send_in(&tx, &mut run, &grant, request(), &policy, approval);
             let NativeSendDecision::Run(send) = decision else {
                 panic!("native admission: {decision:?}")
             };
@@ -137,6 +146,101 @@ fn admit(store: &Store, grant: ExecutionGrant) -> NativeSendGrant {
             Ok(send)
         })
         .unwrap()
+}
+
+fn approve(store: &Store, grant: ExecutionGrant) -> ApprovalToken {
+    store
+        .call(move |db| {
+            let mut policy = policy();
+            policy.confirmation_threshold_micros = 0;
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let mut run = RunBudget::open_in(&tx, "native-kill-run", Some(1_000_000)).unwrap();
+            let decision = decide_native_send_in(&tx, &mut run, &grant, request(), &policy, None);
+            let NativeSendDecision::NeedsApproval { review, .. } = decision else {
+                panic!("native admission should require approval: {decision:?}")
+            };
+            tx.commit()?;
+            Ok(review.accept(db).unwrap())
+        })
+        .unwrap()
+}
+
+const SAVED_PROVIDER_ID: &str = "native-kill-receipt";
+
+/// Start an offline SSE request and stop polling immediately after its ID
+/// reaches the ledger. The caller owns the stream through the targeted writer
+/// transaction so its Drop cannot erase the precondition under test.
+async fn start_until_id(
+    store: &Store,
+    send: NativeSendGrant,
+) -> (
+    AdmissionOwner,
+    squad_agents::openrouter::EventStream,
+    wiremock::MockServer,
+) {
+    use squad_agents::openrouter::StreamEvent;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(format!(
+                    "data: {}\n\n",
+                    json!({"id": SAVED_PROVIDER_ID, "choices":[{"delta":{"content":"partial"}}]})
+                )),
+        )
+        .mount(&server)
+        .await;
+    let owner = AdmissionOwner::new(store.clone(), policy());
+    let client =
+        OpenRouterClient::new(&format!("{}/api/v1/", server.uri()), "fixture-key").unwrap();
+    let mut stream = send.start_provider(&owner, &client, CancellationToken::new());
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            match stream
+                .next()
+                .await
+                .expect("stream ended before provider metadata")
+            {
+                StreamEvent::Metadata {
+                    generation_id: Some(id),
+                    ..
+                } => {
+                    assert_eq!(id, SAVED_PROVIDER_ID);
+                    break;
+                }
+                StreamEvent::AttemptFailed { error, .. } => panic!("mock start failed: {error:?}"),
+                _ => {}
+            }
+        }
+    })
+    .await
+    .unwrap();
+    (owner, stream, server)
+}
+
+fn age_prepared_wire(store: &Store, start: String) {
+    store
+        .call(move |db| {
+            let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let (day, amount): (String, i64) = tx.query_row(
+                "SELECT day,amount_micros FROM admission_starts WHERE start_id=? AND state='prepared'",
+                [&start],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
+            let old_day = chrono::NaiveDate::parse_from_str(&day, "%Y-%m-%d")
+                .unwrap()
+                .pred_opt()
+                .unwrap()
+                .to_string();
+            accounting::release_daily(&tx, &day, amount)?;
+            tx.execute("INSERT INTO spend_daily VALUES (?,0,?,0)", rusqlite::params![old_day, amount])?;
+            tx.execute("UPDATE admission_starts SET day=? WHERE start_id=?", rusqlite::params![old_day,start])?;
+            tx.commit()?;
+            Ok(())
+        })
+        .unwrap();
 }
 
 #[derive(Default)]
@@ -210,6 +314,181 @@ fn install_trace(store: &Store, path: &Path) {
         .unwrap();
 }
 
+const OLDER_PROVIDER_ID: &str = "native-kill-corrected-older";
+const SUCCESS_COST_MICROS: i64 = 7;
+const OLDER_COST_MICROS: i64 = 13;
+
+#[derive(Clone, Copy)]
+enum WireResponse {
+    Unavailable,
+    IdThenEof,
+    ZeroRejection,
+    Success,
+}
+impl WireResponse {
+    fn response(self) -> wiremock::ResponseTemplate {
+        use wiremock::ResponseTemplate;
+        match self {
+            Self::Unavailable => ResponseTemplate::new(503),
+            Self::IdThenEof => ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(format!(
+                    "data: {}\n\n",
+                    json!({"id":SAVED_PROVIDER_ID,"choices":[{"delta":{"content":"partial"},"finish_reason":null}]})
+                )),
+            Self::ZeroRejection => ResponseTemplate::new(429)
+                .insert_header("retry-after", "0")
+                .set_body_json(json!({"error":{"code":429,"message":"rate limited"}})),
+            Self::Success => ResponseTemplate::new(200)
+                .insert_header("content-type", "text/event-stream")
+                .set_body_string(format!(
+                    "data: {}\n\ndata: [DONE]\n\n",
+                    json!({
+                        "id":SAVED_PROVIDER_ID,
+                        "choices":[{"delta":{"content":"done"},"finish_reason":"stop"}],
+                        "usage":{"prompt_tokens":18,"completion_tokens":1,"cost":0.000007},
+                    })
+                )),
+        }
+    }
+}
+
+async fn run_wire_script(store: &Store, send: NativeSendGrant, script: Vec<WireResponse>) {
+    use squad_agents::openrouter::StreamEvent;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use wiremock::{Mock, MockServer, matchers::method};
+    let server = MockServer::start().await;
+    let seen = Arc::new(AtomicUsize::new(0));
+    let calls = seen.clone();
+    let expected = script.len();
+    let complete = matches!(script.last(), Some(WireResponse::Success));
+    Mock::given(method("POST"))
+        .respond_with(move |_: &wiremock::Request| {
+            script[calls.fetch_add(1, Ordering::SeqCst)].response()
+        })
+        .mount(&server)
+        .await;
+    let owner = AdmissionOwner::new(store.clone(), policy());
+    let client =
+        OpenRouterClient::new(&format!("{}/row22/api/v1/", server.uri()), "fixture-key").unwrap();
+    let stream = send.start_provider(&owner, &client, CancellationToken::new());
+    let events = tokio::time::timeout(Duration::from_secs(10), stream.collect::<Vec<_>>())
+        .await
+        .unwrap();
+    owner.flush_cleanup().unwrap();
+    assert_eq!(seen.load(Ordering::SeqCst), expected, "{events:?}");
+    assert_eq!(
+        events
+            .iter()
+            .any(|event| matches!(event, StreamEvent::Complete { .. })),
+        complete,
+        "{events:?}"
+    );
+}
+
+fn account_receipt(store: &Store, grant: &ExecutionGrant, outcome: UsageOutcome) {
+    let now = chrono::Utc::now();
+    let usage = UsageRecord {
+        provider_metadata: Default::default(),
+        work_id: grant.work.work_id,
+        attempt: grant.work.attempt,
+        target: grant.work.target.clone(),
+        context_id: grant.work.context_id.clone(),
+        provider_request_id: Some(SAVED_PROVIDER_ID.into()),
+        model: grant.binding.model.clone(),
+        started_at: now,
+        ended_at: Some(now),
+        outcome,
+        usage: Some(Usage {
+            input_tokens: 18,
+            output_tokens: 1,
+            cost_usd: Some(SUCCESS_COST_MICROS as f64 / 1e6),
+        }),
+        estimated_cost_usd: None,
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+        response_model: None,
+        day: chrono::Local::now().format("%Y-%m-%d").to_string(),
+    };
+    let outcome = squad_core::router::executor::account(
+        store,
+        grant.owner.clone(),
+        grant.epoch,
+        usage,
+        1_000_000,
+    )
+    .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+}
+
+fn commit_result(store: &Store, grant: ExecutionGrant) {
+    let Target::Member(nick) = grant.work.target.clone() else {
+        panic!("fixture member");
+    };
+    let bindings = std::collections::BTreeMap::from([(nick.to_string(), grant.binding.clone())]);
+    let mut router =
+        squad_core::router::Router::new(store.clone(), vec![nick], bindings, 1_000_000).unwrap();
+    let output = EnvelopePayload::AgentReply(Completion {
+        completed: CompletedGeneration {
+            generation: GenerationIdentity {
+                message_id: grant.work.message_id,
+                work_id: grant.work.work_id,
+                trigger_event_id: grant.work.trigger_event_id,
+                attempt: grant.work.attempt,
+            },
+            model: grant.binding.model,
+            finish_reason: FinishReason::Stop,
+            usage: Some(Usage {
+                input_tokens: 999,
+                output_tokens: 999,
+                cost_usd: Some(0.75),
+            }),
+        },
+        in_reply_to_message_id: grant.work.in_reply_to_message_id.unwrap(),
+        content: "native result observed".into(),
+    });
+    let outcome = router
+        .process(
+            Request::Internal(InternalRequest::Executor(ExecutorRequest::Result {
+                work_id: grant.work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                output,
+            })),
+            Some(grant.owner),
+        )
+        .unwrap();
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+}
+
+fn apply_older_receipt(store: &Store, id: String) {
+    store
+        .call(move |db| {
+            let receipt = ProviderReceipt::from_usage(
+                Some(OLDER_PROVIDER_ID),
+                &squad_agents::openrouter::Usage {
+                    cost: Some(OLDER_COST_MICROS as f64 / 1e6),
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .unwrap();
+            assert!(settle(db, &id, &receipt).unwrap().changed);
+            Ok(())
+        })
+        .unwrap();
+}
+
 #[tokio::test]
 async fn native_send_writer_kill_child() {
     let Some(path) = std::env::var_os(DB_ENV) else {
@@ -222,7 +501,7 @@ async fn native_send_writer_kill_child() {
     if operation != "prepare" {
         grant = prepare(&store, grant);
     }
-    if !matches!(operation.as_str(), "prepare" | "admit") {
+    if !matches!(operation.as_str(), "prepare" | "admit" | "admit_approved") {
         send = Some(admit(&store, grant.clone()));
     }
     std::fs::write(
@@ -230,6 +509,60 @@ async fn native_send_writer_kill_child() {
         serde_json::to_vec(&grant).unwrap(),
     )
     .unwrap();
+    let approval = if operation == "admit_approved" {
+        Some(approve(&store, grant.clone()))
+    } else {
+        None
+    };
+    if operation == "send_rollover" {
+        age_prepared_wire(&store, send.as_ref().unwrap().start_id().to_owned());
+    }
+    let live = if matches!(
+        operation.as_str(),
+        "mark_unknown" | "restore_sending" | "finalize_estimate"
+    ) {
+        let grant = send.take().unwrap();
+        let id = grant.start_id().to_owned();
+        let (owner, stream, server) = start_until_id(&store, grant).await;
+        if operation == "finalize_estimate" {
+            let id = id.clone();
+            store
+                .call(move |db| {
+                    mark_unknown(db, &id, None).unwrap();
+                    Ok(())
+                })
+                .unwrap();
+        }
+        Some((id, owner, stream, server))
+    } else {
+        None
+    };
+    let older = match operation.as_str() {
+        "account_delayed" => {
+            run_wire_script(&store, send.take().unwrap(), vec![WireResponse::IdThenEof]).await;
+            None
+        }
+        "account_recorded" | "result" => {
+            run_wire_script(&store, send.take().unwrap(), vec![WireResponse::Success]).await;
+            if operation == "result" {
+                account_receipt(&store, &grant, UsageOutcome::Completed);
+            }
+            None
+        }
+        "older_correction" => {
+            let first = send.take().unwrap();
+            let id = first.start_id().to_owned();
+            run_wire_script(
+                &store,
+                first,
+                vec![WireResponse::ZeroRejection, WireResponse::Success],
+            )
+            .await;
+            account_receipt(&store, &grant, UsageOutcome::Completed);
+            Some(id)
+        }
+        _ => None,
+    };
     install_trace(&store, &path);
     match operation.as_str() {
         "prepare" => {
@@ -238,6 +571,64 @@ async fn native_send_writer_kill_child() {
         "admit" => {
             drop(admit(&store, grant));
         }
+        "admit_approved" => {
+            let mut policy = policy();
+            policy.confirmation_threshold_micros = 0;
+            drop(admit_with(&store, grant, policy, approval));
+        }
+        "mark_unknown" | "restore_sending" | "finalize_estimate" => {
+            let (id, owner, stream, _server) = live.unwrap();
+            store
+                .call(move |db| {
+                    match operation.as_str() {
+                        "mark_unknown" => mark_unknown(db, &id, None).unwrap(),
+                        "restore_sending" => {
+                            let unknown = restore_admission(db).unwrap();
+                            assert_eq!(unknown.len(), 1);
+                            assert_eq!(unknown[0].start_id, id);
+                        }
+                        "finalize_estimate" => {
+                            let finalized = finalize_unknown(
+                                db,
+                                &id,
+                                chrono::Utc::now().timestamp(),
+                                EstimateDecision::CountReservedEstimate,
+                            )
+                            .unwrap();
+                            assert!(finalized.changed && finalized.estimated);
+                        }
+                        _ => unreachable!(),
+                    }
+                    Ok(())
+                })
+                .unwrap();
+            // Keep transport parked until the selected writer has committed.
+            // The trace identifies that transaction ahead of Drop cleanup.
+            drop(stream);
+            owner.flush_cleanup().unwrap();
+        }
+        "terminal_503" => {
+            run_wire_script(&store, send.unwrap(), vec![WireResponse::Unavailable]).await;
+        }
+        "terminal_id_eof" => {
+            run_wire_script(&store, send.unwrap(), vec![WireResponse::IdThenEof]).await;
+        }
+        "later_zero" => {
+            run_wire_script(
+                &store,
+                send.unwrap(),
+                vec![
+                    WireResponse::ZeroRejection,
+                    WireResponse::ZeroRejection,
+                    WireResponse::Success,
+                ],
+            )
+            .await;
+        }
+        "older_correction" => apply_older_receipt(&store, older.unwrap()),
+        "account_delayed" => account_receipt(&store, &grant, UsageOutcome::Failed),
+        "account_recorded" => account_receipt(&store, &grant, UsageOutcome::Completed),
+        "result" => commit_result(&store, grant),
         "abandon" => {
             let id = send.unwrap().start_id().to_owned();
             store
@@ -255,7 +646,7 @@ async fn native_send_writer_kill_child() {
                 })
                 .unwrap();
         }
-        "send" | "zero" | "receipt" => {
+        "send" | "send_rollover" | "id" | "zero" | "receipt" => {
             use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
             let server = MockServer::start().await;
             let response = if operation == "zero" {
@@ -308,15 +699,27 @@ fn select_transaction(operation: &str, transactions: &[Vec<String>]) -> usize {
     let needle = match operation {
         "prepare" => "INSERT INTO attempts(",
         "admit" => "INSERT INTO admission_jobs(",
-        "send" => "UPDATE admission_starts SET state='sending'",
-        "zero" => "UPDATE admission_starts SET outcome_status=",
-        "receipt" => "receipt_fingerprint=COALESCE",
+        "admit_approved" => "UPDATE admission_approvals SET consumed=1",
+        "send" | "send_rollover" => "UPDATE admission_starts SET state='sending'",
+        "id" => "UPDATE admission_starts SET provider_request_id=",
+        "mark_unknown" | "restore_sending" => "UPDATE admission_starts SET state='unknown'",
+        "finalize_estimate" => "UPDATE admission_starts SET state='settled'",
+        "zero" | "later_zero" => "UPDATE admission_starts SET outcome_status=",
+        "terminal_503" | "terminal_id_eof" => "UPDATE admission_starts SET state='unknown'",
+        "receipt" | "older_correction" => "receipt_fingerprint=COALESCE",
+        "account_delayed" | "account_recorded" => {
+            "UPDATE attempts SET outcome=?,ended_at=?,usage_json=COALESCE"
+        }
+        "result" => "UPDATE work SET status=?1,runnable=0",
         "abandon" | "restore" => "state='abandoned'",
         _ => unreachable!(),
     };
     transactions
         .iter()
-        .position(|statements| statements.iter().any(|sql| sql.contains(needle)))
+        .enumerate()
+        .filter(|(_, statements)| statements.iter().any(|sql| sql.contains(needle)))
+        .nth(usize::from(operation == "later_zero"))
+        .map(|(index, _)| index)
         .unwrap_or_else(|| panic!("{operation}: no target SQL {needle:?} in {transactions:?}"))
 }
 fn snapshot(db: &Connection) -> Value {
@@ -366,6 +769,215 @@ fn assert_hold_invariant(db: &Connection) {
     );
 }
 
+fn verify_terminal_boundaries(db: &Connection, operation: &str, committed: bool) {
+    #[allow(clippy::type_complexity)]
+    let read_physical = |ordinal| -> (String, Option<String>, Option<i64>, i64, bool) {
+        db.query_row(
+            "SELECT state,provider_request_id,settled_cost_micros,amount_micros,generation_no_charge
+             FROM admission_starts WHERE attempt_no=?",
+            [ordinal],
+            |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)),
+        ).unwrap()
+    };
+    let logical = || -> (String, Option<String>, Option<i64>, bool) {
+        db.query_row(
+            "SELECT outcome,provider_request_id,reported_cost_micros,unresolved FROM attempts",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap()
+    };
+    let daily = || -> (i64, i64, i64) {
+        db.query_row(
+            "SELECT SUM(spent_micros),SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap()
+    };
+    let debit = || {
+        db.query_row("SELECT debited_micros FROM admission_runs", [], |r| {
+            r.get::<_, i64>(0)
+        })
+        .unwrap()
+    };
+    match operation {
+        "terminal_503" | "terminal_id_eof" => {
+            let (state, id, cost, bound, no_charge) = read_physical(1);
+            assert_eq!(state, if committed { "unknown" } else { "sending" });
+            assert_eq!(
+                id.as_deref(),
+                (operation == "terminal_id_eof").then_some(SAVED_PROVIDER_ID)
+            );
+            assert_eq!((cost, no_charge), (None, false));
+            let (outcome, _, recorded, unresolved) = logical();
+            assert_eq!(outcome, if committed { "failed" } else { "unknown" });
+            assert_eq!((recorded, unresolved), (None, true));
+            if committed {
+                let failure: String = db.query_row(
+                    r#"SELECT json_extract(scheduling_meta,'$.nativeGenerations."1".failureOutcome') FROM work"#,
+                    [], |r| r.get(0),
+                ).unwrap();
+                assert_eq!(failure, "definite");
+            }
+            assert!(daily().1 >= bound);
+            assert_eq!((daily().0, daily().2, debit()), (0, 1, bound));
+        }
+        "later_zero" => {
+            let first = read_physical(1);
+            let (state, id, cost, bound, no_charge) = read_physical(2);
+            assert_eq!(
+                (first.0.as_str(), first.2, first.4),
+                ("settled", Some(0), true)
+            );
+            assert_eq!(
+                (state.as_str(), id, cost, no_charge),
+                (
+                    if committed { "settled" } else { "sending" },
+                    None,
+                    committed.then_some(0),
+                    committed
+                )
+            );
+            let (source,): (i64,) = db
+                .query_row(
+                    "SELECT amount_micros FROM reservations WHERE attempt=1",
+                    [],
+                    |r| Ok((r.get(0)?,)),
+                )
+                .unwrap();
+            // The second terminal transaction moves its whole bound back to
+            // the source row. The unpaid quote and unused follow-up stay held.
+            assert_eq!(
+                (daily().0, daily().2, debit()),
+                (0, i64::from(!committed), if committed { 0 } else { bound })
+            );
+            if committed {
+                assert!(source >= bound);
+            }
+            assert_eq!(logical().3, !committed);
+        }
+        "older_correction" => {
+            let first = read_physical(1);
+            let second = read_physical(2);
+            let expected = SUCCESS_COST_MICROS + if committed { OLDER_COST_MICROS } else { 0 };
+            assert_eq!(
+                (first.0.as_str(), first.1.as_deref(), first.2, first.4),
+                (
+                    "settled",
+                    committed.then_some(OLDER_PROVIDER_ID),
+                    Some(if committed { OLDER_COST_MICROS } else { 0 }),
+                    !committed
+                )
+            );
+            assert_eq!(
+                (second.0.as_str(), second.1.as_deref(), second.2, second.4),
+                (
+                    "settled",
+                    Some(SAVED_PROVIDER_ID),
+                    Some(SUCCESS_COST_MICROS),
+                    false
+                )
+            );
+            let (outcome, id, cost, unresolved) = logical();
+            assert_eq!(
+                (outcome.as_str(), id.as_deref(), cost, unresolved),
+                ("completed", Some(SAVED_PROVIDER_ID), Some(expected), false)
+            );
+            assert_eq!((daily().0, daily().2, debit()), (expected, 0, expected));
+        }
+        "account_delayed" | "account_recorded" | "result" => {
+            let prior_receipt = operation != "account_delayed";
+            let already_accounted = operation == "result";
+            let phys_settled = prior_receipt || committed;
+            let expected_cost = phys_settled.then_some(SUCCESS_COST_MICROS);
+            let (state, id, cost, bound, no_charge) = read_physical(1);
+            assert_eq!(
+                (state.as_str(), id.as_deref(), cost, no_charge),
+                (
+                    if phys_settled { "settled" } else { "unknown" },
+                    Some(SAVED_PROVIDER_ID),
+                    expected_cost,
+                    false
+                )
+            );
+            let (outcome, logical_id, logical_cost, unresolved) = logical();
+            let expected_outcome = if operation == "account_delayed" {
+                "failed"
+            } else if already_accounted || committed {
+                "completed"
+            } else {
+                // The real send guard commits billing, then the worker
+                // publishes the durable completion through Account.
+                "unknown"
+            };
+            assert_eq!(
+                (
+                    outcome.as_str(),
+                    logical_id.as_deref(),
+                    logical_cost,
+                    unresolved
+                ),
+                (
+                    expected_outcome,
+                    Some(SAVED_PROVIDER_ID),
+                    expected_cost,
+                    !phys_settled
+                )
+            );
+            assert_eq!(
+                (daily().0, daily().2, debit()),
+                (
+                    expected_cost.unwrap_or(0),
+                    i64::from(!phys_settled),
+                    expected_cost.unwrap_or(bound)
+                )
+            );
+            let usage_event_count: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='usage.record'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let reply_event_count: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM events WHERE kind='message.final'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let status: String = db
+                .query_row("SELECT status FROM work", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(
+                usage_event_count,
+                i64::from(already_accounted) + i64::from(committed)
+            );
+            assert_eq!(reply_event_count, i64::from(already_accounted && committed));
+            assert_eq!(
+                status,
+                if already_accounted && committed {
+                    "completed"
+                } else {
+                    "running"
+                }
+            );
+            if usage_event_count > 0 {
+                let usage: f64 = db.query_row(
+                    "SELECT json_extract(payload,'$.usage.costUsd') FROM events WHERE kind='usage.record' ORDER BY seq DESC LIMIT 1",
+                    [], |r| r.get(0),
+                ).unwrap();
+                assert_eq!(
+                    accounting::reported_micros(usage).unwrap(),
+                    SUCCESS_COST_MICROS
+                );
+            }
+        }
+        _ => {}
+    }
+}
+
 fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
     let mut db = Connection::open(path).unwrap();
     assert_eq!(
@@ -384,10 +996,117 @@ fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
         .query_row("SELECT COUNT(*) FROM admission_starts", [], |r| r.get(0))
         .unwrap();
     assert_hold_invariant(&db);
+    let after_commit = boundary == "after_commit";
+    verify_terminal_boundaries(&db, operation, after_commit);
+    let exact_wire = if matches!(
+        operation,
+        "send_rollover" | "id" | "mark_unknown" | "restore_sending" | "finalize_estimate"
+    ) {
+        let wire: (String, String, i64, Option<String>, Option<i64>, bool) = db.query_row(
+            "SELECT state,day,amount_micros,provider_request_id,settled_cost_micros,estimated FROM admission_starts",
+            [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?)),
+        ).unwrap();
+        let (state, day, amount, id, cost, estimated) = &wire;
+        assert_eq!(
+            db.query_row("SELECT debited_micros FROM admission_runs", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            *amount,
+            "{operation}/{boundary}: one counted amount before recovery"
+        );
+        match operation {
+            "send_rollover" => {
+                let today = chrono::Local::now().date_naive();
+                let yesterday = today.pred_opt().unwrap().to_string();
+                assert_eq!(
+                    day,
+                    &if after_commit {
+                        today.to_string()
+                    } else {
+                        yesterday.clone()
+                    }
+                );
+                assert_eq!(state, if after_commit { "sending" } else { "prepared" });
+                let old = accounting::daily(&db, &yesterday).unwrap();
+                assert_eq!(
+                    (old.spent_micros, old.reserved_micros, old.unknown_calls),
+                    (0, if after_commit { 0 } else { *amount }, 0)
+                );
+                let current = accounting::daily(&db, &today.to_string()).unwrap();
+                assert_eq!(current.unknown_calls, u32::from(after_commit));
+            }
+            "id" => {
+                assert_eq!(state, "sending");
+                assert_eq!(id.as_deref(), after_commit.then_some(SAVED_PROVIDER_ID));
+            }
+            "mark_unknown" | "restore_sending" => {
+                assert_eq!(state, if after_commit { "unknown" } else { "sending" });
+                assert_eq!(id.as_deref(), Some(SAVED_PROVIDER_ID));
+            }
+            "finalize_estimate" => {
+                assert_eq!(state, if after_commit { "settled" } else { "unknown" });
+                assert_eq!(id.as_deref(), Some(SAVED_PROVIDER_ID));
+                assert_eq!(*cost, after_commit.then_some(*amount));
+                assert_eq!(*estimated, after_commit);
+            }
+            _ => unreachable!(),
+        }
+        Some(wire)
+    } else {
+        None
+    };
+    let check_approval = |db: &Connection| {
+        if operation == "admit_approved" {
+            let (accepted, consumed, quote): (bool, bool, i64) = db
+                .query_row(
+                    "SELECT accepted,consumed,quote_micros FROM admission_approvals",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .unwrap();
+            assert_eq!((accepted, consumed), (true, after_commit));
+            assert_eq!(before_rows, i64::from(after_commit));
+            if after_commit {
+                let matches: i64 = db
+                    .query_row(
+                        "SELECT COUNT(*) FROM admission_starts s JOIN admission_approvals a
+                       ON s.run_id=a.run_id AND s.job_id=a.job_id AND s.fingerprint=a.fingerprint
+                     WHERE s.approved=1 AND s.amount_micros=?",
+                        [quote],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                assert_eq!(matches, 1, "exactly the accepted quote was transferred");
+            }
+        }
+    };
+    check_approval(&db);
     let recovery = restore_admission(&mut db).unwrap();
     assert_hold_invariant(&db);
     let first = snapshot(&db);
     let second_recovery = restore_admission(&mut db).unwrap();
+    check_approval(&db);
+    if let Some((state, _, amount, id, _, _)) = exact_wire {
+        if matches!(state.as_str(), "sending" | "unknown") {
+            assert_eq!(recovery.len(), 1);
+            assert_eq!(recovery[0].reserved_micros, amount as u64);
+            assert_eq!(recovery[0].provider_request_id, id);
+        } else if state == "settled" {
+            assert!(recovery.is_empty());
+            let daily =
+                accounting::daily(&db, &chrono::Local::now().date_naive().to_string()).unwrap();
+            assert_eq!(daily.spent_micros, amount);
+            assert_eq!(daily.unknown_calls, 0);
+            assert_eq!(
+                db.query_row("SELECT debited_micros FROM admission_runs", [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                amount
+            );
+        } else {
+            assert!(recovery.is_empty());
+        }
+    }
     assert_eq!(
         snapshot(&db),
         first,
@@ -437,7 +1156,10 @@ fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
     );
     let invalid: i64 = db.query_row("SELECT COUNT(*) FROM admission_starts WHERE state NOT IN ('abandoned','unknown','settled')", [], |r|r.get(0)).unwrap();
     assert_eq!(invalid, 0);
-    if matches!(operation, "admit" | "abandon" | "restore") {
+    if matches!(
+        operation,
+        "admit" | "admit_approved" | "abandon" | "restore"
+    ) {
         assert_eq!(
             unknown, 0,
             "prepared physical shares cannot become provider exposure"
@@ -470,7 +1192,7 @@ fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
             "a committed send gate remains unknown even before HTTP dispatch"
         );
     }
-    if operation == "zero" && boundary == "after_commit" {
+    if matches!(operation, "zero" | "later_zero") && boundary == "after_commit" {
         assert_eq!((spent, unknown), (0, 0));
     }
     if operation == "receipt" && boundary == "after_commit" {
@@ -499,7 +1221,26 @@ fn verify_recovery(path: &Path, operation: &str, boundary: &str) {
 fn every_native_send_write_is_atomic_across_real_process_termination() {
     let mut total = 0;
     for operation in [
-        "prepare", "admit", "send", "zero", "abandon", "restore", "receipt",
+        "prepare",
+        "admit",
+        "admit_approved",
+        "send",
+        "send_rollover",
+        "id",
+        "zero",
+        "abandon",
+        "restore",
+        "mark_unknown",
+        "restore_sending",
+        "finalize_estimate",
+        "receipt",
+        "terminal_503",
+        "terminal_id_eof",
+        "later_zero",
+        "older_correction",
+        "account_delayed",
+        "account_recorded",
+        "result",
     ] {
         let baseline = tempfile::tempdir().unwrap();
         let path = baseline.path().join("baseline.sqlite");
@@ -663,3 +1404,6 @@ fn expired_prepared_native_send_preserves_logical_attempt_in_either_recovery_ord
         assert_eq!(send.send_ordinal(), 1);
     }
 }
+
+#[path = "native_send_kill/pacing.rs"]
+mod pacing;

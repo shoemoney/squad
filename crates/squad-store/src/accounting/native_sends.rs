@@ -241,6 +241,7 @@ pub struct GenerationHold {
     amount: i64,
     choice: String,
     run: Option<String>,
+    paid_approval: Option<crate::free_quota::PaidBindingApproval>,
 }
 impl GenerationHold {
     pub fn load(db: &Connection, grant: &ExecutionGrant, now: DateTime) -> Result<Self> {
@@ -275,13 +276,19 @@ impl GenerationHold {
         if unresolved || amount < 0 {
             return Err(invalid("Generation cash may already be in flight"));
         }
+        let paid_approval =
+            checked_paid_approval(db, &grant.work, grant.binding.model.as_str(), &m)?;
         Ok(Self {
+            paid_approval,
             grant: grant.clone(),
             day,
             amount,
             choice: field(&m, "choice").as_str().unwrap_or("legacy").into(),
             run: m.get("runId").and_then(Value::as_str).map(str::to_owned),
         })
+    }
+    pub fn paid_approval(&self) -> Option<&crate::free_quota::PaidBindingApproval> {
+        self.paid_approval.as_ref()
     }
     pub fn work_id(&self) -> WorkId {
         self.grant.work.work_id
@@ -389,7 +396,12 @@ pub fn prepare_generation(
             .get("selectedPriceClass")
             .and_then(Value::as_str)
             .unwrap_or("legacy");
-        let m = json!({"version":1,"fence":grant.fence,"epoch":grant.epoch,"owner":grant.owner,"model":grant.binding.model.as_str(),"day":day,"boundMicros":amount,"choice":choice,"terminal":false,"activeStart":null,"pending":null,"returned":[]});
+        let mut m = json!({"version":1,"fence":grant.fence,"epoch":grant.epoch,"owner":grant.owner,"model":grant.binding.model.as_str(),"day":day,"boundMicros":amount,"choice":choice,"terminal":false,"activeStart":null,"pending":null,"returned":[]});
+        if let Some(approval) =
+            crate::free_quota::work_paid_approval(db, &grant.work, grant.binding.model.as_str())?
+        {
+            put(&mut m, "quotaPaidReceiptId", json!(approval.receipt_id))?;
+        }
         save_marker(db, grant.work.work_id, grant.work.attempt, &m)?;
         db.execute(
             "UPDATE work SET provider_may_have_started=0 WHERE work_id=?",
@@ -501,6 +513,22 @@ fn linked(db: &Connection, start: &str) -> Result<Option<(WorkId, u32)>> {
     })
     .transpose()
 }
+fn checked_paid_approval(
+    db: &Connection,
+    work: &Work,
+    model: &str,
+    marker: &Value,
+) -> Result<Option<crate::free_quota::PaidBindingApproval>> {
+    let approval = crate::free_quota::work_paid_approval(db, work, model)?;
+    let expected = approval
+        .as_ref()
+        .map(|receipt| receipt.receipt_id.to_string());
+    if marker.get("quotaPaidReceiptId").and_then(Value::as_str) != expected.as_deref() {
+        return Err(invalid("Paid contest receipt changed before generation"));
+    }
+    Ok(approval)
+}
+
 /// The final send gate must call this in the same transaction as marking the
 /// physical row sending. It does not itself increment unknown counts.
 pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> Result<()> {
@@ -524,6 +552,23 @@ pub fn validate_generation_send(db: &Connection, start: &str, now: DateTime) -> 
         || actual.attempt != attempt
     {
         return Err(invalid("Stale generation physical send"));
+    }
+    if let Some(approval) = checked_paid_approval(db, &actual, binding.model.as_str(), &m)? {
+        let cap = capped_budget::plan_cap_for_work(db, &actual, binding.model.as_str())?
+            .ok_or_else(|| invalid("Missing paid contest cap"))?;
+        let bound: i64 = db.query_row(
+            "SELECT amount_micros FROM admission_starts WHERE start_id=?",
+            [start],
+            |r| r.get(0),
+        )?;
+        if bound > approval.unit_micros
+            || capped_budget::cap_exposure(db, cap.contest)? > cap.amount
+        {
+            return Err(StoreError::Domain(
+                ErrorCode::DAILY_MAX_REACHED,
+                "This provider call exceeds the approved contest cap",
+            ));
+        }
     }
     let state: String = db.query_row(
         "SELECT state FROM admission_starts WHERE start_id=?",
@@ -1006,7 +1051,9 @@ pub(super) fn reconcile_managed(db: &Connection, record: &UsageRecord) -> Result
 }
 
 pub(super) fn release_known_generation(db: &Connection, work: WorkId) -> Result<()> {
-    let mut q=db.prepare("SELECT attempt FROM attempts WHERE work_id=? AND unresolved=0 AND settled_cost_micros IS NULL")?;
+    // A late bill can coexist with cash returned by a newer unsent grant.
+    // The native marker below determines whether that cash can be released.
+    let mut q = db.prepare("SELECT attempt FROM attempts WHERE work_id=? AND unresolved=0")?;
     let attempts = q
         .query_map([work.to_string()], |r| r.get::<_, u32>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
