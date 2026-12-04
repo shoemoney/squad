@@ -236,7 +236,7 @@ async fn tournament_judge_exhaustion_replays_once_and_preserves_failed_evidence(
     let calls = f.script(usize::MAX, false, Duration::ZERO).await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, COMMAND)).await;
-    f.wait(|| f.terminal("FAILED")).await;
+    f.wait_terminal(&room, "FAILED").await;
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 6);
     assert_eq!(f.count("tournament.entry"), 6);
     assert_eq!(f.count("tournament.result"), 0);
@@ -1052,7 +1052,7 @@ async fn peer_below_quorum_is_labelled_as_judge_fallback() {
     .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, PEER_COMMAND)).await;
-    f.wait(|| f.terminal("COMPLETE")).await;
+    f.wait_terminal(&room, "COMPLETE").await;
     let raw: String = f
         .db()
         .query_row(
@@ -1145,7 +1145,7 @@ async fn peer_tied_judge_unavailable_uses_roster_and_records_rule() {
     .await;
     let room = f.open(OpenMode::Interactive).await;
     room.submit(request(&f.config, PEER_COMMAND)).await;
-    f.wait(|| f.terminal("COMPLETE")).await;
+    f.wait_terminal(&room, "COMPLETE").await;
     let raw: String = f
         .db()
         .query_row(

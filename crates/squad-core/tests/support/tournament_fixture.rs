@@ -135,6 +135,36 @@ impl Fixture {
             panic!("{timeout}; last observed work: {rows:?}")
         });
     }
+
+    pub(super) async fn wait_terminal(&self, room: &RoomHandle, status: &str) {
+        // Observe durable commits rather than opening a SQLite connection and
+        // parsing schema every 20ms while the same database is being written.
+        // Subscribe first so a commit between the query and recv cannot be lost.
+        let mut feed = room.subscribe();
+        let db = self.db();
+        let completed = squad_test_support::timeout(
+            Duration::from_secs(15),
+            "tournament_workflows.rs::wait",
+            async {
+                loop {
+                    let terminal: bool = db.prepare_cached(
+                        "SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.state')=?)",
+                    ).unwrap().query_row([status], |row| row.get(0)).unwrap();
+                    Self::assert_ledger_on(&db);
+                    if terminal { return; }
+                    loop {
+                        match feed.recv().await {
+                            Ok(FeedItem::Committed(_)) => break,
+                            Ok(_) => {}
+                            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => break,
+                            Err(error) => panic!("tournament terminal feed closed: {error}"),
+                        }
+                    }
+                }
+            },
+        ).await;
+        assert!(completed.is_ok(), "{}", completed.unwrap_err());
+    }
 }
 pub(super) fn nick(s: &str) -> MemberNick {
     s.parse().unwrap()
