@@ -1381,6 +1381,40 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     interrupter.await.unwrap();
     assert!(!timed_out);
     assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+    assert!(output.stderr.is_empty(), "{}", stderr(&output));
+    let records = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let summary = records
+        .iter()
+        .find(|row| row["type"] == "usage.total")
+        .expect("interrupt charge summary");
+    assert_eq!(summary["stopped"], true);
+    assert_eq!(summary["chargesFinal"], false);
+    assert!(
+        summary["checkCommand"]
+            .as_str()
+            .unwrap()
+            .contains("export room")
+    );
+    let active: i64 = db(root.path())
+        .query_row("SELECT COUNT(*) FROM contests WHERE active=1", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(active, 0, "Ctrl+C must stop the contest durably");
+    let runnable: i64 = db(root.path())
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        runnable, 0,
+        "Ctrl+C must cancel work before releasing the room"
+    );
     // The lock is released: a read-only export works and the stop caveat is committed.
     let id: String = db(root.path())
         .query_row(

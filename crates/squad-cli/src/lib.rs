@@ -15,6 +15,7 @@ pub mod catalog;
 pub mod diagnostics;
 pub mod explain;
 pub mod export;
+pub mod interruption;
 pub mod lifecycle;
 pub mod mcp;
 pub mod models;

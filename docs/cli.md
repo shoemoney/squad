@@ -6,6 +6,16 @@ Boolean flags default to off unless their description says otherwise. Optional v
 
 Exit codes: 0 success; 1 operation failed (including doctor check failure); 2 invalid usage; 3 configuration or credentials; 4 storage or session; 5 unavailable provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted.
 
+During `send`, the first Ctrl+C stops work durably, preserves completed results,
+and exits 130 after reporting known charges and unresolved calls. The JSON
+`usage.total` record includes `interrupted`, `stopped`, `chargesFinal: false`, and
+`checkCommand`. Late provider charges may still arrive; retain the same session
+selection and use `squad -r export room --json` to check saved records later.
+Quiet text mode suppresses the summary. A second Ctrl+C exits immediately,
+including when durable stop or shutdown is stalled; that immediate exit cannot
+confirm that cleanup completed.
+
+
 For offline examples use the loopback fixture recipe in [cli-offline-examples.md](cli-offline-examples.md). Interactive setup and screen commands require a terminal.
 
 ## `squad`

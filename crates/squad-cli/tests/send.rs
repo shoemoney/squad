@@ -915,3 +915,152 @@ async fn account_quota_mid_mode_keeps_completed_output_and_exits_seven_once() {
         }
     }
 }
+
+#[tokio::test]
+async fn interrupt_stops_before_shutdown_and_reports_known_and_unknown_charges() {
+    let room = FakeRoom::default();
+    room.progress.set(Progress::Running);
+    room.emitted.borrow_mut().extend([
+        event(2, "usage.record", json!({
+            "workId":ID,"attempt":1,"target":"alpha","contextId":"main:alpha",
+            "model":"public/model","startedAt":"2026-11-24T00:00:00Z",
+            "outcome":"completed","usage":{"inputTokens":10,"outputTokens":2,"costUsd":0.003},
+            "responseModel":null,"day":"2026-11-24"
+        })),
+        event(3, "usage.record", json!({
+            "workId":"01900000-0000-7000-8000-000000000002","attempt":1,"target":"beta","contextId":"main:beta",
+            "model":"public/model","startedAt":"2026-11-24T00:00:00Z",
+            "outcome":"unknown","usage":null,"responseModel":null,"day":"2026-11-24"
+        })),
+    ]);
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let signal = async {
+        while room.requests.borrow().is_empty() {
+            tokio::task::yield_now().await;
+        }
+        Ok(())
+    };
+    let code = squad_cli::send::run_until(
+        &room,
+        &args("@all hello", true, false),
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        || None,
+        signal,
+    )
+    .await
+    .unwrap();
+    assert_eq!(code, 130);
+    assert!(
+        room.requests
+            .borrow()
+            .iter()
+            .any(|r| matches!(r, Request::Stop { .. })),
+        "interrupt must use durable /stop"
+    );
+    assert_eq!(room.shutdowns.get(), 1);
+    assert!(stderr.is_empty());
+    let records = lines(std::str::from_utf8(&stdout).unwrap());
+    let totals = records
+        .iter()
+        .find(|r| r["type"] == "usage.total")
+        .expect("interrupted sends disclose charges");
+    assert_eq!(totals["knownCostUsd"], 0.003);
+    assert_eq!(totals["unknownCostCalls"], 1);
+    assert_eq!(totals["chargesFinal"], false);
+    assert!(totals["checkCommand"].as_str().unwrap().contains("export"));
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn second_interrupt_child() {
+    if std::env::var_os("SQUAD_INTERRUPT_CHILD").is_none() {
+        return;
+    }
+    let room = FakeRoom::default();
+    room.progress.set(Progress::Running);
+    room.stall_stop.set(true);
+    let signal = async {
+        while room.requests.borrow().is_empty() {
+            tokio::task::yield_now().await;
+        }
+        println!("\nREADY");
+        use std::io::Write;
+        std::io::stdout().flush().unwrap();
+        tokio::signal::ctrl_c().await
+    };
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let _ = squad_cli::send::run_until(
+        &room,
+        &args("@all hello", true, false),
+        &mut squad_cli::output::Output {
+            quiet: false,
+            json: true,
+            stdout: &mut stdout,
+            stderr: &mut stderr,
+        },
+        || None,
+        signal,
+    )
+    .await;
+    panic!("second signal must exit the process");
+}
+
+#[cfg(unix)]
+#[test]
+fn second_interrupt_exits_even_if_durable_stop_is_stalled() {
+    use std::{
+        io::{BufRead, BufReader},
+        process::{Command, Stdio},
+        time::{Duration, Instant},
+    };
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "second_interrupt_child", "--nocapture"])
+        .env("SQUAD_INTERRUPT_CHILD", "1")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let reader = child.stdout.take().unwrap();
+    let reading = std::thread::spawn(move || {
+        for line in BufReader::new(reader).lines().map_while(Result::ok) {
+            let _ = tx.send(line);
+        }
+    });
+    for marker in ["READY", "STOP_WAIT"] {
+        loop {
+            let line = match rx.recv_timeout(Duration::from_secs(15)) {
+                Ok(line) => line,
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    panic!("waiting for {marker}: {error}");
+                }
+            };
+            if line == marker {
+                break;
+            }
+        }
+        assert_eq!(unsafe { libc::kill(child.id() as i32, libc::SIGINT) }, 0);
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("second Ctrl+C did not exit immediately");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    reading.join().unwrap();
+    assert_eq!(status.code(), Some(130));
+}

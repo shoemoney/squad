@@ -38,10 +38,32 @@ pub async fn run_until<R: RoomApi>(
     interrupt: impl std::future::Future<Output = io::Result<()>>,
 ) -> Result<u8, RoomError> {
     let mut tap = crate::buslog::BodyTap::start(room.subscribe());
+    let start = match room.page_events(None, 1).await {
+        Ok(events) => events.last().map(|e| e.commit.seq),
+        Err(error) => {
+            let _ = room.shutdown().await;
+            return Err(error);
+        }
+    };
     let result = tokio::select! {
         result = execute(room, args, output, &mut confirm) => result,
         signal = interrupt => {
-            signal.map(|()| 130).map_err(|_| RoomError { code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false })
+            if signal.is_err() {
+                let _ = room.shutdown().await;
+                return Err(RoomError { code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false });
+            }
+            let cleanup = async {
+                let result = crate::interruption::stop_and_report(room, start, output).await;
+                if let Some(tap) = tap.as_mut() { tap.drain(); }
+                let shutdown = room.shutdown().await;
+                result.and_then(|code| shutdown.map(|()| code))
+            };
+            // A second real Ctrl+C is an explicit request to leave immediately,
+            // even if storage or provider shutdown is stalled.
+            return tokio::select! {
+                result = cleanup => result,
+                _ = tokio::signal::ctrl_c() => std::process::exit(130),
+            };
         }
     };
     if let Some(tap) = tap.as_mut() {
@@ -582,7 +604,7 @@ async fn execute<R: RoomApi>(
 }
 
 /// Read all committed events after a high watermark via the backward paging API.
-async fn recent_events(
+pub(crate) async fn recent_events(
     room: &impl RoomApi,
     watermark: Option<Cursor>,
 ) -> Result<Vec<CommittedEnvelope>, RoomError> {

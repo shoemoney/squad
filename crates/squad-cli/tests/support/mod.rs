@@ -40,6 +40,7 @@ pub struct FakeRoom {
     pub context: ParseContext,
     pub progress: Cell<Progress>,
     pub fail_shutdown: Cell<bool>,
+    pub stall_stop: Cell<bool>,
     pub feed: broadcast::Sender<FeedItem>,
 }
 impl Default for FakeRoom {
@@ -57,6 +58,7 @@ impl Default for FakeRoom {
             },
             progress: Cell::new(Progress::Succeeded),
             fail_shutdown: Cell::new(false),
+            stall_stop: Cell::new(false),
             feed: broadcast::channel(1).0,
         }
     }
@@ -64,6 +66,12 @@ impl Default for FakeRoom {
 impl RoomApi for FakeRoom {
     type State = State;
     async fn submit(&self, request: Request) -> RequestResult {
+        if self.stall_stop.get() && matches!(request, Request::Stop { .. }) {
+            println!("\nSTOP_WAIT");
+            use std::io::Write;
+            std::io::stdout().flush().unwrap();
+            std::future::pending::<()>().await;
+        }
         self.requests.borrow_mut().push(request);
         self.events
             .borrow_mut()

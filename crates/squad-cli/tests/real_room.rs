@@ -442,3 +442,60 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
         room.shutdown().await.unwrap();
     }
 }
+
+#[tokio::test]
+async fn interrupted_send_cancels_work_durably_before_reopening() {
+    let root = tempfile::tempdir().unwrap();
+    let config = config(root.path());
+    let (room, server) = open(config.clone(), OpenMode::OneShot).await;
+    server
+        .completions(vec![fake_openrouter::delayed(Duration::from_secs(30))])
+        .await;
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let signal = async {
+        while server.captured_bodies().await.is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        Ok(())
+    };
+    let result = tokio::time::timeout(
+        Duration::from_secs(15),
+        squad_cli::send::run_until(
+            &room,
+            &send(false),
+            &mut Output {
+                quiet: false,
+                json: true,
+                stdout: &mut stdout,
+                stderr: &mut stderr,
+            },
+            || None,
+            signal,
+        ),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert_eq!(result, 130);
+    assert!(stderr.is_empty());
+    let text = String::from_utf8(stdout).unwrap();
+    let summary: serde_json::Value = text
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|r| r["type"] == "usage.total")
+        .unwrap();
+    assert_eq!(summary["stopped"], true);
+    assert_eq!(summary["chargesFinal"], false);
+    assert!(summary["unknownCostCalls"].as_u64().unwrap() >= 1);
+    let (reopened, later_server) = open(config, OpenMode::Interactive).await;
+    let events = RoomApi::page_events(&reopened, None, 500).await.unwrap();
+    assert!(events.iter().any(
+        |e| matches!(&e.content,EnvelopePayload::WorkState(w) if w.status==WorkStatus::Cancelled)
+    ));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(
+        later_server.captured_bodies().await.is_empty(),
+        "stopped work must not resume"
+    );
+    reopened.shutdown().await.unwrap();
+}
