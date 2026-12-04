@@ -136,8 +136,53 @@ pub struct NowWhat {
     pub retry_save: Option<(ContestId, SaveJob)>,
     pub retry_save_requested: bool,
 }
-/// One ordered chain table owns both the breadcrumb position and the Enter default.
-/// Recovery overrides this only when the latest attempt or its save failed.
+/// Completion menus have their own navigation copy. Saved documents retain
+/// document-relative directions and exact authored evidence unchanged.
+fn completion_menu_summary(summary: &str, prd: bool) -> String {
+    let guidance = if prd {
+        "Choose Read the PRD to review structure checks."
+    } else {
+        "Choose Read the result to review the result and supporting evidence."
+    };
+    let mut text = summary.to_owned();
+    for (document, menu) in [
+        (
+            "Read the result and its supporting evidence below.",
+            guidance,
+        ),
+        (
+            "Checks have findings; review the PRD structure checks below.",
+            "Checks have findings.",
+        ),
+        (
+            "Reduced participation; details below",
+            "Reduced participation; see the saved result",
+        ),
+        (
+            "Full decision and score reasons below.",
+            "Decision and score reasons are in the saved result.",
+        ),
+        (
+            "The complete champion answer follows below.",
+            "The complete champion answer is in the saved result.",
+        ),
+        ("Read the current evidence and next test below.", guidance),
+        (
+            "The answers are below.",
+            "The saved result contains the answers.",
+        ),
+    ] {
+        text = text.replace(document, menu);
+    }
+    if !text.contains(guidance) {
+        text.push(' ');
+        text.push_str(guidance);
+    }
+    text
+}
+
+/// One ordered chain table owns breadcrumb position and suggested next work.
+/// Finished saved results default to Read; failures retain their recovery defaults.
 fn chain_next(result: &ResultPlan, open_findings: bool) -> (usize, Action) {
     const STEPS: [(&str, Action, Action); 5] = [
         ("plan", Action::BlowUp, Action::BlowUp),
@@ -1232,7 +1277,7 @@ impl App {
             .as_ref()
             .and_then(|saved| squad_core::export::result::outcome_summary(&saved.markdown))
         {
-            title.push(summary);
+            title.push(completion_menu_summary(&summary, is_prd));
         } else if let Some(finished) =
             self.session
                 .contests
@@ -1547,7 +1592,7 @@ impl App {
             Action::Models
         } else if !good {
             retry
-        } else if review_first_result(result) {
+        } else if result.saved.is_some() {
             Action::Read
         } else {
             next
@@ -1555,7 +1600,7 @@ impl App {
         // Reading is local and never needs admission or a provider.
         if result.saved.is_some() {
             options.insert(
-                options.len() - 1,
+                if good { 0 } else { options.len() - 1 },
                 row(
                     'v',
                     if is_prd {
@@ -1582,7 +1627,11 @@ impl App {
             );
         }
         let exit = options.len() - 1;
-        let finish = if is_prd { exit } else { finish };
+        let finish = if is_prd {
+            exit
+        } else {
+            finish + usize::from(good && result.saved.is_some())
+        };
         let selected = options
             .iter()
             .position(|o| {
@@ -1762,7 +1811,7 @@ impl App {
             let fallback: &[Action] = if !retained_input {
                 &[Action::Leave]
             } else if good {
-                &[Action::Prd, Action::Read, Action::Leave]
+                &[Action::Read, Action::Prd, Action::Leave]
             } else {
                 &[Action::Models, Action::EditPlan, Action::Leave]
             };

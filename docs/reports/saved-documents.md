@@ -126,3 +126,12 @@ The first complete-crate gate found a strict publication-contract mismatch in `a
 
 
 The subsequent crate run found two merged PRD-quality assertions whose current-risk range ended at the explicit Appendix boundary. Standalone rendering had replaced that boundary with Validation checks, causing the tests to include historical evidence in current risks. The writer now retains `## Appendix` with validation and history nested below it. Both existing assertions remain unchanged, including the exclusions of superseded browser safeguards and historical implemented-lock claims from current risks. This preserves the quality lane's current/history distinction in the saved document itself.
+
+
+## Blind review C, F4 — completion menu navigation
+
+Read F4 in `origin/fix/v1.0.0-tui-blind-c:docs/reports/tui-blind-c-fix/report.md` (captures 60, 104, 109, 110, 65). Added separate 80×24 and 120×36 regressions before the fix; both failed because Enter selected Blow it up rather than Read (`/tmp/saved-f4-valid-before.log`). Each case covers finished Debate and PRD, checks the complete visible reader direction, visible selected Read row, Enter opening the local reader without a pending provider request, and byte-identical retained Markdown.
+
+The completion menu now owns navigation copy distinct from document placement instructions. Known exporter-generated directions copied from saved summaries are displayed as explicit reader guidance; saved documents and authored evidence are never modified. Finished saved results select Read and put it first in compact choices; recovery defaults stay independent. Paid follow-ups remain available through deliberate selection and the existing quote/approval flow. Existing paid-action regressions now explicitly choose Blow it up; all their price, limit, approval, cancellation and recovery assertions remain. Existing menu snapshots are updated only for the Read order/default; four new complete Debate/PRD snapshots cover both requested sizes. All four new rendered frames were read end to end.
+
+Final formatting, workspace Clippy and full TUI crate test results, exact commit and publication receipt are reported in the completion message. No provider calls or service changes; only the owned internal Cargo target was used.

@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
-- Make saved documents standalone, preserve accepted evidence and readable labels, and retain saved locations across resume.
+- Make saved documents standalone, preserve accepted evidence and readable labels, and retain saved locations across resume; make finished-result menus default to Read with explicit reader guidance.
 ### PRD quality
 
 - **Fixed:** Bound PRD quality repair by the remaining attempt allowance and reject contrary scope promoted from a single source.

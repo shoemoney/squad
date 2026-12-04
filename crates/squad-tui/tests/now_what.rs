@@ -344,7 +344,14 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
     app.session.snapshot.models = catalog(model());
     app.rebuild_now_what();
     assert!(
-        app.now_what.menu.as_ref().unwrap().options[0]
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .find(|row| row.action == Action::BlowUp)
+            .unwrap()
             .price
             .as_deref()
             .unwrap()
@@ -359,7 +366,7 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             );
         }
     }
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     complete_cost_quote(&mut app);
     assert!(
         app.now_what
@@ -518,7 +525,7 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .filter_map(|o| o.price.as_deref())
             .all(|p| p == "free")
     );
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
         approval: None,
         estimate: DebateEstimate {
@@ -770,8 +777,18 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
         app.now_what.result = Some(fixture_result);
     }
     app.rebuild_now_what();
-    let estimate = app.now_what.menu.as_ref().unwrap().options[0].price.clone();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    let estimate = app
+        .now_what
+        .menu
+        .as_ref()
+        .unwrap()
+        .options
+        .iter()
+        .find(|row| row.action == Action::BlowUp)
+        .unwrap()
+        .price
+        .clone();
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.compact().contains("[y]Calculating price"));
     assert!(!menu.compact().contains("Run this step"));
@@ -892,7 +909,8 @@ fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
         } else {
             "0 failure reasons remain. The revision addressed"
         })));
-        assert_eq!(menu.options[menu.selected].action, Action::Prd);
+        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        assert!(menu.options.iter().any(|row| row.action == Action::Prd));
         assert!(
             app.now_what
                 .menu
@@ -1036,7 +1054,7 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(
         menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
-        ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
+        ['v', 'b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
     );
     // Local byte checks cannot validate the actual PRD/Nancy prompts. The
     // planner quote owns context, roster minimum and budget checks together.
@@ -1549,7 +1567,13 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
-        assert_eq!(menu.options[menu.selected].action, suggested);
+        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        let suggested_index = menu
+            .options
+            .iter()
+            .position(|row| row.action == suggested)
+            .unwrap();
+        assert!(!menu.unavailable.contains_key(&suggested_index));
         assert!(!menu.unavailable.contains_key(&menu.selected));
         if kind == ContestKind::Tournament && action.is_none() {
             assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
@@ -1909,7 +1933,7 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -1949,7 +1973,7 @@ fn a_cancelled_cost_quotes_late_reply_cannot_edit_the_result_menu() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -2111,7 +2135,7 @@ fn backing_out_of_an_authoritative_refusal_returns_to_an_executable_default() {
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
     assert!(matches!(
         app.pending.take(),
         Some(Request::FollowupQuote { .. })
@@ -2334,7 +2358,7 @@ fn interrupting_an_idle_cost_quote_never_stops_provider_work_or_defers_a_stop() 
         saved_followups::attach(&mut app, &mut result);
         app.now_what.result = Some(result);
         app.rebuild_now_what();
-        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
         assert!(matches!(
             app.pending.take(),
             Some(Request::FollowupQuote { .. })
@@ -3965,7 +3989,7 @@ fn followup_authorization_is_one_review_inside_and_above_the_limit() {
             saved_followups::attach(&mut app, &mut result);
             app.now_what.result = Some(result);
             app.rebuild_now_what();
-            app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+            app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
             let authority = complete_cost_quote(&mut app);
             let over = limit < 0.5;
             let menu = app.now_what.menu.as_ref().unwrap();
@@ -4058,4 +4082,77 @@ fn ledger_d25_nancy_headline_attributes_review_without_execution_claim() {
     let headline = app.now_what.menu.as_ref().unwrap().title.join(" ");
     assert!(headline.contains("revised and reviewed"), "{headline}");
     assert!(!headline.contains("tested") && !headline.contains("fixed"));
+}
+
+fn blind_f4_completed_results(width: u16, height: u16) {
+    for kind in [ContestKind::Debate, ContestKind::BassAckwardsPrd] {
+        let mut app = app();
+        let mut result = plan(kind, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut result);
+        let markdown = if kind == ContestKind::BassAckwardsPrd {
+            "# PRD\n\nA PRD with 2 milestones. Checks have findings; review the PRD structure checks below.\n\n## Checks\n\nAn uncovered acceptance check.\n"
+        } else {
+            "# Debate\n\nMember0 won. Read the result and its supporting evidence below.\n\n## Evidence\n\nComplete accepted rebuttals.\n"
+        };
+        result.saved.as_mut().unwrap().markdown = markdown.into();
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].action, Action::Read);
+        let mut buffer = Buffer::empty(Rect::new(0, 0, width, height));
+        menu.render(
+            Rect::new(0, 0, width, height),
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let screen = buffer
+            .content
+            .chunks(width as usize)
+            .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        let words = screen.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(!words.contains("below"), "{width}x{height}: {screen}");
+        let guidance = if kind == ContestKind::BassAckwardsPrd {
+            "Choose Read the PRD to review structure checks"
+        } else {
+            "Choose Read the result to review the result and supporting evidence"
+        };
+        assert!(words.contains(guidance), "{width}x{height}: {screen}");
+        assert!(
+            screen
+                .lines()
+                .any(|line| line.contains('>') && line.contains("Read the")),
+            "{screen}"
+        );
+        insta::assert_snapshot!(format!("blind_f4_{kind:?}_{width}x{height}"), screen);
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(app.now_what.reading);
+        assert!(
+            app.pending.is_none(),
+            "Read must never request provider work"
+        );
+        assert_eq!(
+            app.now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .saved
+                .as_ref()
+                .unwrap()
+                .markdown,
+            markdown
+        );
+    }
+}
+
+#[test]
+fn blind_f4_completed_results_80x24() {
+    blind_f4_completed_results(80, 24);
+}
+
+#[test]
+fn blind_f4_completed_results_120x36() {
+    blind_f4_completed_results(120, 36);
 }
