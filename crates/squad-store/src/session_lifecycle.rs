@@ -295,6 +295,13 @@ fn delete_with(
     db: &mut Connection,
     mut checkpoint: impl FnMut(&str) -> rusqlite::Result<()>,
 ) -> rusqlite::Result<()> {
+    let version: i64 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    if version != crate::schema::CURRENT_VERSION {
+        return Err(rusqlite::Error::InvalidParameterName(format!(
+            "Deletion requires saved-data version {} (found {version}).\n1. Upgrade this session with this build and retry (recommended).\n2. Cancel and keep the session unchanged.",
+            crate::schema::CURRENT_VERSION
+        )));
+    }
     db.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
         checkpoint("foreign_keys_disabled")?;
@@ -303,14 +310,6 @@ fn delete_with(
         // Snapshot only billing facts from work before conversation scheduling
         // state is scrubbed. No prompt, validation input or arbitrary metadata
         // belongs in the retired ledger.
-        tx.execute_batch(
-            "CREATE TABLE IF NOT EXISTS retired_billing_evidence (
-            work_id TEXT NOT NULL, attempt INTEGER NOT NULL,
-            selected_price_class TEXT, selected_price_model TEXT,
-            PRIMARY KEY(work_id,attempt)
-        ) STRICT;",
-        )?;
-        checkpoint("billing_evidence_table_created")?;
         tx.execute("INSERT OR IGNORE INTO retired_billing_evidence
             SELECT a.work_id,a.attempt,
                 CASE WHEN json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown')
@@ -351,6 +350,70 @@ fn delete_with(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn retired_evidence_is_migrated_empty_and_reopen_creates_no_tables() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        db.pragma_update(None, "user_version", 27).unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        assert_eq!(
+            db.query_row("SELECT COUNT(*) FROM retired_billing_evidence", [], |r| r
+                .get::<_, i64>(
+                0
+            ))
+            .unwrap(),
+            0
+        );
+        let creations = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let observed = creations.clone();
+        db.authorizer(Some(move |context: rusqlite::hooks::AuthContext<'_>| {
+            if let rusqlite::hooks::AuthAction::CreateTable { table_name } = context.action {
+                observed.lock().unwrap().push(table_name.to_owned());
+            }
+            rusqlite::hooks::Authorization::Allow
+        }))
+        .unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        assert!(creations.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn deletion_of_unopened_v27_refuses_without_side_table_creation() {
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::schema::recovery_tests::published_beta::migrate(&mut db).unwrap();
+        db.execute_batch(include_str!("../migrations/0027_session_lifecycle.sql"))
+            .unwrap();
+        db.pragma_update(None, "user_version", 27).unwrap();
+        let error = super::delete(&mut db).unwrap_err().to_string();
+        assert!(
+            error.contains("Upgrade this session with this build and retry (recommended)"),
+            "{error}"
+        );
+        assert!(error.contains("Cancel"));
+        assert_eq!(
+            db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE name='retired_billing_evidence'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            0
+        );
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            27
+        );
+        assert_eq!(
+            db.query_row("SELECT deleted FROM session_lifecycle", [], |r| r
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+
     #[test]
     fn deletion_retains_receipt_evidence_and_conflicts_when_present_or_absent() {
         for present in [false, true] {

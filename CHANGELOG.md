@@ -17,6 +17,7 @@ Changes since v0.9.0-beta.1.
 - **Fixed:** Lazy provider requests recheck the current day, limit, prices and session at the actual send; a late refusal releases unsent money and offers a fresh quote.
 - **Fixed:** Replacement work preserves immutable original price choices and quotes across approval and reopening.
 - **Fixed:** Inner transport retries retain the earlier rejection before sending under a new attempt number; startup rate-limit labels distinguish both published daily identifiers from look-alike names.
+- **Fixed:** Retired billing evidence is created by the saved-data migration; deleting an older unopened store now requires an explicit upgrade first.
 
 - **Fixed:** Executor-owned provider attempts send once; parameter repair and rate-limit retries require fresh financial admission instead of reusing a paid permit.
 
