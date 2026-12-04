@@ -444,3 +444,26 @@ fn held_unknown_accounting_full_frame() {
     assert!(!output.contains("Ctrl+F search"), "{output}");
     insta::assert_snapshot!("unknown_accounting_80x24", output);
 }
+
+#[test]
+fn long_participant_pause_keeps_action_and_exit_r3() {
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut app =
+            App::new(TerminalCaps::resolve(|_| None, false, (width, height).into()).unwrap());
+        app.session.snapshot.context.pending_pick = Some(parser::PendingPick {
+            contest_id: ContestId::new(),
+            mode: parser::QuestionFirstMode::Debate,
+            eligible: vec![
+                "abcdefghijklmnopqrstuvwxyzabcde1".parse().unwrap(),
+                "zyxwvutsrqponmlkjihgfedcbazyxwvu2".parse().unwrap(),
+            ],
+        });
+        let shown = screen(&mut app, width, height);
+        assert!(
+            shown
+                .lines()
+                .any(|line| line.contains("(recommended)") && line.contains("/stop")),
+            "{shown}"
+        );
+    }
+}

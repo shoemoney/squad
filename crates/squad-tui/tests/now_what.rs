@@ -176,12 +176,8 @@ fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
                     "reading must not start provider work"
                 );
             } else {
-                assert_ne!(
-                    selected.action,
-                    Action::Read,
-                    "failure must lead with recovery"
-                );
-                assert_eq!(selected.key, 'r');
+                assert_eq!(selected.action, Action::Read);
+                assert_eq!(selected.key, 'v');
                 let full_error = app.now_what.result.as_ref().unwrap().error.clone().unwrap();
                 for expert in [false, true] {
                     let area = Rect::new(0, 0, 80, 24);
@@ -198,7 +194,10 @@ fn review_results_default_to_read_with_their_own_trail_and_failure_recovery() {
                         .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
                         .collect::<Vec<_>>()
                         .join("\n");
-                    assert!(frame.contains("[r]"), "recovery disappeared: {frame}");
+                    assert!(
+                        menu.options.iter().any(|row| row.key == 'r'),
+                        "retry remains an explicit action"
+                    );
                     assert!(
                         frame.contains("[e]") || frame.contains("Read full error: e."),
                         "error details disappeared: {frame}"
@@ -1637,6 +1636,7 @@ fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
         saved_followups::attach(&mut app, &mut result);
         app.now_what.result = Some(result);
         app.rebuild_now_what();
+        choose_available_key(&mut app, 'r');
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].key, 'r');
         let expected = if action == Action::Patch {
@@ -1733,6 +1733,7 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
         );
         app.now_what.result = Some(result);
         app.rebuild_now_what();
+        choose_available_repair(&mut app, repair);
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].action, repair);
         assert!(menu.title[0].contains(cause));
@@ -2043,6 +2044,7 @@ fn retry_keeps_exact_admitted_material_and_rebinds_to_the_current_roster_after_r
     assert!(after.contains("Current best version:") && after.contains("Use a bounded queue"));
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Rematch);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Rematch);
     assert!(menu.options[menu.selected].label.contains("Newalpha"));
@@ -2664,6 +2666,7 @@ fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_ni
     }
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Models);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(
@@ -2681,6 +2684,7 @@ fn patch_menu_defaults_advance_failed_bindings_then_models_and_accept_rebound_ni
     assert_eq!(source.plan, canonical.plan);
     assert_eq!(source.findings, canonical.findings);
     app.rebuild_now_what();
+    choose_available_key(&mut app, 'r');
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Patch);
     assert!(menu.options[menu.selected].label.contains("Member0"));
@@ -3083,6 +3087,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
     append_failure(&mut shell, first_id, 0);
     shell.now_what.result = Some(result.clone());
     shell.rebuild_now_what();
+    choose_available_key(&mut shell, 'r');
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Patch);
     assert!(menu.options[menu.selected].label.contains("Member1"));
@@ -3122,6 +3127,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
             serde_json::json!(["fixture/member0", "fixture/member1", "fixture/member2"]);
     }
     shell.rebuild_now_what();
+    choose_available_repair(&mut shell, Action::Models);
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert_eq!(menu.options[menu.selected].description, stop_reason);
@@ -3139,6 +3145,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
         Actor::Member(nick) if matches!(nick.as_str(), "member0" | "member1"))
     });
     shell.rebuild_now_what();
+    choose_available_key(&mut shell, 'r');
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(
         menu.options[menu.selected].action,
@@ -3149,6 +3156,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
     shell.session.snapshot.models = before_checkbox_repair;
     shell.session.snapshot.models[2].resolved_slug = Text::new("fixture/fresh_member2").unwrap();
     shell.rebuild_now_what();
+    choose_available_key(&mut shell, 'r');
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(
         menu.options[menu.selected].action,
@@ -3178,6 +3186,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
     }
     // A third untried physical author remains a valid retry after both previous authors fail.
     shell.rebuild_now_what();
+    choose_available_key(&mut shell, 'r');
     let menu = shell.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Patch);
     assert!(menu.options[menu.selected].label.contains("Member2"));
@@ -3193,6 +3202,7 @@ fn run13_patch_author_sequence(with_usage: bool) {
     resumed.session.snapshot.events = serde_json::from_str(&persisted_events).unwrap();
     resumed.now_what.result = Some(serde_json::from_str(&persisted_result).unwrap());
     resumed.rebuild_now_what();
+    choose_available_repair(&mut resumed, Action::Models);
     let menu = resumed.now_what.menu.as_ref().unwrap();
     assert_eq!(
         menu.options[menu.selected].action,
@@ -3277,6 +3287,7 @@ fn every_stage_failure_menu_moves_forward_after_an_identical_failed_request() {
         result.id = ContestId::new();
         app.now_what.result = Some(result);
         app.rebuild_now_what();
+        choose_available_repair(&mut app, Action::Models);
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(
             menu.options[menu.selected].action,
@@ -3313,6 +3324,7 @@ fn failed_attack_with_one_usable_finding_defaults_to_continuing_the_kept_finding
         });
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Patch);
     let menu = app.now_what.menu.as_ref().unwrap();
     let row = &menu.options[menu.selected];
     assert_eq!(row.action, Action::Patch);
@@ -3393,6 +3405,7 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     result.repeat.as_mut().unwrap().summary = true;
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Models);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Models);
     app.now_what_event(&key(KeyCode::Enter));
@@ -3403,6 +3416,7 @@ fn unchanged_model_repair_and_resume_cannot_reselect_the_same_failed_retry() {
     resumed.session.snapshot.events = app.session.snapshot.events.clone();
     resumed.configure_plan_chains(root.path());
     resumed.rebuild_now_what();
+    choose_available_repair(&mut resumed, Action::Prd);
     let menu = resumed.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Prd);
     assert!(
@@ -3449,6 +3463,7 @@ fn changing_the_physical_judge_is_a_new_recovery_request() {
     result.id = ContestId::new();
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Rematch);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Rematch);
 }
@@ -3469,6 +3484,7 @@ fn selecting_rematch_does_not_reset_a_stages_failure_history() {
     result.action = Some(Action::Rematch);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Models);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Models);
 }
@@ -3486,7 +3502,7 @@ fn new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bind
     result.repeat.as_mut().unwrap().summary = true;
     app.now_what.result = Some(result.clone());
     app.rebuild_now_what();
-    app.now_what_event(&key(KeyCode::Enter));
+    app.now_what_event(&key(KeyCode::Char('m')));
     assert!(app.picker_requested);
     let original = app.session.snapshot.models.clone();
     for model in &mut app.session.snapshot.models {
@@ -3495,12 +3511,14 @@ fn new_physical_attack_members_get_a_changed_retry_without_recycling_failed_bind
         }
     }
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Rematch);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Rematch);
     assert!(!menu.unavailable.contains_key(&menu.selected));
     // Returning to the exact previously failed bindings is not another repair.
     app.session.snapshot.models = original;
     app.rebuild_now_what();
+    choose_available_repair(&mut app, Action::Prd);
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(menu.options[menu.selected].action, Action::Prd);
     assert!(
@@ -3537,6 +3555,28 @@ fn editing_a_failed_stage_opens_human_material_without_dispatching_or_leaking_re
         "{drawn}"
     );
     insta::assert_snapshot!("edit_retry_notice_80x24", drawn);
+    for (width, height) in [(80, 24), (120, 36)] {
+        for (focused, completion) in [(false, false), (true, true)] {
+            app.focus_input = focused;
+            app.completion_open = completion;
+            let mut terminal =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .chunks(width as usize)
+                .last()
+                .unwrap()
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(!text.contains("Enter send"), "{text}");
+        }
+    }
 }
 
 #[test]
@@ -3754,7 +3794,7 @@ fn a_shorter_free_attack_requires_explicit_partial_coverage_approval_and_authori
     saved_followups::attach(&mut app, &mut result);
     app.now_what.result = Some(result);
     app.rebuild_now_what();
-    app.now_what_event(&key(KeyCode::Enter));
+    app.now_what_event(&key(KeyCode::Char('r')));
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.title.join(" ").contains("partial coverage"));
     assert!(
@@ -4184,4 +4224,32 @@ fn failed_saved_result_recommends_free_reading_r3() {
                 })
         );
     }
+}
+
+fn choose_available_repair(app: &mut App, action: Action) {
+    let menu = app.now_what.menu.as_mut().unwrap();
+    assert!(matches!(
+        menu.options[menu.selected].action,
+        Action::Read | Action::Leave | Action::Back
+    ));
+    let index = menu
+        .options
+        .iter()
+        .enumerate()
+        .find(|(i, row)| row.action == action && !menu.unavailable.contains_key(i))
+        .unwrap()
+        .0;
+    menu.full_list = true;
+    menu.selected = index;
+}
+fn choose_available_key(app: &mut App, key: char) {
+    let menu = app.now_what.menu.as_mut().unwrap();
+    assert!(matches!(
+        menu.options[menu.selected].action,
+        Action::Read | Action::Leave | Action::Back
+    ));
+    let index = menu.options.iter().position(|row| row.key == key).unwrap();
+    assert!(!menu.unavailable.contains_key(&index));
+    menu.full_list = true;
+    menu.selected = index;
 }

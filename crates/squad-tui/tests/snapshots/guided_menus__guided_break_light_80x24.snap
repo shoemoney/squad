@@ -5,9 +5,8 @@ expression: text
  SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
-│ [a] Blow it up (recommended)                                                 │
 │ Break something                                                              │
-│ > 1. [a] Blow it up                                                          │
+│ > 1. [a] Blow it up (recommended)                                            │
 │   2. [b] Negative Nancy                                                      │
 │   3. [c] Grill                                                               │
 │   4. [d] Debug                                                               │
@@ -16,6 +15,7 @@ Free · paid requests disabled · request limits apply
 │   7. [g] Crosscheck                                                          │
 │   8. [h] Readback                                                            │
 │   9. [i] Tune                                                                │
+│      [q] Back                                                                │
 │                                                                              │
 │     Attack a plan and rank its holes                                         │
 │     You provide: Paste the plan inside triple backticks, or file:<path>.     │

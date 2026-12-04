@@ -859,6 +859,13 @@ mod layout_tests {
                             );
                             syn::visit::visit_use_rename(self, item);
                         }
+                        fn visit_macro(&mut self, item: &'ast syn::Macro) {
+                            assert!(
+                                !item.tokens.to_string().contains("Menu :: new"),
+                                "Macro Menu constructors require an explicit audited factory"
+                            );
+                            syn::visit::visit_macro(self, item);
+                        }
                         fn visit_expr_struct(&mut self, item: &'ast syn::ExprStruct) {
                             assert!(
                                 !item.path.segments.last().is_some_and(|s| s.ident == "Menu"),

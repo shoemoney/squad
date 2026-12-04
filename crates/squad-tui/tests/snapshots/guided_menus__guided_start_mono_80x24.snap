@@ -5,10 +5,9 @@ expression: text
  SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here · Ctrl+G: expert/guided ──────────────────────────────────────────╮
-│ [p] Build a plan (recommended)                                               │
 │ What are you here to do?                                                     │
 │                                                                              │
-│ > 1. [p] Build a plan                                                        │
+│ > 1. [p] Build a plan (recommended)                                          │
 │   2. [b] Break something                                                     │
 │   3. [c] Just chat                                                           │
 │                                                                              │
@@ -18,6 +17,7 @@ Free · paid requests disabled · request limits apply
 │     Cost: priced when you start.                                             │
 │ ↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt         │
 ╰──────────────────────────────────────────────────────────────────────────────╯
+
 
 
 
