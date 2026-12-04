@@ -64,6 +64,7 @@ enum RoomSlot {
 
 #[derive(Debug)]
 pub struct BackendError {
+    pub response: Option<Box<Value>>,
     pub recovery: Option<RecoveryDecision>,
     pub code: ErrorCode,
     pub message: String,
@@ -73,10 +74,23 @@ impl BackendError {
     fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         let message = message.into();
         Self {
+            response: None,
             recovery: squad_core::router::error(code, message.clone()).recovery,
             code,
             message,
         }
+    }
+
+    fn with_response(mut self, mut value: Value) -> Self {
+        value["code"] = json!(self.code);
+        value["message"] = json!(self.message);
+        // Retain the established recovery envelope without a submit/re-run action.
+        value["recovery"] = json!({"details":null,"options":[
+            {"key":"1","label":"Read the recommended repair above","selected":true,"action":"edit"},
+            {"key":"Esc","label":"Stop; keep existing work","selected":false,"action":"cancel"}
+        ]});
+        self.response = Some(Box::new(value));
+        self
     }
 
     fn conflict() -> Self {
@@ -99,6 +113,7 @@ impl BackendError {
 
     fn rejected(error: &ErrorPayload) -> Self {
         Self {
+            response: None,
             code: error.code,
             message: error.text.to_string(),
             recovery: error

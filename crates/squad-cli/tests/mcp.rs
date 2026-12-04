@@ -3230,23 +3230,38 @@ async fn selection_eligibility_message_covers_invalid_and_duplicate_names() {
     let root = tempfile::tempdir().unwrap();
     let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
     let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
-    for members in [
-        json!(["member0"]),
-        json!(["member0", "member0", "member1"]),
-        json!(["member0", "member1", "unknown"]),
-    ] {
-        let result = session
-            .tool_response(
-                "squad_forge",
-                json!({"subject":"A fixture plan","members":members,"max_usd":100}),
-            )
-            .await;
-        let result = &result["structuredContent"];
-        assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
-        assert_eq!(
-            result["message"],
-            "This selection needs at least 3 distinct configured members, with no duplicates or unconfigured names."
-        );
+    for (tool, min) in [("squad_forge", 3), ("squad_grill", 2)] {
+        for members in [
+            json!(["member0"]),
+            json!(["member0", "member0", "member1"]),
+            json!(["member0", "member1", "unknown"]),
+        ] {
+            let result = session
+                .tool_response(
+                    tool,
+                    json!({"subject":"A fixture plan","members":members,"max_usd":100}),
+                )
+                .await;
+            assert_eq!(result["isError"], true);
+            let result = &result["structuredContent"];
+            assert_eq!(result["code"], "INVALID_COMMAND", "{result}");
+            let text = result["message"].as_str().unwrap();
+            assert_eq!(
+                text,
+                format!(
+                    "This selection needs at least {min} distinct configured members, with no duplicates or unconfigured names.\n1. Recommended: choose distinct members from this room and request a fresh preview.\n2. Inspect the room's configured members before choosing.\n3. Stop; this submission started no work."
+                )
+            );
+            let options = result["options"].as_array().unwrap();
+            assert_eq!(
+                options
+                    .iter()
+                    .filter(|choice| choice["selected"] == true)
+                    .count(),
+                1
+            );
+            assert_eq!(options.last().unwrap()["action"], "cancel");
+        }
     }
     assert!(provider.chat_bodies().is_empty());
     session.finish().await;

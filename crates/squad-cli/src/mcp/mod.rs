@@ -43,7 +43,10 @@ async fn await_worker<T>(
 fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
-        Err(error) => {
+        Err(mut error) => {
+            if let Some(value) = error.response.take() {
+                return CallToolResult::structured_error(*value);
+            }
             let recovery = error
                 .recovery
                 .clone()
@@ -189,6 +192,7 @@ impl SquadMcp {
                 direct_recovery_notice(&mut value);
                 CallToolResult::structured(value)
             }
+            Ok(Err(error)) if error.response.is_some() => result(Err(error)),
             Ok(Err(error)) => {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
@@ -658,6 +662,7 @@ mod ping_error_tests {
             notice: Some(squad_core::ping::FREE_NOTICE.into()),
         };
         let value = serde_json::to_value(super::result(Err(super::backend::BackendError {
+            response: None,
             recovery: None,
             code: squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
             message: serde_json::to_string(&report).unwrap(),
@@ -674,6 +679,7 @@ mod context_recovery_tests {
     fn every_audited_mcp_cause_reaches_the_wire_with_its_specific_repair() {
         for &(cause, expected) in squad_tui::help::mcp::REPAIRS {
             let error = super::backend::BackendError {
+                response: None,
                 code: squad_protocol::ErrorCode::INTERNAL_ERROR,
                 message: cause.into(),
                 recovery: None,
@@ -698,6 +704,7 @@ mod context_recovery_tests {
     #[test]
     fn structured_admission_refusal_preserves_numbers_and_options() {
         let error = super::backend::BackendError {
+            response: None,
             code: squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
             message: "mistralai/mistral-nemo: context 131072; needs up to 158000; over by 26928"
                 .into(),
@@ -745,6 +752,7 @@ mod boundary_tests {
                 json!({"markdown": format!("Original brief: {key}"), "rankings": [{"reason": key}]}),
             ),
             Err(BackendError {
+                response: None,
                 code: squad_protocol::ErrorCode::NOT_READY,
                 message: key.clone(),
                 recovery: None,
