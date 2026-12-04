@@ -1753,6 +1753,14 @@ async fn late_physical_receipt_uses_its_saved_day_and_keeps_the_latest_result() 
         assert_eq!(emitted.provider_request_id.as_deref(),Some("older-provider-id"));
         assert_eq!(emitted.day, EARLIER);
         assert_eq!(billing::reported_cost_usd(&emitted), Some(0.000017));
+        let notice: String = db.query_row(
+            "SELECT json_extract(payload,'$.text') FROM events WHERE kind='system.notice'
+             AND json_extract(payload,'$.code')=? AND json_extract(payload,'$.workId')=?
+             ORDER BY seq DESC LIMIT 1",
+            rusqlite::params![billing::COST_CORRECTION_NOTICE_CODE,work_id.to_string()],
+            |r| r.get(0),
+        )?;
+        assert_eq!(notice, billing::cost_correction_notice_text(work_id,7,17,true));
         Ok(())
     }).unwrap();
 }
