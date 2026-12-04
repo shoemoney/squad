@@ -151,3 +151,46 @@ fn automatic_replacement_keeps_the_original_free_choice() {
         tx.commit()?;Ok(())
     }).unwrap();
 }
+
+#[test]
+fn legacy_queued_work_without_price_class_uses_ordinary_admission() {
+    for rate in ["0", "0.000001"] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("squad.db");
+        let store = Store::open(&path).unwrap();
+        let event = support::event(&store);
+        let grant = grant(event.base.id);
+        let saved = grant.clone();
+        store.call(move |db| {
+            let tx=db.transaction()?;
+            tx.execute("INSERT INTO catalog VALUES ('test/price',4096,512,?,'[]',?)",params![json!({"prompt":rate,"completion":rate}).to_string(),chrono::Utc::now().to_rfc3339()])?;
+            squad_store::work::insert(&tx,&saved.work,&saved.binding,None)?;
+            tx.execute("UPDATE work SET attempt=1,scheduling_meta=json_remove(scheduling_meta,'$.selectedPriceClass','$.selectedPriceModel') WHERE work_id=?",[saved.work.work_id.to_string()])?;
+            tx.commit()?;Ok(())
+        }).unwrap();
+        drop(store);
+        let reopened = Store::open(&path).unwrap();
+        reopened
+            .call(move |db| {
+                let tx = db.transaction()?;
+                a::start_priced(
+                    &tx,
+                    &grant,
+                    chrono::Utc::now(),
+                    "2026-12-04",
+                    Some(20),
+                    1000000,
+                )
+                .expect(
+                    "optional metadata absent in schema27 must not itself refuse old queued work",
+                );
+                assert_eq!(
+                    tx.query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))?,
+                    1
+                );
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+    }
+}

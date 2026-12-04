@@ -550,9 +550,27 @@ fn enforce_selected_price_class(
             return Ok(());
         }
     }
+    let historical = if meta
+        .get("selectedPriceClass")
+        .and_then(serde_json::Value::as_str)
+        .is_none_or(|class| matches!(class, "legacy" | "unknown"))
+    {
+        grant
+            .work
+            .contest_id
+            .map(|contest| {
+                crate::work::historical_plan_price_class(db, contest, grant.binding.model.as_str())
+            })
+            .transpose()?
+            .flatten()
+    } else {
+        None
+    };
     match meta
         .get("selectedPriceClass")
         .and_then(serde_json::Value::as_str)
+        .filter(|class| !matches!(*class, "legacy" | "unknown"))
+        .or(historical.as_deref())
     {
         Some("paid") => Ok(()),
         Some("free") => {
@@ -575,9 +593,10 @@ fn enforce_selected_price_class(
                 "This work was selected as free, but its model is no longer free.",
             ))
         }
-        _ => Err(refuse(
-            "This saved work has no verified selected price class.",
-        )),
+        // Optional scheduling JSON was absent in earlier schema-27 writers.
+        // Missing evidence is not a refusal: ordinary pricing/budget admission
+        // still runs, while any recoverable historical free choice is enforced.
+        _ => Ok(()),
     }
 }
 

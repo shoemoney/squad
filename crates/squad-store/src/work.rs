@@ -259,6 +259,45 @@ fn freeze_selected_price_class(
         .unwrap_or_else(|| serde_json::json!(binding.model));
     Ok(())
 }
+/// Optional historical evidence for work saved before price-class metadata.
+/// A zero full plan quote establishes that every planned call was free. A
+/// positive/absent quote cannot establish the class of one particular member.
+pub(crate) fn historical_plan_price_class(
+    db: &Connection,
+    contest: ContestId,
+    model: &str,
+) -> Result<Option<String>> {
+    let raw: Option<String> = db
+        .query_row(
+            "SELECT plan_json FROM contests WHERE contest_id=?",
+            [contest.to_string()],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten();
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let plan: serde_json::Value = decode(raw)?;
+    Ok(quoted_price_class(&plan, model))
+}
+
+pub(crate) fn quoted_price_class(plan: &serde_json::Value, model: &str) -> Option<String> {
+    let base = plan.get("base").unwrap_or(plan);
+    if let Some(class) = base
+        .pointer("/settings/selectedPriceClasses")
+        .and_then(|classes| classes.get(model))
+        .and_then(serde_json::Value::as_str)
+        .filter(|class| matches!(*class, "free" | "paid"))
+    {
+        return Some(class.into());
+    }
+    let estimate = &base["estimate"];
+    (estimate["estimatedUsd"].as_f64() == Some(0.0)
+        && estimate["reservedUsd"].as_f64() == Some(0.0))
+    .then(|| "free".into())
+}
+
 pub fn owner(work: &Work) -> Result<ExecutorKey> {
     match &work.target {
         Target::Member(n) => Ok(ExecutorKey::Member(n.clone())),
