@@ -798,21 +798,24 @@
       "doc": "README.md:126",
       "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
       "verdict": "false-fixed",
-      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior",
+      "document_revision_before_fix": "2608bc4d0"
     },
     {
       "claim": "3. You press Enter to run it.",
       "doc": "README.md:206",
       "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
       "verdict": "false-fixed",
-      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior",
+      "document_revision_before_fix": "2608bc4d0"
     },
     {
       "claim": "When a model fails, refuses or returns nothing usable, another member takes over the role automatically",
-      "doc": "README.md:455",
+      "doc": "README.md:453",
       "source": "0dd4b95f5:crates/squad-tui/src/now_what.rs:2399; crates/squad-core/src/router/failover.rs:30",
       "verdict": "false-fixed",
-      "note": "Replaced unconditional approval/replacement claim with guarded behavior"
+      "note": "Replaced unconditional approval/replacement claim with guarded behavior",
+      "document_revision_before_fix": "2608bc4d0"
     },
     {
       "claim": "<sub>\ud83c\udf9e\ufe0f Close-up of the 1.0 candidate on the synthetic offline fixture: real behavior, synthetic answers and prices. [Open the full recording](docs/media/v1.0.0/hero.gif)</sub>",

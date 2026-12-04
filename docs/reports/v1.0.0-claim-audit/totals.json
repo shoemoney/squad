@@ -1,13 +1,13 @@
 {
   "source_revision": "0dd4b95f5",
-  "located_rows": 805,
+  "located_rows": 1796,
   "verdicts": {
-    "true on trunk": 763,
+    "true on trunk": 1741,
     "true only on a named unmerged branch": 36,
-    "false-fixed": 6
+    "false-fixed": 19
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 11724,
-  "note": "Regex candidates are review queue, not claims proved by source presence. Duplicated command rows and page rows deduplicated by document/quote/verdict."
+  "candidate_lines_without_disposition": 11340,
+  "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context."
 }

@@ -6,91 +6,104 @@
       "doc": "docs/prd/07-tui-effects-and-motion.md:119",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "At the daily max, reject new generation requests, including queued calls that have not been dispatched, with `DAILY_MAX_REACHED`. In-flight calls finish. With the default max, the message is `Daily max of $20.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` Format the amount from the configured max. Refuse a contest before it starts when its preflight estimate would exceed the remaining daily amount, using the same code. New requests may proceed on the next local day or after the max is raised, subject to reservations and the owning admission contract.",
       "doc": "docs/prd/10-hardening-and-launch.md:216",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "The daily max replaces the former room spending limit. `SQUAD_DAILY_MAX_USD` defaults to 150. The always-visible spend bar shows actual OpenRouter-reported costs for the local calendar day, pending reservations, and the max. The daily limit applies to one saved session and resets each local calendar day; a new session has its own ledger. It is not an account-wide or machine-wide cap. At the max, Squad stops sending new requests until the next local day or until the max is raised; in-flight calls finish. Contest preflight must fit within the remaining daily amount. `SQUAD_DEBATE_CONFIRM_USD` remains the confirmation threshold, with default 2.",
       "doc": "docs/prd/01-product-overview.md:104",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "- **Acceptance:** An always-visible bar such as `$3.42 \u25b0\u25b0\u25b0\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $150.00` shows today\u2019s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Missing cost is recorded as `cost unknown`, never zero; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today\u2019s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.",
       "doc": "docs/prd/01-product-overview.md:214",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "If any call returns no cost, the bar shows `~` and `squad doctor` reports the unresolved count. At the daily max, new generation requests are refused with `DAILY_MAX_REACHED`; in-flight calls finish. A contest estimate that does not fit the remaining daily amount is refused before execution. The next local day or a raised max permits new requests. Restarting or clearing the room does not erase the day\u2019s spending.",
       "doc": "docs/prd/01-product-overview.md:334",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "The TUI uses this projection for its always-visible daily spend bar, including the pending segment and `~` prefix for unknown cost. At the daily max, reject new generation with `DAILY_MAX_REACHED`; in-flight calls finish. The exact message substitutes the effective max formatted to two decimal places:",
       "doc": "docs/prd/05-foundations-room-api-and-cli.md:646",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "| D64 | A daily spend bar is always visible (`$spent \u25b0\u25b0\u25b1\u25b1 $max`). The max is `SQUAD_DAILY_MAX_USD` in the environment or settings file (default 150, per session data folder and local calendar day). Spend is the real cost OpenRouter reports per call. At the max Squad stops sending new requests until the next local day or until the max is raised. This replaces the separate room budget in D22 (the debate confirmation threshold stays). |",
       "doc": "docs/prd/decisions.md:94",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:139; accounting.rs:617; crates/squad-protocol/src/constants.rs:162",
       "verdict": "false-fixed",
-      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception."
+      "note": "Corrected blanket cap refusal to paid work and/or corrected default message to $150; explicitly disclose free exception. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "- **Acceptance:** An always-visible bar such as `$3.42 \u25b0\u25b0\u25b0\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 $150.00` shows today\u2019s actual spend and `SQUAD_DAILY_MAX_USD`, default 150, in the participants panel footer or status line when narrow. A lighter pending segment shows reserved estimates until actual costs arrive. Spend uses OpenRouter-reported per-call cost, including billed failures, cancellations, retries, and judging, committed with the completing event. Missing cost is recorded as `cost unknown`, never zero; the bar gains a `~` prefix and `squad doctor` reports the count. The local calendar day determines today\u2019s total for this session data folder. Bar colour changes at 75% and 90%. At the max, new paid generation requests receive `DAILY_MAX_REACHED`; with the default max the message is `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` In-flight calls finish. A contest whose preflight estimate exceeds the remaining daily amount is refused before execution with the same code. **Hardening** owns the cost guard.",
       "doc": "docs/prd/01-product-overview.md:214",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "`model` is the concrete model reported by the response. Every completion request uses the startup-probed concrete slug. Each attempt records the response model separately; a mismatch with the requested concrete slug logs a warning and is reported by `squad doctor`. `usage: null` means token usage was unavailable. A present `Usage` retains the original numeric token fields and nullable numeric cost. Missing usage or cost is never replaced with zero.",
       "doc": "docs/prd/02-message-protocol-store-and-bus.md:273",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "Actual cost is added once for each `(work_id, attempt)`. A later correction applies only the difference from `reported_cost_micros`. A response without a cost increments `unknown_calls` once and retains the unresolved reservation under Cost guard; later reported cost replaces that unknown state atomically. Billed failures and cancellations follow the same path as successful calls.",
       "doc": "docs/prd/02-message-protocol-store-and-bus.md:2898",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "6. Distinguish unstarted attempts from calls that may have started. Reuse an unstarted ordinal when permitted; consume uncertain calls and retain their unresolved accounting reservations.",
       "doc": "docs/prd/02-message-protocol-store-and-bus.md:3047",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "`spentUsd` reflects actual per-call cost reported by OpenRouter, including billed failed or cancelled calls. In-flight estimates appear in `reservedUsd` and are replaced by actual accounting when it arrives. Unknown charges remain reserved, increment `unknownCalls`, and set `hasUnreconciledCharges`. Shared `Usage.costUsd` remains nullable; unknown cost is never represented as known zero. State reads do not estimate actual spend from token prices.",
       "doc": "docs/prd/05-foundations-room-api-and-cli.md:644",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     },
     {
       "claim": "Reconcile reservations against the attempt accounting owned by **Agents and OpenRouter**. That section uses OpenRouter\u2019s `GET /api/v1/generation?id=` lookup when terminal usage is missing. Missing cost remains unavailable rather than zero. Record the call as `cost unknown`, retain uncertain reservations, show a `~` prefix on the spend bar, and report the count through `squad doctor`. Replayed accounting must not increment spending twice.",
       "doc": "docs/prd/10-hardening-and-launch.md:214",
       "source": "0dd4b95f5:crates/squad-store/src/accounting.rs:685\u2013718; origin/fix/v1.0.0-one-admission:crates/squad-store/src/accounting.rs:955",
       "verdict": "false-fixed",
-      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention."
+      "note": "Added adjacent visible current exception and coming-with-1.0 retention qualification instead of claiming unconditional current retention. Quoted pre-fix wording/line is from that document revision; the corrected paragraph now discloses the exception.",
+      "document_revision_before_fix": "afc31e6b4"
     }
   ]
 }
