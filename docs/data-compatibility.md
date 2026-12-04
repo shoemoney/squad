@@ -1,11 +1,11 @@
 # Data compatibility across Squad versions
 
-The published **0.8.0 and 0.9.0-beta.1 both use SQLite schema 26**. Opening an
-0.8.0 session with the beta does not perform a forward-only schema upgrade.
-The published 0.8.0 binary can still open and write that session; it does not
-refuse merely because the beta touched it. Schema compatibility does not mean
-older code understands every newer mode or event. Copy your data before trying
-another version, or use `--data-dir /path/to/separate-folder` for separate data.
+The released **0.9.0-beta.1 uses SQLite schema 26**. It is the only released
+version. Historical source formats, including schema 27, do not establish that
+another application version was released. Schema compatibility alone does not
+mean older code understands every newer mode or event. Copy your data before
+trying another version, or use `--data-dir /path/to/separate-folder` for separate
+data.
 
 Updated builds record the highest application version opening a data directory
 for writing in `writer-version.json`. An older updated build shows one advisory
@@ -15,43 +15,104 @@ access. Listing/exporting data does not update the marker. Writes from an older
 updated build preserve the highest version; a newer writer advances it. This
 metadata is independent of schema migrations and is not a strict downgrade ban.
 
-This cannot retrofit behavior into already-published 0.8.0 or 0.9.0-beta.1
-executables: they neither write nor inspect this new marker. Unmarked legacy
-directories have an unknown application writer version until an updated build
-opens them for writing. A corrupt/unreadable marker produces an advisory on
-read paths rather than preventing access to otherwise readable data.
-
-The older schema-23-to-26 migration from 0.7.0 to 0.8.0 is a separate change.
-Do not generalize that migration's incompatibility to the 0.8.0/beta pair.
+This cannot retrofit behavior into the released 0.9.0-beta.1 executable: it
+neither writes nor inspects this new marker. Unmarked legacy directories have an
+unknown application writer version until an updated build opens them for
+writing. A corrupt/unreadable marker produces an advisory on read paths rather
+than preventing access to otherwise readable data.
 
 ## Candidate format 28
 
 The candidate writes SQLite schema **28**. Schema 27 added session lifecycle
 metadata; 28 adds `attempts.settled_cost_micros`, an integer amount used by daily,
 plan-cap and fallback accounting. It distinguishes an accounted estimate from a
-provider receipt: `reported_cost_micros` remains empty until a receipt arrives.
-Existing reported costs and finalized estimates are backfilled without charging
-anything again. Conversation rows, queued work, open holds and plan caps remain
-unchanged.
+provider receipt. Existing `reported_cost_micros` values take precedence during
+migration, including historical zero values that older code could infer without
+a provider receipt. Nonnegative reported integers retain their full supported
+signed 64-bit range.
 
-A schema-27 writer must refuse schema-28 data using its normal newer-data guard.
-This is necessary because older schema-27 builds can double-count a late receipt
-when they do not recognize an already-accounted estimate. Optional JSON fields
-alone cannot fence that different accounting meaning. Do not lower
-`PRAGMA user_version` to bypass the guard.
+Eligible finalized estimates are rounded to microdollars without charging them
+again. The estimate backfill accepts only scaled values from zero through
+`2^50 - 1` microdollars; out-of-range or non-finite estimates leave the new
+settlement field NULL. This bound limits floating-point conversion risk; it
+cannot recover integer precision already lost when older code stored a charge
+as a floating-point dollar estimate. Migration does not reconstruct an exact
+historical charge from that lost information. Unresolved estimates remain NULL.
+Conversation rows, queued work, open holds, daily totals and plan caps remain
+unchanged by this migration.
 
-Keep a full copy of your data before trying another version, or use a separate
-`--data-dir`. Before the first incompatible SQL statement, the store publishes a private,
-standalone sibling named `<database>.recovery-v27-before-v28-<nonce>.db` for a
-version-27 session (the version numbers reflect the actual source and target).
-It includes committed WAL data and is synced before migration proceeds. A compatible recovery copy restores the earlier
-format, not changes made after that copy. Normal listing/exporting remains
-separate from writing/upgrading a session.
+The beta and schema-27 writers refuse schema-28 data at their store schema
+guards. This protects conversation and ledger writes, but is not a promise that
+opening an incompatible session changes no files: permissions, SQLite auxiliary
+files, locks, session-open metadata or the sessions index may change before that
+guard. Older schema-27 accounting can double-count a late receipt when it does
+not recognize an already-accounted estimate. Optional JSON fields alone cannot
+fence that different accounting meaning. Do not lower `PRAGMA user_version` to
+bypass the guard. The released beta may display a generic storage error rather
+than explaining that the format is newer; retrying it does not make schema 28
+compatible.
+
+Before the first incompatible SQL statement, the store publishes one private,
+standalone recovery image beside the session database for that upgrade attempt.
+A direct 26 → 28 upgrade creates
+`<database>.recovery-v26-before-v28-<nonce>.db` before either pending migration;
+a 27 → 28 upgrade creates `<database>.recovery-v27-before-v28-<nonce>.db`.
+The image includes committed WAL data and is verified and synced before migration
+proceeds. Reopening an already-current session creates no new image; retrying a
+failed upgrade can retain another image. If recovery-copy creation fails, the
+upgrade stops without changing conversation or ledger rows. The automatic image
+covers this session's SQLite database, not external saved files, configuration,
+other sessions or the sessions index. Keep a full data-directory copy too.
+Normal listing/exporting does not perform the session schema upgrade.
 
 Schema 28 also narrows the tournament-seat unique index to rows without a
-`replacedBy` marker, so repeated same-seat replacements work while two live
-replies remain forbidden. Old rows are retained; the recovery copy covers this
-index change as well as the settled-cost column.
+`replacedBy` key, so repeated same-seat replacements work while two live replies
+remain forbidden. **Any present `replacedBy` key counts as replaced, including
+`{"replacedBy":null}`.** SQL NULL or malformed scheduling metadata is
+conservatively live, as is valid JSON with the key absent. Old rows are retained;
+the recovery image covers this index change as well as the settled-cost column.
+
+## Session deletion and retained data
+
+Ordinary session deletion removes the active conversation and work rows and
+retires the session from the session index. It keeps billing totals, attempt
+identities, provider receipts, model and usage billing details, selected price
+class/model evidence, reservations and unresolved holds for later billing
+corrections. On successful cleanup, that ledger is archived at
+`<data-dir>/deleted-sessions/<session-id>/ledger.db`; a deletion tombstone
+prevents the retired session from reopening. If cleanup is interrupted after the
+deletion commits, the retained ledger can still be at the original session path.
+
+Ordinary deletion keeps the session directory's saved files and recovery images.
+Those images can contain the full earlier conversation, so deleting the active
+conversation does not remove every saved copy of its text. `--with-files`
+removes the entire session directory, including those saved files and recovery
+images, **while retaining the archived billing ledger**. Exports or copies saved
+elsewhere are never removed by either option. Row deletion is not a secure-erasure
+guarantee.
+
+## Recovery-copy lifetime and returning to an older build
+
+Recovery images have no automatic pruning. Keep them while rollback or billing
+reconciliation may be needed. A source-format-26 image from a 26 → 28 upgrade is
+beta-compatible; a source-format-27 image from a 27 → 28 upgrade is not. It
+requires a schema-27-compatible build. A compatible image restores its snapshot,
+not subsequent work or spend.
+
+Use the exact recovery path from the upgrade notice when available. Otherwise
+locate the image beside this session's database using the source/target filename
+pattern above; preserve every image and choose the snapshot of the upgrade you
+intend to undo. Then:
+
+1. Close every Squad process, including MCP servers.
+2. Keep the full upgraded data directory unchanged for later results and billing reconciliation; copy it to a separate data directory for rollback.
+3. In that separate copy, move this session's squad.db and any squad.db-wal, squad.db-shm and squad.db-journal files into a safety folder.
+4. Copy the recovery file named above to that session's squad.db, preserving mode 0600 and keeping the original recovery file. Never lower user_version.
+5. Reopen the separate data root with a compatible older build: squad --data-dir /absolute/path/to/rollback-data -r <session-id>. Version 26 copies support the beta; version 27 copies require a version-27-compatible build. Changes after the snapshot are absent from the restored session.
+
+## Limit day and accounting precision
+
+The daily allowance belongs to each session and uses the local calendar date at durable call admission; changing the clock or time zone can select a different day, while an already-used day keeps its existing ledger. Reservations round up and authoritative receipts round to the nearest microdollar once per call, so the stored total can differ from rounding the combined provider costs only once.
 
 ## Tournament recovery actions
 

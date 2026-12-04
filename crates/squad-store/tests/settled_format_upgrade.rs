@@ -34,7 +34,7 @@ fn old_schema27_writer_refuses_new_settled_billing_before_writing() {
 }
 
 #[test]
-fn schema27_settlements_upgrade_to_exact_integer_authority_without_recharging() {
+fn schema27_settlements_backfill_only_safe_authority_without_recharging() {
     let mut db = Connection::open_in_memory().unwrap();
     populate27(&mut db);
     let before = snapshot(&db);
@@ -58,18 +58,51 @@ fn schema27_settlements_upgrade_to_exact_integer_authority_without_recharging() 
         costs,
         vec![
             ("estimated".into(), Some(500000)),
+            ("finite_overflow".into(), None),
+            ("infinite".into(), None),
+            ("large_receipt".into(), Some(i64::MAX)),
+            ("micro_overflow".into(), None),
+            ("nan".into(), None),
+            ("next_float".into(), None),
+            ("precision_lost".into(), None),
             ("reported".into(), Some(125000)),
-            ("unknown".into(), None)
+            ("safe_limit".into(), Some((1_i64 << 50) - 1)),
+            ("too_precise".into(), None),
+            ("unknown".into(), None),
+            ("zero_estimate".into(), Some(0)),
+            ("zero_receipt".into(), Some(0))
         ]
     );
     assert_eq!(
         db.query_row(
-            "SELECT spent_micros+reserved_micros FROM spend_daily",
+            "SELECT spent_micros+reserved_micros FROM spend_daily WHERE day='2026-12-04'",
             [],
             |r| r.get::<_, i64>(0)
         )
         .unwrap(),
         875000
+    );
+    let original_charge = (1_i64 << 53) + 1;
+    let legacy_float: f64 = db
+        .query_row(
+            "SELECT estimated_cost_usd FROM attempts WHERE work_id='precision_lost'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_ne!(
+        (legacy_float * 1_000_000.).round() as i64,
+        original_charge,
+        "the old float genuinely lost the charged integer; migration cannot reconstruct it"
+    );
+    assert_eq!(
+        db.query_row(
+            "SELECT spent_micros FROM spend_daily WHERE day='2026-12-06'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        original_charge
     );
 }
 
@@ -224,6 +257,62 @@ fn populate27(db: &mut Connection) {
         db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,reported_cost_micros,estimated_cost_usd,unresolved) VALUES (?,1,1,'alice','alice','test/model','2026-12-04','2026-12-04T00:00:00Z','2026-12-04T00:01:00Z','failed',?,?,?)",rusqlite::params![id,reported,estimated,unresolved]).unwrap();
     }
     db.execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES ('2026-12-04',625000,250000,1)",[]).unwrap();
+    // These values are legal in the old STRICT schema. NaN is stored as SQL NULL.
+    // The precision-lost row uses the previous finalizer's actual float conversion.
+    for (id, reported, estimated, day) in [
+        ("finite_overflow", None, Some(1e20), "2026-12-07"),
+        ("infinite", None, Some(f64::INFINITY), "2026-12-07"),
+        ("micro_overflow", None, Some(f64::MAX), "2026-12-07"),
+        ("nan", None, Some(f64::NAN), "2026-12-07"),
+        (
+            "next_float",
+            None,
+            Some(f64::from_bits(
+                (((1_i64 << 50) - 1) as f64 / 1_000_000.).to_bits() + 1,
+            )),
+            "2026-12-07",
+        ),
+        ("zero_estimate", None, Some(0.), "2026-12-07"),
+        (
+            "precision_lost",
+            None,
+            Some(((1_i64 << 53) + 1) as f64 / 1_000_000.),
+            "2026-12-06",
+        ),
+        (
+            "safe_limit",
+            None,
+            Some(((1_i64 << 50) - 1) as f64 / 1_000_000.),
+            "2026-12-08",
+        ),
+        (
+            "too_precise",
+            None,
+            Some((1_i64 << 50) as f64 / 1_000_000.),
+            "2026-12-07",
+        ),
+        (
+            "large_receipt",
+            Some(i64::MAX),
+            Some(f64::INFINITY),
+            "2026-12-05",
+        ),
+        ("zero_receipt", Some(0), Some(f64::INFINITY), "2026-12-07"),
+    ] {
+        db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,ended_at,outcome,reported_cost_micros,estimated_cost_usd,unresolved) VALUES (?,1,1,'alice','alice','test/model',?,'2026-12-04T00:00:00Z','2026-12-04T00:01:00Z','failed',?,?,0)",rusqlite::params![id,day,reported,estimated]).unwrap();
+    }
+    for (day, spent) in [
+        ("2026-12-05", i64::MAX),
+        ("2026-12-06", (1_i64 << 53) + 1),
+        ("2026-12-07", 0),
+        ("2026-12-08", (1_i64 << 50) - 1),
+    ] {
+        db.execute(
+            "INSERT INTO spend_daily VALUES (?, ?,0,0)",
+            rusqlite::params![day, spent],
+        )
+        .unwrap();
+    }
 }
 
 #[test]

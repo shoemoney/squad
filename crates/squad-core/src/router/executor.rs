@@ -51,11 +51,7 @@ pub fn account(
             super::accounting::reconcile(tx, &owner, &record)?;
             let spent_after = squad_store::accounting::daily(tx, &record.day)?.spent_micros;
             let limit = squad_store::accounting::effective_daily_max(tx, &record.day, max)?;
-            if record
-                .usage
-                .as_ref()
-                .and_then(|usage| usage.cost_usd)
-                .is_some()
+            if billing::reported_cost_usd(&record).is_some()
                 && spent_after > spent_before
                 && spent_after > limit
             {
