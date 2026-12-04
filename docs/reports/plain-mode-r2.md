@@ -6,7 +6,9 @@ updated. The independent review on `origin/docs/plain-mode-review` recorded 24
 passes and 11 failures at `fb8c4763`. Its ranked F1–F11 findings are separate
 from the eleven failed journey rows.
 
-## Current fix-check review: admission integration pending
+The [32-row follow-up dispositions](plain-mode-r2-fix-check-2.md) cover the latest review.
+
+## Historical fix-check review: admission integration pending
 
 The independent review at `d518cde12`,
 `docs/reports/v1.0.0-readthroughs/fix-check-plain-mode.md`, found gaps not

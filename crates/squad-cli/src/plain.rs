@@ -369,6 +369,12 @@ impl Input {
             "Start" => "Back; leave plain mode",
             _ => "Back",
         };
+        let back_default = if default == options.len() {
+            " (default) (recommended)"
+        } else {
+            ""
+        };
+        let default_id = ids.get(default).copied().unwrap_or(back);
         let prefix = self.help_prefix.take().unwrap_or_default();
         self.help_context = format!("Help for {title}.\n{prefix}\n");
         for (index, option) in options.iter().enumerate() {
@@ -384,7 +390,7 @@ impl Input {
             ));
         }
         self.help_context
-            .push_str(&format!("{back}. {back_label}\n{quit}. Quit"));
+            .push_str(&format!("{back}. {back_label}{back_default}\n{quit}. Quit"));
         loop {
             say(
                 "Choose one of the following options. Enter chooses the option marked default and recommended.",
@@ -407,7 +413,7 @@ impl Input {
                     }
                 ))?;
             }
-            say(&format!("{back}. {back_label}"))?;
+            say(&format!("{back}. {back_label}{back_default}"))?;
             say(&format!("{quit}. Quit"))?;
             self.fresh = matches!(
                 title,
@@ -426,7 +432,7 @@ impl Input {
                 say("Queued input is discarded. Enter a fresh answer after the prompt.")?;
             }
             match self
-                .line("Choice:", &ids[default].to_string(), false, None)
+                .line("Choice:", &default_id.to_string(), false, None)
                 .await?
             {
                 Answer::Text(text) => {
@@ -666,6 +672,10 @@ pub async fn run(
         "Plain mode uses line input and separate approval and document steps.\nFull-screen multiline editing, mouse controls, live layout and model-repair overlays\nrequire the terminal interface.\nTo use them, type quit, then run squad without --plain in a capable terminal.\nFor scripts, use squad send, squad run plan, or MCP.",
     )?;
     say(ACTION_LIMITS)?;
+    say(
+        "A paid switch after runtime free quota is unavailable here. Keep your saved work and resume in the full terminal interface on a version that offers free-quota recovery. For setup quota, use the choices shown at setup.",
+    )?;
+
     say(
         "Input limit: 65536 bytes per line.\nTask and content prompts accept file: followed by a regular UTF-8 file path.\nFile limit: one mebibyte.\nText is confirmed after Enter.\nBackspace edits the current line.",
     )?;
@@ -2330,6 +2340,16 @@ fn mode_name(token: &str) -> String {
         token.replace('_', " ")
     }
 }
+fn quote_money(value: f64) -> String {
+    if value == 0.0 || value.abs() < 0.01 {
+        return money(value);
+    }
+    format!("{value:.6}")
+        .trim_end_matches('0')
+        .trim_end_matches('.')
+        .to_owned()
+}
+
 fn money(value: f64) -> String {
     if value == 0.0 {
         "0".into()
@@ -2341,6 +2361,65 @@ fn money(value: f64) -> String {
         format!("{value:.2}")
     }
 }
+fn guided_chain_price_review(preflight: &PendingPreflight) -> Result<(), RoomError> {
+    use squad_core::router::guided_chain::Forecast;
+
+    let PendingPreflight::Contest(plan) = preflight else {
+        return Ok(());
+    };
+    if plan.kind != ContestKind::Tournament || plan.estimate.reserved_usd == 0.0 {
+        return Ok(());
+    }
+
+    say("Whole guided path before paid work.")?;
+    if let Ok(forecast) = serde_json::from_value::<Forecast>(plan.settings["guidedChain"].clone()) {
+        let remaining = money(forecast.remaining_usd);
+        match forecast.reserved_usd {
+            Some(bound) => say(&format!(
+                "Planned full-attempt bound: {} dollars. Remaining daily limit: {remaining} dollars.",
+                money(bound)
+            ))?,
+            None => say(&format!(
+                "This roster cannot quote the complete path. Remaining daily limit: {remaining} dollars."
+            ))?,
+        }
+        if !forecast.affordable {
+            say(
+                "The whole path is not covered by the current daily limit. Review affordability stage by stage.",
+            )?;
+        }
+        for stage in &forecast.stages {
+            match (stage.first_pass_bound_usd, stage.reserved_usd) {
+                (Some(first), Some(all)) => say(&format!(
+                    "{}: first-pass bound {} dollars. All attempts {} dollars.",
+                    stage.stage,
+                    money(first),
+                    money(all)
+                ))?,
+                _ => say(&format!("{}: no bound for this roster.", stage.stage))?,
+            }
+            for qualification in [
+                &stage.source_coverage,
+                &stage.context_warning,
+                &stage.unavailable,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                say(qualification)?;
+            }
+        }
+        say(&forecast.method)?;
+    } else {
+        say(
+            "A complete path forecast is unavailable for this quote. Review each stage when it is reached.",
+        )?;
+    }
+    say(
+        "Run work keeps your chosen roster and approves only the tournament. Each later stage requires its own review. Cancel work keeps your brief without approving the tournament.\nSwitching to free models or choosing cheaper paid models from this quote requires the full terminal interface. Type quit, unset SQUAD_PLAIN, and resume this session in a capable terminal without --plain to use the whole-path model choices.",
+    )
+}
+
 async fn approve(
     input: &mut Input,
     preflight: &PendingPreflight,
@@ -2349,14 +2428,24 @@ async fn approve(
         PendingPreflight::Contest(p) => &p.estimate,
         PendingPreflight::Debate(p) => &p.estimate,
     };
+    guided_chain_price_review(preflight)?;
     say(SESSION_BUDGET_SCOPE)?;
     say(&format!(
-        "Cost preview.\nEstimated cost {} dollars.\nReserved cost {} dollars.\nRemaining daily limit {} dollars.\nModel calls {}.\nEnter approves only within your daily limit.",
-        money(estimate.estimated_usd),
-        money(estimate.reserved_usd),
-        money(estimate.remaining_usd),
+        "Cost preview.\nEstimated cost {} dollars.\nReserved cost {} dollars.\nRemaining daily limit {} dollars.\nModel calls {}.\nThe daily spending limit applies.",
+        quote_money(estimate.estimated_usd),
+        quote_money(estimate.reserved_usd),
+        quote_money(estimate.remaining_usd),
         estimate.model_calls
     ))?;
+    let view = squad_tui::widgets::preflight::PreflightView {
+        plan: preflight.clone(),
+        pending: false,
+    };
+    for detail in view.disclosures(None) {
+        if !detail.is_empty() {
+            say(&detail.replace(" · ", ". "))?;
+        }
+    }
     let answer = input
         .menu("Approve work", &choices(&["Run work", "Cancel work"]), 0)
         .await?;
@@ -2929,14 +3018,20 @@ async fn recover(
     let default = decision
         .options
         .iter()
-        .position(|o| o.selected && o.action != RecoveryAction::RaiseLimit)
+        .position(|o| {
+            o.selected
+                && !matches!(
+                    o.action,
+                    RecoveryAction::RaiseLimit | RecoveryAction::Submit
+                )
+        })
         .or_else(|| {
             decision
                 .options
                 .iter()
                 .position(|o| o.action == RecoveryAction::Cancel)
         })
-        .unwrap_or(0);
+        .unwrap_or(labels.len());
     input.help_prefix = app
         .session
         .error_payload
@@ -2949,6 +3044,27 @@ async fn recover(
         _ => return Ok(None),
     };
     let option = &decision.options[index];
+    if option.action == RecoveryAction::Submit {
+        let disclosure = decision.details["stageQuoteApprovals"]
+            .get(&option.key)
+            .and_then(|authority| authority["disclosure"].as_str());
+        if let Some(disclosure) = disclosure {
+            say(disclosure)?;
+            input.help_prefix = Some(disclosure.to_owned());
+        }
+        let approval = [format!("Run recovery: {}", option.label)];
+        if input
+            .menu("Approve recovery work", &approval, approval.len())
+            .await?
+            != Answer::Text("0".into())
+        {
+            if input.ended {
+                say("Price review cancelled. No work was approved and no new charge was made.")?;
+            }
+            return Ok(None);
+        }
+    }
+
     // A recovery draft can be a serialized saved-source identity, not editor
     // text. Resolve it before handing it to the plain request editor.
     let retained_edit = if option.action == RecoveryAction::Edit {
@@ -3008,6 +3124,12 @@ async fn recover(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn native_preview_preserves_subcent_precision() {
+        assert_eq!(super::quote_money(0.0144), "0.0144");
+        assert_eq!(super::quote_money(0.001234), "0.001234");
+    }
+
     #[test]
     fn cost_quotes_keep_sentence_punctuation_after_the_currency() {
         assert_eq!(

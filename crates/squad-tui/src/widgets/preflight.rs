@@ -289,9 +289,42 @@ impl PreflightView {
         self.text_with(None)
     }
     pub fn text_with(&self, post_pick: Option<&PostPick>) -> String {
-        let (e, people, extra, warning) = match &self.plan {
+        let e = match &self.plan {
+            PendingPreflight::Debate(p) => &p.estimate,
+            PendingPreflight::Contest(p) => &p.estimate,
+        };
+        let mut lines = self.disclosures(post_pick);
+        lines.insert(
+            2,
+            if e.estimated_usd == 0.0 && e.reserved_usd == 0.0 {
+                format!(
+                    "{} calls · Free (provider request limits apply)",
+                    e.model_calls
+                )
+            } else {
+                format!(
+                    "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
+                    e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
+                )
+            },
+        );
+        lines.push(
+            if self.pending {
+                "Waiting for acknowledgement…"
+            } else if !self.confirmation_required() {
+                "Core auto-confirmed"
+            } else {
+                "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
+            }
+            .to_owned(),
+        );
+        lines.join("\n")
+    }
+
+    /// Plan details shared by renderers with different approval controls.
+    pub fn disclosures(&self, post_pick: Option<&PostPick>) -> Vec<String> {
+        let (people, extra, warning) = match &self.plan {
             PendingPreflight::Debate(p) => (
-                &p.estimate,
                 p.debaters
                     .iter()
                     .map(ToString::to_string)
@@ -305,7 +338,6 @@ impl PreflightView {
                 p.warning.as_ref(),
             ),
             PendingPreflight::Contest(p) => (
-                &p.estimate,
                 p.participants.iter().map(ToString::to_string).collect(),
                 if p.kind == ContestKind::Census {
                     format!(
@@ -321,34 +353,13 @@ impl PreflightView {
         let mut lines = vec![
             people.join(" vs "),
             extra,
-            if e.estimated_usd == 0.0 && e.reserved_usd == 0.0 {
-                format!(
-                    "{} calls · Free (provider request limits apply)",
-                    e.model_calls
-                )
-            } else {
-                format!(
-                    "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
-                    e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
-                )
-            },
             "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
         ];
         lines.extend(self.sources());
         lines.extend(post_pick.map(PostPick::text));
         lines.push(self.visible_warning(warning).to_owned());
-        lines.push(
-            if self.pending {
-                "Waiting for acknowledgement…"
-            } else if !self.confirmation_required() {
-                "Core auto-confirmed"
-            } else {
-                "▶ [Enter: Back to edit the request] · Y Confirm · Esc/n/q Back"
-            }
-            .to_owned(),
-        );
-        lines.join("\n")
+        lines
     }
 }
 pub fn render(view: &PreflightView, area: Rect, buffer: &mut Buffer) {

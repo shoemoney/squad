@@ -2759,3 +2759,5 @@ include!("support/plain_review_prices_cases.rs");
 include!("support/plain_fix_admission_cases.rs");
 include!("support/plain_fix_action_cases.rs");
 include!("support/plain_fix_prompt_cases.rs");
+
+include!("support/plain_fix_chain_cases.rs");

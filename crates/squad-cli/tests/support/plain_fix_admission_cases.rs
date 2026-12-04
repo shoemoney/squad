@@ -86,7 +86,9 @@ async fn fix_startup_enter_cannot_approve_above_ceiling_threshold() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn fix_paid_setup_enter_cannot_approve_above_ceiling_threshold() {
-    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let server = offline::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
     tokio::task::spawn_blocking(move || {
         let root = tempfile::tempdir().unwrap();
         let mut p = Plain::start_parameters(
@@ -105,6 +107,7 @@ async fn fix_paid_setup_enter_cannot_approve_above_ceiling_threshold() {
         assert!(quote.contains("Model checks"), "{quote}");
         assert_eq!(review_generation_count(&server), 0);
         assert!(server.ping_requests().is_empty());
+        assert!(server.probe_requests().is_empty());
         p.send("\n");
         let after = p.until("Choice:");
         assert_eq!(
@@ -115,6 +118,10 @@ async fn fix_paid_setup_enter_cannot_approve_above_ceiling_threshold() {
         assert!(
             server.ping_requests().is_empty(),
             "Enter approved paid scan: {after}"
+        );
+        assert!(
+            server.probe_requests().is_empty(),
+            "Enter approved paid readiness probes: {after}"
         );
         assert!(
             quote
