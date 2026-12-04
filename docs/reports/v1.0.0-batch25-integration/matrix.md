@@ -131,3 +131,40 @@ Its real corrections are incorporated here:
 Next: dev2 merges the repair branch without copying/editing its adapted tests, repairs P1–P3 red-first, then reports full cross-crate validation. Integrator waits for that new product head before starting any successor gate. Main/trunk remains0dd4b95f5.
 
 Runtime after repair: unverified.
+
+## Gate26 follow-up: saved paid scan consent
+
+Coordinator relay from the words owner's fixed-P1 run exposes a downstream expectation in `patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_prd`. Cause519ae4f88 deliberately labels the saved paid room's existing paid choice `(recommended)` before `(billed)`; the old adjacent-label predicate never recognized that consent screen. The preserved default keeps the person's saved paid choice; it is not permission for a new price class.
+
+The test now recognizes the consent label and billing marker on the same row, then independently requires that row's recommended marker and selected `> Enter/a` key before Enter. It retains the optional free-first scan path, all recovery uniqueness, readiness/model/roster checks, saved PRD and accounting assertions, and the original deadlines. No product code changes. Gate26 remains pinned without this adaptation; this follow-up's runtime is UNRUN until the successor gate. This is a newly exposed downstream expectation, not a revision of the interrupted gate25's24 observed names.
+
+## Gate26 follow-up: unfunded PRD quote default
+
+Coordinator relay from the fixed-P1 run exposes `resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loop` pressing Enter on an unfunded retry quote. Cause1ee7c8516 defines Enter as Run only when the frozen reservation fits remaining funds and the positive confirmation allowance; affbb73d2 wires dispatch and96eea3328 makes its notice agree. Above that bound the selected Back row is intentional. The test must exercise the core budget refusal using the displayed explicit approval key, not demand that Enter bypass the safe default.
+
+The adaptation waits for the actual drawn quote's selected `Enter: Back (recommended)` and same-row `Y Run`, asserts both, then sends uppercase Y. It retains the original $1 session budget, native DAILY_MAX_REACHED and terminal-reason checks, zero work/user-message assertions, free-only readiness scan, roster repair, summary/saved nonpartial PRD and charge assertions. An additional zero-PRD-work check after this explicit attempt proves the core refusal still creates no executable PRD work. No cap, deadline, provider guard or product code changes. Gate26 runs unchanged; this adaptation's compilation/runtime is UNRUN pending the successor gate.
+
+## Gate26 fourth product cause: whole-cent price formatting
+
+`every_followup_mode_distinguishes_authoritative_quote_approval_from_sample_prices` reaches its preserved Patch quote assertion at line890 after the earlier fixture repairs. It requires `Likely $0.34; at most $1.25`; cause138f7ee28 changed human whole-cent amounts to six decimals. The coordinator has explicitly ruled this a **fourth product regression**, not an expectation to adapt. Line890 remains untouched. Other six stage-admission cases pass in this run; the gate continues through all remaining targets.
+
+The owner's new display rule is: whole cents use two decimals; ceilings round up, remainders down and estimates nearest; a nonzero sub-cent amount shows its first two significant digits and never `$0.00`. Machine output retains exact micro-dollars. The words owner will repair formatting together with durable replacement-seat projection after the pinned gates finish. Qualification therefore waits for that newer product head, not just3ba9 plus the two PTY adaptations. Existing six-decimal whole-cent expectations introduced in earlier test adaptations are being inventoried for reconciliation with the eventual formatter fix; none is silently changed during this exploratory gate.
+
+This fourth cause is new gate26 evidence; it does not alter the primary classifications of gate25's24 observed failures. The gate26 `m6_setup` and `ux_r5_install` tests both pass on dev3. Their dev2 failures are the stray-musl-loader host condition, separately routed as an installer product defect, not a words regression or a baseline timing weakness.
+
+## Earlier adaptations requiring reconciliation with the new money format
+
+Read-only inventory on repairbe8d5e1a6 found six whole-cent human-display expectation sites. No test is changed here; reconcile them only when the owner's formatter fix arrives. Line numbers below pin that repair, not a promise that later source lines stay fixed.
+
+| Adapted site | Whole-cent human prices currently forced to six decimals | Cause |
+|---|---|---|
+| `stage_admission.rs:259`, D-shaped Nancy quote | `$18.840000` remainder; the other two prices are runtime-derived and unclassified | 298e4e8c1 |
+| `stage_admission.rs:506`, all19 stage reviews | `$4.680000`, `$10.380000`, `$18.840000` | 298e4e8c1 |
+| `stage_admission.rs:611`, guided tournament | Same three amounts | 298e4e8c1 |
+| `stage_admission.rs:840`, authoritative follow-up | Same three amounts | 298e4e8c1 |
+| `stage_admission.rs:899`, sample Patch quote | `$0.340000`, `$1.250000`, `$18.840000` | 298e4e8c1 |
+| `tournament_scoped_stop.rs:175`, over-cap refusal | Human `session limit $0.050000`; six-decimal precision pre-existed the wording adaptation | 305da1a73 |
+
+The five CLI sites call `assert_prices_drawn` at line35, which constructs `format!("${amount:.6}")` after actual UI drawing at80x24/120x36. That shared expectation is the central point to reconcile while preserving all three exact amount checks and display receipts. The unchanged line890 remains the two-decimal product-regression detector.
+
+Separate human sub-cent expectations are MCP line887 `$0.000001` (d247ee181), Probe line841 the same remainder/limit and Survey line664 `$0.001000` (305da1a73). They are not whole-cent findings, but the eventual first-two-significant-digit formatter may require their display expectations to change. Machine JSON prices, exact quote/authority values and microdollar accounting checks retain their original precision. No Cargo, provider calls or runtime verification was performed for this static inventory.

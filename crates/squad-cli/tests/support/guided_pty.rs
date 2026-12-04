@@ -910,13 +910,40 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
             || s.contains("Scan for a cheaper proven free")
     });
     if repair.contents().contains("Run this step") {
-        repair.send(b"\r");
+        repair.wait_for("drawn unfunded quote with safe Back default", |s| {
+            s.contains("Run this step")
+                && s.lines().any(|line| {
+                    line.contains("▶ [Enter: Back (recommended)]") && line.contains("Y Run")
+                })
+        });
+        let quote = repair.contents();
+        assert!(
+            quote.lines().any(|line| {
+                line.contains("▶ [Enter: Back (recommended)]") && line.contains("Y Run")
+            }),
+            "the unfunded quote must select Back and disclose explicit approval: {quote}"
+        );
+        // Explicitly submit this quote to the core budget guard. Enter is the
+        // safe Back choice and must not approve an unfunded reservation.
+        repair.send(b"Y");
     }
     repair.wait_for("paid budget model repair", |s| {
         (s.contains("Choose different models") || s.contains("Scan for a cheaper proven free"))
             && s.contains("selected")
     });
     capture(&repair, "run12-budget-model-repair");
+    let db = rusqlite::Connection::open(session.join("squad.db")).unwrap();
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE kind LIKE 'bass_ackwards_prd.%'",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap(),
+        0,
+        "explicit approval cannot bypass the refused PRD's session budget"
+    );
+    drop(db);
     repair.send(b"\r");
     repair.wait_for("native model scan or picker", |s| {
         s.contains("Choose models") || s.contains("Optional paid scan (billed)")
@@ -1268,13 +1295,27 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
             pty.wait_for("model scan or picker", |s| {
                 s.contains("Choose models")
                     || s.contains("Optional paid scan (billed)")
-                    || s.contains("Include paid models for this saved room (billed)")
+                    || s.lines().any(|line| {
+                        line.contains("Include paid models for this saved room")
+                            && line.contains("(billed)")
+                    })
             });
-            if pty.contents().contains("Optional paid scan (billed)")
-                || pty
-                    .contents()
-                    .contains("Include paid models for this saved room (billed)")
-            {
+            let scan = pty.contents();
+            let saved_paid_row = scan.lines().find(|line| {
+                line.contains("Include paid models for this saved room")
+                    && line.contains("(billed)")
+            });
+            if let Some(row) = saved_paid_row {
+                assert!(
+                    row.contains("(recommended)"),
+                    "the saved paid-room consent row must carry its recommendation: {scan}"
+                );
+                assert!(
+                    row.contains("> Enter/a"),
+                    "Enter must keep the saved paid choice on this consent screen: {scan}"
+                );
+            }
+            if scan.contains("Optional paid scan (billed)") || saved_paid_row.is_some() {
                 pty.send(b"\r");
             }
             pty.wait_for("working model picker", |s| {
