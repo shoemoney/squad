@@ -532,6 +532,17 @@ pub fn mark_unknown_in(
         record_provider_id_in(tx, id, provider_id)?;
     }
     tx.execute("UPDATE admission_starts SET state='unknown',provider_request_id=COALESCE(provider_request_id,?) WHERE start_id=?",params![provider_request_id,id]).map_err(storage)?;
+    let native: bool = tx
+        .query_row(
+            "SELECT generation_work_id IS NOT NULL FROM admission_starts WHERE start_id=?",
+            [id],
+            |row| row.get(0),
+        )
+        .map_err(storage)?;
+    if native {
+        squad_store::accounting::finish_generation_send(tx, id, false)
+            .map_err(|_| Refusal::InvalidDailyState)?;
+    }
     checkpoint("lifecycle.start");
     Ok(())
 }

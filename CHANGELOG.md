@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Native recovery preserves unsent attempts and valid approvals, counts late earlier receipts, and carries bounded cooldown credit and fallback pacing across sends.
+
 - **Fixed:** An above-quote provider receipt reduces capacity for every later send, including scopes funded or prepared earlier.
 
 - **Fixed:** A definite native failure can retry within its attempt and spending limits while its possible charge stays reserved for reconciliation.

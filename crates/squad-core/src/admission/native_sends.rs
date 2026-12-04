@@ -16,6 +16,7 @@ pub struct NativeSendGrant {
     grant: Box<ExecutionGrant>,
     request: Box<ChatRequest>,
     run_id: String,
+    strict_deadline: Option<tokio::time::Instant>,
 }
 impl NativeSendGrant {
     pub fn start_id(&self) -> &str {
@@ -305,6 +306,7 @@ fn decide(
         grant: Box::new(live_grant),
         request: Box::new(request),
         run_id: run.id.clone(),
+        strict_deadline: None,
     }))
 }
 fn choice_string(choice: PriceClassChoice) -> &'static str {
@@ -315,15 +317,69 @@ fn choice_string(choice: PriceClassChoice) -> &'static str {
     }
 }
 
+/// One generation's clock and actual cooldown credit, shared by its scopes.
+struct NativePacing {
+    deadline: tokio::time::Instant,
+    strict_deadline: Option<tokio::time::Instant>,
+    credit_limit_ms: u64,
+    credited_ms: u64,
+    scope_credited_ms: u64,
+}
+impl NativePacing {
+    fn new(
+        class: squad_agents::openrouter::DeadlineClass,
+        deadline: tokio::time::Instant,
+        strict_deadline: Option<tokio::time::Instant>,
+    ) -> Self {
+        let credit_limit_ms = if matches!(
+            class,
+            squad_agents::openrouter::DeadlineClass::TournamentEntry { .. }
+        ) && strict_deadline.is_none()
+        {
+            squad_protocol::constants::TOURNAMENT_WAIT_CREDIT_MS
+        } else {
+            0
+        };
+        Self {
+            deadline,
+            strict_deadline,
+            credit_limit_ms,
+            credited_ms: 0,
+            scope_credited_ms: 0,
+        }
+    }
+    fn begin_scope(&mut self, ordinal: u32) -> super::dispatch_owner::NativeStreamPacing {
+        self.scope_credited_ms = 0;
+        super::dispatch_owner::NativeStreamPacing {
+            deadline: self.deadline,
+            strict_deadline: self.strict_deadline,
+            wait_credit_ms: self.credit_limit_ms - self.credited_ms,
+            send_ordinal: ordinal,
+        }
+    }
+    fn observe_wait(&mut self, scope_elapsed_ms: u64) -> u64 {
+        let delta = scope_elapsed_ms
+            .saturating_sub(self.scope_credited_ms)
+            .min(self.credit_limit_ms - self.credited_ms);
+        self.scope_credited_ms = self.scope_credited_ms.max(scope_elapsed_ms);
+        self.credited_ms += delta;
+        self.deadline += std::time::Duration::from_millis(delta);
+        self.credited_ms
+    }
+}
+
 struct NativeCleanup {
     owner: AdmissionOwner,
     grant: ExecutionGrant,
     failed: bool,
+    awaiting_review: bool,
 }
 impl Drop for NativeCleanup {
     fn drop(&mut self) {
-        self.owner
-            .release_native_outcome_later(self.grant.clone(), self.failed);
+        if !self.awaiting_review {
+            self.owner
+                .release_native_outcome_later(self.grant.clone(), self.failed);
+        }
     }
 }
 struct NativeLoopState {
@@ -332,6 +388,10 @@ struct NativeLoopState {
     _cleanup: NativeCleanup,
 }
 impl NativeLoopState {
+    fn retain_for_review(&mut self) {
+        self._cleanup.awaiting_review = true;
+    }
+
     fn record_failure(&mut self, failed: bool) {
         self._cleanup.failed = failed;
     }
@@ -354,11 +414,12 @@ impl AdmissionOwner {
         use futures::StreamExt;
         use squad_agents::openrouter::{StreamEvent, TransportError};
         let NativeSendGrant {
-            mut permit,
+            permit,
             mut ordinal,
             grant,
             request,
             run_id,
+            strict_deadline,
         } = initial;
         let now = chrono::Utc::now();
         let class = match request.policy {
@@ -367,20 +428,30 @@ impl AdmissionOwner {
             }
             squad_agents::openrouter::ExecutionPolicy::SingleAttempt(class) => class,
         };
-        let deadline = grant.deadline.unwrap_or_else(|| {
-            now + chrono::Duration::from_std(class.duration())
-                .unwrap_or_else(|_| chrono::Duration::zero())
-        });
-        if let Some(native) = permit.native.as_mut() {
-            native.deadline = Some(deadline);
-        }
+        let clock_now = tokio::time::Instant::now();
+        let deadline = grant
+            .deadline
+            .map_or(clock_now + class.duration(), |until| {
+                clock_now
+                    + until
+                        .signed_duration_since(now)
+                        .to_std()
+                        .unwrap_or_default()
+            });
+        let mut pacing = NativePacing::new(class, deadline, strict_deadline);
         let mut start_id = permit.id.clone();
         let mut state = NativeLoopState {
-            inner: Some(self.stream(permit, client, cancel.clone())),
+            inner: Some(self.stream_with_native_pacing(
+                permit,
+                client,
+                cancel.clone(),
+                pacing.begin_scope(ordinal),
+            )),
             _cleanup: NativeCleanup {
                 owner: self.clone(),
                 grant: grant.as_ref().clone(),
                 failed: false,
+                awaiting_review: false,
             },
         };
         let owner = self.clone();
@@ -399,6 +470,7 @@ impl AdmissionOwner {
                         StreamEvent::AttemptStarted {..} if logical_started=>(),
                         event @ StreamEvent::AttemptStarted {..}=>{logical_started=true;yield event;},
                         StreamEvent::AttemptFailed {error,..}=>{failure=Some(error);break;},
+                        StreamEvent::RateLimitWait {elapsed_ms}=>yield StreamEvent::RateLimitWait {elapsed_ms:pacing.observe_wait(elapsed_ms)},
                         event=>yield event,
                     }
                 }
@@ -439,13 +511,12 @@ impl AdmissionOwner {
                     Ok(decision)
                 });
                 match next {
-                    Ok(NativeSendDecision::Run(mut next))=>{
-                        if let Some(native)=next.permit.native.as_mut() {native.deadline=Some(deadline);}
+                    Ok(NativeSendDecision::Run(next))=>{
                         ordinal=next.ordinal;start_id=next.permit.id.clone();
-                        state.inner=Some(owner.stream(next.permit,&client,cancel.clone()));
+                        state.inner=Some(owner.stream_with_native_pacing(next.permit,&client,cancel.clone(),pacing.begin_scope(ordinal)));
                     },
                     Ok(NativeSendDecision::NeedsApproval {review,..})=>{
-                        state.record_failure(true);
+                        state.retain_for_review();
                         yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                         return;
                     },
@@ -514,18 +585,15 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
             });
             match decision {
                 Ok(NativeSendDecision::Run(mut send))=>{
-                    if let Some(deadline)=deadline {
-                        let remaining=deadline.saturating_duration_since(tokio::time::Instant::now());
-                        let until=chrono::Utc::now()+chrono::Duration::from_std(remaining).unwrap_or_else(|_|chrono::Duration::zero());
-                        let until=send.grant.deadline.map_or(until,|old|old.min(until));
-                        send.grant.deadline=Some(until);
-                        if let Some(native)=send.permit.native.as_mut() {native.deadline=Some(until);}
-                    }
+                    // A caller cutoff is distinct from a generation deadline,
+                    // which retains legitimate tournament cooldown credit.
+                    send.strict_deadline=deadline;
                     let mut stream=send.start_provider(&owner,&client,cancel);
                     while let Some(event)=stream.next().await {yield event;}
                 },
                 Ok(NativeSendDecision::NeedsApproval {review,..})=>{
-                    owner.release_native_later(grant);
+                    // Keep the proven-unsent generation available for the
+                    // exact review token. Normal cancellation releases it.
                     yield StreamEvent::AttemptFailed {attempt:1,error:TransportError::AdmissionRefused {message:Refusal::ApprovalRequired.message().into(),receipt_id:Some(review.id)}};
                 },
                 Ok(NativeSendDecision::Refuse(reason))=>{
@@ -540,3 +608,7 @@ impl squad_agents::accounting::NativeGenerationSender for CoreNativeGenerationSe
         })
     }
 }
+
+#[cfg(test)]
+#[path = "native_pacing_clock_tests.rs"]
+mod pacing_clock_tests;
