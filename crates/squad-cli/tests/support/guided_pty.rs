@@ -36,7 +36,7 @@ fn assert_forward_whole_path_review(screen: &str) {
     assert!(
         screen
             .lines()
-            .any(|line| { line.contains("> 3/t Continue to the paid tournament") }),
+            .any(|line| { line.contains("> 3/t/T Run the paid tournament") }),
         "whole-path review must preselect its forward row:\n{screen}"
     );
     assert!(screen.contains("4/q Cancel · keep the brief"));
@@ -677,11 +677,20 @@ async fn native_paid_preflight_control_enter_never_starts_work() {
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\x07");
     pty.wait_for("expert start", |s| s.contains("[p]lan"));
-    pty.send(b"$tournament @all Design an offline guard test\r");
+    pty.send(b"@all $tournament Design an offline guard test\r");
     let native_review =
         |s: &str| s.contains("Preflight") && s.contains("Enter: Back") && s.contains("Y Run");
     pty.wait_for("complete native paid preflight", native_review);
     let db = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db")).unwrap();
+    assert!(
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE kind='tournament.preflight')",
+            [],
+            |row| row.get::<_, bool>(0)
+        )
+        .unwrap(),
+        "the test must reach a genuine native tournament preflight"
+    );
     let receipts: i64 = db
         .query_row("SELECT COUNT(*) FROM receipts", [], |row| row.get(0))
         .unwrap();
