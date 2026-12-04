@@ -678,9 +678,12 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         if *screen == Screen::Start && app.compact_start_menu() {
             let line = Rect::new(area.x, area.y, area.width, 1);
             Clear.render(line, buf);
-            Paragraph::new(format!("{}  ·  Type $ to choose a mode", menu.compact()))
-                .style(app.theme.focus_label())
-                .render(line, buf);
+            Paragraph::new(format!(
+                "{}  ·  Type $ to choose a mode · [p] recommended",
+                menu.compact()
+            ))
+            .style(app.theme.focus_label())
+            .render(line, buf);
         } else {
             if matches!(screen, Screen::Modes(_)) {
                 for option in &mut menu.options {
@@ -747,7 +750,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
             lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
             lines.push(
-                "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits".into(),
+                "Ctrl+J newline · > Enter next (recommended) · Esc back · Ctrl+C exits".into(),
             );
         }
         Screen::Participants(_, m, _) => {
@@ -758,9 +761,13 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                 lines.push(
                     "This mode needs four participating models; the judge is separate.".into(),
                 );
-                lines.push("> Enter: choose a roster with at least four models · Esc back".into());
+                lines.push("> Enter: choose a roster (recommended) · Esc back".into());
+            } else if app.input.text().trim().is_empty() {
+                lines.push(
+                    "> Enter: everyone (all) (recommended) · or type model numbers below".into(),
+                );
             } else {
-                lines.push("> Enter: everyone (all) · or type model numbers below".into());
+                lines.push("> Enter: use entered models (recommended) · Esc back".into());
             }
             lines.push(format!(
                 "Available: {}",
@@ -941,6 +948,8 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
             .collect(),
         exit,
     );
+    let recommended = usize::from(*screen == Screen::Offer);
+    menu.options[recommended].label.push_str(" (recommended)");
     menu.hint = match screen {
         Screen::Start => "↑/↓ Enter · Esc chat · q/Ctrl+C quit · F1/? help · $/@ normal prompt",
         Screen::Modes(_) => {
