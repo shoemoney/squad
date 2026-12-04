@@ -60,3 +60,4 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-billing-notices.md | billing notices and the Today figure | c75e9c425 |
 | fix-check-error-messages.md | error-message fix lane | 2170d6686 |
 | fix-check-prd.md | free chain PRD stage recovery | 66dbe2a1d |
+| fix-check-question-first.md | whole-job quote before question-first Debate and Grill | ffa0be01a |
