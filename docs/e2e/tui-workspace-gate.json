@@ -18,16 +18,16 @@
     "CARGO_BUILD_JOBS": "8",
     "CARGO_INCREMENTAL": "0"
   },
-  "workspace_revision": "66d19f3a32557cac50f85c8363792e509925fd15",
+  "workspace_revision": "48cdeeafa17a884d869a7272f2ebbab6588e2104",
   "host": {
     "system": "Darwin",
     "machine": "arm64"
   },
-  "started_utc": "20261204T011423Z",
-  "seconds": 386.213,
+  "started_utc": "20261204T012114Z",
+  "seconds": 377.319,
   "exit_code": -15,
-  "log": "/tmp/squad-tui-workspace-gate-20261204T011423Z.log",
-  "log_sha256": "46c80154fcc61f7f90965aaa131b4d79d04521331819ffee915e4e97251c11c6",
+  "log": "/tmp/squad-tui-workspace-gate-20261204T012114Z.log",
+  "log_sha256": "332cab2c97a3db74bee0344f9305640706aaa89acc88377e7a8b779fc6c86528",
   "attempts": [
     {
       "command": [
@@ -203,7 +203,39 @@
       "log": "/tmp/squad-tui-workspace-gate-20261204T011423Z.log",
       "log_sha256": "46c80154fcc61f7f90965aaa131b4d79d04521331819ffee915e4e97251c11c6",
       "verification_note": "Stopped the concurrent diagnostic gate after an MCP subprocess finish timeout. The exact MCP test is rerun unmodified in isolation, then the complete required gate is run without concurrent TUI journeys. No timeout or assertion was changed."
+    },
+    {
+      "command": [
+        "env",
+        "-u",
+        "NO_COLOR",
+        "-u",
+        "COLORTERM",
+        "-u",
+        "SQUAD_THEME",
+        "-u",
+        "COLORFGBG",
+        "bash",
+        "-c",
+        "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+      ],
+      "cargo_environment": {
+        "CARGO_TARGET_DIR": "/Users/shoemoney/squad-targets/e2e-tui",
+        "CARGO_BUILD_JOBS": "8",
+        "CARGO_INCREMENTAL": "0"
+      },
+      "workspace_revision": "48cdeeafa17a884d869a7272f2ebbab6588e2104",
+      "host": {
+        "system": "Darwin",
+        "machine": "arm64"
+      },
+      "started_utc": "20261204T012114Z",
+      "seconds": 377.319,
+      "exit_code": -15,
+      "log": "/tmp/squad-tui-workspace-gate-20261204T012114Z.log",
+      "log_sha256": "332cab2c97a3db74bee0344f9305640706aaa89acc88377e7a8b779fc6c86528",
+      "verification_note": "Stopped the still-green run when origin/release-1.0.0 advanced to 39e923cf2 with first-run test synchronization. Merge the latest release, retain both session coverage and readiness fixes, then run the complete required gate on that tree."
     }
   ],
-  "verification_note": "Stopped the concurrent diagnostic gate after an MCP subprocess finish timeout. The exact MCP test is rerun unmodified in isolation, then the complete required gate is run without concurrent TUI journeys. No timeout or assertion was changed."
+  "verification_note": "Stopped the still-green run when origin/release-1.0.0 advanced to 39e923cf2 with first-run test synchronization. Merge the latest release, retain both session coverage and readiness fixes, then run the complete required gate on that tree."
 }

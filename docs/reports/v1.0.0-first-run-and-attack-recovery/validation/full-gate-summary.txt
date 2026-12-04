@@ -1,0 +1,8 @@
+Source: 2380d62ae0ca20a129ecfc1f054eaf928ab8a4ff
+Release base: 2475c59818b9b17a1479f9477197ad264800e796
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+Exit code: 0
+Test summaries: 432
+Passed: 4050
+Failed: 0
+Ignored: 17
