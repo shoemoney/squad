@@ -6,7 +6,10 @@ pub use admission::{
     settle_admission_receipt,
 };
 mod capped_budget;
-pub use capped_budget::{refresh_capped_plan_pool, reserve_capped_plan, start_budgeted};
+pub use capped_budget::{
+    refresh_capped_plan_pool, reserve_capped_plan, start_budgeted,
+    trim_native_contest_pool_after_receipt,
+};
 mod native_pacing;
 pub use native_pacing::*;
 mod native_sends;

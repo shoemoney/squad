@@ -516,13 +516,13 @@ fn gate_start_in(
         && let Err(error) =
             squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now())
     {
-        return refusal(
-            if error.domain_code() == Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) {
-                Refusal::DailyLimitReached
-            } else {
-                Refusal::StaleWork
-            },
-        );
+        return refusal(match error.domain_code() {
+            Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) => Refusal::DailyLimitReached,
+            Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
+                Refusal::ContestApprovalExceeded
+            }
+            _ => Refusal::StaleWork,
+        });
     }
     let current = match expected.rebuild(tx) {
         Ok(c) => c,

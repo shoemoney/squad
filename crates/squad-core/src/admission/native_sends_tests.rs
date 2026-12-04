@@ -1280,6 +1280,15 @@ async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
                     .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
                 "{events:?}"
             );
+            if scenario == "late-cost" {
+                assert!(events.iter().any(|event| matches!(
+                    event,
+                    StreamEvent::AttemptFailed {
+                        error: squad_agents::openrouter::TransportError::AdmissionRefused { message, .. },
+                        ..
+                    } if message.contains("charged more than this contest approved")
+                )), "{events:?}");
+            }
             continue;
         }
         assert!(
