@@ -138,7 +138,7 @@ async fn ownerless_ordinary_queue_cannot_block_waiting_tournament_forever() {
             Ok(())
         })
         .unwrap();
-    router.drive_tournaments().unwrap();
+    router.drive_contests().unwrap();
     assert_ne!(
         f.store
             .call(move |db| squad_store::tournaments::state(db, contest))
