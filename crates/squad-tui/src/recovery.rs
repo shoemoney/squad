@@ -707,8 +707,18 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
                     .get(&o.key)
                     .and_then(|authority| authority["disclosure"].as_str())
                     .map_or_else(
-                        || format!("Currently selected: {}", o.label),
-                        |disclosure| format!("Currently selected: {}. {disclosure}", o.label),
+                        || {
+                            format!(
+                                "Currently selected: {}",
+                                o.label.replace(" (recommended)", "")
+                            )
+                        },
+                        |disclosure| {
+                            format!(
+                                "Currently selected: {}. {disclosure}",
+                                o.label.replace(" (recommended)", "")
+                            )
+                        },
                     ),
                 price,
                 action: i,

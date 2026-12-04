@@ -131,7 +131,12 @@ fn recovery_plain_and_shared_keep_one_computed_recommendation() {
             if original != serde_json::json!(0) {
                 failures.push(format!("{size:?} shared={shared}: no computed index"));
             }
-            let _ = draw(&mut a, size);
+            let initial = draw(&mut a, size);
+            if initial.matches("(recommended)").count() != 1 {
+                failures.push(format!(
+                    "{size:?} shared={shared}: initial duplicate recommendation: {initial}"
+                ));
+            }
             key(&mut a, KeyCode::Down);
             let screen = draw(&mut a, size);
             assert_eq!(screen.matches("(recommended)").count(), 1, "{screen}");
