@@ -43,7 +43,7 @@ pub(super) fn build(
     input: &UserMessageInput,
     parsed: &ParsedInput,
     bindings: &BTreeMap<String, ExecutorBinding>,
-    config: &SquadConfig,
+    config: Option<&SquadConfig>,
     fresh: bool,
 ) -> Result<Quote> {
     let ParsedInput::QuestionFirst {
@@ -62,6 +62,44 @@ pub(super) fn build(
             "Question-first quote needs candidates and valid rounds",
         ));
     }
+    if candidates
+        .iter()
+        .any(|nick| !bindings.contains_key(nick.as_str()))
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::MODEL_UNAVAILABLE,
+            "Question-first member binding is unavailable",
+        ));
+    }
+    // Zero price is independent of prompts, context size and participant choice.
+    // Preserve free collection even in the lower-level router without a runtime
+    // configuration; any unproven/paid binding takes the full checked path.
+    if all_free(tx, bindings) {
+        let members = u32::try_from(candidates.len())
+            .map_err(|_| invalid("Question-first roster is too large"))?;
+        let mut collection = zero();
+        collection.model_calls = members;
+        let mut contest = zero();
+        contest.model_calls = match mode {
+            parser::QuestionFirstMode::Debate => u32::from(*rounds) * 3 + 1,
+            parser::QuestionFirstMode::Grill => (members - 1)
+                .checked_mul(2)
+                .and_then(|n| n.checked_add(1))
+                .and_then(|n| n.checked_mul(u32::from(*rounds)))
+                .ok_or_else(|| invalid("Question-first call count overflow"))?,
+        };
+        let mut estimate = zero();
+        estimate.model_calls = collection
+            .model_calls
+            .checked_add(contest.model_calls)
+            .ok_or_else(|| invalid("Question-first call count overflow"))?;
+        return Ok(Quote {
+            estimate,
+            collection,
+            contest,
+        });
+    }
+    let config=config.ok_or(StoreError::Domain(ErrorCode::NOT_READY,"Runtime configuration is required to price this paid question-first job. Configure the room or cancel."))?;
     let pack = PromptPack::from_override_dir(config.prompts.directory.as_deref())
         .map_err(|_| invalid("Question-first prompt pack is unavailable"))?;
     let references = super::references::quotes(tx, &conversation.quote)?;
@@ -405,4 +443,29 @@ fn grill(
         maximum(&mut maximum_estimate, &projected?);
     }
     Ok(maximum_estimate)
+}
+
+fn all_free(tx: &Transaction<'_>, bindings: &BTreeMap<String, ExecutorBinding>) -> bool {
+    !bindings.is_empty()
+        && bindings.values().all(|binding| {
+            let row: rusqlite::Result<(String, String)> = tx.query_row(
+                "SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",
+                [binding.model.as_str()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            );
+            row.ok()
+                .and_then(|(prices, supported)| {
+                    let prices = serde_json::from_str::<serde_json::Value>(&prices).ok()?;
+                    let supported = serde_json::from_str::<Vec<String>>(&supported).ok()?;
+                    squad_store::accounting::CatalogPrices::for_model(
+                        binding.model.as_str(),
+                        &prices,
+                        &supported,
+                    )
+                    .ok()
+                })
+                .is_some_and(|prices| {
+                    prices.prompt == 0. && prices.completion == 0. && prices.fixed == 0.
+                })
+        })
 }

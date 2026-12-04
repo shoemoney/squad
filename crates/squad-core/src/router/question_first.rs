@@ -27,7 +27,7 @@ pub(super) fn prepare(
     input: UserMessageInput,
     parsed: ParsedInput,
     bindings: &BTreeMap<String, ExecutorBinding>,
-    config: &SquadConfig,
+    config: Option<&SquadConfig>,
     max: i64,
     threshold: f64,
     preconfirmed: bool,
@@ -153,7 +153,7 @@ pub(super) fn resolve(
     cancel: bool,
     expire: bool,
     bindings: &BTreeMap<String, ExecutorBinding>,
-    config: &SquadConfig,
+    config: Option<&SquadConfig>,
     max: i64,
     confirmation: Confirmation,
 ) -> Result<RequestResult> {
@@ -294,7 +294,7 @@ pub(super) fn cancel(
     id: EventId,
     contest: ContestId,
     bindings: &BTreeMap<String, ExecutorBinding>,
-    config: &SquadConfig,
+    config: Option<&SquadConfig>,
     max: i64,
 ) -> Result<RequestResult> {
     let raw: String = tx

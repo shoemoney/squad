@@ -39,3 +39,43 @@ pricing rather than transport fragmentation.
 Formatting, workspace Clippy and the full core tests remain pending. An explicit
 preconfirmed flag correction after the focused run is included in those gates.
 
+
+## Free-router compatibility and broader qualification
+
+The first full-suite attempt found five low-level compatibility failures: bare
+routers have no runtime prompt configuration, but their catalog bindings are
+all known zero cost. The quote builder now proves that every binding has zero
+prompt, output and fixed-request rates before taking that zero-cost path. It
+does not infer free pricing from a model name or waive unknown/paid prices.
+Native context and judge eligibility checks remain on actual dispatch. Active
+contest exclusivity is checked before any configuration-dependent pricing.
+All existing assertions remain intact. The obsolete test-binary run was stopped
+and is not counted as a full pass.
+
+All 24 affected tests pass after this correction. Core doctests pass with zero
+cases. Final formatting passes; final lint and the full suite follow.
+
+## Functions touched
+
+Existing production functions only:
+- `router::Router::process_request`: QuestionFirst admission and quote-specific confirm/cancel/expiry/stop dispatch.
+- `router::picks::collect`: activate the quoted contest identity, preserving the original question identity.
+- `router::picks::refresh`: leave an unaccepted quote untouched on unrelated completions.
+
+New production functions:
+- `router::question_first`: `is_quote`, `prepare`, `resolve`, `stale`, `cancel`.
+- `router::question_first_quote`: `invalid`, `zero`, `maximum`, `build`, `model`, `debate`, `grill`, `all_free`.
+
+New test functions and helpers in `tests/question_first_quote.rs`:
+- `fixture`
+- `fixture_context`
+- `pending`
+- `confirm`
+- `paid_question_first_forms_no_provider_work_until_whole_job_quote_is_accepted`
+- `whole_job_worst_case_covers_ordinary_collection_plus_selected_native_contest`
+- `free_question_first_runs_without_confirmation_even_at_zero_daily_limit`
+- `paid_under_threshold_collection_runs_automatically_with_a_whole_job_quote`
+- `pending_quote_survives_unrelated_reply_restart_and_can_cancel_without_collection`
+- `expired_unaffordable_or_repriced_quote_never_forms_collection_requests`
+
+Existing test updated: `m5b_debate_audit::question_first_pick_confirms_frozen_sources_without_calling_provider`; it now accepts the initial quote before retaining every original frozen-source and later-approval assertion.

@@ -823,7 +823,7 @@ impl Router {
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
                     }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
-                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {return question_first::prepare(tx,group,id,input,parsed,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold,preconfirmed,fresh);}
+                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {return question_first::prepare(tx,group,id,input,parsed,&bindings,engine_config.as_ref(),max,threshold,preconfirmed,fresh);}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
                         let result=tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh)?;
                         return stage_approval::finish(tx,group,id,result,approval_context.as_ref(),&approval,stored_reference,max);
@@ -870,10 +870,10 @@ impl Router {
                         })))?;
                     }
                 }
-                Request::DebateConfirm {debate_id:contest_id,plan_id,..}|Request::ContestConfirm {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,false,false,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,Confirmation::Explicit),
-                Request::DebateCancel {debate_id:contest_id,plan_id,..}|Request::ContestCancel {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,true,false,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,Confirmation::Explicit),
-                Request::ContestExpire {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,false,true,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,Confirmation::Explicit),
-                Request::ContestStop {contest_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::cancel(tx,group,id,contest_id,&bindings,engine_config.as_ref().ok_or(StoreError::Unavailable)?,max),
+                Request::DebateConfirm {debate_id:contest_id,plan_id,..}|Request::ContestConfirm {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,false,false,&bindings,engine_config.as_ref(),max,Confirmation::Explicit),
+                Request::DebateCancel {debate_id:contest_id,plan_id,..}|Request::ContestCancel {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,true,false,&bindings,engine_config.as_ref(),max,Confirmation::Explicit),
+                Request::ContestExpire {contest_id,plan_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::resolve(tx,group,id,contest_id,plan_id,false,true,&bindings,engine_config.as_ref(),max,Confirmation::Explicit),
+                Request::ContestStop {contest_id,..} if question_first::is_quote(tx,contest_id)? => return question_first::cancel(tx,group,id,contest_id,&bindings,engine_config.as_ref(),max),
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,true,max),
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Probe)? => return probe::resolve(tx,group,id,contest_id,plan_id,false,max),
