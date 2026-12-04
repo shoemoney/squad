@@ -611,12 +611,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-palette-theme | Palette effect Theme | crates/squad-tui/src/palette.rs:12 | navigation |
 | tui-palette-topic | Palette effect Topic | crates/squad-tui/src/palette.rs:12 | slice-d:palette-actions |
 | tui-pty-hangup-mid-stream-exits-leaves-the-store-sound-and-the-next-start-recovers | Existing real-binary PTY contract: hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers | crates/squad-cli/tests/pty.rs:780 | pty:hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recovers |
-| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2866 | pty:help_coverage_live_results_and_reader_roundtrip |
-| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2794 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
-| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2601 | pty:help_coverage_live_topics_and_origin_roundtrip |
-| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2321 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
+| tui-pty-help-coverage-live-results-and-reader-roundtrip | Existing real-binary PTY contract: help_coverage_live_results_and_reader_roundtrip | crates/squad-cli/tests/pty.rs:2879 | pty:help_coverage_live_results_and_reader_roundtrip |
+| tui-pty-help-coverage-live-setup-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_setup_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2807 | pty:help_coverage_live_setup_topics_and_origin_roundtrip |
+| tui-pty-help-coverage-live-topics-and-origin-roundtrip | Existing real-binary PTY contract: help_coverage_live_topics_and_origin_roundtrip | crates/squad-cli/tests/pty.rs:2614 | pty:help_coverage_live_topics_and_origin_roundtrip |
+| tui-pty-help-setup-key-and-picker-restore-exact-input-and-selection | Existing real-binary PTY contract: help_setup_key_and_picker_restore_exact_input_and_selection | crates/squad-cli/tests/pty.rs:2334 | pty:help_setup_key_and_picker_restore_exact_input_and_selection |
 | tui-pty-signals-during-stream-leave-work-resumable | Existing real-binary PTY contract: signals_during_stream_leave_work_resumable | crates/squad-cli/tests/pty.rs:513 | pty:signals_during_stream_leave_work_resumable |
-| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1864 | pty:startup_ping_recovery_cases_at_both_sizes |
+| tui-pty-startup-ping-recovery-cases-at-both-sizes | Existing real-binary PTY contract: startup_ping_recovery_cases_at_both_sizes | crates/squad-cli/tests/pty.rs:1877 | pty:startup_ping_recovery_cases_at_both_sizes |
 | tui-pty-wizard-free-path-and-room-picker-work-at-both-sizes | Existing real-binary PTY contract: wizard_free_path_and_room_picker_work_at_both_sizes | crates/squad-cli/tests/pty.rs:1458 | pty:wizard_free_path_and_room_picker_work_at_both_sizes |
 | tui-quota-paid-quote | Paid continuation quote and spending refusal | crates/squad-tui/src/free_quota.rs:90 | slice-d:quota |
 | tui-quota-pause | Daily free quota: local reset and preselected wait | crates/squad-tui/src/free_quota.rs:90 | slice-d:quota-lifecycle |
@@ -736,7 +736,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-session-state-delete | Session picker delete state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
 | tui-session-state-rename | Session picker rename state | crates/squad-tui/src/session_picker.rs:44 | slice-d:session-controls |
 | tui-session-switch | Switch sessions preserving draft | crates/squad-tui/src/session_picker.rs:64 | pty:session_switch_then_models_keeps_destination_and_scan_ledger |
-| tui-setup-key-destination | Key setup shows its exact home-relative or absolute destination before any save | crates/squad-cli/src/wizard.rs:701 | slice-d:setup-key-destination |
+| tui-setup-key-destination | Key setup shows its exact home-relative or absolute destination before any save | crates/squad-cli/src/wizard.rs:702 | slice-d:setup-key-destination |
 | tui-size-guard | Resize below 80x24, recover to same state | crates/squad-tui/src/layout.rs:4 | navigation |
 | tui-slash-accept | /accept dispatched inside app | crates/squad-protocol/src/parser/parser.rs:727 | mode:crosscheck |
 | tui-slash-answer | /answer dispatched inside app | crates/squad-protocol/src/parser/parser.rs:715 | mode:debug |
@@ -755,7 +755,7 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-slash-theme | /theme dispatched inside app | crates/squad-tui/src/typeahead.rs:78 | themes |
 | tui-slash-who | /who dispatched inside app | crates/squad-protocol/src/parser/parser.rs:720 | commands |
 | tui-startup-early-input | Typing and Enter while the room opens are visibly refused; ready room starts a saved task | crates/squad-tui/src/startup.rs:432 | slice-d:startup-early-input |
-| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:635 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
+| tui-startup-writer-marker-refusal | Malformed writer marker refuses startup with cooked terminal and no empty session | crates/squad-cli/src/main.rs:655 | pty:malformed_writer_marker_does_not_leave_an_empty_startup_session |
 | tui-state-contest-running | contest.running | crates/squad-tui/src/review_state.rs:61 | mode:tournament |
 | tui-state-cost-confirmation | cost.confirmation | crates/squad-tui/src/review_state.rs:59 | kit:cost-confirmation |
 | tui-state-decision-admission | decision.admission | crates/squad-tui/src/review_state.rs:58 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
@@ -767,12 +767,12 @@ Staleness: `cargo test -p squad-tui --test e2e_inventory` checks this table agai
 | tui-state-reader-ready | reader.ready | crates/squad-tui/src/review_state.rs:252 | pty:guided_pty::enter_only_guided_chain_saves_prd_reads_and_leaves |
 | tui-state-room-ready | room.ready | crates/squad-tui/src/review_state.rs:63 | navigation |
 | tui-state-session-picker-empty | Empty saved-session list: help and Esc/q/Enter; private data mount restored and room remains usable | crates/squad-tui/src/session_picker.rs:412 | slice-d:session-empty-picker |
-| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1038 | kit:paid-scan |
+| tui-state-setup-consent | Setup structural step setup.consent | crates/squad-cli/src/wizard.rs:1056 | kit:paid-scan |
 | tui-state-setup-destination | Setup structural step setup.destination | crates/squad-cli/src/wizard/setup_destination.rs:242 | slice-d:setup-destination |
-| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:751 | kit:setup-good-key |
-| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1556 | kit:paid-scan |
-| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:259 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
-| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1190 | slice-c:setup-scan-free |
+| tui-state-setup-key | Setup structural step setup.key | crates/squad-cli/src/wizard.rs:752 | kit:setup-good-key |
+| tui-state-setup-picker | Setup structural step setup.picker | crates/squad-cli/src/wizard.rs:1639 | kit:paid-scan |
+| tui-state-setup-quit | Setup structural step setup.quit | crates/squad-cli/src/wizard.rs:260 | pty:keyboard_contract_setup_root_routes_and_terminal_restoration |
+| tui-state-setup-scan | Setup structural step setup.scan | crates/squad-cli/src/wizard.rs:1273 | slice-c:setup-scan-free |
 | tui-state-setup-unavailable | Setup structural step setup.unavailable | crates/squad-cli/src/wizard/unavailable.rs:31 | slice-d:setup-unavailable |
 | tui-state-terminal-small | terminal.small | crates/squad-tui/src/review_state.rs:41 | navigation |
 | tui-state-theme-picker | theme.picker | crates/squad-tui/src/review_state.rs:45 | themes |

@@ -2922,6 +2922,18 @@
     "sites": 1
   },
   {
+    "key": "setup/scan_admission/27e86fc8bddc495e",
+    "state": "setup/scan_admission/248/Scan needs explicit approval; ",
+    "cause": "Scan needs explicit approval; no checks sent.",
+    "sites": 1
+  },
+  {
+    "key": "setup/scan_admission/faf5a7e97b661cf3",
+    "state": "setup/scan_admission/351/Scan changed; return and revie",
+    "cause": "Scan changed; return and review a fresh quote. No further checks sent.",
+    "sites": 1
+  },
+  {
     "key": "setup/setup_destination/1408a17c44019e07",
     "state": "setup/setup_destination/180/The parent path is not a direc",
     "cause": "The parent path is not a directory. Choose another file or continue session-only.",
@@ -2977,235 +2989,235 @@
   },
   {
     "key": "setup/wizard/102718789218e5e3",
-    "state": "setup/wizard/1580/Cannot draw model picker.",
+    "state": "setup/wizard/1663/Cannot draw model picker.",
     "cause": "Cannot draw model picker.",
     "sites": 1
   },
   {
     "key": "setup/wizard/24f6aa99a4fe4e0d",
-    "state": "setup/wizard/55/Key rejected; create or paste ",
+    "state": "setup/wizard/56/Key rejected; create or paste ",
     "cause": "Key rejected; create or paste another key.",
     "sites": 1
   },
   {
     "key": "setup/wizard/27b172c83e75a390",
-    "state": "setup/wizard/1726/Cannot draw judge recovery cho",
+    "state": "setup/wizard/1809/Cannot draw judge recovery cho",
     "cause": "Cannot draw judge recovery choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/28a9fe5738a65fdc",
-    "state": "setup/wizard/181/Cannot create private configur",
+    "state": "setup/wizard/182/Cannot create private configur",
     "cause": "Cannot create private configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/28b9a07a0bd854d2",
-    "state": "setup/wizard/186/Cannot replace configuration.",
+    "state": "setup/wizard/187/Cannot replace configuration.",
     "cause": "Cannot replace configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/2d2741b634dd8fe9",
-    "state": "setup/wizard/1063/Cannot draw setup.",
+    "state": "setup/wizard/1096/Cannot draw setup.",
     "cause": "Cannot draw setup.",
     "sites": 4
   },
   {
     "key": "setup/wizard/31f561458352388a",
-    "state": "setup/wizard/47/HTTP client unavailable.",
+    "state": "setup/wizard/48/HTTP client unavailable.",
     "cause": "HTTP client unavailable.",
     "sites": 1
   },
   {
     "key": "setup/wizard/3ac1dd63fe7606bb",
-    "state": "setup/wizard/184/Cannot save configuration.",
+    "state": "setup/wizard/185/Cannot save configuration.",
     "cause": "Cannot save configuration.",
     "sites": 1
   },
   {
     "key": "setup/wizard/411efa22fb31dde1",
-    "state": "setup/wizard/49/Invalid provider URL.",
+    "state": "setup/wizard/50/Invalid provider URL.",
     "cause": "Invalid provider URL.",
     "sites": 3
   },
   {
     "key": "setup/wizard/45adf09cfab35da7",
-    "state": "setup/wizard/268/Cannot draw setup choices.",
+    "state": "setup/wizard/269/Cannot draw setup choices.",
     "cause": "Cannot draw setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/4bcff3e260eafabd",
-    "state": "setup/wizard/1066/Cannot read setup input.",
+    "state": "setup/wizard/1099/Cannot read setup input.",
     "cause": "Cannot read setup input.",
     "sites": 3
   },
   {
     "key": "setup/wizard/4e3bc880e7c354fe",
-    "state": "setup/wizard/1506/Cannot draw exhausted member r",
+    "state": "setup/wizard/1589/Cannot draw exhausted member r",
     "cause": "Cannot draw exhausted member recovery.",
     "sites": 1
   },
   {
     "key": "setup/wizard/507cc8ba9f623ca3",
-    "state": "setup/wizard/169/Cannot create configuration di",
+    "state": "setup/wizard/170/Cannot create configuration di",
     "cause": "Cannot create configuration directory.",
     "sites": 1
   },
   {
     "key": "setup/wizard/62057428df999333",
-    "state": "setup/wizard/55/Provider error; try again.",
+    "state": "setup/wizard/56/Provider error; try again.",
     "cause": "Provider error; try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6270414030b1e531",
-    "state": "setup/wizard/31/Paste a key without whitespace",
+    "state": "setup/wizard/32/Paste a key without whitespace",
     "cause": "Paste a key without whitespace.",
     "sites": 1
   },
   {
     "key": "setup/wizard/64777a1c7cd97767",
-    "state": "setup/wizard/1426/Cannot draw judge selection.",
+    "state": "setup/wizard/1509/Cannot draw judge selection.",
     "cause": "Cannot draw judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/6555307454610583",
-    "state": "setup/wizard/2725/Existing settings need repair.",
+    "state": "setup/wizard/2808/Existing settings need repair.",
     "cause": "Existing settings need repair. Run squad setup --env-file with a new writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/668c1c0fa82f4509",
-    "state": "setup/wizard/271/Cannot read setup choices.",
+    "state": "setup/wizard/272/Cannot read setup choices.",
     "cause": "Cannot read setup choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/66f732d739a6098e",
-    "state": "setup/wizard/1583/Cannot read picker input.",
+    "state": "setup/wizard/1666/Cannot read picker input.",
     "cause": "Cannot read picker input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/75e8f5bc6c2bcc8f",
-    "state": "setup/wizard/1509/Cannot read exhausted recovery",
+    "state": "setup/wizard/1592/Cannot read exhausted recovery",
     "cause": "Cannot read exhausted recovery input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/798e2d29ceb3a2da",
-    "state": "setup/wizard/2696/Cannot read existing settings;",
+    "state": "setup/wizard/2779/Cannot read existing settings;",
     "cause": "Cannot read existing settings; choose a new --env-file for setup.",
     "sites": 1
   },
   {
     "key": "setup/wizard/7d490bafb69a4ffa",
-    "state": "setup/wizard/967/Cannot draw catalog update.",
+    "state": "setup/wizard/968/Cannot draw catalog update.",
     "cause": "Cannot draw catalog update.",
     "sites": 1
   },
   {
     "key": "setup/wizard/89c24d0123c0d7a7",
-    "state": "setup/wizard/1221/Cannot read scan input.",
+    "state": "setup/wizard/1304/Cannot read scan input.",
     "cause": "Cannot read scan input.",
     "sites": 1
   },
   {
     "key": "setup/wizard/92876a36efaa30b8",
-    "state": "setup/wizard/53/Could not reach OpenRouter; ch",
+    "state": "setup/wizard/54/Could not reach OpenRouter; ch",
     "cause": "Could not reach OpenRouter; check connectivity and retry.",
     "sites": 1
   },
   {
     "key": "setup/wizard/98ba1d4847aa226e",
-    "state": "setup/wizard/136/Cannot read configuration file",
+    "state": "setup/wizard/137/Cannot read configuration file",
     "cause": "Cannot read configuration file.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9d2e55957307db16",
-    "state": "setup/wizard/1140/Invalid candidate nick.",
+    "state": "setup/wizard/1197/Invalid candidate nick.",
     "cause": "Invalid candidate nick.",
     "sites": 1
   },
   {
     "key": "setup/wizard/9eb92872586628a1",
-    "state": "setup/wizard/167/Invalid configuration path.",
+    "state": "setup/wizard/168/Invalid configuration path.",
     "cause": "Invalid configuration path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/a3728929538d5b2f",
-    "state": "setup/wizard/41/Invalid key format.",
+    "state": "setup/wizard/42/Invalid key format.",
     "cause": "Invalid key format.",
     "sites": 1
   },
   {
     "key": "setup/wizard/b9c9168be788d893",
-    "state": "setup/wizard/1429/Cannot read judge selection.",
+    "state": "setup/wizard/1512/Cannot read judge selection.",
     "cause": "Cannot read judge selection.",
     "sites": 1
   },
   {
     "key": "setup/wizard/bdc9f43a66eb0ec1",
-    "state": "setup/wizard/677/Cannot start setup terminal.",
+    "state": "setup/wizard/678/Cannot start setup terminal.",
     "cause": "Cannot start setup terminal.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1c75e76e4c830b9",
-    "state": "setup/wizard/55/Rate limited; wait and try aga",
+    "state": "setup/wizard/56/Rate limited; wait and try aga",
     "cause": "Rate limited; wait and try again.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d1f583c202b3d906",
-    "state": "setup/wizard/681/Cannot start setup screen.",
+    "state": "setup/wizard/682/Cannot start setup screen.",
     "cause": "Cannot start setup screen.",
     "sites": 1
   },
   {
     "key": "setup/wizard/d99ac21ba8d4b306",
-    "state": "setup/wizard/1727/Cannot read judge recovery cho",
+    "state": "setup/wizard/1810/Cannot read judge recovery cho",
     "cause": "Cannot read judge recovery choices.",
     "sites": 1
   },
   {
     "key": "setup/wizard/da4b947227f6fdd2",
-    "state": "setup/wizard/1408/Judge repair requires an activ",
+    "state": "setup/wizard/1491/Judge repair requires an activ",
     "cause": "Judge repair requires an active room.",
     "sites": 1
   },
   {
     "key": "setup/wizard/e66af207b24a6737",
-    "state": "setup/wizard/2723/Cannot prepare existing settin",
+    "state": "setup/wizard/2806/Cannot prepare existing settin",
     "cause": "Cannot prepare existing settings privately.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f3297d1cfbd1d68f",
-    "state": "setup/wizard/131/Setup destination must be a re",
+    "state": "setup/wizard/132/Setup destination must be a re",
     "cause": "Setup destination must be a regular configuration file; choose --env-file with a writable file path.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f621f36efdab5397",
-    "state": "setup/wizard/1210/Cannot draw setup scan.",
+    "state": "setup/wizard/1293/Cannot draw setup scan.",
     "cause": "Cannot draw setup scan.",
     "sites": 1
   },
   {
     "key": "setup/wizard/f772a9173fdd4558",
-    "state": "setup/wizard/69/Invalid key response; retry.",
+    "state": "setup/wizard/70/Invalid key response; retry.",
     "cause": "Invalid key response; retry.",
     "sites": 2
   },
   {
     "key": "setup/wizard/ff6b4ac4daedbdab",
-    "state": "setup/wizard/1009/Cannot read catalog input.",
+    "state": "setup/wizard/1010/Cannot read catalog input.",
     "cause": "Cannot read catalog input.",
     "sites": 2
   },
