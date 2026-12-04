@@ -23,3 +23,7 @@ read paths rather than preventing access to otherwise readable data.
 
 The older schema-23-to-26 migration from 0.7.0 to 0.8.0 is a separate change.
 Do not generalize that migration's incompatibility to the 0.8.0/beta pair.
+
+## Tournament recovery actions
+
+The tagged 0.9.0-beta.1 build supports schema 26 and refuses stores written by this schema-27 trunk (and later schema-28 builds). Unreleased schema-27 builds can open recovery sessions but omit mapped round feedback; persisted recovery choices use saved-followup references that older cores reject before allocating work, rather than ordinary prompts. Use the updated build to resume these sessions.
