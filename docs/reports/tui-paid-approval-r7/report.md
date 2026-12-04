@@ -1,7 +1,10 @@
 # Cross-crate product regressions
 
 Merged integrator candidateee6b33b81 as3a3faaae7, retaining adapted tests.
-The newer ae7875af5 candidate and its matrix are next to merge. The remaining
+The newer ae7875af5 candidate and its matrix were merged as0d8d2aab6.
+The matrix classifies24 observed failures and2 predicted unrun assertions;
+no additional product cause is claimed. Adapted CLI/Core tests are protected
+by a123-file hash manifest. The remaining
 R6 wording fixtures are saved in stash27e508deebd3ee6e16ac66e478144365cdb158f4.
 
 ## P1: stage price meaning
@@ -19,6 +22,22 @@ CLI heading/first-pass-bound literals are retained. No price/guard math changed.
 
 Logs: /tmp/paid-r7-red.log and /tmp/paid-r7-stage-green.log.
 
-P2/P3 and full CLI/onramp/tool-server validation are pending.
+## P2: picker footer at80 columns
+
+The17-model80x24 frame failed its complete hidden-count assertion before the
+change; both120x36 controls already passed. A50-model80x24 case also caught
+an initially insufficient compact cue when the hidden count gained a digit.
+The summary now uses a short recommended Enter cue only on overflow, and a
+short Max12 sentence only if that still overflows. Wide text/order remain
+unchanged. Both hidden counts fit one line, Selected12free stays visible,
+and selected-row/full-ID/footer and exactly1 recommendation are asserted.
+
+picker_footer_count4, setup_small_terminals12 and setup_vocabulary12 pass28
+tests with updates OFF. New captures cover17/50 models at80x24/120x36;
+four existing small captures reflect only the narrower summary wording.
+Logs: /tmp/paid-r7-picker-red.log, /tmp/paid-r7-picker-two-digit-red.log,
+and /tmp/paid-r7-picker-green.log. Protected CLI tests are unchanged.
+
+P3 and full CLI/onramp/tool-server validation are pending.
 
 unverified

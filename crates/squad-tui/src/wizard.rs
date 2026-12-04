@@ -1376,6 +1376,19 @@ impl Picker {
         } else if rows_first > 0 {
             summary.push_str(&format!(" {rows_first} more models above ↑"));
         }
+        if count > 0 && summary.width() > width {
+            // The footer names Enter's Save and open action. Compact this cue
+            // only when it would wrap the hidden count into the next row.
+            summary = summary.replacen(" Enter saves (recommended).", "", 1);
+            summary.push_str(" Enter (recommended).");
+            if summary.width() > width {
+                summary = summary.replacen(
+                    &format!("You can tick up to {MAX_MEMBERS}."),
+                    &format!("Max {MAX_MEMBERS}."),
+                    1,
+                );
+            }
+        }
         bottom[summary_index] = Line::styled(
             summary,
             if count == 0 {

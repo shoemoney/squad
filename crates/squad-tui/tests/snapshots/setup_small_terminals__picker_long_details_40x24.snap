@@ -4,9 +4,8 @@ expression: visible
 ---
 ┌ Choose models · 0 proven · ↑/↓ Move ·┐
 │ > [x] m3             PAID ✓ ready    │
-│ 3 ticked. You can tick up to 12.     │
-│ Enter saves (recommended). 2 more    │
-│ models below ↓                       │
+│ 3 ticked. Max 12. 2 more models      │
+│ below ↓ Enter (recommended).         │
 │ Ticked replies: about $0.003; 500    │
 │ input + 500 output tokens each.      │
 │ Full details: resize to 60×16, then  │
@@ -21,6 +20,7 @@ expression: visible
 │ selected-model explanation with      │
 │ every detail retained. Long          │
 │ selected-model explanation with      │
+│ every detail retained. Long          │
 │                                      │
 │ Space Tick · Enter Save and open     │
 │ r Retry scan · Esc Back · q Back     │
