@@ -240,14 +240,17 @@ fn daily_metadata(error: &ErrorPayload) -> Option<serde_json::Value> {
 // The public projection accepts the same typed daily identity and retains
 // only reset metadata, never provider-authored text.
 fn reset_metadata(value: &serde_json::Value) -> Option<serde_json::Value> {
-    let valid = value.pointer("/error/metadata/limit_source")
+    let valid = value
+        .pointer("/error/metadata/limit_source")
         .and_then(serde_json::Value::as_str)
         .is_some_and(is_daily_limit_source)
-        || value.pointer("/error/message")
+        || value
+            .pointer("/error/message")
             .and_then(serde_json::Value::as_str)
             .is_some_and(is_daily_identifier);
     valid.then(|| {
-        value.pointer("/error/metadata")
+        value
+            .pointer("/error/metadata")
             .filter(|meta| meta.is_object())
             .cloned()
             .unwrap_or_else(|| serde_json::json!({}))
