@@ -1136,3 +1136,131 @@ async fn four_zero_rate_rejections_do_not_authorize_a_fifth_send_or_new_generati
     }
     assert_eq!(server.received_requests().await.unwrap().len(), 4);
 }
+
+#[tokio::test]
+async fn approved_quota_paid_seat_uses_saved_receipt_without_second_review() {
+    use futures::StreamExt;
+    use squad_agents::openrouter::{OpenRouterClient, StreamEvent};
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+    for scenario in ["approved", "changed-mapping", "late-cost"] {
+        let (_dir, store, mut db, original) = fixture();
+        let work = original.work.work_id;
+        let contest = ContestId::new();
+        let plan = PlanId::new();
+        let receipt = EventId::new();
+        let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+        let now = chrono::Utc::now();
+        let policy = AdmissionPolicy {
+            daily_limit_micros: 1_000_000,
+            confirmation_threshold_micros: 0,
+            force_review: false,
+        };
+        let tx = db.transaction().unwrap();
+        tx.execute(
+        "INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_id,plan_json) VALUES (?,'tournament',1,1,'{}',1,?,?)",
+        params![contest.to_string(),plan.to_string(),serde_json::json!({"base":{"settings":{"remainingBudgetCapMicros":1000}}}).to_string()],
+    ).unwrap();
+        let mapping = serde_json::json!({"fixture/native:free":"fixture/native"});
+        tx.execute(
+            "INSERT INTO contest_private_maps VALUES (?,'quota.paid',?)",
+            params![contest.to_string(), mapping.to_string()],
+        )
+        .unwrap();
+        tx.execute("INSERT INTO contest_private_maps VALUES (?,?,?)",params![
+        contest.to_string(),format!("quota.paid.quote:{receipt}"),
+        serde_json::json!({"quoteId":receipt,"contestId":contest,"epoch":1,"mapping":mapping,"amountMicros":1000,"unitMicros":250,"used":true}).to_string(),
+    ]).unwrap();
+        squad_store::accounting::reserve(&tx, &format!("plan:{plan}"), None, &day, 1000, 1_000_000)
+            .unwrap();
+        tx.execute(
+            "UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",
+            params![
+                plan.to_string(),
+                contest.to_string(),
+                format!("plan:{plan}")
+            ],
+        )
+        .unwrap();
+        tx.execute("UPDATE work SET status='queued',attempt=0,lease_until=NULL,lease_owner=NULL,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.work.contestId',?,'$.binding.model','fixture/native:free','$.selectedPriceClass','free','$.planId',?,'$.attemptReservationMicros',250) WHERE work_id=?",
+        params![contest.to_string(),contest.to_string(),plan.to_string(),work.to_string()]).unwrap();
+        let mut grant = squad_store::leases::claim(&tx, work, &original.owner, now, None)
+            .unwrap()
+            .unwrap();
+        let req = request();
+        prepare_native_generation_in(
+            &tx,
+            &mut grant,
+            now,
+            &day,
+            Some(squad_agents::context::estimate_request(&req)),
+            1_000_000,
+        )
+        .unwrap();
+        let mut run = RunBudget::open_in(&tx, "already-approved-quota-contest", None).unwrap();
+        let decision = decide_native_send_in(&tx, &mut run, &grant, req, &policy, None);
+        let NativeSendDecision::Run(send) = decision else {
+            panic!("saved contest approval must admit the mapped seat: {decision:?}")
+        };
+        assert_eq!(grant.binding.model.as_str(), "fixture/native");
+        assert_eq!(
+            tx.query_row("SELECT COUNT(*) FROM admission_approvals", [], |row| row
+                .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+        let stored_receipt: String = tx.query_row(
+        "SELECT json_extract(scheduling_meta,'$.nativeGenerations.\"1\".quotaPaidReceiptId') FROM work WHERE work_id=?",
+        [work.to_string()], |row| row.get(0),
+    ).unwrap();
+        assert_eq!(stored_receipt, receipt.to_string());
+        tx.commit().unwrap();
+        if scenario == "changed-mapping" {
+            db.execute(
+            "UPDATE contest_private_maps SET map_json='{}' WHERE contest_id=? AND scope_key='quota.paid'",
+            [contest.to_string()],
+        ).unwrap();
+        } else if scenario == "late-cost" {
+            db.execute(
+            "INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,contest_id,reported_cost_micros,settled_cost_micros)
+             VALUES (?,1,1,'payer','payer','fixture/native',?,?,'completed',0,?,950,950)",
+            params![WorkId::new().to_string(),day,now.to_rfc3339(),contest.to_string()],
+        ).unwrap();
+        }
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).respond_with(ResponseTemplate::new(200)
+        .insert_header("content-type","text/event-stream")
+        .set_body_string("data: {\"id\":\"quota-mapped-seat\",\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}],\"usage\":{\"cost\":0.000001}}\n\ndata: [DONE]\n\n"))
+        .mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/quota-paid/api/v1/", server.uri()), "fixture")
+                .unwrap();
+        let owner = AdmissionOwner::new(store, policy);
+        let events = send
+            .start_provider(&owner, &client, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        if scenario != "approved" {
+            assert!(
+                server.received_requests().await.unwrap().is_empty(),
+                "{scenario}: {events:?}"
+            );
+            assert!(
+                events
+                    .iter()
+                    .any(|e| matches!(e, StreamEvent::AttemptFailed { .. })),
+                "{events:?}"
+            );
+            continue;
+        }
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, StreamEvent::Complete { .. })),
+            "{events:?}"
+        );
+        let requests = server.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        let body: serde_json::Value = serde_json::from_slice(&requests[0].body).unwrap();
+        assert_eq!(body["model"], "fixture/native");
+    }
+}

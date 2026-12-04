@@ -153,8 +153,22 @@ pub fn claim(
     if let Some(model) =
         crate::free_quota::paid_binding(db, work.contest_id, binding.model.as_str())?
     {
+        let approved = work
+            .contest_id
+            .map(|contest| {
+                crate::free_quota::approved_paid_binding(db, contest, binding.model.as_str())
+            })
+            .transpose()?
+            .flatten();
         binding.model = Text::diagnostic(model);
-        db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model',?) WHERE work_id=?", params![binding.model.as_str(), id.to_string()])?;
+        if let Some(approval) = approved {
+            db.execute(
+                "UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model',?,'$.selectedPriceClass','paid','$.quotaPaidApproval',json(?)) WHERE work_id=?",
+                params![binding.model.as_str(),serde_json::to_string(&approval)?,id.to_string()],
+            )?;
+        } else {
+            db.execute("UPDATE work SET scheduling_meta=json_set(scheduling_meta,'$.binding.model',?) WHERE work_id=?", params![binding.model.as_str(), id.to_string()])?;
+        }
     }
     if crate::free_quota::blocked(db, binding.model.as_str(), now)? {
         return Ok(None);

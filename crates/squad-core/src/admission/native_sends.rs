@@ -151,10 +151,19 @@ fn decide(
         )
         .optional()
         .map_err(storage)?;
-    let accepted = existing
-        .as_ref()
-        .filter(|row| row.0 == quote.fingerprint() && row.2)
-        .map(|_| quote.clone());
+    let contest_approved = if let Some(approval) = hold.paid_approval() {
+        if bound > approval.unit_micros as u64 {
+            return Err(Refusal::AcceptedQuoteExhausted);
+        }
+        true
+    } else {
+        false
+    };
+    let accepted = (contest_approved
+        || existing
+            .as_ref()
+            .is_some_and(|row| row.0 == quote.fingerprint() && row.2))
+    .then(|| quote.clone());
     let choice = match hold.selected_choice() {
         "free" => PriceClassChoice::Free,
         "paid" => PriceClassChoice::Paid,
