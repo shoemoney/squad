@@ -1,0 +1,29 @@
+{
+  "name": "price-prompt-close",
+  "seconds": 14.9,
+  "width": 648,
+  "height": 396,
+  "gif_bytes": 333319,
+  "mp4_bytes": 313447,
+  "credential_prefix_matches": {
+    "tape": 0,
+    "gif_frames_text": 0,
+    "mp4_metadata": 0,
+    "gif_bytes": 0
+  },
+  "sha256": {
+    ".gif": "174da6bc39ea986e5a0106ffa297ed05819ba826abb0bddd91e5d051c994cb00",
+    ".mp4": "8350626299678cc94d41574bd7f810d0ccbe040b53294ae7b5746356a1832686"
+  },
+  "full_size_frames": 6,
+  "visual_review": "passed",
+  "tape_sha256": "246d47f1a93aa167aab50c15a2b562fbc996317038b7271b5b23a0519a217bf7",
+  "review_frames": {
+    "frame-1.png": "4bdb55431b422c2081ee35236bee0610b768451d23e709fbe408f04d043ccd0e",
+    "frame-2.png": "c99e2b54f8940f42810ebbaddbd0330955a6b5d4e69a1b4a31c09d2de95dfd92",
+    "frame-3.png": "15e01544f8055d3043fe25550c63217b16f38c2aee7b3185317be2b7ca4f0513",
+    "frame-4.png": "62769ce0bf904f53415dc5ea48edeeb4e91b141efad89bd79f50de12f6484ac4",
+    "frame-5.png": "fa9dd65f789cfdc69a3069078dae10c21c79bdd6ca0940fb7d559bf8f061ef3f",
+    "frame-6.png": "fa9dd65f789cfdc69a3069078dae10c21c79bdd6ca0940fb7d559bf8f061ef3f"
+  }
+}

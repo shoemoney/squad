@@ -1,0 +1,55 @@
+{
+  "recordings": [
+    {
+      "name": "hero-close",
+      "bytes": 449773,
+      "seconds": 21.3,
+      "phone_width": 324,
+      "full_frames": 6,
+      "result": "readable",
+      "provider_prefix_matches": 0
+    },
+    {
+      "name": "setup-close",
+      "bytes": 182221,
+      "seconds": 18.5,
+      "phone_width": 324,
+      "full_frames": 6,
+      "result": "readable",
+      "provider_prefix_matches": 0
+    },
+    {
+      "name": "chain-close",
+      "bytes": 1067736,
+      "seconds": 36.4,
+      "phone_width": 324,
+      "full_frames": 6,
+      "result": "readable",
+      "provider_prefix_matches": 0
+    },
+    {
+      "name": "price-prompt-close",
+      "bytes": 333319,
+      "seconds": 14.9,
+      "phone_width": 324,
+      "full_frames": 6,
+      "result": "readable",
+      "provider_prefix_matches": 0
+    },
+    {
+      "name": "member-failover-close",
+      "bytes": 188770,
+      "seconds": 26.1,
+      "phone_width": 324,
+      "full_frames": 6,
+      "result": "readable",
+      "provider_prefix_matches": 0
+    }
+  ],
+  "total_full_frames": 30,
+  "all_phone_frames_324px": true,
+  "source_build_unchanged": true,
+  "rebuilt_binary": false,
+  "all_gifs_under_8mb": true,
+  "provider_prefix_matches": 0
+}

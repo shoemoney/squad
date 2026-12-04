@@ -1,0 +1,503 @@
+{
+  "hero": {
+    "segments": [
+      {
+        "at": 0,
+        "rect": [
+          50,
+          650,
+          648,
+          250
+        ],
+        "focus": "Tournament command"
+      },
+      {
+        "at": 4.5,
+        "rect": [
+          60,
+          400,
+          648,
+          330
+        ],
+        "focus": "First plan"
+      },
+      {
+        "at": 8.5,
+        "rect": [
+          60,
+          210,
+          648,
+          360
+        ],
+        "focus": "Contrasting plans"
+      },
+      {
+        "at": 14,
+        "rect": [
+          60,
+          380,
+          648,
+          340
+        ],
+        "focus": "Scores and elimination"
+      },
+      {
+        "at": 18,
+        "rect": [
+          345,
+          70,
+          380,
+          32
+        ],
+        "focus": "Claude is your champion"
+      },
+      {
+        "at": 19.6,
+        "rect": [
+          50,
+          312,
+          648,
+          124
+        ],
+        "focus": "Blow it up [b]"
+      }
+    ],
+    "critical": [
+      19,
+      20.2
+    ],
+    "review_times": [
+      1,
+      6.5,
+      10.5,
+      14.6,
+      19,
+      20.3
+    ]
+  },
+  "setup": {
+    "segments": [
+      {
+        "at": 0,
+        "rect": [
+          75,
+          245,
+          648,
+          132
+        ],
+        "focus": "Key entry and masked placeholder"
+      },
+      {
+        "at": 5.5,
+        "rect": [
+          75,
+          158,
+          648,
+          38
+        ],
+        "focus": "Free scan and its key"
+      },
+      {
+        "at": 7,
+        "rect": [
+          75,
+          766,
+          430,
+          36
+        ],
+        "focus": "Enter/f Check free models"
+      },
+      {
+        "at": 9,
+        "rect": [
+          75,
+          132,
+          648,
+          94
+        ],
+        "focus": "Selected free roster"
+      },
+      {
+        "at": 11,
+        "rect": [
+          275,
+          795,
+          320,
+          40
+        ],
+        "focus": "Enter Save and open"
+      },
+      {
+        "at": 13,
+        "rect": [
+          75,
+          245,
+          648,
+          290
+        ],
+        "focus": "Opened room and selected Build a plan"
+      }
+    ],
+    "critical": [
+      3,
+      6.2,
+      8,
+      10,
+      11.8
+    ],
+    "review_times": [
+      0.5,
+      3,
+      6.2,
+      8,
+      10,
+      11.8
+    ]
+  },
+  "chain": {
+    "segments": [
+      {
+        "at": 0,
+        "rect": [
+          75,
+          270,
+          648,
+          360
+        ],
+        "focus": "Build a plan [p]"
+      },
+      {
+        "at": 4,
+        "rect": [
+          75,
+          920,
+          648,
+          180
+        ],
+        "focus": "Brief entry"
+      },
+      {
+        "at": 6,
+        "rect": [
+          255,
+          112,
+          430,
+          38
+        ],
+        "focus": "Likely and maximum quote"
+      },
+      {
+        "at": 9.5,
+        "rect": [
+          345,
+          72,
+          380,
+          38
+        ],
+        "focus": "Claude champion"
+      },
+      {
+        "at": 10.8,
+        "rect": [
+          75,
+          350,
+          648,
+          165
+        ],
+        "focus": "Blow it up [b]"
+      },
+      {
+        "at": 12.5,
+        "rect": [
+          75,
+          70,
+          648,
+          360
+        ],
+        "focus": "Attack admission"
+      },
+      {
+        "at": 14.5,
+        "rect": [
+          50,
+          70,
+          648,
+          240
+        ],
+        "focus": "Blow it up result"
+      },
+      {
+        "at": 15.5,
+        "rect": [
+          75,
+          350,
+          648,
+          165
+        ],
+        "focus": "Patch [p]"
+      },
+      {
+        "at": 17,
+        "rect": [
+          75,
+          70,
+          648,
+          360
+        ],
+        "focus": "Patch admission"
+      },
+      {
+        "at": 18.5,
+        "rect": [
+          50,
+          70,
+          648,
+          240
+        ],
+        "focus": "Champion patched the plan"
+      },
+      {
+        "at": 20,
+        "rect": [
+          75,
+          430,
+          648,
+          165
+        ],
+        "focus": "Negative Nancy [n]"
+      },
+      {
+        "at": 22,
+        "rect": [
+          75,
+          70,
+          648,
+          360
+        ],
+        "focus": "Nancy admission"
+      },
+      {
+        "at": 24,
+        "rect": [
+          50,
+          70,
+          648,
+          240
+        ],
+        "focus": "Negative Nancy result"
+      },
+      {
+        "at": 25.5,
+        "rect": [
+          75,
+          430,
+          648,
+          165
+        ],
+        "focus": "Write the PRD [w]"
+      },
+      {
+        "at": 27.5,
+        "rect": [
+          75,
+          70,
+          648,
+          360
+        ],
+        "focus": "PRD admission"
+      },
+      {
+        "at": 29.5,
+        "rect": [
+          50,
+          70,
+          648,
+          40
+        ],
+        "focus": "PRD saved"
+      },
+      {
+        "at": 31,
+        "rect": [
+          75,
+          310,
+          648,
+          165
+        ],
+        "focus": "Read the PRD [v]"
+      },
+      {
+        "at": 33,
+        "rect": [
+          75,
+          70,
+          648,
+          360
+        ],
+        "focus": "Saved PRD reader"
+      }
+    ],
+    "critical": [
+      7,
+      11.2,
+      16,
+      20.5,
+      26,
+      30,
+      31.5
+    ],
+    "review_times": [
+      7,
+      11.2,
+      16,
+      20.5,
+      26,
+      30.2
+    ]
+  },
+  "price-prompt": {
+    "segments": [
+      {
+        "at": 0,
+        "rect": [
+          255,
+          112,
+          430,
+          38
+        ],
+        "focus": "Likely $0.17 and at most $0.25"
+      },
+      {
+        "at": 2.5,
+        "rect": [
+          75,
+          395,
+          648,
+          230
+        ],
+        "focus": "Chosen models and cancel options"
+      },
+      {
+        "at": 4.5,
+        "rect": [
+          75,
+          380,
+          648,
+          340
+        ],
+        "focus": "Tournament progress"
+      },
+      {
+        "at": 7,
+        "rect": [
+          50,
+          70,
+          648,
+          240
+        ],
+        "focus": "Saved champion"
+      },
+      {
+        "at": 9,
+        "rect": [
+          50,
+          150,
+          648,
+          42
+        ],
+        "focus": "Capped quote figures"
+      },
+      {
+        "at": 11,
+        "rect": [
+          50,
+          390,
+          648,
+          80
+        ],
+        "focus": "Run [y] or Back [q]"
+      }
+    ],
+    "critical": [
+      1,
+      10,
+      12
+    ],
+    "review_times": [
+      1,
+      1.8,
+      9.7,
+      10.5,
+      12,
+      13
+    ]
+  },
+  "member-failover": {
+    "segments": [
+      {
+        "at": 0,
+        "rect": [
+          50,
+          245,
+          648,
+          75
+        ],
+        "focus": "Patch admission and Run [y]"
+      },
+      {
+        "at": 3.5,
+        "rect": [
+          45,
+          704,
+          648,
+          66
+        ],
+        "focus": "Member status and fail-over"
+      },
+      {
+        "at": 15,
+        "rect": [
+          50,
+          70,
+          648,
+          240
+        ],
+        "focus": "Completed patch and saved filename"
+      },
+      {
+        "at": 18.5,
+        "rect": [
+          50,
+          285,
+          648,
+          240
+        ],
+        "focus": "Next option and key"
+      },
+      {
+        "at": 21,
+        "rect": [
+          75,
+          70,
+          648,
+          300
+        ],
+        "focus": "Saved patch reader"
+      }
+    ],
+    "critical": [
+      1.5,
+      9,
+      16,
+      22
+    ],
+    "review_times": [
+      1.5,
+      8,
+      10,
+      12,
+      16,
+      22
+    ]
+  }
+}

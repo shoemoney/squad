@@ -1,0 +1,22 @@
+{
+  "display_width": 324,
+  "result": "readable",
+  "words_read": [
+    "Likely $0.17; at most $0.25",
+    "Likely $0.07; at most $0.50",
+    "[y] Run this step",
+    "[q] Back to my result"
+  ],
+  "frames": {
+    "phone-critical-1.png": "bc861e206d6c29cfc605e3893908bea8d7a8ea5bdf0a2b21306862d7690415c9",
+    "phone-critical-2.png": "2f26b4d79f8ad8f7c667eb0544072484c697fdfebdd971a7fbad758cc2b97ba0",
+    "phone-critical-3.png": "c5624dd79ed26a546022688adbf374b7a327f3fdb1724251f62932c2dbb5b1c6",
+    "phone-frame-1.png": "7529efd31000f07e502a9f8af64f4f0d2ad8002c8d9a16b5596c4fce1c64b5f3",
+    "phone-frame-2.png": "78d0e06251794015d64d033ddd26b736121f715333a577e1785e8b27d5df718d",
+    "phone-frame-3.png": "cd2c38e7e37139769b25b62be80a00c916d3f1de1ad20845920d3663fccc4cac",
+    "phone-frame-4.png": "8a2c05a224513663f786980b41f26c60d7bbad89508784ab6a13e861f1b25cd7",
+    "phone-frame-5.png": "1f8239968d6b44d03627a2a9df2af5579c55a32d2e57d3d46d577143f0ccab6b",
+    "phone-frame-6.png": "1f8239968d6b44d03627a2a9df2af5579c55a32d2e57d3d46d577143f0ccab6b"
+  },
+  "limits": "Full paragraphs, off-crop filenames, price explanations and roster columns need the wide version."
+}
