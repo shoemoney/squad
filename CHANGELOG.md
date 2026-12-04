@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Keep Cancel highlighted in guided review above the confirmation limit or without one; the other choices require their labelled explicit keys.
+
 - **Changed:** Explain session-limit scope and exact paid approval defaults in F1, preserving sub-cent prices and the complete-price requirement.
 
 - **Fixed:** Keep changed-plan warnings factual and derive their approval keys from the current confirmation limit instead of repeating Core key advice.

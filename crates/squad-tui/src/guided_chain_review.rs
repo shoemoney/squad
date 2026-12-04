@@ -162,11 +162,19 @@ impl App {
         .enter_runs(self.confirmation_limit_usd);
         let action = match key.code {
             KeyCode::Up => {
-                review.selected = review.selected.saturating_sub(1);
+                review.selected = if review.enter_runs {
+                    review.selected.saturating_sub(1)
+                } else {
+                    3
+                };
                 None
             }
             KeyCode::Down => {
-                review.selected = (review.selected + 1).min(3);
+                review.selected = if review.enter_runs {
+                    (review.selected + 1).min(3)
+                } else {
+                    3
+                };
                 None
             }
             KeyCode::Enter => Some(if review.enter_runs {
@@ -270,13 +278,17 @@ pub fn render(
     buffer: &mut Buffer,
 ) -> bool {
     let footer = [
-        ("↑/↓", "Highlight"),
+        if review.enter_runs {
+            ("↑/↓", "Highlight")
+        } else {
+            ("1/2/3", "Choose explicitly")
+        },
         (
             "Enter",
             if review.enter_runs {
                 "Use selected"
             } else {
-                "Back; 3/t approves"
+                "Back"
             },
         ),
         ("Esc/q", "Cancel"),

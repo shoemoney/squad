@@ -72,13 +72,17 @@ fn footer_contract(size: (u16, u16)) {
                     .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
                     .collect::<Vec<_>>()
                     .join("\n");
-                assert!(visible.contains("↑/↓ Highlight"), "{visible}");
+                let effective_selection = if within { selected } else { 3 };
                 assert!(
-                    visible.contains(&format!("> {}", ["1/f", "2/c", "3/t", "4/q"][selected])),
+                    visible.contains(&format!(
+                        "> {}",
+                        ["1/f", "2/c", "3/t", "4/q"][effective_selection]
+                    )),
                     "{visible}"
                 );
                 assert_eq!(visible.matches("(recommended)").count(), 1, "{visible}");
                 if within {
+                    assert!(visible.contains("↑/↓ Highlight"), "{visible}");
                     assert!(visible.contains("Enter Use selected"), "{visible}");
                     assert!(
                         visible
@@ -86,7 +90,9 @@ fn footer_contract(size: (u16, u16)) {
                         "{visible}"
                     );
                 } else {
-                    assert!(visible.contains("Enter Back; 3/t approves"), "{visible}");
+                    assert!(visible.contains("1/2/3 Choose explicitly"), "{visible}");
+                    assert!(visible.contains("Enter Back"), "{visible}");
+                    assert!(!visible.contains("↑/↓ Highlight"), "{visible}");
                     assert!(
                         visible.contains("4/q Cancel · keep the brief (recommended)"),
                         "{visible}"
@@ -99,34 +105,34 @@ fn footer_contract(size: (u16, u16)) {
                         );
                     }
                 }
-                // Explicit t always authorizes this displayed plan. Above/no
-                // allowance Enter always takes Back, regardless of highlight.
-                if explicit || !within || selected >= 2 {
-                    a.handle(
-                        Event::Key(KeyEvent::new(
-                            if explicit {
-                                KeyCode::Char('t')
-                            } else {
-                                KeyCode::Enter
-                            },
-                            KeyModifiers::NONE,
-                        )),
-                        Duration::ZERO,
-                    );
-                    if explicit || (within && selected == 2) {
-                        assert!(
-                            matches!(a.pending,Some(Request::ContestConfirm {plan_id,..}) if plan_id==frozen_id)
-                        );
-                    } else {
-                        assert!(
-                            matches!(a.pending,Some(Request::ContestCancel {plan_id,..}) if plan_id==frozen_id)
-                        );
-                    }
+                // R6 fixes the highlight to Cancel above/no allowance. Inside
+                // the allowance every arrow selection keeps its Enter action.
+                // Explicit t always authorizes this exact displayed plan.
+                a.handle(
+                    Event::Key(KeyEvent::new(
+                        if explicit {
+                            KeyCode::Char('t')
+                        } else {
+                            KeyCode::Enter
+                        },
+                        KeyModifiers::NONE,
+                    )),
+                    Duration::ZERO,
+                );
+                if explicit || (within && selected == 2) {
                     assert!(
-                        a.guided_chain_review.is_none(),
-                        "Back cannot schedule a price-class change"
+                        matches!(a.pending,Some(Request::ContestConfirm {plan_id,..}) if plan_id==frozen_id)
+                    );
+                } else {
+                    assert!(
+                        matches!(a.pending,Some(Request::ContestCancel {plan_id,..}) if plan_id==frozen_id)
                     );
                 }
+                assert_eq!(
+                    a.guided_chain_review.is_some(),
+                    !explicit && within && selected < 2,
+                    "only a deliberately selected inside-limit price change waits for cancellation"
+                );
             }
         }
     }
