@@ -115,6 +115,7 @@ pub fn apply(
                 .as_ref()
                 .is_none_or(|n| setup.participants.contains(n))
             {
+                super::census::publish_accepted_hunts_on_stop(tx, group, id, &state)?;
                 let version = state.state_version;
                 state.state_version = state.state_version.saturating_add(1);
                 state.status = CensusStatus::Stopped;

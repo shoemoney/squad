@@ -608,12 +608,18 @@ async fn restart_mid_hunt_reuses_accepted_outputs_and_stop_fences_work() {
             1
         );
     }
-    let result = room
-        .submit(Request::Stop {
-            request_id: EventId::new(),
-            target: None,
-        })
-        .await;
+    let accepted_hunts = census_accepted_hunt_projections(&f.db());
+    assert_eq!(accepted_hunts.len(), 5);
+    assert_eq!(
+        f.count("census.hunt"),
+        0,
+        "the paused barrier has not yet published peer hunt projections"
+    );
+    let stop = Request::Stop {
+        request_id: EventId::new(),
+        target: None,
+    };
+    let result = room.submit(stop.clone()).await;
     assert!(
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
@@ -636,7 +642,28 @@ async fn restart_mid_hunt_reuses_accepted_outputs_and_stop_fences_work() {
         "accepted peer evidence stays readable"
     );
     assert_census_unknown_hold(&f.db(), &own, 1);
-    assert_eq!(saved, census_saved_inputs_and_outputs(&f.db()));
+    assert_eq!(
+        f.count("census.hunt"),
+        5,
+        "publish exactly five accepted peers, never the unknown hunt"
+    );
+    assert_census_stop_projects_only_accepted_hunts(&f.db(), &saved, &accepted_hunts);
+    let replay = room.submit(stop).await;
+    assert!(
+        matches!(replay, RequestResult::Accepted { .. }),
+        "{replay:?}"
+    );
+    assert_eq!(
+        f.count("census.hunt"),
+        5,
+        "duplicate Stop receipt must not duplicate projections"
+    );
+    assert_census_stop_projects_only_accepted_hunts(&f.db(), &saved, &accepted_hunts);
+    assert_eq!(
+        f.fake.captured_bodies().await,
+        calls_before,
+        "publishing accepted hunts cannot buy a call"
+    );
     assert_eq!(
         f.db()
             .query_row(
@@ -649,6 +676,21 @@ async fn restart_mid_hunt_reuses_accepted_outputs_and_stop_fences_work() {
         "explicit Stop fences pending work without forgiving the unknown call"
     );
     f.assert_ledger();
+    room.shutdown().await.unwrap();
+    let room = f.open(OpenMode::Interactive).await;
+    assert_eq!(f.status(), "STOPPED");
+    assert_eq!(
+        f.count("census.hunt"),
+        5,
+        "reopen retains each accepted projection once"
+    );
+    assert_census_stop_projects_only_accepted_hunts(&f.db(), &saved, &accepted_hunts);
+    assert_eq!(
+        f.fake.captured_bodies().await,
+        calls_before,
+        "reopening a stopped partial Census cannot buy a call"
+    );
+    assert_census_unknown_hold(&f.db(), &own, 1);
     room.shutdown().await.unwrap();
 }
 
@@ -1351,6 +1393,121 @@ async fn explicitly_free_census_completes_at_zero_and_exhausted_paid_caps() {
         assert_eq!(f.report().gaps.len(), 1);
         room.shutdown().await.unwrap();
     }
+}
+
+/// Allowed Stop additions are exact typed projections of these accepted rows,
+/// never edits to frozen inputs, maps or already committed public evidence.
+fn census_accepted_hunt_projections(
+    db: &rusqlite::Connection,
+) -> BTreeMap<WorkId, (i64, String, CensusHunt)> {
+    let state: CensusState = serde_json::from_str(
+        &db.query_row(
+            "SELECT state_json FROM contests WHERE kind='census'",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let mut query=db.prepare("SELECT w.work_id,w.target,w.completed_event_seq,e.payload,i.values_json FROM work w JOIN events e ON e.seq=w.completed_event_seq JOIN census_work_inputs i USING(work_id) WHERE w.kind='census.hunt' AND w.status='completed' AND w.contest_id=? AND w.step_id=? AND (CASE WHEN json_valid(w.scheduling_meta) THEN json_type(w.scheduling_meta,'$.replacedBy') IS NULL ELSE 0 END) ORDER BY w.work_id").unwrap();
+    query
+        .query_map(
+            rusqlite::params![
+                state.contest_id.to_string(),
+                state.step_id.unwrap().to_string()
+            ],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            },
+        )
+        .unwrap()
+        .map(|row| {
+            let (work, member, seq, raw, values) = row.unwrap();
+            let artifact: ContestArtifact = serde_json::from_str(&raw).unwrap();
+            let values: BTreeMap<String, String> = serde_json::from_str(&values).unwrap();
+            let input: serde_json::Value = serde_json::from_str(&values["mode_data_json"]).unwrap();
+            let work_id = work.parse().unwrap();
+            let hunt = CensusHunt {
+                contest_id: state.contest_id,
+                pass: state.pass,
+                plan_version: state.plan_version,
+                work_id,
+                member: member.parse().unwrap(),
+                lens: Text::new(input["lens"].as_str().unwrap()).unwrap(),
+                output: serde_json::from_value(artifact.data).unwrap(),
+            };
+            (work_id, (seq, raw, hunt))
+        })
+        .collect()
+}
+fn assert_census_stop_projects_only_accepted_hunts(
+    db: &rusqlite::Connection,
+    original: &[(String, String)],
+    expected: &BTreeMap<WorkId, (i64, String, CensusHunt)>,
+) {
+    let original = original.iter().cloned().collect::<BTreeMap<_, _>>();
+    let current = census_saved_inputs_and_outputs(db)
+        .into_iter()
+        .collect::<BTreeMap<_, _>>();
+    for (key, value) in &original {
+        assert_eq!(
+            current.get(key),
+            Some(value),
+            "Stop changed original frozen input or public event {key}"
+        );
+    }
+    let added = current
+        .iter()
+        .filter(|(key, _)| !original.contains_key(*key))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        added.len(),
+        expected.len(),
+        "only the exact accepted hunt projections may be added"
+    );
+    let mut projected = std::collections::BTreeSet::new();
+    for (key, raw) in added {
+        let seq = key
+            .strip_prefix("event:")
+            .expect("a new map/input is not an allowed Stop projection")
+            .parse::<i64>()
+            .unwrap();
+        assert_eq!(
+            db.query_row("SELECT kind FROM events WHERE seq=?", [seq], |r| r
+                .get::<_, String>(0))
+                .unwrap(),
+            "census.hunt"
+        );
+        let hunt: CensusHunt = serde_json::from_str(raw).unwrap();
+        assert!(
+            projected.insert(hunt.work_id),
+            "duplicate public hunt for a work id"
+        );
+        let (source_seq, source_raw, accepted) = expected
+            .get(&hunt.work_id)
+            .expect("Stop exposed an unaccepted or retired hunt");
+        assert_eq!(
+            &hunt, accepted,
+            "typed projection must retain exact accepted output and original input identity"
+        );
+        assert_eq!(
+            db.query_row(
+                "SELECT payload FROM events WHERE seq=?",
+                [source_seq],
+                |r| r.get::<_, String>(0)
+            )
+            .unwrap(),
+            *source_raw,
+            "accepted raw artifact must stay byte-exact"
+        );
+    }
+    assert_eq!(projected, expected.keys().copied().collect());
 }
 
 fn census_saved_inputs_and_outputs(db: &rusqlite::Connection) -> Vec<(String, String)> {

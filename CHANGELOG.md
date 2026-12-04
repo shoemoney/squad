@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 Changes since v0.9.0-beta.1.
 
+- **Fixed:** Stopping an interrupted Census makes each already accepted hunt readable once without resending the unknown request or advancing the blocked pass.
+
 - **Fixed:** Recognize both daily free-request resources, including the real high-balance allowance, in HTTP headers, provider messages and saved pauses; unrelated prefixed and per-minute resources stay ordinary throttles.
 
 - **Fixed:** Release only unused future-call reservations when a started result becomes unknown; keep the original possible charge counted without reserving an automatic resend.
