@@ -394,8 +394,10 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (send)
 _arguments "${_arguments_options[@]}" : \
-'(--no-wait)--max-usd=[Hard complete job ceiling in USD; conservative reply bounds; no startup model checks]:MAX_USD:_default' \
+'(--no-wait)--max-usd=[Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks]:MAX_USD:_default' \
 '--tournament-entry-tokens=[Limit tokens per tournament entry (default\: configured limit; range\: 256..8192)]:TOURNAMENT_ENTRY_TOKENS:_default' \
+'(--cancel-question --file --quote --max-usd --no-wait --yes --yes-paid)--confirm-question=[Approve the exact pending Question review in the selected session]:run-id:_default' \
+'(--file --quote --max-usd --no-wait --yes --yes-paid)--cancel-question=[Cancel the pending Question review in the selected session]:run-id:_default' \
 '--file=[Read the message from a UTF-8 file; - reads stdin (default\: message argument)]:path:_files' \
 '*--quote=[Quote up to 12 saved messages by sequence number]:seq:_default' \
 '--theme=[Colour theme (default\: configured theme or automatic; see squad theme list)]:THEME:_default' \
@@ -405,7 +407,7 @@ _arguments "${_arguments_options[@]}" : \
 '--data-dir=[Use this data directory (default\: SQUAD_DATA_DIR or platform data directory)]:path:_files' \
 '--bus-log=[Write message delivery diagnostics as JSON lines (default\: no file)]:file:_files' \
 '--yes-paid[Explicitly approve paid headless work above the confirmation threshold; ceilings still apply]' \
-'--yes[Approve the proposed run without prompting]' \
+'--yes[Approve one shown question quote without prompting, within the daily limit and --max-usd]' \
 '--verbose[Include additional progress; internal event payloads require --json]' \
 '--no-wait[Save the message and exit before replies finish (default\: wait for replies)]' \
 '--json[Emit versioned JSON for programs; never prompt]' \

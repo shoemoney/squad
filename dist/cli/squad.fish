@@ -240,8 +240,10 @@ complete -c squad -n "__fish_squad_using_subcommand mcp" -l bus-log-bodies -d 'I
 complete -c squad -n "__fish_squad_using_subcommand mcp" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand mcp" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand send" -l max-usd -d 'Hard complete job ceiling in USD; conservative reply bounds; no startup model checks' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l max-usd -d 'Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l tournament-entry-tokens -d 'Limit tokens per tournament entry (default: configured limit; range: 256..8192)' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l confirm-question -d 'Approve the exact pending Question review in the selected session' -r
+complete -c squad -n "__fish_squad_using_subcommand send" -l cancel-question -d 'Cancel the pending Question review in the selected session' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l file -d 'Read the message from a UTF-8 file; - reads stdin (default: message argument)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l quote -d 'Quote up to 12 saved messages by sequence number' -r
 complete -c squad -n "__fish_squad_using_subcommand send" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
@@ -250,7 +252,7 @@ complete -c squad -n "__fish_squad_using_subcommand send" -l env-file -d 'Load t
 complete -c squad -n "__fish_squad_using_subcommand send" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
 complete -c squad -n "__fish_squad_using_subcommand send" -l yes-paid -d 'Explicitly approve paid headless work above the confirmation threshold; ceilings still apply'
-complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve the proposed run without prompting'
+complete -c squad -n "__fish_squad_using_subcommand send" -l yes -d 'Approve one shown question quote without prompting, within the daily limit and --max-usd'
 complete -c squad -n "__fish_squad_using_subcommand send" -l verbose -d 'Include additional progress; internal event payloads require --json'
 complete -c squad -n "__fish_squad_using_subcommand send" -l no-wait -d 'Save the message and exit before replies finish (default: wait for replies)'
 complete -c squad -n "__fish_squad_using_subcommand send" -l json -d 'Emit versioned JSON for programs; never prompt'

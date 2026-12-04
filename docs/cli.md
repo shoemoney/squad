@@ -74,7 +74,7 @@ Examples:
   squad send '@all hello'   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
 ```
 
 ## `squad completions`
@@ -516,7 +516,7 @@ Options:
       --json
           Emit versioned JSON for programs; never prompt
       --max-usd <MAX_USD>
-          Hard complete job ceiling in USD; conservative reply bounds; no startup model checks
+          Hard complete job ceiling in USD; ordinary replies use an exact quote; skips startup model checks
       --plain
           Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)
       --yes-paid
@@ -525,30 +525,34 @@ Options:
           Suppress human command output and progress (JSON results remain available)
       --tournament-entry-tokens <TOURNAMENT_ENTRY_TOKENS>
           Limit tokens per tournament entry (default: configured limit; range: 256..8192)
-      --file <path>
-          Read the message from a UTF-8 file; - reads stdin (default: message argument)
+      --confirm-question <run-id>
+          Approve the exact pending Question review in the selected session
       --theme <THEME>
           Colour theme (default: configured theme or automatic; see squad theme list)
+      --cancel-question <run-id>
+          Cancel the pending Question review in the selected session
       --expert
           Use compact decision menus (default: saved preference)
-      --quote <seq>
-          Quote up to 12 saved messages by sequence number
+      --file <path>
+          Read the message from a UTF-8 file; - reads stdin (default: message argument)
       --guided
           Show guided decision menus (default: saved preference)
-      --yes
-          Approve the proposed run without prompting
       --no-ping
           Skip startup reachability requests (default: configured ping policy) [alias: --skip-ping]
-      --verbose
-          Include additional progress; internal event payloads require --json
-      --no-wait
-          Save the message and exit before replies finish (default: wait for replies)
+      --quote <seq>
+          Quote up to 12 saved messages by sequence number
       --ping
           Check every model even if it passed recently (default: reuse recent checks) [alias: --force-ping]
+      --yes
+          Approve one shown question quote without prompting, within the daily limit and --max-usd
   -r, --resume [<session-id>]
           Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --verbose
+          Include additional progress; internal event payloads require --json
       --env-file <path>
           Load this environment file (default: project .env, then user config)
+      --no-wait
+          Save the message and exit before replies finish (default: wait for replies)
       --data-dir <path>
           Use this data directory (default: SQUAD_DATA_DIR or platform data directory)
       --bus-log <file>
@@ -1772,7 +1776,7 @@ Examples:
   squad send '@all hello'   Send to the newest session
   squad doctor              Check setup without opening a room
 
-Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted
 ```
 
 Exit 7 preserves completed work when the account daily free-request quota pauses a send. JSON ends with a versioned `error` record (`RATE_LIMITED`, `quotaResetAt` UTC, `resumeCommand`); stderr stays empty, including with `--quiet`. Text mode prints reset and labelled recovery choices unless quiet. Resume with `squad -r` after reset; paid switching requires reviewing a quote in the resumed interactive session.
