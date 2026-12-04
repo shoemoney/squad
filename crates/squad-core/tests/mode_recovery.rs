@@ -415,6 +415,7 @@ async fn execute(
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
+            drop(q);
             for raw in errors {
                 let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
                 let menu = error
