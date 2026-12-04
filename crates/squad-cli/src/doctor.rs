@@ -140,7 +140,18 @@ pub fn run(
                         },
                         &error.to_string(),
                     );
-                    let _ = writeln!(text, "Configuration: FAIL - {rendered}");
+                    if *error == ConfigError::InvalidApiKey {
+                        let public = squad_cli::failure::PublicCause::local(
+                            "OPENROUTER_API_KEY has an invalid format. Replace the key (recommended): squad setup. Check configuration: squad doctor --env. Cancel: leave settings unchanged.",
+                        );
+                        let _ = writeln!(
+                            text,
+                            "Configuration: FAIL - {}",
+                            squad_cli::failure::render_public(ErrorCode::CONFIG_INVALID, &public)
+                        );
+                    } else {
+                        let _ = writeln!(text, "Configuration: FAIL - {rendered}");
+                    }
                 } else {
                     let _ = writeln!(
                         text,
@@ -335,7 +346,8 @@ pub fn run(
             "PASS"
         }
     );
-    let text = squad_cli::failure::diagnostic_report(&text);
+    let text =
+        squad_cli::failure::public_diagnostic_report(&squad_cli::failure::PublicCause::local(text));
     Report {
         text,
         code: u8::from(other_failed || missing_key_only),
@@ -351,8 +363,10 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         .build()
     else {
         return Report {
-            text: squad_cli::failure::diagnostic_report(
-                "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n",
+            text: squad_cli::failure::public_diagnostic_report(
+                &squad_cli::failure::PublicCause::local(
+                    "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n",
+                ),
             ),
             code: 1,
             missing_key_only: false,
@@ -360,8 +374,10 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
     };
     let Ok(base) = reqwest::Url::parse(&config.openrouter_base_url) else {
         return Report {
-            text: squad_cli::failure::diagnostic_report(
-                "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+            text: squad_cli::failure::public_diagnostic_report(
+                &squad_cli::failure::PublicCause::local(
+                    "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+                ),
             ),
             code: 1,
             missing_key_only: false,
@@ -374,8 +390,10 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
         || base.fragment().is_some()
     {
         return Report {
-            text: squad_cli::failure::diagnostic_report(
-                "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+            text: squad_cli::failure::public_diagnostic_report(
+                &squad_cli::failure::PublicCause::local(
+                    "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n",
+                ),
             ),
             code: 1,
             missing_key_only: false,
@@ -383,8 +401,10 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
     }
     let Ok(authorization) = config.openrouter_api_key.authorization_header() else {
         return Report {
-            text: squad_cli::failure::diagnostic_report(
-                "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n",
+            text: squad_cli::failure::public_diagnostic_report(
+                &squad_cli::failure::PublicCause::local(
+                    "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n",
+                ),
             ),
             code: 1,
             missing_key_only: false,
@@ -454,7 +474,8 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
     text.push_str(
         "Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.\n",
     );
-    let text = squad_cli::failure::diagnostic_report(&text);
+    let text =
+        squad_cli::failure::public_diagnostic_report(&squad_cli::failure::PublicCause::local(text));
     Report {
         text,
         code: u8::from(failed),

@@ -2,6 +2,78 @@
 //! Never echo an error chain, provider body, credential, path, or request here.
 use squad_protocol::ErrorCode;
 
+/// A locally authored cause, explicitly separated from untrusted diagnostics.
+/// Never deserialize this type or build it from a provider/validator payload.
+#[derive(Clone, Debug)]
+pub struct PublicCause(String, Charge);
+impl PublicCause {
+    pub fn local(text: impl Into<String>) -> Self {
+        Self(redact_keys(&text.into()), Charge::NotStarted)
+    }
+    pub fn http(status: u16, cause: &str) -> Self {
+        Self(
+            redact_keys(&format!("HTTP {status}: {cause}")),
+            Charge::Unknown,
+        )
+    }
+    pub fn report(&self) -> &str {
+        &self.0
+    }
+}
+#[derive(Clone, Copy, Debug)]
+pub enum PrivateClass {
+    ProviderResponse,
+    ModelOutput,
+    KeyMaterial,
+    RejectedReply,
+}
+/// Private payloads remain available to the owning diagnostic code, not output.
+pub struct PrivateDiagnostic<'a> {
+    pub class: PrivateClass,
+    pub diagnostic: &'a str,
+}
+pub enum FailureCause<'a> {
+    Public(&'a PublicCause),
+    Private(PrivateDiagnostic<'a>),
+}
+
+// Credential redaction is independent of whether a cause is public. Do not
+// classify ordinary words, validation sentences or user values as diagnostics.
+fn redact_keys(text: &str) -> String {
+    let mut bearer = false;
+    text.split_inclusive(char::is_whitespace)
+        .map(|word| {
+            let token = word.trim_end_matches(char::is_whitespace);
+            let whitespace = &word[token.len()..];
+            let lower = token.to_ascii_lowercase();
+            let secret = bearer
+                || lower
+                    .match_indices("sk-")
+                    .any(|(at, _)| token[at..].len() >= 12);
+            bearer = lower.trim_matches(|c: char| !c.is_ascii_alphanumeric()) == "bearer";
+            format!("{}{whitespace}", if secret { "[REDACTED]" } else { token })
+        })
+        .collect()
+}
+pub fn render_cause(code: ErrorCode, cause: FailureCause<'_>) -> String {
+    match cause {
+        FailureCause::Public(cause) => format!(
+            "{}\n1. Recommended — Follow the repair above, or inspect command help: squad --help\n2. Inspect saved data without starting work: squad doctor\n3. Exit; keep saved files and results.\n{}",
+            cause.report(),
+            charge_text(cause.1)
+        ),
+        FailureCause::Private(private) => {
+            // Deliberately never inspect or format the payload. The source owns
+            // its classification; arbitrary model text cannot select a repair.
+            let _ = private.class;
+            render(code, "")
+        }
+    }
+}
+pub fn render_public(code: ErrorCode, cause: &PublicCause) -> String {
+    render_cause(code, FailureCause::Public(cause))
+}
+
 pub const ACCESS_REFUSED: &str = "OpenRouter refused access. Check account permissions, guardrails and spending limits; this does not necessarily mean the key is invalid.";
 pub const KEY_REFUSED: &str = "Key rejected; OpenRouter refused this key.";
 pub const NO_MODELS: &str = "None of these models answered.";
@@ -65,7 +137,7 @@ pub fn recovery(decision: &squad_protocol::RecoveryDecision) -> squad_protocol::
 }
 
 /// A failed transport does not establish whether the provider billed the call.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Charge {
     Unknown,
     Known(f64),
@@ -1233,6 +1305,10 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
             "Inspect configured models without generating replies: squad models",
         ),
     };
+    let cause = match status {
+        Some(status) => PublicCause::http(status, cause).report().to_owned(),
+        None => cause.to_owned(),
+    };
     let mut text = format!(
         "{cause}\n1. Recommended — {recommended}\n2. {alternative}\n3. Exit; keep saved work."
     );
@@ -1255,6 +1331,17 @@ pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
 /// Diagnostic reports retain their successful checks. Each failed check is
 /// translated independently; interpolated paths and lower-layer Display are not
 /// copied into a shareable command.result record.
+pub fn public_diagnostic_report(cause: &PublicCause) -> String {
+    format!(
+        "{}\n1. Recommended — Follow the specific repair above, then rerun squad doctor.\n2. Inspect command help without starting work: squad doctor --help\n3. Exit; keep saved files.\n{}\n",
+        cause.report(),
+        charge_text(Charge::NotStarted)
+    )
+}
+pub fn write_public_failure(code: ErrorCode, cause: &PublicCause) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr().lock(), "{}", render_public(code, cause));
+}
 pub fn diagnostic_report(report: &str) -> String {
     let lines = report.lines().collect::<Vec<_>>();
     let mut out = Vec::new();
@@ -1504,19 +1591,12 @@ fn numeric_facts(code: ErrorCode, text: &str) -> Option<String> {
 }
 
 pub fn argument_message(error: &clap::Error, diagnostic: &str) -> String {
-    // The last line is appended from command-tree names, never rejected values.
     let args = std::env::args_os()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect::<Vec<_>>();
-    let legacy = crate::args::argument_error(error, &args);
-    let help = legacy
-        .lines()
-        .last()
-        .and_then(|line| line.strip_prefix("Fix: run "))
-        .unwrap_or("squad --help.");
     format!(
-        "{}\nCommand help: {}",
-        render(ErrorCode::INVALID_COMMAND, diagnostic),
-        help
+        "{}\n{}",
+        PublicCause::local(diagnostic).report(),
+        crate::args::argument_error(error, &args)
     )
 }

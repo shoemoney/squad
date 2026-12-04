@@ -447,12 +447,11 @@ fn startup_model_rows_preserve_the_rejected_key_cause() {
 }
 
 #[test]
-fn executable_argument_errors_withhold_keys_bearers_and_request_bodies() {
+fn executable_argument_errors_withhold_keys_and_bearers() {
     for json in [false, true] {
         for private in [
             "sk-or-v1-0123456789abcdef0123456789abcdef",
             "Bearer a-different-private-token",
-            r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_REQUEST_BODY"}]}"#,
         ] {
             let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
             command

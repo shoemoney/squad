@@ -1113,7 +1113,10 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
             if progress && root.join("sessions.db").exists() {
-                crate::failure::write_failure(error.code, &error.message);
+                crate::failure::write_public_failure(
+                    error.code,
+                    &crate::failure::PublicCause::local(error.message),
+                );
             }
             if !root.join("sessions.db").exists() {
                 return Ok(Vec::new());
@@ -1146,9 +1149,9 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                 })
                 .is_err();
             if damaged && diagnostics {
-                crate::failure::write_failure(
+                crate::failure::write_public_failure(
                     ErrorCode::UNAVAILABLE,
-                    &self::damaged(
+                    &crate::failure::PublicCause::local(self::damaged(
                         &Session {
                             id: id.clone(),
                             data_dir: dir.clone(),
@@ -1156,7 +1159,7 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                         },
                         "store could not be read",
                     )
-                    .message,
+                    .message),
                 );
             }
             Summary {
@@ -1328,7 +1331,7 @@ pub fn rename(root: &Path, prefix: &str, name: &str) -> Result<(), RoomError> {
     }
     prepare_writer(root)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
-    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
+    squad_store::schema::migrate_with_notice(&mut db).map_err(unavailable)?;
     squad_store::session_lifecycle::rename(&db, name).map_err(unavailable)
 }
 
@@ -1789,12 +1792,37 @@ fn resume_cleanup_steps(
 /// Retain the ledger under a retired UUID; a disposable index rebuild cannot
 /// resurrect a tombstoned database. The room lease also excludes other processes.
 pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, RoomError> {
+    delete_presented(root, prefix, with_files).map_err(|failure| match failure {
+        SessionFailure::Public { error, .. } | SessionFailure::Private(error) => error,
+    })
+}
+#[derive(Debug)]
+pub enum SessionFailure {
+    Public {
+        error: RoomError,
+        cause: crate::failure::PublicCause,
+    },
+    Private(RoomError),
+}
+impl From<RoomError> for SessionFailure {
+    fn from(error: RoomError) -> Self {
+        Self::Private(error)
+    }
+}
+pub fn delete_presented(
+    root: &Path,
+    prefix: &str,
+    with_files: bool,
+) -> Result<String, SessionFailure> {
     let session = select_named(root, prefix)?;
     let _index_lock = SessionLease::acquire(&root.join("sessions.lock")).map_err(unavailable)?;
     managed_directory(&root.join("sessions"), false)?;
     managed_session(&session.data_dir)?;
     let _room_lock = SessionLease::acquire(&session.data_dir.join("main.lock"))
-        .map_err(|_| unavailable("Session is open in another room. Close it before deleting."))?;
+        .map_err(|_| {
+            let text = "Session is open in another room. Close it before deleting. Keep the session (recommended): close its other Squad process, then retry. Cancel: leave this session unchanged.";
+            SessionFailure::Public {error: unavailable(text),cause: crate::failure::PublicCause::local(text)}
+        })?;
     validate_identity(&session)?;
     let archive = root.join("deleted-sessions").join(&session.id);
     managed_directory(&root.join("deleted-sessions"), false)?;
@@ -1802,23 +1830,21 @@ pub fn delete(root: &Path, prefix: &str, with_files: bool) -> Result<String, Roo
     let ledger = archive.join("ledger.db");
     managed_file(&ledger)?;
     if ledger.exists() {
-        return Err(unavailable(
-            "Retained ledger already exists; it will not be replaced.",
-        ));
+        return Err(unavailable("Retained ledger already exists; it will not be replaced.").into());
     }
     // Preserve all preexisting receipts before any schema upgrade. The final
     // exclusive claim below still handles concurrent collisions.
     DeleteReceipt::ensure_absent(&session.data_dir)?;
     prepare_writer(root)?;
     let mut db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
-    squad_store::schema::migrate(&mut db).map_err(unavailable)?;
+    squad_store::schema::migrate_with_notice(&mut db).map_err(unavailable)?;
     let mut receipt = DeleteReceipt::claim(&session.data_dir)?;
     managed_directory(&root.join("deleted-sessions"), true)?;
     managed_directory(&archive, true)?;
     if !receipt.owns_path() {
         return Err(unavailable(
             "Session deletion receipt changed; session data was kept. Choose another session or restore this store from backup.",
-        ));
+        ).into());
     }
     let intent = archive.join("cleanup.intent");
     squad_store::document::write_private(

@@ -719,26 +719,47 @@ complete -c squad -n "__fish_squad_using_subcommand models" -l bus-log-bodies -d
 complete -c squad -n "__fish_squad_using_subcommand models" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand models" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand models" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l json -d 'Emit versioned JSON for programs; never prompt'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l expert -d 'Use compact decision menus (default: saved preference)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l guided -d 'Show guided decision menus (default: saved preference)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l no-ping -l skip-ping -d 'Skip startup reachability requests (default: configured ping policy)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l ping -l force-ping -d 'Check every model even if it passed recently (default: reuse recent checks)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l bus-log-bodies -d 'Include human-visible message bodies in bus diagnostics; requires --bus-log'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -s h -l help -d 'Print help'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -s V -l version -d 'Print version'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -f -a "list" -d 'List saved sessions (also the default for `squad sessions`)'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -f -a "rename" -d 'Change a display name without rewriting conversation history'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -f -a "delete" -d 'Delete conversation data, retaining daily spend and exported files'
-complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from list rename delete help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l json -d 'Emit versioned JSON for programs; never prompt'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l expert -d 'Use compact decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l guided -d 'Show guided decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l no-ping -l skip-ping -d 'Skip startup reachability requests (default: configured ping policy)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l ping -l force-ping -d 'Check every model even if it passed recently (default: reuse recent checks)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l bus-log-bodies -d 'Include human-visible message bodies in bus diagnostics; requires --bus-log'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -s h -l help -d 'Print help'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -s V -l version -d 'Print version'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "recover" -d 'Resolve an interrupted deletion before reopening the session'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "list" -d 'List saved sessions (also the default for `squad sessions`)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "rename" -d 'Change a display name without rewriting conversation history'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "delete" -d 'Delete conversation data, retaining daily spend and exported files'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and not __fish_seen_subcommand_from recover list rename delete help" -f -a "help" -d 'Print this message or the help of the given subcommand(s)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l action -r -f -a "restore\t''
+finish\t''
+later\t''"
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l data-dir -d 'Use this data directory (default: SQUAD_DATA_DIR or platform data directory)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l bus-log -d 'Write message delivery diagnostics as JSON lines (default: no file)' -r -F
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l with-files -d 'Finish removing saved files from a committed deletion'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l json -d 'Emit versioned JSON for programs; never prompt'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l plain -d 'Avoid fullscreen and show headless alternatives (also SQUAD_PLAIN=1)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l quiet -d 'Suppress human command output and progress (JSON results remain available)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l expert -d 'Use compact decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l guided -d 'Show guided decision menus (default: saved preference)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l no-ping -l skip-ping -d 'Skip startup reachability requests (default: configured ping policy)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l ping -l force-ping -d 'Check every model even if it passed recently (default: reuse recent checks)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l bus-log-bodies -d 'Include human-visible message bodies in bus diagnostics; requires --bus-log'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -s h -l help -d 'Print help'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from recover" -s V -l version -d 'Print version'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from list" -l theme -d 'Colour theme (default: configured theme or automatic; see squad theme list)' -r
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from list" -s r -l resume -d 'Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix' -r
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from list" -l env-file -d 'Load this environment file (default: project .env, then user config)' -r -F
@@ -789,6 +810,7 @@ complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_su
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from delete" -l no-catalog-update -d 'Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from delete" -s h -l help -d 'Print help'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from delete" -s V -l version -d 'Print version'
+complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from help" -f -a "recover" -d 'Resolve an interrupted deletion before reopening the session'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from help" -f -a "list" -d 'List saved sessions (also the default for `squad sessions`)'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from help" -f -a "rename" -d 'Change a display name without rewriting conversation history'
 complete -c squad -n "__fish_squad_using_subcommand sessions; and __fish_seen_subcommand_from help" -f -a "delete" -d 'Delete conversation data, retaining daily spend and exported files'
@@ -850,6 +872,7 @@ complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcom
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from export" -f -a "trace" -d 'Save a trace result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from export" -f -a "rank" -d 'Save a rank result by run ID as Markdown'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from catalog" -f -a "prove" -d 'Validate ballot, attack, ruling and revise contracts; use --json for the catalog patch'
+complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from sessions" -f -a "recover" -d 'Resolve an interrupted deletion before reopening the session'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from sessions" -f -a "list" -d 'List saved sessions (also the default for `squad sessions`)'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from sessions" -f -a "rename" -d 'Change a display name without rewriting conversation history'
 complete -c squad -n "__fish_squad_using_subcommand help; and __fish_seen_subcommand_from sessions" -f -a "delete" -d 'Delete conversation data, retaining daily spend and exported files'

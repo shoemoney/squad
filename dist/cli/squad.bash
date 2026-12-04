@@ -310,6 +310,9 @@ _squad() {
             squad__subcmd__help__subcmd__sessions,list)
                 cmd="squad__subcmd__help__subcmd__sessions__subcmd__list"
                 ;;
+            squad__subcmd__help__subcmd__sessions,recover)
+                cmd="squad__subcmd__help__subcmd__sessions__subcmd__recover"
+                ;;
             squad__subcmd__help__subcmd__sessions,rename)
                 cmd="squad__subcmd__help__subcmd__sessions__subcmd__rename"
                 ;;
@@ -340,6 +343,9 @@ _squad() {
             squad__subcmd__sessions,list)
                 cmd="squad__subcmd__sessions__subcmd__list"
                 ;;
+            squad__subcmd__sessions,recover)
+                cmd="squad__subcmd__sessions__subcmd__recover"
+                ;;
             squad__subcmd__sessions,rename)
                 cmd="squad__subcmd__sessions__subcmd__rename"
                 ;;
@@ -351,6 +357,9 @@ _squad() {
                 ;;
             squad__subcmd__sessions__subcmd__help,list)
                 cmd="squad__subcmd__sessions__subcmd__help__subcmd__list"
+                ;;
+            squad__subcmd__sessions__subcmd__help,recover)
+                cmd="squad__subcmd__sessions__subcmd__help__subcmd__recover"
                 ;;
             squad__subcmd__sessions__subcmd__help,rename)
                 cmd="squad__subcmd__sessions__subcmd__help__subcmd__rename"
@@ -2370,7 +2379,7 @@ _squad() {
             return 0
             ;;
         squad__subcmd__help__subcmd__sessions)
-            opts="list rename delete"
+            opts="recover list rename delete"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2398,6 +2407,20 @@ _squad() {
             return 0
             ;;
         squad__subcmd__help__subcmd__sessions__subcmd__list)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        squad__subcmd__help__subcmd__sessions__subcmd__recover)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -2854,7 +2877,7 @@ _squad() {
             return 0
             ;;
         squad__subcmd__sessions)
-            opts="-r -h -V --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version list rename delete help"
+            opts="-r -h -V --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version recover list rename delete help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2930,7 +2953,7 @@ _squad() {
             return 0
             ;;
         squad__subcmd__sessions__subcmd__help)
-            opts="list rename delete help"
+            opts="recover list rename delete help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -2985,6 +3008,20 @@ _squad() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
+        squad__subcmd__sessions__subcmd__help__subcmd__recover)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
         squad__subcmd__sessions__subcmd__help__subcmd__rename)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 4 ]] ; then
@@ -3006,6 +3043,48 @@ _squad() {
                 return 0
             fi
             case "${prev}" in
+                --theme)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --resume)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                -r)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --env-file)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --data-dir)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --bus-log)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        squad__subcmd__sessions__subcmd__recover)
+            opts="-r -h -V --action --with-files --json --plain --quiet --theme --expert --guided --skip-ping --no-ping --force-ping --ping --resume --env-file --data-dir --bus-log --bus-log-bodies --no-catalog-update --help --version"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --action)
+                    COMPREPLY=($(compgen -W "restore finish later" -- "${cur}"))
+                    return 0
+                    ;;
                 --theme)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0

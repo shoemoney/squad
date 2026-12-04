@@ -627,9 +627,15 @@ async fn execute<R: RoomApi>(
                     ),
                     |error| (error.code, error.text.as_str()),
                 );
-                output
-                    .error(Some(request_id), code, message, false)
-                    .map_err(io_error)?;
+                if let Some(error) = &failure {
+                    output
+                        .payload_error(Some(request_id), error)
+                        .map_err(io_error)?;
+                } else {
+                    output
+                        .error(Some(request_id), code, message, false)
+                        .map_err(io_error)?;
+                }
             }
             if !output.json {
                 output

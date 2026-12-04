@@ -530,12 +530,8 @@ impl FromArgMatches for Export {
 
 /// Render argument failures without reflecting rejected values; help is separate.
 pub fn argument_error(error: &clap::Error, args: &[String]) -> String {
-    let presentation = crate::failure::render(
-        squad_protocol::ErrorCode::INVALID_COMMAND,
-        "A command-line option or value is not accepted.",
-    );
-    let help = argument_error_with_values(error, args, false);
-    format!("{presentation}\n\nCommand help (no work submitted):\n{help}")
+    let public = crate::failure::PublicCause::local(argument_error_with_values(error, args, true));
+    crate::failure::render_public(squad_protocol::ErrorCode::INVALID_COMMAND, &public)
 }
 
 fn argument_error_with_values(

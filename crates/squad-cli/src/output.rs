@@ -185,6 +185,25 @@ impl Output<'_> {
         let message = crate::failure::render(code, message);
         self.presented_error(id, code, &message, retryable)
     }
+    pub fn failure_cause(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        diagnostic: &str,
+        retryable: bool,
+        session: Option<&str>,
+        public: Option<&crate::failure::PublicCause>,
+    ) -> io::Result<()> {
+        match public {
+            Some(cause) => self.presented_error(
+                id,
+                code,
+                &crate::failure::render_public(code, cause),
+                retryable,
+            ),
+            None => self.error_in_session(id, code, diagnostic, retryable, session),
+        }
+    }
     pub fn argument_error(&mut self, error: &clap::Error, diagnostic: &str) -> io::Result<()> {
         self.presented_error(
             None,
@@ -240,6 +259,14 @@ impl Output<'_> {
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
+    }
+    pub fn payload_error(&mut self, id: Option<EventId>, error: &ErrorPayload) -> io::Result<()> {
+        self.presented_error(
+            id,
+            error.code,
+            &crate::failure::render_payload(error),
+            error.retryable,
+        )
     }
     pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
         let message = format!(

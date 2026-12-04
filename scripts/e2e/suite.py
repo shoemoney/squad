@@ -387,7 +387,12 @@ def session_rename(room):
     # A real saved conversation from the previous schema must migrate on rename.
     db=sqlite3.connect(path)
     assert db.execute('PRAGMA user_version').fetchone()[0] == 28
-    # Restore the real format-26 shape, rather than relabelling format 28.
+    # Reverse every schema-28 addition, not just its first column. The published
+    # v26 rename control proves migration independently of this populated fixture.
+    for table in ('admission_starts', 'admission_approvals', 'admission_jobs',
+                  'admission_runs', 'retired_billing_evidence', 'upgrade_notice_pending'):
+        assert db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] == 0, table
+        db.execute('DROP TABLE '+table)
     db.executescript("""ALTER TABLE attempts DROP COLUMN settled_cost_micros;
         DROP INDEX tournament_work_slot;
         CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target)

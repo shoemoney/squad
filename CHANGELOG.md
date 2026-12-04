@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- Preserve explicitly public CLI validation causes, argument values, HTTP statuses, owned session IDs and recommended repairs while keeping credentials and private failure payloads withheld. Keep JSON session management quiet during upgrades; recovery notices remain stored.
+
 - Route legacy argument errors and partial startup-check reports through the shared CLI failure presentation, withholding rejected values and private diagnostics.
 
 - Explain saved-work and charge uncertainty after a closed CLI feed; show labelled budget-argument repairs.
