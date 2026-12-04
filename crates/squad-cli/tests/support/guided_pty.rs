@@ -32,11 +32,12 @@ pub(super) fn capture(pty: &Pty, name: &str) {
 // wait predicates intact: a native confirmation or a failure is never approved
 // merely because the driver is waiting for a result.
 fn assert_forward_whole_path_review(screen: &str) {
+    assert_forward_review_row(screen, "> 3/t/T Run the paid tournament");
+}
+fn assert_forward_review_row(screen: &str, selected_row: &str) {
     assert!(screen.contains("Whole guided path · before paid work"));
     assert!(
-        screen
-            .lines()
-            .any(|line| { line.contains("> 3/t/T Run the paid tournament") }),
+        screen.lines().any(|line| line.contains(selected_row)),
         "whole-path review must preselect its forward row:\n{screen}"
     );
     assert!(screen.contains("4/q Cancel · keep the brief"));
@@ -88,7 +89,7 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
                 );
             }
             if whole_path_review_ready(&screen) {
-                assert_forward_whole_path_review(&screen);
+                assert_forward_review_row(&screen, "> 3/t Continue to the paid tournament");
             }
         }
         if chunk_size == 1 {
@@ -99,7 +100,7 @@ fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
         }
         let settled = parser.screen().contents();
         assert!(whole_path_review_ready(&settled));
-        assert_forward_whole_path_review(&settled);
+        assert_forward_review_row(&settled, "> 3/t Continue to the paid tournament");
         assert!(!settled.contains("Preflight"));
         if let Ok(dir) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
             std::fs::write(
