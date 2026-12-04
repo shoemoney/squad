@@ -154,74 +154,105 @@ fn revision_failure_stays_visible_while_retry_timer_restarts() {
             &mut FxQueue::new(),
         );
     }
-    for (width, height) in [(80, 24), (120, 36)] {
-        use ratatui::{Terminal, backend::TestBackend, layout::Size};
-        let mut app = squad_tui::app::App::new(
-            squad_tui::fx::TerminalCaps::resolve(|_| None, false, Size::new(width, height))
-                .unwrap(),
-        );
-        app.session = nancy_view::session(NegativeNancyStatus::Revising);
-        let id = *app.session.contests.keys().next().unwrap();
-        app.session.snapshot.context.active_contest = app.session.contests[&id].state.clone();
-        let work = WorkId::new();
-        let mut state = WorkStateEvent {
-            work_id: work,
-            trigger_event_id: EventId::new(),
-            target: Target::Member("ultra".parse().unwrap()),
-            context_id: ContextId("main".into()),
-            attempt: 0,
-            status: WorkStatus::Queued,
-            contest_id: Some(id),
-            debate_id: None,
-            case_id: None,
-            error: None,
-        };
-        // Actual runtime lifecycle: the work remains queued/in flight while a
-        // causal notice describes the retry; claims do not emit Running events.
-        deliver(
-            &mut app.session,
-            EnvelopePayload::WorkState(state.clone()),
-            1,
-        );
-        deliver(
-            &mut app.session,
-            EnvelopePayload::SystemNotice(SystemNotice {
-                code: "NANCY_REVISION_RETRY".parse().unwrap(),
-                text:
-                    "ultra revision attempt 1 failed: timed out; retrying attempt 2. /stop cancels."
-                        .parse()
-                        .unwrap(),
-                work_id: Some(work),
+    for (phase, code, message, reason) in [
+        (
+            NegativeNancyStatus::Revising,
+            "NANCY_REVISION_RETRY",
+            "ultra revision attempt 1 failed: timed out; retrying attempt 2. /stop cancels.",
+            "timed out",
+        ),
+        (
+            NegativeNancyStatus::Attacking,
+            "NANCY_ATTACK_RETRY",
+            "ultra critique attempt 1 failed: unknown repeated reason; retrying attempt 2. /stop cancels.",
+            "unknown repeated reason",
+        ),
+        (
+            NegativeNancyStatus::Attacking,
+            "PROVIDER_RETRY",
+            "Nancy critique ultra: attempt 1 failed because the reply included praise; reminder attempt 2 requests concrete failure reasons. /stop cancels.",
+            "reply included praise",
+        ),
+    ] {
+        for (width, height) in [(80, 24), (120, 36)] {
+            use ratatui::{Terminal, backend::TestBackend, layout::Size};
+            let mut app = squad_tui::app::App::new(
+                squad_tui::fx::TerminalCaps::resolve(|_| None, false, Size::new(width, height))
+                    .unwrap(),
+            );
+            app.session = nancy_view::session(phase);
+            let id = *app.session.contests.keys().next().unwrap();
+            app.session.snapshot.context.active_contest = app.session.contests[&id].state.clone();
+            let work = WorkId::new();
+            let mut state = WorkStateEvent {
+                work_id: work,
+                trigger_event_id: EventId::new(),
+                target: Target::Member("ultra".parse().unwrap()),
+                context_id: ContextId("main".into()),
+                attempt: 0,
+                status: WorkStatus::Queued,
+                contest_id: Some(id),
                 debate_id: None,
                 case_id: None,
-                contest_id: Some(id),
-            }),
-            2,
-        );
-        app.session.phase_notice = Some((id, "revising · step 4".into()));
-        assert!(app.session.error_payload.is_none());
-        assert!(app.session.work_in_flight(work));
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
-            .unwrap();
-        let buffer = terminal.backend().buffer();
-        let text = (0..height)
-            .map(|y| {
-                (0..width)
-                    .map(|x| buffer[(x, y)].symbol())
-                    .collect::<String>()
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        assert!(text.contains("timed out"), "{text}");
-        assert!(text.contains("retrying attempt 2"), "{text}");
-        let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(compact.contains("/stop cancels"), "{text}");
-        state.attempt = 2;
-        state.status = WorkStatus::Completed;
-        deliver(&mut app.session, EnvelopePayload::WorkState(state), 3);
-        assert!(app.session.error_payload.is_none());
-        assert!(squad_tui::widgets::negative_nancy::revision_retry_notice(&app.session).is_none());
+                error: None,
+            };
+            // Actual runtime lifecycle: the work remains queued/in flight while a
+            // causal notice describes the retry; claims do not emit Running events.
+            deliver(
+                &mut app.session,
+                EnvelopePayload::WorkState(state.clone()),
+                1,
+            );
+            deliver(
+                &mut app.session,
+                EnvelopePayload::SystemNotice(SystemNotice {
+                    code: code.parse().unwrap(),
+                    text: message.parse().unwrap(),
+                    work_id: Some(work),
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: Some(id),
+                }),
+                2,
+            );
+            deliver(&mut app.session, EnvelopePayload::SystemNotice(SystemNotice {
+            code: "PROVIDER_LIMITS".parse().unwrap(),
+            text: "each model has up to 3 min\nEach attempt: up to 180 s total.\nModel cooldown can add up to 180 s per attempt; generation remains capped at 180 s.".parse().unwrap(),
+            work_id: Some(work), debate_id: None, case_id: None, contest_id: Some(id),
+        }), 3);
+            app.session.phase_notice = Some((id, "Nancy phase in progress".into()));
+            assert!(app.session.error_payload.is_none());
+            assert!(app.session.work_in_flight(work));
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            terminal
+                .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            let text = (0..height)
+                .map(|y| {
+                    (0..width)
+                        .map(|x| buffer[(x, y)].symbol())
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(compact.contains("ultra"), "{text}");
+            assert!(compact.contains(reason), "{text}");
+            assert!(compact.contains("attempt 2"), "{text}");
+            assert!(
+                compact.contains("3 min") || compact.contains("180 s"),
+                "{text}"
+            );
+            assert!(!compact.contains("10 min"), "{text}");
+            assert!(compact.contains("/stop cancels"), "{text}");
+            state.attempt = 2;
+            state.status = WorkStatus::Completed;
+            deliver(&mut app.session, EnvelopePayload::WorkState(state), 4);
+            assert!(app.session.error_payload.is_none());
+            assert!(
+                squad_tui::widgets::negative_nancy::revision_retry_notice(&app.session).is_none()
+            );
+        }
     }
 }

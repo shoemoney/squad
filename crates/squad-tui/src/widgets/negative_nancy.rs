@@ -26,23 +26,35 @@ pub fn lines(state: &NegativeNancyState) -> Vec<String> {
 }
 
 /// Retry notices preserve the real failure without making in-flight work terminal.
-pub fn revision_retry_notice(session: &crate::session::Session) -> Option<String> {
+pub fn retry_notice(session: &crate::session::Session) -> Option<(WorkId, String)> {
     session.snapshot.events.iter().rev().find_map(|event| {
         let EnvelopePayload::SystemNotice(notice) = &event.content else {
             return None;
         };
-        if notice.code.as_str() != "NANCY_REVISION_RETRY"
-            || !notice
-                .work_id
-                .is_some_and(|work| session.work_in_flight(work))
-        {
+        let owned = matches!(
+            notice.code.as_str(),
+            "NANCY_REVISION_RETRY" | "NANCY_ATTACK_RETRY"
+        ) || (notice.code.as_str() == "PROVIDER_RETRY"
+            && notice.text.as_str().starts_with("Nancy critique "));
+        let work = notice.work_id?;
+        if !owned || !session.work_in_flight(work) {
             return None;
         }
         let view = session.contests.get(&notice.contest_id?)?;
-        matches!(&view.state, Some(ContestState::NegativeNancy(state))
-            if state.state == negative_nancy::NegativeNancyStatus::Revising)
-        .then(|| notice.text.to_string())
+        let Some(ContestState::NegativeNancy(state)) = &view.state else {
+            return None;
+        };
+        matches!(
+            state.state,
+            negative_nancy::NegativeNancyStatus::Attacking
+                | negative_nancy::NegativeNancyStatus::Revising
+        )
+        .then(|| (work, notice.text.to_string()))
     })
+}
+
+pub fn revision_retry_notice(session: &crate::session::Session) -> Option<String> {
+    retry_notice(session).map(|(_, text)| text)
 }
 
 #[derive(Debug, Clone, Default)]

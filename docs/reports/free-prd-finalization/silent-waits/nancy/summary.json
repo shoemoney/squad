@@ -1,0 +1,10 @@
+{
+  "focusedTests": 7,
+  "screenCases": 6,
+  "effectiveGenerationCapSeconds": 180,
+  "separateMaximumCooldownCreditSeconds": 180,
+  "liveRequestsUsed": 0,
+  "defaultRoundsChanged": false,
+  "forbiddenFilesChanged": false,
+  "combinedFmtClippy": "parent-owned after shared source merge"
+}

@@ -1,0 +1,9 @@
+   Compiling squad-tui v0.9.0-beta.1 (/home/shoemoney/.t3/worktrees/Squad/fix-v1.0.0-free-prd-fin-83892eda0ad94961/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.64s
+     Running tests/negative_nancy_view.rs (/home/shoemoney/.cache/squad-free-prd-finalization-target/debug/deps/negative_nancy_view-8d8ef0526d4ec95f)
+
+running 1 test
+test revision_failure_stays_visible_while_retry_timer_restarts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.06s
+
