@@ -104,9 +104,10 @@ impl WorkExecutor for BassAckwardsPrdExecutor {
             let result = match complete_object(&output) {
                 Err(e) => {
                     reason = format!(
-                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}); return one unambiguous complete object within the frozen word/token limits.",
+                        "The reply was not one complete JSON object ({} bytes, finish reason {:?}): {}. Return one unambiguous complete object within the frozen word/token limits.",
                         output.content.len(),
-                        output.finish_reason
+                        output.finish_reason,
+                        e.message
                     );
                     tracing::warn!(work_id = %grant.work.work_id, kind = ?kind, bytes = output.content.len(), error = %e, "bass_ackwards_prd response is not a JSON object");
                     None

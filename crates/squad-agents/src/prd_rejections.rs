@@ -133,7 +133,7 @@ impl Evidence {
         let saved = serde_json::to_vec_pretty(&record)
             .map_err(io::Error::other)
             .and_then(|bytes| write_private(&self.root, &filename, &bytes));
-        let summary = match saved {
+        match saved {
             Ok(()) => {
                 json!({"path":path, "rules":rule_text, "rulesTruncated":rules_truncated, "explanation":human})
             }
@@ -141,8 +141,7 @@ impl Evidence {
                 json!({"path":null,"rules":rule_text,"rulesTruncated":rules_truncated,"explanation":human,
                 "archiveError":format!("Private rejection evidence could not be saved ({:?})",error.kind())})
             }
-        };
-        summary
+        }
     }
 }
 
@@ -194,6 +193,16 @@ pub fn explanation(rule: &str) -> &'static str {
 fn write_private(root: &Path, filename: &str, bytes: &[u8]) -> io::Result<()> {
     use rustix::fs::{Mode, OFlags, fstat, fsync, mkdirat, open, openat};
     use std::{io::Write, path::Component};
+    // The trusted session root may have OS-managed ancestor aliases (for
+    // example /var on macOS). Resolve those once; archive descendants remain
+    // anchored no-follow operations. A symlink at the session root is refused.
+    if !std::fs::symlink_metadata(root)?.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Unsafe evidence directory",
+        ));
+    }
+    let root = std::fs::canonicalize(root)?;
     let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
     let mut dir = open(
         if root.is_absolute() { "/" } else { "." },
@@ -385,6 +394,27 @@ mod tests {
         assert!(summary["path"].is_null());
         assert!(summary["archiveError"].is_string());
         assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 0);
+        let linked_root = root.path().join("linked-session");
+        symlink(outside.path(), &linked_root).unwrap();
+        assert!(
+            sink(&linked_root, 3, WorkKind::BassAckwardsPrdMerge).reject(
+                "protocol",
+                &["missing decision".into()],
+                "{}"
+            )["path"]
+                .is_null()
+        );
+        std::fs::create_dir(outside.path().join("session")).unwrap();
+        let alias = linked_root.join("session");
+        let through_os_alias = sink(&alias, 3, WorkKind::BassAckwardsPrdMerge).reject(
+            "protocol",
+            &["missing decision".into()],
+            "{}",
+        );
+        assert!(
+            through_os_alias["path"].is_string(),
+            "existing ancestor aliases must work, like /var on macOS"
+        );
         std::fs::remove_file(root.path().join("rejections")).unwrap();
         std::fs::create_dir(root.path().join("rejections")).unwrap();
         std::fs::set_permissions(
