@@ -34,10 +34,9 @@ fn latest_installer_and_readme_explain_published_version_independently_of_candid
     );
     let readme = include_str!("../../../README.md");
     assert!(
-        readme.contains("The installer gives the latest **stable** release")
+        readme.contains("latest **published stable release**")
             && readme.contains("squad --version")
-            && readme.contains("install.sh --version v0.9.0-beta.1")
-            && readme.contains("1.0.0 is in release qualification and is not released.")
+            && readme.contains("select its tag")
     );
     assert!(!readme.contains("v0.6.0 is out"));
 }

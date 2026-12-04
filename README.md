@@ -16,7 +16,7 @@
 
 ✨ **Potential:** Several models answer alone, rank each other blind, and the winner is attacked, patched and written up while you press Enter.
 
-✅ **Proof:** question to saved PRD on real models for **$0.29** (Cheap class, 1.0 candidate, 2026-12-03). Squad is a Rust terminal app; this installs the latest stable release:
+✅ **Proof:** question to saved PRD on real models for **$0.29** (Cheap class, 1.0 candidate, 2026-12-03). Squad is a Rust terminal app; this installs the latest **published stable release**:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
@@ -66,7 +66,7 @@ squad
 | 📥 Other ways to install | Command or page |
 |:--|:--|
 | 🍺 Homebrew, stable formula | `brew install shoemoney/tap/squad` |
-| 🧪 The published beta, in its own folder (optional) | Five commands, just below; see the [install guide](docs/install.md) |
+| 🧪 The published beta, in its own folder (optional) | To install the beta, select its tag with the commands below; see the [install guide](docs/install.md) |
 | 🦀 Source | [Locked build](docs/install.md#from-source), Rust 1.99.1 |
 
 ```bash
