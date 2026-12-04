@@ -1703,15 +1703,12 @@ fn readback(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         body.push_str(&sec_md(doc.find(name)?, 1));
     }
     let open = bullets(&doc.preamble);
-    let mut appendix = String::new();
-    for s in doc.secs.iter().filter(|s| {
-        s.title == "Human raw answers"
-            || s.title
-                .split_once(". ")
-                .is_some_and(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
-    }) {
-        appendix.push_str(&sec_md(s, 0));
-    }
+    let appendix = doc
+        .secs
+        .iter()
+        .position(|s| s.title.starts_with("Round "))
+        .map(|start| doc.span(start, doc.secs.len()))
+        .unwrap_or_default();
     Some(Parts {
         summary: format!(
             "{status}. {} to settle before building from this spec.",
