@@ -45,3 +45,16 @@ The exploratory core library run exposed the imported accounting fixture `prd_st
 
 
 C5 merge seam: extended both existing `c5_terminal_quota_has_back_to_room_result_and_sessions_at_both_sizes_*` tests to exercise normalized receipts and legacy saved receipts lacking `quota_received_ms`. Both were red for legacy receipts: p queued paid continuation for a finished contest. `free_quota::resumable` now calls the same shared `reset_at(error, event.commit.accepted_at)` parser as the visible pause. No interrupt or paid renderer/confirmation dispatch body changes. The original C5 assertions and both dimensions remain. Red evidence: `/tmp/quota-legacy-terminal-red.log`; green evidence: `/tmp/quota-legacy-terminal-green.log` (quota_readthrough 12, protected quota_completed_preflight 2, help_truth_guard 20).
+
+
+## Final held-interface validation
+
+Implementation groups pushed: `35f0b8d21` (recovery receipt draw barrier and five-site tests) and `a7ad9c877` (legacy C5 receipt-time reconciliation). All 20 help-truth guards, all 12 paid_dispatch cases, all 19 input cases, 41 guided-menu cases, 10 whole-chain confirmation cases, 14 quota visibility cases and both unchanged protected quota regressions pass. Context recovery is 31 pass / 1 deliberately red; that red test is `admission_row6_recovery_submit_quote_above_threshold_does_not_approve_on_enter` at both required sizes, not skipped or ignored in the full run. The separate barrier-focused context run passed all 31 other cases.
+
+Full `cargo test -p squad-tui --no-fail-fast` completed 188 targets: 1,612 passed / 2 failed / 13 ignored. Neither documented workflow timeout occurred. Besides the intentionally red admission row, `selected_retry_still_requires_provider_start_admission` failed because the spend merge now correctly refuses the fixture's free-to-paid class change before its spending guard. Changed only that fixture's initial catalog price from free to the same paid price used at provider start. The work is now paid throughout; all original DAILY_MAX_REACHED and zero-provider-attempt assertions remain. The complete `ordinary_failure_choices` target then passed all 13 tests, including both required sizes and the real 401/key/500/retry/Esc app-loop journeys. There is now only the intentional row-6 policy failure outstanding in terminal tests; the full-run and rerun results are stated separately rather than presented as a wholly green run.
+
+Final `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` pass. Generator checks pass: TUI 823 rows / 49 pre-existing gaps, help audit 780 sites / 722 approved contracts. No added help exceptions, changed deadlines, accepted golden snapshots or palette entries. Protected `quota_completed_preflight.rs` remains byte-identical to words. The old unforgeable-interface transport experiment is absent; no `decide_admission` calls or new local comparison exist in TUI production code.
+
+Await the revised admission signature before wiring the five policy rows. No real provider, key/.env, server or setting changes. The task's internal build folder is removed after the completed checks.
+
+unverified

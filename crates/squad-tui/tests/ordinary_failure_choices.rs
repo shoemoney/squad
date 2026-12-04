@@ -254,7 +254,7 @@ fn selected_retry_still_requires_provider_start_admission() {
             0,
         )
         .unwrap();
-        store.call(|db|{db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-11-25T00:00:00Z')",[])?;Ok(())}).unwrap();
+        store.call(|db|{db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"1\",\"completion\":\"1\"}','[]','2026-11-25T00:00:00Z')",[])?;Ok(())}).unwrap();
         let meta = parser::SubmissionMeta::default();
         let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
         router
