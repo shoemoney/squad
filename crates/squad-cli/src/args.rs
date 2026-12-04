@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version = concat!(env!("CARGO_PKG_VERSION"), " (commit ", env!("SQUAD_BUILD_COMMIT"), "; built ", env!("SQUAD_BUILD_DATE"), "; target ", env!("SQUAD_BUILD_TARGET"), ")"),
     about = "Chat with a team of models, or manage saved sessions",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 130 interrupted",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 6 budget refusal; 7 daily free quota paused (resume after reset); 8 exact paid quote requires approval; 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
@@ -182,7 +182,11 @@ impl Parser for Cli {
             }) => args.json = cli.json,
             _ => {}
         }
-        if matches!(&cli.command, Some(Command::Send(args)) if args.message.is_empty() && args.file.is_none())
+        if matches!(&cli.command, Some(Command::Send(args))
+            if args.message.is_empty()
+                && args.file.is_none()
+                && args.confirm_question.is_none()
+                && args.cancel_question.is_none())
         {
             return Err(clap::Error::raw(
                 clap::error::ErrorKind::MissingRequiredArgument,
@@ -215,6 +219,8 @@ fn normalization_value_arg(arg: &str) -> bool {
             | "--oauth-audience"
             | "--oauth-subject"
             | "--max-usd"
+            | "--confirm-question"
+            | "--cancel-question"
             | "--tournament-entry-tokens"
     )
 }
@@ -967,6 +973,23 @@ mod resume_tests {
             Some("")
         );
     }
+    #[test]
+    fn saved_question_review_actions_need_no_message() {
+        let id = "01900000-0000-7000-8000-000000000001";
+        for flag in ["--confirm-question", "--cancel-question"] {
+            let cli = Cli::try_parse_from(["squad", "-r", "send", flag, id]).unwrap();
+            let Some(Command::Send(send)) = cli.command else {
+                panic!("expected send");
+            };
+            assert_eq!(
+                send.confirm_question.or(send.cancel_question),
+                Some(id.parse().unwrap())
+            );
+            assert!(send.message.is_empty());
+            assert!(Cli::try_parse_from(["squad", "send", "another question", flag, id]).is_err());
+        }
+    }
+
     #[test]
     fn resume_never_consumes_commands_or_messages() {
         let cli = Cli::try_parse_from(["squad", "-r", "doctor"]).unwrap();

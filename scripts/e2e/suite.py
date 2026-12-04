@@ -390,9 +390,11 @@ def session_rename(room):
     assert db.execute('PRAGMA user_version').fetchone()[0] == 28
     # Reverse every schema-28 addition, not just its first column. The published
     # v26 rename control proves migration independently of this populated fixture.
+    assert db.execute(
+        "SELECT COUNT(*) FROM admission_starts WHERE state NOT IN ('settled','abandoned')"
+    ).fetchone()[0] == 0
     for table in ('admission_starts', 'admission_approvals', 'admission_jobs',
                   'admission_runs', 'retired_billing_evidence', 'upgrade_notice_pending'):
-        assert db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0] == 0, table
         db.execute('DROP TABLE '+table)
     db.executescript("""ALTER TABLE attempts DROP COLUMN settled_cost_micros;
         DROP INDEX tournament_work_slot;
@@ -443,6 +445,15 @@ def session_delete(room):
     attempts=db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()
     reservations=db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()
     evidence=db.execute("SELECT a.work_id,a.attempt,json_extract(w.scheduling_meta,'$.selectedPriceClass'),json_extract(w.scheduling_meta,'$.selectedPriceModel') FROM attempts a JOIN work w ON a.work_id=w.work_id WHERE json_extract(w.scheduling_meta,'$.selectedPriceClass') IN ('free','paid','unknown') OR json_type(w.scheduling_meta,'$.selectedPriceModel')='text' ORDER BY a.work_id,a.attempt").fetchall()
+    admission_tables = (
+        'admission_runs', 'admission_jobs', 'admission_approvals', 'admission_starts',
+        'billing_receipt_evidence', 'billing_receipt_conflicts',
+    )
+    existing_tables = {row[0] for row in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+    admission_before = {
+        table: sorted(map(json.dumps, db.execute(f'SELECT * FROM "{table}"')))
+        for table in admission_tables if table in existing_tables
+    }
     db.close()
     assert attempts and spend and sum(row[1] for row in spend)>0
     second=clone_session(room,session_id);third=clone_session(room,session_id)
@@ -495,7 +506,11 @@ def session_delete(room):
         assert db.execute('SELECT * FROM attempts ORDER BY work_id,attempt').fetchall()==attempts
         assert db.execute('SELECT * FROM reservations ORDER BY reservation_id').fetchall()==reservations
         assert db.execute('SELECT work_id,attempt,selected_price_class,selected_price_model FROM retired_billing_evidence ORDER BY work_id,attempt').fetchall()==evidence
-        retained={'session_lifecycle','spend_daily','attempts','reservations','retired_billing_evidence'}
+        for table, expected in admission_before.items():
+            kept = sorted(map(json.dumps, db.execute(f'SELECT * FROM "{table}"')))
+            assert kept == expected, table
+        retained = {'session_lifecycle', 'spend_daily', 'attempts', 'reservations',
+                    'retired_billing_evidence', *admission_before}
         for (table,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
             rows=db.execute('SELECT * FROM "'+table.replace('\"','\"\"')+'"').fetchall()
             if table not in retained:assert not rows, (table,rows)
