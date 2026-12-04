@@ -212,6 +212,18 @@ impl App {
             self.quit = true;
             return;
         }
+        // Destructive decisions accept only the printed plain key. Keep exits
+        // above this gate so Ctrl+C remains available from every picker state.
+        if !key.modifiers.is_empty()
+            && (key.code == KeyCode::Enter
+                || (matches!(key.code, KeyCode::Char('d') | KeyCode::Delete)
+                    && self
+                        .session_picker
+                        .as_ref()
+                        .is_some_and(|picker| matches!(picker.edit, PickerEdit::Browse))))
+        {
+            return;
+        }
         if key.code == KeyCode::F(1) {
             self.help = Some(crate::widgets::help::HelpState::new(
                 crate::help::HelpContext::Sessions,

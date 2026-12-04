@@ -800,3 +800,102 @@ fn browser_shared_menu_recommends_only_keep_at_both_sizes() {
         assert!(app.switch_session.is_none());
     }
 }
+
+#[test]
+fn destructive_session_keys_require_fresh_plain_press_modifier_matrix() {
+    use crossterm::event::KeyEventKind;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct Mutations(AtomicUsize);
+    impl SessionNavigation for Mutations {
+        fn list(&self) -> Result<Vec<SessionEntry>, String> {
+            Ok(vec![SessionEntry {
+                id: "other".into(),
+                label: "Other room".into(),
+                unavailable: false,
+            }])
+        }
+        fn delete(&self, _: &str, _: bool) -> Result<(), String> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+        fn recover(&self, _: &str, _: bool) -> Result<String, String> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok("Recovered".into())
+        }
+        fn open(&self, _: &str) -> squad_tui::session::RoomFuture<'_, OpenSession> {
+            Box::pin(async { Err("unused".into()) })
+        }
+    }
+    for (w, h) in [(80, 24), (120, 36)] {
+        // Every combination of Shift, Control, Alt, Super, Hyper and Meta.
+        for bits in 0..64 {
+            let modifiers = KeyModifiers::from_bits_truncate(bits);
+            for kind in [
+                KeyEventKind::Press,
+                KeyEventKind::Repeat,
+                KeyEventKind::Release,
+            ] {
+                for mode in 0..6 {
+                    let nav = Arc::new(Mutations(AtomicUsize::new(0)));
+                    let mut app =
+                        App::new(TerminalCaps::resolve(|_| None, false, (w, h).into()).unwrap());
+                    app.session_navigation = Some(nav.clone());
+                    app.open_sessions();
+                    let picker = app.session_picker.as_mut().unwrap();
+                    picker.keep_current = false;
+                    picker.edit = match mode {
+                        0 | 1 => PickerEdit::Browse,
+                        2 | 3 => PickerEdit::Delete {
+                            choice: mode - 1,
+                            files: "Saved files".into(),
+                        },
+                        _ => PickerEdit::Recovery { choice: mode - 4 },
+                    };
+                    let code = match mode {
+                        0 => KeyCode::Char('d'),
+                        1 => KeyCode::Delete,
+                        _ => KeyCode::Enter,
+                    };
+                    app.handle(
+                        Event::Key(KeyEvent {
+                            code,
+                            modifiers,
+                            kind,
+                            state: crossterm::event::KeyEventState::NONE,
+                        }),
+                        Duration::ZERO,
+                    );
+                    let allowed = modifiers.is_empty() && kind == KeyEventKind::Press;
+                    if mode < 2 {
+                        assert_eq!(
+                            matches!(
+                                app.session_picker.as_ref().unwrap().edit,
+                                PickerEdit::Delete { .. }
+                            ),
+                            allowed,
+                            "{w}x{h} {mode} {modifiers:?} {kind:?}"
+                        );
+                    } else {
+                        assert_eq!(
+                            nav.0.load(Ordering::SeqCst),
+                            usize::from(allowed),
+                            "{w}x{h} {mode} {modifiers:?} {kind:?}"
+                        );
+                    }
+                    // Neither ignored modifiers nor a selected destructive row traps exits.
+                    press(&mut app, KeyCode::Esc);
+                    assert!(
+                        app.session_picker
+                            .as_ref()
+                            .is_none_or(|p| matches!(p.edit, PickerEdit::Browse))
+                    );
+                    app.handle(
+                        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+                        Duration::ZERO,
+                    );
+                    assert!(app.quit);
+                }
+            }
+        }
+    }
+}

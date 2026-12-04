@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## Unreleased
 
+- **Fixed:** Session deletion and recovery require a fresh plain confirmation key; modified keys cannot start or confirm deletion.
+
 - **Fixed:** Session browsing uses the shared stable Keep recommendation; long-path deletion decisions retain every choice and Esc at both terminal sizes.
 
 - **Fixed:** Make session-file cleanup observable between individual removals and verify deletion and restore recovery with real process-kill tests.
