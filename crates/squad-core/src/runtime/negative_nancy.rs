@@ -82,6 +82,8 @@ pub async fn execute(
         response_format: Some(
             serde_json::json!({"type":"json_schema","json_schema":{"name":"negative_nancy","strict":true,"schema":squad_protocol::negative_nancy::output_schema(&grant.work.kind)}}),
         ),
+        // The shared executor enforces Nancy's 180-second member-turn cap.
+        // Retain this policy's separately bounded model-cooldown credit.
         policy: ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
             visible_tokens: grant.work.max_output_tokens.unwrap_or(2048),
         }),

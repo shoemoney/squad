@@ -72,6 +72,11 @@ pub async fn execute(
                 off_task(body) || validate_shape(&grant.work.kind, body).is_err()
             });
         if non_answer && grant.work.attempt == 1 {
+            let reminder_reason = match &decoded {
+                Err(_) => "the reply was not complete JSON",
+                Ok(body) if off_task(body) => "the reply included praise, defence or fixes",
+                Ok(_) => "the reply did not match the critique structure",
+            };
             let original = decoded
                 .ok()
                 .unwrap_or_else(|| json!({"reasons":[],"offTask":output.content}));
@@ -91,6 +96,12 @@ pub async fn execute(
             {
                 Ok(next) => {
                     grant = next;
+                    provider_status(
+                        context,
+                        &grant,
+                        false,
+                        format!("Nancy critique {}: attempt 1 failed because {reminder_reason}; reminder attempt 2 requests only concrete failure reasons. /stop cancels.", grant.work.target),
+                    ).await?;
                     continue;
                 }
                 Err(_) => return submit_body(context, &grant, label(original)).await,

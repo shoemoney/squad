@@ -28,6 +28,7 @@ enum Scenario {
     SmallContext,
     InvalidAuthor,
     InvalidAllAuthors,
+    UnknownDuplicate,
 }
 struct Answers {
     scenario: Scenario,
@@ -115,7 +116,7 @@ impl Respond for Answers {
         if matches!(self.scenario, Scenario::SkipOne) && model.ends_with("member2") {
             return ResponseTemplate::new(500);
         }
-        let output = if revision {
+        let mut output = if revision {
             json!({"plan":"The revised service authenticates requests, stages rollout and monitors capacity.","dispositions":d["reasons"].as_array().unwrap().iter().map(|r|json!({"reasonId":r["reasonId"],"addressed":true,"why":"The rewritten plan now requires verification."})).collect::<Vec<_>>()})
         } else if matches!(self.scenario, Scenario::Repair) {
             json!({"reasons":[],"offTask":if count==1{"Great plan, you should add authentication."}else{"The plan is sound and will succeed."}})
@@ -127,6 +128,9 @@ impl Respond for Answers {
             };
             json!({"reasons":[{"title":title,"evidence":"The frozen plan leaves an explicit operational failure unbounded.","severity":"high","duplicateOf":null}],"offTask":null})
         };
+        if matches!(self.scenario, Scenario::UnknownDuplicate) && !revision && count == 1 {
+            output["reasons"][0]["duplicateOf"] = json!("not-a-collected-reason");
+        }
         let response = if matches!(self.scenario, Scenario::Free | Scenario::InvalidAllAuthors) {
             raw_sse(
                 stream_body(&output.to_string(), "stop")
@@ -451,7 +455,7 @@ async fn exhausted_revision_author_fails_over_and_preserves_completed_critiques(
         "two invalid author attempts, then one replacement"
     );
     let failed_attempts: i64 = f.db().query_row(
-        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind='negative_nancy.revision' AND json_extract(e.payload,'$.code')='NANCY_REVISION_RETRY' AND json_extract(e.payload,'$.text') LIKE '%attempt 1 failed: its answer could not be used for this step; retrying attempt 2%'",
+        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind='negative_nancy.revision' AND json_extract(e.payload,'$.code')='NANCY_REVISION_RETRY' AND json_extract(e.payload,'$.text') LIKE '%attempt 1 failed: address or reject every collected reason exactly once; retrying attempt 2%'",
         [], |r| r.get(0),
     ).unwrap();
     assert_eq!(
@@ -495,6 +499,22 @@ async fn one_reminder_goes_through_real_router_and_retains_labelled_reply() {
     assert!(r.reasons.is_empty());
     let n:i64=f.db().query_row("SELECT count(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind='negative_nancy.attack' AND a.attempt=2",[],|r|r.get(0)).unwrap();
     assert_eq!(n, 6);
+    let notices: i64 = f.db().query_row(
+        "SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='PROVIDER_RETRY' AND json_extract(payload,'$.text') LIKE 'Nancy critique %attempt 1 failed because the reply included praise, defence or fixes; reminder attempt 2%'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        notices, 6,
+        "each admitted reminder names the actor, failure and next purpose"
+    );
+    let enlarged: i64 = f.db().query_row(
+        "SELECT count(*) FROM work w JOIN attempts a USING(work_id) WHERE w.kind='negative_nancy.attack' AND a.attempt=2 AND (julianday(w.execution_deadline)-julianday(a.started_at))*86400>181",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        enlarged, 0,
+        "a critique reminder must not expand its 180-second generation cap"
+    );
     assert!(
         r.labelled_replies
             .iter()
@@ -775,5 +795,43 @@ async fn compact_report_names_findings_instead_of_internal_reason_ids() {
     for disposition in &report.revision.dispositions {
         assert!(compact.contains(disposition.why.as_str()));
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn nancy_schema_repairs_publish_the_rejecting_check_before_retry() {
+    let (f, room, _) = run(1, Scenario::UnknownDuplicate).await;
+    let notices: i64 = f.db().query_row(
+        "SELECT count(*) FROM events WHERE kind='system.notice' AND json_extract(payload,'$.code')='NANCY_ATTACK_RETRY' AND json_extract(payload,'$.text') LIKE '%critique attempt 1 failed: unknown repeated reason; retrying attempt 2%'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(notices, 6);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn nancy_generation_copy_and_grants_share_the_180_second_cap() {
+    let (f, room, _) = run(1, Scenario::Happy).await;
+    let db = f.db();
+    let limits: i64 = db.query_row(
+        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind LIKE 'negative_nancy.%' AND json_extract(e.payload,'$.code')='PROVIDER_LIMITS'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(limits, 7);
+    let deadlines: i64 = db.query_row("SELECT count(*) FROM work WHERE kind LIKE 'negative_nancy.%' AND execution_deadline IS NOT NULL", [], |row| row.get(0)).unwrap();
+    assert_eq!(deadlines, 7);
+    let bad_limits: i64 = db.query_row(
+        "SELECT count(*) FROM events e JOIN work w ON w.work_id=json_extract(e.payload,'$.workId') WHERE e.kind='system.notice' AND w.kind LIKE 'negative_nancy.%' AND json_extract(e.payload,'$.code')='PROVIDER_LIMITS' AND json_extract(e.payload,'$.text') NOT LIKE 'each model has up to 3 min%generation remains capped at 180 s.'",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(
+        bad_limits, 0,
+        "never advertise a 300/600-second generation budget over a 180-second grant"
+    );
+    let oversized: i64 = db.query_row(
+        "SELECT count(*) FROM work w JOIN attempts a USING(work_id) WHERE w.kind LIKE 'negative_nancy.%' AND (julianday(w.execution_deadline)-julianday(a.started_at))*86400>181",
+        [], |row| row.get(0),
+    ).unwrap();
+    assert_eq!(oversized, 0);
     room.shutdown().await.unwrap();
 }
