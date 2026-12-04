@@ -120,13 +120,21 @@ fn preflight_enter_owns_stale_transcript_focus() {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
         a.guided.screen = None;
         a.confirmation_limit_usd = 2.0;
+        a.session.snapshot.context.roster =
+            ["grok", "gemini"].map(|nick| nick.parse().unwrap()).into();
+        a.input
+            .restore_submission("@grok @gemini $debate Focus-safe topic");
+        a.submit();
+        let request = a.pending.take().expect("submission must reach admission");
+        let request_id = squad_core::router::request_id(&request);
+        assert!(a.awaiting_ack);
         a.handle(
             Event::Key(KeyEvent::new(KeyCode::F(6), KeyModifiers::NONE)),
             std::time::Duration::ZERO,
         );
         assert!(!a.focus_input);
         a.acknowledge(RequestResult::PendingConfirmation {
-            request_id: EventId::new(),
+            request_id,
             preflight: debate(3, true, false, false, 10).plan,
             cursor: Cursor::new(1).unwrap(),
         });
@@ -156,6 +164,10 @@ fn repeat_enter_is_inert_across_room_modal_owners() {
             "discard",
             "models",
             "diagnostics",
+            "rename",
+            "delete",
+            "theme",
+            "actions",
         ] {
             let mut a = App::new(TerminalCaps::resolve(|_| None, false, size.into()).unwrap());
             a.guided.screen = None;
@@ -166,6 +178,30 @@ fn repeat_enter_is_inert_across_room_modal_owners() {
                     .preflights
                     .push(debate(3, true, false, false, 10).plan),
                 "sessions" => a.session_picker = Some(Default::default()),
+                "rename" | "delete" => {
+                    use squad_tui::session_picker::{PickerEdit, SessionEntry, SessionPicker};
+                    a.session_picker = Some(SessionPicker {
+                        entries: vec![SessionEntry {
+                            id: "other".into(),
+                            label: "Saved session".into(),
+                            unavailable: false,
+                        }],
+                        edit: if owner == "rename" {
+                            PickerEdit::Rename {
+                                text: "keep name".into(),
+                                cursor: 9,
+                            }
+                        } else {
+                            PickerEdit::Delete {
+                                choice: 1,
+                                files: "saved files".into(),
+                            }
+                        },
+                        ..Default::default()
+                    });
+                }
+                "theme" => a.open_themes(),
+                "actions" => a.action_menu = true,
                 "palette" => a.palette = Some(Palette::from_app(&a)),
                 "help" => a.help = Some(HelpState::new(squad_tui::help::HelpContext::Composer)),
                 "search" => a.open_search(),
@@ -184,6 +220,14 @@ fn repeat_enter_is_inert_across_room_modal_owners() {
             a.handle(Event::Key(key), std::time::Duration::ZERO);
             assert!(a.pending.is_none() && !a.quit, "{owner} at {size:?}");
             assert_eq!(a.input.text(), draft);
+            assert!(
+                a.switch_session.is_none()
+                    && a.pending_export.is_none()
+                    && a.pending_save.is_none()
+            );
+            if let Some(picker) = &a.session_picker {
+                assert!(picker.notice.is_none());
+            }
         }
     }
 }
