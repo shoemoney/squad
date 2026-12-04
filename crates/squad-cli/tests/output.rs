@@ -138,7 +138,7 @@ fn topic_mismatch_explains_shared_question_in_human_and_json_errors() {
         )
         .unwrap();
         let text = String::from_utf8(if json { stdout } else { stderr }).unwrap();
-        assert!(text.contains("Send one shared question to both debaters"));
+        assert!(text.contains("Prepare one shared question for both debaters"));
         assert!(text.contains("wait for both replies"));
     }
 }

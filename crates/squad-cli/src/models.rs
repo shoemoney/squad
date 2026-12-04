@@ -5,7 +5,10 @@ use std::{fmt::Write, path::Path};
 
 pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, String> {
     if !data_dir.join("squad.db").exists() {
-        return Ok("No startup snapshot. Open the room to resolve models.\n".into());
+        return Ok(crate::failure::render(
+            squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
+            "No cached model snapshot exists.",
+        ));
     }
     let db = open_readonly(data_dir).map_err(|_| "Could not read model cache.".to_owned())?;
     let mut query = db.prepare("SELECT nick,requested_slug,resolved_slug,role,pricing_json FROM models ORDER BY CASE role WHEN 'member' THEN 0 ELSE 1 END,roster_order").map_err(|_| "Could not read model cache.".to_owned())?;
@@ -43,7 +46,10 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
         let _ = writeln!(text, "{}", squad_core::ping::FREE_NOTICE);
     }
     if text == "MODEL READINESS (7-day contest check)\n" {
-        text.push_str("No startup snapshot. Open the room to resolve models.\n");
+        text.push_str(&crate::failure::render(
+            squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
+            "No cached model snapshot exists.",
+        ));
     }
     if let Some(config) = config {
         let _ = writeln!(text, "Judge selection: {}", config.judge.model);
@@ -64,8 +70,12 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
             }) {
                 let _ = writeln!(
                     text,
-                    "{}: resolution missing or stale; open the room to resolve models.",
-                    agent.nick
+                    "{}: {}",
+                    agent.nick,
+                    crate::failure::render(
+                        squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
+                        "Cached model resolution no longer matches the configured roster."
+                    )
                 );
             }
         }

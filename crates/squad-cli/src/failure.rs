@@ -11,8 +11,21 @@ pub fn cause(error: &squad_protocol::ErrorPayload) -> &str {
     match error.provider_status {
         Some(401) => KEY_REFUSED,
         Some(403) => ACCESS_REFUSED,
-        Some(402) => "The OpenRouter account needs credits.",
-        Some(429) => "The provider is rate limiting this request.",
+        _ if error.provider_status.is_some()
+            || matches!(
+                error.code,
+                ErrorCode::PROVIDER_ERROR
+                    | ErrorCode::PROVIDER_TIMEOUT
+                    | ErrorCode::PROVIDER_NETWORK_ERROR
+                    | ErrorCode::CONTEXT_TOO_LARGE
+            ) =>
+        {
+            squad_protocol::public_failure::cause(
+                error.code,
+                error.provider_status,
+                error.provider_message.as_deref().unwrap_or(""),
+            )
+        }
         _ => error.text.as_str(),
     }
 }
@@ -22,7 +35,13 @@ pub fn recovery(decision: &squad_protocol::RecoveryDecision) -> squad_protocol::
     use squad_protocol::RecoveryAction::*;
     let mut safe = decision.clone();
     safe.details = serde_json::json!({"privateDiagnosticWithheld": true});
+    let preferred = safe
+        .options
+        .iter()
+        .position(|o| o.action == Edit)
+        .or_else(|| safe.options.iter().position(|o| o.action == Cancel));
     for (index, option) in safe.options.iter_mut().enumerate() {
+        option.selected = preferred == Some(index);
         option.key = if option.action == Cancel {
             "Esc".into()
         } else {
@@ -55,9 +74,13 @@ pub enum Charge {
 
 pub fn charge_text(charge: Charge) -> String {
     match charge {
-        Charge::Unknown => "Cost unknown: unknown counts calls without a final cost. Already started provider calls may remain billable. Check OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call.".into(),
-        Charge::Known(amount) => format!("Known cost ${amount:.6}. Check OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call."),
-        Charge::NotStarted => "No work started; no new provider charge is possible for this refused request.".into(),
+        Charge::Unknown => squad_protocol::public_failure::UNKNOWN_CHARGE.into(),
+        Charge::Known(amount) => format!(
+            "Known cost ${amount:.6}. Check OpenRouter usage at https://openrouter.ai/activity before retrying; a retry starts a new potentially billable call."
+        ),
+        Charge::NotStarted => {
+            "No work started; no new provider charge is possible for this refused request.".into()
+        }
     }
 }
 
@@ -124,6 +147,29 @@ fn summary(code: ErrorCode) -> &'static str {
 /// contain the stable error code rather than potentially reflected private input.
 pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     use ErrorCode::*;
+    let (code, nested_status) = squad_protocol::public_failure::unwrap_error(code, diagnostic);
+    let diagnostic = match nested_status {
+        Some(401) => KEY_REFUSED,
+        Some(403) => ACCESS_REFUSED,
+        Some(402) => "The OpenRouter account needs credits.",
+        Some(429) => "The provider is rate limiting this request.",
+        _ => diagnostic,
+    };
+    let recognized = if matches!(code, CONTEXT_TOO_LARGE | MESSAGE_TOO_LARGE) {
+        None
+    } else {
+        squad_protocol::public_failure::recognized_cause(diagnostic)
+    };
+    if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(diagnostic) {
+        return model_checks(&report);
+    }
+    // A size failure cannot become a key failure because a reflected body says
+    // "invalid key". The typed size code takes precedence over all prose.
+    let diagnostic = if matches!(code, CONTEXT_TOO_LARGE | MESSAGE_TOO_LARGE) {
+        ""
+    } else {
+        diagnostic
+    };
     // Provider prose can reflect a prompt. Only structured status-derived causes
     // may override a provider error's family; words in a body cannot diagnose a key.
     let diagnostic = if matches!(
@@ -148,12 +194,22 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         diagnostic
     };
     let lower = diagnostic.to_ascii_lowercase();
-    let default_repair = match code {
+    let default_repair: String = match code {
         ErrorCode::INTERNAL_ERROR | ErrorCode::UNAVAILABLE => {
             "Check configuration and saved data: squad doctor".into()
         }
-        _ => crate::explain::fix(code),
+        ErrorCode::IDEMPOTENCY_CONFLICT | ErrorCode::REGEN_NOT_ALLOWED | ErrorCode::WORK_CANCELLED => "Inspect retained work before considering another call: squad export room".into(),
+        ErrorCode::RECIPIENT_REQUIRED | ErrorCode::UNKNOWN_RECIPIENT | ErrorCode::INVALID_REFERENCE | ErrorCode::JUDGE_QUOTE_REQUIRED => "Inspect configured members and saved replies without submitting: squad models; squad export room; prepare a recipient such as @all before sending".into(),
+        _ => "Inspect the retained session and command help without submitting work: squad --help".into(),
     };
+    let setting = diagnostic.split_whitespace().find(|word| {
+        word.starts_with("SQUAD_")
+            && word.len() <= 100
+            && word
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+    });
+    let config_repair = setting.map(|setting| format!("Correct {setting} locally or remove the process override: unset {setting}; inspect accepted values: squad doctor --env"));
     let model_check = serde_json::from_str::<squad_core::ping::PingReport>(diagnostic).ok();
     let interrupted_check = model_check.as_ref().is_some_and(|report| {
         report.models.iter().any(|model| {
@@ -166,7 +222,96 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             )
         })
     });
-    let (sentence, recommended, alternative) = if code == CREDENTIALS_MISSING
+    let (sentence, recommended, alternative) = if diagnostic.starts_with("TOKIO_WORKER_THREADS ")
+        || diagnostic.starts_with("Cannot start async runtime: TOKIO_WORKER_THREADS ")
+    {
+        (
+            "TOKIO_WORKER_THREADS must be a positive whole number; the async worker could not start.",
+            "Remove the invalid override: unset TOKIO_WORKER_THREADS",
+            "Set a positive number before restarting; no provider work has started",
+        )
+    } else if [
+        "A command-line option is not recognized.",
+        "The requested command is not recognized.",
+        "A command-line value is not accepted for this option.",
+        "A required command-line value or option is missing.",
+        "These command-line options cannot be combined.",
+    ]
+    .contains(&diagnostic)
+    {
+        (
+            diagnostic,
+            "Inspect accepted commands and options without starting work: squad --help",
+            "Correct the arguments locally before running the command again",
+        )
+    } else if diagnostic == "--quote accepts at most 12 sequences" {
+        (
+            "--quote accepts at most 12 sequences.",
+            "Edit the quote list locally to contain at most 12 saved reply sequences",
+            "Inspect quoting options without submitting work: squad send --help",
+        )
+    } else if diagnostic == "Tune evaluation did not finish." {
+        (
+            "Tune evaluation did not finish; the existing prompt and evidence are kept.",
+            "Inspect saved evidence without rerunning the evaluation: squad export room",
+            "Keep the prompt and exit",
+        )
+    } else if diagnostic == "Tune result could not be read." {
+        (
+            "The saved Tune result could not be read safely.",
+            "Keep the session files and inspect an existing backup without rerunning work",
+            "Exit and report the saved result reference",
+        )
+    } else if lower.contains("writer version could not be read") {
+        (
+            "The saved writer-version marker could not be read; existing files are kept.",
+            "Inspect the selected data folder and its writer-version marker locally without opening paid work",
+            "Use a separate data folder only after reviewing its settings",
+        )
+    } else if diagnostic.starts_with("Plan output must end in -prd.md") {
+        (
+            "The plan output filename must end in -prd.md.",
+            "Correct the -o filename locally before returning to squad run plan",
+            "Read plan options without running work: squad run plan --help",
+        )
+    } else if diagnostic.starts_with("Cannot write plan output to") {
+        (
+            "The completed PRD could not be copied to the requested output destination; its original file is kept.",
+            "Inspect the completed session's saved PRD before copying it to a writable destination",
+            "Keep the result and exit; do not generate another PRD",
+        )
+    } else if diagnostic.starts_with("Non-loopback HTTP requires")
+        || diagnostic.starts_with("MCP public URL")
+        || diagnostic.starts_with("missing MCP public URL")
+    {
+        (
+            "The MCP listener address and public URL do not satisfy remote-access requirements.",
+            "Inspect connection options: squad mcp --help; choose loopback or a valid HTTPS public URL",
+            "Stop without starting the listener",
+        )
+    } else if diagnostic.to_ascii_lowercase().contains("oauth") {
+        (
+            "The MCP OAuth configuration or discovery check failed.",
+            "Review the issuer, audience and signing-key settings: squad mcp --help",
+            "Stop and keep the existing configuration",
+        )
+    } else if diagnostic
+        .to_ascii_lowercase()
+        .contains("address already in use")
+        || diagnostic.to_ascii_lowercase().contains("failed to bind")
+    {
+        (
+            "The requested MCP listener address is already in use or could not be bound.",
+            "Inspect the local listener and choose an unused address: squad mcp --help",
+            "Stop without replacing the existing listener",
+        )
+    } else if diagnostic.to_ascii_lowercase().contains("handshake") {
+        (
+            "The MCP client connection ended before its handshake completed.",
+            "Check the client's stdio command and connection configuration: squad mcp --help",
+            "Disconnect and keep saved data",
+        )
+    } else if code == CREDENTIALS_MISSING
         || lower.contains("openrouter_api_key is required")
         || lower.contains("no openrouter key is configured")
     {
@@ -181,18 +326,19 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Replace the unreadable key: squad setup",
             "Check the corrected key: squad doctor --online",
         )
-    } else if lower.contains("invalid key")
-        || lower.contains("key has an invalid format")
-        || lower.contains("whitespace")
-        || lower.contains("openrouter_api_key is a placeholder")
+    } else if matches!(code, CONFIG_INVALID | CREDENTIALS_MISSING)
+        && (diagnostic.starts_with("Invalid key")
+            || diagnostic == "Paste a key without whitespace."
+            || lower.starts_with("the configured openrouter key has an invalid format")
+            || lower.starts_with("openrouter_api_key is a placeholder"))
     {
         (
             "The configured OpenRouter key has an invalid format.",
             "Correct the key: squad setup",
             "Check the key without generating replies: squad doctor --online",
         )
-    } else if lower.contains("key rejected")
-        || lower.contains("key was refused")
+    } else if (matches!(code, CONFIG_INVALID | CREDENTIALS_MISSING)
+        && (lower.starts_with("key rejected") || lower.starts_with("openrouter key was refused")))
         || diagnostic == KEY_REFUSED
     {
         (
@@ -205,6 +351,30 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             ACCESS_REFUSED,
             "Review account permissions and limits: https://openrouter.ai/settings",
             "Check access again: squad doctor --online",
+        )
+    } else if lower.contains("invalid provider url") {
+        (
+            "The configured provider URL is invalid; use an HTTP or HTTPS address without embedded credentials.",
+            "Remove the invalid process override and inspect the environment file: unset OPENROUTER_BASE_URL",
+            "Review accepted settings without generating work: squad doctor --env",
+        )
+    } else if lower.contains("invalid credential format") {
+        (
+            "The configured OpenRouter key has an invalid format.",
+            "Correct the key locally before any account check: squad setup",
+            "Review the key settings: https://openrouter.ai/keys",
+        )
+    } else if lower.contains("network request failed") {
+        (
+            "The free account check could not reach the configured provider endpoint.",
+            "Inspect the connection and provider URL before checking again: squad doctor --env",
+            "Keep settings and exit",
+        )
+    } else if lower.contains("invalid endpoint response") {
+        (
+            "The account endpoint returned an unreadable response.",
+            "Inspect the configured provider URL and account endpoint: squad doctor --env",
+            "Keep settings and exit",
         )
     } else if diagnostic == "OpenRouter returned an unreadable account check response." {
         (
@@ -243,7 +413,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     {
         (
             NO_MODELS,
-            "Check again or choose other models: squad setup",
+            "Inspect available models without running checks: squad catalog",
             "Check connection and access: squad doctor --online",
         )
     } else if model_check.is_some()
@@ -251,26 +421,50 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     {
         (
             "Some model checks failed; review the selected members and judge.",
-            "Check again or choose other models: squad setup",
+            "Inspect available models without running checks: squad catalog",
             "Check connection and access: squad doctor --online",
         )
     } else if lower.contains("input exceeds") || code == MESSAGE_TOO_LARGE {
         (
             "Material exceeds the room input limit. File input must be at most 1 MiB of UTF-8 text.",
-            "Choose a smaller text file: squad send --file <path>",
-            "Paste a shorter message: squad send '<message>'",
+            "Shorten the input locally to at most 1 MiB before returning to the same command",
+            "Choose another UTF-8 text file; do not resubmit until you have reviewed it",
         )
     } else if lower.contains("input is empty") || lower.starts_with("supply a message") {
         (
             "The input contains no text.",
-            "Choose a nonempty text file: squad send --file <path>",
-            "Supply a message: squad send '<message>'",
+            "Add text to the input file or draft before returning to the same command",
+            "Choose another nonempty UTF-8 text file",
+        )
+    } else if diagnostic == "Input file does not exist" {
+        (
+            "The input file does not exist.",
+            "Correct the --file path or restore the file locally before returning to the same command",
+            "Prepare the text in a readable file without submitting it",
+        )
+    } else if diagnostic == "File permissions prevent reading the input file" {
+        (
+            "File permissions prevent reading the input file.",
+            "Repair the input file permissions locally before returning to the same command",
+            "Choose a readable copy of the input file",
+        )
+    } else if diagnostic == "Input file is not UTF-8" {
+        (
+            "The input file is not UTF-8 text.",
+            "Convert a copy of the input file to UTF-8 locally before returning to the same command",
+            "Prepare a shorter UTF-8 text file without submitting it",
+        )
+    } else if diagnostic == "Cannot read input file completely" {
+        (
+            "The input could not be read completely.",
+            "Inspect the local input stream or file and prepare a readable copy before returning to the same command",
+            "Keep the draft and exit",
         )
     } else if lower.contains("input file") || lower.contains("readable utf-8") {
         (
             "The input could not be read as UTF-8 text.",
-            "Choose a readable text file: squad send --file <path>",
-            "Supply a message: squad send '<message>'",
+            "Check the input file's permissions and encoding locally; use readable UTF-8 text",
+            "Choose another text file before returning to the same command",
         )
     } else if lower.contains("could not read export snapshot")
         || lower.contains("invalid committed export snapshot")
@@ -308,19 +502,27 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
             "Check connection and access: squad doctor --online",
             "Choose models later: squad setup",
         )
+    } else if lower.starts_with("model_resolution_failed")
+        && (lower.contains("no validated concrete target") || lower.contains("alias"))
+    {
+        (
+            "This configured model shortcut has no validated current model target.",
+            "Inspect the current catalog and edit the shortcut locally: squad catalog",
+            "Inspect configured models without starting a scan: squad models",
+        )
     } else if lower.contains("model_resolution_failed")
         || lower.starts_with("unknown model")
         || lower.starts_with("unknown openrouter model")
     {
         (
             "This model name could not be resolved.",
-            "Choose a current catalog model: squad setup",
+            "Inspect the current catalog and edit model settings locally: squad catalog",
             "Check connection and access: squad doctor --online",
         )
     } else if code == MODEL_UNAVAILABLE {
         (
             "A selected model is unavailable.",
-            "Choose a current available model: squad setup",
+            "Inspect model availability without generating replies: squad catalog",
             "Check connection and access: squad doctor --online",
         )
     } else if matches!(code, PROVIDER_TIMEOUT | PROVIDER_NETWORK_ERROR)
@@ -384,7 +586,9 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     } else if code == CONFIG_INVALID {
         (
             "The configuration contains an invalid setting.",
-            "Find and correct the setting: squad doctor",
+            config_repair
+                .as_deref()
+                .unwrap_or("Find and correct the setting: squad doctor"),
             "Review accepted settings: squad doctor --env",
         )
     } else if code == SESSION_NOT_FOUND
@@ -397,27 +601,27 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         if lower.contains("permission") || lower.contains("cannot access") {
             (
                 "This session could not be opened because its files could not be accessed.",
-                "Check session locations and restore access without deleting files: squad sessions list",
+                "Inspect the selected session's file permissions locally without deleting or reopening the database",
                 "Start another session: squad",
             )
         } else if lower.contains("damaged") || lower.contains("corrupt") {
             (
                 "This session could not be read safely; keep its files for recovery.",
-                "Restore this session from a backup; locate it with: squad sessions list",
+                "Keep this session's files untouched and inspect an existing backup before restoring anything",
                 "Start another session: squad",
             )
         } else {
             (
                 "Saved session data could not be accessed.",
-                "Inspect saved sessions and file access: squad sessions list",
+                "Inspect the selected session's files locally; keep the database and its WAL files together",
                 "Start another session: squad",
             )
         }
     } else if code == DEBATE_TOPIC_MISMATCH {
         (
             "Debaters' solutions must answer the same user message.",
-            "Send one shared question to both debaters: squad send '@alice @bob <question>'; wait for both replies",
-            "Read debate help: squad --help",
+            "Review the saved questions and replies before making another paid request: squad export room",
+            "Prepare one shared question for both debaters; wait for both replies only after explicitly approving a new request",
         )
     } else if diagnostic.contains(crate::onboarding::TERMINAL_HELP) {
         (
@@ -438,7 +642,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     {
         (
             "No usable price is available for a selected model, so this call cannot be quoted safely.",
-            "Choose a model with published prices: squad setup",
+            "Inspect published prices without making a model call: squad catalog",
             "Refresh the model list: squad catalog --refresh",
         )
     } else if code == COST_UNKNOWN
@@ -460,7 +664,7 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
     } else if code == DAILY_MAX_REACHED {
         (
             "This request exceeds the remaining spending allowance.",
-            "Choose fewer or cheaper models: squad setup",
+            "Inspect spending and model prices without generating work: squad doctor; squad catalog",
             "Inspect spending and limits: squad doctor",
         )
     } else if code == CONTEXT_TOO_LARGE {
@@ -522,7 +726,204 @@ pub fn render(code: ErrorCode, diagnostic: &str) -> String {
         text.push_str(&format!("\ndetails: owner pid {pid}"));
     }
 
-    text
+    let safe_cause = if lower.contains("could not bind mcp http listener")
+        && lower.contains("permission")
+    {
+        Some(
+            "Operating-system permissions prevented opening the requested MCP listener address."
+                .into(),
+        )
+    } else if code == COST_UNKNOWN {
+        Some(squad_protocol::public_failure::cost_cause(diagnostic).to_owned())
+    } else if diagnostic.starts_with("Room worker unavailable: ") {
+        let cause = diagnostic.trim_start_matches("Room worker unavailable: ");
+        let known = [
+            "this process does not own the selected execution.",
+            "the selected execution could not be found.",
+            "the selected execution is not ready to run.",
+            "the selected work changed before the operation completed.",
+            "the saved database is busy or locked.",
+            "file permissions blocked access to saved data.",
+            "saved data does not match its expected format.",
+            "saved data could not be read safely.",
+        ];
+        Some(if known.contains(&cause) {
+            format!("The room worker could not complete its operation: {cause}")
+        } else {
+            "The room worker could not complete its operation.".into()
+        })
+    } else if diagnostic == "No cached model snapshot exists." {
+        Some("No cached model snapshot exists for this session.".into())
+    } else if diagnostic == "Cached model resolution no longer matches the configured roster." {
+        Some("The saved model resolution no longer matches the configured roster.".into())
+    } else if diagnostic.starts_with("Could not read model cache") {
+        Some("The saved model-resolution cache could not be read safely.".into())
+    } else if diagnostic.starts_with("Invalid stored contract") {
+        Some("The saved result does not match the expected data format; its files are kept.".into())
+    } else if lower.contains("cannot resolve data directory without home") {
+        Some(
+            "The data folder cannot be resolved without HOME; set SQUAD_DATA_DIR or --data-dir."
+                .into(),
+        )
+    } else if lower.contains("data directory is not writable") {
+        Some("The saved-data folder is not writable; existing files are kept.".into())
+    } else if lower.contains("invalid environment file") {
+        Some(
+            "The environment file has an invalid entry; correct its NAME=value syntax locally."
+                .into(),
+        )
+    } else if lower.contains("environment file not found") {
+        Some("The selected environment file does not exist; correct --env-file or restore that file.".into())
+    } else if lower.contains("cannot read environment file") {
+        Some("The selected environment file could not be read; inspect its permissions and text encoding.".into())
+    } else if diagnostic.starts_with("Configuration: ") {
+        let raw = diagnostic.trim_start_matches("Configuration: ");
+        let prefix = raw.split(':').next().unwrap_or("");
+        if [
+            "SQUAD_",
+            "OPENROUTER_",
+            "Reserved member nick",
+            "Invalid member nick",
+            "Duplicate member nick",
+            "Environment file",
+            "Cannot read environment file",
+            "Invalid environment file",
+        ]
+        .iter()
+        .any(|start| prefix.starts_with(start))
+        {
+            Some(format!("{}.", prefix.trim_end_matches('.')))
+        } else {
+            Some("A configuration setting cannot be used; inspect the configuration report.".into())
+        }
+    } else if lower.contains("data path is not a directory") {
+        Some("The saved-data path names a file instead of a folder.".into())
+    } else if diagnostic.starts_with("Prompt pack:") {
+        Some("The configured prompt pack could not be loaded; its files are kept.".into())
+    } else if diagnostic.starts_with("Logging:") {
+        Some("The diagnostic log folder could not be opened for writing.".into())
+    } else if diagnostic.starts_with("Model resolution:")
+        || diagnostic.contains("Cached model resolution is missing or stale")
+    {
+        Some(
+            "Cached model resolution is missing, stale or unreadable; it has not been refreshed."
+                .into(),
+        )
+    } else if diagnostic.starts_with("Diagnostics:") {
+        Some("Saved session diagnostics could not read the selected data safely.".into())
+    } else if matches!(
+        code,
+        PROVIDER_ERROR
+            | PROVIDER_TIMEOUT
+            | PROVIDER_NETWORK_ERROR
+            | CONTEXT_TOO_LARGE
+            | MESSAGE_TOO_LARGE
+            | MODE_INVALID_OUTPUT
+            | JUDGE_INVALID_MODE_OUTPUT
+            | JUDGE_INVALID_VERDICT
+            | JUDGE_INVALID_RANKING
+    ) {
+        Some(
+            recognized
+                .unwrap_or_else(|| squad_protocol::public_failure::cause(code, nested_status, ""))
+                .to_owned(),
+        )
+    } else if code == MODEL_CATALOG_UNAVAILABLE
+        || diagnostic.starts_with("MODEL_RESOLUTION_FAILED catalog")
+    {
+        Some(
+            if diagnostic.to_ascii_lowercase().contains("invalid")
+                || diagnostic.to_ascii_lowercase().contains("parse")
+                || diagnostic.to_ascii_lowercase().contains("malformed")
+            {
+                "OpenRouter returned a model catalog that could not be read safely."
+            } else {
+                "Could not reach OpenRouter to load the model list."
+            }
+            .into(),
+        )
+    } else if lower.contains("database disk image is malformed") || lower.contains("not a database")
+    {
+        Some("The saved database is damaged or is not a valid session database; keep its files for recovery.".into())
+    } else if lower.contains("database is locked")
+        || lower.contains("database is busy")
+        || lower.contains("sqlite_busy")
+    {
+        Some("The saved session database is busy or locked by another operation.".into())
+    } else if lower.contains("store is damaged or missing")
+        || (lower.contains("no such file")
+            && (code == SESSION_NOT_FOUND
+                || lower.contains("database")
+                || lower.contains("wal sidecar")))
+    {
+        Some("The selected session's saved database is missing or cannot be read safely.".into())
+    } else if lower.contains("permission denied") {
+        Some("File permissions prevented this operation; the existing files are kept.".into())
+    } else if lower.contains("no space left") || lower.contains("disk full") {
+        Some("The destination has no free space; the result could not be saved.".into())
+    } else {
+        None
+    };
+    if let Some(cause) = safe_cause {
+        text = text.replacen(sentence, &cause, 1);
+    }
+    if matches!(code, MODEL_UNAVAILABLE | CONFIG_INVALID) {
+        if let Some(setting) = diagnostic
+            .split_whitespace()
+            .map(|word| word.trim_matches(|ch: char| ch == ':' || ch == ','))
+            .find(|word| {
+                word.starts_with("SQUAD_")
+                    && word.len() <= 100
+                    && word
+                        .chars()
+                        .all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
+            })
+        {
+            text.push_str(&format!("\nReference: configuration setting {setting}"));
+        }
+    }
+    if code == DAILY_MAX_REACHED
+        && let Some(cause) = squad_protocol::public_failure::budget_cause(diagnostic)
+    {
+        text = text.replacen(sentence, &cause, 1);
+    }
+    if diagnostic.starts_with("Session ") {
+        if let Some(id) = diagnostic
+            .split_whitespace()
+            .nth(1)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        {
+            text.push_str(&format!("\nReference: selected session {id}"));
+        }
+        if let Some(path) = diagnostic
+            .split("store is damaged or missing: ")
+            .nth(1)
+            .and_then(|tail| tail.split(". Cause:").next())
+        {
+            text.push_str(&format!(
+                "\ndetails: saved store location {}",
+                squad_protocol::public_failure::redact_text(path)
+            ));
+        }
+    }
+    if diagnostic.starts_with("Cannot write plan output to")
+        && let Some(saved) = diagnostic
+            .split("The completed PRD remains at ")
+            .nth(1)
+            .and_then(|tail| tail.split(". Choose a writable destination").next())
+    {
+        text.push_str(&format!(
+            "\nReference: retained PRD {}",
+            squad_protocol::public_failure::redact_text(saved)
+        ));
+    }
+    if recognized == Some(squad_protocol::public_failure::NOT_SENT) {
+        text = text.replace(
+            &charge_text(Charge::Unknown),
+            "No request was sent; no provider charge is possible for this attempt.",
+        );
+    }
+    squad_protocol::public_failure::redact_text(&text)
 }
 
 #[cfg(test)]
@@ -594,12 +995,12 @@ mod tests {
             (
                 ErrorCode::MODEL_UNAVAILABLE,
                 "MODEL_RESOLUTION_FAILED alias",
-                "model name could not be resolved",
+                "model shortcut has no validated current model target",
             ),
             (
                 ErrorCode::MODE_INVALID_OUTPUT,
                 "raw schema",
-                "unusable answer",
+                "required format",
             ),
         ] {
             let text = render(code, raw);
@@ -627,4 +1028,359 @@ mod tests {
         assert!(charge_text(Charge::NotStarted).contains("no new provider charge"));
         assert!(charge_text(Charge::Known(0.25)).contains("$0.250000"));
     }
+}
+
+/// A model check is a separate operation; it must not recommend another paid scan.
+pub fn model_checks(report: &squad_core::ping::PingReport) -> String {
+    use squad_core::ping::FailureKind as Kind;
+    let failed = report
+        .models
+        .iter()
+        .filter(|model| !model.ok)
+        .collect::<Vec<_>>();
+    let headline = if failed.is_empty() && report.can_continue() {
+        "All reported model checks answered."
+    } else if failed.is_empty() {
+        "The selected room has no checked member-and-judge combination."
+    } else if failed.len() == report.models.len() {
+        NO_MODELS
+    } else {
+        "Some model checks failed; working answers are kept."
+    };
+    let mut text = headline.to_owned();
+    for (index, model) in report
+        .models
+        .iter()
+        .enumerate()
+        .filter(|(_, model)| !model.ok)
+    {
+        let cause = match model.failure() {
+            Some(Kind::NoAccess) if model.detail.starts_with("no access; key rejected") => {
+                "Key rejected; OpenRouter refused this key."
+            }
+            Some(Kind::NoAccess) => {
+                "OpenRouter refused model access; check the key and account permissions."
+            }
+            Some(Kind::NeedsCredits) => "The account needs credits before this model can be used.",
+            Some(Kind::NotFound) => "This model is missing or retired.",
+            Some(Kind::PriceUnavailable) => "The model's current price could not be confirmed.",
+            Some(Kind::NotChecked) => {
+                "This model was not checked; paid checks need separate approval."
+            }
+            Some(Kind::TimedOut) => "The model check timed out without a complete answer.",
+            Some(Kind::Connection)
+                if model
+                    .detail
+                    .starts_with("connection failed before a request was sent") =>
+            {
+                squad_protocol::public_failure::NOT_SENT
+            }
+            Some(Kind::Connection) => "The connection dropped during this model check.",
+            Some(Kind::Busy) => {
+                "The provider is rate limiting this model; its reset time is unknown."
+            }
+            Some(Kind::CheckBlocked) => {
+                "Local budget or saved-data checks blocked this model check."
+            }
+            Some(Kind::BadResponse) => "The model returned an unreadable answer.",
+            _ => "The model check failed without a recognized public cause.",
+        };
+        text.push_str(&format!("\nModel check {}: {cause}", index + 1));
+    }
+    let recommended = if failed.iter().any(|m| m.failure() == Some(Kind::NoAccess)) {
+        "Review the key and model-access settings without generating work: https://openrouter.ai/settings"
+    } else if failed
+        .iter()
+        .any(|m| m.failure() == Some(Kind::NeedsCredits))
+    {
+        "Review account credits and limits before approving any new check: https://openrouter.ai/settings/credits"
+    } else if failed
+        .iter()
+        .any(|m| matches!(m.failure(), Some(Kind::TimedOut | Kind::Connection)))
+    {
+        "Inspect usage before considering another check: https://openrouter.ai/activity"
+    } else {
+        "Inspect the available models without checking them: squad catalog"
+    };
+    text.push_str(&format!("\n1. Recommended — {recommended}\n2. Edit the selected model settings locally; a later paid check needs separate approval.\n3. Exit; keep settings and saved work.\nFix: {recommended}\ndetails: model check response bodies withheld."));
+    if failed.iter().any(|m| {
+        matches!(m.failure(), Some(Kind::TimedOut | Kind::Connection))
+            && !m
+                .detail
+                .starts_with("connection failed before a request was sent")
+    }) {
+        text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
+    }
+    text
+}
+
+pub fn render_payload(error: &squad_protocol::ErrorPayload) -> String {
+    let (code, nested_status) =
+        squad_protocol::public_failure::unwrap_error(error.code, error.text.as_str());
+    let status = error.provider_status.or(nested_status);
+    if status.is_none()
+        && !matches!(
+            code,
+            ErrorCode::PROVIDER_ERROR
+                | ErrorCode::PROVIDER_TIMEOUT
+                | ErrorCode::PROVIDER_NETWORK_ERROR
+                | ErrorCode::CONTEXT_TOO_LARGE
+                | ErrorCode::MODE_INVALID_OUTPUT
+                | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+                | ErrorCode::JUDGE_INVALID_VERDICT
+                | ErrorCode::JUDGE_INVALID_RANKING
+        )
+    {
+        let mut text = render(code, error.text.as_str());
+        if let Some(work) = error.work_id {
+            text.push_str(&format!("\nReference: work {work}"));
+        }
+        return text;
+    }
+    let hint = error.provider_message.as_deref().unwrap_or("");
+    let cause = squad_protocol::public_failure::cause(code, status, hint);
+    let (recommended, alternative) = match status {
+        Some(401) => (
+            "Correct the rejected key before any further call: squad setup",
+            "Inspect key settings: https://openrouter.ai/keys",
+        ),
+        Some(402 | 403) => (
+            "Inspect account access and limits without making another call: https://openrouter.ai/settings",
+            "Edit model settings locally before considering new work",
+        ),
+        _ => (
+            "Inspect the retained request and evidence, then correct the cause above without submitting more work",
+            "Inspect configured models without generating replies: squad models",
+        ),
+    };
+    let mut text = format!(
+        "{cause}\n1. Recommended — {recommended}\n2. {alternative}\n3. Exit; keep saved work."
+    );
+    if hint == squad_protocol::public_failure::NOT_SENT {
+        text.push_str("\nNo request was sent; no provider charge is possible for this attempt.");
+    } else if matches!(
+        code,
+        ErrorCode::PROVIDER_ERROR
+            | ErrorCode::PROVIDER_TIMEOUT
+            | ErrorCode::PROVIDER_NETWORK_ERROR
+            | ErrorCode::MODE_INVALID_OUTPUT
+            | ErrorCode::JUDGE_INVALID_MODE_OUTPUT
+    ) {
+        text.push_str(&format!("\n{}", charge_text(Charge::Unknown)));
+    }
+    if let Some(work) = error.work_id {
+        text.push_str(&format!("\nReference: work {work}"));
+    }
+    text.push_str(&format!(
+        "\nFix: {recommended}\ndetails: {code:?}; provider body withheld."
+    ));
+    text
+}
+
+/// Diagnostic reports retain their successful checks. Each failed check is
+/// translated independently; interpolated paths and lower-layer Display are not
+/// copied into a shareable command.result record.
+pub fn diagnostic_report(report: &str) -> String {
+    let lines = report.lines().collect::<Vec<_>>();
+    let mut out = Vec::new();
+    let mut index = 0;
+    while index < lines.len() {
+        let line = lines[index];
+        if let Some((label, raw)) = line.split_once(": FAIL - ") {
+            let code = if label.contains("Credential presence") {
+                ErrorCode::CREDENTIALS_MISSING
+            } else if label.contains("Configuration") {
+                ErrorCode::CONFIG_INVALID
+            } else if label.contains("Data directory") || label.contains("Logging") {
+                ErrorCode::DATA_DIR_NOT_WRITABLE
+            } else {
+                ErrorCode::UNAVAILABLE
+            };
+            let rendered = if lines
+                .get(index + 1)
+                .is_some_and(|line| line.starts_with("1. Recommended"))
+            {
+                // An existing boundary-rendered block is already safe.
+                out.push(line.to_owned());
+                index += 1;
+                continue;
+            } else {
+                render(code, &format!("{label}: {raw}"))
+            };
+            out.push(format!("{label}: FAIL - {rendered}"));
+            index += 1;
+            if lines
+                .get(index)
+                .is_some_and(|line| line.starts_with("Fix:"))
+            {
+                index += 1;
+            }
+            continue;
+        }
+        out.push(line.to_owned());
+        index += 1;
+    }
+    squad_protocol::public_failure::redact_text(&(out.join("\n") + "\n"))
+}
+
+pub fn notice(text: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    if [
+        "could not",
+        "cannot",
+        "damaged",
+        "unreadable",
+        "failed",
+        "unavailable",
+    ]
+    .iter()
+    .any(|word| lower.contains(word))
+    {
+        render(ErrorCode::UNAVAILABLE, text)
+    } else {
+        text.to_owned()
+    }
+}
+
+pub fn write_notice(text: &str) {
+    use std::io::Write;
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "{}",
+        crate::presentation::text(&notice(text))
+    );
+}
+
+pub fn install_panic_boundary() {
+    std::panic::set_hook(Box::new(|_| {
+        use std::io::Write;
+        let text = "Squad stopped because an operation failed unexpectedly.\n1. Recommended: keep saved files and inspect the session before restarting.\n2. Report the failure with the session identifier, without credentials or request bodies.\n3. Exit; do not repeat paid work until usage has been checked.\ndetails: unexpected operation failure; private panic payload withheld.";
+        let _ = writeln!(std::io::stderr().lock(), "{text}");
+    }));
+}
+
+pub fn proof_failure(cause: &'static str, charge: Charge) -> String {
+    format!(
+        "{cause}\n1. Recommended: inspect the provider usage and retained proof before authorizing another call: https://openrouter.ai/activity\n2. Review model prices and proof limits without running checks: squad catalog\n3. Stop; keep the recorded proof and usage.\n{}\n",
+        charge_text(charge)
+    )
+}
+
+/// Typed errors emitted by read-only session discovery, outside main's return path.
+pub fn write_failure(code: ErrorCode, diagnostic: &str) {
+    use std::io::Write;
+    let _ = writeln!(
+        std::io::stderr().lock(),
+        "{}",
+        crate::presentation::text(&render(code, diagnostic))
+    );
+}
+
+/// Session identity comes from main's selected Session, not provider prose.
+pub fn render_with_session(code: ErrorCode, diagnostic: &str, session: Option<&str>) -> String {
+    let mut text = render(code, diagnostic);
+    if let Some(id) = session.and_then(|id| uuid::Uuid::parse_str(id).ok()) {
+        text.push_str(&format!("\nReference: selected session {id}"));
+        if matches!(
+            code,
+            ErrorCode::PROVIDER_ERROR
+                | ErrorCode::PROVIDER_TIMEOUT
+                | ErrorCode::PROVIDER_NETWORK_ERROR
+        ) || diagnostic.contains("Room feed closed")
+        {
+            text.push_str(&format!(
+                "\nRead this session without generating work: squad -r {id} export room"
+            ));
+        }
+    }
+    text
+}
+
+/// Proof transport metadata is available here, so do not turn a known receipt
+/// or a known-unsent request into an unknown charge.
+pub fn proof_transport_failure(
+    error: &squad_agents::openrouter::TransportError,
+    cost: Option<f64>,
+) -> String {
+    use squad_agents::openrouter::TransportError as T;
+    let charge = if matches!(error, T::RequestNotSent) {
+        Charge::NotStarted
+    } else {
+        cost.map_or(Charge::Unknown, Charge::Known)
+    };
+    let code = match error {
+        T::FirstTokenTimeout { .. } | T::IdleTimeout | T::Deadline => ErrorCode::PROVIDER_TIMEOUT,
+        T::Network | T::Disconnected => ErrorCode::PROVIDER_NETWORK_ERROR,
+        _ => ErrorCode::PROVIDER_ERROR,
+    };
+    let hint = if matches!(error, T::RequestNotSent) {
+        squad_protocol::public_failure::NOT_SENT
+    } else {
+        error
+            .failure_kind()
+            .map(|kind| kind.message())
+            .unwrap_or("")
+    };
+    proof_failure(
+        squad_protocol::public_failure::cause(code, error.http_status(), hint),
+        charge,
+    )
+}
+
+/// The executable parses here before the protected legacy exiting helper can
+/// reflect rejected argument values. Generated help/version are nonfailure exits.
+pub fn arguments() -> Result<crate::args::Cli, u8> {
+    use clap::{CommandFactory, Parser};
+    let parsed = crate::args::Cli::try_parse().and_then(|cli| {
+        if matches!(&cli.command, Some(crate::args::Command::Send(send)) if send.quote.len() > 12) {
+            Err(crate::args::Cli::command().error(
+                clap::error::ErrorKind::TooManyValues,
+                "--quote accepts at most 12 sequences",
+            ))
+        } else {
+            Ok(cli)
+        }
+    });
+    let error = match parsed {
+        Ok(cli) => return Ok(cli),
+        Err(error) => error,
+    };
+    let json = std::env::args_os().any(|arg| arg == "--json");
+    let mut output = crate::output::Output {
+        quiet: false,
+        json,
+        stdout: &mut std::io::stdout(),
+        stderr: &mut std::io::stderr(),
+    };
+    if !error.use_stderr() {
+        if json {
+            let _ = output.record(serde_json::json!({"type":if error.kind() == clap::error::ErrorKind::DisplayVersion { "version" } else { "help" },"text":error.to_string()}));
+        } else {
+            let _ = error.print();
+        }
+        return Err(0);
+    }
+    let diagnostic = if error.kind() == clap::error::ErrorKind::TooManyValues
+        && error
+            .to_string()
+            .contains("--quote accepts at most 12 sequences")
+    {
+        "--quote accepts at most 12 sequences"
+    } else {
+        use clap::error::ErrorKind;
+        match error.kind() {
+            ErrorKind::UnknownArgument => "A command-line option is not recognized.",
+            ErrorKind::InvalidSubcommand => "The requested command is not recognized.",
+            ErrorKind::InvalidValue | ErrorKind::ValueValidation => {
+                "A command-line value is not accepted for this option."
+            }
+            ErrorKind::MissingRequiredArgument
+            | ErrorKind::MissingSubcommand
+            | ErrorKind::TooFewValues => "A required command-line value or option is missing.",
+            ErrorKind::ArgumentConflict => "These command-line options cannot be combined.",
+            _ => "The command could not be used with these arguments.",
+        }
+    };
+    let _ = output.error(None, ErrorCode::INVALID_COMMAND, diagnostic, false);
+    Err(2)
 }

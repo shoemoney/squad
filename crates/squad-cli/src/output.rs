@@ -93,15 +93,37 @@ impl Output<'_> {
             };
             value["chargeMessage"] = json!(crate::failure::charge_text(charge));
         }
+        if value["type"] == "sessions"
+            && let Some(sessions) = value["sessions"].as_array_mut()
+        {
+            for session in sessions
+                .iter_mut()
+                .filter(|session| session["damaged"] == true)
+            {
+                session["failure"] = json!(crate::failure::render_with_session(
+                    ErrorCode::SESSION_NOT_FOUND,
+                    "The selected session's store is damaged.",
+                    session["id"].as_str()
+                ));
+            }
+        }
         if value["type"] == "startup.model_checks" {
             for field in ["models", "droppedMembers"] {
                 if let Some(models) = value[field].as_array_mut() {
                     for model in models {
                         if model["ok"] == false {
-                            model["detail"] = json!(crate::failure::render(
-                                ErrorCode::MODEL_UNAVAILABLE,
-                                "Some model checks failed; review the selected members and judge."
-                            ));
+                            model["detail"] = json!(
+                                serde_json::from_value::<squad_core::ping::PingResult>(
+                                    model.clone()
+                                )
+                                .map(|check| check.line())
+                                .unwrap_or_else(|_| {
+                                    crate::failure::render(
+                                        ErrorCode::MODEL_UNAVAILABLE,
+                                        "The saved model check could not be read safely.",
+                                    )
+                                })
+                            );
                         }
                         if let Some(fields) = model.as_object_mut() {
                             fields.remove("response");
@@ -111,6 +133,13 @@ impl Output<'_> {
                 }
             }
         }
+        squad_protocol::public_failure::sanitize_value(&mut value);
+        self.record_presented(value)
+    }
+
+    // Only this module can bypass recursive error mapping, after error()/refusal()
+    // have built their message from the boundary's fixed text and safe references.
+    fn record_presented(&mut self, mut value: Value) -> io::Result<()> {
         // Version the CLI record. Public error text goes through the boundary.
         value["schemaVersion"] = json!(1);
         // JSON escapes C0, but serde leaves Unicode C1 controls literal. Escape
@@ -143,7 +172,29 @@ impl Output<'_> {
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
-            self.record(value)
+            self.record_presented(value)
+        } else {
+            writeln!(self.stderr, "{}", crate::presentation::text(&message))
+        }
+    }
+    pub fn error_in_session(
+        &mut self,
+        id: Option<EventId>,
+        code: ErrorCode,
+        message: &str,
+        retryable: bool,
+        session: Option<&str>,
+    ) -> io::Result<()> {
+        if session.is_none() {
+            return self.error(id, code, message, retryable);
+        }
+        let message = crate::failure::render_with_session(code, message, session);
+        if self.json {
+            let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            if let Some(id) = id {
+                value["requestId"] = json!(id);
+            }
+            self.record_presented(value)
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
@@ -155,7 +206,7 @@ impl Output<'_> {
             crate::failure::charge_text(crate::failure::Charge::NotStarted)
         );
         if self.json {
-            self.record(json!({"type":"error", "requestId":id, "error":{"code":error.code,"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
+            self.record_presented(json!({"type":"error", "requestId":id, "error":{"code":error.code,"message":message,"retryable":error.retryable,"recovery":error.recovery.as_ref().map(crate::failure::recovery)}}))
         } else {
             writeln!(self.stderr, "{}", crate::presentation::text(&message))
         }
@@ -567,11 +618,10 @@ impl Output<'_> {
             }
             "error" => {
                 if let EnvelopePayload::Error(error) = &event.content {
-                    self.error(
-                        None,
-                        error.code,
-                        crate::failure::cause(error),
-                        error.retryable,
+                    writeln!(
+                        self.stderr,
+                        "{}",
+                        crate::presentation::text(&crate::failure::render_payload(error))
                     )
                 } else {
                     Ok(())
@@ -586,8 +636,12 @@ impl Output<'_> {
                 if outcome["status"].as_str() == Some("forfeit") {
                     return self.error(
                         None,
-                        ErrorCode::PROVIDER_ERROR,
-                        outcome["text"].as_str().unwrap_or(""),
+                        if outcome["reasonCode"] == "timeout" {
+                            ErrorCode::PROVIDER_TIMEOUT
+                        } else {
+                            ErrorCode::MODE_INVALID_OUTPUT
+                        },
+                        "",
                         false,
                     );
                 }
@@ -634,7 +688,10 @@ impl Output<'_> {
                         self.human_line(&format!("Change: {}. {}", change.what, change.why))?;
                     }
                     if candidate.incomplete {
-                        self.human_line("Evaluation is incomplete.")?;
+                        self.human_line(&crate::failure::render(
+                            ErrorCode::INTERNAL_ERROR,
+                            "Tune evaluation did not finish.",
+                        ))?;
                     }
                 }
             }
@@ -649,9 +706,10 @@ impl Output<'_> {
                         self.reply_line(&report.diff)?;
                     }
                 } else {
-                    self.human_line(
-                        "Tune result is unavailable. Use --json to inspect the saved record.",
-                    )?;
+                    self.human_line(&crate::failure::render(
+                        ErrorCode::UNAVAILABLE,
+                        "Tune result could not be read.",
+                    ))?;
                 }
             }
             _ => {}
@@ -759,28 +817,7 @@ impl Output<'_> {
             };
         }
         if self.json {
-            let mut value = json!({"type":"event","cursor":event.commit.seq,"event":event});
-            if let EnvelopePayload::Error(error) = &event.content {
-                let payload = &mut value["event"]["payload"];
-                payload["text"] = json!(crate::failure::render(
-                    error.code,
-                    crate::failure::cause(error)
-                ));
-                if let Some(fields) = payload.as_object_mut() {
-                    fields.remove("providerMessage");
-                    fields.remove("recovery");
-                }
-                if let Some(recovery) = error.recovery.as_ref() {
-                    payload["recovery"] = serde_json::to_value(crate::failure::recovery(recovery))?;
-                }
-            }
-            if value["event"]["payload"]["outcome"]["status"].as_str() == Some("forfeit") {
-                let outcome = &mut value["event"]["payload"]["outcome"];
-                outcome["text"] = json!(crate::failure::render(
-                    ErrorCode::PROVIDER_ERROR,
-                    outcome["text"].as_str().unwrap_or("")
-                ));
-            }
+            let value = json!({"type":"event","cursor":event.commit.seq,"event":event});
             self.record(value)
         } else {
             self.human_event(event, latest_round)

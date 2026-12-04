@@ -44,6 +44,10 @@ pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
     }
+    let safe = std::str::from_utf8(bytes)
+        .map(squad_protocol::public_failure::shareable_report)
+        .ok();
+    let bytes = safe.as_ref().map_or(bytes, |text| text.as_bytes());
     let mut file = options.open(path)?;
     // Tighten an existing destination before private content reaches its inode.
     #[cfg(unix)]

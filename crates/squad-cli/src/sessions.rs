@@ -377,7 +377,10 @@ fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
     if matches!(&error, rusqlite::Error::SqliteFailure(code, _) if matches!(code.code,
         rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked))
     {
-        return unavailable(error);
+        return unavailable(format!(
+            "Session {} database is busy or locked; its files are kept.",
+            session.id
+        ));
     }
     damaged(session, error)
 }
@@ -1006,7 +1009,7 @@ pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
 }
 /// JSON omits progress but retains actionable damaged-store diagnostics.
 pub fn list_json(root: &Path) -> Result<Vec<Summary>, RoomError> {
-    list_impl(root, true, false)
+    list_impl(root, false, false)
 }
 /// Quiet callers receive the same data without human messages.
 pub fn list_silent(root: &Path) -> Result<Vec<Summary>, RoomError> {
@@ -1017,13 +1020,13 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
         Ok(session) => {
             for notice in session.notices {
                 if progress {
-                    eprintln!("{notice}");
+                    crate::failure::write_notice(&notice);
                 }
             }
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
             if progress && root.join("sessions.db").exists() {
-                eprintln!("{}", error.message);
+                crate::failure::write_failure(error.code, &error.message);
             }
             if !root.join("sessions.db").exists() {
                 return Ok(Vec::new());
@@ -1056,17 +1059,17 @@ fn list_impl(root: &Path, diagnostics: bool, progress: bool) -> Result<Vec<Summa
                 })
                 .is_err();
             if damaged && diagnostics {
-                eprintln!(
-                    "{}",
-                    self::damaged(
+                crate::failure::write_failure(
+                    ErrorCode::UNAVAILABLE,
+                    &self::damaged(
                         &Session {
                             id: id.clone(),
                             data_dir: dir.clone(),
-                            notices: Vec::new()
+                            notices: Vec::new(),
                         },
-                        "store could not be read"
+                        "store could not be read",
                     )
-                    .message
+                    .message,
                 );
             }
             Summary {
@@ -1406,7 +1409,7 @@ pub fn render(sessions: &[Summary]) -> String {
             "messages"
         };
         let prompt: String = if session.damaged {
-            "DAMAGED — restore squad.db from backup or start a new session with squad".into()
+            "Saved session data could not be read safely".into()
         } else {
             session.name.chars().take(60).collect()
         };
@@ -1419,6 +1422,14 @@ pub fn render(sessions: &[Summary]) -> String {
             "{}  {} {}  {}{}\n",
             opened, session.messages, noun, prompt, ellipsis
         ));
+    }
+    for session in sessions.iter().filter(|session| session.damaged) {
+        text.push_str(&crate::failure::render_with_session(
+            ErrorCode::SESSION_NOT_FOUND,
+            "The selected session's store is damaged.",
+            Some(&session.id),
+        ));
+        text.push('\n');
     }
     text.push_str("Resume the latest with: squad -r. Use squad sessions --json for selection identifiers. A bare squad starts a new session.\n");
     text

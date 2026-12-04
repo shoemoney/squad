@@ -74,6 +74,7 @@ impl BusLog {
     }
 
     fn write(&self, mut row: Value) {
+        squad_protocol::public_failure::sanitize_value(&mut row);
         redact(&mut row, &self.secrets);
         if let Ok(mut file) = self.file.lock() {
             let _ = serde_json::to_writer(&mut *file, &row)
@@ -87,6 +88,7 @@ impl BusLog {
 fn redact(value: &mut Value, secrets: &[String]) {
     match value {
         Value::String(text) => {
+            *text = squad_protocol::public_failure::redact_text(text);
             for secret in secrets.iter().filter(|s| !s.is_empty()) {
                 *text = text.replace(secret, "[REDACTED]");
             }
@@ -250,6 +252,31 @@ mod clock_bounds_tests {
             let millis = super::elapsed_ms(elapsed);
             assert_eq!(millis, expected);
             assert_eq!(serde_json::json!(millis).as_u64(), Some(expected));
+        }
+    }
+}
+
+#[cfg(test)]
+mod public_privacy_tests {
+    #[test]
+    fn saved_bus_log_withholds_a_different_key_bearer_and_full_request() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("bus.jsonl");
+        let log = super::BusLog::open(&path, true, vec!["configured-key".into()]).unwrap();
+        for probe in [
+            "sk-or-v1-another-private-key",
+            "Bearer another-private-token",
+            r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_FULL_REQUEST_BODY"}]}"#,
+        ] {
+            log.write(serde_json::json!({"message":probe,"event":{"payload":{"error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false}}}}));
+        }
+        let text = std::fs::read_to_string(path).unwrap();
+        for private in [
+            "sk-or-v1-another-private-key",
+            "another-private-token",
+            "PRIVATE_FULL_REQUEST_BODY",
+        ] {
+            assert!(!text.contains(private));
         }
     }
 }

@@ -90,9 +90,9 @@ async fn doctor_forbidden_access_does_not_tell_people_to_replace_the_key() {
 fn startup_model_check_failure_is_translated_instead_of_printing_report_json() {
     let report = json!({"models":[], "notice":null}).to_string();
     let text = failure::render(ErrorCode::MODEL_UNAVAILABLE, &report);
-    assert!(text.starts_with(failure::NO_MODELS));
-    assert!(text.contains("squad setup"));
-    assert!(text.contains("squad doctor --online"));
+    assert!(text.starts_with("The selected room has no checked member-and-judge combination."));
+    assert!(text.contains("squad catalog"));
+    assert!(text.contains("without checking"));
     assert!(text.contains("3. Exit"));
     assert!(!text.contains("models\""));
 }
@@ -113,14 +113,17 @@ fn input_failures_from_ingestion_are_translated_before_work_starts() {
         assert!(text.contains("Recommended"));
     }
     let raw = squad_cli::material::read("", Some(&root.path().join("missing"))).unwrap_err();
-    assert!(failure::render(ErrorCode::INTERNAL_ERROR, &raw).contains("could not be read"));
+    assert!(failure::render(ErrorCode::INTERNAL_ERROR, &raw).contains("does not exist"));
 }
 
 #[test]
 fn partial_startup_check_does_not_claim_that_no_models_answered() {
     let report = json!({"models":[{"nick":"member","model":"fixture/model","free":true,"ok":true,"detail":"ok","response":null,"latencyMs":1,"cachedAgeSeconds":null}],"notice":null}).to_string();
     let text = failure::render(ErrorCode::MODEL_UNAVAILABLE, &report);
-    assert!(text.starts_with("Some model checks failed"), "{text}");
+    assert!(
+        text.starts_with("The selected room has no checked member-and-judge combination."),
+        "{text}"
+    );
     assert!(!text.contains(failure::NO_MODELS));
 }
 
@@ -231,7 +234,7 @@ fn startup_check_records_hide_provider_bodies_and_private_readiness_details() {
         .record(json!({"type":"startup.model_checks","models":[{"ok":false,"detail":PRIVATE,"response":PRIVATE,"readiness":{"reason":PRIVATE}}],"droppedMembers":[]})).unwrap();
     let text = String::from_utf8(stdout).unwrap();
     assert!(!text.contains(PRIVATE));
-    assert!(text.contains("Some model checks failed"));
+    assert!(text.contains("Recommended"));
     assert!(text.contains("Recommended"));
 }
 
@@ -292,7 +295,7 @@ fn reflected_prompt_cannot_turn_a_provider_error_into_a_bad_key_diagnosis() {
         "upstream request body says invalid key and input file is empty",
     );
     assert!(
-        text.starts_with("The provider could not complete this reply."),
+        text.starts_with("The provider could not complete this reply"),
         "{text}"
     );
     assert!(!text.contains("key has an invalid format"));
@@ -318,4 +321,219 @@ fn configuration_repair_that_restores_defaults_is_not_a_store_failure() {
         "{text}"
     );
     assert!(!text.contains("session data could not be accessed"));
+}
+
+#[tokio::test]
+async fn nested_work_error_is_private_in_normal_verbose_and_saved_records() {
+    for verbose in [false, true] {
+        let key = "sk-or-v1-another-credential-not-configured";
+        let token = "Bearer another-private-token";
+        let body = r#"{"messages":[{"role":"user","content":"PRIVATE_FULL_REQUEST_BODY"}],"model":"private/model"}"#;
+        for probe in [key, token, body] {
+            let event = support::event(
+                1,
+                "work.state",
+                json!({"workId":support::ID,"triggerEventId":support::ID,"target":"alpha","contextId":"member:alpha","attempt":1,"status":"failed","error":{"code":"PROVIDER_TIMEOUT","text":probe,"providerMessage":probe,"retryable":false}}),
+            );
+            let room = support::FakeRoom::default();
+            room.progress.set(squad_cli::room_api::Progress::Failed);
+            room.emitted.borrow_mut().push(event);
+            let mut args = support::args("@all inspect", true, false);
+            args.verbose = verbose;
+            let (_, text, stderr) = support::send(&room, &args, None).await;
+            assert!(stderr.is_empty());
+            let saved = tempfile::NamedTempFile::new().unwrap();
+            std::fs::write(saved.path(), &text).unwrap();
+            let saved_text = std::fs::read_to_string(saved.path()).unwrap();
+            for private in [key, "another-private-token", "PRIVATE_FULL_REQUEST_BODY"] {
+                assert!(!saved_text.contains(private), "verbose={verbose}");
+            }
+            assert!(text.contains("timed out"));
+            assert!(text.contains(support::ID));
+        }
+    }
+}
+
+#[test]
+fn recommendations_do_not_submit_new_paid_requests_or_restart_scans() {
+    for code in [
+        ErrorCode::IDEMPOTENCY_CONFLICT,
+        ErrorCode::REGEN_NOT_ALLOWED,
+        ErrorCode::MESSAGE_TOO_LARGE,
+        ErrorCode::CONTEXT_TOO_LARGE,
+        ErrorCode::DEBATE_TOPIC_MISMATCH,
+    ] {
+        let text = failure::render(code, "Input is empty");
+        let recommendation = text
+            .lines()
+            .find(|line| line.starts_with("1. Recommended"))
+            .unwrap();
+        assert!(!recommendation.contains("squad send"), "{recommendation}");
+        assert!(!recommendation.contains("send the message again"));
+        assert!(!recommendation.contains("squad run plan '"));
+    }
+}
+
+#[test]
+fn mapped_causes_remain_distinct_and_budget_amounts_survive() {
+    let cases = [
+        (
+            ErrorCode::INVALID_COMMAND,
+            "Plan output must end in -prd.md",
+            "filename must end in -prd.md",
+        ),
+        (
+            ErrorCode::CONFIG_INVALID,
+            "Cannot start async runtime: TOKIO_WORKER_THREADS must be positive",
+            "TOKIO_WORKER_THREADS must be a positive",
+        ),
+        (
+            ErrorCode::MODEL_CATALOG_UNAVAILABLE,
+            "MODEL_RESOLUTION_FAILED catalog: invalid JSON",
+            "returned a model catalog",
+        ),
+        (
+            ErrorCode::INTERNAL_ERROR,
+            "database is locked",
+            "database is busy or locked",
+        ),
+    ];
+    for (code, raw, cause) in cases {
+        assert!(
+            failure::render(code, raw)
+                .lines()
+                .next()
+                .unwrap()
+                .contains(cause)
+        );
+    }
+    let budget = failure::render(
+        ErrorCode::DAILY_MAX_REACHED,
+        "This step may cost up to $4.20; $1.50 is left of today's $10.00 limit.",
+    );
+    for amount in ["$4.20", "$1.50", "$10.00"] {
+        assert!(budget.lines().next().unwrap().contains(amount));
+    }
+    let context = failure::render(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        "provider body says invalid key and whitespace",
+    );
+    assert!(!context.lines().next().unwrap().contains("key"));
+}
+
+#[test]
+fn proof_failures_respect_receipts_and_dispatch_state() {
+    use squad_agents::openrouter::TransportError as T;
+    use squad_cli::failure::proof_transport_failure;
+    assert!(
+        proof_transport_failure(&T::RequestNotSent, None)
+            .contains("no new provider charge is possible")
+    );
+    assert!(proof_transport_failure(&T::Deadline, None).contains("Cost unknown:"));
+    let known = proof_transport_failure(&T::Disconnected, Some(0.25));
+    assert!(known.contains("Known cost $0.250000"));
+    assert!(!known.contains("Cost unknown:"));
+}
+
+#[test]
+fn startup_model_rows_preserve_the_rejected_key_cause() {
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    Output { quiet:false, json:true, stdout:&mut stdout, stderr:&mut stderr }
+        .record(json!({"type":"startup.model_checks","models":[{"nick":"member","model":"fixture/model","free":true,"priceKnown":true,"ok":false,"detail":"no access; key rejected","response":PRIVATE,"readiness":null,"latencyMs":0,"cachedAgeSeconds":null}],"droppedMembers":[]})).unwrap();
+    let text = String::from_utf8(stdout).unwrap();
+    assert!(text.contains("Key rejected"), "{text}");
+    assert!(text.contains("Recommended"));
+    assert!(!text.contains(PRIVATE));
+}
+
+#[test]
+fn executable_argument_errors_withhold_keys_bearers_and_request_bodies() {
+    for json in [false, true] {
+        for private in [
+            "sk-or-v1-0123456789abcdef0123456789abcdef",
+            "Bearer a-different-private-token",
+            r#"{"model":"private/model","messages":[{"role":"user","content":"PRIVATE_REQUEST_BODY"}]}"#,
+        ] {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
+            command
+                .env_clear()
+                .envs(squad_test_support::isolated_process_environment())
+                .arg(private);
+            if json {
+                command.arg("--json");
+            }
+            let result = command.output().unwrap();
+            assert_eq!(result.status.code(), Some(2));
+            let text = format!(
+                "{}{}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr)
+            );
+            assert!(!text.contains(private), "{text}");
+            assert!(!text.contains("PRIVATE_REQUEST_BODY"));
+            assert!(!text.contains("a-different-private-token"));
+            assert!(text.contains("Recommended"));
+            assert!(text.contains("Exit"));
+        }
+    }
+}
+
+#[test]
+fn damaged_session_rows_have_recovery_in_human_and_json_listings() {
+    let summary = squad_cli::sessions::Summary {
+        id: support::ID.into(),
+        short_id: "01900000".into(),
+        last_opened: String::new(),
+        opened_millis: 0,
+        messages: 0,
+        first_prompt: String::new(),
+        name: String::new(),
+        mode: String::new(),
+        cost_micros: 0,
+        damaged: true,
+        store_path: "saved/squad.db".into(),
+    };
+    let human = squad_cli::sessions::render(std::slice::from_ref(&summary));
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    Output {
+        quiet: false,
+        json: true,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    }
+    .record(json!({"type":"sessions","sessions":[summary]}))
+    .unwrap();
+    for text in [human, String::from_utf8(stdout).unwrap()] {
+        assert!(text.contains("Recommended"));
+        assert!(text.contains("3. Exit"));
+        assert!(text.contains(support::ID));
+    }
+    assert!(stderr.is_empty());
+}
+
+#[test]
+fn real_input_failures_preserve_missing_encoding_empty_and_size_causes() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("input.txt");
+    let missing = squad_cli::material::read("", Some(&path)).unwrap_err();
+    assert!(
+        failure::render(ErrorCode::INVALID_COMMAND, &missing)
+            .starts_with("The input file does not exist.")
+    );
+    let mut split_unicode = vec![b'x'; 1_048_575];
+    split_unicode.extend_from_slice("€".as_bytes());
+    for (bytes, expected) in [
+        (vec![255], "not UTF-8"),
+        (vec![], "contains no text"),
+        (vec![b'x'; 1_048_577], "at most 1 MiB"),
+        (split_unicode, "at most 1 MiB"),
+    ] {
+        std::fs::write(&path, bytes).unwrap();
+        let error = squad_cli::material::read("", Some(&path)).unwrap_err();
+        let text = failure::render(ErrorCode::INVALID_COMMAND, &error);
+        assert!(text.contains(expected), "{text}");
+        assert!(text.contains("Recommended"));
+        assert!(!text.contains("squad send"));
+        assert!(!text.contains("database"));
+    }
 }

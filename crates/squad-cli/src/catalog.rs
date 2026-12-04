@@ -385,11 +385,17 @@ pub async fn prove_with_progress(
                 None => unknown_cost_calls += 1,
             }
             if model.is_free() && normalized_cost.is_none_or(|cost| cost > 0.0) {
-                output.push_str(if normalized_cost.is_some() {
-                    "Free proof returned a nonzero charge; stopped. Inspect provider usage, choose explicitly priced models with a budget, or leave.\n"
-                } else {
-                    "Free proof returned invalid accounting; stopped. Inspect provider usage, choose another model, or leave.\n"
-                });
+                output.push_str(&crate::failure::proof_failure(
+                    if normalized_cost.is_some() {
+                        "A free-model proof reported a nonzero charge; checks stopped."
+                    } else {
+                        "The free-model proof returned an invalid cost receipt; checks stopped."
+                    },
+                    normalized_cost.map_or(
+                        crate::failure::Charge::Unknown,
+                        crate::failure::Charge::Known,
+                    ),
+                ));
                 stop_after_model = true;
                 break;
             }
@@ -404,13 +410,18 @@ pub async fn prove_with_progress(
                         .pointer("/usage/cost")
                         .and_then(serde_json::Value::as_f64);
                     if billed.is_none_or(|v| !v.is_finite() || v < 0.0 || v > cap) {
-                        output.push_str("Paid accounting uncertain; stopped. Retry with --free, inspect your provider usage, or leave.\n");
+                        output.push_str(&crate::failure::proof_failure("The paid-model proof returned a missing or invalid final cost receipt; checks stopped.", crate::failure::Charge::Unknown));
                         stop_after_model = true;
                         break;
                     }
                 }
             } else if !model.is_free() {
-                output.push_str("Paid request failed; stopped before another call. Use --free (recommended), inspect provider usage, or leave.\n");
+                if let Err(error) = result.as_ref() {
+                    output.push_str(&crate::failure::proof_transport_failure(
+                        error,
+                        normalized_cost,
+                    ));
+                }
                 stop_after_model = true;
                 break;
             }

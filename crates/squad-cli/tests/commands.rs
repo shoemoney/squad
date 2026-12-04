@@ -309,7 +309,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     assert!(
         String::from_utf8(output.stdout)
             .unwrap()
-            .contains("Credential presence: FAIL - missing")
+            .contains("Credential presence: FAIL - No OpenRouter key is configured.")
     );
     let output = invoke(temp.path(), &["doctor"], Some(""));
     assert_eq!(output.status.code(), Some(1));
@@ -320,7 +320,7 @@ fn doctor_exit_codes_and_secret_exclusion() {
     );
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Environment file not found: missing-file."));
+    assert!(text.contains("The selected environment file does not exist"));
     assert!(text.contains("Data directory: PASS - writable"));
 }
 
@@ -331,8 +331,8 @@ fn doctor_continues_after_unwritable_directory() {
     let output = invoke(temp.path(), &["doctor", "--data-dir", "file"], None);
     assert_eq!(output.status.code(), Some(1));
     let text = String::from_utf8(output.stdout).unwrap();
-    assert!(text.contains("Data directory is not writable:"));
-    assert!(text.contains("Credential presence: FAIL - missing"));
+    assert!(text.contains("The saved-data folder is not writable"));
+    assert!(text.contains("Credential presence: FAIL - No OpenRouter key is configured."));
     assert!(text.contains("Terminal capabilities:"));
     assert!(text.contains("Model identity: no recorded attempts"));
 }
@@ -393,7 +393,7 @@ fn doctor_reports_all_errors_and_uses_file_data_directory() {
         "No OpenRouter key is configured",
         "SQUAD_ROUNDS must",
         "Reserved member nick",
-        "Credential presence: FAIL - missing",
+        "Credential presence: FAIL - No OpenRouter key is configured.",
     ] {
         assert!(text.contains(expected), "{text}");
     }
@@ -652,7 +652,7 @@ fn models_missing_snapshot_is_read_only_and_requires_no_credential() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["models"], None);
     assert!(output.status.success());
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Open the room to resolve models"));
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Inspect model availability"));
     assert!(output.stderr.is_empty());
     assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
 }

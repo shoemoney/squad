@@ -113,11 +113,8 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     .unwrap();
     let output = invoke(root, &["doctor"], &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).lines().any(|line| line
-        == format!(
-            "Configuration: FAIL - Invalid environment file: {}, line 2.",
-            env_file.display()
-        )));
+    assert!(stdout(&output).contains("The environment file has an invalid entry"));
+    assert!(stdout(&output).contains("NAME=value"));
     assert_secret_absent(&output, &log);
 }
 
@@ -211,7 +208,9 @@ fn file_selection_environment_precedence_and_relative_paths_reach_binary() {
 
     let output = invoke(root, &args, &[("OPENROUTER_API_KEY", "")]);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stdout(&output).contains("Credential presence: FAIL - missing"));
+    assert!(
+        stdout(&output).contains("Credential presence: FAIL - No OpenRouter key is configured.")
+    );
     let output = invoke(root, &args, &[("SQUAD_LOG_LEVEL", "invalid")]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains(
