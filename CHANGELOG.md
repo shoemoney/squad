@@ -10,6 +10,10 @@ Changes since v0.9.0-beta.1.
 
 ### CLI contracts
 
+- **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
+- **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.
+- **Fixed:** JSON commands suppress writer-version and default-roster upgrade prose on stderr.
+
 - **Fixed:** Theme and prompt-pack errors offer labelled recovery choices with one recommendation; detailed choices are preserved without an unrelated generic fix.
 
 - **Fixed:** Keep damaged-session JSON output clean on stderr and include the session, store path, and labelled recovery choices in its `diagnostic` field.

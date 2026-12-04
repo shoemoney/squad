@@ -251,13 +251,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             }
             cli::ThemeCommand::New { name, from } => {
                 let path =
-                    squad_tui::theme::data::starter(name, from, &dir).map_err(|message| {
-                        CliFailure {
-                            code: ErrorCode::INVALID_COMMAND,
-                            message: format!(
-                                "{message}\nReview choices (recommended): squad theme list.\nTry a new name: squad theme new <unused-name> --from dracula.\nKeep current theme: start squad without changing the theme files."
-                            ),
-                        }
+                    squad_cli::themes::create(name, from, &dir).map_err(|error| CliFailure {
+                        code: error.code(),
+                        message: error.message(),
                     })?;
                 emit(
                     cli.json,
@@ -494,6 +490,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         _ => None,
     };
     if !cli.quiet
+        && !cli.json
         && !writing_data
         && let Some(notice) = &writer_notice
     {
@@ -638,6 +635,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 message: "Could not save data directory writer version. Retry or use --data-dir /path/to/separate-folder.".into(),
             })?;
         if !cli.quiet
+            && !cli.json
             && let Some(notice) = &writer_notice
         {
             eprintln!("{}", human_text(notice));
@@ -700,6 +698,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         };
     if let Some(notice) = &upgrade_notice
         && !cli.quiet
+        && !cli.json
     {
         eprintln!("{}", human_text(notice));
     }
