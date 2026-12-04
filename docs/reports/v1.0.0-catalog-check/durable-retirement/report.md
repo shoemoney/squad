@@ -33,9 +33,15 @@ Headless and MCP opens retain `MODEL_UNAVAILABLE`, the canonical `MODEL_RETIRED`
 
 The first request-level regression failed on the pre-fix configured-roster gate: metadata-only permission opened a retired roster. A second baseline regression against aa8813929 reproduced Keep silently following a moved alias to `fixture/new-paid`; the fixed test also checks that expiry refuses the alias before another request. The final suite also covers the cached alias gate, pending/forged/wrong-scope receipts, metadata drift, failed strict responses, missing billing receipts, remaining proof cost, zero-request refusals, durable restore, shared production backend/navigation and real-binary PTY startup choices for direct and alias saved rosters.
 
-Focused validation passed: 13 core retirement tests, production backend and inventory checks, the plain adapter matrix, startup progress/signal/retirement PTY journeys and the unchanged canonical flow. Formatting and workspace Clippy with `-D warnings` passed. The complete four-crate test gate is still running; this integration handoff does not declare its result. The CI-first guard waits for `Runner.Worker`/runner nextest activity and permits at most one other build; every owned Cargo command uses nice 15, an isolated internal target and cleared colour/theme variables.
+Final validation passed: **3547 Rust tests, 14 ignored**, with zero failures. Agents 243; core 1126; CLI 795; TUI 1383. `cargo fmt --all --check` and `cargo clippy --workspace --all-targets -- -D warnings` both passed. Full tests ran for all four changed crates with colour/theme variables and real provider-key variables unset. Model requests used loopback fixtures only.
+
+The earlier full run exposed preflight default initialization and startup progress/signal regressions; these were fixed without weakening the existing canonical, progress or signal assertions. CLI and TUI inventories were regenerated through their scripts. Check logs, the CI/build guard and parsed totals are in `checks/`. All source SHA-256 values still match the tested implementation manifest. The isolated internal build target was deleted after the completed checks; the integration handoff is `5dc918cfcd79cd47f31abd7bbe97af3a931033f4`.
 
 The earlier release verifier's two Keep rows assert zero retired proof requests. Those assertions belong to the superseded inventory-only contract and cannot validate the newly required explicit proof. They are not weakened or reported as passing this implementation. Replacement/cancel/pipe still require zero retired proof requests; the new PTY and backend tests explicitly require exactly four successful proof calls after Keep consent and no earlier calls.
+
+## Catalog and workflow verdict
+
+Catalog rows, prices and qualification flags are unchanged from the accepted catalog refresh. The known-condition audit, numeric hint baselines, stale-capture refusal and unpriced-paid write/audit guards are retained. No scheduled workflow change is needed for the runtime receipt integration. The E2E inventories were regenerated and map the production startup retirement journey; remaining supplied-binary gaps stay explicit.
 
 ## Changed source files
 

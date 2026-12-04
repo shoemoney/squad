@@ -1,0 +1,33 @@
+{
+  "exit_codes": {
+    "receipts-fmt": 0,
+    "receipts-clippy": 0,
+    "receipts-full": 0
+  },
+  "rust_tests": {
+    "squad-agents": {
+      "passed": 243,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-cli": {
+      "passed": 795,
+      "failed": 0,
+      "ignored": 1
+    },
+    "squad-core": {
+      "passed": 1126,
+      "failed": 0,
+      "ignored": 0
+    },
+    "squad-tui": {
+      "passed": 1383,
+      "failed": 0,
+      "ignored": 13
+    }
+  },
+  "passed": 3547,
+  "ignored": 14,
+  "live_model_calls": 0,
+  "target_cleanup": "deleted"
+}

@@ -1,0 +1,9 @@
+Preflight receipts-fmt: CI idle; nice 15; 1 other Cargo/nextest processes
+63507 cargo
+receipts-fmt finished: 0
+Preflight receipts-clippy: CI idle; nice 15; 1 other Cargo/nextest processes
+63507 cargo
+receipts-clippy finished: 0
+Preflight receipts-full: CI idle; nice 15; 1 other Cargo/nextest processes
+63507 cargo
+receipts-full finished: 0
