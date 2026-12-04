@@ -423,6 +423,12 @@ async fn execute(
                 *work,
                 "{label}: reopening an unknown result allocated a replacement"
             );
+            let unknown_attempts: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1", [], |row|row.get(0)).unwrap();
+            assert_eq!(
+                unknown_attempts,
+                unknown.len() as i64,
+                "{label}: each interrupted happy-path request has exactly one original physical attempt"
+            );
             let held_unknown: i64 = saved_db.query_row("SELECT COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE json_extract(w.scheduling_meta,'$.resultUnknown')=1 AND a.unresolved=1 AND a.reported_cost_micros IS NULL AND a.settled_cost_micros IS NULL AND EXISTS(SELECT 1 FROM reservations r WHERE r.work_id=a.work_id AND r.attempt=a.attempt AND r.amount_micros>0)", [], |r| r.get(0)).unwrap();
             assert_eq!(
                 held_unknown,
@@ -438,6 +444,23 @@ async fn execute(
             drop(q);
             for raw in errors {
                 let error: ErrorPayload = serde_json::from_str(&raw).unwrap();
+                let work_id = error
+                    .work_id
+                    .expect("unknown result has its original work identity");
+                let original: String=saved_db.query_row("SELECT payload FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.providerMetadata.resultUnknown')=1 ORDER BY seq DESC LIMIT 1",[work_id.to_string()],|row|row.get(0)).unwrap();
+                let original: UsageRecord = serde_json::from_str(&original).unwrap();
+                let original_code: ErrorCode =
+                    serde_json::from_value(original.provider_metadata["resultUnknownCode"].clone())
+                        .unwrap();
+                assert_eq!(
+                    error.code, original_code,
+                    "{label}: reopening changed the committed transport cause"
+                );
+                assert_eq!(
+                    error.provider_message.as_deref(),
+                    original.provider_metadata["resultUnknownCause"].as_str(),
+                    "{label}: reopening changed the original provider diagnostic"
+                );
                 let menu = error
                     .recovery
                     .expect("unknown result offers labelled recovery");
@@ -460,6 +483,10 @@ async fn execute(
                     .expect("unknown result identifies the held request");
                 assert!(saved_db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='error' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.recovery.details.resultUnknown')=1)", [work_id.to_string()], |row| row.get::<_, bool>(0)).unwrap(), "{label}: the labelled unknown result was not published to the person");
             }
+            let unknown_errors_before = rows(
+                &saved_db,
+                "SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1",
+            );
             let unresolved_before = rows(
                 &saved_db,
                 "SELECT work_id,attempt,unresolved,reported_cost_micros,settled_cost_micros FROM attempts WHERE unresolved=1",
@@ -530,6 +557,14 @@ async fn execute(
                 "{label}: explicit Stop did not terminate the saved run"
             );
             let saved_db = db(&rig.config);
+            assert_eq!(
+                rows(
+                    &saved_db,
+                    "SELECT work_id,error_json FROM work WHERE json_extract(scheduling_meta,'$.resultUnknown')=1"
+                ),
+                unknown_errors_before,
+                "{label}: Stop must retain every original cause field exactly"
+            );
             assert_eq!(
                 rows(
                     &saved_db,
