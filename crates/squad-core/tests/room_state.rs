@@ -868,7 +868,48 @@ async fn collection_spend_counts_as_daily_spend_but_not_in_the_execution_estimat
     let mut f = live::Fixture::with_roster(3).await;
     f.config.budget.debate_confirm_usd = 0.;
     let room = f.open(OpenMode::Interactive).await;
-    let pick = pending_pick(&f, &room).await;
+    wiremock::Mock::given(wiremock::matchers::method("POST"))
+        .and(wiremock::matchers::path("/api/v1/chat/completions"))
+        .respond_with(live::fake_openrouter::streaming(
+            "A concrete proposal",
+            "stop",
+        ))
+        .with_priority(10)
+        .mount(&f.fake.server)
+        .await;
+    let initial = room
+        .submit(f.request("@all $debate $ROUNDS=2 Compare designs?"))
+        .await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(initial),
+        ..
+    } = initial
+    else {
+        panic!("expected whole-job quote: {initial:?}")
+    };
+    assert_eq!(
+        initial.estimate.model_calls, 10,
+        "three collection calls plus seven selected-contest calls"
+    );
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 0);
+    assert!(f.fake.captured_bodies().await.is_empty());
+    let accepted = room
+        .submit(Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: initial.contest_id,
+            plan_id: initial.plan_id,
+        })
+        .await;
+    assert!(
+        matches!(accepted, RequestResult::Accepted { .. }),
+        "{accepted:?}"
+    );
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM events WHERE kind='contest.pick_requested'") == 1)
+        .await;
+    let Some(ContestState::Selection(pick)) = room.state().await.active_contest else {
+        panic!("expected pending pick")
+    };
+    assert_eq!(pick.state, ContestSelectionStatus::AwaitingPick);
     let collected = room.state().await;
     f.assert_daily_projection(&collected);
     assert!(
