@@ -5,15 +5,16 @@
     "true on trunk": 3404,
     "true only on a named unmerged branch": 51,
     "false-fixed": 42,
-    "cannot tell": 822,
+    "cannot tell": 816,
     "false \u2014 pending source review": 248,
+    "not a product claim": 6,
     "reader wrong": 1
   },
   "candidate_pages": 867,
   "candidate_lines": 12203,
-  "candidate_lines_without_disposition": 1463,
+  "candidate_lines_without_disposition": 1457,
   "note": "Review queue, not counts of false claims. Narrow flag-spelling rows do not certify their whole capture context.",
   "queue_document_revision": "93a71f277",
   "queue_candidates": 11340,
-  "queue_disposed": 9877
+  "queue_disposed": 9883
 }

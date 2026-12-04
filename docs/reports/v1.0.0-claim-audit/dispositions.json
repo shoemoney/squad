@@ -51448,6 +51448,36 @@
       "classification": "claim",
       "verdict": "reader wrong",
       "source": "`crates/squad-protocol/src/tune.rs:6`, `crates/squad-protocol/src/bass_ackwards_prd.rs:6`"
+    },
+    {
+      "id": "07d41d2337625f91",
+      "classification": "not a product claim",
+      "rule": "isolated-signature-fragment"
+    },
+    {
+      "id": "c25b8f43cd1db061",
+      "classification": "not a product claim",
+      "rule": "historical-capture-locator"
+    },
+    {
+      "id": "b72324e4c19a493b",
+      "classification": "not a product claim",
+      "rule": "historical-capture-locator"
+    },
+    {
+      "id": "b03a148c8cc44928",
+      "classification": "not a product claim",
+      "rule": "historical-capture-locator"
+    },
+    {
+      "id": "c113fdc4ec07929d",
+      "classification": "not a product claim",
+      "rule": "historical-capture-locator"
+    },
+    {
+      "id": "2144a8d3f86f6570",
+      "classification": "not a product claim",
+      "rule": "historical-capture-locator"
     }
   ]
 }

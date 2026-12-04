@@ -71,7 +71,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:8",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P1.L3.T4 \u2014 Test canonical parser error mapping, frozen room settings, and the 10-default, 1-to-20 round bounds in `crates/squad-core/tests/orchestrator/admission.rs`. (covered by crates/squad-protocol/src/parser/parser_tests.rs::limits_and_assignment_values, parser/review_tests.rs::complete_exact_validation_table_and_execution_helpers, and crates/squad-core/tests/m5_debate_audit.rs::restart_keeps_frozen_word_limits_and_final_composition_provenance)",
@@ -767,7 +768,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:66",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "  - [x] M5.P3.L5.T6 \u2014 Capture first and later tournament-entry requests to verify one member system message, ordinary word limits, exactly one own preceding result, and absence of other entrants\u2019 answers or results in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs`.",
@@ -779,7 +781,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:67",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Context needed to identify or test the statement"
     },
     {
       "claim": "  - [x] M5.P3.L5.T7 \u2014 Capture blind tournament judge and repair requests to verify no entrant nick, entrant model name, roster, persona, label map, or prior-round identity mapping enters any provider message, including when the judge\u2019s model competes, in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs`.",
@@ -791,7 +794,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:68",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "  - [x] M5.P3.L5.T8 \u2014 Test anonymous-label permutation fixtures, forfeit ranking, strict ordering with equal scores, repair exhaustion, shuffled-label rendering, and final placement notices without answer text, scores, or critiques in `squad-core` at `crates/squad-core/tests/tournament_prompts.rs` using canonical `squad-protocol` validators.",
@@ -803,7 +807,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:69",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "  - [x] M5.P3.L5.T9 \u2014 Document tournament template IDs, blind system composition and override requirements, own-result delivery, ranking repair, and final-placement visibility for the `squad-core` prompt pack in `docs/prompt-pack.md`.",
@@ -935,7 +940,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:80",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P3.L7.T4 \u2014 Verify accepted-ledger report rendering uses the application's range, finder counts, singleton flags, discovery curve, exact headline, shared-blind-spots caveat, quiet notice, skipped-member records, and singleton-to-grill hint without another provider call in `squad-core` at `crates/squad-core/tests/census_prompts.rs`.",
@@ -959,7 +965,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:82",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "  - [x] M5.P3.L8.T2 \u2014 Map plan-free inventory inputs, private normalized source mappings, priority ordering, actor-specific cells, fresh anonymous audit samples, complete ruling evidence, and recorded human acceptance references in `squad-core` at `crates/squad-core/src/prompts/inputs.rs`.",
@@ -1067,7 +1074,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:91",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P3.L10.T2 \u2014 Map the diagnostic brief, application-assigned roles, own explanation, accepted checks, committed matrix, and missing-work records in `squad-core` at `crates/squad-core/src/prompts/inputs.rs`.",
@@ -1163,7 +1171,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:99",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "  - [x] M5.P4.L4.T1 \u2014 Implement `/judge` selection and judge-only preflight for retained stopped or unjudged debates in `crates/squad-core/src/orchestrator/judge.rs`.",
@@ -1175,7 +1184,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:100",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P4.L4.T5 \u2014 Test manual judging cancellation and repeated `/judge` on an already judged debate in `crates/squad-core/tests/orchestrator/manual_judge.rs`. (covered by crates/squad-core/tests/router_debates.rs::judge_only_cancel_restores_terminal_state_and_retains_cases; crates/squad-core/tests/orchestrator/recovery.rs::manual_rejection_cancellation_expiry_restore_complete_prior_snapshot; crates/squad-core/tests/room_judge.rs::explicit_judge_of_an_unjudged_debate_reuses_turns_and_missing_debates_are_rejected)",
@@ -1283,7 +1293,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:109",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "  - [x] M5.P6.L4.T6 \u2014 Verify `/clear` removes floor records, plan versions, selection state, and appendix references through the shared clear contract in `crates/squad-core/tests/orchestrator/clear.rs`. (covered by crates/squad-core/tests/grill_workflows.rs::quoted_plan_source_is_frozen_and_clear_removes_all_floor_records; crates/squad-store/tests/clear.rs)",
@@ -1319,7 +1330,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:112",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "  - [x] M5.P6.L6.T5 \u2014 Prove grill shared-floor delivery reaches exactly the participants and that working reads exclude full earlier-round answers while preserving the no-repeat question list in crate `squad-store`, file `crates/squad-store/tests/grills.rs`. (Deferred from M1.P4.L4.T4.)",
@@ -1343,7 +1355,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:114",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P7.L2.T2 \u2014 Implement app-computed finder counts, `f1`, `f2`, both Chao1 branches, singleton markers and cross-pass discovery identities.",
@@ -1391,7 +1404,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:118",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P7.L4.T5 \u2014 Commit census plan versions, hunt artifacts, finder sets, ledgers, ratings and reports with distinct initial-find and addition provenance in crate `squad-store`, file `crates/squad-store/src/census.rs`. (Deferred from M1.P3.L7.T4.)",
@@ -1427,7 +1441,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:121",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P7.L4.T8 \u2014 Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)",
@@ -1487,7 +1502,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:126",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "  - [x] M5.P8.L1.T3 \u2014 Build singles and all cross-lens pairs, validate the 153-cell default, apply the 200-cell priority cap and preserve omitted-cell records.",
@@ -1523,7 +1539,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:129",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P8.L4.T5 \u2014 Commit crosscheck inventories, grids, origin-aware cell assignments, reviews, fixed audit samples, rulings and version-bound human risk acceptances in crate `squad-store`, file `crates/squad-store/src/crosscheck.rs`. (Deferred from M1.P3.L7.T5.)",
@@ -1631,7 +1648,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:138",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P9.L4.T3 \u2014 Implement the survey setup, state, claims, vote, selection, revote, report and case-material types in crate `squad-protocol`, file `crates/squad-protocol/src/survey.rs` and file `crates/squad-protocol/src/envelopes.rs`. (Deferred from M1.P1.L5.T4.)",
@@ -1655,7 +1673,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:140",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P9.L4.T5 \u2014 Commit survey source snapshots, claim provenance, both ballots, app-selected claims and report projections without exposing authorship or counts to voters in crate `squad-store`, file `crates/squad-store/src/survey.rs`. (Deferred from M1.P3.L7.T6.)",
@@ -1691,7 +1710,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:143",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "  - [x] M5.P9.L4.T8 \u2014 Test guessed work IDs, alternate-context access and metadata leaks across every new step-bound reader in crate `squad-store`, file `crates/squad-store/tests/readers.rs`, and crate `squad-core`, file `crates/squad-core/tests/isolation.rs`. (Deferred from M1.P4.L5.T6.)",
@@ -1763,7 +1783,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:149",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "  - [x] M5.P10.L4.T5 \u2014 Commit probe role splits, sitting-out notices, blind initial artifacts, locked predictions and report references in crate `squad-store`, file `crates/squad-store/src/probe.rs`. (Deferred from M1.P3.L7.T7.)",
@@ -1967,7 +1988,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:166",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| Crosscheck minimum and inventory | At least 3 members; 3 concrete items per member |",
@@ -1979,7 +2001,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:167",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| Alias probe | 16 visible tokens; one retry on HTTP 400 with 2,048 tokens; room-open only |",
@@ -1991,7 +2014,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:168",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "Every output ceiling limits visible output. For a model whose catalog entry lists reasoning support, the request sends `max_tokens = visible ceiling + reasoning budget` and explicit `reasoning.max_tokens` equal to that budget. `reasoning.effort` is sent only for supported models. An explicitly configured effort for an unsupported model raises `MODEL_PARAMETER_UNSUPPORTED`; the default effort does not reject a model without reasoning support.",
@@ -2015,7 +2039,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:170",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "`SQUAD_ROUNDS` seeds `ROUNDS` only when the room has no stored value. Its default is 10, with range 1 to 20. A stored runtime value wins until `/clear`, which restores configured defaults.",
@@ -2051,7 +2076,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:173",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "The startup roster comes from `SQUAD_MODEL_<NICK>` variables under the Foundations configuration contract. Model versions are resolved by Agents and OpenRouter and cached in `models`, fixed until restart. Personas and the user name come from their optional environment variables. This section does not introduce configuration settings.",
@@ -2075,7 +2101,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:175",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Rust declarations below retain the contract field spellings. Implementations may use Rust field naming conventions with serde renames. Repeated derives are omitted. Validation uses two passes: first validate JSON against a schema with `additionalProperties: false` across the complete object and required entries for every required nullable field; then deserialize with serde. Flattened structures do not rely on `deny_unknown_fields` derives. An `Option` field is omitted when `None` unless marked `// nullable`; implementations use `#[serde(default, skip_serializing_if = \"Option::is_none\")]` for omitted fields. A field marked `// nullable` is required and serializes as `null` when `None`. This rule applies to every Rust declaration in the specification, including Parser, Foundations and Contests. Required nullable fields, including `tallyOverrideReason`, must be present even when their value is `null`.",
@@ -2087,7 +2114,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:176",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "| `room.cleared` | Router. Durable reset marker after `/clear`. |",
@@ -2147,7 +2175,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:181",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "- A direct `$debate` command creates no ordinary `reply` work. Question-first answer collection creates ordinary `reply` work before the pick.",
@@ -2195,7 +2224,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:185",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "All seven modes are scripts over the shared `collect`, `pick`, `fanout`, `turns`, `judge`, `tally`, `barrier` and `report` moves. Their declarations and validated step contracts live in `squad-protocol`; the engine runs in `squad-core`. Build order is debate, grill, census, crosscheck, tournament, survey, probe. This section stores step identity, assignments, input references, committed artifacts and delivery decisions; Contests owns move behavior, each script, preflight call counts, tally formulas and M5.",
@@ -2207,7 +2237,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:186",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "`ContestPick` selects exactly two eligible nicks for a debate or exactly one eligible leader for a grill. For a grill, all other eligible answerers become grillers. The router validates the pending contest and frozen answer references, then commits `contest.picked` before preparing the selected contest\u2019s preflight. A picked debate requests judging by default and uses the original question and selected answers as its topic and solutions.",
@@ -2219,7 +2250,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:187",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "A debate adjudication uses the exact `DebateAdjudicationBundle` owned by Contests. For an automatically judged debate, `CaseOpened.workId` is absent and the case starts with the setup\u2019s topic, solutions and instruction, the rubric and judge identity. It accumulates the authorized turns and round scores without duplicating source material. Final `judge` work uses the complete bundle assembled from that case after all round-scoring work has settled, with unscored rounds identified in its prompt. For an explicit `/judge`, the router commits the retained transcript and any existing round scores into a fresh case and enqueues final `judge` work without retroactive scoring. A valid result commits `verdict`.",
@@ -2231,7 +2263,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:188",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Each explicit `/judge` summon on an eligible stopped or finished debate opens a fresh case from its existing transcript. Following up on an existing decision instead uses its case reference.",
@@ -2243,7 +2276,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:189",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "Rejected judge output and validation errors are stored in attempt-scoped repair records keyed by `(work_id, attempt)`. They never enter conversation or case history. Only the case-bound `WorkReader` can expose the preceding failed attempt\u2019s repair data to an authorised subsequent attempt. Final judging, round scoring and tournament judging retain their separate attempt budgets.",
@@ -2315,7 +2349,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:195",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| `DATA_DIR_NOT_WRITABLE` | The data directory cannot be written. Probed before the room lock is taken; the message gives the path and the remedy (grant write access or choose a writable `--data-dir`). |",
@@ -2327,7 +2362,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:196",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "`DAILY_MAX_REACHED` uses `Daily max of $150.00 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow.` with the configured max formatted to two decimal places. It rejects new generation and contest admission without cancelling in-flight provider calls.",
@@ -2387,7 +2423,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:201",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "`CensusContinue` is accepted only at the script\u2019s between-pass continuation point and before its admitted pass limit. An absent `planEventId` and `replacementText` keeps the current plan; exactly one may supply an eligible quoted replacement or pasted replacement text. Both together are rejected. Changed material uses the normal stale-plan and remaining-cost checks before new calls. Starting a grill while census holds the active-contest claim requires stopping or completing census first.",
@@ -2603,7 +2640,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:219",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "`attempts` and `reservations` deliberately have no foreign keys to conversational records. Required billing reconciliation can survive `/clear` without retaining conversation text. Their JSON metadata must contain accounting data only. `judge_repairs` contains conversational output and is deleted with its case and work during clear.",
@@ -2675,7 +2713,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:225",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Recovery reconciles committed numbered-round barriers with `judge.round` work and `round_scores`, allocating any missing required work once. It preserves the two-attempt limit, restores scored and unscored outcomes without recounting them, and keeps final `judge` work gated until all required round-scoring work has settled.",
@@ -2687,7 +2726,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:226",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Global and targeted stop requests follow Agents and OpenRouter and Contests. A stopped debate keeps committed content and skips automatic judging. Stopping the debate cancels outstanding `judge.round` work and prevents further automatic round-scoring allocation. Explicit `/judge` uses the retained transcript and whatever round scores exist; it scores no rounds retroactively.",
@@ -2735,7 +2775,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:230",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "4. Restores configured room-variable defaults and recomputes the daily spending projection under Cost guard without resetting actual spending or unknown-cost counts.",
@@ -2771,7 +2812,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:233",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "- **Tune and bass_ackwards (this section):** the two scripts, their statuses, typed payloads, aggregation maths, call counts, caps, the human step of `$bass_ackwards_prd`, the saved file and the reports.",
@@ -2819,7 +2861,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:237",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "**The executor call (D90).** `$tune` runs candidate prompts on test inputs. That call is a third work class beside member and judge calls:",
@@ -2867,7 +2910,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:241",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "| `ExportScope` | `tune` and `bass_ackwards_prd`; `/export` usage strings; scope-to-kind mapping. | `crates/squad-protocol/src/parser/types.rs`, `parser.rs`; `crates/squad-core/src/export/mod.rs`; `crates/squad-cli/src/args.rs` |",
@@ -2879,7 +2923,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:242",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "The scaffold's provisional forms are kept. The two refinements are additive: the optional executor segment for `$tune` and the optional starting-point segment for `$bass_ackwards_prd`. A prompt that contains a line starting with `--` cannot be typed inline; quote it instead.",
@@ -2891,7 +2936,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:243",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| Count with executor | `$tune needs at least three members besides the executor.` |",
@@ -3011,7 +3057,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:253",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| Executor calls | at most `T + 3GT + 3H`, so at most `9G + 12`: 39 at the default, 66 at G of 6 |",
@@ -3059,7 +3106,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:257",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "| `REPORTING` | `tally`, then `report`. No model call. | Assemble from committed records. | Commit `tune.report`, enter `COMPLETE`, release resources. |",
@@ -3083,7 +3131,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:259",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "- Normal calls: `m + 13G + 15`. Six members at the default G of 3 cost at most 60: 15 member calls, 39 executor calls and 6 judge calls.",
@@ -3107,7 +3156,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:261",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "**TUI.** Banner `TUNE`; dividers `TEST SET`, `BASELINE`, `GENERATION n`, `HELD OUT`, `RESULT`. The test set is collapsed by default and shown to the human only. Each generation shows one row per candidate with its score and a mark on the promoted one. Execution progress shows as a count. The result line reads `Tuned: 0.58 to 0.81 on held-out cases.`, `The original stands. The best variant did not hold up on unseen cases.`, `The original stands. No variant beat it.` or `Nothing to fix: the original already passes every train case.`",
@@ -3119,7 +3169,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:262",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Implementation or test evidence missing"
     },
     {
       "claim": "- Six members at G of 3 with six frozen cases make at most 60 calls, of which 39 are executor calls, and reserve 126 attempts. Three members at G of 1 make at most 31 and reserve 66.",
@@ -3143,7 +3194,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:264",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Context needed to identify or test the statement"
     },
     {
       "claim": "| `SAVING` | `report`, then the file write. No model call. | Commit `bass_ackwards_prd.report`, write the file, commit `bass_ackwards_prd.saved`. | Enter `COMPLETE` and show the path. See saving below. |",
@@ -3167,7 +3219,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:266",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "**Document.** `{title, overview, milestones: [2 to 8 {key, localId, title, goal, phases: [1 to 4 {key, localId, title, lineItems: [1 to 8 {key, localId, text, ownerRole, precondition, risk, serves, dependsOn, sources}]}], provenance: {sourceLabels, note}}], overviewProvenance, openQuestions: [0 to 8]}`. At most 60 line items and `W_prd` words in all; `overview` at most 200 words; each provenance `note` at most 30 words. Milestones are listed forward, from today to the end result, although they were derived backward.",
@@ -3179,7 +3232,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:267",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "| `READBACK` | The app assigns one milestone, rotating through the milestones. The member states concretely in `build`, in at most 150 words, what it would build from that milestone, then comments where the text allowed more than one reading. |",
@@ -3191,7 +3245,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:268",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Every comment quotes the passage it targets. `comment` is at most 60 words; `proposed` is nullable and at most 60 words.",
@@ -3215,7 +3270,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:270",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "**Sparse revisions (D101).** `REVISING`, `FINALIZING` and `APPLYING` return `edits` (at most 120), never another full document. Each operation addresses an existing permanent key: `setText {key, field, value}` sets one of `title`, `overview`, `goal`, `text`, `ownerRole`, `precondition`, `risk`; `setList {key, field, values}` sets `serves`, `dependsOn`, `sources`, `openQuestions`. The named field must already exist on the target. `$document` addresses top-level title, overview and open questions and counts as an identity for decision authorization. `addLine {phaseKey, line}`, `addPhase {milestoneKey, phase}` and `addMilestone {milestone}` append new sourced entities with null keys and unique local IDs. `remove {key}` removes an entity; every removed descendant also requires authorization. No operation changes permanent keys or existing local IDs. New lines are named in the accepting decision and cite that decision's source ref. Edits are applied in list order; an unknown target, invalid field/type or malformed operation rejects the whole response. Empty edits accompany rejected decisions or conflicted notes.",
@@ -3227,7 +3283,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:271",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "**The human step (D99).** Off by default. With `PRD_HUMAN_REVIEW=1` the contest enters `AWAITING_HUMAN` after `FINALIZING` and follows **New modes \u2192 The human step**. `/answer <text>` adds one note, up to ten notes and 500 words together. `/continue` closes the step. With no note there is no judge call. It is off by default because the owner's flow is one command in and one file out, and a human step waits without expiry, holds the room's contest claim and stops a one-shot `squad send` before the file exists. It is offered because the human is the only party who knows whether the end result was understood, and correcting the PRD before the file is written is cheaper than editing the file afterwards. A human note is an instruction, so the judge applies it and has no verdict over it.",
@@ -3263,7 +3320,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:274",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "**TUI.** Banner `BASS ACKWARDS`; dividers `DONE FIRST`, `BACKWARD TREES`, `MERGED PRD`, `REVIEW`, `LAST MUST-HAVES`, `CHECKS`, `SAVED`. Trees are collapsed by default. Decisions render as a table with accept and reject marks. The last line reads `PRD saved to <path>`. The human step, when on, uses the shared human-step widget with the placeholder `/answer <note>, or /continue to save`.",
@@ -3275,7 +3333,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:275",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "- Six members make 28 calls and reserve 60 attempts; three make 16 and reserve 36. With `PRD_HUMAN_REVIEW=1` and one note, six members make 29 and reserve 63.",
@@ -3311,7 +3370,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:278",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "`/stop`, the daily-cap path and quorum failures behave as in **New modes \u2192 Stop, failures and recovery for the nine modes**. A stopped `$bass_ackwards_prd` saves nothing; its last committed version stays exportable. A stopped `$tune` keeps every candidate, execution and sheet, and reports the current champion as unverified.",
@@ -3323,7 +3383,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:279",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Multiple parts need evidence"
     },
     {
       "claim": "`/usr/bin:/bin:/usr/sbin:/sbin`, with no caller credentials or configuration.",
@@ -3419,7 +3480,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:287",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     },
     {
       "claim": "the host kernel. They do not prove the glibc 2.35 minimum (also test Ubuntu",
@@ -3431,7 +3493,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:288",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Exact wording, default, count or limit"
     },
     {
       "claim": "Native Linux automatically chooses Ubuntu 24.04 if Docker works and `--keep`",
@@ -3515,7 +3578,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:295",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     },
     {
       "claim": "The child uses `--env-file /dev/null`, runs one `decide` mode with `openrouter/free`",
@@ -3551,7 +3615,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:298",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     },
     {
       "claim": "`/who` under the integrated accounting fix. The two Grok generation receipts",
@@ -3563,7 +3628,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:299",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     },
     {
       "claim": "settled automatically. Spent became $0.151144, leaving one $0.787385 hold for",
@@ -3575,7 +3641,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:300",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     },
     {
       "claim": "$0.151144, reserved $0 and unknown calls zero, still twelve attempts. The",
@@ -3587,7 +3654,8 @@
       "reader_verdict": "cannot tell",
       "reader_wording": "",
       "reader_source": "03ce0a8bae4f2ee74ab4bfc35e86fd7ac2eb42de:docs/reports/v1.0.0-readthroughs/claim-shards/shard-4-verdicts.md:301",
-      "note": "Imported reader verdict."
+      "note": "Imported reader verdict.",
+      "cannot_tell_group": "Historical evidence or original receipt"
     }
   ]
 }
