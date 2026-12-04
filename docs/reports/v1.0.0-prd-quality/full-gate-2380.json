@@ -1,0 +1,20 @@
+{
+  "source": "5343ca92a",
+  "base": "2380d62ae0ca20a129ecfc1f054eaf928ab8a4ff",
+  "command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "build_jobs": 6,
+  "test_threads": 6,
+  "deadline_multiplier": 1,
+  "fmt": "passed",
+  "clippy": "passed",
+  "exit_code": 101,
+  "targets": 430,
+  "passed": 4057,
+  "failed": 2,
+  "ignored": 15,
+  "failures": [
+    "offline_each_menu_option_chains_saves_and_uses_fresh_provider_context",
+    "realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts"
+  ],
+  "failure": "Both menu follow-up terminal waits expired at unchanged 45s; pending base proof."
+}

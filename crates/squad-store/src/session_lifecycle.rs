@@ -2,11 +2,114 @@
 //! the room lease. Daily accounting survives retirement in the same database.
 use rusqlite::Connection;
 
+pub const PENDING_DELETE_RECEIPT: &str = "squad-delete-pending-v1:";
+
+/// Recognize only a bounded, regular, unaliased reservation created by this
+/// version. Unrecognized receipts retain their historical final-marker meaning.
+pub fn pending_delete_receipt(dir: &std::path::Path) -> bool {
+    use std::io::Read;
+    let path = dir.join(".deleted");
+    let regular = |metadata: &std::fs::Metadata| {
+        if !metadata.is_file() || metadata.file_type().is_symlink() {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            if metadata.nlink() != 1 {
+                return false;
+            }
+        }
+        true
+    };
+    let Ok(before) = std::fs::symlink_metadata(&path) else {
+        return false;
+    };
+    if !regular(&before) {
+        return false;
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let Ok(file) = options.open(&path) else {
+        return false;
+    };
+    let Ok(opened) = file.metadata() else {
+        return false;
+    };
+    if !regular(&opened) {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if before.dev() != opened.dev() || before.ino() != opened.ino() {
+            return false;
+        }
+    }
+    let mut bytes = Vec::new();
+    if file.take(128).read_to_end(&mut bytes).is_err() {
+        return false;
+    }
+    let Ok(after) = std::fs::symlink_metadata(&path) else {
+        return false;
+    };
+    if !regular(&after) {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if after.dev() != opened.dev() || after.ino() != opened.ino() {
+            return false;
+        }
+    }
+    let Some(id) = bytes
+        .strip_prefix(PENDING_DELETE_RECEIPT.as_bytes())
+        .and_then(|id| id.strip_suffix(b"\n"))
+    else {
+        return false;
+    };
+    id.len() == 36
+        && id.iter().enumerate().all(|(index, byte)| {
+            if [8, 13, 18, 23].contains(&index) {
+                *byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        })
+}
+
+/// Read the transactional decision independently of any receipt reservation.
+pub fn delete_committed(dir: &std::path::Path) -> rusqlite::Result<bool> {
+    let db = Connection::open_with_flags(
+        dir.join("squad.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?;
+    let exists: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='session_lifecycle')", [], |row| row.get(0))?;
+    if !exists {
+        return Ok(false);
+    }
+    db.query_row(
+        "SELECT deleted FROM session_lifecycle WHERE singleton=1",
+        [],
+        |row| row.get(0),
+    )
+}
+
 /// Called after acquiring the room lease, before opening a writable store.
 /// Receipts cover interrupted cleanup; the retained ledger covers --with-files
 /// even when a stale selector recreates the removed directory.
 pub fn is_deleted(dir: &std::path::Path) -> bool {
-    if dir.join(".deleted").exists() {
+    let receipt = match std::fs::symlink_metadata(dir.join(".deleted")) {
+        Ok(_) => true,
+        Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+    };
+    if receipt && !pending_delete_receipt(dir) {
         return true;
     }
     if let Some(parent) = dir.parent()
@@ -23,17 +126,13 @@ pub fn is_deleted(dir: &std::path::Path) -> bool {
     }
     let path = dir.join("squad.db");
     if !path.exists() {
-        return false;
+        return receipt;
     }
-    Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .and_then(|db| {
-            db.query_row(
-                "SELECT deleted FROM session_lifecycle WHERE singleton=1",
-                [],
-                |r| r.get(0),
-            )
-        })
-        .unwrap_or(false)
+    delete_committed(dir)
+        // The exclusive receipt is reserved before scrubbing. While the store
+        // exists its committed tombstone distinguishes a reservation from a
+        // completed deletion. An unreadable store with a receipt stays closed.
+        .unwrap_or(receipt)
 }
 
 pub fn rename(db: &Connection, name: &str) -> rusqlite::Result<()> {
@@ -80,6 +179,74 @@ pub fn delete(db: &mut Connection) -> rusqlite::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pending_receipt_defers_to_commit_and_unknown_receipts_remain_final() {
+        let root = tempfile::tempdir().unwrap();
+        let mut db = crate::open(root.path().join("squad.db")).unwrap();
+        crate::schema::migrate(&mut db).unwrap();
+        let path = root.path().join(".deleted");
+        std::fs::write(
+            &path,
+            format!(
+                "{}00000000-0000-4000-8000-000000000000\n",
+                super::PENDING_DELETE_RECEIPT
+            ),
+        )
+        .unwrap();
+        assert!(super::pending_delete_receipt(root.path()));
+        assert!(!super::is_deleted(root.path()));
+        for marker in [b"".as_slice(), b"DO_NOT_REPLACE", &[b'x'; 256]] {
+            std::fs::write(&path, marker).unwrap();
+            assert!(!super::pending_delete_receipt(root.path()));
+            assert!(super::is_deleted(root.path()));
+        }
+        std::fs::write(
+            &path,
+            format!(
+                "{}00000000-0000-4000-8000-000000000000\n",
+                super::PENDING_DELETE_RECEIPT
+            ),
+        )
+        .unwrap();
+        super::delete(&mut db).unwrap();
+        assert!(super::is_deleted(root.path()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unsafe_pending_receipt_paths_are_not_read_or_followed() {
+        use std::os::unix::fs::symlink;
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join(".deleted");
+        let outside = root.path().join("outside");
+        std::fs::write(
+            &outside,
+            format!(
+                "{}00000000-0000-4000-8000-000000000000\n",
+                super::PENDING_DELETE_RECEIPT
+            ),
+        )
+        .unwrap();
+        symlink(&outside, &path).unwrap();
+        assert!(!super::pending_delete_receipt(root.path()));
+        assert!(super::is_deleted(root.path()));
+        std::fs::remove_file(&path).unwrap();
+        std::fs::hard_link(&outside, &path).unwrap();
+        assert!(!super::pending_delete_receipt(root.path()));
+        assert!(super::is_deleted(root.path()));
+        std::fs::remove_file(&path).unwrap();
+        // No writer opens this FIFO: attempting to read it would hang the test.
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(&path)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(!super::pending_delete_receipt(root.path()));
+        assert!(super::is_deleted(root.path()));
+    }
+
     #[test]
     fn migration_from_26_and_delete_preserve_spend() {
         let mut db = Connection::open_in_memory().unwrap();

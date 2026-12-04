@@ -8,6 +8,15 @@ import mac_capture
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 
+def cost_key(text):
+    """Dispatch only a control already rendered by the cost dialog."""
+    if 'Whole guided path' in text and 'Enter Use selected' in text:
+        return 'Enter'
+    if 'Y Confirm' in text or 'Y Run' in text:
+        return 'y'
+    return None
+
+
 class Fixture:
     def __init__(self,binary,root,scenario="happy",members=4):
         self.binary,self.root,self.members=Path(binary),root,members
@@ -193,7 +202,9 @@ class Run:
             state=self.state()
             if state.get('id') in ('decision.ready','failure.ready') and not state.get('saving'): self.shot('decision'); return state
             if state.get('id')=='decision.admission': self.send('Enter',label='admit')
-            elif state.get('id')=='cost.confirmation': self.send('y',label='authorize-preflight')
+            elif state.get('id')=='cost.confirmation' and not state.get('awaiting_ack'):
+                key=cost_key(self.tm('capture-pane','-p','-t','review'))
+                if key:self.send(key,label='authorize-preflight')
             time.sleep(.03)
         raise TimeoutError('Contest did not reach structural decision: '+json.dumps(self.state()))
     def quit(self):

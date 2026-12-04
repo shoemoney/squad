@@ -21,6 +21,11 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 - Keep checked recovery choices on resume, wait for replacement replies to commit, and avoid cycling through Patch authors that already failed.
 - Recover source-backed attack replies and preserve completed PRD planning trees through judge repair and restart.
 
+## 📝 PRD quality
+
+- Keep the complete request and declared producer dependencies in the plan, disclose remaining coverage gaps, and reconcile review findings with final tasks.
+- Bound quality repairs by the remaining attempt allowance and reject contrary scope promoted from a single source.
+
 ## 📄 Results and saved documents
 
 - Read human command results without protocol records, keep literal links and code fences, and see summaries based on accepted evidence.
@@ -33,8 +38,11 @@ This candidate improves setup, spending reviews, recovery and saved results sinc
 
 ## 🗂️ Sessions
 
+- Keep idle quit and active stop controls visible when resuming a room with compact start choices.
+
 - Rename sessions or confirm deletion from the session picker and `squad sessions` commands.
 - Keep saved files by default and retain external exports and daily spending when deleting a session.
+- Reject copied session identities and preserve data when deletion cannot reserve its safe retirement receipt.
 - Refuse deletion of an open session, prevent stale resumes from reopening deleted sessions, and restore saved models when resuming.
 
 ## 🔌 The tool server

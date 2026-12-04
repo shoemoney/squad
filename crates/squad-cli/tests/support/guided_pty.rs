@@ -44,6 +44,73 @@ fn assert_forward_whole_path_review(screen: &str) {
     assert!(screen.contains("Planned full-attempt bounds:"));
 }
 
+// The heading is written before the choices in a terminal diff. A PTY read
+// can end anywhere in that diff, including over the previous Preflight box.
+fn whole_path_review_ready(screen: &str) -> bool {
+    screen.contains("Whole guided path · before paid work")
+        && screen.contains("4/q Cancel · keep the brief")
+        && screen.contains("Enter Use selected")
+        && !screen.contains("Preflight")
+}
+
+#[test]
+fn whole_path_review_waits_for_choices_across_split_terminal_draws() {
+    // Two real 80x24 trunk frames: native Preflight followed by the guided
+    // review. Replay transport splits deterministically on every platform.
+    let bytes = include_bytes!("../fixtures/whole-path-review-draw.ansi");
+    for chunk_size in [1, 64, 4096, 8192] {
+        let mut parser = vt100::Parser::new(
+            std::num::NonZeroU16::new(24).unwrap(),
+            std::num::NonZeroU16::new(80).unwrap(),
+            0,
+        );
+        let mut saw_overlap = false;
+        for chunk in bytes.chunks(chunk_size) {
+            parser.process(chunk);
+            let screen = parser.screen().contents();
+            if screen.contains("Whole guided path · before paid work")
+                && screen.contains("Preflight")
+                && screen.contains("2/c Choose cheaper paid models; keep the brief")
+                && !screen.contains("3/t Continue to the paid tournament")
+            {
+                saw_overlap = true;
+                if let Ok(dir) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
+                    std::fs::create_dir_all(&dir).unwrap();
+                    std::fs::write(
+                        std::path::Path::new(&dir).join("review-partial.txt"),
+                        &screen,
+                    )
+                    .unwrap();
+                }
+                assert!(
+                    !whole_path_review_ready(&screen),
+                    "a partial draw is not ready: {screen}"
+                );
+            }
+            if whole_path_review_ready(&screen) {
+                assert_forward_whole_path_review(&screen);
+            }
+        }
+        if chunk_size == 1 {
+            assert!(
+                saw_overlap,
+                "the captured diff must reproduce the CI overlap"
+            );
+        }
+        let settled = parser.screen().contents();
+        assert!(whole_path_review_ready(&settled));
+        assert_forward_whole_path_review(&settled);
+        assert!(!settled.contains("Preflight"));
+        if let Ok(dir) = std::env::var("SQUAD_M3_CAPTURE_DIR") {
+            std::fs::write(
+                std::path::Path::new(&dir).join("review-settled.txt"),
+                settled,
+            )
+            .unwrap();
+        }
+    }
+}
+
 fn wait_for_after_whole_path_review(
     pty: &Pty,
     what: &str,
@@ -54,6 +121,10 @@ fn wait_for_after_whole_path_review(
     let left_review = std::cell::Cell::new(false);
     pty.wait_for(what, |screen| {
         if screen.contains("Whole guided path · before paid work") {
+            if !whole_path_review_ready(screen) {
+                return false;
+            }
+            capture(pty, "whole-path-review-ready");
             assert!(
                 first_stage,
                 "whole-path review repeated at a later stage: {what}"
@@ -1676,10 +1747,7 @@ async fn run_enter_only_chaos_chain(paid_small_context: bool) {
         pty.send(b"\r");
         pty.wait_for(
             "whole paid chain forecast before tournament spend",
-            |screen| {
-                screen.contains("Whole guided path")
-                    && screen.contains("3/t Continue to the paid tournament")
-            },
+            whole_path_review_ready,
         );
         assert_forward_whole_path_review(&pty.contents());
         capture(&pty, "chaos-paid-whole-chain-forecast");
@@ -1999,7 +2067,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
             std::time::Instant::now() < deadline,
             "Enter-only 8192-token chain did not finish:\n{screen}"
         );
-        if screen.contains("Whole guided path · before paid work") {
+        if whole_path_review_ready(&screen) {
             assert_forward_whole_path_review(&screen);
             assert!(
                 !left_whole_path_review,
@@ -2009,7 +2077,7 @@ async fn enter_only_8192_paid_roster_repairs_from_first_tournament_and_saves_prd
                 pty.send(b"\r");
                 whole_path_approved = true;
             }
-        } else if whole_path_approved {
+        } else if whole_path_approved && !screen.contains("Whole guided path · before paid work") {
             left_whole_path_review = true;
         }
         let forward = !screen.contains("Whole guided path · before paid work")

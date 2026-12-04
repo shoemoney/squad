@@ -420,32 +420,6 @@ impl App {
             source.leader = source.participants.first().cloned();
         }
     }
-    fn recovery_participants(&self) -> Vec<MemberNick> {
-        self.now_what
-            .blocked_action
-            .and_then(|action| {
-                let (source, _) = self
-                    .followup_preview(self.now_what.result.as_ref()?, action)
-                    .ok()?;
-                Some(source.participants)
-            })
-            .unwrap_or_default()
-    }
-    pub fn smallest_followup_member(&self) -> Option<MemberNick> {
-        let participants = self.recovery_participants();
-        self.session
-            .snapshot
-            .models
-            .iter()
-            .filter_map(|model| match &model.nick {
-                Actor::Member(nick) if participants.contains(nick) && model.context_length > 0 => {
-                    Some((model.context_length, nick))
-                }
-                _ => None,
-            })
-            .min_by_key(|(size, _)| *size)
-            .map(|(_, nick)| nick.clone())
-    }
     pub fn show_followup_recovery(&mut self, action: Action, reason: String) {
         self.now_what.blocked_action = Some(action);
         self.now_what.confirmation = None;
@@ -468,29 +442,6 @@ impl App {
         self.session.dismiss_error();
         self.now_what.menu = Some(menu);
         self.dirty = true;
-    }
-    pub fn change_followup_input(&mut self, summary: bool) {
-        let Some(action) = self.now_what.blocked_action else {
-            return;
-        };
-        let excluded = (!summary)
-            .then(|| self.smallest_followup_member())
-            .flatten();
-        let o = self.now_what.overrides.get_or_insert_with(|| Overrides {
-            action,
-            excluded: BTreeSet::new(),
-            summary: false,
-        });
-        o.action = action;
-        if summary {
-            o.summary = true;
-        } else if let Some(member) = excluded {
-            o.excluded.insert(member);
-        }
-        self.now_what.unavailable_actions.remove(&action);
-        self.now_what.blocked_action = None;
-        self.now_what.confirmation = None;
-        self.choose_now_what(action);
     }
 }
 fn prd_fingerprint(value: &impl serde::Serialize) -> serde_json::Result<String> {

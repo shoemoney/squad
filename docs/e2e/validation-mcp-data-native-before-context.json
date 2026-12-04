@@ -1,0 +1,22 @@
+{
+  "complete": false,
+  "status": "INTERRUPTED_FOR_OWNED_MCP_FIX",
+  "sourceCommitAtStart": "1600f1b49",
+  "releaseBase": "39e923cf2413f2e461ff7d0994402e1e896447d2",
+  "reason": "Close E2E-MCP-006 through MCP discovery-client error context while retaining every test assertion, then run the final standard gate.",
+  "ownedProcessIds": [
+    19689,
+    20944,
+    20945,
+    20946,
+    21009,
+    21010,
+    21011,
+    76488,
+    76490
+  ],
+  "reportedPassedTests": 741,
+  "reportedFailedTests": 0,
+  "log": "/tmp/squad-round3-merged-gate.log",
+  "logSha256": "2dd01db925943ee230e3dc2fa0828db09e4511a9024d0c8692dbe5f36902b7c6"
+}

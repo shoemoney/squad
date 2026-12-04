@@ -491,6 +491,14 @@ fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
     let text = frame(&mut a, 80, 24);
     assert!(text.contains("Keep guidance"));
     assert!(text.contains("one-line shortcuts") && text.contains("Ctrl+G brings guidance back"));
+    key(&mut a, KeyCode::Down);
+    assert_eq!(a.guided.selected, 2);
+    a.track_completed_contests();
+    assert_eq!(
+        a.guided.selected, 2,
+        "refresh must preserve the open offer selection"
+    );
+    key(&mut a, KeyCode::Up);
     a.handle(
         Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Duration::ZERO,
@@ -1598,5 +1606,51 @@ fn every_supported_guided_mode_correlates_only_its_exact_initial_preflight() {
                 "{mode}"
             );
         }
+    }
+}
+
+#[test]
+fn resumed_compact_start_keeps_idle_exit_and_active_cancel_visible() {
+    for (width, height) in [(80, 24), (100, 32), (120, 36)] {
+        let mut a = app();
+        a.session.restored_messages = Some(16);
+        a.notice = Some(squad_tui::event_loop::THEME_HINT.into());
+        let shown = frame(&mut a, width, height);
+        assert!(shown.contains(squad_tui::guided::COMPACT), "{shown}");
+        assert!(shown.contains("Your terminal did not report"), "{shown}");
+        assert!(
+            shown.contains("Ctrl+C quit"),
+            "idle resumed room must retain its exit control: {shown}"
+        );
+        assert!(!shown.contains("Ctrl+C stop"), "{shown}");
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(a.quit, "the displayed idle exit must quit");
+        assert!(a.pending.is_none(), "idle exit must not submit a stop");
+
+        let mut active = app();
+        active.session.restored_messages = Some(16);
+        active.notice = Some(squad_tui::event_loop::THEME_HINT.into());
+        active.session.snapshot.participants.push(Presence {
+            nick: "alpha".parse().unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 1,
+            error_code: None,
+            observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+        });
+        let shown = frame(&mut active, width, height);
+        assert!(
+            shown.contains("Ctrl+C stop"),
+            "active resumed room must retain its cancellation control: {shown}"
+        );
+        assert!(!shown.contains("Ctrl+C quit"), "{shown}");
+        active.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert!(!active.quit, "active work must cancel before quitting");
     }
 }

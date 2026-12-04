@@ -101,6 +101,7 @@ pub fn take_saved_line() -> Option<String> {
 
 pub struct StartupScreen {
     notice: Option<String>,
+    input_refused: bool,
     seats: Vec<StartupSeat>,
     free: Vec<String>,
     catalog_status: Option<String>,
@@ -136,6 +137,7 @@ impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
+            input_refused: false,
             free: Vec::new(),
             catalog_status: None,
             saved: peek_saved_line(),
@@ -277,6 +279,12 @@ impl StartupScreen {
                 theme.quiet_chrome(),
             ),
         ]));
+        if self.input_refused {
+            lines.push(Line::styled(
+                "Room is still opening. Wait, then press p or b to choose a task.",
+                theme.warning(),
+            ));
+        }
         lines.push(Line::from(""));
         let head = lines.len() as u16;
         Paragraph::new(lines).render(body, buffer);
@@ -527,6 +535,7 @@ pub async fn wait<T>(
     let mut completed = None;
     loop {
         if help.is_none()
+            && !event::poll(Duration::ZERO)?
             && let Some(result) = completed.take()
         {
             return Ok(Some((result, guard, terminal)));
@@ -544,12 +553,17 @@ pub async fn wait<T>(
                     }
                     if !event::poll(Duration::ZERO)? { break; }
                     for event in guard.filter_event(event::read()?) {
-                    if let Event::Paste(text) = &event && let Some(help) = &mut help { help.paste(text); continue; }
+                    if let Event::Paste(text) = &event {
+                        if let Some(help) = &mut help { help.paste(text); }
+                        else if !screen.setup && screen.notice.is_none() { screen.input_refused = true; }
+                        continue;
+                    }
                     if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
                         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
-                        if help.is_none() && screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
+                        if help.is_none() && screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; continue; }
                         if let Some(state) = &mut help { if state.key(&key) { help = None; } }
                         else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(screen.help()); }
+                        else if !screen.setup && screen.notice.is_none() && matches!(key.code, KeyCode::Char(_) | KeyCode::Enter | KeyCode::Backspace) { screen.input_refused = true; }
                     }
                     }
                 }
@@ -573,8 +587,9 @@ pub async fn wait<T>(
                     completed = Some(result);
                 } else {
                     terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
-                    tokio::time::sleep(Duration::from_millis(750)).await;
-                    return Ok(Some((result, guard, terminal)));
+                    // Drain already queued startup input before handing the terminal
+                    // to the task composer; early text must never spill into it.
+                    completed = Some(result);
                 }
             },
         }
@@ -642,6 +657,7 @@ mod tests {
     fn startup_checklist() {
         let mut screen = StartupScreen {
             notice: None,
+            input_refused: false,
             free: vec![],
             catalog_status: None,
             saved: None,
@@ -690,6 +706,7 @@ mod tests {
     fn startup_screen_draws_in_any_size_and_marks_free_and_failed_seats() {
         let mut screen = StartupScreen {
             notice: None,
+            input_refused: false,
             free: vec![],
             catalog_status: Some(
                 "Cannot fetch model list; using shipped list. Models may have changed.".into(),

@@ -1,3 +1,87 @@
+# Integration checkpoint — resumed compact-menu footer repair
+
+Trunk27ff exact localgate4796/0/17 passed, but CI47270982342 failed Linux shard2
+in the canonical hangup/recovery PTY. BothMacshards andLinuxshard1 passed. The
+new recovered-idle wait entered inee86c2464 and is absent from flake8aaa27dc8;
+that lane's older acknowledgement/tmpfs fixes do not address this failure.
+
+The durable work settled and the TUI rendered AUDIT_RECOVERED complete. Source
+and deterministic rendering identify a control-visibility defect: resumed Start
+choices render inline but the footer was suppressed for every guided menu. The
+inline strip paints no replacement hints. The background-colour notice occupies
+a separate area above the input; it does not cover the footer. No lost completion
+event is established. The repair preserves the existing global state-aware
+footer for compact Start only; full menus keep their own controls. Existing
+canonical assertions/deadlines and all provider/recovery behavior are unchanged.
+
+New deterministic regression reproduces the missing idle exit on old rendering
+and passes after the fix at80x24,100x32,120x36, including the exact theme notice,
+idle quit/no-stop behavior and active cancel-first behavior. The test fixture
+uses a real work identity for active presence. Parent repeats canonical PTY,
+related guided/keyboard checks and exact full gate before pushing; actualhead
+Linux/MacCI must be green before main. No tag/mainpush/providercalls.
+
+The inherited queued GitHub-hosted Mac setup is not a failure receipt. Retain
+run47270982342 as first fasterCI measurement including its actual failure, not
+silently substitute the forthcoming run. No release1.0 version bump yet; all
+remaining lane/final acceptance requirements below remain pending.
+
+The first exact repair gate completed with4796reportedpasses/1failure/17ignored:
+only the six expert/compact snapshots still expected a blank footer. The full
+PTYtarget82/0 and new behavioral regression passed. All four script checks
+passed on that source. Each of the six snapshot diffs was read before acceptance;
+the only screen change adds the working Ctrl+C quit control and existing room
+hints on the previously blank final row. No rows, assertions or deadlines were
+removed. The snapshot successor requires a fresh exact full gate before push.
+
+## Earlier checkpoint history
+
+# Integration state — 2026-12-04
+
+## Latest authoritative checkpoint — corrected expanded batch 15
+
+**1.0 is not ready.** The published v0.9.0-beta.1 remains dated 2026-12-03 at frozen beta integration `a8dfd631`. No 1.0 version bump has been applied. This expanded candidate requires a fresh exact-source Linux gate and full script checks; macOS qualification remains red. This section supersedes all older running/pending descriptions below.
+
+Resumed after the provider usage interruption: batch14's original isolated Cargo
+process and shared lock remained active, so neither was cleared or duplicated.
+It completed the entire standard command; the parent driver was lost, so no
+process exit code is inferred as an observed receipt. Its terminal Cargo output
+reported exactly one failed target, ux_r4_cli, due to session-file path ordering.
+The existing assertion expected DATA_DIR_NOT_WRITABLE before model resolution.
+The correction keeps non-directory UUID obstructions visible during discovery,
+before checking retirement markers. Unsafe receipts remain fail-closed and the
+original test assertion is unchanged. Batch15 reruns the exact full gate and all
+scripts on this corrected tree. The macOS7b fix is included and its two formerly
+failing PTYs passed in the Linux run; final macOS CI remains required.
+
+Batch15 completed with4,795 reportedpasses,1failure,17ignored across446
+summaries: the sole failure was the source-lock hash for the reviewed one-line
+sessions.rs repair. The existing storage-error and safety assertions all passed.
+All four same-head script checks passed. The inventory refresh changes only that
+sessions.rs digest; no feature row or mapping changes. Batch16 runs the full exact
+standard gate and same-head checks again before any release-branch push.
+
+Included inputs over qualified release trunk `c09afb3f1`:
+
+- Faster CI `4fc91de6a`, integrated through `85206098c`: native partitions, pinned ShellCheck and resource bounds; retain the original unscaled 45-second guided-chain guard.
+- TUI `664fb5cc5`, consolidated through `8c7ce68b9`: complete 768-row/416-journey owner evidence, original quote authority, full snapshot telemetry and preserved session-management PTY assertions. Owner runtime passes belong to their recorded older source; its full gate was blocked by Wick's unavailable external disk. The union inventory is a mapping, not fresh runtime proof.
+- Parent `6adb949ba`: 13-test proof collector, completed-render frame/help correction, copied-session identity checks and retirement receipt guards. Its pre-TUI focus passed 43 Rust and 13 Python tests. Subsequent consolidation `cba91e356` removes only a byte-identical duplicate session PTY test, retaining every assertion.
+- MCP/data `e5e180144`, integrated as `0979473fe`: owner source-bound full result 4740 passed / 2 failed / 15 ignored. Both menu-wait failures reproduce on the older `39e923cf2` baseline; this is not a green owner or union receipt.
+- PRD `3cb` lane, integrated as `7150100ee`: complete-request capability coverage, declared producer dependencies and Tournament solo handling. Its two menu waits reproduce on the same older baseline. Follow-up `90e370ad4` bounds quality repair by the remaining attempt allowance and refuses contrary single-source scope promotion. Neutral focused probes reproduced both original defects with functional exit 101, then passed both fixes and the original positive Search case; see cache receipt `prd-review-focused.json`.
+- Release mechanics `508` lane, integrated as `ad9611f6d`: version-bump fixtures and beta-version check tooling. The adapted CI wiring includes `scripts/release/*.sh` in both ShellCheck invocations and bump-fixture checks on both operating systems. Use the actual 1.0 bump only after qualification.
+
+Earlier union reds are retained, not promoted: batch 11 at `d3eb93da6` completed with 4757 reported passes / 3 reported failures / 17 ignored across 446 summaries, exit 101. There were two unique failed tests: the help-origin PTY comparison and R10b Census lifecycle contract (the nested PTY repeats one failure). All four script checks passed there. R10b was dropped; reconciliation `003b990a1` is outside this candidate and awaits its restarted owner. Batch 12 at `8c7ce68b9` stopped in strict Clippy on the identical session PTY duplicate, subsequently consolidated as described above.
+
+Release-trunk CI run `47249127618` on `c09afb3f1` is complete: Linux Rust passed; macOS reported 4748 passed / 2 failed / 15 skipped. The exact macOS log is `/data/cache/targets/rc09/integration-logs/c09-ci-macos-job144760137690-failed.log`. Hueb worker `fix/v1.0.0-macos-whole-path-review` owns the repair and is the next integration after its report. Linux evidence alone cannot qualify macOS or release readiness.
+
+- Mac whole-path draw repair `7b0dc76f1` is now included. The shared PTY helper waits for the complete review choices and absence of the prior Preflight screen before applying all original assertions. A captured ANSI split-draw regression and native forecast control assertions cover it. The original unscaled 45-second guided-chain guard remains intact. Owner macOS evidence is source-bound: fail-then-pass, 20 repeated passes and all 82 PTYs passing; this expanded union still needs exact Linux and macOS qualification.
+
+Batch 13 on `dc36568d0` was deliberately interrupted after 4m53s during test compilation, before any test summaries, to include that repair under the coordinator's new order. Formatting and strict all-target Clippy had passed; exit -15 is an interrupted receipt, not a test result. No script checks ran for that interrupted batch.
+
+This documentation freeze precedes batch 14's exact standard gate. Record its eventual source and results in cache receipts; do not substitute earlier owner passes or add a receipt-only commit to a green candidate. Preserve all original caps, property domains and assertions. DEV3 uses the shared Cargo lock and one build at a time. Wick is available again, but no build writes may use `/Volumes/storage`; this batch runs only on DEV3. No provider calls, credential reads, release push or tag are authorized by this validation task.
+
+## Earlier checkpoint history (superseded where the latest section differs)
+
 # Integration state — 2026-12-04 01:40 UTC
 
 ## Current batching orders and candidate

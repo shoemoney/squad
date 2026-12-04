@@ -1,0 +1,31 @@
+{
+  "source": "5343ca92a",
+  "base": "2380d62ae0ca20a129ecfc1f054eaf928ab8a4ff",
+  "unit_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "captured_workflows": {
+    "passed": 6,
+    "failed": 0
+  },
+  "three_request_context": {
+    "passed": 1,
+    "failed": 0,
+    "requests": [
+      "captured tracker",
+      "tiny offline counter",
+      "large captured status page"
+    ],
+    "paid_context_tokens": 131072,
+    "external_provider_attempts": 0
+  },
+  "candidate_gate_mutation": {
+    "exit_code": 101,
+    "expected_failures": [
+      "captured_report_editorial_conflicts_use_existing_repair_path"
+    ],
+    "reason": "previous gate accepted stale editable risks and answered questions without creating a mode repair"
+  },
+  "newer_evidence": "scripted from round-five report descriptions; wick saved files not available locally"
+}
