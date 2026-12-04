@@ -350,7 +350,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Above-threshold work returns its exact quote and next approval call before generation. With --allow-self-confirm, confirm=true accepts that one quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
+        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. Work above SQUAD_CONFIRM_USD returns its exact quote and next approval call before generation. With --allow-self-confirm, confirm=true accepts that one quote once. max_usd is an optional hard ceiling for the whole question, rounded down to microdollars. The daily cap also applies. Reuse request_id for retries.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -379,7 +379,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Paid runs at or below SQUAD_DEBATE_CONFIRM_USD (default $2) start automatically. SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
+        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Ordinary questions use SQUAD_CONFIRM_USD; tournaments use SQUAD_DEBATE_CONFIRM_USD (both default to $2). SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

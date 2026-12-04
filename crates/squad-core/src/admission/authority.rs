@@ -14,7 +14,7 @@ mod nonstream;
 mod owned_job_stream;
 pub use nonstream::ProviderStartError;
 #[path = "native_sends.rs"]
-mod native_sends;
+pub(super) mod native_sends;
 pub use native_sends::*;
 
 /// A whole-run ceiling. Reopening an identity never replenishes its allowance.
@@ -528,18 +528,14 @@ fn gate_start_in(
             |r| r.get(0),
         )
         .map_err(storage)?;
-    if native
-        && let Err(error) =
-            squad_store::accounting::validate_generation_send(tx, id, chrono::Utc::now())
-    {
-        return refusal(match error.domain_code() {
-            Some(squad_protocol::ErrorCode::DAILY_MAX_REACHED) => Refusal::DailyLimitReached,
-            Some(squad_protocol::ErrorCode::COST_EXCEEDED_APPROVAL) => {
-                Refusal::ContestApprovalExceeded
-            }
-            _ => Refusal::StaleWork,
-        });
-    }
+    let confirmation = if native {
+        match native_sends::confirmation_for_prepared_send(tx, id) {
+            Ok(confirmation) => confirmation,
+            Err(reason) => return refusal(reason),
+        }
+    } else {
+        ConfirmationCheck::AtQuote
+    };
     let current = match expected.rebuild(tx) {
         Ok(c) => c,
         Err(r) => return refusal(r),
@@ -578,6 +574,7 @@ fn gate_start_in(
         .filter(|v| *v >= 0)
         .ok_or(Refusal::InvalidDailyState)?;
     let decision = evaluate_policy(AdmissionInput {
+        confirmation,
         upper_bound_micros: current.quote().upper_bound_micros(),
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,
@@ -963,6 +960,7 @@ fn decide_on_day_in(
         daily.reserved_micros as u64
     };
     let decision = evaluate_policy(AdmissionInput {
+        confirmation: ConfirmationCheck::AtQuote,
         upper_bound_micros: bound,
         confirmation_threshold_micros: policy.confirmation_threshold_micros,
         force_review: policy.force_review,

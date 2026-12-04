@@ -25,7 +25,6 @@ pub fn prepare(
     bindings: &BTreeMap<String, ExecutorBinding>,
     config: &SquadConfig,
     max: i64,
-    threshold: f64,
 ) -> Result<()> {
     let context = super::snapshot(tx, roster.to_vec())?;
     let meta = parser::SubmissionMeta::default();
@@ -89,7 +88,10 @@ pub fn prepare(
     }
     let expires =
         g.accepted_at + chrono::Duration::milliseconds(constants::PREFLIGHT_EXPIRY_MS as i64);
-    let status = if preconfirmed || expected <= threshold {
+    let status = if preconfirmed
+        || crate::admission::upper_bound_from_usd(expected).map_err(|_| invalid())?
+            <= config.budget.ordinary_confirm_micros
+    {
         "running"
     } else {
         "pending_confirmation"

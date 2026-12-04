@@ -173,7 +173,7 @@ fn trim_pool(db: &Connection, key: &str, day: &str, before: i64, permitted: i64)
 pub fn trim_native_contest_pool_after_receipt(
     db: &rusqlite::Transaction<'_>,
     start: &str,
-    overrun: i64,
+    increase: i64,
 ) -> Result<()> {
     let facts = db
         .query_row(
@@ -185,7 +185,7 @@ pub fn trim_native_contest_pool_after_receipt(
          JOIN contests c ON c.contest_id=a.contest_id
          LEFT JOIN work w ON w.work_id=a.work_id
          WHERE s.start_id=? AND s.state='settled' AND s.estimated=0
-           AND s.settled_cost_micros>s.amount_micros AND c.plan_id IS NOT NULL",
+           AND c.plan_id IS NOT NULL",
             [start],
             |r| {
                 Ok((
@@ -217,9 +217,9 @@ pub fn trim_native_contest_pool_after_receipt(
         |row| Ok((row.get::<_, String>(0)?,row.get::<_, i64>(1)?)),
     ).optional()?;
     let exhausted = if let Some((day, before)) = pool {
-        let remaining = before.saturating_sub(overrun).max(0);
+        let remaining = before.saturating_sub(increase).max(0);
         trim_pool(db, &key, &day, before, permitted.min(remaining))?;
-        overrun > before
+        increase > before
     } else {
         false
     };

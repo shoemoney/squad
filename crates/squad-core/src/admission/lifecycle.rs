@@ -231,10 +231,12 @@ pub fn settle_in(
         .map_err(storage)?;
         squad_store::accounting::restore_managed_generations(tx)
             .map_err(|_| Refusal::InvalidDailyState)?;
-        let baseline = before.settled.unwrap_or(before.amount).max(before.amount);
-        let overrun = receipt.cost_micros.saturating_sub(baseline);
-        if outcome.changed && overrun > 0 {
-            squad_store::accounting::trim_native_contest_pool_after_receipt(tx, id, overrun)
+        // Once settled, its original hold is gone. A correction increases
+        // exposure relative to the previous settlement, even below the wire bound.
+        let baseline = before.settled.unwrap_or(before.amount);
+        let increase = receipt.cost_micros.saturating_sub(baseline);
+        if outcome.changed && increase > 0 {
+            squad_store::accounting::trim_native_contest_pool_after_receipt(tx, id, increase)
                 .map_err(|_| Refusal::InvalidDailyState)?;
             checkpoint("lifecycle.contest-pool");
         }
