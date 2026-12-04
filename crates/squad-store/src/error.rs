@@ -75,11 +75,15 @@ fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     }
     if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-migration-recovery")
     {
-        return "the schema upgrade was not started because its recovery copy could not be saved. The original session is unchanged.\nRetry upgrade (recommended): free disk space and make the session folder writable, then retry.\nDecide later: exit and keep the original store unchanged.";
+        return "the schema upgrade was not started because its recovery copy could not be saved. The original session is unchanged.\nFree space and retry (recommended): free disk space and make the session folder writable, then retry.\nCancel: exit and keep the original store unchanged; a read-only launch is unavailable.";
     }
     match error.sqlite_error_code() {
-        Some(E::DiskFull) => "disk is full. Free space on the data drive, then retry.",
-        Some(E::ReadOnly) => "storage is read-only. Make the data directory writable, then retry.",
+        Some(E::DiskFull) => {
+            "disk is full.\nFree space and retry (recommended): free space on the data drive, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
+        }
+        Some(E::ReadOnly) => {
+            "storage is read-only.\nFree space and retry (recommended): check free space and make the data directory writable, then retry.\nCancel: exit and keep the session; a read-only launch is unavailable."
+        }
         Some(E::PermissionDenied | E::AuthorizationForStatementDenied) => {
             "permission denied. Restore your write permission on the data directory, then retry."
         }

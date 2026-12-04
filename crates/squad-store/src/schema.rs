@@ -14,12 +14,18 @@ pub fn configure(connection: &Connection) -> rusqlite::Result<()> {
 }
 /// Apply the initial schema atomically, once. Foreign keys remain enabled.
 pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
-    migrate_with(
+    if let Some(notice) = migrate_with(
         connection,
         CURRENT_VERSION,
         NUMBERED_MIGRATIONS,
         &mut |_, _| Ok(()),
-    )
+    )? {
+        // Diagnostic stderr keeps command/MCP stdout machine-readable. Emit
+        // only for the connection that actually committed this upgrade.
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr().lock(), "{notice}");
+    }
+    Ok(())
 }
 fn migration_sql<'a>(version: i64, catalog: &[(i64, &'a str)]) -> rusqlite::Result<&'a str> {
     catalog
@@ -35,7 +41,7 @@ fn migrate_with(
     target: i64,
     catalog: &[(i64, &str)],
     checkpoint: &mut impl FnMut(&str, i64) -> rusqlite::Result<()>,
-) -> rusqlite::Result<()> {
+) -> rusqlite::Result<Option<String>> {
     configure(connection)?;
     connection.pragma_update(None, "foreign_keys", false)?;
     let result = (|| {
@@ -54,12 +60,14 @@ fn migrate_with(
         if version < 0 {
             return Err(rusqlite::Error::InvalidQuery);
         }
-        if version > 0 && version < target {
+        let recovery = if version > 0 && version < target {
             crate::migration_recovery::create(&tx, version, target, &mut |stage| {
                 checkpoint(stage, target)
             })
-            .map_err(|_| crate::migration_recovery::failure())?;
-        }
+            .map_err(|_| crate::migration_recovery::failure())?
+        } else {
+            None
+        };
         // Historical SQL rebuilds replace `work`, which also drops local
         // indexes and triggers. Keep their definitions in the same transaction;
         // migrations own any object they recreate under the same name.
@@ -116,7 +124,10 @@ fn migrate_with(
         }
         checkpoint("before_commit", target)?;
         tx.commit()?;
-        checkpoint("committed", target)
+        checkpoint("committed", target)?;
+        Ok(recovery.map(|path| format!(
+            "Session upgraded from saved-data version {version} to {target}. Recovery copy: {:?}.", path.as_os_str()
+        )))
     })();
     connection.pragma_update(None, "foreign_keys", true)?;
     result

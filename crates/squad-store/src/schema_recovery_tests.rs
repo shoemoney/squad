@@ -147,6 +147,7 @@ fn failure_at_each_copy_and_upgrade_boundary_keeps_old_or_committed_state() {
     for stop in [
         "copy_created",
         "copy_chunk",
+        "copy_verified",
         "copy_complete",
         "copy_file_synced",
         "copy_published",
@@ -295,4 +296,236 @@ fn every_numbered_sql_file_is_embedded_without_a_runner_table_edit() {
             std::fs::read_to_string(path).unwrap()
         );
     }
+}
+
+#[test]
+fn closed_beta_database_recovery_is_byte_for_byte_and_writer_preserves_rows() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("squad.db");
+    let mut db = crate::open(&path).unwrap();
+    published_beta::migrate(&mut db).unwrap();
+    db.execute_batch("CREATE TABLE recovery_proof(value TEXT,payload BLOB); INSERT INTO recovery_proof VALUES('keep before upgrade',NULL); CREATE VIEW recovery_view AS SELECT value FROM recovery_proof;
+        INSERT INTO spend_daily VALUES('2026-12-04',42,900,1);
+        INSERT INTO attempts(work_id,attempt,epoch,target,context_id,provider_request_id,model,day,started_at,outcome,unresolved) VALUES ('01900000-0000-7000-8000-000000000002',1,1,'member','member','receipt','test/model','2026-12-04','2026-12-04T00:00:00Z','unknown',1);
+        INSERT INTO reservations(reservation_id,epoch,work_id,attempt,amount_usd,unresolved,day,amount_micros) VALUES ('hold',1,'01900000-0000-7000-8000-000000000002',1,0.0009,1,'2026-12-04',900);
+        INSERT INTO room_meta VALUES('main',2,1,2,2,NULL);
+        INSERT INTO vars(name,value) VALUES('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);
+        INSERT INTO events VALUES(1,'old-message','main',1,1,'user.message','request',NULL,'user','[\"member\"]','{\"text\":\"retain conversation\"}','2026-12-04','2026-12-04',1,0,1);
+        INSERT INTO history VALUES(1,'member',1,'old-message','message','user',NULL,'retain conversation','{}',0);").unwrap();
+    let tables: Vec<String> = db
+        .prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<rusqlite::Result<_>>()
+        .unwrap();
+    let before = table_rows(&db, &tables);
+    drop(db);
+    let old = std::fs::read(&path).unwrap();
+    let store = crate::Store::open(&path).unwrap();
+    store.close();
+    let saved = copies(root.path());
+    assert_eq!(saved.len(), 1);
+    assert!(
+        std::fs::read(&saved[0]).unwrap() == old,
+        "closed beta image must preserve exact old bytes"
+    );
+    assert_copy(&saved[0], 26, 1);
+    let mut restored = Connection::open(&saved[0]).unwrap();
+    published_beta::migrate(&mut restored).unwrap();
+    assert_eq!(table_rows(&restored, &tables), before);
+    let mut db = Connection::open(&path).unwrap();
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_eq!(
+        table_rows(&db, &tables),
+        before,
+        "every existing application row survives writer open"
+    );
+    let error = published_beta::migrate(&mut db).unwrap_err();
+    let message = published_beta_error::StoreError::from(error)
+        .at_path(&path)
+        .to_string();
+    assert_eq!(
+        message,
+        format!(
+            "Storage operation failed: the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry. [store: {}]",
+            path.display()
+        )
+    );
+    assert_eq!(
+        db.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+            .unwrap(),
+        27
+    );
+    assert_eq!(
+        table_rows(&db, &tables),
+        before,
+        "published beta refuses without damaging application rows"
+    );
+}
+
+fn table_rows(db: &Connection, tables: &[String]) -> Vec<Vec<Vec<rusqlite::types::Value>>> {
+    tables
+        .iter()
+        .map(|table| {
+            let mut query = db
+                .prepare(&format!(
+                    "SELECT * FROM \"{}\" ORDER BY rowid",
+                    table.replace('"', "\"\"")
+                ))
+                .unwrap();
+            let columns = query.column_count();
+            query
+                .query_map([], |row| {
+                    (0..columns).map(|column| row.get(column)).collect()
+                })
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        })
+        .collect()
+}
+
+#[test]
+fn writer_notice_child() {
+    let Some(path) = std::env::var_os("SQUAD_UPGRADE_NOTICE_TEST_DB") else {
+        return;
+    };
+    for _ in 0..2 {
+        crate::Store::open(&path).unwrap().close();
+    }
+}
+
+#[test]
+fn writer_announces_upgrade_once_with_recovery_path() {
+    let (root, path, db) = fixture(26);
+    drop(db);
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "schema::recovery_tests::writer_notice_child",
+            "--nocapture",
+        ])
+        .env("SQUAD_UPGRADE_NOTICE_TEST_DB", &path)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let notice = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(
+        notice
+            .lines()
+            .filter(|line| line.starts_with("Session upgraded "))
+            .count(),
+        1,
+        "{notice}"
+    );
+    assert!(
+        notice.contains("from saved-data version 26 to 27"),
+        "{notice}"
+    );
+    assert!(
+        notice.contains(copies(root.path())[0].to_str().unwrap()),
+        "{notice}"
+    );
+}
+
+#[test]
+fn copy_failure_has_labelled_retry_and_cancel_without_offering_unavailable_read_only_launch() {
+    let message = crate::StoreError::from(crate::migration_recovery::failure()).to_string();
+    assert!(
+        message.contains("Free space and retry (recommended)"),
+        "{message}"
+    );
+    assert!(message.contains("Cancel:"), "{message}");
+    assert!(
+        message.contains("read-only launch is unavailable"),
+        "{message}"
+    );
+}
+
+#[allow(dead_code)]
+#[rustfmt::skip]
+#[path = "../tests/fixtures/v0_9_0_beta_1_schema.rs"]
+mod published_beta;
+
+#[allow(dead_code)]
+#[rustfmt::skip]
+#[path = "../tests/fixtures/v0_9_0_beta_1_error.rs"]
+mod published_beta_error;
+
+#[test]
+fn every_beta_upgrade_checkpoint_failure_preserves_original_bytes() {
+    let (_root, path, db) = fixture(26);
+    drop(db);
+    let mut db = crate::open(&path).unwrap();
+    let mut stages = Vec::new();
+    migrate_with(&mut db, 27, NUMBERED_MIGRATIONS, &mut |stage, _| {
+        stages.push(stage.to_owned());
+        Ok(())
+    })
+    .unwrap();
+    for (stop, label) in stages.iter().enumerate() {
+        // Once COMMIT succeeds the upgraded state is intentional and the copy
+        // is the way back; no implementation can undo a terminated commit.
+        if label == "committed" {
+            continue;
+        }
+        let (root, path, db) = fixture(26);
+        drop(db);
+        let original = std::fs::read(&path).unwrap();
+        let mut db = crate::open(&path).unwrap();
+        let mut step = 0;
+        let result = migrate_with(&mut db, 27, NUMBERED_MIGRATIONS, &mut |_, _| {
+            let fail = step == stop;
+            step += 1;
+            if fail {
+                Err(rusqlite::Error::InvalidQuery)
+            } else {
+                Ok(())
+            }
+        });
+        assert!(result.is_err(), "checkpoint {stop}: {label}");
+        drop(db);
+        assert!(
+            std::fs::read(&path).unwrap() == original,
+            "original bytes changed at {stop}: {label}"
+        );
+        for saved in copies(root.path()) {
+            assert!(
+                std::fs::read(&saved).unwrap() == original,
+                "copy bytes changed at {stop}: {label}"
+            );
+            assert_copy(&saved, 26, 1);
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn unwritable_beta_folder_refuses_with_recovery_choices_and_unchanged_bytes() {
+    use std::os::unix::fs::PermissionsExt;
+    let (root, path, db) = fixture(26);
+    drop(db);
+    let original = std::fs::read(&path).unwrap();
+    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
+    let result = crate::Store::open(&path);
+    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let message = result
+        .err()
+        .expect("read-only folder must not upgrade")
+        .to_string();
+    assert!(
+        message.contains("Free space and retry (recommended)"),
+        "{message}"
+    );
+    assert!(message.contains("Cancel:"), "{message}");
+    assert!(std::fs::read(&path).unwrap() == original);
 }
