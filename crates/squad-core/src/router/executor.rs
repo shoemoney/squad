@@ -504,7 +504,7 @@ pub fn failed(
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
         let may_have_sent = if managed {
-            physical_send && !squad_store::accounting::generation_is_known_unsent(tx, work_id, attempt)?
+            !squad_store::accounting::generation_is_known_unsent(tx, work_id, attempt)? && physical_send
         } else {
             legacy_start
         };
