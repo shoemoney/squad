@@ -165,7 +165,7 @@ fn wait_for_after_whole_path_review(
                 "whole-path review repeated after approval"
             );
             if !approved.replace(true) {
-                choose_next_or_selected(&pty);
+                choose_next_or_selected(pty);
             }
             return false;
         }
@@ -395,7 +395,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
                 s.to_lowercase().contains("negative nancy")
-                    && s.contains("[w]")
+                    && s.contains("Read the result (recommended)")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
@@ -422,11 +422,14 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         if pty.contents().contains("Run this step") {
             pty.send(b"y");
         }
-        pty.wait_for("saved patch recommends PRD", |s| {
-            s.contains("Champion patched the plan")
-                && s.contains("[w]")
-                && saved_result_screen(s, expert)
-        });
+        pty.wait_for(
+            "saved patch recommends reading and keeps explicit PRD action",
+            |s| {
+                s.contains("Champion patched the plan")
+                    && s.contains("Read the result (recommended)")
+                    && saved_result_screen(s, expert)
+            },
+        );
         capture(
             &pty,
             if expert {
@@ -1150,7 +1153,7 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
     {
         let name = "run13-live";
         let pty = &mut resumed;
-        choose_next_or_selected(&pty);
+        choose_next_or_selected(pty);
         pty.wait_for("saved PRD reader", |s| {
             (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
                 && !s.contains("Now what?")
@@ -1162,17 +1165,17 @@ async fn resumed_paid_prd_budget_model_repair_summary_saves_without_recovery_loo
         });
         assert!(!pty.contents().contains("Run this step"));
         capture(pty, &format!("{name}-finished"));
-        choose_next_or_selected(&pty);
+        choose_next_or_selected(pty);
         pty.wait_for("reopened saved PRD reader", |s| {
             (s.contains("back to room (selected)") || s.contains("Enter/q: room"))
                 && !s.contains("Now what?")
         });
-        choose_next_or_selected(&pty);
+        choose_next_or_selected(pty);
         pty.wait_for("normal room after reader Enter", |s| {
             normal_idle_room(s) || s.contains("Switch to expert mode?")
         });
         if pty.contents().contains("Switch to expert mode?") {
-            choose_next_or_selected(&pty);
+            choose_next_or_selected(pty);
             pty.wait_for("normal start after guidance preference", normal_idle_room);
         }
         pty.send(b"\x03");
@@ -1438,7 +1441,7 @@ async fn patch_cutoff_models_default_preserves_findings_then_nancy_resume_saves_
         retained, checkpoint,
         "Nancy checkpoint events must survive resume byte-for-byte"
     );
-    resumed.send(b"\r");
+    resumed.send(b"w");
     let mut prd_decisions = std::collections::BTreeSet::new();
     for step in 0..4 {
         resumed.wait_for("resumed PRD admission progress", |s| {
