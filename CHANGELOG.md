@@ -1198,3 +1198,6 @@ are attached to the GitHub Release with SHA-256 checksums.
 - Additional architecture targets, signing and notarisation, multi-room
   operation, remote attachment, tools, and image and file uploads, as tracked in
   the launch PRD.
+
+- Paid quota continuation supplies approved model capabilities to retained executor inputs.
+- Quota-paused replies keep one retry and remain eligible Patch authors after reset.

@@ -11,10 +11,10 @@ pub fn agent_context(
     render: Arc<dyn PromptRenderer>,
     cancel: tokio_util::sync::CancellationToken,
 ) -> AgentContext {
-    let readers = Arc::new(ScopedReaders::new(store, executor.clone(), epoch));
+    let readers = Arc::new(ScopedReaders::new(store.clone(), executor.clone(), epoch));
     AgentContext {
         mailbox: bus.register(executor.clone()),
-        history: readers.clone(),
+        history: history_reader(store, executor.clone(), epoch),
         work: readers,
         submit: bus.executor_submit(executor.clone()),
         executor,
@@ -121,6 +121,95 @@ impl ExecutorSubmit for ScopedSubmit {
                 };
             }
             self.inner.submit(request).await
+        })
+    }
+}
+
+/// Build the same history capability used by every executor.
+pub(crate) fn history_reader(
+    store: Store,
+    owner: ExecutorKey,
+    epoch: u64,
+) -> Arc<dyn HistoryReader> {
+    Arc::new(PaidHistory {
+        inner: ScopedReaders::new(store.clone(), owner, epoch),
+        store,
+    })
+}
+
+/// Project approved paid capabilities over the retained invocation. The scoped
+/// reader still authorizes ownership, epoch and lease before any catalog lookup.
+struct PaidHistory {
+    inner: ScopedReaders,
+    store: Store,
+}
+impl HistoryReader for PaidHistory {
+    fn for_work(&self, id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>> {
+        Box::pin(async move {
+            let mut history = self.inner.for_work(id).await?;
+            let Some(entry) = history.last_mut() else {
+                return Ok(history);
+            };
+            // Only isolated modes carry a capability bundle in the final entry.
+            let paid = self.store.call(move |db| {
+                let Some((work, binding)) = squad_store::work::template(db, id)? else { return Ok(None); };
+                if work.kind.new_mode_kind().is_none() { return Ok(None); }
+                let fallback: Option<String> = db.query_row("SELECT json_extract(scheduling_meta,'$.fallbackData') FROM work WHERE work_id=?",[id.to_string()],|row|row.get(0))?;
+                Ok(Some((work.contest_id, binding, fallback)))
+            }).map_err(|_| ReaderError::NotRunnable)?;
+            let Some((contest, binding, fallback)) = paid else {
+                return Ok(history);
+            };
+            let Ok(mut frozen) = serde_json::from_str::<serde_json::Value>(&entry.content) else {
+                return Ok(history);
+            };
+            if !frozen.is_object() {
+                return Err(ReaderError::NotRunnable);
+            }
+            let mut changed = fallback.is_some();
+            if let Some(fallback) = fallback {
+                frozen["data"] =
+                    serde_json::from_str(&fallback).map_err(|_| ReaderError::NotRunnable)?;
+            }
+            let original = frozen
+                .get("model")
+                .and_then(|m| m.get("id"))
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned);
+            let has_model = frozen.get("model").is_some();
+            let model = self.store.call(move |db| {
+                use rusqlite::OptionalExtension;
+                let Some(contest) = contest else { return Ok(None); };
+                let mapping: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='quota.paid'",[contest.to_string()],|row|row.get(0)).optional()?;
+                let Some(mapping) = mapping else { return Ok(None); };
+                let mapping: std::collections::BTreeMap<String,String> = serde_json::from_str(&mapping)?;
+                let approved = match original {
+                    Some(original) => mapping.get(&original).is_some_and(|paid| paid == binding.model.as_str()),
+                    None => mapping.values().any(|paid| paid == binding.model.as_str()),
+                };
+                if !approved { return Ok(None); }
+                let (length, output, supported, pricing): (u32, Option<u32>, String, String) = db.query_row("SELECT context_length,max_output,supported_params_json,pricing_json FROM catalog WHERE slug=?", [binding.model.as_str()], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?;
+                Ok(Some(squad_agents::resolver::Model {
+                    id: binding.model.to_string(), context_length: length, output_limit: output.unwrap_or(length),
+                    supported_parameters: serde_json::from_str(&supported)?, reasoning_efforts: vec![], pricing: serde_json::from_str(&pricing)?,
+                }))
+            }).map_err(|_| ReaderError::NotRunnable)?;
+            if let Some(model) = model {
+                changed = true;
+                frozen["contextLength"] = model.context_length.into();
+                frozen["outputLimit"] = model.output_limit.into();
+                frozen["supportsReasoning"] = model.supports_reasoning().into();
+                frozen["supportsStructuredOutput"] = model.supports_structured_output().into();
+                if has_model {
+                    frozen["model"] =
+                        serde_json::to_value(model).map_err(|_| ReaderError::NotRunnable)?;
+                }
+            }
+            if changed {
+                entry.content =
+                    serde_json::to_string(&frozen).map_err(|_| ReaderError::NotRunnable)?;
+            }
+            Ok(history)
         })
     }
 }

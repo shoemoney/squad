@@ -105,11 +105,27 @@ pub(super) fn failed_patch_models(
     db: &Connection,
     source: &SavedFollowup,
 ) -> Result<std::collections::BTreeSet<String>> {
-    let mut query = db.prepare("SELECT e.payload,json_extract(w.scheduling_meta,'$.binding.model') FROM work w JOIN events e ON e.id=w.trigger_event_id WHERE w.status='failed' AND json_extract(w.scheduling_meta,'$.patchValidation') IS NOT NULL")?;
-    let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut query = db.prepare("SELECT e.payload,json_extract(w.scheduling_meta,'$.binding.model'),w.error_json FROM work w JOIN events e ON e.id=w.trigger_event_id WHERE w.status='failed' AND json_extract(w.scheduling_meta,'$.patchValidation') IS NOT NULL")?;
+    let rows = query.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, Option<String>>(2)?,
+        ))
+    })?;
     let mut failed = std::collections::BTreeSet::new();
     for row in rows {
-        let (raw, model) = row?;
+        let (raw, model, error) = row?;
+        if error
+            .as_deref()
+            .map(serde_json::from_str::<ErrorPayload>)
+            .transpose()?
+            .as_ref()
+            .and_then(squad_protocol::free_quota::reset)
+            .is_some()
+        {
+            continue;
+        }
         let message: UserMessage = serde_json::from_str(&raw)?;
         if saved_followup_source(message.input.text.as_str())
             .is_some_and(|previous| source.same_patch_material(&previous))
