@@ -12,9 +12,10 @@
     "second_full_run_failures": 3,
     "complete_recheck": {
       "chain_d_passed": 9,
-      "failed": 0
+      "failed": 0,
+      "ux_c_layout_passed": 10
     },
-    "remaining_failures_after_rechecks": "ux_c_layout recheck pending"
+    "remaining_failures_after_rechecks": 0
   },
   "squad_cli": {
     "command": "cargo test -p squad-cli --no-fail-fast",

@@ -84,7 +84,7 @@ fn recovery_without_a_plan_only_offers_recovery_and_preserves_auth_repair() {
             let m = a.now_what.menu.as_ref().unwrap();
             if status == 401 {
                 assert_eq!(m.options[m.selected].action, Action::Leave);
-                assert!(m.options.iter().any(|row|row.action==Action::CheckKey));
+                assert!(m.options.iter().any(|row| row.action == Action::CheckKey));
             }
             assert!(m.options.iter().all(|o| !matches!(
                 o.action,
