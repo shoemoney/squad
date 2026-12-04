@@ -37,6 +37,19 @@ pub async fn run_until<R: RoomApi>(
     mut confirm: impl FnMut() -> Option<bool>,
     interrupt: impl std::future::Future<Output = io::Result<()>>,
 ) -> Result<u8, RoomError> {
+    let force_exit = match crate::interruption::ForceExit::new() {
+        Ok(guard) => guard,
+        Err(error) => {
+            let _ = room.shutdown().await;
+            return Err(RoomError {
+                code: ErrorCode::NOT_READY,
+                message: format!(
+                    "Cannot install interrupt cleanup: {error}. Retry (recommended): run again after freeing system resources. Cancel: leave the saved session unchanged."
+                ),
+                retryable: false,
+            });
+        }
+    };
     let request_id = EventId::new();
     let mut tap = crate::buslog::BodyTap::start(room.subscribe());
     let start = match room.page_events(None, 1).await {
@@ -53,6 +66,7 @@ pub async fn run_until<R: RoomApi>(
                 let _ = room.shutdown().await;
                 return Err(RoomError { code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false });
             }
+            force_exit.arm();
             let cleanup = async {
                 let result = crate::interruption::stop_and_report(room, start, request_id, output).await;
                 if let Some(tap) = tap.as_mut() { tap.drain(); }
@@ -302,7 +316,14 @@ async fn execute<R: RoomApi>(
                 } else if output.json {
                     None
                 } else {
-                    confirm()
+                    match confirm() {
+                        Some(answer) => Some(answer),
+                        None => crate::confirmation::read(output).await.map_err(|error| RoomError {
+                            code: ErrorCode::NOT_READY,
+                            message: format!("Cannot read terminal approval: {error}. No work was approved. Cancel (recommended): squad -r send /stop with the same --data-dir. Retry: review the quote in a working terminal."),
+                            retryable: false,
+                        })?,
+                    }
                 };
                 if accepted.is_none() {
                     // PRD 05: a noninteractive refusal never admits the contest. Cancel the

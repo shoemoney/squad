@@ -1028,20 +1028,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                                 message: e.message,
                             });
                     }
-                    squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || {
-                        if args.json || !std::io::stdin().is_terminal() {
-                            return None;
-                        }
-                        use std::io::Write;
-                        eprint!("Confirm plan? [y/N] ");
-                        let _ = std::io::stderr().flush();
-                        let mut answer = String::new();
-                        std::io::stdin().read_line(&mut answer).ok()?;
-                        Some(matches!(
-                            answer.trim().to_ascii_lowercase().as_str(),
-                            "y" | "yes"
-                        ))
-                    })
+                    // The send executor reads approval asynchronously so SIGINT
+                    // can cancel an unpaid preflight while stdin stays open.
+                    squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || None)
                     .await
                 }
                 _ => unreachable!(),

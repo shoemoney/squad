@@ -3792,6 +3792,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "signal-hook",
  "squad-agents",
  "squad-core",
  "squad-protocol",

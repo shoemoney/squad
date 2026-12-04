@@ -70,6 +70,8 @@ impl RoomApi for FakeRoom {
             println!("\nSTOP_WAIT");
             use std::io::Write;
             std::io::stdout().flush().unwrap();
+            // Model a synchronous filesystem stall on the runtime thread.
+            std::thread::sleep(std::time::Duration::from_secs(30));
             std::future::pending::<()>().await;
         }
         self.requests.borrow_mut().push(request);

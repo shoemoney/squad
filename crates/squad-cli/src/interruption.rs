@@ -43,7 +43,10 @@ pub async fn stop_and_report<R: RoomApi>(
             _ => {}
         }
     }
-    let known: f64 = charges.values().flatten().sum();
+    let known: f64 = charges
+        .values()
+        .flatten()
+        .fold(0.0, |total, cost| total + cost);
     let unknown = charges.values().filter(|cost| cost.is_none()).count();
     let check = "squad -r export room --json";
     let message = if stopped {
@@ -77,4 +80,55 @@ pub async fn stop_and_report<R: RoomApi>(
             })?;
     }
     Ok(130)
+}
+
+/// Signal-handler fallback also works while a synchronous syscall blocks Tokio.
+pub(crate) struct ForceExit {
+    #[cfg(unix)]
+    registrations: [signal_hook::SigId; 2],
+    #[cfg(unix)]
+    armed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+impl ForceExit {
+    pub(crate) fn new() -> std::io::Result<Self> {
+        #[cfg(unix)]
+        {
+            let armed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let registration = signal_hook::flag::register_conditional_shutdown(
+                signal_hook::consts::SIGINT,
+                130,
+                armed.clone(),
+            )?;
+            // signal-hook guarantees action order. Arm in the handler after
+            // testing the exit condition, even if the runtime cannot yet poll.
+            let arm_registration =
+                match signal_hook::flag::register(signal_hook::consts::SIGINT, armed.clone()) {
+                    Ok(registration) => registration,
+                    Err(error) => {
+                        signal_hook::low_level::unregister(registration);
+                        return Err(error);
+                    }
+                };
+            Ok(Self {
+                registrations: [registration, arm_registration],
+                armed,
+            })
+        }
+        #[cfg(not(unix))]
+        {
+            Ok(Self {})
+        }
+    }
+    pub(crate) fn arm(&self) {
+        #[cfg(unix)]
+        self.armed.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+impl Drop for ForceExit {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        for registration in self.registrations {
+            signal_hook::low_level::unregister(registration);
+        }
+    }
 }

@@ -10,7 +10,7 @@ Changes since v0.9.0-beta.1.
 
 ### CLI contracts
 
-- **Fixed:** Ctrl+C during `send` durably stops active work and reports known and unresolved charges with a saved-session check command. A second Ctrl+C exits immediately if cleanup stalls.
+- **Fixed:** Ctrl+C during `send`, including terminal approval, durably stops active work and reports known and unresolved charges with a saved-session check command. A second Ctrl+C exits immediately if cleanup stalls.
 
 - **Fixed:** Daily free-request quota pauses use documented exit 7, preserve JSON error/reset/resume information, and respect quiet text output.
 - **Fixed:** Theme storage failures return exit 4 with the destination and writable-configuration recovery; invalid names, sources, and name collisions retain exit 2.

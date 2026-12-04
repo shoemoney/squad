@@ -12,6 +12,7 @@ pub mod args;
 pub mod async_runtime;
 pub mod buslog;
 pub mod catalog;
+mod confirmation;
 pub mod diagnostics;
 pub mod explain;
 pub mod export;

@@ -1040,6 +1040,66 @@ def interrupt(room):
         process.stdout.close()
         process.stderr.close()
 
+    # Exercise cancellation at an unpaid quote and preserve actual yes/Enter input.
+    for label, answer, expected in [('interrupt', None, 130), ('decline', b'\n', 0),
+                                    ('approve', b'yes\n', 130)]:
+        pending = room.fork('approval-' + label, {'SQUAD_DEBATE_CONFIRM_USD': '0'})
+        master, slave = pty.openpty()
+        command = [pending.binary, '--env-file', '/dev/null', '--data-dir', str(pending.data),
+                   'send', '@all $tournament Plan a durable queue service']
+        process = subprocess.Popen(command, stdin=slave, stderr=slave, stdout=subprocess.PIPE,
+                                   env=pending.env, cwd=pending.home, start_new_session=True)
+        os.close(slave)
+        selector = selectors.DefaultSelector()
+        selector.register(master, selectors.EVENT_READ)
+        prompt = bytearray()
+        try:
+            deadline = time.monotonic() + 15
+            while b'Confirm plan?' not in prompt:
+                assert process.poll() is None, ('exited before paid approval', bytes(prompt))
+                assert time.monotonic() < deadline, ('paid approval prompt missing', bytes(prompt))
+                if selector.select(.05):
+                    prompt.extend(os.read(master, 65536))
+            with pending.db() as db:
+                assert db.execute('SELECT COUNT(*) FROM work').fetchone()[0] == 0
+            if answer is not None:
+                os.write(master, answer)
+            if label == 'approve':
+                deadline = time.monotonic() + 15
+                while True:
+                    with pending.db() as db:
+                        leased = db.execute("SELECT COUNT(*) FROM work WHERE status='running' AND attempt>0").fetchone()[0]
+                    if leased:
+                        break
+                    assert process.poll() is None and time.monotonic() < deadline, 'yes did not admit the quote'
+                    time.sleep(.02)
+            if expected == 130:
+                process.send_signal(signal.SIGINT)
+            try:
+                stdout, _ = process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                raise AssertionError('Ctrl+C or Enter blocked behind terminal approval input')
+            pending.commands.append(dict(args=command[1:], terminalApproval=label,
+                                         exit=process.returncode, stdout=stdout.decode(),
+                                         stderr=prompt.decode(errors='replace'),
+                                         binarySha256=pending.artifact.identity['binarySha256']))
+            assert process.returncode == expected, pending.commands[-1]
+            if expected == 130:
+                assert b'Stopped durably' in stdout and b'unknown/not-final' in stdout, pending.commands[-1]
+                assert b'Charged (known): $0.000000' in stdout, pending.commands[-1]
+            with pending.db() as db:
+                work = db.execute('SELECT COUNT(*) FROM work').fetchone()[0]
+                assert (work > 0) if label == 'approve' else (work == 0), (label, work)
+                assert db.execute('SELECT COUNT(*) FROM contests WHERE active=1').fetchone()[0] == 0
+            pending.artifact.verify()
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            process.stdout.close()
+            selector.close()
+            os.close(master)
+
 
 @case('budgets')
 def budgets(room):
