@@ -32,6 +32,8 @@ case "$name" in
             -s) printf "%s\n" "${TEST_OS:-Linux}" ;;
             -m) printf "%s\n" "${TEST_ARCH:-x86_64}" ;;
         esac ;;
+    ldd) printf "ldd (GNU libc) 2.43\n" ;;
+    timeout) [[ $1 == -k && $2 == 1 && $3 == 2 ]]; shift 3; exec "$@" ;;
     id) printf "%s\n" "${TEST_UID:-1000}" ;;
     sudo)
         printf "EXEC sudo %s\n" "$*"
@@ -90,9 +92,13 @@ INSTALL
 esac
 MOCK
 chmod +x "$fixture/bin/mock"
-for tool in uname id sudo cargo pinned-cargo rustup cc make pkg-config git curl brew xcode-select apt-get; do
+for tool in uname ldd id sudo cargo pinned-cargo rustup cc make pkg-config git curl brew xcode-select apt-get; do
     ln -s mock "$fixture/bin/$tool"
 done
+# Virtualized fixed locations keep the test independent of host ldd/timeout.
+mkdir -p "$fixture/system/usr/bin" "$fixture/system/bin"
+ln -s "$fixture/bin/mock" "$fixture/system/usr/bin/timeout"
+export SQUAD_TEST_SYSTEM_ROOT="$fixture/system"
 # Mock Cargo writes only the fixture's target/release directory. A runner's
 # persistent build-cache override must not redirect the installer's lookup.
 unset CARGO_TARGET_DIR

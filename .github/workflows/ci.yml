@@ -39,6 +39,19 @@ env:
   NEXTEST_TEST_THREADS: ${{ inputs.baseline && '1' || '3' }}
 
 jobs:
+  release-contracts:
+    name: Offline release contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install workflow parser for offline contract checks
+        run: python3 -m pip install PyYAML==6.0.2
+      - name: Check release verifier, publication gate and runbook contracts
+        run: python3 -m unittest discover -s scripts/release -p 'test*.py' -v
+
   rust:
     strategy:
       fail-fast: false

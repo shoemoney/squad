@@ -49,7 +49,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Run 'dist plan' (or host) to determine what tasks we need to do
+  # Plan build tasks; release creation is deferred until native acceptance.
   plan:
     runs-on: "ubuntu-22.04"
     outputs:
@@ -82,10 +82,12 @@ jobs:
       - name: Validate release version and changelog before building
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/release-notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
+        run: |
+          env -u GH_TOKEN python3 scripts/release/prepare_inventory.py
+          python3 scripts/release-notes.py "$RELEASE_TAG" > "$RUNNER_TEMP/release-notes.md"
       - id: plan
         run: |
-          dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
+          dist plan ${{ (!github.event.pull_request && format('--tag={0}', github.ref_name)) || '' }} --output-format=json > plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -148,9 +150,19 @@ jobs:
         run: |
           ${{ matrix.packages_install }}
       - name: Build artifacts
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          TARGETS_JSON: ${{ toJSON(matrix.targets) }}
+          CARGO_BUILD_JOBS: '3'
         run: |
+          # Source-pinned inventory is generated on every clean build checkout.
+          env -u GH_TOKEN -u E2E_UPDATE_INVENTORY nice -n 15 cargo test --locked --color never -p squad-cli --test e2e_inventory every_parser_command_and_argument_has_an_inventory_row -- --exact 2>&1 | tee "$RUNNER_TEMP/parser-inventory-check.log"
+          env -u GH_TOKEN python3 scripts/release/check_parser_test.py "$RUNNER_TEMP/parser-inventory-check.log"
+          env -u GH_TOKEN python3 scripts/release/prepare_inventory.py
           # Actually do builds and make zips and whatnot
-          dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
+          nice -n 15 dist build ${{ needs.plan.outputs.tag-flag }} --print=linkage --output-format=json ${{ matrix.dist_args }} > dist-manifest.json
+          env -u GH_TOKEN nice -n 15 python3 scripts/release/bind_artifacts.py --tag "$RELEASE_TAG" --artifacts-dir target/distrib --dist-manifest dist-manifest.json --targets-json "$TARGETS_JSON"
           echo "dist ran successfully"
       - id: cargo-dist
         name: Post-build
@@ -205,6 +217,7 @@ jobs:
       - id: cargo-dist
         shell: bash
         run: |
+          env -u GH_TOKEN python3 scripts/release/prepare_inventory.py
           dist build ${{ needs.plan.outputs.tag-flag }} --output-format=json "--artifacts=global" > dist-manifest.json
           echo "dist ran successfully"
 
@@ -223,14 +236,82 @@ jobs:
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
             ${{ env.BUILD_MANIFEST_NAME }}
+  # Both native platforms must pass full acceptance on these exact local bytes.
+  acceptance:
+    needs:
+      - plan
+      - build-local-artifacts
+      - build-global-artifacts
+    if: ${{ needs.plan.outputs.publishing == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            runner: squad-mac-release
+          - platform: linux
+            runner: ubuntu-22.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Python terminal observers
+        run: python3 -m pip install pyte==0.8.2 pillow==12.3.0
+      - name: Install Linux harness prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tmux xz-utils pkg-config
+      - name: Check native harness prerequisites
+        run: command -v cargo && command -v tmux && command -v clang
+      - name: Download exact candidate artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: artifacts-*
+          path: target/distrib/
+          merge-multiple: true
+      - name: Full shipping acceptance (no rehearsal or source override)
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          CARGO_BUILD_JOBS: '3'
+        run: |
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/squad-acceptance-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          nice -n 15 bash scripts/release/verify-release.sh "$RELEASE_TAG" --publication-candidate --artifacts-dir target/distrib --method installer --report "release-acceptance/${{ matrix.platform }}"
+      - name: Preserve acceptance summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-summary-${{ matrix.platform }}
+          path: release-acceptance/${{ matrix.platform }}/summary.json
+          if-no-files-found: error
+      - name: Preserve full acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-evidence-${{ matrix.platform }}
+          path: release-acceptance/${{ matrix.platform }}/
+      - name: Remove only this job's helper build directory
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/squad-acceptance-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
   # Determines if we should publish/announce
   host:
     needs:
       - plan
       - build-local-artifacts
       - build-global-artifacts
-    # Only run if we're "publishing", and only if plan, local and global didn't fail (skipped is fine)
-    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+      - acceptance
+    # Publication requires both native acceptance jobs; skipped acceptance never qualifies.
+    if: ${{ always() && needs.acceptance.result == 'success' && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: "ubuntu-22.04"
@@ -239,6 +320,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
           submodules: recursive
       - name: Install cached dist
@@ -271,10 +353,20 @@ jobs:
           pattern: artifacts-*
           path: target/distrib/
           merge-multiple: true
+      - name: Download current-run native acceptance summaries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: acceptance-summary-*
+          path: acceptance-summaries/
+      - name: Refuse publication without exact artifact acceptance
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: env -u GH_TOKEN python3 scripts/release/check_acceptance.py --reports-dir acceptance-summaries --artifacts-dir target/distrib --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT"
       - id: host
         shell: bash
         run: |
-          dist host ${{ needs.plan.outputs.tag-flag }} --steps=upload --steps=release --output-format=json > dist-manifest.json
+          dist host ${{ needs.plan.outputs.tag-flag }} --steps=create --steps=upload --steps=release --output-format=json > dist-manifest.json
           echo "artifacts uploaded and released successfully"
           cat dist-manifest.json
           echo "manifest=$(jq -c "." dist-manifest.json)" >> "$GITHUB_OUTPUT"

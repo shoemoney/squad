@@ -7,7 +7,7 @@ usage() {
     cat <<'HELP'
 Usage: ./setup.sh [--yes] [--runtime-only] [--dev-tools] [--config-dir] [--no-build] [--help]
 
-Supported platforms: macOS arm64 (Homebrew), Linux x64 (apt-get or dnf).
+Supported platforms: macOS arm64 (Homebrew), glibc Linux x64 (apt-get or dnf).
 Ensures a C toolchain, pkg-config, git and curl; installs rustup and the
 repository's pinned Rust toolchain with clippy and rustfmt; installs
 optional dev tools with --dev-tools; creates a private .env only if absent;
@@ -61,6 +61,41 @@ privileged() {
     "${command[@]}"
 }
 
+unsupported_setup() {
+    die "Unsupported platform: $os/$arch. There is no verified setup/build route here.
+Linux ARM64 and musl builds are planned for 2.0. Intel Mac and Windows/Git Bash remain unverified.
+A — Use macOS arm64 or a supported glibc Linux x64 distribution (recommended).
+B — Advanced manual source compilation is unverified; read docs/install.md prerequisites. This setup helper cannot support this platform.
+C — Cancel; nothing installed."
+}
+
+probe_linux_libc() (
+  # Fixed system paths win over PATH. Tests virtualize only these roots; the
+  # normal installer/setup never requires a fixture or a companion script.
+  local system_root="${SQUAD_TEST_SYSTEM_ROOT:-}" probe="" timer="" candidate
+  local first="" _discard="" probe_status
+  for candidate in "$system_root/usr/bin/ldd" "$system_root/bin/ldd"; do
+    if [ -e "$candidate" ] || [ -L "$candidate" ]; then probe=$candidate; break; fi
+  done
+  if [ -z "$probe" ]; then probe=$(command -v ldd) || return 127; fi
+  [ -x "$probe" ] || return 126
+  # Coreutils timeout is a stock Linux tool; never trust a PATH-selected timer.
+  for candidate in "$system_root/usr/bin/timeout" "$system_root/bin/timeout"; do
+    if [ -x "$candidate" ]; then timer=$candidate; break; fi
+  done
+  [ -n "$timer" ] || return 127
+  set +e
+  "$timer" -k 1 2 "$probe" --version 2>&1 | {
+    # Retain only the first bounded line. Drain (never retain) later output so
+    # a valid multi-line GNU banner keeps its real exit status instead of SIGPIPE.
+    IFS= read -r -n 513 first || :
+    if [ "${#first}" -le 512 ]; then printf '%s\n' "$first"; fi
+    while IFS= read -r -n 512 _discard; do :; done
+  }
+  probe_status=${PIPESTATUS[0]}
+  exit "$probe_status"
+)
+
 os=$(uname -s)
 arch=$(uname -m)
 case "$os/$arch" in
@@ -69,15 +104,31 @@ case "$os/$arch" in
         command -v brew >/dev/null || die 'Install Homebrew (https://brew.sh), then re-run setup.'
         ;;
     Linux/x86_64)
+        setup_libc=""; setup_libc_rc=0
+        setup_libc=$(probe_linux_libc) || setup_libc_rc=$?
+        if [[ $setup_libc_rc != 0 && $setup_libc_rc != 1 ]]; then setup_libc=""; fi
+        case "$setup_libc" in
+            ldd\ \(*"GNU libc"*|ldd\ \(*"GNU C Library"*|ldd\ \(*GLIBC*|ldd\ \(*glibc*)
+                [[ $setup_libc_rc == 0 ]] || die "Cannot determine the running C library: ldd --version failed.
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; nothing installed."
+                ;;
+            musl*|Musl*) unsupported_setup ;;
+            *) die "Cannot determine the running C library from ldd --version.
+A — Restore the system ldd and coreutils timeout, then retry (recommended).
+B — Use a supported glibc machine.
+C — Cancel; nothing installed." ;;
+        esac
         if command -v apt-get >/dev/null; then
             manager=apt-get
         elif command -v dnf >/dev/null; then
             manager=dnf
         else
-            die 'Linux x64 requires apt-get or dnf. With Rust installed, use cargo install --path crates/squad-cli.'
+            unsupported_setup
         fi
         ;;
-    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64 (apt-get or dnf). With Rust installed, use cargo install --path crates/squad-cli." ;;
+    *) unsupported_setup ;;
 esac
 printf 'Platform: %s/%s; package manager: %s\n' "$os" "$arch" "$manager"
 

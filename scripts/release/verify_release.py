@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Published artifact acceptance. Stdlib controller; never builds the candidate.
+"""Published or explicit local candidate acceptance; never builds the candidate.
 
 Harness dependencies and source checkout operations are deliberately separate
 from the factory environment passed to the installer and product.
@@ -7,6 +7,9 @@ from the factory environment passed to the installer and product.
 import argparse
 import collections
 import hashlib
+import http.server
+import functools
+import threading
 import json
 import os
 from pathlib import Path
@@ -39,6 +42,12 @@ SUITES = {
 def arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('tag', help='exact published tag, e.g. v1.0.0')
+    p.add_argument('--artifacts-dir', type=Path, help='local archives for explicit rehearsal or strict publication-candidate acceptance')
+    p.add_argument('--rehearsal-source', help='UNPUBLISHED ONLY: qualified full source SHA, controller policy/scripts overlay; cannot authorize publication')
+    p.add_argument('--publication-candidate', action='store_true', help='strict pre-publication acceptance of local artifacts against the actual tag; no source/suite/tool overrides')
+    p.add_argument('--source-ref', help='rehearsal only: exact candidate source commit (no tag required)')
+    p.add_argument('--suite-ref', action='append', default=[], metavar='OWNER=REF',
+                   help='explicit independent test source; SHA recorded, never substitutes candidate source')
     p.add_argument('--method', choices=('installer', 'homebrew', 'archive'), default='installer')
     p.add_argument('--keep', action='store_true', help='retain isolated sandbox after uninstall')
     p.add_argument('--report', type=Path, help='new, empty evidence directory')
@@ -53,6 +62,34 @@ def arguments(argv=None):
         p.error('--live must run natively; keys are never forwarded to Docker')
     if args.keep and args.linux:
         p.error('--keep is native-only; disposable Docker containers cannot retain a sandbox')
+    if args.rehearsal_source:
+        if not args.publication_candidate or not args.artifacts_dir or args.source_ref or not re.fullmatch('[a-f0-9]{40}',args.rehearsal_source):
+            p.error('--rehearsal-source requires publication-candidate, artifacts-dir and an exact qualified SHA; no source-ref')
+        args.source_ref=args.rehearsal_source
+    if args.publication_candidate:
+        if not args.artifacts_dir or (args.source_ref and not args.rehearsal_source):
+            p.error('--publication-candidate requires --artifacts-dir and forbids --source-ref')
+    elif bool(args.artifacts_dir) != bool(args.source_ref):
+        p.error('--artifacts-dir and --source-ref are required together')
+    if args.source_ref and not re.fullmatch(r'[a-f0-9]{40}', args.source_ref):
+        p.error('--source-ref must be the full candidate commit SHA')
+    if args.artifacts_dir:
+        args.artifacts_dir = args.artifacts_dir.resolve(strict=True)
+        if args.method == 'homebrew':
+            p.error('local rehearsal supports installer or archive; test a local tap separately')
+    refs = {}
+    for setting in args.suite_ref:
+        owner, separator, ref = setting.partition('=')
+        if not separator or owner not in SUITES or not ref or ref.startswith('-') or owner in refs:
+            p.error('--suite-ref must be a unique OWNER=REF for cli, tui or mcp-data')
+        refs[owner] = ref
+    overrides = [k for k in ('SQUAD_VERIFY_FIXTURE', 'SQUAD_VERIFY_TOOLS_MANIFEST', 'SQUAD_VERIFY_MCP_TESTS', 'SQUAD_VERIFY_PTY_HARNESS') if os.environ.get(k)]
+    if (not args.artifacts_dir or args.publication_candidate) and (refs or overrides):
+        p.error('published tags forbid --suite-ref and externally supplied verifier tooling: ' + ', '.join(overrides))
+    args.relaxations = (['--artifacts-dir', '--source-ref'] if args.artifacts_dir and not args.publication_candidate else []) + (['--suite-ref'] if refs else []) + overrides
+    if args.rehearsal_source:
+        args.relaxations += ['--rehearsal-source', 'controller-policy-scripts-overlay']
+    args.suite_refs = refs
     return args
 
 
@@ -79,11 +116,86 @@ def check_candidate(raw, binary, sha256):
         raise RuntimeError('Suite did not attest the installed candidate path and SHA-256; refusing substitute or missing evidence')
 
 
-def normalize(raw, inventory):
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise RuntimeError('duplicate JSON key: ' + key)
+        result[key] = value
+    return result
+
+
+def runner_passes(shipping_rc, development_rc):
+    return shipping_rc == 0 and development_rc in (None, 0)
+
+
+def validate_policy(policy, ids):
+    if len(ids) != len(set(ids)) or set(policy) != set(ids):
+        raise RuntimeError('tagged policy/inventory row set differs or duplicates exist')
+    for identifier, row in policy.items():
+        if row.get('execution') not in ('shipping', 'development') or not row.get('owner'):
+            raise RuntimeError('invalid owner execution policy: ' + identifier)
+        if row['execution'] == 'development' and (not row.get('hooks') or not row.get('reason') or
+                row.get('shipping_counterpart') not in policy or
+                policy[row['shipping_counterpart']]['execution'] != 'shipping'):
+            raise RuntimeError('development policy requires hooks, reason and shipping counterpart: ' + identifier)
+
+
+def check_inventory_manifest(actual, expected, binary=None, version=None, target=None):
+    if not expected or {k:v for k,v in actual.items() if k != 'artifact'} != expected:
+        raise RuntimeError('packaged CLI inventory differs from tagged source/policy pin')
+    if binary is None or not version or not target:
+        raise RuntimeError('final artifact hash/version binding is required')
+    binding = dict(sha256=digest(binary), version=version, target=target)
+    if actual.get('artifact') != binding:
+        raise RuntimeError('packaged inventory artifact hash/version differs from observed binary')
+
+
+def cli_features(raw, expected):
+    # Validate the complete observation set before any ownership projection.
+    features = raw.get('features', {})
+    ids = [r['id'] for r in features] if isinstance(features, list) else list(features)
+    if len(ids) != len(set(ids)):
+        raise RuntimeError('duplicate result row ids before CLI filtering')
+    items = features if isinstance(features, list) else [dict(r, id=k) for k,r in features.items()]
+    if any(r['id'] in expected and r.get('area', 'cli') != 'cli' for r in items):
+        raise RuntimeError('CLI policy row reported under another owner')
+    # Only explicit inventory delegation is metadata rather than an observation.
+    delegated = [r for r in items if r['id'] not in expected and r.get('status') == 'DELEGATED' and r.get('area') in ('tui','mcp-data')]
+    return dict(raw, features=[r for r in items if r not in delegated], owner_delegations=delegated)
+
+
+def apply_shipping_proofs(raw, proofs, required):
+    original = raw.get('features', {})
+    ids = [r['id'] for r in original] if isinstance(original, list) else list(original)
+    normalize(raw, ids)  # duplicate check before conversion
+    original = {r['id']:r for r in original} if isinstance(original,list) else dict(original)
+    observed = proofs.get('features', {})
+    if set(observed) != set(required):
+        raise RuntimeError('shipping contract proof row set differs from required set')
+    for identifier in required:
+        prior = dict(original.get(identifier, {}))
+        proof = dict(observed[identifier])
+        proof['legacy_inventory_projection'] = prior
+        if not prior or prior.get('status') in ('FAIL', 'NOT_RUN', 'GAP', 'XFAIL'):
+            proof['shipping_contract_observation'] = dict(observed[identifier])
+            proof['status'] = prior.get('status', 'NOT_RUN')
+        if proof.get('status') not in ('PASS', 'FAIL', 'GAP', 'NOT_RUN'):
+            proof.update(status='NOT_RUN',detail='required shipping proof did not execute')
+        proof['area'] = 'cli'
+        original[identifier] = proof
+    return dict(raw, features=original)
+
+
+def normalize(raw, inventory, exemptions=None, platform_name=None):
     """Keep all source rows, including rows omitted by prerequisite failures."""
     features = raw.get('features', {})
     if isinstance(features, list):
+        if len(features) != len({r['id'] for r in features}):
+            raise RuntimeError('duplicate result row ids')
         features = {r['id']: r for r in features}
+    if len(inventory) != len(set(inventory)):
+        raise RuntimeError('duplicate inventory row ids')
     rows = {}
     for identifier in sorted(set(inventory) | set(features)):
         row = dict(features.get(identifier, {}))
@@ -101,10 +213,23 @@ def normalize(raw, inventory):
         # are selected before this function. An unexpected delegation is a gap.
         if status == 'DELEGATED':
             status = 'NOT_RUN'
+        if status == 'NOT_APPLICABLE':
+            reason = (exemptions or {}).get(identifier, {}).get(platform_name)
+            if not reason or row.get('reason') != reason:
+                status = 'NOT_RUN'
+                row['detail'] = 'No matching tagged platform exemption and reason'
+        if identifier not in inventory:
+            status = 'FAIL'
+            row['detail'] = 'Unexpected row outside tagged inventory'
         row['status'] = status
         rows[identifier] = row
+    product_counts = dict(collections.Counter(r['status'] for r in rows.values()))
+    for identifier, observation in raw.get('additional_observations', {}).items():
+        row = dict(observation)
+        row['status'] = row.get('status', 'NOT_RUN').upper().replace(' ', '_')
+        rows['development::' + identifier] = row
     counts = dict(collections.Counter(r['status'] for r in rows.values()))
-    failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NEEDS_DEV_BUILD', 'NOT_APPLICABLE')]
+    failures = [k for k, r in rows.items() if r['status'] not in ('PASS', 'NOT_APPLICABLE')]
     missing_support = []
     for identifier, row in rows.items():
         if row['status'] == 'NEEDS_DEV_BUILD':
@@ -114,10 +239,71 @@ def normalize(raw, inventory):
             if 'review-state' not in explanation or not any(word in explanation for word in ('absent', 'unavailable', 'missing')):
                 missing_support.append(identifier)
     skipped = sum(n for s, n in counts.items() if s in ('NOT_RUN', 'SKIP', 'SKIPPED', 'DELEGATED'))
-    status = 'FAIL' if failures or missing_support or not rows else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
-    return dict(status=status, counts=counts, skipped=skipped, failing_row_ids=failures,
+    status = 'FAIL' if failures or missing_support or not product_counts.get('PASS') else 'needs dev build' if counts.get('NEEDS_DEV_BUILD') else 'PASS'
+    return dict(status=status, counts=counts, product_counts=product_counts, expected_row_count=len(inventory),
+                owner_delegations=raw.get('owner_delegations', []),
+                additional_observation_counts=dict(collections.Counter(r.get('status', 'NOT_RUN') for r in raw.get('additional_observations', {}).values())), skipped=skipped, failing_row_ids=failures,
                 missing_test_support_row_ids=missing_support,
                 needs_dev_build_row_ids=[k for k, r in rows.items() if r['status'] == 'NEEDS_DEV_BUILD'], rows=rows)
+
+
+def embedded_commit(output):
+    # Exactly one identity in the first provenance field, not a later substring.
+    match = re.fullmatch(r'squad ([^\s()]+) \(commit ([a-f0-9]{40}); built ([A-Za-z0-9 .:+_-]+)(?:; target ([A-Za-z0-9_.-]+))?\)', output.strip())
+    if not match or output.count('commit ') != 1:
+        raise RuntimeError('binary source/version differs from candidate: malformed provenance')
+    return match[2]
+
+
+def development_identity(output, commit, tag):
+    if embedded_commit(output) != commit or not exact_version(output.strip(), tag):
+        raise RuntimeError('development binary source/version differs from candidate')
+
+
+def binary_rows(rows, role, path, sha, commit):
+    for row in rows.values():
+        row['execution'] = dict(role=role, binary=str(path), sha256=sha, source_commit=commit)
+
+
+def merge_development(shipping, observed, selected, binary, sha256, commit, policy=None):
+    if policy is None or any(policy.get(k, {}).get("execution") != "development" for k in selected):
+        raise RuntimeError("development rows lack owner-approved tagged policy")
+    source = shipping.get('features', {})
+    source = {r['id']: r for r in source} if isinstance(source, list) else source
+    features = normalize(shipping, source, {k:r.get('not_applicable', {}) for k,r in policy.items()}, platform.system() + '/' + platform.machine())['rows']
+    observed_ids = observed.get('features', {})
+    observed_ids = [r['id'] for r in observed_ids] if isinstance(observed_ids, list) else observed_ids
+    if set(observed_ids) - set(policy):
+        raise RuntimeError('unexpected development observations outside tagged policy')
+    proofs = normalize(observed, observed_ids)['rows']
+    extra = {k:dict(v) for k,v in proofs.items() if k not in selected}
+    binary_rows(extra, 'development', binary, sha256, commit)
+    for identifier in selected:
+        proof = dict(proofs.get(identifier, dict(status='NOT_RUN')))
+        if proof.get('status') == 'FAIL' and not proof.get('detail'):
+            journeys = {j['journey']: j for j in observed.get('journeys', [])}
+            failed = [n + ': failed without a message' for n in proof.get('journeys', []) if journeys.get(n, {}).get('status') == 'FAIL']
+            if failed:
+                proof['detail'] = '; '.join(failed)
+        if proof.get('status') in ('NEEDS_DEV_BUILD', 'NOT_APPLICABLE') or '24 minute suite launch budget exhausted' in str(proof.get('detail', '')) or ('examples/mock_openrouter' in str(proof.get('detail', '')) and 'No such file' in str(proof.get('detail', ''))):
+            proof['observed_status'] = proof.get('status')
+            proof.update(status='NOT_RUN', reason='required development observation did not execute')
+        binary_rows({identifier: proof}, 'development', binary, sha256, commit)
+        development_observation = dict(proof)
+        proof['shipping_observation'] = features[identifier]
+        counterpart = policy[identifier].get('shipping_counterpart')
+        proof['shipping_counterpart'] = features.get(counterpart, {'status':'NOT_RUN'})
+        if features[identifier]['status'] not in ('PASS', 'NEEDS_DEV_BUILD'):
+            extra[identifier] = development_observation
+            proof = dict(features[identifier], reason='shipping nonpassing observation is terminal',
+                         shipping_observation=features[identifier], development_observation=development_observation,
+                         shipping_counterpart=proof['shipping_counterpart'])
+        elif proof['shipping_counterpart']['status'] != 'PASS':
+            proof.update(status='NOT_RUN', reason='passing shipping counterpart required')
+        features[identifier] = proof
+    return dict(shipping, features=features, additional_observations=extra, journeys=[],
+                shipping_journeys=shipping.get('journeys', []),
+                development_journeys=observed.get('journeys', []))
 
 
 def inventory(path, name):
@@ -126,19 +312,24 @@ def inventory(path, name):
         if not line.startswith('|'):
             continue
         cells = [c.strip().strip('`') for c in line.split('|')[1:-1]]
-        if name == 'cli' and (len(cells) < 4 or cells[3] != 'cli'):
+        if name == 'cli':
+            if len(cells) >= 4 and cells[3] == 'cli':
+                ids.append(cells[0])
             continue
-        if cells and re.match(r'^(cli[.-]|tui-|mcp-|data-)', cells[0]):
+        if cells and re.match(r'^(tui-|mcp-|data-)', cells[0]):
             ids.append(cells[0])
     return ids
 
 
 def write_report(report, summary):
+    summary.setdefault('relaxations', [])
     (report / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
-    lines = ['# Published Squad verification', '',
+    lines = ['# ' + ('Local candidate verification' if summary.get('rehearsal') else 'Pre-publication candidate acceptance' if summary.get('publication_candidate') else 'Published Squad verification'), '',
              '**Overall: ' + summary['verdict'] + '**', '',
              f"Tag: `{summary['tag']}`; method: `{summary['method']}`; platform: `{summary['platform']}`.",
              '', '## Checks', '', '| Check | Status | Detail |', '| --- | --- | --- |']
+    if summary.get('relaxations'):
+        lines += ['', '**WARNING: REHEARSAL OVERRIDES ACTIVE: ' + ', '.join(summary['relaxations']) + '; NOT PUBLISHED RELEASE PROOF**', '']
     for name, row in summary['checks'].items():
         detail = row.get('detail', '').replace('|', '\\|').replace('\n', ' ')
         lines.append(f"| {name} | {row['status']} | {detail} |")
@@ -185,6 +376,7 @@ class Verification:
         self.trees = []
         self.bin = self.home / '.local/bin/squad'
         self.brew = None
+        self.artifact_server = None
         self.data = dict(schema_version=1, tag=args.tag, method=args.method,
                          platform=platform.platform(), factory_path=FACTORY,
                          checks={}, suites={}, limitations=[], sandbox=str(self.work),
@@ -193,6 +385,7 @@ class Verification:
                          controller_sha=sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip())
         self.data['tool_versions'] = dict(python=sys.version, bash=sp.check_output(
             ['/bin/bash', '--version'], env=self.env, text=True).splitlines()[0])
+        self.data['workflow_run'] = dict(id=os.environ.get('GITHUB_RUN_ID'), attempt=os.environ.get('GITHUB_RUN_ATTEMPT'))
         self.data['controller_sha256'] = digest(Path(__file__))
         for name in SUITES:
             self.data['suites'][name] = dict(normalize({}, ['harness-' + name + '-inventory']),
@@ -226,33 +419,150 @@ class Verification:
             raise RuntimeError(f'download failed ({rc}): {url}')
 
     def prepare_sources(self):
-        refs = [self.args.tag]
+        source_ref = self.args.source_ref or self.args.tag
+        refs = [source_ref, *self.args.suite_refs.values()]
         rehearsal = self.args.tag in ('v0.9.0-beta.1', 'v0.8.0')
         if rehearsal:
             refs += [v[0] for v in SUITES.values()]
         # Git uses the caller's normal authentication, but no configuration or
         # credentials are ever passed to the installed product.
-        if self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
+        if (not self.args.artifacts_dir or self.args.publication_candidate) and self.run(['git', '-C', ROOT, 'fetch', 'origin', *refs], 'sources.log',
                     env={'PATH': os.environ['PATH'], 'HOME': os.environ['HOME']}, timeout=180):
             raise RuntimeError('could not fetch suite sources')
         self.data['release_tag_commit'] = sp.check_output(
-            ['git', '-C', ROOT, 'rev-parse', self.args.tag + '^{commit}'], text=True).strip()
-        self.data['release_source_evidence'] = 'Git release tag association; not a claim of embedded build provenance'
+            ['git', '-C', ROOT, 'rev-parse', source_ref + '^{commit}'], text=True).strip()
+        policy_ref = sp.check_output(['git','-C',ROOT,'rev-parse','HEAD'],text=True).strip() if self.args.rehearsal_source else source_ref
+        self.policies = json.loads(sp.check_output(['git', '-C', ROOT, 'show', policy_ref + ':scripts/release/row-policy.json'], text=True), object_pairs_hook=unique_object)
+        self.data['row_policy_commit'] = policy_ref if self.args.rehearsal_source else self.data['release_tag_commit']
+        self.data['execution_approval_gaps'] = {name:{key:row['approval_gap'] for key,row in rows.items() if 'approval_gap' in row} for name,rows in self.policies.items()}
+        self.data['release_source_evidence'] = ('Local candidate source commit; unpublished rehearsal' if self.args.artifacts_dir and (not self.args.publication_candidate or self.args.rehearsal_source) else 'Tag commit and mandatory embedded shipping commit must match')
+        self.data['rehearsal'] = bool(self.args.artifacts_dir and (not self.args.publication_candidate or self.args.rehearsal_source))
+        self.data['publication_candidate'] = self.args.publication_candidate
+        self.data['relaxations'] = self.args.relaxations
+        if self.args.relaxations:
+            print('WARNING: REHEARSAL OVERRIDES ACTIVE: ' + ', '.join(self.args.relaxations), flush=True)
         for name, (branch, _, _) in SUITES.items():
-            ref = 'origin/' + branch if rehearsal else self.args.tag
+            ref = self.args.suite_refs.get(name, source_ref)
             tree = self.work / ('source-' + name)
             if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, ref],
                         'sources.log', env=self.netenv, append=True, umask=0o022):
                 raise RuntimeError('could not prepare ' + ref)
             self.trees.append(tree)
             sha = sp.check_output(['git', '-C', tree, 'rev-parse', 'HEAD'], text=True).strip()
+            if sha != self.data['release_tag_commit']:
+                raise RuntimeError('suite source must equal candidate/tag commit; --suite-ref cannot relax this')
             table = tree / 'docs/e2e' / SUITES[name][2]
+            if name == 'cli':
+                table = self.work / 'inventory-cli' / 'FEATURES.md'
+                if self.run([sys.executable, self.release_script(tree,'prepare_inventory.py'), '--root', tree, '--output', table, *(['--policy-root', ROOT] if self.args.rehearsal_source else [])],
+                            'inventory-cli.log', self.netenv, cwd=tree):
+                    raise RuntimeError('CLI inventory generation/policy validation failed; see inventory-cli.log')
+                self.data['cli_inventory_manifest'] = json.loads(table.with_name('cli-inventory.json').read_text(), object_pairs_hook=unique_object)
             ids = inventory(table, name) if table.exists() else []
             if not ids:
-                ids = ['harness-' + name + '-inventory']
+                raise RuntimeError(f'{name} inventory absent from {ref}; integrate the owner suite or supply --suite-ref {name}=REVIEWED_SHA')
+            policy = self.policies[name]
+            try:
+                validate_policy(policy, ids)
+            except RuntimeError as error:
+                if not self.args.rehearsal_source or set(ids)!=set(policy):raise
+                duplicates=[key for key,count in collections.Counter(ids).items() if count>1]
+                self.check('inventory-'+name,'FAIL',str(error)+'; duplicate IDs: '+', '.join(duplicates))
+                self.data.setdefault('inventory_failures',{})[name]=dict(duplicate_ids=duplicates,occurrences=ids)
+                ids=list(policy)  # Independent pre-run policy denominator; the failure above remains terminal.
             self.data['suites'][name] = dict(normalize({}, ids), source_ref=ref, source_sha=sha,
                                            detail='Suite not yet run')
         self.check('sources', 'PASS', 'separate detached worktrees; source SHAs in summary.json')
+
+    def release_script(self, tree, name):
+        return (ROOT if self.args.rehearsal_source else tree) / 'scripts/release' / name
+
+    def prepare_tools(self):
+        tree = self.work / 'source-development'
+        commit = self.data['release_tag_commit']
+        if self.run(['git', '-C', ROOT, 'worktree', 'add', '--detach', tree, commit],
+                    'development-build.log', self.netenv, umask=0o022):
+            raise RuntimeError('cannot prepare exact development source')
+        self.trees.append(tree)
+        target = Path(os.environ.get('CARGO_TARGET_DIR', str(self.work / 'build'))).resolve()
+        buildenv = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_BUILD_JOBS='3')
+        if self.run([sys.executable, tree / 'scripts/e2e/prepare-mcp-data.py'],
+                    'helper-build.log', buildenv, cwd=tree, timeout=1800):
+            raise RuntimeError('helper build failed')
+        if self.run(['cargo', 'test', '-p', 'squad-cli', '--test', 'pty', '--no-run', '--message-format=json'],
+                    'pty-build.jsonl', buildenv, cwd=tree, timeout=1800):
+            raise RuntimeError('PTY helper build failed')
+        records = [json.loads(line) for line in (self.report / 'pty-build.jsonl').read_text().splitlines() if line.startswith('{')]
+        kits = [r['executable'] for r in records if r.get('reason') == 'compiler-artifact' and r.get('target', {}).get('name') == 'pty' and r.get('executable')]
+        if len(kits) != 1:
+            raise RuntimeError('compiler did not select exactly one PTY helper')
+        self.prepared_tools = dict(FIXTURE=str(target / 'debug/examples/mock_openrouter'),
+                                   TOOLS_MANIFEST=str(target / 'debug/squad-e2e-tools.json'),
+                                   MCP_TESTS=str(target / 'debug/squad-mcp-companion'), PTY_HARNESS=kits[0])
+        self.development_tree, self.buildenv, self.target = tree, buildenv, target
+
+    def development(self):
+        if hasattr(self, 'devbin'):
+            return self.devbin
+        if self.run(['git', 'diff', '--exit-code', 'HEAD', '--'], 'development-source.log', self.netenv, cwd=self.development_tree):
+            raise RuntimeError('development sources differ from candidate commit')
+        if self.run(['cargo', 'build', '--locked', '-p', 'squad-cli', '--features', 'review-state,e2e-hooks', '--message-format=json'],
+                    'development-build.jsonl', self.buildenv, cwd=self.development_tree, timeout=1800):
+            raise RuntimeError('development build failed')
+        if self.run(['git', 'diff', '--exit-code', 'HEAD', '--'], 'development-source.log', self.netenv, cwd=self.development_tree, append=True):
+            raise RuntimeError('development sources changed while building')
+        records = [json.loads(line) for line in (self.report / 'development-build.jsonl').read_text().splitlines() if line.startswith('{')]
+        paths = [r['executable'] for r in records if r.get('reason') == 'compiler-artifact' and r.get('target', {}).get('name') == 'squad' and r.get('executable')]
+        if len(paths) != 1:
+            raise RuntimeError('compiler did not select one development binary')
+        self.devbin = self.work / 'development-squad'
+        shutil.copy2(paths[0], self.devbin)
+        version = sp.check_output([str(self.devbin), '--version'], env=self.env, cwd=self.cwd, stderr=sp.STDOUT, text=True).strip()
+        development_identity(version, self.data['release_tag_commit'], self.args.tag)
+        examples = self.devbin.parent / 'examples'
+        examples.mkdir(exist_ok=True)
+        shutil.copy2(self.work / 'fixture/mock_openrouter', examples / 'mock_openrouter')
+        if digest(examples / 'mock_openrouter') != self.data['fixture_sha256']:
+            raise RuntimeError('development companion fixture differs from pinned tooling')
+        self.devhash = digest(self.devbin)
+        self.data['development_binary'] = dict(binary=str(self.devbin), sha256=self.devhash,
+            source_commit=self.data['release_tag_commit'], version=version, features=['review-state', 'e2e-hooks'])
+        return self.devbin
+
+    def development_rows(self, name, raw, env, tree):
+        features = raw.get('features', {})
+        features = {r['id']: r for r in features} if isinstance(features, list) else features
+        policy = self.policies[name]
+        selected = [k for k, r in policy.items() if r['execution'] == 'development']
+        normalize(raw, list(policy))  # reject duplicate observations before conversion
+        binary_rows(features, 'shipping', self.bin, self.data['binary_sha256'], self.data['release_tag_commit'])
+        if any(r.get('status') == 'NEEDS_DEV_BUILD' and k not in selected for k, r in features.items()):
+            raise RuntimeError('runtime development request outside tagged owner policy')
+        if not selected:
+            return raw, None
+        binary = self.development()
+        if digest(binary) != self.devhash:
+            raise RuntimeError('development binary changed before suite')
+        development_identity(sp.check_output([str(binary), '--version'], env=self.env, text=True), self.data['release_tag_commit'], self.args.tag)
+        destination = self.report / (name + '-development.json')
+        devenv = dict(env, SQUAD_BIN=str(binary), SQUAD_E2E_EXPECT_BINARY_SHA256=self.devhash,
+                      SQUAD_E2E_RESULTS=str(destination), SQUAD_E2E_RESULT=str(destination))
+        if name == 'tui':
+            out = self.report / 'tui-development'
+            command = ['/bin/bash', tree / 'scripts/e2e/run-tui.sh', '--output', out, '--workers', '6', '--source-commit', self.data['release_tag_commit']]
+            destination = out / 'results.json'
+        elif name == 'mcp-data':
+            devenv['SQUAD_E2E_FILTER'] = '^(?:' + '|'.join(map(re.escape, selected)) + ')$'
+            command = ['/bin/bash', tree / 'scripts/e2e/run-mcp-data.sh']
+        else:
+            raise RuntimeError('no development execution adapter for ' + name)
+        rc = self.run(command, 'suite-' + name + '-development.log', devenv, cwd=tree, timeout=2100)
+        observed = json.loads(destination.read_text(), object_pairs_hook=unique_object) if destination.is_file() else {}
+        check_candidate(observed, binary, self.devhash)
+        if digest(binary) != self.devhash:
+            raise RuntimeError('development binary changed during suite')
+        development_identity(sp.check_output([str(binary), '--version'], env=self.env, text=True), self.data['release_tag_commit'], self.args.tag)
+        return merge_development(raw, observed, selected, binary, self.devhash, self.data['release_tag_commit'], policy), rc
 
     def install(self):
         osname, arch = platform.system(), platform.machine()
@@ -265,6 +575,13 @@ class Verification:
         self.data['release_target'] = target
         archive = 'squad-cli-' + target + '.tar.xz'
         base = 'https://github.com/shoemoney/squad/releases/download/' + self.args.tag
+        if self.args.artifacts_dir:
+            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(self.args.artifacts_dir))
+            self.artifact_server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+            threading.Thread(target=self.artifact_server.serve_forever, daemon=True).start()
+            base = 'http://127.0.0.1:' + str(self.artifact_server.server_port)
+            self.netenv['SQUAD_BASE_URL'] = base
+            self.data['artifact_directory'] = str(self.args.artifacts_dir)
         for filename in (archive, archive + '.sha256'):
             self.fetch(base + '/' + filename, self.work / filename)
         want = (self.work / (archive + '.sha256')).read_text().split()[0]
@@ -278,10 +595,19 @@ class Verification:
         if self.run(['/usr/bin/tar', '-xJf', self.work / archive, '-C', self.work], 'install.log', append=True):
             raise RuntimeError('archive extraction failed')
         reference = self.work / ('squad-cli-' + target) / 'squad'
+        packaged_inventory = reference.parent / 'cli-inventory.json'
+        manifest = json.loads(packaged_inventory.read_text(), object_pairs_hook=unique_object)
+        reference_version = sp.check_output([str(reference), '--version'], env=self.env, cwd=self.cwd, text=True, stderr=sp.STDOUT).strip()
+        check_inventory_manifest(manifest, self.data.get('cli_inventory_manifest'), reference, reference_version, target)
+        self.check('packaged-cli-inventory', 'PASS', digest(packaged_inventory))
         self.data['binary_sha256'] = digest(reference)
         method = self.args.method
         if method == 'installer':
-            self.fetch('https://raw.githubusercontent.com/shoemoney/squad/main/install.sh', self.work / 'install.sh')
+            if self.args.artifacts_dir:
+                installer = sp.check_output(['git', '-C', ROOT, 'show', self.data['release_tag_commit'] + ':install.sh'])
+                (self.work / 'install.sh').write_bytes(installer)
+            else:
+                self.fetch('https://raw.githubusercontent.com/shoemoney/squad/' + self.args.tag + '/install.sh', self.work / 'install.sh')
             self.data['installer_sha256'] = digest(self.work / 'install.sh')
             rc = self.run(['/bin/bash', self.work / 'install.sh', '--version', self.args.tag],
                           'install.log', self.netenv, append=True)
@@ -310,7 +636,14 @@ class Verification:
         if digest(self.bin) != digest(reference):
             raise RuntimeError('installed binary differs from independently verified archive')
         self.check('install', 'PASS', 'installed bytes match independently verified release archive')
-        version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True).strip()
+        version = sp.check_output([str(self.bin), '--version'], env=self.env, cwd=self.cwd, text=True, stderr=sp.STDOUT).strip()
+        development_identity(version, self.data['release_tag_commit'], self.args.tag)
+        embedded = re.search(r'commit ([a-f0-9]{40});', version)
+        if self.args.artifacts_dir and not embedded:
+            raise RuntimeError('local candidate lacks embedded source commit')
+        if embedded and embedded[1] != self.data['release_tag_commit']:
+            raise RuntimeError('candidate embedded commit differs from selected source')
+        self.data['shipping_source_commit'] = embedded[1]
         self.data['installed_version'] = version
         if not exact_version(version, self.args.tag):
             raise RuntimeError('version mismatch: ' + version)
@@ -322,9 +655,15 @@ class Verification:
         def controlling_terminal():
             os.setsid()
             fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
-        proc = sp.Popen([str(self.bin)], stdin=slave, stdout=slave, stderr=slave,
+        initial_terminal = sp.check_output(['/bin/stty', '-g'], stdin=slave, env=self.env, text=True).strip()
+        terminal_receipt = self.work / 'terminal-after.txt'
+        # Keep the controlling session alive until stty records the restored state.
+        # macOS invalidates the slave ioctl after its session leader exits.
+        proc = sp.Popen(['/bin/bash', '-c',
+                         '"$1"; result=$?; /bin/stty -g > "$2"; exit "$result"',
+                         'verify-pty', str(self.bin), str(terminal_receipt)],
+                        stdin=slave, stdout=slave, stderr=slave,
                         env=self.env, cwd=self.cwd, preexec_fn=controlling_terminal)
-        os.close(slave)
         output = bytearray()
         screen = False
         sent = False
@@ -356,11 +695,16 @@ class Verification:
             menu_quit = confirmed and b'Quit setup' in output and proc.returncode == 130
             if not screen or not sent or (proc.returncode != 0 and not menu_quit):
                 raise RuntimeError(f'PTY first screen/clean quit failed: screen={screen}, exit={proc.returncode}')
+            restored = terminal_receipt.read_text().strip()
+            if restored != initial_terminal:
+                raise RuntimeError('PTY terminal attributes were not restored after quit')
+            self.check('terminal-restoration', 'PASS', 'termios attributes equal before launch and after quit')
             self.check('first-screen', 'PASS', f'80x24 controlling PTY rendered Squad; Esc, q exited {proc.returncode} (130 means setup cancelled)')
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+            os.close(slave)
             os.close(master)
             (self.report / 'smoke-pty.log').write_bytes(output)
 
@@ -420,6 +764,11 @@ class Verification:
         python = toolbin / 'python3'
         python.write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
         python.chmod(0o700)
+        tmux = shutil.which('tmux')
+        if tmux:
+            wrapper = toolbin / 'tmux'
+            wrapper.write_text('#!/bin/sh\nexec ' + shlex.quote(tmux) + ' \"$@\"\n')
+            wrapper.chmod(0o700)
         env = dict(self.env, PATH=str(toolbin) + ':' + FACTORY, SQUAD_BIN=str(self.bin),
                    SQUAD_E2E_EXPECT_BINARY_SHA256=self.data['binary_sha256'],
                    PYTHONDONTWRITEBYTECODE='1')
@@ -427,7 +776,7 @@ class Verification:
             env.update(SQUAD_SOURCE_COMMIT=self.data['release_tag_commit'],
                        SQUAD_E2E_EXPECT_BINARY_SOURCE_COMMIT=self.data['release_tag_commit'],
                        SQUAD_E2E_EXPECT_BINARY_VERSION=self.args.tag[1:])
-        supplied = os.environ.get('SQUAD_VERIFY_FIXTURE')
+        supplied = os.environ.get('SQUAD_VERIFY_FIXTURE') or getattr(self, 'prepared_tools', {}).get('FIXTURE')
         if supplied:
             fixture = self.work / 'fixture/mock_openrouter'
             fixture.parent.mkdir()
@@ -441,7 +790,7 @@ class Verification:
         for setting, destination in (('TOOLS_MANIFEST', 'SQUAD_E2E_TOOLS_MANIFEST'),
                                      ('MCP_TESTS', 'SQUAD_E2E_MCP_TESTS'),
                                      ('PTY_HARNESS', 'SQUAD_E2E_PTY_HARNESS')):
-            source = os.environ.get('SQUAD_VERIFY_' + setting)
+            source = os.environ.get('SQUAD_VERIFY_' + setting) or getattr(self, 'prepared_tools', {}).get(setting)
             if source:
                 copied = self.work / ('supplied-' + setting.lower())
                 shutil.copy2(Path(source).resolve(strict=True), copied)
@@ -458,30 +807,60 @@ class Verification:
                 if (tree / 'scripts/e2e/run_all.py').is_file():
                     # The newer inventory wrapper also orchestrates sibling
                     # suites. They run below from their own reviewed worktrees.
-                    cmd += ['--areas', 'cli']
+                    # The aggregate wrapper treats omitted sibling owners as failure.
+                    # Run its complete CLI owner directly; siblings run independently below.
+                    cmd = [sys.executable, tree / 'scripts/e2e/suite.py', self.bin, '--output', dest]
+                    if supplied:
+                        cmd += ['--fixture', env['SQUAD_E2E_FIXTURE']]
             if name == 'tui':
                 cmd += ['--output', self.report / 'tui', '--workers', '2']
                 if self.data.get('release_tag_commit'):
                     cmd += ['--source-commit', self.data['release_tag_commit']]
                 dest = self.report / 'tui/results.json'
+            if name == 'mcp-data':
+                cmd = [sys.executable, self.release_script(tree,'mcp_contract_rows.py'), self.bin, '--suite-root', tree]
             old = self.data['suites'][name]
             started = time.monotonic()
             try:
+                if name == 'tui':
+                    privacy_rc=self.run([sys.executable,self.release_script(tree,'journal_privacy.py'),self.bin], 'journal-privacy.log',suiteenv,cwd=tree,timeout=60)
+                    self.check('journal-privacy','FAIL' if privacy_rc else 'PASS','supplied shipping binary; prompt/key absent, unset journal disabled')
                 if name == 'mcp-data':
                     self.migration_fixture(suiteenv)
                 if digest(self.bin) != self.data['binary_sha256']:
                     raise RuntimeError('Installed binary changed before suite execution')
                 rc = self.run(cmd, 'suite-' + name + '.log', suiteenv, cwd=tree, timeout=2100)
-                raw = json.loads(dest.read_text()) if dest.is_file() else {}
+                if digest(self.bin) != self.data['binary_sha256']:
+                    raise RuntimeError('Installed binary changed during suite execution')
+                raw = json.loads(dest.read_text(), object_pairs_hook=unique_object) if dest.is_file() else {}
                 if raw:
                     check_candidate(raw, self.bin, self.data['binary_sha256'])
-                if name == 'cli' and isinstance(raw.get('features'), list):
-                    raw['features'] = [r for r in raw['features'] if r.get('area') == 'cli']
-                row = normalize(raw, old['rows'])
+                if name == 'cli':
+                    raw = cli_features(raw, old['rows'])
+                    proof_file = self.report / 'cli-platform-contracts.json'
+                    proof_rc = self.run([sys.executable, self.release_script(tree,'cli_platform_rows.py'), self.bin, '--output', proof_file],
+                                        'cli-platform-contracts.log', suiteenv, cwd=tree, timeout=180)
+                    proof = json.loads(proof_file.read_text(), object_pairs_hook=unique_object) if proof_file.exists() else {}
+                    check_candidate(proof, self.bin, self.data['binary_sha256'])
+                    raw = apply_shipping_proofs(raw, proof, ['env.APPDATA', 'env.LOCALAPPDATA'])
+                    self.check('cli-platform-contracts', 'FAIL' if proof_rc else 'PASS', 'Runnable shared Unix non-UTF8 environment guard; no platform waiver')
+                try:
+                    raw, devrc = self.development_rows(name, raw, suiteenv, tree)
+                except Exception as error:
+                    devrc = 1
+                    items = raw.get('features', {})
+                    items = items.values() if isinstance(items, dict) else items
+                    for item in items:
+                        if item.get('status') == 'NEEDS_DEV_BUILD':
+                            item.update(status='NOT_RUN', detail=str(error))
+                    self.check('development-' + name, 'FAIL', error)
+                (self.report / (name + '-combined.json')).write_text(json.dumps(raw, indent=2) + '\n')
+                row = normalize(raw, old['rows'], {k:r.get('not_applicable', {}) for k,r in self.policies[name].items()}, platform.system() + '/' + platform.machine())
+                row['development_exit_code'] = devrc
                 row.update(exit_code=rc, source_ref=old['source_ref'], source_sha=old['source_sha'],
                            candidate_sha256=self.data['binary_sha256'] if raw else None,
                            detail='See suite-' + name + '.log and raw JSON; absent rows are NOT_RUN')
-                if rc and row['status'] in ('PASS', 'needs dev build'):
+                if not runner_passes(rc, devrc) and row['status'] in ('PASS', 'needs dev build'):
                     row['status'] = 'FAIL'
                     row['detail'] = 'Runner exited nonzero despite passing feature rows'
                 if not dest.is_file():
@@ -606,6 +985,7 @@ class Verification:
             self.prepare_sources()
             self.install()
             self.smoke()
+            self.prepare_tools()
             self.suites()
             if self.args.live:
                 self.live()
@@ -621,6 +1001,9 @@ class Verification:
                               'cleanup.log', self.netenv, append=True)
                 if rc:
                     self.check('checkout-cleanup', 'FAIL', f'could not unregister owned worktree: {tree}')
+            if self.artifact_server:
+                self.artifact_server.shutdown()
+                self.artifact_server.server_close()
             if not self.args.keep:
                 shutil.rmtree(self.work)
                 try:
@@ -628,12 +1011,16 @@ class Verification:
                 except OSError:
                     pass
             self.data['sandbox_retained'] = self.args.keep
+        for suite in self.data['suites'].values():
+            for row in suite['rows'].values():
+                execution = row.setdefault('execution', dict(role='not-run', binary=None, sha256=None, source_commit=None))
+                execution['shipping_commit'] = self.data.get('shipping_source_commit')
+                execution['development_commit'] = self.data.get('development_binary', {}).get('source_commit')
         checks = self.data['checks']
         suites = self.data['suites']
-        passed = (all(c['status'] in ('PASS', 'needs dev build') for c in checks.values()) and
-                  len(suites) == 3 and all(s['status'] in ('PASS', 'needs dev build') for s in suites.values()))
-        limited = any(r['status'] == 'needs dev build' for r in [*checks.values(), *suites.values()])
-        self.data['verdict'] = 'PASS_WITH_DEV_LIMITATIONS' if passed and limited else 'PASS' if passed else 'FAIL'
+        passed = (all(c['status'] == 'PASS' for c in checks.values()) and
+                  len(suites) == 3 and all(s['status'] == 'PASS' for s in suites.values()))
+        self.data['verdict'] = ('REHEARSAL_PASS' if self.data.get('rehearsal') else 'CANDIDATE_PASS' if self.data.get('publication_candidate') else 'PASS') if passed else 'FAIL'
         write_report(self.report, self.data)
         print(f"Report: {self.report / 'REPORT.md'}\nOverall: {self.data['verdict']}", flush=True)
         return 0 if passed else 1
@@ -646,6 +1033,8 @@ def container_run(args, report):
     cmd = ['docker', 'run', '--rm', '--name', name, '--network', 'bridge',
            '--platform', 'linux/amd64',
            '-v', str(ROOT / 'scripts/release') + ':/input:ro', '-v', str(report) + ':/report']
+    if args.artifacts_dir:
+        cmd += ['-v', str(args.artifacts_dir) + ':/candidate-artifacts:ro']
     exports = []
     if platform.system() == 'Linux':
         for setting in ('FIXTURE', 'TOOLS_MANIFEST', 'MCP_TESTS', 'PTY_HARNESS'):
@@ -658,14 +1047,18 @@ def container_run(args, report):
     bootstrap = (
         'set -eu; '
         'if command -v apt-get >/dev/null; then '
-        'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux; '
-        'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils; fi; '
-        'git clone https://github.com/shoemoney/squad /repo; '
+        'apt-get update -qq; apt-get install -y -qq bash curl git python3 python3-venv xz-utils ca-certificates util-linux build-essential pkg-config; '
+        'else dnf install -y bash curl git python3 python3-pip xz ca-certificates util-linux shadow-utils gcc gcc-c++ make pkgconf-pkg-config; fi; '
+        'git clone https://github.com/shoemoney/squad /repo; ' +
+        ('git -C /repo fetch origin ' + shlex.quote(args.source_ref) + '; ' if args.source_ref else '') +
+        ''.join('git -C /repo fetch origin ' + shlex.quote(ref) + '; ' for ref in args.suite_refs.values()) +
         'mkdir -p /repo/scripts/release; cp -R /input/. /repo/scripts/release/; cd /repo; '
         'python3 -m venv /tools; /tools/bin/pip install pyte==0.8.2 pillow==12.3.0; '
+        'curl -qfsSL https://sh.rustup.rs -o /tools/rustup-init.sh; '
+        'RUSTUP_HOME=/tools/rustup CARGO_HOME=/tools/cargo sh /tools/rustup-init.sh -y --profile minimal --default-toolchain 1.99.1 --no-modify-path; '
         'useradd -m verifier; install -d -o verifier -g verifier /proof; '
         'chown -R verifier:verifier /repo /tools; '
-        'set +e; runuser -u verifier -- env PATH=/tools/bin:/usr/bin:/bin:/usr/sbin:/sbin '
+        'set +e; runuser -u verifier -- env RUSTUP_HOME=/tools/rustup CARGO_HOME=/tools/cargo PATH=/tools/bin:/tools/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin '
         + ' '.join(shlex.quote(value) for value in exports) + ' '
         '/bin/bash scripts/release/verify-release.sh "$@"; result=$?; '
         'cp -R /proof/. /report/; '
@@ -673,6 +1066,15 @@ def container_run(args, report):
         + 'exit "$result"')
     cmd += [args.image, '/bin/bash', '-c', bootstrap,
             'verify-linux', args.tag, '--method', args.method, '--report', '/proof']
+    if args.artifacts_dir:
+        cmd += ['--artifacts-dir', '/candidate-artifacts']
+        if args.publication_candidate:
+            cmd += ['--publication-candidate']
+            if args.rehearsal_source:cmd += ['--rehearsal-source',args.rehearsal_source]
+        else:
+            cmd += ['--source-ref', args.source_ref]
+    for owner, ref in args.suite_refs.items():
+        cmd += ['--suite-ref', owner + '=' + ref]
     controller_commit = sp.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     controller_sha256 = digest(Path(__file__))
     started = time.monotonic()
@@ -689,7 +1091,7 @@ def container_run(args, report):
                     removed=sp.run(['docker', 'inspect', name], stdout=sp.DEVNULL,
                                    stderr=sp.DEVNULL).returncode != 0)
     (report / 'container.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'].startswith('PASS') else 1)
+    return rc or (0 if json.loads((report / 'summary.json').read_text())['verdict'] in ('PASS', 'REHEARSAL_PASS', 'CANDIDATE_PASS') else 1)
 
 
 def main(argv=None):
@@ -702,7 +1104,7 @@ def main(argv=None):
     os.umask(0o077)
     docker = shutil.which('docker')
     docker_ok = docker and sp.run([docker, 'info'], stdout=sp.DEVNULL, stderr=sp.DEVNULL, timeout=15).returncode == 0
-    if args.linux or (platform.system() == 'Linux' and docker_ok and not args.keep and not args.live and not Path('/.dockerenv').exists()):
+    if args.linux or (platform.system() == 'Linux' and docker_ok and not args.publication_candidate and not args.keep and not args.live and not Path('/.dockerenv').exists()):
         if not docker_ok:
             write_report(report, dict(schema_version=1, tag=args.tag, method=args.method, platform='linux/amd64 Docker',
                                      verdict='FAIL', checks={'docker': dict(status='FAIL', detail='Docker daemon unavailable; no service was started')},

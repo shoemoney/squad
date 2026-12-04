@@ -3,6 +3,7 @@
 # binaries, providers, network, Docker or compilation are involved.
 set -euo pipefail
 ROOT=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)
+python3 "$ROOT/scripts/test-installer-recovery.py"
 exec python3 - "$ROOT" "$BASH" <<'PY'
 import hashlib
 import io
@@ -12,6 +13,8 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import signal
+import time
 import sys
 import tarfile
 import tempfile
@@ -20,8 +23,6 @@ ROOT = Path(sys.argv[1])
 BASH = str(Path(sys.argv[2]).resolve())
 MACOS = platform.system() == "Darwin"
 TOOLS = ("uname", "mkdir", "mktemp", "rm", "cp", "mv", "chmod", "tar", "xz")
-if not MACOS:
-    TOOLS += ("ldd",)
 REAL = {name: shutil.which(name) for name in TOOLS}
 # xz is deliberately unavailable on stock macOS. Keep its negative contract
 # using a harmless placeholder; native libarchive must never invoke it.
@@ -29,15 +30,24 @@ if MACOS and not REAL["xz"]:
     REAL["xz"] = "/usr/bin/false"
 HASH_TOOL = "sha256sum" if shutil.which("sha256sum") else "shasum"
 HASH_PATH = shutil.which(HASH_TOOL)
-if not HASH_PATH:
-    raise SystemExit("test host needs sha256sum or shasum (macOS: /usr/bin/shasum)")
-HASH_COMMAND = shlex.quote(HASH_PATH) + (" -a 256" if HASH_TOOL == "shasum" else "")
+HASH_COMMAND = shlex.quote(HASH_PATH or HASH_TOOL) + (" -a 256" if HASH_TOOL == "shasum" else "")
 VERSION = "v99.88.77"
 TARGET = "aarch64-apple-darwin" if MACOS else "x86_64-unknown-linux-gnu"
 ARCHIVE = "squad-cli-" + TARGET + ".tar.xz"
 PASS = 0
 FAIL = 0
 SKIP = 0
+
+
+class NotRun(Exception):
+    """A required fixture could not run; never count missing coverage as PASS."""
+
+
+def required_tool(name):
+    path = shutil.which(name)
+    if not path:
+        raise NotRun("required host tool missing from PATH: " + name)
+    return path
 
 
 def script(path, body):
@@ -60,7 +70,7 @@ class Case:
             if not path and name == "xz" and MACOS:
                 continue
             if not path:
-                raise RuntimeError("test host needs " + name)
+                raise NotRun("required host tool missing from PATH: " + name)
             (self.bin / name).symlink_to(path)
         (self.bin / "bash").symlink_to(BASH)
         # Every installer subprocess sees only this whitelist. In particular,
@@ -68,8 +78,7 @@ class Case:
         os_name, arch = ("Darwin", "arm64") if MACOS else ("Linux", "x86_64")
         script(self.bin / "uname", 'case "$1" in -s) echo ' + os_name +
                ';; -m) echo ' + arch + ';; *) exit 1;; esac\n')
-        if not MACOS:
-            script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
+        script(self.bin / "ldd", 'echo "ldd (GNU libc) 2.39"\n')
         script(self.bin / "curl", '''printf 'curl %s\\n' "$*" >> "$DOWNLOAD_LOG"
 output=""; url=""
 while [ "$#" -gt 0 ]; do
@@ -120,6 +129,8 @@ fi
             archive.addfile(entry, io.BytesIO(payload))
         self.digest = hashlib.sha256((self.mirror / ARCHIVE).read_bytes()).hexdigest()
         self.checksum(self.digest + "  " + ARCHIVE + "\n")
+        if not HASH_PATH:
+            raise NotRun("required host tool missing from PATH: sha256sum or shasum")
         (self.bin / HASH_TOOL).symlink_to(HASH_PATH)
         self.env = {
             "PATH": str(self.bin), "HOME": str(self.home), "SHELL": "/bin/bash",
@@ -127,6 +138,21 @@ fi
             "MIRROR": str(self.mirror), "DOWNLOAD_LOG": str(root / "downloads"),
             "TMPDIR": str(root), "NO_COLOR": "1", "LC_ALL": "C",
         }
+        self.system = root / 'system'
+        (self.system/'usr/bin').mkdir(parents=True)
+        (self.system/'bin').mkdir()
+        # Trusted timer fixture, independent of host coreutils/ldd and PATH.
+        timer=self.system/'usr/bin/timeout'
+        timer.write_text('#!'+sys.executable+'\n'+"""import os,signal,subprocess,sys
+assert sys.argv[1:4] == ['-k','1','2']
+p=subprocess.Popen(sys.argv[4:],start_new_session=True)
+try: result=p.wait(timeout=2)
+except subprocess.TimeoutExpired:
+    os.killpg(p.pid,signal.SIGKILL);p.wait();result=124
+sys.exit(result)
+""")
+        timer.chmod(0o755)
+        self.env['SQUAD_TEST_SYSTEM_ROOT']=str(self.system)
         self.result = None
 
     def checksum(self, text):
@@ -155,11 +181,14 @@ fi
 
 
 def test(name, callback):
-    global PASS, FAIL
+    global PASS, FAIL, SKIP
     with tempfile.TemporaryDirectory(prefix="squad-installer-unit-") as directory:
-        case = Case(Path(directory))
         try:
+            case = Case(Path(directory))
             callback(case)
+        except NotRun as error:
+            SKIP += 1
+            print("NOT_RUN " + name + ": " + str(error), flush=True)
         except (AssertionError, subprocess.TimeoutExpired) as error:
             FAIL += 1
             print("FAIL " + name + ": " + str(error), flush=True)
@@ -169,12 +198,10 @@ def test(name, callback):
 
 
 def libc_test(name, callback):
-    global SKIP
-    if MACOS:
-        SKIP += 1
-        print("SKIP " + name + ": skipped on macOS: needs ldd", flush=True)
-    else:
-        test(name, callback)
+    def linux(case):
+        script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+        callback(case)
+    test(name, linux)
 
 
 def missing(case, name):
@@ -195,8 +222,7 @@ def missing(case, name):
 
 for tool in TOOLS + ("curl", HASH_TOOL):
     test("preflight/" + tool, lambda case, tool=tool: missing(case, tool))
-if MACOS:
-    libc_test("preflight/ldd", lambda case: missing(case, "ldd"))
+libc_test("preflight/ldd", lambda case: missing(case, "ldd"))
 
 
 def install(case):
@@ -250,13 +276,14 @@ test("install/refuse-directory-destination", directory_destination)
 def download_failure(case):
     case.dest.mkdir()
     original = case.dest / "squad"
-    original.write_text("existing copy")
+    script(original, "printf 'squad 1.0.0\\n'\n")
+    before = original.read_bytes()
     script(case.bin / "curl", "exit 7\n")
     case.run()
     case.check(case.result.returncode != 0, "failed download accepted")
     case.check("connection/proxy" in case.result.stdout and "--version" in case.result.stdout,
                "missing network recovery advice")
-    case.check(original.read_text() == "existing copy", "failed download replaced existing copy")
+    case.check(original.read_bytes() == before, "failed download replaced existing copy")
     case.check(list(case.dest.iterdir()) == [original], "failed download left staged files")
 
 
@@ -488,6 +515,366 @@ esac
 
 
 test("latest/api-fallback-no-text-tools", api_fallback)
+# Independent read-through regressions: add each before its production fix.
+def manual_failure(case, checker):
+    text = (ROOT / "docs/install.md").read_text().split("## 📥 Manual archive", 1)[1].split("## From source", 1)[0]
+    blocks = [part.split("```", 1)[0] for part in text.split("```bash\n")[1:]]
+    for block in blocks:
+        for name in ("install", "tar"):
+            script(case.bin / name, 'printf mutated >> "$HOME/mutation"\n')
+        script(case.bin / "squad", 'exit 0\n')
+        script(case.bin / "curl", 'exit ' + ('0' if checker else '1') + '\n')
+        for name in ("shasum", "sha256sum"):
+            script(case.bin / name, 'exit 1\n')
+        result = subprocess.run([BASH, '-c', block], env=case.env, cwd=case.home, capture_output=True, text=True)
+        case.check(result.returncode != 0 and not (case.home / 'mutation').exists(), 'manual failure continued into extraction/install')
+
+
+def bash_guard(case):
+    text = (ROOT / 'install.sh').read_text()
+    case.check('BASH_VERSION' in text and text.index('BASH_VERSION') < text.index('set -euo pipefail'), 'Bash guard missing before options')
+    dash = required_tool('dash')
+    result = subprocess.run([dash, str(ROOT / 'install.sh'), '--help'], env=case.env, capture_output=True, text=True)
+    case.check(result.returncode != 0 and 'bash' in result.stderr and 'pipefail' not in result.stderr, 'dash did not get retry advice')
+
+
+def truncation(case):
+    text = (ROOT / 'install.sh').read_text()
+    last = text.rfind('main "$@"')
+    prefix = text[:last] + 'main'
+    result = subprocess.run([BASH, '-s', '--', '--uninstall'], input=prefix, env=case.env, capture_output=True, text=True)
+    case.check(result.returncode != 0, 'truncated invocation executed')
+    case.no_downloads()
+
+
+test('F1/manual-download-failure', lambda c: manual_failure(c, False))
+test('F1/manual-checksum-failure', lambda c: manual_failure(c, True))
+test('F6/bash-guard', bash_guard)
+test('F9/invocation-truncation', truncation)
+
+def archive_payload(case, version=None, body=None):
+    payload = ("#!" + BASH + "\n" + (body or "printf 'squad " + version + "\\n'\n")).encode()
+    with tarfile.open(case.mirror / ARCHIVE, 'w:xz') as archive:
+        entry = tarfile.TarInfo('squad-cli-' + TARGET + '/squad'); entry.size = len(payload); entry.mode = 0o755
+        archive.addfile(entry, io.BytesIO(payload))
+    case.checksum(hashlib.sha256((case.mirror / ARCHIVE).read_bytes()).hexdigest()+'  '+ARCHIVE+'\n')
+
+
+def downgrade(case, old, new='99.88.77'):
+    case.dest.mkdir(); target=case.dest/'squad'
+    script(target, "printf 'squad " + old + "\\n'\n")
+    before=target.read_bytes(); archive_payload(case, version=new); case.env['SQUAD_VERSION']='v'+new
+    case.run()
+    case.check(case.result.returncode != 0 and target.read_bytes()==before, 'newer installation overwritten')
+    case.check('recommended' in case.result.stdout and '--allow-downgrade' in case.result.stdout and 'Cancel' in case.result.stdout, 'downgrade choices incomplete')
+    case.run('--allow-downgrade'); case.installed()
+    case.check(new in subprocess.check_output([str(target),'--version'],text=True), 'override did not install requested version')
+
+
+for old,new in [('100.0.0','99.88.77'),('99.89.0','99.88.77'),('99.88.78','99.88.77'),('99.88.77','99.88.77-beta.2'),('99.88.77-beta.10','99.88.77-beta.2'),('99.88.77-beta.x','99.88.77-beta.2')]:
+    test('F2/downgrade-'+old,lambda c,old=old,new=new:downgrade(c,old,new))
+
+
+def cannot_run(case, noexec):
+    case.dest.mkdir(); target=case.dest/'squad'; script(target,"printf 'squad 1.0.0\\n'\n"); before=target.read_bytes()
+    if noexec:
+        script(case.bin/'chmod','exit 0\n')
+    else:
+        archive_payload(case,body="printf 'loader unavailable\\n' >&2; exit 126\n")
+    case.run()
+    case.check(case.result.returncode != 0 and target.read_bytes()==before,'unrunnable candidate replaced working install')
+    case.check('Installed squad' not in case.result.stdout and ('staged' in case.result.stdout or 'cannot run' in case.result.stdout), 'false success/missing execution diagnostic')
+    case.check(list(case.dest.iterdir())==[target], 'staged file left after failed probe')
+
+
+test('F3/loader-failure',lambda c:cannot_run(c,False))
+test('F3/noexec-staging',lambda c:cannot_run(c,True))
+
+
+def brew_link(case, uninstall, broken=False, override=False):
+    (case.bin/'readlink').symlink_to(required_tool('readlink'))
+    managed=case.root/'brew/Cellar/squad/1.0.0/bin/squad'; managed.parent.mkdir(parents=True)
+    if not broken:script(managed,"printf 'squad 1.0.0\\n'\n")
+    case.dest.mkdir(); link=case.dest/'squad'; link.symlink_to(managed)
+    args = ['--uninstall'] if uninstall else []
+    if override: args += ['--force-uninstall'] if uninstall else ['--allow-downgrade']
+    case.run(*args)
+    case.check(case.result.returncode != 0 and link.is_symlink(), 'Homebrew link modified')
+    case.check('brew' in case.result.stdout and 'recommended' in case.result.stdout,'package-manager recovery absent')
+    case.no_downloads()
+    if not broken:case.check('1.0.0' in managed.read_text(),'Homebrew target modified')
+
+
+test('F4/install-managed-link',lambda c:brew_link(c,False))
+test('F4/uninstall-managed-link',lambda c:brew_link(c,True))
+test('F4/broken-managed-link',lambda c:brew_link(c,True,True))
+test('F4/override-install-managed-link',lambda c:brew_link(c,False,override=True))
+test('F4/override-uninstall-managed-link',lambda c:brew_link(c,True,override=True))
+
+
+def broken_uninstall(case):
+    case.dest.mkdir(); target=case.dest/'squad'; script(target,'echo broken >&2; exit 126\n')
+    case.run('--uninstall')
+    case.check(case.result.returncode != 0 and target.exists(),'broken binary not retained for confirmation')
+    case.check('probe failed' in case.result.stdout and '--force-uninstall' in case.result.stdout,'missing probe explanation/override')
+    case.run('--uninstall','--force-uninstall')
+    case.check(case.result.returncode==0 and not target.exists(),'confirmed broken binary could not be removed')
+    case.no_downloads()
+
+
+test('F8/broken-uninstall-explicit-override',broken_uninstall)
+
+def force_without_probe(case):
+    case.dest.mkdir(); target=case.dest/'squad'
+    script(target,'printf invoked > "$HOME/probed"; exit 126\n')
+    case.run('--uninstall','--force-uninstall')
+    case.check(case.result.returncode==0 and not target.exists(), 'forced uninstall failed')
+    case.check(not (case.home/'probed').exists(), 'force override still executed broken file')
+
+
+test('F8/force-skips-broken-probe',force_without_probe)
+
+def unverified_platform(case, os_name, arch, setup=False, musl=False):
+    script(case.bin/'uname','case "$1" in -s) echo '+os_name+';; -m) echo '+arch+';; esac\n')
+    script(case.bin/'sysctl','echo 0\n')
+    if musl:
+        script(case.bin/'ldd','echo musl libc\n')
+        if setup:script(case.bin/'apt-get','printf called > "$HOME/package-called"; exit 1\n')
+    if setup:
+        (case.bin/'dirname').symlink_to(required_tool('dirname'))
+        case.result=subprocess.run([BASH,str(ROOT/'setup.sh'),'--no-build'],env=case.env,capture_output=True,text=True)
+    else:case.run()
+    output=case.result.stdout+(getattr(case.result,'stderr','') or '')
+    case.check(case.result.returncode!=0 and 'no verified' in output.lower(), 'unsupported route promised verification')
+    case.check('./setup.sh' not in output and 'recommended' in output, 'unsupported recovery is a dead end/unlabelled')
+    if arch=='aarch64' or musl:case.check('2.0' in output,'missing ARM64/musl plan')
+    case.no_downloads()
+
+
+for name,os_name,arch in [('intel','Darwin','x86_64'),('arm64','Linux','aarch64'),('git-bash','MINGW64_NT','x86_64')]:
+    test('F5/installer-'+name,lambda c,o=os_name,a=arch:unverified_platform(c,o,a))
+    test('F5/setup-'+name,lambda c,o=os_name,a=arch:unverified_platform(c,o,a,setup=True))
+test('F5/musl',lambda c:unverified_platform(c,'Linux','x86_64',musl=True))
+test('F5/setup-musl-with-package-manager',lambda c:unverified_platform(c,'Linux','x86_64',setup=True,musl=True))
+
+
+def labelled_recovery(case, kind):
+    if kind=='prerequisite':(case.bin/'tar').unlink()
+    elif kind=='checksum':case.checksum('0'*64+'  archive\n')
+    elif kind=='download':script(case.bin/'curl','exit 7\n')
+    elif kind=='profile':
+        case.env['SQUAD_MODIFY_PATH']='1'
+        (case.home/('.bash_profile' if MACOS else '.bashrc')).mkdir()
+    case.run(*(['--invalid'] if kind=='argument' else []))
+    output=case.result.stdout
+    case.check('A —' in output and 'B —' in output and output.count('(recommended)')==1,'missing short labelled recommended alternatives')
+
+
+for kind in ('prerequisite','checksum','download','profile','path','argument'):
+    test('F7/choices-'+kind,lambda c,k=kind:labelled_recovery(c,k))
+
+def quoted_bash_retry(case):
+    dash=required_tool('dash')
+    source=case.root/"installer 'quote' $literal.sh"; shutil.copy2(ROOT/'install.sh',source)
+    dest=case.root/"new 'quoted' destination"
+    result=subprocess.run([dash,str(source),'--dir',str(dest)],env=case.env,capture_output=True,text=True)
+    case.check(result.returncode!=0,'POSIX shell did not refuse')
+    line=next(line for line in result.stderr.splitlines() if line.startswith('A —'))
+    words=shlex.split(line.split(': ',1)[1])
+    case.check(words==['bash',str(source),'--dir',str(dest)],'Bash retry lost quoting or arguments')
+    result=subprocess.run(words,env=case.env,capture_output=True,text=True)
+    case.check(result.returncode==0 and (dest/'squad').exists(),'printed Bash retry did not work')
+
+
+test('F6/exact-quoted-retry',quoted_bash_retry)
+
+def forced_env_directory(case):
+    case.dest.mkdir(); target=case.dest/'squad'; target.write_text('confirmed broken copy')
+    case.env['SQUAD_INSTALL_DIR']=str(case.dest)
+    case.run('--uninstall','--force-uninstall',explicit=False)
+    case.check(case.result.returncode != 0 and target.exists(), 'inherited directory authorized unprobed removal')
+test('N2/force-requires-cli-directory',forced_env_directory)
+
+
+def aliased_brew_parent(case):
+    (case.bin/'readlink').symlink_to(required_tool('readlink'))
+    managed=case.root/'brew/Cellar/squad/1/bin/squad'; managed.parent.mkdir(parents=True)
+    script(managed,"printf 'squad 1.0.0\\n'\n")
+    alias=case.root/'brew-bin-alias'; alias.symlink_to(managed.parent)
+    case.dest.mkdir(); link=case.dest/'squad'; link.symlink_to(alias/'squad')
+    case.run('--allow-downgrade')
+    case.check(case.result.returncode != 0 and link.is_symlink() and 'brew upgrade squad' in case.result.stdout,'aliased Homebrew parent replaced')
+test('F4/aliased-target-parent',aliased_brew_parent)
+
+
+def manual_success_path(case):
+    text=(ROOT/'docs/install.md').read_text().split('## 📥 Manual archive',1)[1].split('## From source',1)[0]
+    for block in [part.split('```',1)[0] for part in text.split('```bash\n')[1:]]:
+        for name in ('curl','shasum','sha256sum','tar','install','squad'):
+            script(case.bin/name,'exit 0\n')
+        target=case.home/'.local/bin/squad'; target.parent.mkdir(parents=True,exist_ok=True); script(target,'exit 0\n')
+        result=subprocess.run([BASH,'-c',block+'\ncase "$PATH" in "$HOME/.local/bin:"*) exit 0;; *) exit 9;; esac'],env=case.env,cwd=case.home,capture_output=True,text=True)
+        case.check(result.returncode==0,'successful manual recipe lost caller PATH')
+test('N1/manual-success-retains-path',manual_success_path)
+
+def missing_default_advice(case):
+    case.run('--uninstall', explicit=False)
+    case.check(case.result.returncode != 0 and 'brew uninstall squad' in case.result.stdout and 'command -v squad' in case.result.stdout, 'missing default copy lacks origin-aware choices')
+test('F7/missing-default-origin-advice',missing_default_advice)
+
+def retry_secrecy(case):
+    source=(ROOT/'install.sh').read_bytes()
+    cut=source[:source.rfind(b'main "$@"')]+b'main'
+    secret='sk-retirement-test-secret-1234567890'
+    case.env.update(SQUAD_BASE_URL='https://mirror.invalid/?token='+secret,SQUAD_INSTALL_DIR=str(case.dest))
+    result=subprocess.run([BASH,'-s','--','--version',secret],input=cut,env=case.env,capture_output=True)
+    output=(result.stdout+result.stderr).decode()
+    case.check(result.returncode != 0 and secret not in output,'retry leaked token argument')
+    case.check('SQUAD_BASE_URL' in output and 'SQUAD_INSTALL_DIR' in output and 'set again' in output,'retry did not explain temporary environment')
+    case.run('--dry-run')
+    case.check(case.result.returncode == 0 and secret not in case.result.stdout,'mirror display leaked token')
+test('retry/token-and-temporary-environment',retry_secrecy)
+
+def wrapped_retry_tokens(case):
+    dash=required_tool('dash')
+    grep_path=required_tool('grep')
+    source=(ROOT/'install.sh').read_bytes()
+    cut=source[:source.rfind(b'main "$@"')]+b'main'
+    forms=[('ghp_'+'A'*36,lambda token:'--version='+token),
+           ('eyJ'+'B'*30+'.payload.signature',lambda token:'--version='+token),
+           ('C'*40,lambda token:'https://download.invalid/'+token+'/archive'),
+           ('D'*40,lambda token:'--dir=https://download.invalid/'+token+'/archive'),
+           ('E'*40,lambda token:'--version='+token),
+           ('F'*40+'.opaque-segment',lambda token:'--version='+token),
+           ('G'*40+'.opaque-segment',lambda token:'--version=prefix('+token+')'),
+           ('H'*40+'.opaque-segment',lambda token:'--dir='+token+'/archive'),
+           ('I'*40+'.opaque-segment',lambda token:'--version={value:'+token+'}'),
+           ('J'*20+'.'+'K'*20,lambda token:'--version='+token)]
+    output=''
+    for token,wrap in forms:
+        result=subprocess.run([BASH,'-s','--',wrap(token)],input=cut,env=case.env,capture_output=True)
+        case.check(result.returncode!=0,'truncation unexpectedly succeeded')
+        text=(result.stdout+result.stderr).decode();output+=text
+        guard=subprocess.run([dash,str(ROOT/'install.sh'),wrap(token)],env=case.env,capture_output=True)
+        case.check(guard.returncode!=0,'POSIX retry unexpectedly succeeded')
+        output+=(guard.stdout+guard.stderr).decode()
+        case.check(output.count(token)==0,'wrapped retry token appeared in log')
+    log=case.root/'retry-captured.log';log.write_text(output)
+    for token,_ in forms:
+        grep=subprocess.run([grep_path,'-F','-c','--',token,str(log)],capture_output=True,text=True)
+        case.check(grep.returncode==1 and grep.stdout.strip()=='0','fixed-string captured-log grep must have zero token matches')
+    print('Wrapped retry credential forms: '+str(len(forms))+'; captured-log token matches: 0; POSIX guard exercised: '+str(bool(dash)))
+test('retry/wrapped-token-log-zero-matches',wrapped_retry_tokens)
+
+def libc_fixture(case, family, stray=False, setup=False):
+    script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+    outputs={'glibc':'ldd (GNU libc) 2.43','musl':'musl libc (x86_64)\nVersion 1.2.5','unknown':'ldd: runtime library unknown'}
+    script(case.bin/'ldd','printf probe >> "$HOME/libc-probes"\nprintf "%s\\n" '+shlex.quote(outputs[family])+'\n')
+    fixture_lib=case.root/'lib';fixture_lib.mkdir()
+    if stray:(fixture_lib/'ld-musl-x86_64.so.1').write_text('unrelated installed musl loader')
+    # The historical /lib regression is reproduced without touching the host.
+    # Current fixed tool locations are virtualized by SQUAD_TEST_SYSTEM_ROOT;
+    # the production script is otherwise unchanged.
+    source=ROOT/('setup.sh' if setup else 'install.sh')
+    text=source.read_text().replace('/lib/ld-musl-*',shlex.quote(str(fixture_lib))+'/ld-musl-*')
+    selected=case.root/source.name;selected.write_text(text)
+    if setup:
+        (case.bin/'dirname').symlink_to(required_tool('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'apt-get','printf reached > "$HOME/package-called"; exit 42\n')
+        args=['--yes','--no-build']
+    else:
+        target='x86_64-unknown-linux-gnu';name='squad-cli-'+target+'.tar.xz'
+        payload=b'#!'+os.fsencode(BASH)+b"\nprintf 'squad 99.88.77\\n'\n"
+        with tarfile.open(case.mirror/name,'w:xz') as archive:
+            member=tarfile.TarInfo('squad-cli-'+target+'/squad');member.size=len(payload);member.mode=0o755
+            archive.addfile(member,io.BytesIO(payload))
+        digest=hashlib.sha256((case.mirror/name).read_bytes()).hexdigest()
+        (case.mirror/(name+'.sha256')).write_text(digest+'  '+name+'\n')
+        args=['--dir',str(case.dest)]
+    case.result=subprocess.run([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=15)
+    if family=='glibc':
+        if setup:case.check(case.result.returncode==42 and (case.home/'package-called').exists(),'glibc setup did not reach the mocked package manager')
+        else:case.installed()
+    else:
+        case.check(case.result.returncode!=0 and not (case.dest/'squad').exists(),'unknown/musl runtime installed anyway')
+        case.check(not (case.home/'package-called').exists(),'unsupported setup ran package manager')
+        case.no_downloads()
+        if family=='musl':case.check('musl' in case.result.stdout and '2.0' in case.result.stdout,'true musl refusal lost its plain explanation')
+        else:case.check('cannot determine' in case.result.stdout.lower() and 'recommended' in case.result.stdout,'unknown runtime guessed or lacked next steps')
+    case.check((case.home/'libc-probes').exists(),'PATH ldd probe was bypassed by host filesystem inspection')
+
+for setup in (False,True):
+    prefix='setup-libc/' if setup else 'libc/'
+    for label,family,stray in [('glibc-only','glibc',False),('musl-only','musl',False),('glibc-with-stray-musl-loader','glibc',True),('neither-detectable','unknown',False)]:
+        test(prefix+label,lambda c,f=family,s=stray,z=setup:libc_fixture(c,f,s,z))
+
+def bounded_libc(case, mode, setup):
+    script(case.bin/'uname','case "$1" in -s) echo Linux;; -m) echo x86_64;; esac\n')
+    selected=case.root/('setup.sh' if setup else 'install.sh')
+    selected.write_text((ROOT/selected.name).read_text())
+    if setup:
+        (case.bin/'dirname').symlink_to(required_tool('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'apt-get','printf reached > "$HOME/package-called"; exit 42\n')
+    trusted=case.system/'usr/bin/ldd'
+    good='printf "ldd (GNU libc) 2.43\\n"\n'
+    script(case.bin/'ldd',good)
+    if mode in ('trusted-before-path','bin-before-path'):
+        if mode=='bin-before-path':trusted=case.system/'bin/ldd'
+        script(trusted,good)
+        script(case.bin/'ldd','printf called > "$HOME/untrusted-called"; while :; do :; done\n')
+    elif mode=='trusted-order':
+        script(trusted,good)
+        script(case.system/'bin/ldd','echo musl libc\n')
+        script(case.bin/'ldd','echo musl libc\n')
+    elif mode=='timeout':script(case.bin/'ldd','while :; do :; done\n')
+    elif mode=='banner-then-hang':script(case.bin/'ldd',good+'while :; do :; done\n')
+    elif mode=='unknown-first-line':script(case.bin/'ldd','printf "unknown runtime\\nldd (GNU libc) 2.43\\n"\n')
+    elif mode=='failed-gnu':script(case.bin/'ldd',good+'exit 1\n')
+    elif mode=='no-trusted-timer':(case.system/'usr/bin/timeout').unlink()
+    args=['--yes','--no-build'] if setup else ['--dry-run','--dir',str(case.dest)]
+    started=time.monotonic()
+    p=subprocess.Popen([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,start_new_session=True)
+    try:output,_=p.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid,signal.SIGKILL);p.communicate()
+        raise AssertionError('libc probe exceeded five-second external deadline')
+    case.result=subprocess.CompletedProcess(p.args,p.returncode,output)
+    case.check(time.monotonic()-started<5,'libc probe was unbounded')
+    if mode in ('trusted-before-path','bin-before-path','trusted-order','path-fallback'):
+        case.check(p.returncode==(42 if setup else 0),'trusted/fallback GNU probe was not accepted')
+        case.check(not (case.home/'untrusted-called').exists(),'untrusted PATH ldd ran despite a fixed-location probe')
+    else:
+        case.check(p.returncode!=0 and 'cannot determine' in output.lower() and '(recommended)' in output and 'C —' in output,'failed/unknown/timed-out libc guessed or lacked recovery choices')
+        case.no_downloads()
+        case.check(not (case.home/'package-called').exists(),'package manager ran after unclassified libc')
+    case.check(not (case.dest/'squad').exists(),'probe-only case installed anything')
+
+def mac_never_probes(case, setup):
+    script(case.bin/'uname','case "$1" in -s) echo Darwin;; -m) echo arm64;; esac\n')
+    for path in (case.bin/'ldd',case.system/'usr/bin/ldd',case.system/'usr/bin/timeout'):
+        script(path,'printf called > "$HOME/linux-probe-called"; exit 91\n')
+    selected=case.root/('setup.sh' if setup else 'install.sh')
+    selected.write_text((ROOT/selected.name).read_text())
+    if setup:
+        (case.bin/'dirname').symlink_to(required_tool('dirname'))
+        script(case.bin/'id','echo 0\n')
+        script(case.bin/'xcode-select','exit 0\n')
+        script(case.bin/'brew','printf reached > "$HOME/mac-brew-called"; exit 42\n')
+    args=['--yes','--no-build'] if setup else ['--dry-run','--dir',str(case.dest)]
+    case.result=subprocess.run([BASH,str(selected),*args],env=case.env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=5)
+    case.check(not (case.home/'linux-probe-called').exists(),'macOS executed Linux ldd/timer probe')
+    case.check(case.result.returncode==(42 if setup else 0),'macOS route did not reach its expected action')
+for setup in (False,True):
+    test(('setup-libc/' if setup else 'libc/')+'macos-never-probes',lambda c,z=setup:mac_never_probes(c,z))
+
+for setup in (False,True):
+    for mode in ('trusted-before-path','bin-before-path','trusted-order','path-fallback','timeout','banner-then-hang','unknown-first-line','failed-gnu','no-trusted-timer'):
+        test(('setup-libc/' if setup else 'libc/')+mode,lambda c,m=mode,z=setup:bounded_libc(c,m,z))
+
 print("\nOffline installer contracts: %d passed, %d failed, %d skipped" % (PASS, FAIL, SKIP))
-sys.exit(1 if FAIL else 0)
+if SKIP:
+    print("Required coverage incomplete: restore the named host tools and rerun scripts/test-installer-unit.sh.", flush=True)
+sys.exit(1 if FAIL or SKIP else 0)
 PY
