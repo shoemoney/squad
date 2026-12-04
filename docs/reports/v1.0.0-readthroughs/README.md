@@ -73,3 +73,6 @@ Fourth wave: `fix-check-spend-2.md` (second read of spend admission, 6411ce4b2),
 | fix-check-upgrade-notice.md | once-only upgrade notice | c0fc5b751 |
 | fix-check-quota-core-3.md | allowance pause and resume, third read, refusal fallback | 03d60fd0f |
 | fix-check-paid-stall-2.md | paid tournament stall, second read | 9f26de0df |
+| paid-start-inventory.md | whole trunk: every place paid work can start (109 sites) and its limit check | 0dd4b95f5 |
+| fix-check-quota-held.md | held-allowance screen in the terminal app | 72775ba91 |
+| fix-check-batch-25.md | two test-only repairs; is the limit per day or per session | d247ee181 |
