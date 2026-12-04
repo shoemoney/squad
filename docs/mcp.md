@@ -415,7 +415,10 @@ structured representations. Oversized results (including run history) return
 `code: "RESPONSE_TRUNCATED"`, `message`, `truncated: true`, an opaque `result_id`,
 `total_bytes`, `expires_in_seconds: 300`, `encoding: "utf-8-json"`, `recovery`, and
 `next_call`. An oversized error retains `isError: true`. The immutable complete
-answer is scrubbed before being retained in a private temporary file.
+answer is scrubbed before being retained in a private temporary file. Snapshots
+are private to the protocol session that created them; another HTTP session gets
+the same `RESULT_EXPIRED` response as an unknown ID, even with the same bearer token.
+A reconnect that creates a new protocol session also loses access to old snapshots.
 
 Call `squad_result_read` with `{ "result_id": "<returned id>", "offset": 0 }`.
 `result_id` is required (string); `offset` is an optional nonnegative integer,
@@ -496,3 +499,16 @@ the direct call ceiling or daily admission cap; `COST_UNKNOWN` refuses unpriceab
 work even with a ceiling. `CONFIG_INVALID` covers missing keys or unresolved
 aliases; `INVALID_COMMAND` covers disabled self-confirmation. Large answers use
 the truncation envelope instead of their usual success/error shape.
+
+The 128 KiB outbound limit also covers complete JSON-RPC messages, including
+SDK-generated argument errors, response IDs, task wrappers and progress metadata.
+HTTP SSE applies the limit to each framed message, not to an indefinite stream
+of separate messages. Answers may use chunk delivery earlier to reserve envelope
+and framing space. Responses with oversized protocol metadata receive a bounded
+`WIRE_MESSAGE_TOO_LARGE` diagnostic (JSON-RPC code -32600 for responses); an
+oversized response ID is omitted rather than echoed. Oversized notifications are
+suppressed. Oversized SDK argument diagnostics remain structured tool errors with
+`isError: true` and `code: "WIRE_MESSAGE_TOO_LARGE"`. No provider credential is
+returned, including in SDK errors or protocol metadata. Ordinary question and
+tournament history remains shared within the selected room; temporary answer
+snapshots and task handles belong to their creating protocol session.
